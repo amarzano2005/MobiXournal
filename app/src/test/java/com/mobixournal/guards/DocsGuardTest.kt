@@ -1235,7 +1235,7 @@ class DocsGuardTest {
             .filter { file ->
                 // The index is not an owner: every task line links it, so counting it here would make
                 // the owner rule unfailable.
-                file.isFile && file.name != index && file.path.startsWith(docs.canonicalPath) &&
+                file.isFile && file.extension == "md" && file.name != index && file.path.startsWith(docs.canonicalPath) &&
                     file.parentFile?.name != "guide" && !file.name.startsWith("guide-")
             }
             .distinct()

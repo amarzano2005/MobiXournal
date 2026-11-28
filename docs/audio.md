@@ -1,7 +1,7 @@
 # Audio: recording, the playhead and the karaoke
 
 > Read when you touch audio recording, playback, bundling or karaoke, or the sidecar files a `.xopp` refers to.
-> For the task: [Annotating a PDF, and recording](guide-pdf-and-audio.md), [The words this guide uses](guide-glossary.md).
+> For the task: [Recording audio while you write](guide-audio.md), [The words this guide uses](guide-glossary.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 

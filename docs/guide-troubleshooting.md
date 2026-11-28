@@ -5,9 +5,9 @@
 
 _A guide page for Android and Windows: what to do when an open or a save is refused. The internal map is [architecture.md](architecture.md)._
 
-Both shells decide what a file is by reading its first bytes, not by its name, and the messages on this
-page are the Windows window's, quoted exactly as they appear. The causes are the same on a tablet: the
-tablet simply reports them with less ceremony.
+Both shells decide what a file is by reading its first bytes, not by its name. The Windows messages
+below are quoted verbatim; Android uses shorter status lines for the same causes, plus the tablet-specific
+cases at the end.
 
 ## A file that will not open
 
@@ -93,6 +93,20 @@ original file: **Save** writes to the original path, rebuilding its pages from t
 than from the older bytes on disk. Saving, discarding or closing the tab deletes the snapshot; nothing in
 that folder is ever a save of its own. If you want to keep a recovered version without touching the
 original, use **Save As**.
+
+## Android-specific issues
+
+### A notebook or linked PDF will not reopen from Recents
+
+Android grants file access per document URI (`content://`). If a file was moved, renamed in another app,
+or its cloud provider (Google Drive, OneDrive) revoked temporary access, reopening it from **Recents** fails.
+Use **Open** and pick the file again from the system file picker to refresh permission.
+
+### Handwriting search asks to download a language model
+
+On Android, the first handwriting search in a new language downloads the on-device ML Kit recognition model.
+If you are offline, search falls back to the built-in pure-Kotlin stroke matcher; connect briefly once per
+language to cache the full model locally.
 
 ## When the message is not on this page
 

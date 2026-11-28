@@ -1,7 +1,7 @@
 # PDF: backgrounds, export, text and the outline
 
 > Read when you change what the app writes into a PDF or reads out of one: base-14 fonts in generated PDFs, text selection, the magnetic highlighter, or the Contents outline.
-> For the task: [Annotating a PDF, and recording](guide-pdf-and-audio.md), [Which format your notebook is in](guide-formats-and-conversion.md), [What works, and what is not there](guide-limitations.md).
+> For the task: [Annotating a PDF](guide-pdf.md), [Which format your notebook is in](guide-formats-and-conversion.md), [What works, and what is not there](guide-limitations.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 
@@ -124,7 +124,7 @@ as ink. Copy writes nothing, a read-only document has neither verb, and the mode
 **PDF Contents (the outline).** The same worker that extracts the text layer also reads the PDF's **`/Outlines` bookmark
 tree** (`PdfOutlineExtractor`), and both results are cached by file (`PdfOutlineCache` mirrors `PdfTextIndexCache`). An
 entry with no destination inherits the page of its nearest descendant that has one. `setPdfOutline` publishes it to the
-chrome (`onPdfOutlineChanged`). Android's direct **Bookmarks** entry opens an inline **Pages / Bookmarks** lane (`PdfContentsPanel`). `DocumentNavigationLayout` owns its 600 dp breakpoint: tablet jumps retain the lane; compact jumps close it. Compact navigation replaces the visible page while the full-size canvas stays composed and ignores input, preserving viewport, current page and undo history. Desktop retains its sidebar; [the guide](guide-pdf-and-audio.md) covers use. Where a row goes is resolved once for both shells (`OutlineResolution`); what a target means, and why one that finds nothing leaves its row dimmed, is [mobix-data-model.md](mobix-data-model.md#the-outline-tree)'s.
+chrome (`onPdfOutlineChanged`). Android's direct **Bookmarks** entry opens an inline **Pages / Bookmarks** lane (`PdfContentsPanel`). `DocumentNavigationLayout` owns its 600 dp breakpoint: tablet jumps retain the lane; compact jumps close it. Compact navigation replaces the visible page while the full-size canvas stays composed and ignores input, preserving viewport, current page and undo history. Desktop retains its sidebar; [the PDF guide](guide-pdf.md) covers use. Where a row goes is resolved once for both shells (`OutlineResolution`); what a target means, and why one that finds nothing leaves its row dimmed, is [mobix-data-model.md](mobix-data-model.md#the-outline-tree)'s.
 
 **Reading a PDF's index still writes nothing**, and reading never forgets: the filter, the folded branches and the place in the list belong to the open document, so renaming, adding, deleting, an undo or reopening the navigator cannot reset them, a new document inherits nothing, and a fold is keyed by row id — an insert above a closed chapter cannot close another (`ContentsNavigation`, `ContentsNavigationTest`). The mark for the page in view follows the canvas page while the navigator stays open, decorated onto rows already resolved so scrolling does not re-read the outline.
 

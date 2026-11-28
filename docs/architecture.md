@@ -96,7 +96,8 @@ architecture spokes: they quote behaviour and link to the owner of each rule.
 - [guide-xournalpp-migration.md](guide-xournalpp-migration.md) — a Xournal++ user's round trip, and what differs.
 - [guide-inking-and-gestures.md](guide-inking-and-gestures.md) — pen width, palm rejection, the barrel, hold-to-snap, undo.
 - [guide-stem-tools.md](guide-stem-tools.md) — plots, tables, circuits and formulas, and what stays editable.
-- [guide-pdf-and-audio.md](guide-pdf-and-audio.md) — PDF import and text, the magnetic highlighter, recording and replay.
+- [guide-pdf.md](guide-pdf.md) — PDF import, text selection, magnetic highlighter, bookmarks, and PDF export.
+- [guide-audio.md](guide-audio.md) — recording voice notes while writing and playing them back from strokes.
 - [guide-search-and-organise.md](guide-search-and-organise.md) — what a query reaches, page ranges, bookmarks, tabs and split view.
 - [guide-settings-and-shortcuts.md](guide-settings-and-shortcuts.md) — where a setting lives, the window's keys, the pen presets.
 - [guide-faq.md](guide-faq.md) — the twelve questions that are not tasks, and where each answer lives.

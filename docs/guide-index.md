@@ -19,7 +19,8 @@ app, not for building it.
 | bring your `.xopp` notebooks over from Xournal++, or keep working in both | [Coming from Xournal++](guide-xournalpp-migration.md) |
 | get the pen to behave: width, palm rejection, the barrel button, a shape that snapped | [How the pen behaves](guide-inking-and-gestures.md) |
 | put a plot, table, circuit or formula on the page and edit it afterwards | [Placing a plot, table or circuit](guide-stem-tools.md) |
-| write on an imported PDF, or record while you write and play it back | [Annotating a PDF, and recording](guide-pdf-and-audio.md) |
+| write on an imported PDF, highlight text, follow bookmarks, or export to PDF | [Annotating a PDF](guide-pdf.md) |
+| record voice notes while you write and play them back from strokes | [Recording audio while you write](guide-audio.md) |
 | find a word in a long notebook, or move, bookmark and prune its pages | [Finding a word, and rearranging pages](guide-search-and-organise.md) |
 | find a setting, learn a key, or reset the pen's pressure curve | [Where a setting lives](guide-settings-and-shortcuts.md) |
 | get a short answer about licence, accounts, files or versions before reading a task page | [The questions that are not tasks](guide-faq.md) |

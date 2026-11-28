@@ -46,12 +46,12 @@ affect — do not touch it to look thorough.
 | a `.mobix` element or a living entity | [mobix-elements.md](mobix-elements.md), [mobix-living-entities.md](mobix-living-entities.md), [guide-stem-tools.md](guide-stem-tools.md) |
 | the `.xopp` bridge or the per-document format policy | [xopp-bridge.md](xopp-bridge.md), [guide-formats-and-conversion.md](guide-formats-and-conversion.md), [guide-xournalpp-migration.md](guide-xournalpp-migration.md) |
 | the math engine or the plot tool | [math-engine.md](math-engine.md), [function-plots.md](function-plots.md), [guide-stem-tools.md](guide-stem-tools.md) |
-| the renderer, a PDF path or an export | [rendering.md](rendering.md), [pdf.md](pdf.md), [images.md](images.md), [text-and-markdown.md](text-and-markdown.md) |
+| the renderer, a PDF path or an export | [rendering.md](rendering.md), [pdf.md](pdf.md), [images.md](images.md), [text-and-markdown.md](text-and-markdown.md), [guide-pdf.md](guide-pdf.md) |
 | opening, saving or the session cache | [data-path.md](data-path.md), [document-session.md](document-session.md), [chunked-documents.md](chunked-documents.md) |
 | the Android chrome, Settings or the tool strips | [chrome.md](chrome.md), [chrome-settings.md](chrome-settings.md), [ui-modernization.md](ui-modernization.md), [interface-contract.md](interface-contract.md) |
 | the window under `desktop/` | [desktop-workstation.md](desktop-workstation.md), [desktop-documents.md](desktop-documents.md), [desktop-editing.md](desktop-editing.md), [desktop-settings.md](desktop-settings.md) |
 | a pen, a tablet or a gesture | [stylus.md](stylus.md), [gestures.md](gestures.md), [desktop-tablet.md](desktop-tablet.md), [guide-inking-and-gestures.md](guide-inking-and-gestures.md) |
-| recording, replay or karaoke | [audio.md](audio.md), [guide-pdf-and-audio.md](guide-pdf-and-audio.md) |
+| recording, replay or karaoke | [audio.md](audio.md), [guide-audio.md](guide-audio.md) |
 | search or recognition | [search.md](search.md), [guide-search-and-organise.md](guide-search-and-organise.md) |
 | a Gradle module, a package, a dependency or a CI job | [repo-layout.md](repo-layout.md), [architecture.md](architecture.md), [testing.md](testing.md), [tools.md](tools.md) |
 | a new user-facing feature | [README.md](../README.md), [the guide index](guide-index.md) and the page for that job, then [guide-limitations.md](guide-limitations.md) if it differs by shell or stops part-way |

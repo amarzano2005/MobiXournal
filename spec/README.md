@@ -4,8 +4,8 @@
 > whether a document you were handed is a conforming one.
 
 This directory holds the **implementer-facing** half of the format: the order in which the normative
-chapters are read, the conformance checklist a third-party reader runs, and — as the child tasks land —
-a JSON Schema layer beside them. The prose itself is not duplicated here.
+chapters are read, the conformance checklist a third-party reader runs, and the machine-checkable JSON
+Schema layer beside them. The prose itself is not duplicated here.
 
 ## The normative sources, in reading order
 
@@ -43,14 +43,6 @@ fails when a modelled family has no schema file, no sample or no element in
 [`18-every-family.mobix`](../mobix-core/src/test/resources/fixtures/mobix-v1/README.md), which is what
 keeps a new `type` from shipping as code alone.
 
-## Where the machine-checkable part lives
-
-A prose rule is necessary and not sufficient: the schema layer beside this file will describe
-`manifest.json`, `canvas.json`, a page and each known element family as JSON Schema Draft 2020-12, and a
-guard test in the repository keeps those documents in step with the codecs. The schemas deliberately
-**stop** at three things, and say so in the file: a digest of bytes stored in another entry, a reference
-from one entry to another (`asset`, `entry`), and geometry that is the sum of other fields.
-
 ## A reference implementation to compare against
 
 [`tools/mobix-cli/`](../tools/mobix-cli/README.md) is a second implementation of exactly these rules,
@@ -72,7 +64,7 @@ capability table says must survive.
 ## Licence — public domain, on purpose
 
 Everything in this directory ([`README.md`](README.md), [`CONFORMANCE.md`](CONFORMANCE.md), the JSON
-Schema documents when they land, and the [`LICENSE`](LICENSE) beside them) and the golden fixture
+Schema documents in `schema/`, and the [`LICENSE`](LICENSE) beside them) and the golden fixture
 corpus in `mobix-core/src/test/resources/fixtures/mobix-v1/` are dedicated to the public domain under
 **CC0 1.0 Universal** — SPDX `CC0-1.0`. The application's source stays **GPL-2.0-or-later**, and
 [`NOTICE`](../NOTICE) records the split.

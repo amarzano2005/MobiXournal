@@ -7,6 +7,8 @@ _A guide page for Android and Windows: the living objects, in the order people r
 
 This page is true for Android **2.5.0** and desktop **1.5.0**.
 
+![Interactive STEM function plot on canvas](assets/preview-plot.jpg)
+
 ## One model for all of them
 
 Plot, Table and Circuit are **placement** tools, not drawing tools: the press reserves a box instead of

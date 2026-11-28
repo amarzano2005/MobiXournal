@@ -7,6 +7,8 @@ _A guide page for Android and Windows: the pen, the gestures around it, and the 
 
 This page is true for Android **2.5.0** and desktop **1.5.0**.
 
+![Live STEM editing and ink canvas demo on Android](assets/demo.gif)
+
 ## Width comes from pressure, not from a slider
 
 The pen's width is the pressure the tablet reports, run through the same filter desktop Xournal++ uses

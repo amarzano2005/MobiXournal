@@ -7,6 +7,8 @@ _A guide page for Android and Windows: start a notebook, ink it, save it, reopen
 
 This page is true for Android **2.5.0** and desktop **1.5.0**.
 
+![MobiXournal ink canvas with pressure-sensitive pen and STEM tools](assets/preview.jpg)
+
 ## Start a notebook
 
 A new tab is an empty notebook. Nothing exists on disk until you save it, so the tab is called

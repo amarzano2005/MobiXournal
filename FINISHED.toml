@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "docs-guides-split-screenshots-and-audit-fixes"
+title = "Split PDF/audio guide, add screenshots, and fix spec/release/link audit issues"
+description = "Split PDF/audio guide into guide-pdf.md and guide-audio.md, added screenshots to visual guides, added Android troubleshooting, and fixed spec/v2.5.0/mobix-hostile audit findings."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "none: documentation overhaul and DocsGuardTest .md owner filter"
+
+[[task]]
 id = "android-export-subtitle-remove-pmobix"
 title = "Remove PMOBIX from Android Export button subtitle"
 description = "Updated Android Export button subtitle in EditorOverflowViews.kt to 'PDF, PNG, SVG'."
