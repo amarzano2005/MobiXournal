@@ -32,7 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /**
- * **Export As** — the menu's one question with three answers, in a card over the sheet.
+ * **Export As** — the menu's one question with two answers, in a card over the sheet.
  *
  * The answers are a decision about a file that is about to be written, so they are asked here rather than
  * unfolding inside the menu: a menu that grows a submenu is still a menu, and the reader who opened this by
@@ -40,15 +40,12 @@ import androidx.compose.ui.unit.dp
  * ([DesktopDialogFrame]): the scrim, the opaque popup surface, the accent on the primary answer, English
  * copy (`docs/interface-contract.md`).
  *
- * The three answers are the page as a **raster**, the page as a **vector**, and the notebook as **`.pmobix`**
- * — an export that carries the pictures, PDFs and recordings the notebook only names, and never the file the
- * tab keeps editing (`docs/mobix-assets.md`).
+ * The two answers are the page as a **raster** (PNG) and the page as a **vector** (SVG).
  */
 @Composable
 internal fun ExportAsDialog(
     onPng: () -> Unit,
     onSvg: () -> Unit,
-    onPortable: () -> Unit,
     onCancel: () -> Unit,
 ) {
     DesktopDialogFrame(
@@ -64,12 +61,6 @@ internal fun ExportAsDialog(
             ExportAnswerRow("PNG", "One raster image per page, 2 px per point.", onPng)
             ExportAnswerRule()
             ExportAnswerRow("SVG", "One vector file per page.", onSvg)
-            ExportAnswerRule()
-            ExportAnswerRow(
-                "Portable .mobix (.pmobix)",
-                "The notebook as one file, with what it only names embedded.",
-                onPortable,
-            )
         }
     }
 }
@@ -133,7 +124,6 @@ internal fun BoxScope.ExportAsHost(
             ExportAsDialog(
                 onPng = { state.closeExportAs(); onPng() },
                 onSvg = { state.closeExportAs(); onSvg() },
-                onPortable = { state.closeExportAs(); state.onPortableCopyPicker?.invoke() },
                 onCancel = state::closeExportAs,
             )
         }

@@ -26,7 +26,7 @@ home: link to its owner instead of copying it into another instruction or docume
 | Release history | [docs/releases/index.md](docs/releases/index.md) |
 | Agent discovery, consistency checks and review scenarios | [docs/agent-workflow.md](docs/agent-workflow.md) |
 
-`DOCUMENTATION_STRATEGY.md` is an internal historical record, not a source for user-facing claims.
+`docs/archive/DOCUMENTATION_STRATEGY.md` is an internal historical record, not a source for user-facing claims.
 
 ## Product boundaries that guide every change
 

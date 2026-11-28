@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-export-pmobix-and-docs-cleanup"
+title = "Remove .pmobix from Desktop Export As dialog and fix doc inaccuracies"
+description = "Removed Portable .mobix (.pmobix) row from Desktop ExportAsDialog and fixed README, anchor, release ordering, guide wording, and archived historical docs."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "material: DesktopDialogFrame modal unchanged; tokens: DesktopTheme tokens untouched; states: PNG and SVG ExportAnswerRow actions intact; copy: removed .pmobix option from Export As; parity: matches Android ExportFormatGrid which already removed .pmobix export; docs: updated README, pdf-backgrounds, releases/index, guide-install-windows, guide-limitations, AGENTS.md; tests: DocsGuardTest, SourceStructureTest, :desktop:test, and :desktop:createDistributable passed."
+
+[[task]]
 id = "compact-phone-header-tabs-and-divider-fix"
 title = "Fix compact phone header tab space and orphan secondary toolbar dividers"
 description = "Fixed compact phone (< 600 dp) top bar layout and secondary toolbar grouping: added showInlineNavigation = !isCompact to ChromeLayoutPolicy (WindowChromePolicy.kt), hid NavigationCapsule and its leading divider from EditorDocumentActions (EditorHeaderRows.kt) on compact phones to restore TabStrip title width, exposed Page list and Bookmarks rows inside DocumentTabView (EditorOverflowViews.kt, EditorOverflowMenu.kt) when inline navigation is hidden, and filtered out factory divider IDs (isDividerId) in compactTopBarEntries (CompactTopBarGrouping.kt) so no orphan dividers stack on the right edge. Updated docs/chrome.md. Verified with WindowChromePolicyTest, CompactTopBarGroupingTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, ToolbarMenuGuardTest, signed release APK via scripts/release-apk.sh, and :desktop:createDistributable."

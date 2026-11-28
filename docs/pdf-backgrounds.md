@@ -148,7 +148,7 @@ left the other two blank, and an export of it lost their vectors too. Removing t
 reference hands it to the first pdf page that survives, so a delete cannot take the PDF out of the
 document, and a reorder changes only the order the export writes.
 
-## Relative PDF references {#relative-pdf-references}
+## Relative PDF references
 
 A background reference is only useful if it still resolves on the machine that opens the file next.
 An absolute Linux path means nothing on Android, and a `content://` URI means nothing anywhere but

@@ -27,12 +27,12 @@ it belongs to, and a release note for one shell does not describe the other.
 | **1.2.0** | Windows | 2026-11-13 | The pins, saves that never stall the canvas, portable copies, the Export As card | [v2.2.0.md](v2.2.0.md) |
 | **2.1.0** | Android | 2026-11-09 | The update check, document work off the frame, interruption-safe saves | [v2.1.0.md](v2.1.0.md) |
 | **1.1.0** | Windows | 2026-11-09 | The window's update check, settings by workspace, saves staged off the UI | [v2.1.0.md](v2.1.0.md) |
-| **1.1.0** | Android | 2026-10-07 | New tools, a new interface, on-device handwriting search | [v1.1.0.md](v1.1.0.md) |
-| **1.2.0** | Android | 2026-10-09 | Eighteen enhancements across UI, stylus, selection and settings | [v1.2.0.md](v1.2.0.md) |
-| **1.3.0** | Android | 2026-10-12 | STEM and drafting tools, guides, PDF outline navigation, hold-to-snap | [v1.3.0.md](v1.3.0.md) |
+| **1.0.1** | Windows | 2026-11-07 | The window's first follow-up | [desktop-v1.0.1.md](desktop-v1.0.1.md) |
 | **2.0.0** | Android | 2026-11-06 | The 2.0 line, with the first Windows window released beside it | [v2.0.0.md](v2.0.0.md) |
 | **1.0.0** | Windows | 2026-11-06 | The window's first release, shipped with Android 2.0.0 | [v2.0.0.md](v2.0.0.md) |
-| **1.0.1** | Windows | 2026-11-07 | The window's first follow-up | [desktop-v1.0.1.md](desktop-v1.0.1.md) |
+| **1.3.0** | Android | 2026-10-12 | STEM and drafting tools, guides, PDF outline navigation, hold-to-snap | [v1.3.0.md](v1.3.0.md) |
+| **1.2.0** | Android | 2026-10-09 | Eighteen enhancements across UI, stylus, selection and settings | [v1.2.0.md](v1.2.0.md) |
+| **1.1.0** | Android | 2026-10-07 | New tools, a new interface, on-device handwriting search | [v1.1.0.md](v1.1.0.md) |
 
 A notebook is not tied to a version: `.mobix` and `.xopp` are the same formats in both shells, so a
 document written by one opens in the other. Whether a particular feature works in the build you installed

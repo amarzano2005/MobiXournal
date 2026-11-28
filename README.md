@@ -9,7 +9,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/amarzano2005/MobiXournal?display_name=tag&style=flat-square&color=1f6feb)](https://github.com/amarzano2005/MobiXournal/releases)
 [![Platforms](https://img.shields.io/badge/Platforms-Android%208%2B%20%7C%20Windows%2011-0f766e?style=flat-square)](#get-started-in-30-seconds)
 [![Android and desktop CI](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml/badge.svg)](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml)
-[![Licence: GPL-2.0](https://img.shields.io/badge/Licence-GPL--2.0-374151?style=flat-square)](LICENSE)
+[![Licence: GPL-2.0-or-later](https://img.shields.io/badge/Licence-GPL--2.0--or--later-374151?style=flat-square)](LICENSE)
 
 <a href="https://github.com/amarzano2005/MobiXournal/releases/latest">
   <img src="docs/assets/get-it-on-github.png" alt="Get it on GitHub Releases" height="80" />
@@ -45,8 +45,8 @@
       Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, and record time-synced voice notes during lectures.
     </td>
     <td width="50%" valign="top">
-      <b>Offline Search &amp; Two Shells</b><br/>
-      Full-text search across typed notes, LaTeX, and OCR'd handwriting. Native Jetpack Compose Android app and Compose Desktop Windows 11 app powered by a shared core.
+      <b>Search &amp; Two Shells</b><br/>
+      Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android). Native Jetpack Compose Android app and Compose Desktop Windows 11 app powered by a shared core.
     </td>
   </tr>
 </table>
@@ -99,9 +99,9 @@
 
 | Guide | What you'll find |
 |---|---|
-| [**User Guide**](docs/guide-index.md) | Pens, layers, living STEM elements, PDFs, audio notes, search, and sync |
+| [**User Guide**](docs/guide-index.md) | Pens, layers, living STEM elements, PDFs, audio notes, and search |
 | [**Capabilities & Limitations**](docs/guide-limitations.md) | Honest parity matrix between Android and Windows 11 |
-| [**Troubleshooting**](docs/guide-troubleshooting.md) | Stylus input, PDF embedding, export errors, and recovery |
+| [**Troubleshooting**](docs/guide-troubleshooting.md) | Refused opens, failed saves, and crash recovery |
 | [**Release History**](docs/releases/index.md) | Versioned release notes and upgrade highlights |
 
 <details>
@@ -123,6 +123,6 @@ sh scripts/host-build.sh :desktop:createDistributable
 - Start with the [Developer Guide](docs/developer-guide.md), [Architecture Index](docs/architecture.md), and [Contributing Guide](CONTRIBUTING.md).
 - Documentation workflow & quality checks live in [Writing Docs](docs/writing-docs.md) and [Doc Governance](docs/doc-governance.md).
 - Coding rules and design workflow are in [AGENTS.md](AGENTS.md) and [Design Workflow](docs/design-workflow.md).
-- **Licence & Lineage**: MobiXournal is an independent, unofficial app distributed under [GPL-2.0](LICENSE) (project documentation under CC0-1.0); it is not affiliated with or endorsed by Xournal++.
+- **Licence & Lineage**: MobiXournal is an independent, unofficial app distributed under [GPL-2.0-or-later](LICENSE) (project documentation under CC0-1.0); it is not affiliated with or endorsed by Xournal++.
 
 </details>
