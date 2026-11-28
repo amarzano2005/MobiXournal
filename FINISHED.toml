@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "docs-faq-update-check-and-troubleshooting-split"
+title = "Clarify launch update check in FAQ and separate generic open error in troubleshooting"
+description = "Updated FAQ internet note for launch update checks and separated generic open failure from damaged .mobix in guide-troubleshooting.md."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "none: FAQ and troubleshooting accuracy fixes"
+
+[[task]]
 id = "docs-tighten-guides-and-structural-limits"
 title = "Add Android uninstall data-loss note, clarify polar phrasing, condense FAQ/troubleshooting, and tighten DocsGuardTest limits"
 description = "Added Android uninstall warning, clarified polar curve support, condensed FAQ/troubleshooting, and tightened DocsGuardTest guide limits to 120 lines / 500 chars."

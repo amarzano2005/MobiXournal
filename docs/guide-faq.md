@@ -8,7 +8,7 @@ This page is true for Android **2.5.0** and desktop **1.5.0**.
 
 - **Can I open my notebook in Xournal++?** Yes, if saved as `.xopp`. Saving as `.mobix` preserves living STEM objects, which Xournal++ cannot read ([Migration guide](guide-xournalpp-migration.md)).
 - **Can I sync between devices?** No built-in sync exists. If a cloud folder creates a conflict copy, MobiXournal runs a silent three-way merge when opening ([Capabilities & Limitations](guide-limitations.md)).
-- **Does it need an account or internet?** No account and no uploads. Only Android's first handwriting search in a new language downloads an ML Kit model ([Search & Organise](guide-search-and-organise.md)).
+- **Does it need an account or internet?** No account is needed and your notebooks are not uploaded. Both apps check GitHub for updates at launch, and Android downloads an ML Kit model on the first handwriting search in a new language ([Search & Organise](guide-search-and-organise.md)).
 - **Does it work with a mouse or finger?** Yes: mouse works on Windows and finger draws without pressure on Android ([How the pen behaves](guide-inking-and-gestures.md)).
 - **How do I report a problem?** Check [When something goes wrong](guide-troubleshooting.md) first, then quote the exact error message, app version, and platform.
 - **Is it affiliated with Xournal++?** No. MobiXournal is independent and continues Brian Monroe's NeXopp ([codebase.md](codebase.md)).

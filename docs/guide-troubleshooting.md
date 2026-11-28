@@ -12,7 +12,8 @@ Both shells detect file formats by reading the first bytes, not the extension. T
 - **"Unsupported format":** The file is not a valid `.mobix` or `.xopp` (for example a PDF, image, or plain text). Open it in its own app or use **Import PDF** instead.
 - **"Not enough memory":** The page is too large for available RAM (the file is not corrupt). Close other open tabs and reopen.
 - **"The preview has fallen behind":** Only occurs in local dev builds when code was rebuilt while the window was open. Close and relaunch.
-- **"Could not open the document" (or damaged `.mobix`):** Refused if the ZIP is truncated, encrypted, fails CRC/SHA-256 checks, has duplicate/unsafe entry names, or nests > 64 levels. **The file on disk is never modified.** Back it up and restore from an earlier `.xopp`/PDF export.
+- **"Could not open the document":** The generic catch-all failure. Quote the second line (with the technical reason) when reporting an issue.
+- **Damaged `.mobix` archive:** Refused if the ZIP is truncated, encrypted, fails CRC/SHA-256 checks, has duplicate/unsafe entry names, or nests > 64 levels. **The file on disk is never modified.** Back it up and restore from an earlier `.xopp`/PDF export.
 
 ## A save does not happen
 
