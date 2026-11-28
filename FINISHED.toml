@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "docs-android-signing-warning-and-guides-concise"
+title = "Restore Android signing certificate warning and condense remaining user guides"
+description = "Restored Android signing-certificate warning in guide-install-android.md and condensed formats, search/organise, settings/shortcuts, and STEM guides."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "none: user guide conciseness and Android signing warning"
+
+[[task]]
 id = "docs-structural-conciseness-and-pdf-split"
 title = "Enforce concise user guides in DocsGuardTest, simplify guides, break pdf.md walls, and mark archive unmaintained"
 description = "Added everyGuidePageStaysConcise() guard in DocsGuardTest, simplified first-notebook and install guides, broke long paragraphs in pdf.md, and added docs/archive/README.md."

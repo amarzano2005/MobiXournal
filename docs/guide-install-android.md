@@ -14,7 +14,7 @@ _A guide page for Android: putting the app on a tablet or phone, and finding the
 
 1. Download `MobiXournal-<version>.apk` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases). The current Android build is **2.5.0** (`versionCode 20`).
 2. Open the downloaded `.apk` and allow installs from that browser/file manager when Android prompts you.
-3. Updating an existing release keeps your settings, recent list, and recovery data intact.
+3. Updating an existing release keeps your settings, recent list, and recovery data intact, **provided both APKs share the same signing certificate**. Switching between a self-built/debug APK and a GitHub Release build requires uninstalling first (see [the signing setup](tools.md)).
 
 > **Building from source?** Use `scripts/release-apk.sh` for a signed release APK or `.\gradlew.bat assembleDebug` for debug; see [the build & signing guide](tools.md).
 
