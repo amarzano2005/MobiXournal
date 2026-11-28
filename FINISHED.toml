@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "docs-structural-conciseness-and-pdf-split"
+title = "Enforce concise user guides in DocsGuardTest, simplify guides, break pdf.md walls, and mark archive unmaintained"
+description = "Added everyGuidePageStaysConcise() guard in DocsGuardTest, simplified first-notebook and install guides, broke long paragraphs in pdf.md, and added docs/archive/README.md."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "none: documentation structure and DocsGuardTest conciseness guard"
+
+[[task]]
 id = "docs-guides-split-screenshots-and-audit-fixes"
 title = "Split PDF/audio guide, add screenshots, and fix spec/release/link audit issues"
 description = "Split PDF/audio guide into guide-pdf.md and guide-audio.md, added screenshots to visual guides, added Android troubleshooting, and fixed spec/v2.5.0/mobix-hostile audit findings."

@@ -819,6 +819,29 @@ class DocsGuardTest {
     }
 
     /**
+     * User-facing task pages stay short and scannable: at most 160 lines per guide and no prose
+     * paragraph over 700 characters, so guides remain step-by-step instructions rather than essays.
+     */
+    @Test
+    fun everyGuidePageStaysConcise() {
+        val maxGuideLines = 160
+        val maxGuideParagraphChars = 700
+        val violations = mutableListOf<String>()
+        for (page in guidePages()) {
+            val lineCount = page.readLines().size
+            if (lineCount > maxGuideLines) {
+                violations += "${page.name} is $lineCount lines (max $maxGuideLines) — split or trim it"
+            }
+            for ((start, end, chars) in proseParagraphs(page)) {
+                if (chars > maxGuideParagraphChars) {
+                    violations += "${page.name}:$start-$end is $chars chars (max $maxGuideParagraphChars)"
+                }
+            }
+        }
+        assertTrue("user guides must stay concise:\n  " + violations.joinToString("\n  "), violations.isEmpty())
+    }
+
+    /**
      * Plain-text diagram fences (` ```text `) must not trap Markdown prose, bold runs, or `.md` links,
      * which render literally instead of formatting.
      */
