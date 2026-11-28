@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-export-subtitle-remove-pmobix"
+title = "Remove PMOBIX from Android Export button subtitle"
+description = "Updated Android Export button subtitle in EditorOverflowViews.kt to 'PDF, PNG, SVG'."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "material: SheetActionRow unchanged; tokens: unchanged; copy: removed PMOBIX from Export subtitle; parity: matches Android ExportFormatGrid and Desktop ExportAsDialog; docs: none needed; tests: DocsGuardTest, SourceStructureTest, and signed release APK via scripts/release-apk.sh passed."
+
+[[task]]
 id = "desktop-export-pmobix-and-docs-cleanup"
 title = "Remove .pmobix from Desktop Export As dialog and fix doc inaccuracies"
 description = "Removed Portable .mobix (.pmobix) row from Desktop ExportAsDialog and fixed README, anchor, release ordering, guide wording, and archived historical docs."

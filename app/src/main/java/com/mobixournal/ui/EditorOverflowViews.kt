@@ -147,7 +147,7 @@ internal fun DocumentTabView(
                 icon = ChromeGlyph.EXPORT.imageVector(),
                 badgeTint = accent,
                 title = "Export",
-                subtitle = "PDF, PNG, SVG, PMOBIX",
+                subtitle = "PDF, PNG, SVG",
                 ink = ink,
                 enabled = !isReadOnly,
                 onClick = onOpenExport,
