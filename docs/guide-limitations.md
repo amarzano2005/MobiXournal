@@ -43,10 +43,11 @@ A capability that works everywhere is not listed: this page is the exceptions, n
 
 The signing row is about a file you download rather than about code, and it has been checked: the
 `.msi` installer published with the desktop release carries **no signature at all**, so Windows reports
-an unknown publisher and SmartScreen may ask before it runs. To confirm it on any copy, right-click
-the `.msi`, choose *Properties* and open *Digital Signatures*, or run `Get-AuthenticodeSignature` in
-PowerShell. A signed installer is a build with a certificate configured rather than a different
-product — [tools.md](tools.md) says which variables produce one.
+an unknown publisher and SmartScreen may ask before it runs.
+
+To confirm it on any copy, right-click the `.msi`, choose *Properties* and open *Digital Signatures*,
+or run `Get-AuthenticodeSignature` in PowerShell. A signed installer is a build with a certificate
+configured rather than a different product — [tools.md](tools.md) says which variables produce one.
 
 The Android bookmark panel was exercised on the Pixel_Tablet emulator at tablet and phone sizes;
 [the PDF owner](pdf.md#pdf-contents-the-outline) records the fixture and checks. This does not establish

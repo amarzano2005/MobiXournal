@@ -819,13 +819,13 @@ class DocsGuardTest {
     }
 
     /**
-     * User-facing task pages stay short and scannable: at most 160 lines per guide and no prose
-     * paragraph over 700 characters, so guides remain step-by-step instructions rather than essays.
+     * User-facing task pages stay short and scannable: at most 120 lines per guide and no prose
+     * paragraph over 500 characters, so guides remain step-by-step instructions rather than essays.
      */
     @Test
     fun everyGuidePageStaysConcise() {
-        val maxGuideLines = 160
-        val maxGuideParagraphChars = 700
+        val maxGuideLines = 120
+        val maxGuideParagraphChars = 500
         val violations = mutableListOf<String>()
         for (page in guidePages()) {
             val lineCount = page.readLines().size

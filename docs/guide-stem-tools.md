@@ -16,7 +16,7 @@ Plot, Table, and Circuit are **placement** tools: drag two corners to size the b
 
 - **Cartesian `y = f(x)`:** configure the formula (default `sin(x)`), domain, derivative, critical points, summary, and shaded integral bounds.
 - **Live sliders:** select a plot to adjust named parameters with sliders and watch the curve and derivative update live.
-- **Parametric & polar:** Android's plot dialog includes a **Parametric {x, y}** tab (`x(t)`, `y(t)`, `t min`/`t max`); Desktop renders and exports parametric/polar curves opened from a file, while polar creation is not yet exposed ([guide-limitations.md](guide-limitations.md)).
+- **Parametric & polar:** Android's plot dialog includes a **Parametric {x, y}** tab (`x(t)`, `y(t)`, `t min`/`t max`); Desktop renders and exports parametric/polar curves opened from a file. Neither platform can create polar curves yet ([guide-limitations.md](guide-limitations.md)).
 
 ## 2. Tables
 
