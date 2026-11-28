@@ -105,24 +105,20 @@
 | [**Release History**](docs/releases/index.md) | Versioned release notes and upgrade highlights |
 
 <details>
-<summary><b>Developers &amp; Contributors</b> — build from source, architecture &amp; licence</summary>
+<summary><b>Developers &amp; Contributors</b> — quick start, build &amp; architecture</summary>
 
-<br/>
-
-```bash
-# Run unit tests & documentation guards
-sh scripts/host-build.sh :app:testDebugUnitTest
-
-# Build the signed release APK
-sh scripts/release-apk.sh
-
-# Package the Windows 11 Desktop distributable
-sh scripts/host-build.sh :desktop:createDistributable
-```
-
-- Start with the [Developer Guide](docs/developer-guide.md), [Architecture Index](docs/architecture.md), and [Contributing Guide](CONTRIBUTING.md).
-- Documentation workflow & quality checks live in [Writing Docs](docs/writing-docs.md) and [Doc Governance](docs/doc-governance.md).
-- Coding rules and design workflow are in [AGENTS.md](AGENTS.md) and [Design Workflow](docs/design-workflow.md).
-- **Licence & Lineage**: MobiXournal is an independent, unofficial app distributed under [GPL-2.0-or-later](LICENSE) (project documentation under CC0-1.0); it is not affiliated with or endorsed by Xournal++.
+1. **Prerequisites:** JDK 21 and Android SDK (see [Host Profiles](docs/host-profiles.md) for Windows/Linux paths).
+2. **Run tests &amp; doc guards:**
+   ```bash
+   sh scripts/host-build.sh :app:testDebugUnitTest
+   ```
+3. **Build deliverables:**
+   ```bash
+   sh scripts/release-apk.sh                          # Signed Android release APK
+   sh scripts/host-build.sh :desktop:createDistributable  # Windows 11 Desktop app
+   ```
+4. **Read next:** [Developer Guide](docs/developer-guide.md) → [Architecture Index](docs/architecture.md) → [Contributing Guide](CONTRIBUTING.md).
+5. **Rules &amp; docs:** [AGENTS.md](AGENTS.md), [Design Workflow](docs/design-workflow.md), [Writing Docs](docs/writing-docs.md), and [Doc Governance](docs/doc-governance.md).
+6. **Licence &amp; Lineage:** MobiXournal is an independent, unofficial app distributed under [GPL-2.0-or-later](LICENSE) (project documentation under CC0-1.0); it is not affiliated with or endorsed by Xournal++.
 
 </details>

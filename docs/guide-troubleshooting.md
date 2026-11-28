@@ -13,7 +13,7 @@ Both shells detect file formats by reading the first bytes, not the extension. T
 - **"Not enough memory":** The page is too large for available RAM (the file is not corrupt). Close other open tabs and reopen.
 - **"The preview has fallen behind":** Only occurs in local dev builds when code was rebuilt while the window was open. Close and relaunch.
 - **"Could not open the document":** The generic catch-all failure. Quote the second line (with the technical reason) when reporting an issue.
-- **Damaged `.mobix` archive:** Refused if the ZIP is truncated, encrypted, fails CRC/SHA-256 checks, has duplicate/unsafe entry names, or nests > 64 levels. **The file on disk is never modified.** Back it up and restore from an earlier `.xopp`/PDF export.
+- **Damaged `.mobix` archive:** Shown under *"Could not open the document"* when the ZIP is truncated, encrypted, fails CRC/SHA-256 checks, has duplicate/unsafe entry names, or nests > 64 levels. **The file on disk is never modified.** Back it up and restore from an earlier `.xopp`/PDF export.
 
 ## A save does not happen
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "docs-spoke-line-guard-and-readme-dev-flow"
+title = "Enforce spoke line length guard, clarify damaged archive message, and guide README developer section"
+description = "Added noSpokeLineIsAWallOfText() guard in DocsGuardTest, split all >1000-char spoke lines, guided README developer quick start, and clarified damaged archive message."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-11-28
+completed = 2026-11-28
+tags = []
+design = "none: documentation readability, README developer quick start, and DocsGuardTest line guard"
+
+[[task]]
 id = "docs-faq-update-check-and-troubleshooting-split"
 title = "Clarify launch update check in FAQ and separate generic open error in troubleshooting"
 description = "Updated FAQ internet note for launch update checks and separated generic open failure from damaged .mobix in guide-troubleshooting.md."

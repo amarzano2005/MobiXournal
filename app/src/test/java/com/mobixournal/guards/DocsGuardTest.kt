@@ -842,6 +842,33 @@ class DocsGuardTest {
     }
 
     /**
+     * Technical spokes must not pack 1,000+ character essays onto a single unwrapped line; break
+     * dense sections into short paragraphs or bullet lists.
+     */
+    @Test
+    fun noSpokeLineIsAWallOfText() {
+        val maxLineChars = 1_000
+        val walls = mutableListOf<String>()
+        for (file in spokes()) {
+            var fenced = false
+            file.readLines().forEachIndexed { idx, raw ->
+                val trimmed = raw.trim()
+                if (trimmed.startsWith("```")) {
+                    fenced = !fenced
+                    return@forEachIndexed
+                }
+                if (fenced || trimmed.startsWith("|") || trimmed.startsWith("#") || trimmed.startsWith(">")) {
+                    return@forEachIndexed
+                }
+                if (raw.length > maxLineChars) {
+                    walls += "${file.name}:${idx + 1} is ${raw.length} chars (max $maxLineChars)"
+                }
+            }
+        }
+        assertTrue("these doc lines are walls of text:\n  " + walls.joinToString("\n  "), walls.isEmpty())
+    }
+
+    /**
      * Plain-text diagram fences (` ```text `) must not trap Markdown prose, bold runs, or `.md` links,
      * which render literally instead of formatting.
      */
