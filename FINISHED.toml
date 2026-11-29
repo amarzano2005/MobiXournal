@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "align-copy-app-details-with-projectdoors-and-cap-pen-side-button-diagram-width"
+title = "Align Copy app details with ProjectDoors and cap Pen side button diagram width"
+description = "Aligned Copy app details with ProjectDoors in AboutSection.kt and capped StylusSideButtonDiagram width to 560dp in PenInputSection.kt"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "tokens: MaterialTheme.colorScheme; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
+
+[[task]]
 id = "add-primary-accent-bar-and-primary-color-to-settingsgrouptitle"
 title = "Add primary accent bar and primary color to SettingsGroupTitle"
 description = "Updated SettingsGroupTitle with 3dp x 12dp primary accent bar and primary text color in SettingsLayout.kt"

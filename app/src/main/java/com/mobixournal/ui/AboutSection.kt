@@ -135,7 +135,11 @@ fun AboutSection() {
     // pill on the page. The press itself is the whole answer — `Copied` for a moment, then back to the
     // command — so there is no toast over it saying the same thing twice.
     Spacer(Modifier.height(SettingsHeaderGap))
-    SettingsActionBar(top = 0.dp, bottom = 0.dp) {
+    SettingsActionBar(
+        modifier = Modifier.padding(horizontal = SettingsRowInset),
+        top = 0.dp,
+        bottom = 0.dp,
+    ) {
         OutlinedButton(
             onClick = { copied = copyAppDetails(context) },
             shape = SettingsActionShape,

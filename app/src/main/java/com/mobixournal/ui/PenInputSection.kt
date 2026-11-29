@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -203,7 +204,7 @@ private fun DoubleTapZonesDiagram() {
 private fun StylusSideButtonDiagram(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
-    Canvas(modifier = modifier.height(22.dp).fillMaxWidth()) {
+    Canvas(modifier = modifier.height(22.dp).widthIn(max = 560.dp).fillMaxWidth()) {
         val cy = size.height * 0.58f
         val bodyLeft = 18.dp.toPx()
         val bodyRight = (size.width - 12.dp.toPx()).coerceAtLeast(bodyLeft + 40.dp.toPx())
