@@ -170,34 +170,24 @@ internal fun ShortcutKeyRow(
     duplicateKeys: Set<String>,
     icon: ImageVector? = null,
     swatch: Int? = null,
-    compact: Boolean = false,
     onValueChange: (String) -> Unit,
 ) {
     var detecting by remember { mutableStateOf(false) }
     val normalized = value.trim().uppercase(Locale.US)
     val isDuplicate = normalized.isNotEmpty() && normalized in duplicateKeys
     val reach = LocalSettingsCardInset.current
-    val rowMod = if (compact) {
-        Modifier
-            .fillMaxWidth()
-            .clickable { detecting = true }
-            .padding(horizontal = 2.dp, vertical = 2.dp)
-    } else {
-        Modifier
+
+    Row(
+        modifier = Modifier
             .fullBleedRow(reach)
             .fillMaxWidth()
             .clickable { detecting = true }
-            .padding(horizontal = reach, vertical = settingsCellInset(reach))
-    }
-    val gap = if (compact) 8.dp else 12.dp
-
-    Row(
-        modifier = rowMod,
+            .padding(horizontal = reach, vertical = settingsCellInset(reach)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (swatch != null) {
             ShortcutColorDot(swatch)
-            Spacer(Modifier.width(gap))
+            Spacer(Modifier.width(12.dp))
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
@@ -205,14 +195,14 @@ internal fun ShortcutKeyRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(gap))
+            Spacer(Modifier.width(12.dp))
         }
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
-            maxLines = if (compact) 1 else 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (value.isNotEmpty()) {

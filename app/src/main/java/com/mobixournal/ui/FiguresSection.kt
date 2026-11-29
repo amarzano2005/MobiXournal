@@ -1,7 +1,6 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.ShapeRecognition
@@ -122,28 +120,52 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
 /** Default rows/columns for inserted tables, and the relational header line. */
 @Composable
 private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsAccentBlock {
-        TablePreviewDiagram(
-            rows = settings.tableRows,
-            cols = settings.tableCols,
-            hasHeader = settings.tableHeader,
-            onToggleHeader = { onChange(settings.copy(tableHeader = !settings.tableHeader)) },
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = if (settings.tableHeader) "Header row: On (tap diagram)" else "Header row: Off (tap diagram)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
-                Spacer(Modifier.width(8.dp))
-                Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
+    TablePreviewDiagram(
+        rows = settings.tableRows,
+        cols = settings.tableCols,
+        hasHeader = settings.tableHeader,
+        modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
+    )
+    SettingsAdaptiveGrid(
+        itemCount = 2,
+        tabletColumns = 2,
+        modifier = Modifier.padding(bottom = 8.dp),
+    ) { idx ->
+        if (idx == 0) {
+            SettingsSchematicTile {
+                Text(
+                    "Dimensions (${settings.tableRows} × ${settings.tableCols})",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
+                    Spacer(Modifier.width(8.dp))
+                    Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
+                }
+            }
+        } else {
+            SettingsSchematicTile(
+                selected = settings.tableHeader,
+                onClick = { onChange(settings.copy(tableHeader = !settings.tableHeader)) },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Header row", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Bold top row under a double line.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    androidx.compose.material3.Switch(
+                        checked = settings.tableHeader,
+                        onCheckedChange = null,
+                    )
+                }
             }
         }
     }
@@ -154,7 +176,6 @@ private fun TablePreviewDiagram(
     rows: Int,
     cols: Int,
     hasHeader: Boolean,
-    onToggleHeader: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shownRows = rows.coerceIn(1, 5)
@@ -165,9 +186,7 @@ private fun TablePreviewDiagram(
     androidx.compose.foundation.Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .clickable(onClick = onToggleHeader),
+            .height(64.dp),
     ) {
         val w = (size.width * 0.55f).coerceAtMost(220.dp.toPx())
         val h = size.height - 8.dp.toPx()

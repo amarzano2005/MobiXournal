@@ -234,7 +234,6 @@ private fun ToggleShortcutsGroup(
                     label = item.label,
                     value = item.value,
                     duplicateKeys = duplicateKeys,
-                    compact = true,
                     icon = item.icon,
                     onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
                 )
@@ -277,7 +276,6 @@ private fun ViewShortcutsGroup(
                     label = item.label,
                     value = item.value,
                     duplicateKeys = duplicateKeys,
-                    compact = true,
                     icon = item.icon,
                     onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
                 )
@@ -353,7 +351,6 @@ private fun CollapsibleCircuitsGroup(
                             label = tool.label,
                             value = settings.toolShortcutKeys[tool].orEmpty(),
                             duplicateKeys = duplicateKeys,
-                    compact = true,
                             icon = tool.icon,
                             onValueChange = { key ->
                                 onChange(settings.copy(toolShortcutKeys = settings.toolShortcutKeys.with(tool, key)))
@@ -386,7 +383,6 @@ private fun ToolShortcutGroup(
                     label = tool.label,
                     value = settings.toolShortcutKeys[tool].orEmpty(),
                     duplicateKeys = duplicateKeys,
-                    compact = true,
                     icon = tool.icon,
                     onValueChange = { key ->
                         onChange(settings.copy(toolShortcutKeys = settings.toolShortcutKeys.with(tool, key)))
@@ -416,7 +412,6 @@ private fun ColorShortcutsGroup(
                     label = colorDisplayName(color),
                     value = key,
                     duplicateKeys = duplicateKeys,
-                    compact = true,
                     swatch = color,
                     onValueChange = { nextKey ->
                         onChange(settings.copy(colorShortcutKeys = settings.colorShortcutKeys.with(color, nextKey)))

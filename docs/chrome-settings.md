@@ -52,10 +52,10 @@ Sections that benefit from visual scanning use the shared primitives in `Setting
 long vertical stacks of plain text rows:
 - `SettingsAdaptiveGrid`: arranges tiles in 2–4 columns when the detail pane reaches tablet width and
   collapses automatically to 1 column on narrow screens.
-- `SettingsSchematicTile`: flat, borderless-by-default tonal tile (`surfaceContainerLow` at 55 % alpha,
-  `10.dp` corner) that only shows an accent tint and `1.dp` rim when selected (or `bordered = true`).
-- `SettingsCompactSelect`: slim tonal dropdown trigger (`6.dp` corner) backed by `ToolbarMenu` and the
-  opaque settings-panel fill.
+- `SettingsSchematicTile`: tonal `surfaceContainerLow` card (`12.dp` corner, `1.dp` hairline or `1.5.dp`
+  accent border when selected) with shape-clipped click feedback.
+- `SettingsCompactSelect`: compact dropdown trigger inside a tile backed by `ToolbarMenu` and the opaque
+  settings-panel fill.
 
 Applied to **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
 gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (dot sizes,
