@@ -56,42 +56,24 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsGroup("Figures") {
-        ControlHeader(
-            "Default proportion lock",
-            "Initial lock state for newly inserted figures.",
-            Modifier.settingsBlockInset(),
+    SettingsGroup("Figures & table") {
+        OptionGroup(
+            title = "Default proportion lock",
+            subtitle = "Initial proportion lock state for newly inserted figures.",
+            options = listOf(true, false),
+            selected = settings.defaultFigureAspectLock,
+            label = { if (it) "Locked (closed)" else "Unlocked (open)" },
+            onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
-        SettingsAdaptiveGrid(
-            itemCount = 2,
-            tabletColumns = 2,
-            phoneColumns = 2,
-            minTabletWidth = 300.dp,
-            modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-        ) { idx ->
-            val locked = idx == 0
-            val selected = settings.defaultFigureAspectLock == locked
-            SettingsSchematicTile(
-                selected = selected,
-                onClick = { onChange(settings.copy(defaultFigureAspectLock = locked)) },
-            ) {
-                Text(
-                    text = if (locked) "Locked (closed)" else "Unlocked (open)",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    maxLines = 1,
-                )
-            }
-        }
         SettingsDivider()
         ControlHeader("Triangle", "Default variant for the triangle tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
         TriangleGeometry(settings, onChange)
         SettingsDivider()
         ControlHeader("Trapezoid", "Default variant for the trapezoid tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
         TrapezoidGeometry(settings, onChange)
+        SettingsDivider()
+        TableDefaults(settings, onChange)
     }
-    SettingsGroup("Table") { TableDefaults(settings, onChange) }
 }
 
 @Composable
@@ -120,108 +102,22 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
 /** Default rows/columns for inserted tables, and the relational header line. */
 @Composable
 private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    TablePreviewDiagram(
-        rows = settings.tableRows,
-        cols = settings.tableCols,
-        hasHeader = settings.tableHeader,
-        modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
-    )
-    SettingsAdaptiveGrid(
-        itemCount = 2,
-        tabletColumns = 2,
-        modifier = Modifier.padding(bottom = 8.dp),
-    ) { idx ->
-        if (idx == 0) {
-            SettingsSchematicTile {
-                Text(
-                    "Dimensions (${settings.tableRows} × ${settings.tableCols})",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
-                    Spacer(Modifier.width(8.dp))
-                    Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
-                }
-            }
-        } else {
-            SettingsSchematicTile(
-                selected = settings.tableHeader,
-                onClick = { onChange(settings.copy(tableHeader = !settings.tableHeader)) },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Header row", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Bold top row under a double line.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.Switch(
-                        checked = settings.tableHeader,
-                        onCheckedChange = null,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TablePreviewDiagram(
-    rows: Int,
-    cols: Int,
-    hasHeader: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val shownRows = rows.coerceIn(1, 5)
-    val shownCols = cols.coerceIn(1, 6)
-    val totalVisualRows = shownRows + if (hasHeader) 1 else 0
-    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-    val accent = MaterialTheme.colorScheme.primary
-    androidx.compose.foundation.Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(64.dp),
+    ControlHeader("Grid", "Default number of data rows and columns for inserted tables.", Modifier.settingsBlockInset())
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val w = (size.width * 0.55f).coerceAtMost(220.dp.toPx())
-        val h = size.height - 8.dp.toPx()
-        val left = (size.width - w) / 2f
-        val top = 4.dp.toPx()
-        val cellW = w / shownCols
-        val cellH = h / totalVisualRows
-        val stroke = 1.2.dp.toPx()
-        if (hasHeader) {
-            drawRect(
-                color = accent.copy(alpha = 0.14f),
-                topLeft = androidx.compose.ui.geometry.Offset(left, top),
-                size = androidx.compose.ui.geometry.Size(w, cellH),
-            )
-        }
-        drawRect(
-            color = lineColor,
-            topLeft = androidx.compose.ui.geometry.Offset(left, top),
-            size = androidx.compose.ui.geometry.Size(w, h),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
-        )
-        for (c in 1 until shownCols) {
-            val x = left + c * cellW
-            drawLine(lineColor, androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Offset(x, top + h), stroke)
-        }
-        for (r in 1 until totalVisualRows) {
-            val y = top + r * cellH
-            if (hasHeader && r == 1) {
-                drawLine(accent, androidx.compose.ui.geometry.Offset(left, y - 1.5.dp.toPx()), androidx.compose.ui.geometry.Offset(left + w, y - 1.5.dp.toPx()), stroke)
-                drawLine(accent, androidx.compose.ui.geometry.Offset(left, y + 1.5.dp.toPx()), androidx.compose.ui.geometry.Offset(left + w, y + 1.5.dp.toPx()), stroke)
-            } else {
-                drawLine(lineColor, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(left + w, y), stroke)
-            }
-        }
+        Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
+        Spacer(Modifier.width(16.dp))
+        Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
     }
+    SettingsDivider()
+    SwitchRow(
+        title = "Header row",
+        subtitle = "Adds a bold row above the grid, under a double line.",
+        checked = settings.tableHeader,
+        onCheckedChange = { onChange(settings.copy(tableHeader = it)) },
+    )
 }
 
 /**

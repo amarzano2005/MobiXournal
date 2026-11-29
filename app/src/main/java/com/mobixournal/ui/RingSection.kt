@@ -2,10 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -29,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
@@ -37,70 +33,70 @@ import com.mobixournal.render.HudSlot
 import com.mobixournal.render.RadialHud
 import java.util.Locale
 
+/**
+ * **Ring**: the ring itself, drawn between its settings, and what each of its faces holds.
+ *
+ * The page shows the ring **as it is drawn at the pen** — one disc, the same faces, the same order — because a
+ * list of rows cannot answer the question this page exists for: *what does my ring look like?* A tap picks a
+ * face, and the row under the drawing says what that position holds.
+ *
+ * That row is a **select** ([OptionGroup]), the app's one grammar for a choice: the answer in hand at the end
+ * of one line, the rest in a list under it. The face used to open a dialog of three headed columns, which was
+ * the radio-column shape this screen has moved away from everywhere else — a page that answered its one
+ * question in the old language read as an older screen.
+ *
+ * Its answers keep the window's **three families** — *Colours*, *Tools* and *Widths* — under their own heads,
+ * with *Remove* under *Leave it out* (`RingFaceMenu`), so the list that opens here is the list the PC opens.
+ *
+ * The first change **pins** the ring: an untouched ring is the factory one (`RadialHud.factorySlots`, the same
+ * ring the window draws) and a ring arranged here is the reader's until *Reset to defaults*. The stored shape is
+ * one line (`AppSettings.ringSlots`, `RadialHud.encodeSlots`), which is the line the window writes too.
+ *
+ * What opens it is not here: on a tablet the ring is the barrel button's (Settings → Stylus).
+ */
 @Composable
 fun RingSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val faces = ringFaces(settings)
+    // The face in hand: the first one until a tap says otherwise, so the select always has a subject and the
+    // page has no state a reader can be stuck in.
     var picked by remember { mutableStateOf(0) }
     val index = picked.coerceIn(0, (faces.size - 1).coerceAtLeast(0))
 
     SettingsGroup("Ring") {
         SettingsNote(
-            "Ring as it appears at the pen tip. Tap a face to inspect or edit it; the pen side button opens it.",
+            "Ring as it appears at the pen tip. Tap a face, then choose what it holds; the pen " +
+                "side button opens it (Settings → Pen & Input).",
         )
-        SettingsAdaptiveGrid(
-            itemCount = 2,
-            tabletColumns = 2,
-            minTabletWidth = 460.dp,
-            modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-        ) { col ->
-            if (col == 0) {
-                SettingsSchematicTile {
-                    if (faces.isNotEmpty()) {
-                        RingDrawing(faces, index) { tapped -> picked = tapped }
-                    }
-                }
-            } else {
-                SettingsSchematicTile {
-                    if (faces.isNotEmpty()) {
-                        Text(
-                            "Face ${index + 1} of ${faces.size}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            "What this position holds:",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SettingsCompactSelect(
-                            options = ringAnswers(settings),
-                            selected = faces[index],
-                            label = ::ringAnswerLabel,
-                            onSelect = { answer -> onChange(ringWithFace(settings, index, answer)) },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (faces.size < RadialHud.MAX_SLOTS) {
-                            OutlinedButton(
-                                onClick = { onChange(ringWithPosition(settings)) },
-                                shape = SettingsActionShape,
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Add slot")
-                            }
-                        }
-                        if (settings.ringSlots != null) {
-                            TextButton(onClick = { onChange(settings.copy(ringSlots = null)) }) {
-                                Text("Reset")
-                            }
-                        }
-                    }
-                }
+        if (faces.isNotEmpty()) {
+            RingDrawing(faces, index) { tapped -> picked = tapped }
+            SettingsDivider()
+            OptionGroup<HudSlot?>(
+                title = "Face ${index + 1} of ${faces.size}",
+                subtitle = "What this position holds.",
+                options = ringAnswers(settings),
+                selected = faces[index],
+                label = ::ringAnswerLabel,
+                section = ::ringAnswerSection,
+                onSelect = { answer -> onChange(ringWithFace(settings, index, answer)) },
+            )
+        }
+        if (faces.size < RadialHud.MAX_SLOTS) {
+            OutlinedButton(
+                onClick = { onChange(ringWithPosition(settings)) },
+                shape = SettingsActionShape,
+                modifier = Modifier.settingsActionPill(top = 8.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Add a position")
+            }
+        }
+        if (settings.ringSlots != null) {
+            TextButton(
+                onClick = { onChange(settings.copy(ringSlots = null)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Reset to defaults")
             }
         }
     }
