@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "de-box-android-settings-tiles-compact-shortcuts-cells-and-make-table-preview-interactive"
+title = "De-box Android Settings tiles, compact Shortcuts cells, and make Table preview interactive"
+description = "Lightened SettingsSchematicTile (flat, borderless by default, soft accent tint + 1dp rim only when selected or bordered=true) and slimmed SettingsCompactSelect (6dp tonal pill without double border) in SettingsSchematic.kt. Added compact=true mode to ShortcutKeyRow in ShortcutRows.kt and applied it across all ShortcutsSection grids. Made TableDefaults in FiguresSection.kt directly interactive (tap TablePreviewDiagram to toggle tableHeader, compact Rows/Cols steppers below). Updated docs/chrome-settings.md; verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, :desktop:createDistributable, and signed release APK."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: flat borderless SettingsSchematicTile and SettingsAccentBlock for interactive studios; tokens: MaterialTheme.colorScheme verified by ColorContractGuardTest; states: selected rim and clickable TablePreviewDiagram; copy: concise interactive labels"
+
+[[task]]
 id = "complete-schematic-tile-upgrades-across-shortcuts-figures-table-palette-ring-and-files-data"
 title = "Complete schematic tile upgrades across Shortcuts, Figures/Table, Palette & Ring, and Files & Data"
 description = "Converted ShortcutsSection Tool toggles (3-col) and View & Ring (2-col) to SettingsSchematicTile grids; split FiguresSection into Figures (2-col lock tiles + Triangle/Trapezoid silhouettes) and Table (live TablePreviewDiagram + 2-col Dimensions and Header row tiles); upgraded RingSection to 2-col wheel + face inspector and ColorsSection Favourite colours to 2-col tiles; upgraded FilesDataSection switches to 2-col tiles and BackupSection actions to 3-col tiles. Updated docs/chrome-settings.md; verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, :desktop:createDistributable, and signed release APK."

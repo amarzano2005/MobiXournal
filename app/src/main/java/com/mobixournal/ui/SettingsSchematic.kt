@@ -89,34 +89,37 @@ internal fun SettingsAdaptiveGrid(
 internal fun SettingsSchematicTile(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    bordered: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = chromeIsDark()
+    val tileShape = RoundedCornerShape(10.dp)
     val bg = if (selected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
             .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val border = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        ModernTheme.hairlineBorder(dark)
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
     }
     val base = modifier
         .fillMaxWidth()
-        .clip(SettingsCardShape)
+        .clip(tileShape)
         .background(bg)
-        .border(if (selected) 1.5.dp else 1.dp, border, SettingsCardShape)
+        .let { m ->
+            when {
+                selected -> m.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), tileShape)
+                bordered -> m.border(1.dp, ModernTheme.hairlineBorder(dark), tileShape)
+                else -> m
+            }
+        }
     val clickable = if (onClick != null) {
         base.clickable(role = Role.Button, onClick = onClick)
     } else {
         base
     }
     Column(
-        modifier = clickable.padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = clickable.padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }
@@ -148,7 +151,7 @@ internal fun <T> SettingsCompactSelect(
     } else {
         null
     }
-    val chipShape = RoundedCornerShape(8.dp)
+    val chipShape = RoundedCornerShape(6.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -158,15 +161,14 @@ internal fun <T> SettingsCompactSelect(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(chipShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, ModernTheme.hairlineBorder(chromeIsDark()), chipShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f))
                 .clickable(role = Role.DropdownList) { open = !open }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label(selected),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -178,7 +180,7 @@ internal fun <T> SettingsCompactSelect(
                 Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
         ToolbarMenu(
