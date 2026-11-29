@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "freeze-the-closing-selection-bar-s-paste-and-capability-payload"
+title = "Freeze the closing selection bar's paste and capability payload"
+description = "Froze the closing selection bar's payload in app/src/main/java/com/mobixournal/ui/SelectionActionAnchor.kt: canPasteOnCanvas now runs only while a live selection exists and no table, plot, circuit or shape editor is open, and that result plus currentSelectionCapabilities, singleSelectedShape and singleSelectedStroke are captured with rememberClosingArgument so Paste and the shape/plot/table/circuit Edit actions no longer disappear mid-fade. Also removed the stray merge conflict markers left in FINISHED.toml by commit 13f49212, which had made the task CLI unparseable. Verified with a forced rerun of SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest and SourceStructureTest, and with the signed release APK (MobiXournal-2.5.0.apk, apksigner verify OK)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: unchanged FloatingSurface selection bar; tokens: DesignTokens.GlassMotion POPOVER spring/fade in place, no new colour or shape; states: frozen paste/capability payload during exit, live payload only while a selection exists and no editor is open; copy: unchanged English labels; parity: desktop SelectionBar keeps its own presence animation; docs: none, no interface contract change; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "fix-selection-paste-popup-motion"
 title = "Separate selection bar and paste pill presence animations"
 description = "Separated DialogPresence (Android) and GlassPresence (Desktop) for the selection bar and paste-only pill so each animates in place without width snapping, diagonal sliding, or pre-measurement margin flash."
@@ -227,9 +239,6 @@ created = 2026-11-29
 completed = 2026-11-29
 tags = []
 design = "material: Android SettingsGroup and SettingsSegmentedControl; states: AnimatedVisibility conditional Eraser mode when BarrelAction.ERASE is selected; copy: English sentence case aligned with desktop-settings"
-=======
-design = "material: preserved FloatingSurface (Android) and glassSurface (Desktop) with DesignTokens.GlassMotion spring/fade; parity: both shells animate selection bar and paste pill independently in place; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest, DesktopSelectionBarTest"
->>>>>>> 01f822a6 (Fix selection and paste popup animations and placement artifacts)
 
 [[task]]
 id = "docs-spoke-line-guard-and-readme-dev-flow"

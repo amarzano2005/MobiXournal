@@ -98,20 +98,18 @@ fun SelectionActionAnchor(
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
-    val closing = com.mobixournal.ui.theme.LocalFloatingSurfaceClosing.current
-    val canPaste = canPasteOnCanvas(pane, ui)
+    val isLiveSelection = pane.selectionRect != null &&
+        ui.editingTableCell == null && ui.editingPlot == null &&
+        ui.editingCircuit == null && ui.editingShape == null
     val rect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect) ?: return
-    if (!closing && pane.selectionRect == null) return
-    if (!closing && (ui.editingTableCell != null || ui.editingPlot != null || ui.editingCircuit != null ||
-        ui.editingShape != null)
-    ) {
-        return
-    }
+    val canPaste = com.mobixournal.ui.theme.rememberClosingArgument(
+        canPasteOnCanvas(pane, ui).takeIf { isLiveSelection },
+    ) ?: false
     val palette = rememberColorPaletteState(settings, onSettingsChange)
     val liveCaps = currentSelectionCapabilities(pane, surface)
     val caps = com.mobixournal.ui.theme.rememberClosingArgument(liveCaps) ?: SelectionBarCapabilities()
-    val selectedShape = surface?.singleSelectedShape()
-    val selectedStroke = surface?.singleSelectedStroke()
+    val selectedShape = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedShape())
+    val selectedStroke = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedStroke())
     var aspectLocked by remember(surface, rect, selectedShape?.id, selectedShape?.aspectLocked, selectedStroke?.id, selectedStroke?.storedAspectLocked()) {
         mutableStateOf(surface?.isSelectionAspectLocked() ?: settings.defaultFigureAspectLock)
     }
