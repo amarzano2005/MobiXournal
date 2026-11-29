@@ -30,16 +30,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.BarrelAction
+import com.mobixournal.render.EraserMode
 import com.mobixournal.render.QuickAction
 import com.mobixournal.render.StrokePrecision
 import com.mobixournal.ui.theme.liquidGlassContentSize
 import kotlin.math.max
 
 /**
- * Unified **Pen & Input** section (`Stylus` + `Finger gestures`) with adaptive UI:
- * collapsible pressure-curve preview + sliders when `pressureEnabled` is active, stroke
- * precision, pen side button actions, segmented touch-mode toggle (`Pan only` vs `Draw`),
- * and finger tap gestures.
+ * Unified **Pen & Input** section (`Stylus & ink`, `Pen side button`, `Touch & gestures`) with
+ * adaptive UI: collapsible pressure-curve preview + sliders when `pressureEnabled` is active,
+ * stroke precision and stylus hover preview, pen side button actions with independent eraser mode,
+ * segmented touch-mode toggle (`Pan only` vs `Draw`), and finger tap gestures.
  */
 @Composable
 fun PenInputSection(
@@ -48,7 +49,7 @@ fun PenInputSection(
     onOpenFocusMode: () -> Unit = {},
 ) {
     PressureGroup(settings, onChange)
-    SettingsGroup("Ink") {
+    SettingsGroup("Stylus & ink") {
         OptionGroup(
             title = "Stroke precision",
             subtitle = "Stroke point sampling density. High increases fidelity; Low reduces file size.",
@@ -56,6 +57,13 @@ fun PenInputSection(
             selected = settings.strokePrecision,
             label = { it.label },
             onSelect = { onChange(settings.copy(strokePrecision = it)) },
+        )
+        SettingsDivider()
+        SwitchRow(
+            title = "Hover preview",
+            subtitle = "Display pointer position preview when stylus hovers above screen.",
+            checked = settings.showHover,
+            onCheckedChange = { onChange(settings.copy(showHover = it)) },
         )
     }
     PenSideButtonGroup(settings, onChange)
@@ -80,13 +88,6 @@ private fun TouchInputGroup(
             label = { if (it) "Draw" else "Pan only" },
             onSelect = { onChange(settings.copy(fingerDraws = it)) },
             modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-        )
-        SettingsDivider()
-        SwitchRow(
-            title = "Hover preview",
-            subtitle = "Display pointer position preview when stylus hovers above screen.",
-            checked = settings.showHover,
-            onCheckedChange = { onChange(settings.copy(showHover = it)) },
         )
         SettingsDivider()
         OptionGroup(
@@ -123,8 +124,8 @@ private fun TouchDoubleTapRow(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ControlHeader(
-            title = "Touch double-tap",
-            subtitle = "Double-tap the canvas with a finger (any tool): left third for previous page, centre for Focus mode, right third for next page.",
+            title = "Double-tap navigation",
+            subtitle = "Double-tap with a finger: left third for previous page, centre for Focus mode, right third for next page.",
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(24.dp))
@@ -147,23 +148,42 @@ private fun TouchDoubleTapRow(onClick: () -> Unit) {
 @Composable
 private fun PenSideButtonGroup(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Pen side button") {
-        OptionGroup(
-            title = "While held",
-            subtitle = "Tool or action activated while pressing the pen side button.",
-            options = BarrelAction.values().toList(),
-            selected = settings.barrelAction,
-            label = { barrelActionLabel(it) },
-            onSelect = { onChange(settings.copy(barrelAction = it)) },
-        )
-        SettingsDivider()
-        OptionGroup(
-            title = "Double-click",
-            subtitle = "Action triggered by double-clicking the pen side button while lifted.",
-            options = QuickAction.values().toList(),
-            selected = settings.barrelDoubleAction,
-            label = { quickActionLabel(it) },
-            onSelect = { onChange(settings.copy(barrelDoubleAction = it)) },
-        )
+        Column(Modifier.liquidGlassContentSize()) {
+            OptionGroup(
+                title = "While held",
+                subtitle = "Tool or action activated while pressing the pen side button.",
+                options = BarrelAction.values().toList(),
+                selected = settings.barrelAction,
+                label = { barrelActionLabel(it) },
+                onSelect = { onChange(settings.copy(barrelAction = it)) },
+            )
+            AnimatedVisibility(visible = settings.barrelAction == BarrelAction.ERASE) {
+                Column {
+                    SettingsDivider()
+                    ControlHeader(
+                        title = "Eraser mode",
+                        subtitle = "Whether holding the side button erases part of a stroke or the whole stroke.",
+                        modifier = Modifier.settingsBlockInset().padding(top = 8.dp),
+                    )
+                    SettingsSegmentedControl(
+                        options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
+                        selected = settings.barrelEraserMode,
+                        label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
+                        onSelect = { onChange(settings.copy(barrelEraserMode = it)) },
+                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                    )
+                }
+            }
+            SettingsDivider()
+            OptionGroup(
+                title = "Double-click",
+                subtitle = "Action triggered by double-clicking the pen side button while lifted.",
+                options = QuickAction.values().toList(),
+                selected = settings.barrelDoubleAction,
+                label = { quickActionLabel(it) },
+                onSelect = { onChange(settings.copy(barrelDoubleAction = it)) },
+            )
+        }
     }
 }
 

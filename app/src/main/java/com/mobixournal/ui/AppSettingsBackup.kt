@@ -4,6 +4,7 @@ import com.mobixournal.format.json.JsonNode
 import com.mobixournal.format.json.JsonParser
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.render.BarrelAction
+import com.mobixournal.render.EraserMode
 import com.mobixournal.render.QuickAction
 import com.mobixournal.render.GuideKind
 import com.mobixournal.render.MomentumCurve
@@ -45,6 +46,9 @@ object AppSettingsBackup {
         b.append("  \"pageSizeUnit\": \"").append(settings.pageSizeUnit.name).append("\",\n")
         b.append("  \"fingerDraws\": ").append(settings.fingerDraws).append(",\n")
         b.append("  \"barrelAction\": \"").append(settings.barrelAction.name).append("\",\n")
+        b.append("  \"barrelEraserMode\": \"").append(settings.barrelEraserMode.name).append("\",\n")
+        b.append("  \"toggleEraserMode\": \"").append(settings.toggleEraserMode.name).append("\",\n")
+        b.append("  \"toggleSelectionTool\": \"").append(settings.toggleSelectionTool.name).append("\",\n")
         b.append("  \"barrelDoubleAction\": \"").append(settings.barrelDoubleAction.name).append("\",\n")
         b.append("  \"showHover\": ").append(settings.showHover).append(",\n")
         b.append("  \"pressureEnabled\": ").append(settings.pressureEnabled).append(",\n")
@@ -53,6 +57,7 @@ object AppSettingsBackup {
         b.append("  \"strokePrecision\": \"").append(settings.strokePrecision.name).append("\",\n")
         b.append("  \"recognizeShapes\": ").append(settings.recognizeShapes).append(",\n")
         b.append("  \"recognizeOnHold\": ").append(settings.recognizeOnHold).append(",\n")
+        b.append("  \"shapeRecognitionSensitivity\": ").append(settings.shapeRecognitionSensitivity).append(",\n")
         b.append("  \"defaultFigureAspectLock\": ").append(settings.defaultFigureAspectLock).append(",\n")
         b.append("  \"snapToGrid\": ").append(settings.snapToGrid).append(",\n")
         b.append("  \"snapRotation\": ").append(settings.snapRotation).append(",\n")
@@ -272,6 +277,10 @@ object AppSettingsBackup {
             pageSizeUnit = readEnum("pageSizeUnit", PageSizeUnit.values(), fallback.pageSizeUnit),
             fingerDraws = root.getBool("fingerDraws", fallback.fingerDraws),
             barrelAction = readEnum("barrelAction", BarrelAction.values(), fallback.barrelAction),
+            barrelEraserMode = readEnum("barrelEraserMode", EraserMode.values(), fallback.barrelEraserMode),
+            toggleEraserMode = readEnum("toggleEraserMode", EraserMode.values(), fallback.toggleEraserMode),
+            toggleSelectionTool = readEnum("toggleSelectionTool", EditorTool.values(), fallback.toggleSelectionTool)
+                .takeIf { it == EditorTool.SELECT || it == EditorTool.LASSO_SELECT } ?: fallback.toggleSelectionTool,
             barrelDoubleAction = readEnum("barrelDoubleAction", QuickAction.values(), fallback.barrelDoubleAction),
             showHover = root.getBool("showHover", fallback.showHover),
             pressureEnabled = root.getBool("pressureEnabled", fallback.pressureEnabled),
@@ -282,6 +291,9 @@ object AppSettingsBackup {
             // Two triggers cannot both be on: a file that says so is read as the lift recogniser.
             recognizeOnHold = root.getBool("recognizeOnHold", fallback.recognizeOnHold) &&
                 !root.getBool("recognizeShapes", fallback.recognizeShapes),
+            shapeRecognitionSensitivity = com.mobixournal.render.ShapeRecognizer.clampSensitivity(
+                root.getFloat("shapeRecognitionSensitivity", fallback.shapeRecognitionSensitivity),
+            ),
             defaultFigureAspectLock = root.getBool("defaultFigureAspectLock", fallback.defaultFigureAspectLock),
             snapToGrid = root.getBool("snapToGrid", fallback.snapToGrid),
             snapRotation = root.getBool("snapRotation", fallback.snapRotation),

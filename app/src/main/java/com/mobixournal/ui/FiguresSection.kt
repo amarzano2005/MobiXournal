@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,12 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.ShapeRecognition
+import com.mobixournal.render.ShapeRecognizer
 import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.liquidGlassContentSize
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -54,14 +59,25 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Shape recognition") {
         // One row, one answer: the two triggers are exclusive, so two switches let a reader turn both on
         // and have a stroke a hold already snapped read again at the lift.
-        OptionGroup(
-            title = "Snap when",
-            subtitle = "A freehand stroke is snapped to the shape it resembles.",
-            options = ShapeRecognition.entries.toList(),
-            selected = settings.shapeRecognition,
-            label = { it.label },
-            onSelect = { onChange(settings.withShapeRecognition(it)) },
-        )
+        Column(Modifier.liquidGlassContentSize()) {
+            OptionGroup(
+                title = "Snap when",
+                subtitle = "A freehand stroke is snapped to the shape it resembles.",
+                options = ShapeRecognition.entries.toList(),
+                selected = settings.shapeRecognition,
+                label = { it.label },
+                onSelect = { onChange(settings.withShapeRecognition(it)) },
+            )
+            AnimatedVisibility(visible = settings.shapeRecognition != ShapeRecognition.OFF) {
+                Column {
+                    SettingsDivider()
+                    ShapeSensitivitySlider(
+                        value = settings.shapeRecognitionSensitivity,
+                        onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
+                    )
+                }
+            }
+        }
     }
     SettingsGroup("Default size") { DefaultFigureSize(settings, onChange) }
     SettingsGroup("Proportions") {
@@ -239,5 +255,32 @@ private fun CustomAnglesRow(summary: String, onEdit: () -> Unit) {
             Spacer(Modifier.width(4.dp))
             Text("Customize angles")
         }
+    }
+}
+
+@Composable
+private fun ShapeSensitivitySlider(value: Float, onChange: (Float) -> Unit) {
+    val clamped = ShapeRecognizer.clampSensitivity(value)
+    ControlHeader(
+        title = "Recognition sensitivity",
+        subtitle = "Lower is stricter against false positives; 1.0× matches Xournal++.",
+        modifier = Modifier.settingsBlockInset().padding(top = 8.dp),
+    )
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            value = clamped,
+            onValueChange = { raw ->
+                val snapped = (raw * 10f).roundToInt() / 10f
+                onChange(ShapeRecognizer.clampSensitivity(snapped))
+            },
+            valueRange = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = String.format(Locale.ROOT, "%.1f×", clamped),
+            modifier = Modifier.width(52.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }

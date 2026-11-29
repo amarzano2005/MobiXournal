@@ -130,17 +130,19 @@ rule and the reset are the tablet's too; the defaults are not, because a phone's
 
 ### Toggle — the switch keys
 
-The page **leads with a Toggle group**, before the two tables: three commands that behave like a stylus
-button rather than like a tool's slot. A press picks the tool, and the next press puts back the tool that was
-in hand — `Alt+E` the eraser, `Alt+H` the hand, `Alt+S` the selection. The rule is `ToolToggle`'s, as a pure
-function: the eraser and the selection are **families of two** on the page (partial and whole-stroke,
-rectangle and loop), so a press while *either* member is in hand already counts as "there" and goes back
-rather than jumping to the sibling. A last tool that is itself in the family cannot be the answer, so the pen
-is.
+The page **leads with a Tool toggles group**, before the two tables: three commands (`Toggle eraser`,
+`Toggle hand`, `Toggle selection`) that behave like a stylus button rather than like a tool's slot. A
+press picks the tool, and the next press puts back the tool that was in hand — `Alt+E` the eraser,
+`Alt+H` the hand, `Alt+S` the selection. The rule is `ToolToggle`'s, as a pure function: the eraser
+and the selection are **families of two** on the page (partial and whole-stroke, rectangle and loop),
+so a press while *either* member is in hand already counts as "there" and goes back rather than jumping
+to the sibling. A last tool that is itself in the family cannot be the answer, so the pen is.
 
 Which member a press **picks** is a choice, answered **in the toggle's own row** — *Partial / Whole stroke*
-beside the eraser's key, *Lasso / Marquee* beside the selection's — and stored as `interface.toggleEraser` and
-`interface.toggleSelection`. The hand has no siblings, so its row is alone.
+beside `Toggle eraser`, *Lasso / Marquee* beside `Toggle selection` — and stored as `interface.toggleEraser`
+and `interface.toggleSelection`. The hand has no siblings, so its row is alone. Under **Figures**,
+**Sensitivity** (`figure.recognizeSensitivity`, `0.6×–1.4×`, default `1.0×`) scales `ShapeRecognizer`
+tolerances when `Snap when` is active.
 
 The bindings the table does **not** own stay in `DesktopKeys.unlistedCommand`: `=` arriving as `Shift+0` on an
 Italian keyboard, the keypad's `+`/`-`, `Backspace` beside `Delete`, and the arrows beside the page keys. They

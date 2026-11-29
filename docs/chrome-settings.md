@@ -25,12 +25,15 @@ buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
-**Ink** (stroke precision), **Pen side button** (held and double-click actions), and **Touch & gestures**
-(segmented `Pan only` / `Draw` control, hover preview, two/three-finger taps); `CanvasToolsSection`
-always starts documents with Pen (no Default tool row), expands `PaperSection` (`fillWidth = true`)
-across tablet width while syncing `pageSizeUnit`, omits the redundant Polygon subsection (the rail slot
-persists `polygonSides`), uses `Header row` for tables, reveals custom angle editors only for `Scalene`
-figures, and renders **Momentum curve** directly inside **Navigation & momentum** while `momentum > 0`;
+**Stylus & ink** (stroke precision and stylus hover preview), **Pen side button** (held and double-click
+actions, with an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and
+**Touch & gestures** (segmented `Pan only` / `Draw` control, two/three-finger taps, and double-tap
+navigation); `CanvasToolsSection` always starts documents with Pen (no Default tool row), includes
+shape recognition **Snap when** and **Sensitivity** (`0.6×–1.4×`, default `1.0×`), expands `PaperSection`
+(`fillWidth = true`) across tablet width while syncing `pageSizeUnit`, omits the redundant Polygon
+subsection (the rail slot persists `polygonSides`), uses `Header row` for tables, reveals custom angle
+editors only for `Scalene` figures, and renders **Momentum curve** directly inside **Navigation &
+momentum** while `momentum > 0`;
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
 `WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
 toolbar-button accordion; `FilesDataSection` places **Audio** directly beneath visual `.mobix` / `.xopp`

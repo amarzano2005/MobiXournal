@@ -81,8 +81,11 @@ object ShapeDwell {
      * what a hand looks like when it stops writing. [widthPt] is the width every emitted vertex carries,
      * as [ShapeRecognizer] takes it.
      */
-    fun figureFor(samples: List<StrokePoint>, widthPt: Double): RecognisedFigure? =
-        ShapeRecognizer.classify(samples, widthPt)
+    fun figureFor(
+        samples: List<StrokePoint>,
+        widthPt: Double,
+        sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
+    ): RecognisedFigure? = ShapeRecognizer.classify(samples, widthPt, sensitivity)
 
     private fun distance(a: StrokePoint, b: StrokePoint): Double = hypot(a.x - b.x, a.y - b.y)
 }

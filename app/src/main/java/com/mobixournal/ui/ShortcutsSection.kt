@@ -41,11 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.design.SettingsGlyph
+import com.mobixournal.render.EraserMode
 import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.liquidGlassContentSize
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 
 private data class ToggleBindingItem(
+    val id: String,
     val label: String,
     val value: String,
     val icon: ImageVector,
@@ -54,12 +56,14 @@ private data class ToggleBindingItem(
 
 private data class FilteredShortcuts(
     val toggles: List<ToggleBindingItem>,
+    val viewItems: List<ToggleBindingItem>,
     val toolGroups: List<Pair<ShortcutToolFamily, List<EditorTool>>>,
     val legacyTools: List<EditorTool>,
     val colorRows: List<Pair<Int, String>>,
 ) {
     val isEmpty: Boolean
-        get() = toggles.isEmpty() && toolGroups.isEmpty() && legacyTools.isEmpty() && colorRows.isEmpty()
+        get() = toggles.isEmpty() && viewItems.isEmpty() &&
+            toolGroups.isEmpty() && legacyTools.isEmpty() && colorRows.isEmpty()
 }
 
 /**
@@ -93,6 +97,9 @@ fun ShortcutsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     }
     if (filtered.toggles.isNotEmpty()) {
         ToggleShortcutsGroup(filtered.toggles, duplicateKeys, settings, onChange)
+    }
+    if (filtered.viewItems.isNotEmpty()) {
+        ViewShortcutsGroup(filtered.viewItems, duplicateKeys, settings, onChange)
     }
     ToolFamilyGroups(
         groups = filtered.toolGroups,
@@ -132,10 +139,18 @@ private fun computeFilteredShortcuts(
     tab: ShortcutFilterTab,
 ): FilteredShortcuts {
     val onlyBound = tab == ShortcutFilterTab.BOUND
-    val toggles = if (tab !in setOf(ShortcutFilterTab.ALL, ShortcutFilterTab.BOUND, ShortcutFilterTab.TOGGLES)) {
+    val includeToggles = tab in setOf(ShortcutFilterTab.ALL, ShortcutFilterTab.BOUND, ShortcutFilterTab.TOGGLES)
+    val toggles = if (!includeToggles) {
         emptyList()
     } else {
         toggleItemsFor(settings).filter {
+            shortcutMatches(it.label, it.value, query) && (!onlyBound || it.value.isNotBlank())
+        }
+    }
+    val viewItems = if (!includeToggles) {
+        emptyList()
+    } else {
+        viewShortcutItemsFor(settings).filter {
             shortcutMatches(it.label, it.value, query) && (!onlyBound || it.value.isNotBlank())
         }
     }
@@ -155,23 +170,26 @@ private fun computeFilteredShortcuts(
             shortcutMatches(colorDisplayName(color), key, query) && (!onlyBound || key.isNotBlank())
         }
     }
-    return FilteredShortcuts(toggles, toolGroups, legacyTools, colorRows)
+    return FilteredShortcuts(toggles, viewItems, toolGroups, legacyTools, colorRows)
 }
 
 private fun toggleItemsFor(settings: AppSettings): List<ToggleBindingItem> = listOf(
-    ToggleBindingItem("Eraser / last tool", settings.penEraserToggleKey, EditorTool.ERASER.icon) { s, k ->
+    ToggleBindingItem("eraser", "Toggle eraser", settings.penEraserToggleKey, EditorTool.ERASER.icon) { s, k ->
         s.copy(penEraserToggleKey = k)
     },
-    ToggleBindingItem("Hand / pan", settings.handToggleKey, EditorTool.HAND.icon) { s, k ->
+    ToggleBindingItem("hand", "Toggle hand", settings.handToggleKey, EditorTool.HAND.icon) { s, k ->
         s.copy(handToggleKey = k)
     },
-    ToggleBindingItem("Select", settings.selectToggleKey, EditorTool.SELECT.icon) { s, k ->
+    ToggleBindingItem("selection", "Toggle selection", settings.selectToggleKey, EditorTool.SELECT.icon) { s, k ->
         s.copy(selectToggleKey = k)
     },
-    ToggleBindingItem("Focus mode", settings.fullPageToggleKey, SettingsGlyph.FOCUS_MODE.imageVector()) { s, k ->
+)
+
+private fun viewShortcutItemsFor(settings: AppSettings): List<ToggleBindingItem> = listOf(
+    ToggleBindingItem("focus", "Focus mode", settings.fullPageToggleKey, SettingsGlyph.FOCUS_MODE.imageVector()) { s, k ->
         s.copy(fullPageToggleKey = k)
     },
-    ToggleBindingItem("Ring at the pen", settings.ringShortcutKey, SettingsGlyph.RING.imageVector()) { s, k ->
+    ToggleBindingItem("ring", "Ring at the pen", settings.ringShortcutKey, SettingsGlyph.RING.imageVector()) { s, k ->
         s.copy(ringShortcutKey = k)
     },
 )
@@ -202,7 +220,47 @@ private fun ToggleShortcutsGroup(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
 ) {
-    SettingsGroup("Toggles") {
+    SettingsGroup("Tool toggles") {
+        SettingsNote("Press to switch; press again to return to your previous tool.")
+        SettingsDivider()
+        items.forEachIndexed { index, item ->
+            ShortcutKeyRow(
+                label = item.label,
+                value = item.value,
+                duplicateKeys = duplicateKeys,
+                icon = item.icon,
+                onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
+            )
+            if (item.id == "eraser") {
+                SettingsSegmentedControl(
+                    options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
+                    selected = settings.toggleEraserMode,
+                    label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
+                    onSelect = { onChange(settings.copy(toggleEraserMode = it)) },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            } else if (item.id == "selection") {
+                SettingsSegmentedControl(
+                    options = listOf(EditorTool.SELECT, EditorTool.LASSO_SELECT),
+                    selected = settings.toggleSelectionTool,
+                    label = { if (it == EditorTool.LASSO_SELECT) "Lasso" else "Marquee" },
+                    onSelect = { onChange(settings.copy(toggleSelectionTool = it)) },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+            if (index < items.size - 1) SettingsDivider()
+        }
+    }
+}
+
+@Composable
+private fun ViewShortcutsGroup(
+    items: List<ToggleBindingItem>,
+    duplicateKeys: Set<String>,
+    settings: AppSettings,
+    onChange: (AppSettings) -> Unit,
+) {
+    SettingsGroup("View & Ring") {
         items.forEachIndexed { index, item ->
             ShortcutKeyRow(
                 label = item.label,

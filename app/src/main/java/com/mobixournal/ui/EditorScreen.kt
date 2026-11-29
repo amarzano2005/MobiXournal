@@ -209,6 +209,7 @@ fun DrawingSurfaceView.applySettings(s: AppSettings) {
     inputSettings = InputSettings(
         fingerDraws = s.fingerDraws,
         barrelAction = s.barrelAction,
+        barrelEraserMode = s.barrelEraserMode,
         barrelDoubleAction = s.barrelDoubleAction,
     )
     showHover = s.showHover
@@ -219,8 +220,10 @@ fun DrawingSurfaceView.applySettings(s: AppSettings) {
     penPressure.minimum = s.minimumPressure
     strokePrecision = s.strokePrecision
     recognizeShapes = s.recognizeShapes
+    shapeRecognitionSensitivity = s.shapeRecognitionSensitivity
     // The hold's own switch lives with the hold (`HoldSnap`), not on the view: one trigger or the other.
     holdSnap.enabled = s.recognizeOnHold
+    holdSnap.sensitivity = s.shapeRecognitionSensitivity
     gestures.defaultAspectLocked = s.defaultFigureAspectLock
     // The pen-tip ring's slots: the factory ring both shells carry — the palette's first five colours (the
     // editable custom colour last), the three widths, then the six tools, ending on the pen. Rebuilt with

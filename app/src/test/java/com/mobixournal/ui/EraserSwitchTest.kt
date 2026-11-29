@@ -34,7 +34,7 @@ class EraserSwitchTest {
         val ui = state(EditorTool.HIGHLIGHTER)
 
         ui.switchEraser()
-        assertEquals(EditorTool.ERASER_WHOLE, ui.tool)
+        assertEquals(EditorTool.ERASER, ui.tool)
 
         ui.switchEraser()
         assertEquals(EditorTool.HIGHLIGHTER, ui.tool)

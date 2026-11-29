@@ -184,12 +184,15 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         private set
 
     /**
-     * Switch to [target], or back to the tool that was live before if [target] is already selected.
-     * Used by the barrel double-click bindings, where the same gesture has to toggle both ways.
+     * Switch to [target], or back to the tool that was live before if [tool] is already in [family].
+     * Used by keyboard toggles and quick actions so both directions work across tool families.
      */
-    fun toggleTool(target: EditorTool) {
-        if (tool == target) {
-            tool = toolBeforeToggle
+    fun toggleTool(target: EditorTool) =
+        toggleFamilyTool(target, if (target in ERASER_TOOLS) ERASER_TOOLS else setOf(target))
+
+    fun toggleFamilyTool(target: EditorTool, family: Set<EditorTool>) {
+        if (tool in family) {
+            tool = toolBeforeToggle?.takeIf { it !in family }
                 ?: if (target in ERASER_TOOLS) toolBeforeEraser ?: EditorTool.PEN else EditorTool.PEN
             toolBeforeToggle = null
         } else {
@@ -199,14 +202,18 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     }
 
     /**
-     * What the **eraser switch** does next: the eraser from any other tool, and the tool that was
-     * live before from either eraser.
+     * What the **eraser switch** does next: the configured toggle eraser from any other tool, and
+     * the tool that was live before from either eraser.
      */
     fun eraserSwitchTarget(settings: AppSettings): EditorTool =
         if (tool in ERASER_TOOLS) {
             toolBeforeEraser ?: EditorTool.PEN
         } else {
-            preferredEraser(settings.toolGroupSelections)
+            if (settings.toggleEraserMode == com.mobixournal.render.EraserMode.WHOLE_STROKE) {
+                EditorTool.ERASER_WHOLE
+            } else {
+                EditorTool.ERASER
+            }
         }
 
     private var toolBeforeToggle: EditorTool? = null

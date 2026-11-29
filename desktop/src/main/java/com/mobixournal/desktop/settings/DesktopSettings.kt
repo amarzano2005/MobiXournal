@@ -194,17 +194,17 @@ class DesktopSettings(val file: File = defaultFile()) {
         save()
     }
 
-    /** Whether freehand strokes snap to geometric primitives on lift (`figure.recognizeShapes`). */
     var recognizeShapes: Boolean
         get() = properties.getProperty(KEY_RECOGNIZE_SHAPES)?.toBooleanStrictOrNull() ?: true
         set(value) { properties.setProperty(KEY_RECOGNIZE_SHAPES, value.toString()); save() }
-
-    /** Whether a **resting** tip snaps the stroke instead (`figure.recognizeOnHold`). */
     var recognizeOnHold: Boolean
         get() = properties.getProperty(KEY_RECOGNIZE_ON_HOLD)?.toBooleanStrictOrNull() ?: false
         set(value) { properties.setProperty(KEY_RECOGNIZE_ON_HOLD, value.toString()); save() }
-
-    /** Whether newly inserted figures start with proportion lock enabled (`figure.defaultAspectLock`). */
+    var recognitionSensitivity: Float
+        get() = com.mobixournal.render.ShapeRecognizer.clampSensitivity(
+            properties.getProperty(KEY_RECOGNIZE_SENSITIVITY)?.toFloatOrNull() ?: com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
+        )
+        set(value) { properties.setProperty(KEY_RECOGNIZE_SENSITIVITY, com.mobixournal.render.ShapeRecognizer.clampSensitivity(value).toString()); save() }
     var defaultFigureAspectLock: Boolean
         get() = properties.getProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK)?.toBooleanStrictOrNull() ?: true
         set(value) { properties.setProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK, value.toString()); save() }
@@ -640,11 +640,10 @@ class DesktopSettings(val file: File = defaultFile()) {
         const val KEY_PEN_PRESETS = "tablet.penPresets"
         const val KEY_SELECTED_PEN_PRESET = "tablet.selectedPenPreset"
 
-        /** The width a figure is drawn at, in points. */
         const val KEY_FIGURE_WIDTH = "figure.width"
-        /** Whether freehand strokes snap to geometric primitives on lift (`figure.recognizeShapes`). */
         const val KEY_RECOGNIZE_SHAPES = "figure.recognizeShapes"
         const val KEY_RECOGNIZE_ON_HOLD = "figure.recognizeOnHold"
+        const val KEY_RECOGNIZE_SENSITIVITY = "figure.recognizeSensitivity"
         const val KEY_DEFAULT_FIGURE_ASPECT_LOCK = "figure.defaultAspectLock"
 
         /** What a new tab is written as: `.mobix`, a gzip `.xopp` or a zipped `.xopp`. */

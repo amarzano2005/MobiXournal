@@ -4,7 +4,7 @@ import android.content.Context
 import com.mobixournal.design.PenPalette
 import com.mobixournal.design.ShortcutKeys
 import com.mobixournal.render.BarrelAction
-import com.mobixournal.render.QuickAction
+import com.mobixournal.render.EraserMode; import com.mobixournal.render.QuickAction
 import com.mobixournal.render.GuideKind
 import com.mobixournal.render.guideKind
 import com.mobixournal.render.Momentum
@@ -118,10 +118,8 @@ data class AppSettings(
     val embedPdfBackgrounds: Boolean = true, val autoSave: Boolean = false,
     /** When false, fingers only pan/zoom — never draw (palm-safe for stylus users). */
     val fingerDraws: Boolean = false,
-    /** What the stylus primary barrel-button does while held. */
     val barrelAction: BarrelAction = BarrelAction.ERASE,
-    /** What a rapid double-click of that button does (recognised only with the tip off the glass). */
-    val barrelDoubleAction: QuickAction = QuickAction.UNDO,
+    val barrelEraserMode: EraserMode = EraserMode.WHOLE_STROKE, val barrelDoubleAction: QuickAction = QuickAction.UNDO,
     /** Show a preview ring where a hovering stylus will land. */
     val showHover: Boolean = true,
     /**
@@ -140,13 +138,8 @@ data class AppSettings(
     val minimumPressure: Float = PressureCurve.MINIMUM_PRESSURE_DEFAULT,
     /** How much digitiser detail a freehand stroke keeps (fidelity vs. file size). */
     val strokePrecision: StrokePrecision = StrokePrecision.DEFAULT,
-    /** Snap a finished freehand stroke to the primitive it resembles (line, circle, rectangle…) at the lift. */
     val recognizeShapes: Boolean = true,
-    /**
-     * Snap the stroke while the tip **rests** on it instead. Exclusive with [recognizeShapes]: the two
-     * switches turn each other off, so one stroke is never recognised twice (the window's rule too).
-     */
-    val recognizeOnHold: Boolean = false,
+    val recognizeOnHold: Boolean = false, val shapeRecognitionSensitivity: Float = 1f,
     /** Whether newly inserted figures start with proportion lock enabled (closed padlock). */
     val defaultFigureAspectLock: Boolean = true,
     /** Pull shape-tool endpoints onto the page background's ruling (grid/lined sheets only). */
@@ -170,15 +163,12 @@ data class AppSettings(
     val ringSlots: String? = null,
     /** Which tool is active when a document first opens. */
     val defaultTool: EditorTool = EditorTool.PEN,
-    /** Key to toggle between pen and eraser (empty = disabled). */
     val penEraserToggleKey: String = "B",
-    /** Key to toggle hand/pan tool (empty = disabled). */
+    val toggleEraserMode: EraserMode = EraserMode.STANDARD,
     val handToggleKey: String = "H",
-    /** Key to toggle the Select tool and back to the tool before it (empty = disabled). */
     val selectToggleKey: String = "S",
-    /** Key to show or hide the chrome — the full-page view (empty = disabled). */
+    val toggleSelectionTool: EditorTool = EditorTool.SELECT,
     val fullPageToggleKey: String = "F",
-    /** Key that calls the pen-tip ring up at the pen, as the barrel button does (empty = disabled). */
     val ringShortcutKey: String = "",
     /** How far a released pan keeps gliding — the momentum-strength factor (0 = off, 1 = normal). */
     val momentum: Float = Momentum.NORMAL,

@@ -172,11 +172,10 @@ internal fun DrawingSurfaceView.eraseAtPointer(pointer: InkPointer) {
         ink.currentPage = gestureBoxAt(pointer.x, pointer.y)?.index ?: return
     }
     val box = gestureBox() ?: return
-    // Eraser tip and barrel button both use WHOLE_STROKE mode to delete entire strokes.
-    val mode = if (pointer.tool == PointerKind.ERASER_TIP || pointer.hasSecondaryButton) {
-        EraserMode.WHOLE_STROKE
-    } else {
-        eraserMode
+    val mode = when {
+        pointer.tool == PointerKind.ERASER_TIP -> EraserMode.WHOLE_STROKE
+        pointer.hasSecondaryButton -> inputSettings.barrelEraserMode
+        else -> eraserMode
     }
     eraseAt(box, pointer.x, pointer.y, mode)
 }

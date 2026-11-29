@@ -48,6 +48,7 @@ internal class PagePressTargets(
     val figures: FigureShape = FigureShape(),
     /** When freehand strokes snap to geometric primitives (`figure.recognizeShapes`/`recognizeOnHold`). */
     val recognition: ShapeRecognition = ShapeRecognition.OFF,
+    val recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     /** Whether newly inserted figures start with proportion lock enabled. */
     val defaultFigureAspectLock: Boolean = true,
     /**

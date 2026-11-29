@@ -56,6 +56,8 @@ internal class HoldSnap(
             if (!value) reset()
         }
 
+    var sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY
+
     /** Where the tip stood when the timer was last armed, in page pt: a move out of its slop re-arms. */
     var anchorX = 0.0
         private set
@@ -159,7 +161,7 @@ internal class HoldSnap(
         if (!mayHold() || !inking()) return
         val points = stroke() ?: return
         if (points.size < 3) return
-        val found = ShapeDwell.figureFor(points, points.map { it.width }.average()) ?: return
+        val found = ShapeDwell.figureFor(points, points.map { it.width }.average(), sensitivity) ?: return
         // The raw samples stay exactly as drawn; only what is *painted* changes.
         figure = found
         samples = points.size

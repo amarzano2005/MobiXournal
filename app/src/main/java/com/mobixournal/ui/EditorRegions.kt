@@ -1038,13 +1038,15 @@ private fun DrawingSurfaceView.bindEditorActions(
             // holding — a highlighter, a figure, a selection — never a hard-coded pen.
             QuickAction.TOGGLE_ERASER -> {
                 val previous = ui.tool
-                ui.toggleTool(ui.eraserSwitchTarget(getSettings()))
-                activateTool(ui.tool, ui, getSettings(), onSettingsChange, previous)
+                val s = getSettings()
+                ui.toggleFamilyTool(ui.eraserSwitchTarget(s), ERASER_TOOLS)
+                activateTool(ui.tool, ui, s, onSettingsChange, previous)
             }
             QuickAction.TOGGLE_SELECT -> {
                 val previous = ui.tool
-                ui.toggleTool(EditorTool.SELECT)
-                activateTool(ui.tool, ui, getSettings(), onSettingsChange, previous)
+                val s = getSettings()
+                ui.toggleFamilyTool(s.toggleSelectionTool, setOf(EditorTool.SELECT, EditorTool.LASSO_SELECT))
+                activateTool(ui.tool, ui, s, onSettingsChange, previous)
             }
             QuickAction.TOGGLE_FULL_PAGE -> {
                 ui.fullPage = !ui.fullPage

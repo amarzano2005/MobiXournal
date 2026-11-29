@@ -134,6 +134,7 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
             circuitKind = state.activeCircuitKind,
             figures = state.prefs.figures.shape.copy(defaultAspectLock = state.prefs.figures.defaultAspectLock),
             recognition = state.prefs.figures.recognition,
+            recognitionSensitivity = state.prefs.figures.recognitionSensitivity,
             onPlaceLiving = { slot, bounds -> state.placeOrAsk(tab, slot, bounds) },
             onPlaceCircuit = { kind, span -> state.placeCircuit(tab, kind, span) },
             onEditLiving = { state.runSelection(SelectionAction.EDIT) },

@@ -25,6 +25,42 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "add-shape-recognition-sensitivity-slider-to-mobix-core-android-and-desktop"
+title = "Add shape recognition sensitivity slider to mobix-core, Android, and Desktop"
+description = "Parameterized ShapeRecognizer.recognize/classify and ShapeDwell.figureFor with sensitivity (0.6f..1.4f, default 1.0f); wired shapeRecognitionSensitivity/recognitionSensitivity through Android (AppSettings, EditorKeyShortcuts, AppSettingsBackup, DrawingSurfaceView, DrawingSurfaceFigures, CanvasHoldSnap, EditorScreen, FiguresSection) and Desktop (DesktopSettings, FigureChoices, FiguresSettings, DesktopWorkspace, PageCanvas, PageSheet, PageCanvasInput, PageInkGesture); updated docs/chrome-settings.md and docs/desktop-settings.md; verified via ShapeRecognizerTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: Android AnimatedVisibility Slider in FiguresSection and Desktop SettingsSlider in FiguresSettings; states: visible only when Snap when != Off, tabular multiplier readout; parity: shared mobix-core sensitivity clamping and scaling"
+
+[[task]]
+id = "unify-tool-toggles-naming-and-add-partial-whole-stroke-marquee-lasso-selectors-on-android"
+title = "Unify Tool toggles naming and add Partial/Whole stroke & Marquee/Lasso selectors on Android"
+description = "Unified Tool toggles naming (Toggle eraser, Toggle hand, Toggle selection) across Android ShortcutsSection.kt and Desktop ShortcutTable.kt; moved Focus mode and Ring at the pen to View & Ring on Android; unified EditorUiState.toggleFamilyTool for eraser, hand, and selection; added independent toggleEraserMode (Partial/Whole stroke) and toggleSelectionTool (Marquee/Lasso) selectors persisted in AppSettingsBackup and EditorKeyShortcuts and wired to QuickAction.TOGGLE_ERASER/TOGGLE_SELECT; updated docs/chrome-settings.md and docs/desktop-settings.md; verified via EraserSwitchTest, ShortcutCatalogTest, ToolToggleTest, DocsGuardTest, SourceStructureTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: Android SettingsGroup with SettingsSegmentedControl and Desktop ShortcutRow; states: active selection and key-capture states preserved; parity: Toggle eraser/hand/selection names and Partial/Whole stroke + Marquee/Lasso options aligned across shells"
+
+[[task]]
+id = "reorganize-pen-input-settings-and-add-independent-barrel-eraser-mode"
+title = "Reorganize Pen & Input settings and add independent barrel eraser mode"
+description = "Reorganized PenInputSection.kt into Stylus & ink (moving Hover preview out of Touch & gestures), Pen side button (with AnimatedVisibility Eraser mode Partial/Whole stroke when While held is Erase), and Touch & gestures; added barrelEraserMode to InputSettings/AppSettings/AppSettingsBackup/EditorKeyShortcuts and wired DrawingSurfaceStrokes.eraseAtPointer; updated docs/chrome-settings.md; verified via ShapeRecognizerTest, AppSettingsBackupTest, DocsGuardTest, SourceStructureTest, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: Android SettingsGroup and SettingsSegmentedControl; states: AnimatedVisibility conditional Eraser mode when BarrelAction.ERASE is selected; copy: English sentence case aligned with desktop-settings"
+
+[[task]]
 id = "docs-spoke-line-guard-and-readme-dev-flow"
 title = "Enforce spoke line length guard, clarify damaged archive message, and guide README developer section"
 description = "Added noSpokeLineIsAWallOfText() guard in DocsGuardTest, split all >1000-char spoke lines, guided README developer quick start, and clarified damaged archive message."

@@ -128,27 +128,37 @@ object ShapeRecognizer {
     /** Shortest side, as a fraction of the diagonal: a sliver's short side is what it is made of. */
     private const val MIN_SIDE_FRACTION = 0.05
 
+    const val DEFAULT_SENSITIVITY = 1.0f
+    const val MIN_SENSITIVITY = 0.6f
+    const val MAX_SENSITIVITY = 1.4f
+
+    fun clampSensitivity(value: Float): Float =
+        if (value.isFinite()) value.coerceIn(MIN_SENSITIVITY, MAX_SENSITIVITY) else DEFAULT_SENSITIVITY
+
     /**
      * The cleaned-up replacement for [points], or **null** when the stroke doesn't fit any primitive
      * (the caller then keeps the freehand stroke exactly as drawn). [widthPt] is the constant width
-     * every emitted vertex carries.
-     *
-     * Recognises: a **line** (one straight segment), a **triangle** (three), a **rectangle or
-     * square** (four), an **arrow** (a shaft with two barbs), a **circle**, an **ellipse** and an
-     * **arc**. Nothing else — an unmatched stroke, including handwriting, a V or a scribble, comes
-     * back as `null`.
+     * every emitted vertex carries, and [sensitivity] scales geometric tolerances around `1.0f`.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double): List<StrokePoint>? =
-        classify(points, widthPt)?.points
+    fun recognize(
+        points: List<StrokePoint>,
+        widthPt: Double,
+        sensitivity: Float = DEFAULT_SENSITIVITY,
+    ): List<StrokePoint>? = classify(points, widthPt, sensitivity)?.points
 
     /**
      * The same recognition as [recognize], keeping **which** primitive was matched ([FigureKind]) —
      * what a caller needs to decide that a closed polygon should be kept as a living shape rather
      * than as the stroke it would otherwise flatten into ([ParametricShapes]).
      */
-    fun classify(points: List<StrokePoint>, widthPt: Double): RecognisedFigure? {
+    fun classify(
+        points: List<StrokePoint>,
+        widthPt: Double,
+        sensitivity: Float = DEFAULT_SENSITIVITY,
+    ): RecognisedFigure? {
         if (points.size < 3) return null
         if (!largeEnough(points)) return null
+        val scale = clampSensitivity(sensitivity).toDouble()
         // Jitter out, corners kept: every test below reads this copy, and nothing but the recogniser
         // ever sees it.
         val filtered = StrokeSmoothing.smooth(points)
@@ -156,25 +166,25 @@ object ShapeRecognizer {
         val breaks = IntArray(MAX_POLYGON_SIDES + 1)
         val fits = MutableList(MAX_POLYGON_SIDES) { Inertia() }
 
-        val count = findPolygonal(filtered, 0, filtered.size - 1, MAX_POLYGON_SIDES, breaks, fits, 0)
+        val count = findPolygonal(filtered, 0, filtered.size - 1, MAX_POLYGON_SIDES, breaks, fits, 0, scale)
         if (count > 0) {
             optimizePolygonal(filtered, count, breaks, fits)
 
             val segments = segmentsOf(filtered, breaks, count)
             // A single straight piece is a line — never a polygon, whatever it closes with.
-            if (count == 1 && fits[0].det < LINE_MAX_DET) {
+            if (count == 1 && fits[0].det < LINE_MAX_DET * scale) {
                 return RecognisedFigure(FigureKind.LINE, line(segments[0], filtered, widthPt))
             }
             // Both polygon classes are asked, and the one that agrees with the ink best wins. See
             // `POLYGON_MEAN_STRAY`: emitting the first topological match is how a rectangle becomes
             // a triangle.
-            bestPolygon(filtered, widthPt, segments)?.let { return it }
+            bestPolygon(filtered, widthPt, segments, scale)?.let { return it }
         }
 
         // The fit was one side short (or its ring was rejected): ask the corner detector for a ring.
         for (ring in PolygonCorners.rings(filtered)) {
             val segments = segmentsOf(ring.points, ring.breaks, ring.sides)
-            bestPolygon(ring.points, widthPt, segments)?.let { return it }
+            bestPolygon(ring.points, widthPt, segments, scale)?.let { return it }
         }
 
         // The arrow reads the *raw* samples: its point is a corner, and the filter's clamp would
@@ -209,15 +219,16 @@ object ShapeRecognizer {
         points: List<StrokePoint>,
         widthPt: Double,
         segments: List<RecoSegment>,
+        scale: Double,
     ): RecognisedFigure? {
         var best: RecognisedFigure? = null
         var bestError = Double.MAX_VALUE
         for ((kind, ring) in listOf(
-            FigureKind.TRIANGLE to triangle(segments, widthPt),
-            FigureKind.RECTANGLE to rectangle(segments, widthPt),
+            FigureKind.TRIANGLE to triangle(segments, widthPt, scale),
+            FigureKind.RECTANGLE to rectangle(segments, widthPt, scale),
         )) {
             if (ring == null) continue
-            val error = agreement(points, ring) ?: continue
+            val error = agreement(points, ring, scale) ?: continue
             if (error < bestError) {
                 bestError = error
                 best = RecognisedFigure(kind, ring)
@@ -232,7 +243,7 @@ object ShapeRecognizer {
      * polygon is not a plausible reading of the ink at all (a sliver corner, a side too short to be
      * a side, ink that strays too far from any of the edges).
      */
-    private fun agreement(points: List<StrokePoint>, ring: List<StrokePoint>): Double? {
+    private fun agreement(points: List<StrokePoint>, ring: List<StrokePoint>, scale: Double): Double? {
         // A rebuilt polygon is already closed: its last point repeats the first.
         if (ring.size < 4) return null
         val closed = ring
@@ -243,7 +254,7 @@ object ShapeRecognizer {
         distances.sort()
         val mean = distances.average() / diagonal
         val p90 = distances[(distances.size * 9) / 10] / diagonal
-        if (mean > POLYGON_MEAN_STRAY || p90 > POLYGON_STRAY_P90) return null
+        if (mean > POLYGON_MEAN_STRAY * scale || p90 > POLYGON_STRAY_P90 * scale) return null
         return mean
     }
 
@@ -338,6 +349,7 @@ object ShapeRecognizer {
         breaks: IntArray,
         fits: MutableList<Inertia>,
         base: Int,
+        scale: Double,
     ): Int {
         if (finish == start) return 0
         if (nsides <= 0) return 0
@@ -352,11 +364,12 @@ object ShapeRecognizer {
         var i2 = 0
         val probe = Inertia()
         var k = 0
+        val maxDet = SEGMENT_MAX_DET * scale
         while (k < sides) {
             i1 = start + (k * (finish - start)) / sides
             i2 = start + ((k + 1) * (finish - start)) / sides
             probe.calc(points, i1, i2)
-            if (probe.det < SEGMENT_MAX_DET) break
+            if (probe.det < maxDet) break
             k++
         }
         if (k == sides) return 0
@@ -383,10 +396,10 @@ object ShapeRecognizer {
                 det2 = 1.0
             }
 
-            if (det1 < det2 && det1 < SEGMENT_MAX_DET) {
+            if (det1 < det2 && det1 < maxDet) {
                 i1--
                 current = s1
-            } else if (det2 < det1 && det2 < SEGMENT_MAX_DET) {
+            } else if (det2 < det1 && det2 < maxDet) {
                 i2++
                 current = s2
             } else {
@@ -399,7 +412,7 @@ object ShapeRecognizer {
             val found = findPolygonal(
                 points, start, i1,
                 if (i2 == finish) sides - 1 else sides - 2,
-                breaks, fits, base,
+                breaks, fits, base, scale,
             )
             if (found == 0) return 0
             found
@@ -413,7 +426,7 @@ object ShapeRecognizer {
 
         // Right leftovers, appended after the pieces the left recursion produced.
         val n2 = if (i2 < finish) {
-            val found = findPolygonal(points, i2, finish, sides - n1 - 1, breaks, fits, base + n1 + 1)
+            val found = findPolygonal(points, i2, finish, sides - n1 - 1, breaks, fits, base + n1 + 1, scale)
             if (found == 0) return 0
             found
         } else {
@@ -479,7 +492,7 @@ object ShapeRecognizer {
      * upstream's: the first picks which way each segment runs (whichever of its ends is nearer the
      * next segment's), the second measures the vertex gaps with the segments oriented.
      */
-    private fun triangle(segments: List<RecoSegment>, widthPt: Double): List<StrokePoint>? {
+    private fun triangle(segments: List<RecoSegment>, widthPt: Double, scale: Double): List<StrokePoint>? {
         if (segments.size < 3) return null
         val base = segments.size - 3
         // Only a polygon the stroke began at is a candidate; a trailing piece can't start the ring.
@@ -509,7 +522,7 @@ object ShapeRecognizer {
             val startX = if (r2.reversed) r2.x2 else r2.x1
             val startY = if (r2.reversed) r2.y2 else r2.y1
             if (hypot(endX - startX, endY - startY) >
-                TRIANGLE_LINEAR_TOLERANCE * (r1.radius + r2.radius)
+                TRIANGLE_LINEAR_TOLERANCE * scale * (r1.radius + r2.radius)
             ) {
                 return null
             }
@@ -530,7 +543,7 @@ object ShapeRecognizer {
      * intersected. A tilt under [SLANT_TOLERANCE] is dropped to 0, which is what makes a
      * roughly axis-aligned hand rectangle come out properly axis-aligned.
      */
-    private fun rectangle(segments: List<RecoSegment>, widthPt: Double): List<StrokePoint>? {
+    private fun rectangle(segments: List<RecoSegment>, widthPt: Double, scale: Double): List<StrokePoint>? {
         if (segments.size < 4) return null
         val base = segments.size - 4
         if (segments[base].startpt != 0) return null
@@ -539,7 +552,7 @@ object ShapeRecognizer {
         for (i in 0..3) {
             val r1 = segments[base + i]
             val r2 = segments[base + (i + 1) % 4]
-            if (abs(abs(r1.angle - r2.angle) - PI / 2) > RECTANGLE_ANGLE_TOLERANCE) return null
+            if (abs(abs(r1.angle - r2.angle) - PI / 2) > RECTANGLE_ANGLE_TOLERANCE * scale) return null
 
             avgAngle += r1.angle
             // Accumulate the ring's winding: each corner adds or subtracts another quarter turn
@@ -558,7 +571,7 @@ object ShapeRecognizer {
                 (if (r1.reversed) r1.x1 else r1.x2) - (if (r2.reversed) r2.x2 else r2.x1),
                 (if (r1.reversed) r1.y1 else r1.y2) - (if (r2.reversed) r2.y2 else r2.y1),
             )
-            if (gap > RECTANGLE_LINEAR_TOLERANCE * (r1.radius + r2.radius)) return null
+            if (gap > RECTANGLE_LINEAR_TOLERANCE * scale * (r1.radius + r2.radius)) return null
         }
 
         avgAngle /= 4

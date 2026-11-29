@@ -122,7 +122,7 @@ internal fun PageCanvas(
     /** The triangle's and trapezoid's own answers, read by a figure drag (Settings ▸ Figures). */
     figures: FigureShape = FigureShape(),
     /** When freehand strokes snap to a figure — the lift or a held tip, never both (`ShapeRecognition`). */
-    recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognition: ShapeRecognition = ShapeRecognition.OFF, recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     /**
      * What a lifted living-slot drag means. The window asks the family's values first ([DesktopShellState]'s
      * placement card); a canvas on its own commits the family's defaults, which is what a test drives.
@@ -174,7 +174,7 @@ internal fun PageCanvas(
             highlightInk = highlightInk,
             circuitKind = circuitKind,
             figures = figures,
-            recognition = recognition,
+            recognition = recognition, recognitionSensitivity = recognitionSensitivity,
             placeLiving = state.placeLiving,
             placeCircuit = onPlaceCircuit,
             text = text,
@@ -303,6 +303,7 @@ internal fun SheetCanvas(
     /** The triangle's and trapezoid's own answers, read by a figure drag (Settings ▸ Figures). */
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     onPlaceLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
@@ -365,7 +366,7 @@ internal fun SheetCanvas(
                         dialWheel = dialWheel,
                         targets = sheetTargets(
                             onPlaceLiving, onPlaceCircuit, circuitKind, figures, onTextPress, onEditLiving,
-                            pointer, onLiveDrag, recognition = recognition,
+                            pointer, onLiveDrag, recognition = recognition, recognitionSensitivity = recognitionSensitivity,
                         ),
                         density = density,
                         onViewport = onViewport,
@@ -451,12 +452,14 @@ private fun sheetTargets(
     pointer: PenPointer,
     onLiveDrag: ((() -> Unit)?) -> Unit,
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
 ): PagePressTargets = PagePressTargets(
     onPlaceLiving = onPlaceLiving,
     onPlaceCircuit = onPlaceCircuit,
     circuitKind = circuitKind,
     figures = figures,
     recognition = recognition,
+    recognitionSensitivity = recognitionSensitivity,
     onTextPress = onTextPress,
     onEditLiving = onEditLiving,
     // Only the component is drawn live: a plot or table is still waiting for its values.

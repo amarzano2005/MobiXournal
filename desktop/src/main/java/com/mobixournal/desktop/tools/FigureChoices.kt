@@ -31,6 +31,9 @@ internal class FigureChoices(private val store: DesktopSettings) {
     var recognizeOnHold by mutableStateOf(store.recognizeOnHold)
         private set
 
+    var recognitionSensitivity by mutableStateOf(store.recognitionSensitivity)
+        private set
+
     /** Whether newly inserted figures start with proportion lock enabled (`figure.defaultAspectLock`). */
     var defaultAspectLock by mutableStateOf(store.defaultFigureAspectLock)
         private set
@@ -72,6 +75,12 @@ internal class FigureChoices(private val store: DesktopSettings) {
         recognizeOnHold = value == ShapeRecognition.ON_HOLD
         store.recognizeShapes = recognizeShapes
         store.recognizeOnHold = recognizeOnHold
+    }
+
+    fun chooseRecognitionSensitivity(value: Float) {
+        val clamped = com.mobixournal.render.ShapeRecognizer.clampSensitivity(value)
+        recognitionSensitivity = clamped
+        store.recognitionSensitivity = clamped
     }
 
     /** Choose whether newly inserted figures start with proportion lock enabled. */
@@ -123,6 +132,8 @@ internal class FigureChoices(private val store: DesktopSettings) {
         width = store.figureWidth
         shape = store.figureShape()
         recognizeShapes = store.recognizeShapes
+        recognizeOnHold = store.recognizeOnHold
+        recognitionSensitivity = store.recognitionSensitivity
         defaultAspectLock = store.defaultFigureAspectLock
         menu = null
         editingFigure = null

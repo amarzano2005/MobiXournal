@@ -29,20 +29,19 @@ internal fun DrawingSurfaceView.routeShortcutKey(
     /** Into the eraser the rail's slot stands for, and back to the tool that was live before it. */
     if (hit(settings.penEraserToggleKey)) {
         val previous = ui.tool
-        ui.toggleTool(ui.eraserSwitchTarget(settings))
+        ui.toggleFamilyTool(ui.eraserSwitchTarget(settings), ERASER_TOOLS)
         activateTool(ui.tool, ui, settings, onSettingsChange, previous)
         return true
     }
     if (hit(settings.handToggleKey)) {
-        val target = if (ui.tool == EditorTool.HAND) EditorTool.PEN else EditorTool.HAND
-        activateTool(target, ui, settings, onSettingsChange)
+        val previous = ui.tool
+        ui.toggleFamilyTool(EditorTool.HAND, setOf(EditorTool.HAND))
+        activateTool(ui.tool, ui, settings, onSettingsChange, previous)
         return true
     }
-    // The Select toggle goes through the same entry the barrel's double-click uses: back to the tool
-    // that was live before, never to a hard-coded pen.
     if (hit(settings.selectToggleKey)) {
         val previous = ui.tool
-        ui.toggleTool(EditorTool.SELECT)
+        ui.toggleFamilyTool(settings.toggleSelectionTool, setOf(EditorTool.SELECT, EditorTool.LASSO_SELECT))
         activateTool(ui.tool, ui, settings, onSettingsChange, previous)
         return true
     }
@@ -86,13 +85,17 @@ internal object ToggleKeys {
     const val SELECT = "select_toggle_key"
     const val PAGE = "full_page_toggle_key"
     const val RING = "ring_shortcut_key"
+    const val BARREL_ERASER_MODE = "barrel_eraser_mode"
+    const val TOGGLE_ERASER_MODE = "toggle_eraser_mode"
+    const val TOGGLE_SELECTION_TOOL = "toggle_selection_tool"
+    const val SHAPE_RECOGNITION_SENSITIVITY = "shape_recognition_sensitivity"
 }
 
 /**
- * [this] with the five toggle keys read from [prefs], each falling back to the value it already
- * carries — the default for a fresh install, and untouched by a store that predates a key.
+ * [this] with the toggle keys and extra input modes read from [prefs], each falling back to the value
+ * it already carries — the default for a fresh install, and untouched by a store that predates a key.
  *
- * One function rather than five constructor arguments in `load()`: the keys are a small table that
+ * One function rather than constructor arguments in `load()`: the keys are a small table that
  * belongs beside [ToggleKeys], and `AppSettings` is held at its line ceiling.
  */
 internal fun AppSettings.withToggleKeys(prefs: SharedPreferences): AppSettings = copy(
@@ -101,12 +104,28 @@ internal fun AppSettings.withToggleKeys(prefs: SharedPreferences): AppSettings =
     selectToggleKey = prefs.getString(ToggleKeys.SELECT, selectToggleKey) ?: selectToggleKey,
     fullPageToggleKey = prefs.getString(ToggleKeys.PAGE, fullPageToggleKey) ?: fullPageToggleKey,
     ringShortcutKey = prefs.getString(ToggleKeys.RING, ringShortcutKey) ?: ringShortcutKey,
+    barrelEraserMode = runCatching {
+        prefs.getString(ToggleKeys.BARREL_ERASER_MODE, null)?.let { com.mobixournal.render.EraserMode.valueOf(it) }
+    }.getOrNull() ?: barrelEraserMode,
+    toggleEraserMode = runCatching {
+        prefs.getString(ToggleKeys.TOGGLE_ERASER_MODE, null)?.let { com.mobixournal.render.EraserMode.valueOf(it) }
+    }.getOrNull() ?: toggleEraserMode,
+    toggleSelectionTool = runCatching {
+        prefs.getString(ToggleKeys.TOGGLE_SELECTION_TOOL, null)?.let { EditorTool.valueOf(it) }
+    }.getOrNull()?.takeIf { it == EditorTool.SELECT || it == EditorTool.LASSO_SELECT } ?: toggleSelectionTool,
+    shapeRecognitionSensitivity = com.mobixournal.render.ShapeRecognizer.clampSensitivity(
+        prefs.getFloat(ToggleKeys.SHAPE_RECOGNITION_SENSITIVITY, shapeRecognitionSensitivity),
+    ),
 )
 
-/** Write the five toggle keys in one call, so `save` stays a list of topics rather than of fields. */
+/** Write the toggle keys and extra input modes in one call, so `save` stays a list of topics rather than of fields. */
 internal fun SharedPreferences.Editor.putToggleShortcuts(s: AppSettings): SharedPreferences.Editor =
     putString(ToggleKeys.ERASER, s.penEraserToggleKey)
         .putString(ToggleKeys.HAND, s.handToggleKey)
         .putString(ToggleKeys.SELECT, s.selectToggleKey)
         .putString(ToggleKeys.PAGE, s.fullPageToggleKey)
         .putString(ToggleKeys.RING, s.ringShortcutKey)
+        .putString(ToggleKeys.BARREL_ERASER_MODE, s.barrelEraserMode.name)
+        .putString(ToggleKeys.TOGGLE_ERASER_MODE, s.toggleEraserMode.name)
+        .putString(ToggleKeys.TOGGLE_SELECTION_TOOL, s.toggleSelectionTool.name)
+        .putFloat(ToggleKeys.SHAPE_RECOGNITION_SENSITIVITY, s.shapeRecognitionSensitivity)

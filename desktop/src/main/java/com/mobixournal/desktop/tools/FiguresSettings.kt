@@ -53,6 +53,21 @@ private fun FigureRecognitionSettings(policy: DesktopSettingsState) {
             optionLabel = { it.label },
             onPick = { policy.figures.chooseRecognition(it) },
         )
+        if (policy.figures.recognition != ShapeRecognition.OFF) {
+            SettingsRow(
+                label = "Sensitivity",
+                note = "Lower is stricter against false positives; 1.0× matches Xournal++.",
+            ) {
+                SettingsSlider(
+                    value = policy.figures.recognitionSensitivity,
+                    range = com.mobixournal.render.ShapeRecognizer.MIN_SENSITIVITY..
+                        com.mobixournal.render.ShapeRecognizer.MAX_SENSITIVITY,
+                    step = 0.1f,
+                    format = { v -> "${String.format(Locale.ROOT, "%.1f", v)}×" },
+                    onValue = policy.figures::chooseRecognitionSensitivity,
+                )
+            }
+        }
     }
 }
 

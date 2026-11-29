@@ -335,4 +335,20 @@ class ShapeRecognizerTest {
         assertEquals(FigureKind.LINE, line!!.kind)
         assertTrue("a line has no corners to drag", !line.isClosedPolygon)
     }
+
+    @Test
+    fun `sensitivity clamps to safe range and scales geometric tolerance`() {
+        assertEquals(ShapeRecognizer.MIN_SENSITIVITY, ShapeRecognizer.clampSensitivity(0.1f))
+        assertEquals(ShapeRecognizer.MAX_SENSITIVITY, ShapeRecognizer.clampSensitivity(3.0f))
+        assertEquals(ShapeRecognizer.DEFAULT_SENSITIVITY, ShapeRecognizer.clampSensitivity(Float.NaN))
+
+        // A parallelogram skewed by ~17° exceeds RECTANGLE_ANGLE_TOLERANCE * 0.6 (9°)
+        // but fits within RECTANGLE_ANGLE_TOLERANCE * 1.4 (21°).
+        val skewed = loop(listOf(0.0 to 0.0, 200.0 to 0.0, 260.0 to 200.0, 60.0 to 200.0), perEdge = 30, jitter = 0.0)
+        assertNull(ShapeRecognizer.classify(skewed, w, sensitivity = ShapeRecognizer.MIN_SENSITIVITY))
+        assertEquals(
+            FigureKind.RECTANGLE,
+            ShapeRecognizer.classify(skewed, w, sensitivity = ShapeRecognizer.MAX_SENSITIVITY)?.kind,
+        )
+    }
 }

@@ -89,6 +89,7 @@ internal class PageInkGesture(
     private val bands: MutableState<List<MagneticHighlighter.Band>>? = null,
     /** When this stroke is recognised — the lift and the resting tip never both, see [ShapeRecognition]. */
     private val recognition: ShapeRecognition = ShapeRecognition.OFF,
+    private val recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
     private val defaultFigureAspectLock: Boolean = true,
 ) {
     private val pageWidth = pageW.toDouble()
@@ -199,7 +200,7 @@ internal class PageInkGesture(
         val width = ink.width.toDouble()
         val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
         val average = points.map { it.width }.average()
-        val figure = ShapeDwell.figureFor(points, average) ?: return
+        val figure = ShapeDwell.figureFor(points, average, recognitionSensitivity) ?: return
         drawnSamples = samples
         dwellFigure = figure
         // `strokeOf` sizes a point from the tool's width times the sample's factor, so the factor is
@@ -387,7 +388,7 @@ internal class PageInkGesture(
             val width = ink.width.toDouble()
             val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
             val average = points.map { it.width }.average()
-            ShapeRecognizer.classify(points, average)
+            ShapeRecognizer.classify(points, average, recognitionSensitivity)
         } else {
             null
         }

@@ -91,9 +91,9 @@ internal object ShortcutTable {
     private fun commands(): List<ShortcutEntry> = listOf(
         // The toggles lead the list: they are the switches a stylus button presses, so the page shows them
         // before the long table of keys.
-        entry(ShellCommand.TOGGLE_ERASER, "Eraser, or the last tool", "Alt+E"),
-        entry(ShellCommand.TOGGLE_HAND, "Hand, or the last tool", "Alt+H"),
-        entry(ShellCommand.TOGGLE_SELECTION, "Selection, or the last tool", "Alt+S"),
+        entry(ShellCommand.TOGGLE_ERASER, "Toggle eraser", "Alt+E"),
+        entry(ShellCommand.TOGGLE_HAND, "Toggle hand", "Alt+H"),
+        entry(ShellCommand.TOGGLE_SELECTION, "Toggle selection", "Alt+S"),
         entry(ShellCommand.OPEN, "Open a document", "Ctrl+T"),
         entry(ShellCommand.FIND, "Search the document", "Ctrl+F"),
         entry(ShellCommand.SAVE, "Save", "Ctrl+S"),

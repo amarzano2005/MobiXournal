@@ -252,6 +252,8 @@ data class InputSettings(
     val fingerDraws: Boolean = true,
     /** What the stylus primary barrel-button invokes while held. */
     val barrelAction: BarrelAction = BarrelAction.ERASE,
+    /** Which eraser mode applies when [barrelAction] is [BarrelAction.ERASE]. */
+    val barrelEraserMode: EraserMode = EraserMode.WHOLE_STROKE,
     /** What a rapid double-click of that same button invokes. */
     val barrelDoubleAction: QuickAction = QuickAction.UNDO,
 )

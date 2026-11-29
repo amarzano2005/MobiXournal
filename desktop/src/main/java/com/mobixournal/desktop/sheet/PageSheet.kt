@@ -47,6 +47,7 @@ internal fun PageSheet(
     /** The triangle's and trapezoid's own answers, read by a figure drag. */
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     onPlaceLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
@@ -104,6 +105,7 @@ internal fun PageSheet(
         circuitKind = circuitKind,
         figures = figures,
         recognition = recognition,
+        recognitionSensitivity = recognitionSensitivity,
         onPlaceLiving = onPlaceLiving,
         onPlaceCircuit = onPlaceCircuit,
         onTextPress = text.onPress,
@@ -254,6 +256,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
     /** The triangle's and trapezoid's own answers, read by a figure drag. */
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     placeLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag, or null to place the family's default here. */
     placeCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
@@ -302,6 +305,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
         circuitKind = circuitKind,
         figures = figures,
         recognition = recognition,
+        recognitionSensitivity = recognitionSensitivity,
         onPlaceLiving = placeLiving,
         onPlaceCircuit = placeCircuit,
         text = text,

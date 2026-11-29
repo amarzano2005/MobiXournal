@@ -462,7 +462,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * rectangle, triangle, polyline) is snapped to clean geometry — see [ShapeRecognizer].
      */
     var recognizeShapes: Boolean = true
-
+    var shapeRecognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY
     /** When true, a shape tool's start/end points snap to the page background's ruling ([Snapping]). */
     var snapToGrid: Boolean = false
 
