@@ -31,7 +31,9 @@ an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and
 settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
 dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
 **Snapping & recognition** (`Snap to grid` / `Snap rotation`, `Snap when` and `Sensitivity`), **Figures**
-(default proportion lock plus side-by-side compact `Triangle` and `Trapezoid` variant rows), **Table**
+(default proportion lock plus side-by-side compact `Triangle` and `Trapezoid` variant rows; a scalene
+figure reads its angles as one chip per angle — `A 40°`, `Left 24°` — beside a compact `Customize` action,
+never as a wrapped sentence), **Table**
 (live `TablePreviewDiagram`, compact `Rows`/`Cols` steppers, and `Header row` toggle), and **Navigation &
 momentum** (`Panning sensitivity`, `Momentum`, and 4 visual deceleration curves);
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;

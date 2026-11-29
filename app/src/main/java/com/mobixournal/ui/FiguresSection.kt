@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,10 +26,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -336,8 +339,11 @@ private fun TriangleGeometry(settings: AppSettings, onChange: (AppSettings) -> U
         }
         AnimatedVisibility(visible = settings.triangleKind == TriangleKind.SCALENE) {
             CustomAnglesRow(
-                "Angles: A=${settings.scaleneAngleA.roundToInt()}°, B=${settings.scaleneAngleB.roundToInt()}°, " +
-                    "C=${settings.scaleneAngleC.roundToInt()}°",
+                listOf(
+                    "A" to "${settings.scaleneAngleA.roundToInt()}°",
+                    "B" to "${settings.scaleneAngleB.roundToInt()}°",
+                    "C" to "${settings.scaleneAngleC.roundToInt()}°",
+                ),
             ) { showDialog = true }
         }
     }
@@ -397,26 +403,73 @@ private fun TrapezoidGeometry(settings: AppSettings, onChange: (AppSettings) -> 
         }
         AnimatedVisibility(visible = settings.trapezoidKind == TrapezoidKind.SCALENE) {
             CustomAnglesRow(
-                "Base angles: left=${settings.trapezoidAngleA.roundToInt()}°, " +
-                    "right=${settings.trapezoidAngleB.roundToInt()}°",
+                listOf(
+                    "Left" to "${settings.trapezoidAngleA.roundToInt()}°",
+                    "Right" to "${settings.trapezoidAngleB.roundToInt()}°",
+                ),
             ) { showDialog = true }
         }
     }
 }
 
-/** The current custom angles and the button that opens their editor. */
+/**
+ * The current custom angles, one compact chip per reading, and the action that opens their editor.
+ *
+ * A sentence ("Angles: A=40°, B=60°, C=80°") could not share a tablet's half-width figure column with
+ * a button without wrapping mid-list, which left the button and the summary fighting over the row. The
+ * chips wrap one reading at a time instead, and the action keeps its own place at the end.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CustomAnglesRow(summary: String, onEdit: () -> Unit) {
+private fun CustomAnglesRow(angles: List<Pair<String, String>>, onEdit: () -> Unit) {
     Row(
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(summary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = onEdit) {
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            angles.forEach { (label, degrees) -> AngleChip(label, degrees) }
+        }
+        TextButton(
+            onClick = onEdit,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        ) {
             Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Customize angles")
+            Text("Customize")
+        }
+    }
+}
+
+/** One angle reading: what it names ("A", "Left") muted, its degrees in the reading colour. */
+@Composable
+private fun AngleChip(label: String, degrees: String) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = degrees,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "read-scalene-figure-angles-as-compact-chips-in-settings"
+title = "Read scalene figure angles as compact chips in Settings"
+description = "Replaced the wrapped scalene angle sentence under the Triangle/Trapezoid tiles with one compact chip per reading (A 40°, B 60°, C 80° and Left 24°, Right 39°) in a FlowRow, and the outlined Customize angles button with a compact TextButton Customize plus the Edit glyph. The row fits a half-width tablet column on one line and wraps between readings, never inside a value; the angle dialogs are unchanged. docs/chrome-settings.md describes the chips. Verified by the signed release APK build (apksigner verify and zipalign OK) and by re-running TypeContractGuardTest with the chip at weight 500. The guards suite keeps its pre-existing DocClaimsTest, PackageStructureTest and TypeContractGuardTest failures, none from this row."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: angle chips inside the existing figure card, no new surface class; tokens: surfaceContainerLow, labelMedium, onSurface/onSurfaceVariant, font weights 400/500/700 only; glyph: Edit pencil on the Customize action; states: scalene-only row, chips wrap one reading at a time, action always enabled; copy: English labels (Customize, A/B/C, Left/Right); parity: desktop keeps its per-angle sliders and Customize… button; docs: docs/chrome-settings.md; tests: TypeContractGuardTest, signed release APK build and apksigner/zipalign verification"
+
+[[task]]
 id = "add-4dp-vertical-padding-to-settingsdivider-so-row-highlights-stay-clear"
 title = "Add 4dp vertical padding to SettingsDivider so row highlights stay clear"
 description = "Added 4dp vertical padding to SettingsDivider in SettingsLayout.kt"
