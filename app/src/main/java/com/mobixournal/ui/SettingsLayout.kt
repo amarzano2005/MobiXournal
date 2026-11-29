@@ -257,7 +257,10 @@ internal fun Modifier.settingsBlockInset(): Modifier {
  */
 @Composable
 fun SettingsDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    HorizontalDivider(
+        modifier = Modifier.padding(vertical = 4.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
 }
 
 /** A muted paragraph explaining a group or a control — secondary to the controls around it. */
