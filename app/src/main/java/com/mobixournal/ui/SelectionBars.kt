@@ -28,12 +28,25 @@ internal fun PaneSelectionBars(
     canvasSizePx: IntSize,
     modifier: Modifier = Modifier,
 ) {
-    // The element bar: the selection's own options, and Paste when nothing is selected.
-    val showElementBar = (pane.selectionRect != null || canPasteOnCanvas(pane, ui)) &&
-        ui.editingTableCell == null && ui.editingPlot == null &&
-        ui.editingCircuit == null && ui.editingShape == null
-    DialogPresence(showElementBar) {
+    val editingLiving = ui.editingTableCell != null || ui.editingPlot != null ||
+        ui.editingCircuit != null || ui.editingShape != null
+    // Selection bar and paste-only stand-in are separate floating surfaces in different places
+    // (selection rect vs bottom-centre), so each owns its own DialogPresence and never jumps or
+    // snaps width across the canvas when transitioning between the two states.
+    val showSelectionBar = pane.selectionRect != null && !editingLiving
+    DialogPresence(showSelectionBar) {
         SelectionActionAnchor(
+            pane = pane,
+            ui = ui,
+            settings = settings,
+            onSettingsChange = onSettingsChange,
+            canvasSizePx = canvasSizePx,
+            modifier = modifier,
+        )
+    }
+    val showPastePill = pane.selectionRect == null && canPasteOnCanvas(pane, ui) && !editingLiving
+    DialogPresence(showPastePill) {
+        PasteActionAnchor(
             pane = pane,
             ui = ui,
             settings = settings,

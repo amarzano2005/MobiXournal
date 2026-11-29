@@ -73,9 +73,8 @@ internal fun SheetOverlays(
             canvas = surface,
         )
     }
-    // The bar exists for a selection, and — with nothing caught — as a bare **paste button** for the tools
-    // that pick elements (see `SelectionBarUi.selectTool`).
-    if (selectionBounds == null && !(selectionBar.hasClipboard && selectionBar.selectTool)) return
+    // Both the selection bar and the paste-only stand-in own their own GlassPresence inside
+    // SelectionBarHost so each plays its arrival/departure spring in place.
     SelectionBarHost(
         bar = selectionBar,
         selectionBounds = selectionBounds,

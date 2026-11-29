@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-selection-paste-popup-motion"
+title = "Separate selection bar and paste pill presence animations"
+description = "Separated DialogPresence (Android) and GlassPresence (Desktop) for the selection bar and paste-only pill so each animates in place without width snapping, diagonal sliding, or pre-measurement margin flash."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: preserved FloatingSurface (Android) and glassSurface (Desktop) with DesignTokens.GlassMotion spring/fade; parity: both shells animate selection bar and paste pill independently in place; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest, DesktopSelectionBarTest"
+
+[[task]]
 id = "read-scalene-figure-angles-as-compact-chips-in-settings"
 title = "Read scalene figure angles as compact chips in Settings"
 description = "Replaced the wrapped scalene angle sentence under the Triangle/Trapezoid tiles with one compact chip per reading (A 40°, B 60°, C 80° and Left 24°, Right 39°) in a FlowRow, and the outlined Customize angles button with a compact TextButton Customize plus the Edit glyph. The row fits a half-width tablet column on one line and wraps between readings, never inside a value; the angle dialogs are unchanged. docs/chrome-settings.md describes the chips. Verified by the signed release APK build (apksigner verify and zipalign OK) and by re-running TypeContractGuardTest with the chip at weight 500. The guards suite keeps its pre-existing DocClaimsTest, PackageStructureTest and TypeContractGuardTest failures, none from this row."
@@ -215,6 +227,9 @@ created = 2026-11-29
 completed = 2026-11-29
 tags = []
 design = "material: Android SettingsGroup and SettingsSegmentedControl; states: AnimatedVisibility conditional Eraser mode when BarrelAction.ERASE is selected; copy: English sentence case aligned with desktop-settings"
+=======
+design = "material: preserved FloatingSurface (Android) and glassSurface (Desktop) with DesignTokens.GlassMotion spring/fade; parity: both shells animate selection bar and paste pill independently in place; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest, DesktopSelectionBarTest"
+>>>>>>> 01f822a6 (Fix selection and paste popup animations and placement artifacts)
 
 [[task]]
 id = "docs-spoke-line-guard-and-readme-dev-flow"

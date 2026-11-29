@@ -12,8 +12,10 @@ import com.mobixournal.desktop.tools.PaletteStrip
 import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.LocalGlassClosing
+import com.mobixournal.desktop.tools.glassSpring
+import com.mobixournal.desktop.tools.rememberClosingValue
 
-import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -40,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -171,38 +174,44 @@ internal fun SelectionBarHost(
     canvas: Size,
 ) {
     if (canvas.width <= 0f || canvas.height <= 0f) return
-    // **One** bar, whichever state the canvas is in: the same composable shrinks to the paste button when
-    // nothing is caught and grows back under the outline, so no frame is left with the old surface torn
-    // down and the new one not yet placed — which is what read as a flicker.
-    val pillOnly = selectionBounds == null
-    val box = if (pillOnly) {
-        Size(barWidth(PASTE_ONLY_BUTTONS, 0, density), barHeight(density))
-    } else {
-        val extraButtons = if (bar.splineSelected) {
-            2 + (if (bar.splineCanRemoveNode) 1 else 0) + (if (bar.splineCanToggleClosed) 1 else 0)
+    // Separate GlassPresence scopes for the selection bar and the paste-only stand-in: each owns its
+    // own arrival/departure spring in place instead of snapping width and sliding diagonally across the sheet.
+    val showSelectionBar = selectionBounds != null
+    GlassPresence(showSelectionBar) {
+        val bounds = rememberClosingValue(selectionBounds) ?: return@GlassPresence
+        val frozenBar = rememberClosingValue(bar.takeIf { showSelectionBar }) ?: bar
+        val extraButtons = if (frozenBar.splineSelected) {
+            2 + (if (frozenBar.splineCanRemoveNode) 1 else 0) + (if (frozenBar.splineCanToggleClosed) 1 else 0)
         } else 0
-        val extraDividers = if (bar.splineSelected) 1 else 0
-        Size(barWidth(BAR_BUTTONS + extraButtons, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val extraDividers = if (frozenBar.splineSelected) 1 else 0
+        val box = Size(barWidth(BAR_BUTTONS + extraButtons, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val at = selectionBarOffset(
+            bounds = bounds,
+            pxPerPt = zoom * density,
+            originPx = Offset(offsetX * density, offsetY * density),
+            canvas = canvas,
+            bar = box,
+            gapPx = 8f * density,
+        )
+        SelectionBar(
+            ui = frozenBar,
+            origin = TransformOrigin(0.5f, 0f),
+            offset = at,
+        )
     }
-    SelectionBar(bar) {
-        if (selectionBounds != null) {
-            selectionBarOffset(
-                bounds = selectionBounds,
-                pxPerPt = zoom * density,
-                originPx = Offset(offsetX * density, offsetY * density),
-                canvas = canvas,
-                bar = box,
-                gapPx = 8f * density,
-            )
-        } else {
-            // The stand-in keeps the page's bottom-centre and is measured as the one square it draws, so
-            // it sits centred: a full bar of dimmed buttons under the sheet claimed eight commands while
-            // seven of them could not act.
-            IntOffset(
-                ((canvas.width - box.width) / 2f).roundToInt().coerceAtLeast(0),
-                (canvas.height - box.height - 12f * density).roundToInt().coerceAtLeast(0),
-            )
-        }
+
+    val showPastePill = selectionBounds == null && bar.hasClipboard && bar.selectTool
+    GlassPresence(showPastePill) {
+        val box = Size(barWidth(PASTE_ONLY_BUTTONS, 0, density), barHeight(density))
+        val at = IntOffset(
+            ((canvas.width - box.width) / 2f).roundToInt().coerceAtLeast(0),
+            (canvas.height - box.height - 12f * density).roundToInt().coerceAtLeast(0),
+        )
+        SelectionBar(
+            ui = bar.copy(hasSelection = false, hasClipboard = true),
+            origin = TransformOrigin(0.5f, 1f),
+            offset = at,
+        )
     }
 }
 
@@ -211,8 +220,9 @@ internal fun SelectionBarHost(
 @Composable
 internal fun SelectionBar(
     ui: SelectionBarUi,
+    origin: TransformOrigin = TransformOrigin(0.5f, 0f),
+    offset: IntOffset = IntOffset.Zero,
     modifier: Modifier = Modifier,
-    placement: () -> IntOffset,
 ) {
     // Recolour opens the palette **under the bar**, the tablet's own mechanism: the swatches are a
     // decided-by-a-tap command, not eight more squares on a bar that is already eight wide.
@@ -220,14 +230,12 @@ internal fun SelectionBar(
     val recolourGuard = remember { DismissGuard() }
     var widthOpen by remember { mutableStateOf(false) }
     val widthGuard = remember { DismissGuard() }
+    val closing = LocalGlassClosing.current
     if (!ui.hasSelection && !ui.hasClipboard) return
-    // The placement **glides**: the bar's own width changes when a selection appears (a paste square ↔
-    // eight), and the correction lands a frame late, so a hard switch flashed it at the paste spot before
-    // snapping it under the outline.
-    val at by animateIntOffsetAsState(placement(), label = "selectionBarPlace")
-    Box(modifier.offset { at }) {
+    Box(modifier.offset { offset }) {
         Row(
             Modifier
+                .glassSpring(origin = origin)
                 // An **opaque surface**, not a glass capsule: a translucent bar over a white page went
                 // grey and muddied the words under it. The 8 dp surface with its one hairline reads as an
                 // object above the sheet and hides nothing it lies on (`docs/interface-contract.md` §1).
@@ -265,7 +273,7 @@ internal fun SelectionBar(
         // exactly as wide as the surface that opened it instead of running off to the right of the button
         // in the middle of the row.
         val dropPx = with(LocalDensity.current) { 44.dp.roundToPx() }
-        GlassPresence(recolourOpen && ui.hasSelection) {
+        GlassPresence(recolourOpen && ui.hasSelection && !closing) {
             GlassPopup(
                 offset = IntOffset(0, dropPx),
                 onDismissRequest = { recolourGuard.closed(Unit); recolourOpen = false },
@@ -279,7 +287,7 @@ internal fun SelectionBar(
                 }
             }
         }
-        GlassPresence(widthOpen && ui.hasSelection) {
+        GlassPresence(widthOpen && ui.hasSelection && !closing) {
             GlassPopup(
                 offset = IntOffset(0, dropPx),
                 onDismissRequest = { widthGuard.closed(Unit); widthOpen = false },

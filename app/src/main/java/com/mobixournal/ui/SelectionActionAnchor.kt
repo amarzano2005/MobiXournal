@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -100,9 +100,8 @@ fun SelectionActionAnchor(
     val surface = pane.surface
     val closing = com.mobixournal.ui.theme.LocalFloatingSurfaceClosing.current
     val canPaste = canPasteOnCanvas(pane, ui)
-    val rememberedRect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect)
-    val rect = if (canPaste) pane.selectionRect else rememberedRect
-    if (!closing && rect == null && !canPaste) return
+    val rect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect) ?: return
+    if (!closing && pane.selectionRect == null) return
     if (!closing && (ui.editingTableCell != null || ui.editingPlot != null || ui.editingCircuit != null ||
         ui.editingShape != null)
     ) {
@@ -121,20 +120,18 @@ fun SelectionActionAnchor(
     val gapPx = with(LocalDensity.current) { SELECTION_BAR_GAP.roundToPx() }
     val marginPx = with(LocalDensity.current) { SELECTION_BAR_MARGIN.roundToPx() }
     val offset = selectionBarOffset(
-        // With nothing selected there is no box to hang the bar on, so it takes the page-level spot: the
-        // bottom edge is passed as "below" and the existing rule lifts it just inside.
-        anchorX = rect?.centerX() ?: canvasSizePx.width / 2f,
-        selectionTop = rect?.top ?: canvasSizePx.height.toFloat(),
-        selectionBottom = rect?.bottom ?: canvasSizePx.height.toFloat(),
+        anchorX = rect.centerX(),
+        selectionTop = rect.top,
+        selectionBottom = rect.bottom,
         barSize = barSize,
         canvasSize = canvasSizePx,
         gapPx = gapPx,
         marginPx = marginPx,
     )
     // Track the selection's live bounds 1:1 with zero spring lag so the bar moves in lockstep
-    // with the dragged element; arrival motion is owned by [liquidGlassSpringAnimation].
+    // with the dragged element; arrival/departure motion is owned by [liquidGlassSpringAnimation].
     SelectionActionBar(
-        hasSelection = rect != null,
+        hasSelection = true,
         canPaste = canPaste,
         onPaste = { pasteFromActionBar(ui, pane, settings, onSettingsChange) },
         onCut = { surface?.cutSelection() },
@@ -166,11 +163,60 @@ fun SelectionActionAnchor(
         onToggleAspectLock = { aspectLocked = !aspectLocked; surface?.setSelectionAspectLocked(aspectLocked) },
         modifier = modifier
             .offset { offset }
+            // Hide until the first layout pass measures the bar so the parked margin offset is never flashed.
+            .graphicsLayer { if (!measured) alpha = 0f }
             // The arrival is the app's one floating-surface motion — the glass spring's scale and fade,
-            // played **in place**. The bar is a surface over the page, so it appears where the selection
-            // is instead of sliding in from an edge. Applied before the bar's own fill, so the layer
-            // holds the glass and not just the rows inside it.
+            // played **in place**. Applied before the bar's own fill, so the layer holds the glass and
+            // not just the rows inside it.
             .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0f))
+            .onSizeChanged { barSize = it },
+    )
+}
+
+/**
+ * The paste-only stand-in at the **bottom centre** of the canvas when nothing is selected and the
+ * clipboard holds something to paste. Hosted in its own [com.mobixournal.ui.theme.DialogPresence]
+ * so it springs in/out cleanly without morphing or jumping into [SelectionActionAnchor].
+ */
+@Composable
+internal fun PasteActionAnchor(
+    pane: PaneState,
+    ui: EditorUiState,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+    canvasSizePx: IntSize,
+    modifier: Modifier = Modifier,
+) {
+    val palette = rememberColorPaletteState(settings, onSettingsChange)
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
+    val measured = barSize.width > 0
+    val gapPx = with(LocalDensity.current) { SELECTION_BAR_GAP.roundToPx() }
+    val marginPx = with(LocalDensity.current) { SELECTION_BAR_MARGIN.roundToPx() }
+    val offset = selectionBarOffset(
+        anchorX = canvasSizePx.width / 2f,
+        selectionTop = canvasSizePx.height.toFloat(),
+        selectionBottom = canvasSizePx.height.toFloat(),
+        barSize = barSize,
+        canvasSize = canvasSizePx,
+        gapPx = gapPx,
+        marginPx = marginPx,
+    )
+    SelectionActionBar(
+        hasSelection = false,
+        canPaste = true,
+        onPaste = { pasteFromActionBar(ui, pane, settings, onSettingsChange) },
+        onCut = {},
+        onCopy = {},
+        onDuplicate = {},
+        onDelete = {},
+        onRecolor = {},
+        palette = palette,
+        onReWidth = {},
+        widthSlots = settings.penWidths,
+        modifier = modifier
+            .offset { offset }
+            .graphicsLayer { if (!measured) alpha = 0f }
+            .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 1f))
             .onSizeChanged { barSize = it },
     )
 }
