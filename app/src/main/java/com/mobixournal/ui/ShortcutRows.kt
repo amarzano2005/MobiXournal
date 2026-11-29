@@ -180,6 +180,7 @@ internal fun ShortcutKeyRow(
     val rowModifier = if (compact) {
         Modifier
             .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
             .clickable { detecting = true }
             .padding(horizontal = 2.dp, vertical = 2.dp)
     } else {

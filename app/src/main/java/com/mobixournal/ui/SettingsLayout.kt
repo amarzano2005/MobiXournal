@@ -187,7 +187,7 @@ internal fun Modifier.fullBleedRow(reach: Dp): Modifier = layout { measurable, c
     layout(bounds?.reportedWidth ?: placeable.width, placeable.height) {
         placeable.place(bounds?.contentX ?: 0, 0)
     }
-}
+}.clip(SettingsCardShape)
 
 /**
  * The bounds [fullBleedRow] gives a row, in pixels: what the row reports to its parent, the width its

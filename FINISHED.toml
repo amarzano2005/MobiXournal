@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "clip-fullbleedrow-and-compact-shortcutkeyrow-highlights-to-rounded-corners"
+title = "Clip fullBleedRow and compact ShortcutKeyRow highlights to rounded corners"
+description = "Added .clip(SettingsCardShape) to fullBleedRow in SettingsLayout.kt and .clip(RoundedCornerShape(8.dp)) to compact ShortcutKeyRow in ShortcutRows.kt"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "tokens: SettingsCardShape; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, SettingsRowFullBleedTest, SettingsCardSurfaceTest"
+
+[[task]]
 id = "align-copy-app-details-with-projectdoors-and-cap-pen-side-button-diagram-width"
 title = "Align Copy app details with ProjectDoors and cap Pen side button diagram width"
 description = "Aligned Copy app details with ProjectDoors in AboutSection.kt and capped StylusSideButtonDiagram width to 560dp in PenInputSection.kt"
