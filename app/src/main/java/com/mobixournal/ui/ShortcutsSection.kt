@@ -223,27 +223,30 @@ private fun ToggleShortcutsGroup(
     SettingsGroup("Tool toggles") {
         SettingsNote("Press to switch; press again to return to your previous tool.")
         SettingsDivider()
-        items.forEachIndexed { index, item ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    ShortcutKeyRow(
-                        label = item.label,
-                        value = item.value,
-                        duplicateKeys = duplicateKeys,
-                        icon = item.icon,
-                        onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
-                    )
-                }
+        SettingsAdaptiveGrid(
+            itemCount = items.size,
+            tabletColumns = 3,
+            phoneColumns = 1,
+            minTabletWidth = 440.dp,
+            modifier = Modifier.padding(vertical = 4.dp),
+        ) { index ->
+            val item = items[index]
+            SettingsSchematicTile {
+                ShortcutKeyRow(
+                    label = item.label,
+                    value = item.value,
+                    duplicateKeys = duplicateKeys,
+                    icon = item.icon,
+                    compact = true,
+                    onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
+                )
                 if (item.id == "eraser") {
                     SettingsCompactSelect(
                         options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
                         selected = settings.toggleEraserMode,
                         label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
                         onSelect = { onChange(settings.copy(toggleEraserMode = it)) },
-                        modifier = Modifier.padding(start = 8.dp).weight(0.55f),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     )
                 } else if (item.id == "selection") {
                     SettingsCompactSelect(
@@ -251,11 +254,10 @@ private fun ToggleShortcutsGroup(
                         selected = settings.toggleSelectionTool,
                         label = { if (it == EditorTool.LASSO_SELECT) "Lasso" else "Marquee" },
                         onSelect = { onChange(settings.copy(toggleSelectionTool = it)) },
-                        modifier = Modifier.padding(start = 8.dp).weight(0.55f),
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     )
                 }
             }
-            if (index < items.size - 1) SettingsDivider()
         }
     }
 }
@@ -268,15 +270,23 @@ private fun ViewShortcutsGroup(
     onChange: (AppSettings) -> Unit,
 ) {
     SettingsGroup("View & Ring") {
-        items.forEachIndexed { index, item ->
-            ShortcutKeyRow(
-                label = item.label,
-                value = item.value,
-                duplicateKeys = duplicateKeys,
-                icon = item.icon,
-                onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
-            )
-            if (index < items.size - 1) SettingsDivider()
+        SettingsAdaptiveGrid(
+            itemCount = items.size,
+            tabletColumns = 2,
+            phoneColumns = 1,
+            modifier = Modifier.padding(vertical = 4.dp),
+        ) { index ->
+            val item = items[index]
+            SettingsSchematicTile {
+                ShortcutKeyRow(
+                    label = item.label,
+                    value = item.value,
+                    duplicateKeys = duplicateKeys,
+                    icon = item.icon,
+                    compact = true,
+                    onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
+                )
+            }
         }
     }
 }
@@ -381,6 +391,7 @@ private fun ToolShortcutGroup(
                     value = settings.toolShortcutKeys[tool].orEmpty(),
                     duplicateKeys = duplicateKeys,
                     icon = tool.icon,
+                    compact = true,
                     onValueChange = { key ->
                         onChange(settings.copy(toolShortcutKeys = settings.toolShortcutKeys.with(tool, key)))
                     },
@@ -410,6 +421,7 @@ private fun ColorShortcutsGroup(
                     value = key,
                     duplicateKeys = duplicateKeys,
                     swatch = color,
+                    compact = true,
                     onValueChange = { nextKey ->
                         onChange(settings.copy(colorShortcutKeys = settings.colorShortcutKeys.with(color, nextKey)))
                     },

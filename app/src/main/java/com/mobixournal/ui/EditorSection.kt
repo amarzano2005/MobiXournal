@@ -128,26 +128,30 @@ private fun PageSizeStepControl(settings: AppSettings, onChange: (AppSettings) -
     var text by remember { mutableStateOf(pageSizeStepText(settings.pageSizeStepMm)) }
     // A step changed elsewhere (a restored backup) is what the field shows, not the last thing typed.
     LaunchedEffect(settings.pageSizeStepMm) { text = pageSizeStepText(settings.pageSizeStepMm) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { typed ->
-            text = typed.filter { it.isDigit() || it == '.' }.take(6)
-            text.toDoubleOrNull()?.let { mm ->
-                onChange(settings.copy(pageSizeStepMm = PageSizeStep.clampMm(mm)))
-            }
-        },
-        label = { Text("Step (mm)") },
-        supportingText = {
-            Text(
-                "The − and + beside Width and Height in the Pages menu change the sheet by this much " +
-                    "(${PageSizeStep.label(PageSizeStep.DEFAULT_MM)} by default).",
-            )
-        },
-        singleLine = true,
-        // A bordered field is a block: the card keeps no vertical air, so the field brings its own and
-        // its outline clears the card's top edge.
-        modifier = Modifier.fillMaxWidth().settingsBlockInset(),
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().settingsBlockInset().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { typed ->
+                text = typed.filter { it.isDigit() || it == '.' }.take(6)
+                text.toDoubleOrNull()?.let { mm ->
+                    onChange(settings.copy(pageSizeStepMm = PageSizeStep.clampMm(mm)))
+                }
+            },
+            label = { Text("Step (mm)") },
+            singleLine = true,
+            modifier = Modifier.width(140.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = "Quick size step in Pages menu (${PageSizeStep.label(PageSizeStep.DEFAULT_MM)} by default).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 /**

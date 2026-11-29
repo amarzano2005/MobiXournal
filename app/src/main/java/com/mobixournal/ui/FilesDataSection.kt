@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +61,7 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             subtitle = "Store imported PDFs inside .mobix and .xopp files so notebooks keep their background when moved or shared.",
             checked = settings.embedPdfBackgrounds,
             onCheckedChange = { onChange(settings.copy(embedPdfBackgrounds = it)) },
+            icon = Icons.Outlined.PictureAsPdf,
         )
         SettingsDivider()
         SwitchRow(
@@ -65,6 +69,7 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             subtitle = "Writes the document a few seconds after you stop writing (only for named files).",
             checked = settings.autoSave,
             onCheckedChange = { onChange(settings.copy(autoSave = it)) },
+            icon = Icons.Outlined.Save,
         )
     }
     StorageSection(settings, onChange)

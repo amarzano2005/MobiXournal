@@ -28,14 +28,17 @@ Each destination adapts its controls to the active subsection: `PenInputSection`
 **Stylus & ink** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
 (segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
-settings into **Page** (`New documents` + `Quick page size`), **Snapping & recognition** (`Snap to grid` /
-`Snap rotation`, `Snap when` and `Sensitivity`), **Figures & table** (default lock, triangle/trapezoid
-silhouettes, table defaults), and **Navigation & momentum** (`Panning sensitivity`, `Momentum`, and
-4 visual deceleration curves);
+settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
+dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
+**Snapping & recognition** (`Snap to grid` / `Snap rotation`, `Snap when` and `Sensitivity`), **Figures**
+(default proportion lock plus side-by-side compact `Triangle` and `Trapezoid` variant rows), **Table**
+(live `TablePreviewDiagram`, compact `Rows`/`Cols` steppers, and `Header row` toggle), and **Navigation &
+momentum** (`Panning sensitivity`, `Momentum`, and 4 visual deceleration curves);
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
 `WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
-toolbar-button accordion; `FilesDataSection` places **Audio** directly beneath visual `.mobix` / `.xopp`
-**New documents** cards and finishes with **Backup & reset** rows.
+toolbar-button accordion; `FilesDataSection` places icon-prefixed **Audio** and **New documents** switches
+beneath visual `.mobix` / `.xopp` cards and finishes with a single-row 3-column **Backup & reset** grid
+(`Export JSON`, `Import JSON`, `Reset`).
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
@@ -57,8 +60,9 @@ long vertical stacks of plain text rows:
   settings-panel fill.
 
 Applied to **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
-gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (dot sizes,
-triangle/trapezoid silhouettes), **Momentum curve** (deceleration curves), and **Shortcuts** tool grids.
+gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (side-by-side
+triangle/trapezoid variants), **Momentum curve** (deceleration curves), **Shortcuts** (`Tool toggles`,
+`View & Ring`, tool families, and pen palette grids), and **Backup & reset** (3-column action row).
 
 ## Rows light the card's width
 

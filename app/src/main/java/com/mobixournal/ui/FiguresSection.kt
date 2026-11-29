@@ -1,7 +1,10 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,16 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.ShapeRecognizer
@@ -56,7 +68,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsGroup("Figures & table") {
+    SettingsGroup("Figures") {
         OptionGroup(
             title = "Default proportion lock",
             subtitle = "Initial proportion lock state for newly inserted figures.",
@@ -66,12 +78,30 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
         SettingsDivider()
-        ControlHeader("Triangle", "Default variant for the triangle tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
-        TriangleGeometry(settings, onChange)
-        SettingsDivider()
-        ControlHeader("Trapezoid", "Default variant for the trapezoid tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
-        TrapezoidGeometry(settings, onChange)
-        SettingsDivider()
+        SettingsAdaptiveGrid(
+            itemCount = 2,
+            tabletColumns = 2,
+            phoneColumns = 1,
+            minTabletWidth = 440.dp,
+            horizontalSpacing = 14.dp,
+            verticalSpacing = 10.dp,
+            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+        ) { idx ->
+            when (idx) {
+                0 -> Column {
+                    ControlHeader("Triangle", "Default variant for the triangle tool.")
+                    Spacer(Modifier.height(6.dp))
+                    TriangleGeometry(settings, onChange)
+                }
+                else -> Column {
+                    ControlHeader("Trapezoid", "Default variant for the trapezoid tool.")
+                    Spacer(Modifier.height(6.dp))
+                    TrapezoidGeometry(settings, onChange)
+                }
+            }
+        }
+    }
+    SettingsGroup("Table") {
         TableDefaults(settings, onChange)
     }
 }
@@ -99,17 +129,37 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
     }
 }
 
-/** Default rows/columns for inserted tables, and the relational header line. */
+/** Default rows/columns for inserted tables, with a live schematic preview and relational header line. */
 @Composable
 private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    ControlHeader("Grid", "Default number of data rows and columns for inserted tables.", Modifier.settingsBlockInset())
     Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
-        Spacer(Modifier.width(16.dp))
-        Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
+        TablePreviewDiagram(
+            rows = settings.tableRows,
+            cols = settings.tableCols,
+            hasHeader = settings.tableHeader,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ControlHeader(
+                "Grid dimensions",
+                "Default data rows and columns for newly inserted tables.",
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Stepper("Rows", settings.tableRows, "rows") { onChange(settings.copy(tableRows = it)) }
+                Stepper("Cols", settings.tableCols, "columns") { onChange(settings.copy(tableCols = it)) }
+            }
+        }
     }
     SettingsDivider()
     SwitchRow(
@@ -117,7 +167,72 @@ private fun TableDefaults(settings: AppSettings, onChange: (AppSettings) -> Unit
         subtitle = "Adds a bold row above the grid, under a double line.",
         checked = settings.tableHeader,
         onCheckedChange = { onChange(settings.copy(tableHeader = it)) },
+        icon = Icons.Outlined.TableChart,
     )
+}
+
+@Composable
+private fun TablePreviewDiagram(rows: Int, cols: Int, hasHeader: Boolean) {
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val headerFill = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val accentColor = MaterialTheme.colorScheme.primary
+    val displayCols = cols.coerceIn(1, 4)
+    val displayRows = rows.coerceIn(1, 4)
+
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Canvas(modifier = Modifier.size(width = 84.dp, height = 62.dp)) {
+            val totalRows = displayRows + if (hasHeader) 1 else 0
+            val cellW = size.width / displayCols
+            val cellH = size.height / totalRows
+
+            if (hasHeader) {
+                drawRect(
+                    color = headerFill,
+                    topLeft = Offset.Zero,
+                    size = Size(size.width, cellH),
+                )
+            }
+            drawRect(
+                color = lineColor,
+                topLeft = Offset.Zero,
+                size = size,
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+            for (c in 1 until displayCols) {
+                val x = c * cellW
+                drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+            }
+            for (r in 1 until totalRows) {
+                val y = r * cellH
+                if (hasHeader && r == 1) {
+                    val gap = 1.8.dp.toPx()
+                    drawLine(accentColor, Offset(0f, y - gap), Offset(size.width, y - gap), strokeWidth = 1.4.dp.toPx())
+                    drawLine(accentColor, Offset(0f, y + gap), Offset(size.width, y + gap), strokeWidth = 1.4.dp.toPx())
+                } else {
+                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Text(
+                text = "$rows × $cols",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
 }
 
 /**
@@ -133,12 +248,34 @@ private fun Stepper(
     max: Int = 50,
     onValue: (Int) -> Unit,
 ) {
-    Text("$label: $value")
-    IconButton(onClick = { onValue((value - 1).coerceAtLeast(min)) }, enabled = value > min) {
-        Icon(Icons.Filled.Remove, contentDescription = "Fewer $noun")
-    }
-    IconButton(onClick = { onValue((value + 1).coerceAtMost(max)) }, enabled = value < max) {
-        Icon(Icons.Filled.Add, contentDescription = "More $noun")
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 10.dp, end = 2.dp),
+        ) {
+            Text(
+                text = "$label: $value",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            IconButton(
+                onClick = { onValue((value - 1).coerceAtLeast(min)) },
+                enabled = value > min,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Icon(Icons.Filled.Remove, contentDescription = "Fewer $noun", modifier = Modifier.size(16.dp))
+            }
+            IconButton(
+                onClick = { onValue((value + 1).coerceAtMost(max)) },
+                enabled = value < max,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "More $noun", modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 
@@ -167,31 +304,33 @@ private fun TriangleGeometry(settings: AppSettings, onChange: (AppSettings) -> U
     }
     val kinds = TriangleKind.values().toList()
     Column(Modifier.liquidGlassContentSize()) {
-        SettingsAdaptiveGrid(
-            itemCount = kinds.size,
-            tabletColumns = 4,
-            phoneColumns = 2,
-            minTabletWidth = 440.dp,
-            modifier = Modifier.padding(vertical = 6.dp),
-        ) { idx ->
-            val kind = kinds[idx]
-            val selected = settings.triangleKind == kind
-            SettingsSchematicTile(
-                selected = selected,
-                onClick = { onChange(settings.copy(triangleKind = kind)) },
-            ) {
-                Icon(
-                    imageVector = triangleKindIcon(kind),
-                    contentDescription = kind.label,
-                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp).align(Alignment.CenterHorizontally),
-                )
-                Text(
-                    text = kind.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    maxLines = 1,
-                )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            kinds.forEach { kind ->
+                val selected = settings.triangleKind == kind
+                SettingsSchematicTile(
+                    selected = selected,
+                    onClick = { onChange(settings.copy(triangleKind = kind)) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = triangleKindIcon(kind),
+                        contentDescription = kind.label,
+                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp).align(Alignment.CenterHorizontally),
+                    )
+                    Text(
+                        text = kind.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         AnimatedVisibility(visible = settings.triangleKind == TriangleKind.SCALENE) {
@@ -226,31 +365,33 @@ private fun TrapezoidGeometry(settings: AppSettings, onChange: (AppSettings) -> 
     }
     val kinds = TrapezoidKind.values().toList()
     Column(Modifier.liquidGlassContentSize()) {
-        SettingsAdaptiveGrid(
-            itemCount = kinds.size,
-            tabletColumns = 3,
-            phoneColumns = 3,
-            minTabletWidth = 300.dp,
-            modifier = Modifier.padding(vertical = 6.dp),
-        ) { idx ->
-            val kind = kinds[idx]
-            val selected = settings.trapezoidKind == kind
-            SettingsSchematicTile(
-                selected = selected,
-                onClick = { onChange(settings.copy(trapezoidKind = kind)) },
-            ) {
-                Icon(
-                    imageVector = trapezoidKindIcon(kind),
-                    contentDescription = kind.label,
-                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp).align(Alignment.CenterHorizontally),
-                )
-                Text(
-                    text = kind.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    maxLines = 1,
-                )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            kinds.forEach { kind ->
+                val selected = settings.trapezoidKind == kind
+                SettingsSchematicTile(
+                    selected = selected,
+                    onClick = { onChange(settings.copy(trapezoidKind = kind)) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = trapezoidKindIcon(kind),
+                        contentDescription = kind.label,
+                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp).align(Alignment.CenterHorizontally),
+                    )
+                    Text(
+                        text = kind.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         AnimatedVisibility(visible = settings.trapezoidKind == TrapezoidKind.SCALENE) {

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-page-custom-tab-compact-fields-inline-triangle-trapezoid-table-visual-block-shortcuts-grid-parity-and-files-data-glyphs-row"
+title = "Polish Page Custom tab & compact fields, inline Triangle/Trapezoid, Table visual block, Shortcuts grid parity, and Files & Data glyphs/row"
+description = "Added Custom preset tab in Page format settings (locking standard presets and unlocking Width/Height only on Custom without breaking AppSettingsBackup JSON), constrained Width/Height/Step(mm) fields to tablet-friendly widths, placed Triangle and Trapezoid side-by-side in compact rows, split Figures and Table into separate groups with a live TablePreviewDiagram, converted Shortcuts Tool toggles and View & Ring to SettingsAdaptiveGrid + SettingsSchematicTile parity, added icons to Files & Data and Audio switch rows, and placed Export/Import/Reset on a single 3-column row"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "tokens: MaterialTheme.colorScheme (surfaceContainerLow, primary, outlineVariant, error); glyph: Material Icons Outlined (PictureAsPdf, Save, Mic, TableChart, FileDownload, FileUpload, RestartAlt); copy: English labels; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
+
+[[task]]
 id = "remove-limits-stroke-precision-and-default-size-from-android-settings-ui-and-compact-canvas-tools-and-shortcuts"
 title = "Remove Limits, Stroke precision, and Default size from Android Settings UI and compact Canvas & Tools and Shortcuts"
 description = "Removed Limits (Text import limit, PDF cache limit) from StorageSection.kt, Stroke precision from PenInputSection.kt, and Default size from FiguresSection.kt while keeping AppSettings defaults. Compacted CanvasToolsSection into 4 logical groups (Page with Quick page size, Snapping & recognition, Figures & table, Navigation & momentum). Upgraded ShortcutsSection with inline SettingsCompactSelect chips on Tool toggles and 2-col Pen palette color tiles. Updated docs/chrome-settings.md; verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, :desktop:createDistributable, and signed release APK."

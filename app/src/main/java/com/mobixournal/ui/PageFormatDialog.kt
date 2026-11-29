@@ -73,6 +73,9 @@ internal class PaperState(widthPt: Double, heightPt: Double, unit: PageSizeUnit 
     var heightPt by mutableStateOf(heightPt)
     var widthText by mutableStateOf(fmtDim(unit.fromPt(widthPt)))
     var heightText by mutableStateOf(fmtDim(unit.fromPt(heightPt)))
+    var customMode by mutableStateOf(
+        PAGE_PRESETS.none { matchesPageSize(widthPt, heightPt, it.widthPt, it.heightPt) },
+    )
 
     fun resync() {
         widthText = fmtDim(unit.fromPt(widthPt))
@@ -86,6 +89,9 @@ internal class PaperState(widthPt: Double, heightPt: Double, unit: PageSizeUnit 
             widthPt = w
             heightPt = h
             unit = u
+            if (sizeChanged) {
+                customMode = PAGE_PRESETS.none { matchesPageSize(w, h, it.widthPt, it.heightPt) }
+            }
             resync()
         }
     }
@@ -269,21 +275,25 @@ internal fun PaperSection(
     onUnit: ((PageSizeUnit) -> Unit)? = null,
     fillWidth: Boolean = false,
 ) {
+    val isCustom = paper.customMode || PAGE_PRESETS.none {
+        matchesPageSize(paper.widthPt, paper.heightPt, it.widthPt, it.heightPt)
+    }
     FlowRow(
         modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier,
         horizontalArrangement = if (fillWidth) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.align(Alignment.CenterVertically),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             for (preset in PAGE_PRESETS) {
                 SizeTab(
                     label = preset.name,
-                    selected = matchesPageSize(paper.widthPt, paper.heightPt, preset.widthPt, preset.heightPt),
+                    selected = !isCustom && matchesPageSize(paper.widthPt, paper.heightPt, preset.widthPt, preset.heightPt),
                     onClick = {
+                        paper.customMode = false
                         paper.widthPt = preset.widthPt
                         paper.heightPt = preset.heightPt
                         paper.resync()
@@ -291,6 +301,11 @@ internal fun PaperSection(
                     },
                 )
             }
+            SizeTab(
+                label = "Custom",
+                selected = isCustom,
+                onClick = { paper.customMode = true },
+            )
         }
         PaperUnitSelector(
             paper = paper,
@@ -299,15 +314,16 @@ internal fun PaperSection(
         )
     }
     Row(
-        modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier,
+        modifier = Modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val fieldModifier = if (fillWidth) Modifier.weight(1f) else Modifier.width(140.dp)
+        val fieldModifier = Modifier.width(136.dp)
         SizeField(
             label = "Width",
             text = paper.widthText,
             unit = paper.unit,
+            enabled = isCustom,
             onText = { entered ->
                 paper.widthText = entered
                 entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let {
@@ -331,6 +347,7 @@ internal fun PaperSection(
             label = "Height",
             text = paper.heightText,
             unit = paper.unit,
+            enabled = isCustom,
             onText = { entered ->
                 paper.heightText = entered
                 entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let {
@@ -393,10 +410,12 @@ private fun SizeField(
     unit: PageSizeUnit,
     onText: (String) -> Unit,
     modifier: Modifier = Modifier.width(140.dp),
+    enabled: Boolean = true,
 ) {
     OutlinedTextField(
         value = text,
         onValueChange = onText,
+        enabled = enabled,
         label = { Text(label) },
         suffix = { Text(unit.label) },
         singleLine = true,

@@ -74,7 +74,13 @@ fun dragTargetIndex(from: Int, offset: Float, rowHeight: Int, count: Int): Int {
 
 /** A labelled switch with a title and subtitle; the whole row toggles it, not just the thumb. */
 @Composable
-fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector? = null,
+) {
     val reach = LocalSettingsCardInset.current
     Row(
         modifier = Modifier
@@ -85,6 +91,15 @@ fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         ControlHeader(title, subtitle, Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
         // The row owns the toggle; the switch is only its picture (null callback), so a tap is
