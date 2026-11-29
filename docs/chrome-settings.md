@@ -42,8 +42,8 @@ beneath visual `.mobix` / `.xopp` cards and finishes with a single-row 3-column 
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
-without trailing preview clutter, while `TwoPaneDetailPane` centers its content within a `720.dp` max
-readable width so cards, schematic grids, and buttons never stretch across wide tablet displays. Action
+without trailing preview clutter, while `TwoPaneDetailPane` left-aligns its content within an `840.dp` max
+readable width so cards, schematic grids, and buttons stay anchored to the sidebar without stretching across wide tablet displays. Action
 buttons use `SettingsActionBar` and wrap-content `settingsActionPill` (`SettingsActionShape`) instead of
 full-width pills.
 Narrower screens (`StackedSettings`) show a flat 1-tap grouped index (`GroupedSettingsIndex`) with live

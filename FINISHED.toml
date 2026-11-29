@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "left-align-twopanedetailpane-within-840dp-max-width"
+title = "Left-align TwoPaneDetailPane within 840dp max width"
+description = "Left-aligned TwoPaneDetailPane with Alignment.Start and widthIn(max = 840.dp), and updated docs/chrome-settings.md"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "tokens: none; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
+
+[[task]]
 id = "add-glyphs-to-customize-rail-credits-and-license-constrain-settings-detail-width-and-button-sizing-structurally"
 title = "Add glyphs to Customize rail, Credits, and License; constrain Settings detail width and button sizing structurally"
 description = "Added Tune, Group, and Gavel glyphs to Customize rail & figure buttons, Credits, and License; capped TwoPaneDetailPane content width to 720dp; replaced full-width settingsActionPill with wrap-content SettingsActionBar across Ring, Colors, FocusMode, Shortcuts, and About"
