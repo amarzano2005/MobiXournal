@@ -57,6 +57,7 @@ fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                         tabletColumns = 4,
                         phoneColumns = 2,
                         minTabletWidth = 420.dp,
+                        maxTileWidth = 124.dp,
                     ) { idx ->
                         val curve = curves[idx]
                         SettingsSchematicTile(
