@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,22 +69,24 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         )
         PenPaletteRows(settings, onChange, onEdit = { editing = it })
 
-        OutlinedButton(
-            onClick = { editing = settings.penColors.size },
-            enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
-            shape = SettingsActionShape,
-            modifier = Modifier.settingsActionPill(top = 8.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Add colour")
-        }
-        if (settings.penColors != PEN_COLORS) {
-            TextButton(
-                onClick = { onChange(settings.copy(penColors = PEN_COLORS)) },
-                modifier = Modifier.fillMaxWidth(),
+            OutlinedButton(
+                onClick = { editing = settings.penColors.size },
+                enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
+                shape = SettingsActionShape,
             ) {
-                Text("Restore default palette")
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Add colour")
+            }
+            if (settings.penColors != PEN_COLORS) {
+                TextButton(onClick = { onChange(settings.copy(penColors = PEN_COLORS)) }) {
+                    Text("Restore default palette")
+                }
             }
         }
     }
@@ -143,26 +146,27 @@ private fun FavoritesEditor(
     settings: AppSettings,
     onEdit: (EditorTool, Int) -> Unit,
 ) {
-    FavoriteRow("Pen", settings.penFavorites) { index -> onEdit(EditorTool.PEN, index) }
-    FavoriteRow("Highlighter", settings.highlighterFavorites) { index ->
-        onEdit(EditorTool.HIGHLIGHTER, index)
-    }
-}
-
-@Composable
-private fun FavoriteRow(label: String, colors: List<Int>, onEdit: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.width(96.dp),
-        )
-        colors.forEachIndexed { index, color ->
-            ColorSwatch(color = color, selected = false, onClick = { onEdit(index) })
-            Spacer(Modifier.width(8.dp))
+    SettingsAdaptiveGrid(
+        itemCount = 2,
+        tabletColumns = 2,
+        minTabletWidth = 380.dp,
+        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+    ) { idx ->
+        val isHighlighter = idx == 1
+        val label = if (isHighlighter) "Highlighter favourites" else "Pen favourites"
+        val colors = if (isHighlighter) settings.highlighterFavorites else settings.penFavorites
+        val tool = if (isHighlighter) EditorTool.HIGHLIGHTER else EditorTool.PEN
+        SettingsSchematicTile {
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                colors.forEachIndexed { index, color ->
+                    ColorSwatch(color = color, selected = false, onClick = { onEdit(tool, index) })
+                }
+            }
         }
     }
 }

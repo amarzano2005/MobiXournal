@@ -94,33 +94,36 @@ fun BackupSection(
     }
 
     SettingsGroup("Backup & reset") {
-        BackupActionRow(
-            title = "Export to JSON",
-            subtitle = "Save all settings to a backup file.",
-            icon = Icons.Outlined.FileDownload,
-            actionLabel = "Export",
-            actionTint = MaterialTheme.colorScheme.primary,
-            onClick = { exportLauncher.launch("mobixournal-settings.json") },
-        )
-        SettingsDivider()
-        BackupActionRow(
-            title = "Import from JSON",
-            subtitle = "Restore settings from a previous backup file.",
-            icon = Icons.Outlined.FileUpload,
-            actionLabel = "Import",
-            actionTint = MaterialTheme.colorScheme.primary,
-            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-        )
-        SettingsDivider()
-        BackupActionRow(
-            title = "Reset to Defaults",
-            subtitle = "Restore all settings to factory defaults.",
-            icon = Icons.Outlined.RestartAlt,
-            tint = MaterialTheme.colorScheme.error,
-            actionLabel = "Reset",
-            actionTint = MaterialTheme.colorScheme.error,
-            onClick = { showResetDialog = true },
-        )
+        SettingsAdaptiveGrid(
+            itemCount = 3,
+            tabletColumns = 3,
+            minTabletWidth = 460.dp,
+            modifier = Modifier.padding(vertical = 6.dp),
+        ) { idx ->
+            when (idx) {
+                0 -> BackupActionTile(
+                    title = "Export to JSON",
+                    subtitle = "Save settings to a backup file.",
+                    icon = Icons.Outlined.FileDownload,
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = { exportLauncher.launch("mobixournal-settings.json") },
+                )
+                1 -> BackupActionTile(
+                    title = "Import from JSON",
+                    subtitle = "Restore from a backup file.",
+                    icon = Icons.Outlined.FileUpload,
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                )
+                else -> BackupActionTile(
+                    title = "Reset to defaults",
+                    subtitle = "Restore factory settings.",
+                    icon = Icons.Outlined.RestartAlt,
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = { showResetDialog = true },
+                )
+            }
+        }
     }
 
     DialogPresence(showResetDialog) {
@@ -151,31 +154,30 @@ fun BackupSection(
 }
 
 @Composable
-private fun BackupActionRow(
+private fun BackupActionTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-    actionLabel: String,
-    actionTint: Color,
+    tint: Color,
     onClick: () -> Unit,
 ) {
-    val reach = LocalSettingsCardInset.current
-    Row(
-        modifier = Modifier
-            .fullBleedRow(reach)
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = reach, vertical = settingsCellInset(reach)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-        ControlHeader(title, subtitle, Modifier.weight(1f))
+    SettingsSchematicTile(onClick = onClick) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = tint,
+                maxLines = 1,
+            )
+        }
         Text(
-            text = actionLabel,
-            style = MaterialTheme.typography.labelLarge,
-            color = actionTint,
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

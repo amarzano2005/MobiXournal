@@ -52,20 +52,49 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 modifier = Modifier.weight(1f),
             )
         }
-        SettingsDivider()
-        SwitchRow(
-            title = "Embed PDF backgrounds",
-            subtitle = "Store imported PDFs inside .mobix and .xopp files so notebooks keep their background when moved or shared.",
-            checked = settings.embedPdfBackgrounds,
-            onCheckedChange = { onChange(settings.copy(embedPdfBackgrounds = it)) },
-        )
-        SettingsDivider()
-        SwitchRow(
-            title = "Save automatically",
-            subtitle = "Writes the document a few seconds after you stop writing (only for named files).",
-            checked = settings.autoSave,
-            onCheckedChange = { onChange(settings.copy(autoSave = it)) },
-        )
+        SettingsAdaptiveGrid(
+            itemCount = 2,
+            tabletColumns = 2,
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) { idx ->
+            if (idx == 0) {
+                SettingsSchematicTile(
+                    selected = settings.embedPdfBackgrounds,
+                    onClick = { onChange(settings.copy(embedPdfBackgrounds = !settings.embedPdfBackgrounds)) },
+                ) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Embed PDF backgrounds", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Keep imported PDFs inside notebooks.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.material3.Switch(checked = settings.embedPdfBackgrounds, onCheckedChange = null)
+                    }
+                }
+            } else {
+                SettingsSchematicTile(
+                    selected = settings.autoSave,
+                    onClick = { onChange(settings.copy(autoSave = !settings.autoSave)) },
+                ) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Save automatically", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Auto-save named files after writing.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.material3.Switch(checked = settings.autoSave, onCheckedChange = null)
+                    }
+                }
+            }
+        }
     }
     StorageSection(settings, onChange)
     BackupSection(settings, onChange)

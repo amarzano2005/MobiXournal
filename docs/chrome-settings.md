@@ -27,15 +27,16 @@ Each destination adapts its controls to the active subsection: `PenInputSection`
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
 **Stylus & ink** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
-(segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
-settings into **Page** (`New documents` + `Quick page size`), **Snapping & recognition** (`Snap to grid` /
-`Snap rotation`, `Snap when` and `Sensitivity`), **Figures & table** (default lock, triangle/trapezoid
-silhouettes, table defaults), and **Navigation & momentum** (`Panning sensitivity`, `Momentum`, and
+(segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups settings into **Page** (`New documents` + `Quick page size`), **Snapping &
+recognition** (`Snap to grid` / `Snap rotation`, `Snap when` and `Sensitivity`), **Figures** (2-column
+default lock tiles and triangle/trapezoid silhouettes), **Table** (live grid/header preview + 2-column
+dimensions and header-row tiles), and **Navigation & momentum** (`Panning sensitivity`, `Momentum`, and
 4 visual deceleration curves);
-`PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
+`PaletteRingSection` combines a 2-column **Ring** wheel + face inspector (`RingSection.kt`) with 2-column
+**Favourite colours** tiles and the reorderable **Pen palette**;
 `WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
-toolbar-button accordion; `FilesDataSection` places **Audio** directly beneath visual `.mobix` / `.xopp`
-**New documents** cards and finishes with **Backup & reset** rows.
+toolbar-button accordion; `FilesDataSection` pairs visual `.mobix` / `.xopp` **New documents** cards
+with 2-column embedding/auto-save tiles, **Audio**, and 3-column **Backup & reset** action tiles.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
