@@ -404,8 +404,9 @@ private fun TwoPaneDetailPane(
             .settingsViewport(viewport)
             .verticalScroll(viewport.state)
             .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
             CompositionLocalProvider(LocalSettingsScrollViewport provides viewport) {
                 if (activeDestination == null) {
                     Box(

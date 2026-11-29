@@ -133,28 +133,27 @@ internal fun ResetShortcutsGroup(
 ) {
     SettingsGroup("Reset") {
         if (!confirming) {
-            OutlinedButton(
-                onClick = onAskReset,
-                modifier = Modifier.settingsActionPill(top = 12.dp, bottom = 12.dp),
-            ) {
-                Text("Reset shortcuts to defaults")
+            SettingsActionBar(top = 12.dp, bottom = 12.dp) {
+                OutlinedButton(
+                    onClick = onAskReset,
+                    shape = SettingsActionShape,
+                ) {
+                    Text("Reset shortcuts to defaults")
+                }
             }
         } else {
             SettingsNote("Restores toggle keys (B, H, S, F) to defaults and clears all tool and color keys.")
-            Row(
-                modifier = Modifier.settingsActionPill(top = 8.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+            SettingsActionBar(top = 8.dp, bottom = 12.dp) {
+                OutlinedButton(onClick = onCancel, shape = SettingsActionShape) {
                     Text("Cancel")
                 }
                 Button(
                     onClick = onConfirm,
+                    shape = SettingsActionShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    modifier = Modifier.weight(1f),
                 ) {
                     Text("Confirm reset")
                 }

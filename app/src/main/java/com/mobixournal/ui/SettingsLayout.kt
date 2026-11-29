@@ -38,9 +38,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.mobixournal.ui.theme.chromeIsDark
@@ -287,7 +291,33 @@ fun ControlHeader(title: String, subtitle: String?, modifier: Modifier = Modifie
 internal fun Modifier.settingsActionPill(top: Dp = 8.dp, bottom: Dp = 8.dp): Modifier {
     val reach = LocalSettingsCardInset.current
     val side = if (reach > 0.dp) SettingsActionPillAir else 0.dp
-    return fillMaxWidth().padding(start = side, end = side, top = top, bottom = bottom)
+    return wrapContentWidth()
+        .widthIn(min = 148.dp, max = 320.dp)
+        .padding(start = side, end = side, top = top, bottom = bottom)
+}
+
+/**
+ * Compact horizontal row for 1–2 action buttons inside a settings card or below a group,
+ * keeping buttons sized to their labels instead of stretching across the entire tablet pane.
+ */
+@Composable
+internal fun SettingsActionBar(
+    modifier: Modifier = Modifier,
+    top: Dp = 8.dp,
+    bottom: Dp = 8.dp,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(10.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val reach = LocalSettingsCardInset.current
+    val side = if (reach > 0.dp) SettingsActionPillAir else 0.dp
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = side, end = side, top = top, bottom = bottom),
+        horizontalArrangement = horizontalArrangement,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /** Corner radius for tappable door cards and subtle studio panels inside settings. */

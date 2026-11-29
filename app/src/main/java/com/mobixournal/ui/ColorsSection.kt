@@ -68,22 +68,23 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         )
         PenPaletteRows(settings, onChange, onEdit = { editing = it })
 
-        OutlinedButton(
-            onClick = { editing = settings.penColors.size },
-            enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
-            shape = SettingsActionShape,
-            modifier = Modifier.settingsActionPill(top = 8.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Add colour")
-        }
-        if (settings.penColors != PEN_COLORS) {
-            TextButton(
-                onClick = { onChange(settings.copy(penColors = PEN_COLORS)) },
-                modifier = Modifier.fillMaxWidth(),
+        SettingsActionBar(top = 8.dp, bottom = 4.dp) {
+            OutlinedButton(
+                onClick = { editing = settings.penColors.size },
+                enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
+                shape = SettingsActionShape,
             ) {
-                Text("Restore default palette")
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Add colour")
+            }
+            if (settings.penColors != PEN_COLORS) {
+                TextButton(
+                    onClick = { onChange(settings.copy(penColors = PEN_COLORS)) },
+                    shape = SettingsActionShape,
+                ) {
+                    Text("Restore default palette")
+                }
             }
         }
     }

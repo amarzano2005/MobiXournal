@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "add-glyphs-to-customize-rail-credits-and-license-constrain-settings-detail-width-and-button-sizing-structurally"
+title = "Add glyphs to Customize rail, Credits, and License; constrain Settings detail width and button sizing structurally"
+description = "Added Tune, Group, and Gavel glyphs to Customize rail & figure buttons, Credits, and License; capped TwoPaneDetailPane content width to 720dp; replaced full-width settingsActionPill with wrap-content SettingsActionBar across Ring, Colors, FocusMode, Shortcuts, and About"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "tokens: MaterialTheme.colorScheme (onSurfaceVariant, error); glyph: Material Icons Outlined (Tune, Group, Gavel); copy: English labels; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
+
+[[task]]
 id = "polish-page-custom-tab-compact-fields-inline-triangle-trapezoid-table-visual-block-shortcuts-grid-parity-and-files-data-glyphs-row"
 title = "Polish Page Custom tab & compact fields, inline Triangle/Trapezoid, Table visual block, Shortcuts grid parity, and Files & Data glyphs/row"
 description = "Added Custom preset tab in Page format settings (locking standard presets and unlocking Width/Height only on Custom without breaking AppSettingsBackup JSON), constrained Width/Height/Step(mm) fields to tablet-friendly widths, placed Triangle and Trapezoid side-by-side in compact rows, split Figures and Table into separate groups with a live TablePreviewDiagram, converted Shortcuts Tool toggles and View & Ring to SettingsAdaptiveGrid + SettingsSchematicTile parity, added icons to Files & Data and Audio switch rows, and placed Export/Import/Reset on a single 3-column row"

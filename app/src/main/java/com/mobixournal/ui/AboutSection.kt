@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,11 +135,10 @@ fun AboutSection() {
     // pill on the page. The press itself is the whole answer — `Copied` for a moment, then back to the
     // command — so there is no toast over it saying the same thing twice.
     Spacer(Modifier.height(SettingsHeaderGap))
-    SettingsCard {
+    SettingsActionBar(top = 0.dp, bottom = 0.dp) {
         OutlinedButton(
             onClick = { copied = copyAppDetails(context) },
             shape = SettingsActionShape,
-            modifier = Modifier.settingsActionPill(),
         ) {
             Icon(ChromeGlyph.COPY.imageVector(), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -149,7 +150,7 @@ fun AboutSection() {
     SettingsGroup("Credits & License") {
         // The credits and the licence are long, and neither is what a reader came for: a disclosure keeps
         // them one tap away instead of spending half the page on text that is read once.
-        DisclosureRow("Credits") {
+        DisclosureRow("Credits", icon = Icons.Outlined.Group) {
             SettingsNote(
                 "Continues NeXopp by Brian Monroe (bamonroe), licensed under GNU GPL v2 or later. " +
                     "Original portions copyright Brian Monroe.",
@@ -162,7 +163,7 @@ fun AboutSection() {
             LinkRow("Xournal++ desktop app") { open(AboutLinks.XOURNALPP) }
         }
         SettingsDivider()
-        DisclosureRow("License") {
+        DisclosureRow("License", icon = Icons.Outlined.Gavel) {
             SettingsNote(
                 "Free software licensed under GNU General Public License v2 or later. " +
                     "Provided without warranty.",
@@ -434,6 +435,7 @@ private fun DoorCard(
 @Composable
 private fun DisclosureRow(
     title: String,
+    icon: ImageVector? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reach = LocalSettingsCardInset.current
@@ -447,6 +449,15 @@ private fun DisclosureRow(
                 .padding(horizontal = reach, vertical = settingsCellInset(reach)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,

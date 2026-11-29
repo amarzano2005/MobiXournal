@@ -130,15 +130,17 @@ fun FocusModeSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             },
         )
         if (settings.focusBarSlots.isNotEmpty() || settings.focusBarAnchor.isNotEmpty()) {
-            TextButton(
-                onClick = {
-                    onChange(settings.copy(focusBarSlots = emptyList(), focusBarAnchor = ""))
-                    picked = 0
-                    adding = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Reset bar to defaults")
+            SettingsActionBar(top = 4.dp, bottom = 4.dp) {
+                TextButton(
+                    onClick = {
+                        onChange(settings.copy(focusBarSlots = emptyList(), focusBarAnchor = ""))
+                        picked = 0
+                        adding = false
+                    },
+                    shape = SettingsActionShape,
+                ) {
+                    Text("Reset bar to defaults")
+                }
             }
         }
     }

@@ -80,23 +80,26 @@ fun RingSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 onSelect = { answer -> onChange(ringWithFace(settings, index, answer)) },
             )
         }
-        if (faces.size < RadialHud.MAX_SLOTS) {
-            OutlinedButton(
-                onClick = { onChange(ringWithPosition(settings)) },
-                shape = SettingsActionShape,
-                modifier = Modifier.settingsActionPill(top = 8.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Add a position")
-            }
-        }
-        if (settings.ringSlots != null) {
-            TextButton(
-                onClick = { onChange(settings.copy(ringSlots = null)) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Reset to defaults")
+        if (faces.size < RadialHud.MAX_SLOTS || settings.ringSlots != null) {
+            SettingsActionBar(top = 8.dp, bottom = 4.dp) {
+                if (faces.size < RadialHud.MAX_SLOTS) {
+                    OutlinedButton(
+                        onClick = { onChange(ringWithPosition(settings)) },
+                        shape = SettingsActionShape,
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add a position")
+                    }
+                }
+                if (settings.ringSlots != null) {
+                    TextButton(
+                        onClick = { onChange(settings.copy(ringSlots = null)) },
+                        shape = SettingsActionShape,
+                    ) {
+                        Text("Reset to defaults")
+                    }
+                }
             }
         }
     }
