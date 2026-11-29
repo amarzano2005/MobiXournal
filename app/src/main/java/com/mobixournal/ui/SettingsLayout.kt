@@ -71,14 +71,26 @@ fun SettingsGroup(
  */
 @Composable
 internal fun SettingsGroupTitle(title: String) {
-    Text(
-        text = title.uppercase(Locale.US),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.0.sp,
-        color = MaterialTheme.colorScheme.onSurface,
+    Row(
         modifier = Modifier.padding(start = 16.dp, bottom = SettingsHeaderGap),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(12.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = title.uppercase(Locale.US),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.0.sp,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 /**
