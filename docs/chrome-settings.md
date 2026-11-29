@@ -48,6 +48,21 @@ Narrower screens (`StackedSettings`) show a flat 1-tap grouped index (`GroupedSe
 trailing state (`destinationLiveValue`) and route `SearchResultRows` hits directly to their hosting
 `SettingsDestination` (`toDestination`). System back mirrors the title-bar arrow (destination → search → exit on phones; clear search → exit on tablets).
 
+## Schematic blocks on tablet
+
+Sections that benefit from visual scanning use the shared primitives in `SettingsSchematic.kt` instead of
+long vertical stacks of plain text rows:
+- `SettingsAdaptiveGrid`: arranges tiles in 2–4 columns when the detail pane reaches tablet width and
+  collapses automatically to 1 column on narrow screens.
+- `SettingsSchematicTile`: tonal `surfaceContainerLow` card (`12.dp` corner, `1.dp` hairline or `1.5.dp`
+  accent border when selected) with shape-clipped click feedback.
+- `SettingsCompactSelect`: compact dropdown trigger inside a tile backed by `ToolbarMenu` and the opaque
+  settings-panel fill.
+
+Applied to **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
+gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (dot sizes,
+triangle/trapezoid silhouettes), **Momentum curve** (deceleration curves), and **Shortcuts** tool grids.
+
 ## Rows light the card's width
 
 A row's press, selection or drag highlight is **the card's width** — the same rule the window's rows keep

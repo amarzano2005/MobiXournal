@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "establish-schematic-adaptive-grid-tile-primitives-for-android-settings-and-remove-xournal-shape-copy"
+title = "Establish schematic adaptive grid/tile primitives for Android Settings and remove Xournal++ shape copy"
+description = "Created reusable SettingsAdaptiveGrid, SettingsSchematicTile, and SettingsCompactSelect in SettingsSchematic.kt (with OptionMenuItem exposed internally in SettingsWidgets.kt) and documented the pattern in docs/chrome-settings.md. Applied schematic adaptive tiles across PenInputSection (2-col Pen side button with stylus diagram, 3-col Touch & gestures by finger count), EditorSection (2-col Drawing aids with grid/rotation glyphs), FiguresSection (dot size tiles, visual Triangle/Trapezoid silhouettes), CanvasToolsSection (4-col/2-col Momentum curve graphs), and ShortcutsSection (2-col tool shortcut grid). Removed Xournal++ reference from shape recognition sensitivity copy in FiguresSection.kt and FiguresSettings.kt. Verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, DesktopShapeRecognitionTest, :desktop:createDistributable, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: SettingsSchematicTile using surfaceContainerLow, SettingsCardShape (12dp), and hairline/primary border; tokens: MaterialTheme.colorScheme only (verified by ColorContractGuardTest); states: shape-clipped clickable tiles and selected states; copy: English sentence case without Xournal++ reference"
+
+[[task]]
 id = "add-shape-recognition-sensitivity-slider-to-mobix-core-android-and-desktop"
 title = "Add shape recognition sensitivity slider to mobix-core, Android, and Desktop"
 description = "Parameterized ShapeRecognizer.recognize/classify and ShapeDwell.figureFor with sensitivity (0.6f..1.4f, default 1.0f); wired shapeRecognitionSensitivity/recognitionSensitivity through Android (AppSettings, EditorKeyShortcuts, AppSettingsBackup, DrawingSurfaceView, DrawingSurfaceFigures, CanvasHoldSnap, EditorScreen, FiguresSection) and Desktop (DesktopSettings, FigureChoices, FiguresSettings, DesktopWorkspace, PageCanvas, PageSheet, PageCanvasInput, PageInkGesture); updated docs/chrome-settings.md and docs/desktop-settings.md; verified via ShapeRecognizerTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK."

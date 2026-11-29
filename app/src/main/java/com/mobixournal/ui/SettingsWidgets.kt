@@ -300,7 +300,7 @@ private fun OptionTriggerRow(
  * wrapped out of the panel. These rows fill the width the list is given instead.
  */
 @Composable
-private fun OptionMenuItem(label: String, icon: ImageVector?, chosen: Boolean, onClick: () -> Unit) {
+internal fun OptionMenuItem(label: String, icon: ImageVector?, chosen: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

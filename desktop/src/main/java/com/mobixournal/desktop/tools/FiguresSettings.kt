@@ -56,7 +56,7 @@ private fun FigureRecognitionSettings(policy: DesktopSettingsState) {
         if (policy.figures.recognition != ShapeRecognition.OFF) {
             SettingsRow(
                 label = "Sensitivity",
-                note = "Lower is stricter against false positives; 1.0× matches Xournal++.",
+                note = "Lower is stricter against false positives; 1.0× is balanced.",
             ) {
                 SettingsSlider(
                     value = policy.figures.recognitionSensitivity,

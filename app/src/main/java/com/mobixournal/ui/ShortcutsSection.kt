@@ -362,17 +362,23 @@ private fun ToolShortcutGroup(
     onChange: (AppSettings) -> Unit,
 ) {
     SettingsGroup(title) {
-        tools.forEachIndexed { index, tool ->
-            ShortcutKeyRow(
-                label = tool.label,
-                value = settings.toolShortcutKeys[tool].orEmpty(),
-                duplicateKeys = duplicateKeys,
-                icon = tool.icon,
-                onValueChange = { key ->
-                    onChange(settings.copy(toolShortcutKeys = settings.toolShortcutKeys.with(tool, key)))
-                },
-            )
-            if (index < tools.size - 1) SettingsDivider()
+        SettingsAdaptiveGrid(
+            itemCount = tools.size,
+            tabletColumns = 2,
+            modifier = Modifier.padding(vertical = 4.dp),
+        ) { index ->
+            val tool = tools[index]
+            SettingsSchematicTile {
+                ShortcutKeyRow(
+                    label = tool.label,
+                    value = settings.toolShortcutKeys[tool].orEmpty(),
+                    duplicateKeys = duplicateKeys,
+                    icon = tool.icon,
+                    onValueChange = { key ->
+                        onChange(settings.copy(toolShortcutKeys = settings.toolShortcutKeys.with(tool, key)))
+                    },
+                )
+            }
         }
     }
 }

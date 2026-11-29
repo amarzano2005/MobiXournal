@@ -3,7 +3,8 @@ package com.mobixournal.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,12 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.BarrelAction
 import com.mobixournal.render.EraserMode
@@ -37,10 +40,8 @@ import com.mobixournal.ui.theme.liquidGlassContentSize
 import kotlin.math.max
 
 /**
- * Unified **Pen & Input** section (`Stylus & ink`, `Pen side button`, `Touch & gestures`) with
- * adaptive UI: collapsible pressure-curve preview + sliders when `pressureEnabled` is active,
- * stroke precision and stylus hover preview, pen side button actions with independent eraser mode,
- * segmented touch-mode toggle (`Pan only` vs `Draw`), and finger tap gestures.
+ * Unified **Pen & Input** section (`Pressure`, `Stylus & ink`, `Pen side button`, `Touch & gestures`)
+ * with adaptive schematic grids on tablet widths and stacked tiles on narrow screens.
  */
 @Composable
 fun PenInputSection(
@@ -76,10 +77,11 @@ private fun TouchInputGroup(
     onChange: (AppSettings) -> Unit,
     onOpenFocusMode: () -> Unit,
 ) {
+    val tapActions = QuickAction.values().filter { it != QuickAction.HUD }
     SettingsGroup("Touch & gestures") {
         ControlHeader(
             title = "Finger touch mode",
-            subtitle = "Choose whether fingers navigate the canvas or draw strokes.",
+            subtitle = "Choose whether single-finger touch navigates the canvas or draws strokes.",
             modifier = Modifier.settingsBlockInset(),
         )
         SettingsSegmentedControl(
@@ -89,58 +91,149 @@ private fun TouchInputGroup(
             onSelect = { onChange(settings.copy(fingerDraws = it)) },
             modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
         )
-        SettingsDivider()
-        OptionGroup(
-            title = "Two-finger tap",
-            subtitle = "Quick stationary tap with two fingers. Panning or pinching will not trigger this.",
-            options = QuickAction.values().filter { it != QuickAction.HUD },
-            selected = settings.twoFingerTapAction,
-            label = { quickActionLabel(it) },
-            onSelect = { onChange(settings.copy(twoFingerTapAction = it)) },
-        )
-        SettingsDivider()
-        OptionGroup(
-            title = "Three-finger tap",
-            subtitle = "Quick stationary tap with three fingers. Panning or pinching will not trigger this.",
-            options = QuickAction.values().filter { it != QuickAction.HUD },
-            selected = settings.threeFingerTapAction,
-            label = { quickActionLabel(it) },
-            onSelect = { onChange(settings.copy(threeFingerTapAction = it)) },
-        )
-        SettingsDivider()
-        TouchDoubleTapRow(onClick = onOpenFocusMode)
+        SettingsAdaptiveGrid(
+            itemCount = 3,
+            tabletColumns = 3,
+            minTabletWidth = 460.dp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) { idx ->
+            when (idx) {
+                0 -> SettingsSchematicTile(onClick = onOpenFocusMode) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FingerDotsGlyph(count = 1)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Double-tap",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    DoubleTapZonesDiagram()
+                    Text(
+                        "Tap to configure Focus mode",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                1 -> SettingsSchematicTile {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FingerDotsGlyph(count = 2)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "2-finger tap",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    SettingsCompactSelect(
+                        options = tapActions,
+                        selected = settings.twoFingerTapAction,
+                        label = { quickActionLabel(it) },
+                        onSelect = { onChange(settings.copy(twoFingerTapAction = it)) },
+                    )
+                }
+                else -> SettingsSchematicTile {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FingerDotsGlyph(count = 3)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "3-finger tap",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    SettingsCompactSelect(
+                        options = tapActions,
+                        selected = settings.threeFingerTapAction,
+                        label = { quickActionLabel(it) },
+                        onSelect = { onChange(settings.copy(threeFingerTapAction = it)) },
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun TouchDoubleTapRow(onClick: () -> Unit) {
-    val reach = LocalSettingsCardInset.current
+private fun FingerDotsGlyph(count: Int) {
+    val dotColor = MaterialTheme.colorScheme.primary
+    Canvas(modifier = Modifier.size(width = (count * 10 + 4).dp, height = 14.dp)) {
+        val cy = size.height / 2f
+        for (i in 0 until count) {
+            drawCircle(
+                color = dotColor,
+                radius = 3.5.dp.toPx(),
+                center = Offset((5 + i * 10).dp.toPx(), cy),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DoubleTapZonesDiagram() {
+    val accent = MaterialTheme.colorScheme.primary
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     Row(
         modifier = Modifier
-            .fullBleedRow(reach)
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = reach, vertical = settingsCellInset(reach)),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ControlHeader(
-            title = "Double-tap navigation",
-            subtitle = "Double-tap with a finger: left third for previous page, centre for Focus mode, right third for next page.",
-            modifier = Modifier.weight(1f),
+        listOf("◀ Prev" to muted, "Focus" to accent.copy(alpha = 0.18f), "Next ▶" to muted).forEach { (text, bg) ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(bg)
+                    .padding(vertical = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (bg == muted) MaterialTheme.colorScheme.onSurfaceVariant else accent,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StylusSideButtonDiagram(modifier: Modifier = Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier = modifier.height(22.dp).fillMaxWidth()) {
+        val cy = size.height * 0.58f
+        val bodyLeft = 18.dp.toPx()
+        val bodyRight = (size.width - 12.dp.toPx()).coerceAtLeast(bodyLeft + 40.dp.toPx())
+        // Nib triangle
+        drawLine(ink, Offset(4.dp.toPx(), cy), Offset(bodyLeft, cy - 4.dp.toPx()), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(ink, Offset(4.dp.toPx(), cy), Offset(bodyLeft, cy + 4.dp.toPx()), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+        // Pen barrel
+        drawRoundRect(
+            color = ink.copy(alpha = 0.55f),
+            topLeft = Offset(bodyLeft, cy - 4.dp.toPx()),
+            size = Size(bodyRight - bodyLeft, 8.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            style = Stroke(width = 1.5.dp.toPx()),
         )
-        Spacer(Modifier.width(24.dp))
-        Text(
-            text = "Focus mode",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
+        // Highlighted side button
+        val btnLeft = bodyLeft + (bodyRight - bodyLeft) * 0.24f
+        drawRoundRect(
+            color = accent,
+            topLeft = Offset(btnLeft, cy - 6.5.dp.toPx()),
+            size = Size(22.dp.toPx(), 3.5.dp.toPx()),
+            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
         )
     }
 }
@@ -149,40 +242,54 @@ private fun TouchDoubleTapRow(onClick: () -> Unit) {
 private fun PenSideButtonGroup(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Pen side button") {
         Column(Modifier.liquidGlassContentSize()) {
-            OptionGroup(
-                title = "While held",
-                subtitle = "Tool or action activated while pressing the pen side button.",
-                options = BarrelAction.values().toList(),
-                selected = settings.barrelAction,
-                label = { barrelActionLabel(it) },
-                onSelect = { onChange(settings.copy(barrelAction = it)) },
-            )
-            AnimatedVisibility(visible = settings.barrelAction == BarrelAction.ERASE) {
-                Column {
-                    SettingsDivider()
-                    ControlHeader(
-                        title = "Eraser mode",
-                        subtitle = "Whether holding the side button erases part of a stroke or the whole stroke.",
-                        modifier = Modifier.settingsBlockInset().padding(top = 8.dp),
-                    )
-                    SettingsSegmentedControl(
-                        options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
-                        selected = settings.barrelEraserMode,
-                        label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
-                        onSelect = { onChange(settings.copy(barrelEraserMode = it)) },
-                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-                    )
+            StylusSideButtonDiagram(Modifier.padding(top = 6.dp, bottom = 8.dp))
+            SettingsAdaptiveGrid(
+                itemCount = 2,
+                tabletColumns = 2,
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) { idx ->
+                if (idx == 0) {
+                    SettingsSchematicTile {
+                        Text("While held", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        SettingsCompactSelect(
+                            options = BarrelAction.values().toList(),
+                            selected = settings.barrelAction,
+                            label = { barrelActionLabel(it) },
+                            onSelect = { onChange(settings.copy(barrelAction = it)) },
+                        )
+                        AnimatedVisibility(visible = settings.barrelAction == BarrelAction.ERASE) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "Eraser mode",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                SettingsSegmentedControl(
+                                    options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
+                                    selected = settings.barrelEraserMode,
+                                    label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
+                                    onSelect = { onChange(settings.copy(barrelEraserMode = it)) },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    SettingsSchematicTile {
+                        Text("Double-click", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        SettingsCompactSelect(
+                            options = QuickAction.values().toList(),
+                            selected = settings.barrelDoubleAction,
+                            label = { quickActionLabel(it) },
+                            onSelect = { onChange(settings.copy(barrelDoubleAction = it)) },
+                        )
+                        Text(
+                            "Triggered while pen tip is lifted.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            SettingsDivider()
-            OptionGroup(
-                title = "Double-click",
-                subtitle = "Action triggered by double-clicking the pen side button while lifted.",
-                options = QuickAction.values().toList(),
-                selected = settings.barrelDoubleAction,
-                label = { quickActionLabel(it) },
-                onSelect = { onChange(settings.copy(barrelDoubleAction = it)) },
-            )
         }
     }
 }

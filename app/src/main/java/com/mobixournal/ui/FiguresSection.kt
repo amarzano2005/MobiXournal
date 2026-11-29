@@ -99,21 +99,38 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 @Composable
 private fun DefaultFigureSize(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsNote("Figure tools draw at fixed widths and ignore stylus pressure.")
-    OptionGroup(
-        title = "Slot",
-        subtitle = "Standard stroke slot (S/M/L) configured in the toolbar color capsule.",
-        options = settings.penWidths.indices.toList(),
-        selected = settings.defaultShapeSlot,
-        label = { i ->
-            val name = PEN_WIDTH_LABELS.getOrNull(i) ?: "${i + 1}"
-            "$name — ${settings.penWidths.getOrElse(i) { 0f }} pt"
-        },
-        onSelect = { i ->
-            // Picking the slot both records the default and applies it to the live figure width, so
-            // the change is visible at once rather than only on the next new document.
-            onChange(settings.copy(defaultShapeSlot = i, shapeWidth = settings.penWidths[i]))
-        },
-    )
+    val widths = settings.penWidths
+    SettingsAdaptiveGrid(
+        itemCount = widths.size,
+        tabletColumns = 3,
+        phoneColumns = 3,
+        minTabletWidth = 300.dp,
+        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+    ) { i ->
+        val name = PEN_WIDTH_LABELS.getOrNull(i) ?: "${i + 1}"
+        val pt = widths.getOrElse(i) { 0f }
+        val selected = settings.defaultShapeSlot == i
+        SettingsSchematicTile(
+            selected = selected,
+            onClick = { onChange(settings.copy(defaultShapeSlot = i, shapeWidth = pt)) },
+        ) {
+            val dotColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier
+                    .size(26.dp)
+                    .align(Alignment.CenterHorizontally),
+            ) {
+                val radius = (pt * 2.2f).coerceIn(2.5f, 11f).dp.toPx() / 2f
+                drawCircle(color = dotColor, radius = radius)
+            }
+            Text(
+                text = "$name · $pt pt",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 /** Default rows/columns for inserted tables, and the relational header line. */
@@ -182,16 +199,35 @@ private fun TriangleGeometry(settings: AppSettings, onChange: (AppSettings) -> U
             onDismiss = { showDialog = false },
         )
     }
+    val kinds = TriangleKind.values().toList()
     Column(Modifier.liquidGlassContentSize()) {
-        OptionGroup(
-            title = "Type",
-            subtitle = "Default variant for the triangle tool.",
-            options = TriangleKind.values().toList(),
-            selected = settings.triangleKind,
-            label = { it.label },
-            icon = { triangleKindIcon(it) },
-            onSelect = { onChange(settings.copy(triangleKind = it)) },
-        )
+        SettingsAdaptiveGrid(
+            itemCount = kinds.size,
+            tabletColumns = 4,
+            phoneColumns = 2,
+            minTabletWidth = 440.dp,
+            modifier = Modifier.padding(vertical = 6.dp),
+        ) { idx ->
+            val kind = kinds[idx]
+            val selected = settings.triangleKind == kind
+            SettingsSchematicTile(
+                selected = selected,
+                onClick = { onChange(settings.copy(triangleKind = kind)) },
+            ) {
+                Icon(
+                    imageVector = triangleKindIcon(kind),
+                    contentDescription = kind.label,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp).align(Alignment.CenterHorizontally),
+                )
+                Text(
+                    text = kind.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    maxLines = 1,
+                )
+            }
+        }
         AnimatedVisibility(visible = settings.triangleKind == TriangleKind.SCALENE) {
             CustomAnglesRow(
                 "Angles: A=${settings.scaleneAngleA.roundToInt()}°, B=${settings.scaleneAngleB.roundToInt()}°, " +
@@ -222,16 +258,35 @@ private fun TrapezoidGeometry(settings: AppSettings, onChange: (AppSettings) -> 
             onDismiss = { showDialog = false },
         )
     }
+    val kinds = TrapezoidKind.values().toList()
     Column(Modifier.liquidGlassContentSize()) {
-        OptionGroup(
-            title = "Type",
-            subtitle = "Default variant for the trapezoid tool.",
-            options = TrapezoidKind.values().toList(),
-            selected = settings.trapezoidKind,
-            label = { it.label },
-            icon = { trapezoidKindIcon(it) },
-            onSelect = { onChange(settings.copy(trapezoidKind = it)) },
-        )
+        SettingsAdaptiveGrid(
+            itemCount = kinds.size,
+            tabletColumns = 3,
+            phoneColumns = 3,
+            minTabletWidth = 300.dp,
+            modifier = Modifier.padding(vertical = 6.dp),
+        ) { idx ->
+            val kind = kinds[idx]
+            val selected = settings.trapezoidKind == kind
+            SettingsSchematicTile(
+                selected = selected,
+                onClick = { onChange(settings.copy(trapezoidKind = kind)) },
+            ) {
+                Icon(
+                    imageVector = trapezoidKindIcon(kind),
+                    contentDescription = kind.label,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp).align(Alignment.CenterHorizontally),
+                )
+                Text(
+                    text = kind.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    maxLines = 1,
+                )
+            }
+        }
         AnimatedVisibility(visible = settings.trapezoidKind == TrapezoidKind.SCALENE) {
             CustomAnglesRow(
                 "Base angles: left=${settings.trapezoidAngleA.roundToInt()}°, " +
@@ -263,7 +318,7 @@ private fun ShapeSensitivitySlider(value: Float, onChange: (Float) -> Unit) {
     val clamped = ShapeRecognizer.clampSensitivity(value)
     ControlHeader(
         title = "Recognition sensitivity",
-        subtitle = "Lower is stricter against false positives; 1.0× matches Xournal++.",
+        subtitle = "Lower is stricter against false positives; 1.0× is balanced.",
         modifier = Modifier.settingsBlockInset().padding(top = 8.dp),
     )
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
