@@ -56,79 +56,45 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsGroup("Shape recognition") {
-        // One row, one answer: the two triggers are exclusive, so two switches let a reader turn both on
-        // and have a stroke a hold already snapped read again at the lift.
-        Column(Modifier.liquidGlassContentSize()) {
-            OptionGroup(
-                title = "Snap when",
-                subtitle = "A freehand stroke is snapped to the shape it resembles.",
-                options = ShapeRecognition.entries.toList(),
-                selected = settings.shapeRecognition,
-                label = { it.label },
-                onSelect = { onChange(settings.withShapeRecognition(it)) },
-            )
-            AnimatedVisibility(visible = settings.shapeRecognition != ShapeRecognition.OFF) {
-                Column {
-                    SettingsDivider()
-                    ShapeSensitivitySlider(
-                        value = settings.shapeRecognitionSensitivity,
-                        onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
-                    )
-                }
-            }
-        }
-    }
-    SettingsGroup("Default size") { DefaultFigureSize(settings, onChange) }
-    SettingsGroup("Proportions") {
+    SettingsGroup("Figures & table") {
         OptionGroup(
-            title = "Default lock",
+            title = "Default proportion lock",
             subtitle = "Initial proportion lock state for newly inserted figures.",
             options = listOf(true, false),
             selected = settings.defaultFigureAspectLock,
             label = { if (it) "Locked (closed)" else "Unlocked (open)" },
             onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
+        SettingsDivider()
+        ControlHeader("Triangle", "Default variant for the triangle tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
+        TriangleGeometry(settings, onChange)
+        SettingsDivider()
+        ControlHeader("Trapezoid", "Default variant for the trapezoid tool.", Modifier.settingsBlockInset().padding(top = 6.dp))
+        TrapezoidGeometry(settings, onChange)
+        SettingsDivider()
+        TableDefaults(settings, onChange)
     }
-    SettingsGroup("Triangle") { TriangleGeometry(settings, onChange) }
-    SettingsGroup("Trapezoid") { TrapezoidGeometry(settings, onChange) }
-    SettingsGroup("Table") { TableDefaults(settings, onChange) }
 }
 
-/** The pen width slot a new figure starts at. */
 @Composable
-private fun DefaultFigureSize(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsNote("Figure tools draw at fixed widths and ignore stylus pressure.")
-    val widths = settings.penWidths
-    SettingsAdaptiveGrid(
-        itemCount = widths.size,
-        tabletColumns = 3,
-        phoneColumns = 3,
-        minTabletWidth = 300.dp,
-        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-    ) { i ->
-        val name = PEN_WIDTH_LABELS.getOrNull(i) ?: "${i + 1}"
-        val pt = widths.getOrElse(i) { 0f }
-        val selected = settings.defaultShapeSlot == i
-        SettingsSchematicTile(
-            selected = selected,
-            onClick = { onChange(settings.copy(defaultShapeSlot = i, shapeWidth = pt)) },
-        ) {
-            val dotColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            androidx.compose.foundation.Canvas(
-                modifier = Modifier
-                    .size(26.dp)
-                    .align(Alignment.CenterHorizontally),
-            ) {
-                val radius = (pt * 2.2f).coerceIn(2.5f, 11f).dp.toPx() / 2f
-                drawCircle(color = dotColor, radius = radius)
+internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+    Column(Modifier.liquidGlassContentSize()) {
+        OptionGroup(
+            title = "Snap when",
+            subtitle = "A freehand stroke is snapped to the shape it resembles.",
+            options = ShapeRecognition.entries.toList(),
+            selected = settings.shapeRecognition,
+            label = { it.label },
+            onSelect = { onChange(settings.withShapeRecognition(it)) },
+        )
+        AnimatedVisibility(visible = settings.shapeRecognition != ShapeRecognition.OFF) {
+            Column {
+                SettingsDivider()
+                ShapeSensitivitySlider(
+                    value = settings.shapeRecognitionSensitivity,
+                    onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
+                )
             }
-            Text(
-                text = "$name · $pt pt",
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                maxLines = 1,
-            )
         }
     }
 }

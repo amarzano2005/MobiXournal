@@ -33,35 +33,36 @@ import com.mobixournal.render.PageSizeStep
  */
 @Composable
 fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsGroup("New documents") {
+    SettingsGroup("Page") {
         DefaultDimensionsControl(settings, onChange)
-    }
-    SettingsGroup("Quick page size") {
+        SettingsDivider()
         PageSizeStepControl(settings, onChange)
     }
-    SettingsGroup("Drawing aids") {
-        SettingsAdaptiveGrid(
-            itemCount = 2,
-            tabletColumns = 2,
-            modifier = Modifier.padding(vertical = 4.dp),
-        ) { idx ->
-            if (idx == 0) {
-                DrawingAidTile(
-                    title = "Snap to grid",
-                    subtitle = "Align vertices to page grid.",
-                    checked = settings.snapToGrid,
-                    onCheckedChange = { onChange(settings.copy(snapToGrid = it)) },
-                    glyph = { GridSnapGlyph(active = settings.snapToGrid) },
-                )
-            } else {
-                DrawingAidTile(
-                    title = "Snap rotation",
-                    subtitle = "Step rotation in 15° increments.",
-                    checked = settings.snapRotation,
-                    onCheckedChange = { onChange(settings.copy(snapRotation = it)) },
-                    glyph = { RotationSnapGlyph(active = settings.snapRotation) },
-                )
-            }
+}
+
+@Composable
+internal fun DrawingAidsGrid(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+    SettingsAdaptiveGrid(
+        itemCount = 2,
+        tabletColumns = 2,
+        modifier = Modifier.padding(vertical = 6.dp),
+    ) { idx ->
+        if (idx == 0) {
+            DrawingAidTile(
+                title = "Snap to grid",
+                subtitle = "Align vertices to page grid.",
+                checked = settings.snapToGrid,
+                onCheckedChange = { onChange(settings.copy(snapToGrid = it)) },
+                glyph = { GridSnapGlyph(active = settings.snapToGrid) },
+            )
+        } else {
+            DrawingAidTile(
+                title = "Snap rotation",
+                subtitle = "Step rotation in 15° increments.",
+                checked = settings.snapRotation,
+                onCheckedChange = { onChange(settings.copy(snapRotation = it)) },
+                glyph = { RotationSnapGlyph(active = settings.snapRotation) },
+            )
         }
     }
 }

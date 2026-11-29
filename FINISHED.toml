@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "remove-limits-stroke-precision-and-default-size-from-android-settings-ui-and-compact-canvas-tools-and-shortcuts"
+title = "Remove Limits, Stroke precision, and Default size from Android Settings UI and compact Canvas & Tools and Shortcuts"
+description = "Removed Limits (Text import limit, PDF cache limit) from StorageSection.kt, Stroke precision from PenInputSection.kt, and Default size from FiguresSection.kt while keeping AppSettings defaults. Compacted CanvasToolsSection into 4 logical groups (Page with Quick page size, Snapping & recognition, Figures & table, Navigation & momentum). Upgraded ShortcutsSection with inline SettingsCompactSelect chips on Tool toggles and 2-col Pen palette color tiles. Updated docs/chrome-settings.md; verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, :desktop:createDistributable, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+design = "material: SettingsGroup and SettingsSchematicTile; tokens: MaterialTheme.colorScheme verified by ColorContractGuardTest; states: inline toggle mode dropdowns and adaptive grids; copy: English sentence case aligned with chrome-settings.md"
+
+[[task]]
 id = "establish-schematic-adaptive-grid-tile-primitives-for-android-settings-and-remove-xournal-shape-copy"
 title = "Establish schematic adaptive grid/tile primitives for Android Settings and remove Xournal++ shape copy"
 description = "Created reusable SettingsAdaptiveGrid, SettingsSchematicTile, and SettingsCompactSelect in SettingsSchematic.kt (with OptionMenuItem exposed internally in SettingsWidgets.kt) and documented the pattern in docs/chrome-settings.md. Applied schematic adaptive tiles across PenInputSection (2-col Pen side button with stylus diagram, 3-col Touch & gestures by finger count), EditorSection (2-col Drawing aids with grid/rotation glyphs), FiguresSection (dot size tiles, visual Triangle/Trapezoid silhouettes), CanvasToolsSection (4-col/2-col Momentum curve graphs), and ShortcutsSection (2-col tool shortcut grid). Removed Xournal++ reference from shape recognition sensitivity copy in FiguresSection.kt and FiguresSettings.kt. Verified via ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, DesktopShapeRecognitionTest, :desktop:createDistributable, and signed release APK."

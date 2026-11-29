@@ -25,20 +25,17 @@ buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
-**Stylus & ink** (stroke precision and stylus hover preview), **Pen side button** (held and double-click
-actions, with an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and
-**Touch & gestures** (segmented `Pan only` / `Draw` control, two/three-finger taps, and double-tap
-navigation); `CanvasToolsSection` always starts documents with Pen (no Default tool row), includes
-shape recognition **Snap when** and **Sensitivity** (`0.6×–1.4×`, default `1.0×`), expands `PaperSection`
-(`fillWidth = true`) across tablet width while syncing `pageSizeUnit`, omits the redundant Polygon
-subsection (the rail slot persists `polygonSides`), uses `Header row` for tables, reveals custom angle
-editors only for `Scalene` figures, and renders **Momentum curve** directly inside **Navigation &
-momentum** while `momentum > 0`;
+**Stylus & ink** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
+an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
+(segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
+settings into **Page** (`New documents` + `Quick page size`), **Snapping & recognition** (`Snap to grid` /
+`Snap rotation`, `Snap when` and `Sensitivity`), **Figures & table** (default lock, triangle/trapezoid
+silhouettes, table defaults), and **Navigation & momentum** (`Panning sensitivity`, `Momentum`, and
+4 visual deceleration curves);
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
 `WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
 toolbar-button accordion; `FilesDataSection` places **Audio** directly beneath visual `.mobix` / `.xopp`
-**New documents** cards, consolidates text import and PDF cache budgets under **Limits**, and finishes
-with **Backup & reset** rows.
+**New documents** cards and finishes with **Backup & reset** rows.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations

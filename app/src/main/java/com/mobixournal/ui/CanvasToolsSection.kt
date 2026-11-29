@@ -27,6 +27,11 @@ import kotlin.math.pow
 @Composable
 fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     EditorSection(settings, onChange)
+    SettingsGroup("Snapping & recognition") {
+        DrawingAidsGrid(settings, onChange)
+        SettingsDivider()
+        ShapeRecognitionControls(settings, onChange)
+    }
     FiguresSection(settings, onChange)
     SettingsGroup("Navigation & momentum") {
         Column(Modifier.liquidGlassContentSize()) {

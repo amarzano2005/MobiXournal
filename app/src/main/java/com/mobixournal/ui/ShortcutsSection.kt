@@ -224,29 +224,36 @@ private fun ToggleShortcutsGroup(
         SettingsNote("Press to switch; press again to return to your previous tool.")
         SettingsDivider()
         items.forEachIndexed { index, item ->
-            ShortcutKeyRow(
-                label = item.label,
-                value = item.value,
-                duplicateKeys = duplicateKeys,
-                icon = item.icon,
-                onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
-            )
-            if (item.id == "eraser") {
-                SettingsSegmentedControl(
-                    options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
-                    selected = settings.toggleEraserMode,
-                    label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
-                    onSelect = { onChange(settings.copy(toggleEraserMode = it)) },
-                    modifier = Modifier.padding(bottom = 10.dp),
-                )
-            } else if (item.id == "selection") {
-                SettingsSegmentedControl(
-                    options = listOf(EditorTool.SELECT, EditorTool.LASSO_SELECT),
-                    selected = settings.toggleSelectionTool,
-                    label = { if (it == EditorTool.LASSO_SELECT) "Lasso" else "Marquee" },
-                    onSelect = { onChange(settings.copy(toggleSelectionTool = it)) },
-                    modifier = Modifier.padding(bottom = 10.dp),
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    ShortcutKeyRow(
+                        label = item.label,
+                        value = item.value,
+                        duplicateKeys = duplicateKeys,
+                        icon = item.icon,
+                        onValueChange = { nextKey -> onChange(item.apply(settings, nextKey)) },
+                    )
+                }
+                if (item.id == "eraser") {
+                    SettingsCompactSelect(
+                        options = listOf(EraserMode.STANDARD, EraserMode.WHOLE_STROKE),
+                        selected = settings.toggleEraserMode,
+                        label = { if (it == EraserMode.WHOLE_STROKE) "Whole stroke" else "Partial" },
+                        onSelect = { onChange(settings.copy(toggleEraserMode = it)) },
+                        modifier = Modifier.padding(start = 8.dp).weight(0.55f),
+                    )
+                } else if (item.id == "selection") {
+                    SettingsCompactSelect(
+                        options = listOf(EditorTool.SELECT, EditorTool.LASSO_SELECT),
+                        selected = settings.toggleSelectionTool,
+                        label = { if (it == EditorTool.LASSO_SELECT) "Lasso" else "Marquee" },
+                        onSelect = { onChange(settings.copy(toggleSelectionTool = it)) },
+                        modifier = Modifier.padding(start = 8.dp).weight(0.55f),
+                    )
+                }
             }
             if (index < items.size - 1) SettingsDivider()
         }
@@ -391,17 +398,23 @@ private fun ColorShortcutsGroup(
     onChange: (AppSettings) -> Unit,
 ) {
     SettingsGroup("Pen palette") {
-        rows.forEachIndexed { index, (color, key) ->
-            ShortcutKeyRow(
-                label = colorDisplayName(color),
-                value = key,
-                duplicateKeys = duplicateKeys,
-                swatch = color,
-                onValueChange = { nextKey ->
-                    onChange(settings.copy(colorShortcutKeys = settings.colorShortcutKeys.with(color, nextKey)))
-                },
-            )
-            if (index < rows.size - 1) SettingsDivider()
+        SettingsAdaptiveGrid(
+            itemCount = rows.size,
+            tabletColumns = 2,
+            modifier = Modifier.padding(vertical = 4.dp),
+        ) { index ->
+            val (color, key) = rows[index]
+            SettingsSchematicTile {
+                ShortcutKeyRow(
+                    label = colorDisplayName(color),
+                    value = key,
+                    duplicateKeys = duplicateKeys,
+                    swatch = color,
+                    onValueChange = { nextKey ->
+                        onChange(settings.copy(colorShortcutKeys = settings.colorShortcutKeys.with(color, nextKey)))
+                    },
+                )
+            }
         }
     }
 }

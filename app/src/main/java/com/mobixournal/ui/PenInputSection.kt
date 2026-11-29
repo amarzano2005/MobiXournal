@@ -51,15 +51,6 @@ fun PenInputSection(
 ) {
     PressureGroup(settings, onChange)
     SettingsGroup("Stylus & ink") {
-        OptionGroup(
-            title = "Stroke precision",
-            subtitle = "Stroke point sampling density. High increases fidelity; Low reduces file size.",
-            options = StrokePrecision.values().toList(),
-            selected = settings.strokePrecision,
-            label = { it.label },
-            onSelect = { onChange(settings.copy(strokePrecision = it)) },
-        )
-        SettingsDivider()
         SwitchRow(
             title = "Hover preview",
             subtitle = "Display pointer position preview when stylus hovers above screen.",
