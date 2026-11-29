@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,14 +46,14 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 subtitle = "Editable plots, tables & circuits",
                 selected = settings.newDocumentFormat == NewDocumentFormat.MOBIX,
                 onClick = { onChange(settings.copy(newDocumentFormat = NewDocumentFormat.MOBIX)) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = 260.dp),
             )
             FormatOptionCard(
                 title = "Xournal++ (.xopp)",
                 subtitle = "Universal flattened ink",
                 selected = settings.newDocumentFormat == NewDocumentFormat.XOPP,
                 onClick = { onChange(settings.copy(newDocumentFormat = NewDocumentFormat.XOPP)) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = 260.dp),
             )
         }
         SettingsDivider()

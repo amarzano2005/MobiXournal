@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -65,7 +66,7 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                             MobiXournalApp.applyNightMode(context, mode)
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 148.dp),
                 )
             }
         }
@@ -217,7 +218,7 @@ private fun RailSideDiagram(railOnRight: Boolean, modifier: Modifier = Modifier)
     }
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .width(220.dp)
             .height(64.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)

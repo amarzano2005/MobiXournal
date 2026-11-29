@@ -83,6 +83,7 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             tabletColumns = 2,
             phoneColumns = 1,
             minTabletWidth = 440.dp,
+            maxTileWidth = 380.dp,
             horizontalSpacing = 14.dp,
             verticalSpacing = 10.dp,
             modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),

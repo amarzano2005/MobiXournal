@@ -57,6 +57,7 @@ internal fun SettingsAdaptiveGrid(
     tabletColumns: Int = 2,
     phoneColumns: Int = 1,
     minTabletWidth: Dp = 420.dp,
+    maxTileWidth: Dp = 260.dp,
     horizontalSpacing: Dp = 10.dp,
     verticalSpacing: Dp = 10.dp,
     modifier: Modifier = Modifier,
@@ -64,7 +65,9 @@ internal fun SettingsAdaptiveGrid(
 ) {
     if (itemCount <= 0) return
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cols = (if (maxWidth >= minTabletWidth) tabletColumns else phoneColumns).coerceAtLeast(1)
+        val isTablet = maxWidth >= minTabletWidth
+        val cols = (if (isTablet) tabletColumns else phoneColumns).coerceAtLeast(1)
+        val tabletCellWidth = ((maxWidth - horizontalSpacing * (cols - 1)) / cols).coerceAtMost(maxTileWidth)
         Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
             var idx = 0
             while (idx < itemCount) {
@@ -74,7 +77,8 @@ internal fun SettingsAdaptiveGrid(
                 ) {
                     for (c in 0 until cols) {
                         val current = idx + c
-                        Box(modifier = Modifier.weight(1f)) {
+                        val cellMod = if (isTablet) Modifier.width(tabletCellWidth) else Modifier.weight(1f)
+                        Box(modifier = cellMod) {
                             if (current < itemCount) itemContent(current)
                         }
                     }

@@ -54,7 +54,8 @@ trailing state (`destinationLiveValue`) and route `SearchResultRows` hits direct
 
 Sections that benefit from visual scanning use the shared primitives in `SettingsSchematic.kt` instead of
 long vertical stacks of plain text rows:
-- `SettingsAdaptiveGrid`: arranges tiles in 2–4 columns when the detail pane reaches tablet width and
+- `SettingsAdaptiveGrid`: arranges tiles in 2–4 columns when the detail pane reaches tablet width
+  (capping each tile at `maxTileWidth`, `260.dp` by default, so cards never stretch excessively) and
   collapses automatically to 1 column on narrow screens.
 - `SettingsSchematicTile`: tonal `surfaceContainerLow` card (`12.dp` corner, `1.dp` hairline or `1.5.dp`
   accent border when selected) with shape-clipped click feedback.

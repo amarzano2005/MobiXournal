@@ -382,6 +382,7 @@ private fun ToolShortcutGroup(
         SettingsAdaptiveGrid(
             itemCount = tools.size,
             tabletColumns = 2,
+            maxTileWidth = 340.dp,
             modifier = Modifier.padding(vertical = 4.dp),
         ) { index ->
             val tool = tools[index]
@@ -412,6 +413,7 @@ private fun ColorShortcutsGroup(
         SettingsAdaptiveGrid(
             itemCount = rows.size,
             tabletColumns = 2,
+            maxTileWidth = 340.dp,
             modifier = Modifier.padding(vertical = 4.dp),
         ) { index ->
             val (color, key) = rows[index]
