@@ -64,7 +64,7 @@ internal object ArrowRecognizer {
      * The arrow standing in for [points], or **null** when the stroke is not a shaft with two barbs.
      * Every emitted vertex carries [widthPt].
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double): List<StrokePoint>? {
+    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
         if (points.size < 8) return null
 
         val start = points.first()
@@ -87,7 +87,7 @@ internal object ArrowRecognizer {
         val tip = points[tipIndex]
         val ux = (tip.x - start.x) / shaft
         val uy = (tip.y - start.y) / shaft
-        if (!straightShaft(points, tipIndex, start, ux, uy, shaft)) return null
+        if (!straightShaft(points, tipIndex, start, ux, uy, shaft, scale)) return null
 
         // Perpendicular offset of every sample after the tip: the barbs are the extremes on each side.
         var plus: StrokePoint? = null
@@ -101,7 +101,7 @@ internal object ArrowRecognizer {
             val dy = p.y - tip.y
             val across = -dx * uy + dy * ux
             val along = dx * ux + dy * uy
-            if (hypot(dx, dy) <= RETURN_TO_TIP * shaft) returned = true
+            if (hypot(dx, dy) <= RETURN_TO_TIP * shaft * scale) returned = true
             if (along > BARB_BEYOND_MAX * shaft) continue
             if (across > plusDist) {
                 plusDist = across
@@ -141,13 +141,14 @@ internal object ArrowRecognizer {
         ux: Double,
         uy: Double,
         shaft: Double,
+        scale: Double,
     ): Boolean {
         for (i in 1 until tipIndex) {
             val p = points[i]
             val dx = p.x - start.x
             val dy = p.y - start.y
             val across = abs(-dx * uy + dy * ux)
-            if (across > MAX_SHAFT_BOW * shaft) return false
+            if (across > MAX_SHAFT_BOW * shaft * scale) return false
         }
         return true
     }

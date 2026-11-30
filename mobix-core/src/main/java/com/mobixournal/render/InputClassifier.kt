@@ -63,6 +63,9 @@ enum class BarrelAction {
     /** Rubber-band select while held. */
     SELECT,
 
+    /** Trace a free-form selection while the side button is held. */
+    SELECT_LASSO,
+
     /**
      * Pan the page while held — the Hand tool for as long as the button is down.
      *
@@ -115,6 +118,11 @@ enum class QuickAction {
 
     /** Flip between the Select tool and the previous drawing tool. */
     TOGGLE_SELECT,
+
+    TOGGLE_ERASER_PARTIAL,
+    TOGGLE_ERASER_WHOLE,
+    TOGGLE_SELECT_MARQUEE,
+    TOGGLE_SELECT_LASSO,
 
     /** Show/hide the chrome (full-page view). */
     TOGGLE_FULL_PAGE,
@@ -292,7 +300,7 @@ object InputClassifier {
         if (barrelPressed && (kind == PointerKind.STYLUS || kind == PointerKind.UNKNOWN)) {
             when (settings.barrelAction) {
                 BarrelAction.ERASE -> return GestureIntent.ERASE
-                BarrelAction.SELECT -> return GestureIntent.SELECT
+                BarrelAction.SELECT, BarrelAction.SELECT_LASSO -> return GestureIntent.SELECT
                 BarrelAction.HAND -> return GestureIntent.PAN
                 // NONE applies no modifier; HUD is a hover gesture, already handled (or cancelled)
                 // before a tip-down reaches this classifier. Both fall through to the on-screen tool.

@@ -22,6 +22,9 @@ const val PANE_COUNT = 2
 class PaneState {
     /** The canvas this pane wraps; null until the surface is created. */
     var surface by mutableStateOf<DrawingSurfaceView?>(null)
+
+    /** Side-button override shown while the button is physically held. */
+    internal var heldBarrelTool by mutableStateOf<EditorTool?>(null)
     
     /** Current zoom factor (1.0 = 100%, fit-to-width on first load). */
     var zoom by mutableStateOf(1f)

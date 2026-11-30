@@ -348,7 +348,7 @@ class ColorContractGuardTest {
             "EditorSearchControls.kt" to listOf(
                 "shape = RoundedCornerShape(16.dp),\n            color = MaterialTheme.colorScheme.surfaceContainerHigh,",
             ),
-            "ShortcutsSection.kt" to listOf("color = MaterialTheme.colorScheme.surface,\n"),
+            "KeyDetectionDialog.kt" to listOf("color = MaterialTheme.colorScheme.surface,\n"),
             "OnboardingDialog.kt" to listOf("color = MaterialTheme.colorScheme.surface,\n"),
             // The STEM editors: the triangle's and trapezoid's angle dialogs and both function dialogs.
             "EditorDialogs.kt" to emptyList(),

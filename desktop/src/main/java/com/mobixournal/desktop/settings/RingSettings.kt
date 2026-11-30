@@ -4,6 +4,7 @@ import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.rememberClosingValue
 
 import com.mobixournal.desktop.shell.ShellCommand
+import com.mobixournal.desktop.sheet.RingContents
 import com.mobixournal.desktop.sheet.RingFace
 import com.mobixournal.desktop.sheet.drawRing
 import com.mobixournal.desktop.sheet.ringWidthDotDiameter
@@ -71,7 +72,7 @@ import kotlin.math.roundToInt
  *
  * A face answered with **Remove** leaves the ring. The first pick **pins** the ring: an untouched ring is
  * automatic (the palette's first five, the three widths and the six tools, following the palette) and a ring
- * the reader arranged is theirs until **Reset to defaults**.
+ * the reader arranged is theirs until **Restore to defaults**.
  *
  * Nothing here is a side-button setting: on a PC a pen's buttons arrive as keyboard keys, so the key row is
  * the whole door (`docs/desktop-settings.md`).
@@ -86,10 +87,9 @@ internal fun RingSettings(policy: DesktopSettingsState) {
             note = "One more face, at the end of Ring — up to ${RadialHud.MAX_SLOTS}.",
             onClick = ring::addPosition,
         )
-        SettingsCommand(
-            label = "Reset to defaults",
-            note = "The automatic ring: the palette's first five, the three widths and the six tools.",
-            onClick = ring::reset,
+        SettingsResetFooter(
+            enabled = ring.contents != RingContents.Auto,
+            onReset = ring::reset,
         )
     }
     RingSummonGroup(policy)

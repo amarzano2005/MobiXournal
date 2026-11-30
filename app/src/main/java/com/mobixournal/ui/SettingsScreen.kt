@@ -208,7 +208,7 @@ enum class SettingsSection(
     /** Keyboard shortcuts: one key per tool and per pen colour. */
     SHORTCUTS(
         "Shortcuts",
-        "One key each to jump straight to a tool or a pen colour.",            "shortcut key keyboard hardware expresskey tablet remote button detect assignment focus mode",
+        "One key each to jump straight to a tool or a pen colour.",            "keyboard shortcuts hardware expresskey tablet remote button detect assignment focus mode",
         SettingsGlyph.SHORTCUTS.imageVector(),
     ),
     /** Navigation: momentum scrolling strength and panning sensitivity. */

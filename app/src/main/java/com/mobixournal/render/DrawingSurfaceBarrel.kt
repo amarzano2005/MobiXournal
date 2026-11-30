@@ -14,6 +14,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import com.mobixournal.format.model.Tool
 
+/** Delivers tool changes to the editor shell, which owns the toolbar. */
+internal class GestureToolFeedback {
+    var onQuickAction: ((QuickAction) -> Unit)? = null
+    var onHeldTool: ((BarrelAction, EraserMode) -> Unit)? = null
+}
+
 /**
  * Treat a stylus barrel *button key* as the barrel modifier — the path a Bluetooth pen's button takes
  * on Android 14 and later, where button presses arrive as `KeyEvent`s as well as, or instead of,
@@ -70,7 +76,10 @@ internal fun isVendorKeycode(keyCode: Int): Boolean {
  */
 internal fun DrawingSurfaceView.pressBarrelButton(eventTime: Long, firmwareClick: Boolean = false) {
     val changed = barrelButton.onKey(true)
-    if (changed && hovering) render()
+    if (changed) {
+        reportHeldBarrelTool()
+        if (hovering) render()
+    }
     // The HUD is the button's action when Settings says so: open on the press, commit on the key-up.
     // It replaces both the click action and the held modifier, which is what choosing it means.
     if (barrelSummonsHud) {
@@ -106,11 +115,25 @@ internal fun DrawingSurfaceView.runBarrelClickAction() {
 
 /** The barrel button was let go (a key-up): the held modifier is over. */
 internal fun DrawingSurfaceView.releaseBarrelButton() {
-    if (barrelButton.onKey(false) && hovering) render()
+    if (barrelButton.onKey(false)) {
+        reportHeldBarrelTool()
+        if (hovering) render()
+    }
     // Under the held ring the release is its commit: the slot under the pen runs, or (over no slot)
     // nothing does. A picker was opened by a *double-click* and must ignore this release — this is
     // the release of the very press that opened it, and consuming it is what made the ring flash.
     if (hud?.trigger == HudTrigger.HOLD) dismissRadialHud(commit = true)
+}
+
+/** Publish the override without changing the persistent editor tool or its style. */
+internal fun DrawingSurfaceView.reportHeldBarrelTool() {
+    val action = if (barrelButton.held && !isReadOnly) inputSettings.barrelAction else BarrelAction.NONE
+    gestureFeedback.onHeldTool?.invoke(action, inputSettings.barrelEraserMode)
+}
+
+internal fun DrawingSurfaceView.resetHeldBarrelTool() {
+    barrelButton.reset()
+    reportHeldBarrelTool()
 }
 
 /** The on-screen tool collapsed to the classifier's [ActiveTool]. */
@@ -131,7 +154,10 @@ internal fun DrawingSurfaceView.trackBarrelClicks(event: MotionEvent) {
     val changed = barrelButton.onMotion(event.buttonState, buttonKindOf(event))
     // Holding the barrel arms the eraser before the tip ever lands, so the hover preview has to
     // swap to the tip outline on the button edge — not on the first touch.
-    if (changed && hovering) render()
+    if (changed) {
+        reportHeldBarrelTool()
+        if (hovering) render()
+    }
     // Only an edge changes anything: a held button repeats its bit on every hover move.
     if (!changed) return
     if (!barrelButton.held) {
@@ -163,6 +189,6 @@ internal fun DrawingSurfaceView.runQuickAction(action: QuickAction) {
         QuickAction.HUD -> summonRadialHud(HudTrigger.TAP)
         // TOGGLE_ERASER / TOGGLE_SELECT / TOGGLE_FULL_PAGE are applied by the editor, which owns the
         // UI state a toggle needs; the surface just reports the action.
-        else -> onQuickAction?.invoke(action)
+        else -> gestureFeedback.onQuickAction?.invoke(action)
     }
 }

@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.tools.DEFAULT_IMAGE_ANCHOR
 import com.mobixournal.desktop.tools.DESKTOP_NO_DIVIDERS
-import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.ToolGroup
 import com.mobixournal.desktop.tools.defaultDesktopOrderWithDividers
 import com.mobixournal.desktop.tools.hasExplicitDesktopDividers
@@ -29,9 +29,11 @@ internal class StripOrderState(private val store: DesktopSettings) {
     var toolOrder by mutableStateOf(store.toolOrder)
         private set
 
-    /** The slot **Insert image** stands under — Text at the factory and on a reset. */
+    /** The slot **Insert image** stands under — factory anchor restored on reset. */
     var imageAfter by mutableStateOf(store.imageAfter)
         private set
+
+    val hasCustomLayout: Boolean get() = toolOrder.isNotEmpty() || imageAfter != DEFAULT_IMAGE_ANCHOR.name
 
     /** The slots in the reader's order — what both strips draw. */
     val groups: List<ToolGroup> get() = orderedToolGroups(toolOrder)
@@ -101,6 +103,8 @@ internal class StripOrderState(private val store: DesktopSettings) {
     fun reset() {
         toolOrder = emptyList()
         store.toolOrder = emptyList()
+        imageAfter = DEFAULT_IMAGE_ANCHOR.name
+        store.imageAfter = imageAfter
     }
 
     /**
@@ -114,7 +118,7 @@ internal class StripOrderState(private val store: DesktopSettings) {
         val groups = groups
         val current = groups.indexOfFirst { it.face.name == imageAfter }
             .takeIf { it >= 0 }
-            ?: groups.indexOfFirst { it.face == DesktopTool.TEXT }
+            ?: groups.indexOfFirst { it.face == DEFAULT_IMAGE_ANCHOR }
         val target = current + direction
         if (current < 0 || target !in groups.indices) return
         imageAfter = groups[target].face.name

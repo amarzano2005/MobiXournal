@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -309,7 +310,7 @@ fun EditorToolbar(
     val surface = pane.surface
     SideToolbar(
         modifier = modifier,
-        tool = ui.tool,
+        tool = pane.heldBarrelTool ?: ui.tool,
         onTool = { tool ->
             // One rule for every path: the outgoing tool's style goes into its own slot, the
             // incoming one's comes back out, and both are pushed to the canvas and persisted. See
@@ -546,31 +547,33 @@ fun TopBarToolsRow(
         ) {
             if (collapsed) {
                 for (entry in compactTopBarEntries(items)) {
-                    when (entry) {
-                        is CompactTopBarEntry.Single -> renderItem(entry.item)
-                        is CompactTopBarEntry.Group -> {
-                            val group = entry.group
-                            CompactTopBarToolButton(
-                                group = group,
-                                members = group.tools,
-                                selected = group.selected(settings.toolGroupSelections),
-                                active = ui.tool in group.tools,
-                                onTool = { tool -> surface?.activateTool(tool, ui, settings, onSettingsChange) },
-                                onPick = { picked ->
-                                    val base = settings.copy(
-                                        toolGroupSelections = group.withSelection(settings.toolGroupSelections, picked),
-                                    )
-                                    surface?.activateTool(picked, ui, base, onSettingsChange)
-                                },
-                                triangleKind = settings.triangleKind,
-                                trapezoidKind = settings.trapezoidKind,
-                            )
+                    key(entry.id) {
+                        when (entry) {
+                            is CompactTopBarEntry.Single -> renderItem(entry.item)
+                            is CompactTopBarEntry.Group -> {
+                                val group = entry.group
+                                CompactTopBarToolButton(
+                                    group = group,
+                                    members = group.tools,
+                                    selected = group.selected(settings.toolGroupSelections),
+                                    active = ui.tool in group.tools,
+                                    onTool = { tool -> surface?.activateTool(tool, ui, settings, onSettingsChange) },
+                                    onPick = { picked ->
+                                        val base = settings.copy(
+                                            toolGroupSelections = group.withSelection(settings.toolGroupSelections, picked),
+                                        )
+                                        surface?.activateTool(picked, ui, base, onSettingsChange)
+                                    },
+                                    triangleKind = settings.triangleKind,
+                                    trapezoidKind = settings.trapezoidKind,
+                                )
+                            }
                         }
                     }
                 }
             } else {
                 for (item in items) {
-                    renderItem(item)
+                    key(item.id) { renderItem(item) }
                 }
             }
         }
@@ -971,6 +974,7 @@ private fun DrawingSurfaceView.applyLiveStyle(ui: EditorUiState) {
  * insertion does not move the tool under the hand (`render/PlacementPick.kt`).
  */
 private fun DrawingSurfaceView.bindTo(state: PaneState) {
+    gestureFeedback.onHeldTool = { action, eraser -> state.heldBarrelTool = heldGestureTool(action, eraser) }
     onLayersChanged = {
         state.layers = visibleLayers()
         state.backgroundStyle = visiblePageBackgroundStyle()
@@ -1032,22 +1036,12 @@ private fun DrawingSurfaceView.bindEditorActions(
     onSettingsChange: (AppSettings) -> Unit,
 ) {
     onToggleFullPage = { ui.fullPage = !ui.fullPage }
-    onQuickAction = { action ->
+    gestureFeedback.onQuickAction = { action ->
         when (action) {
-            // Into the eraser the rail's slot stands for, and back to whatever tool the user was
-            // holding — a highlighter, a figure, a selection — never a hard-coded pen.
-            QuickAction.TOGGLE_ERASER -> {
-                val previous = ui.tool
-                val s = getSettings()
-                ui.toggleFamilyTool(ui.eraserSwitchTarget(s), ERASER_TOOLS)
-                activateTool(ui.tool, ui, s, onSettingsChange, previous)
-            }
-            QuickAction.TOGGLE_SELECT -> {
-                val previous = ui.tool
-                val s = getSettings()
-                ui.toggleFamilyTool(s.toggleSelectionTool, setOf(EditorTool.SELECT, EditorTool.LASSO_SELECT))
-                activateTool(ui.tool, ui, s, onSettingsChange, previous)
-            }
+            QuickAction.TOGGLE_ERASER, QuickAction.TOGGLE_SELECT,
+            QuickAction.TOGGLE_ERASER_PARTIAL, QuickAction.TOGGLE_ERASER_WHOLE,
+            QuickAction.TOGGLE_SELECT_MARQUEE, QuickAction.TOGGLE_SELECT_LASSO ->
+                toggleGestureTool(action, ui, getSettings(), onSettingsChange)
             QuickAction.TOGGLE_FULL_PAGE -> {
                 ui.fullPage = !ui.fullPage
                 applyTool(ui.tool)

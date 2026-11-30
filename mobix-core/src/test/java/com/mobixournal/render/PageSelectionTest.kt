@@ -3,6 +3,8 @@ package com.mobixournal.render
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.ShapeVertex
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
@@ -49,6 +51,35 @@ class PageSelectionTest {
             listOf(Vec2(0.0, 0.0), Vec2(60.0, 0.0), Vec2(60.0, 60.0), Vec2(0.0, 60.0)),
         )
         assertEquals(setOf(ElementRef(0, 0)), loop.catches(page))
+    }
+
+    @Test
+    fun `a close lasso catches the triangle without enclosing empty box corners`() {
+        val triangle = ParametricShapeElement(
+            shape = "triangle",
+            vertices = listOf(ShapeVertex(100.0, 40.0), ShapeVertex(180.0, 200.0), ShapeVertex(20.0, 200.0)),
+            strokeColor = 0xff000000.toInt(),
+        )
+        val page = pageOf(triangle)
+        val loop = SelectionRegion.Polygon(
+            listOf(Vec2(100.0, 25.0), Vec2(195.0, 215.0), Vec2(5.0, 215.0)),
+        )
+        assertEquals(setOf(ElementRef(0, 0)), loop.catches(page))
+    }
+
+    @Test
+    fun `a lasso notch crossing the side does not enclose the figure`() {
+        val rectangle = ParametricShapeElement(
+            shape = "rectangle",
+            vertices = listOf(ShapeVertex(25.0, 50.0), ShapeVertex(175.0, 50.0),
+                ShapeVertex(175.0, 180.0), ShapeVertex(25.0, 180.0)),
+            strokeColor = 0xff000000.toInt(),
+        )
+        val loop = SelectionRegion.Polygon(
+            listOf(Vec2(5.0, 20.0), Vec2(80.0, 20.0), Vec2(80.0, 105.0), Vec2(120.0, 105.0),
+                Vec2(120.0, 20.0), Vec2(195.0, 20.0), Vec2(195.0, 205.0), Vec2(5.0, 205.0)),
+        )
+        assertTrue(loop.catches(pageOf(rectangle)).isEmpty())
     }
 
     @Test

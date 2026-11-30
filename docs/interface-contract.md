@@ -55,7 +55,7 @@ Every surface is one of three objects. Pick the class from what the element *doe
   file, not a call site's taste.
 - **A destructive command is the refusal red** (`danger`), never the document red: `danger` is what takes
   something away or refuses a value (`DANGER_*_RGB`), `documentRed` is the PDF convention above. The window's
-  four button variants (`DesktopButtonVariant`) and their one state recipe are [§6](#6-states-five-all-of-them-drawn);
+  button variants (`DesktopButtonVariant`) and their one state recipe are [§6](#6-states-five-all-of-them-drawn);
   a filled Material button is not a variant, and a dialog's answer is not a capsule.
 - **The window's tones are its own**: bands, surfaces and controls take `DESKTOP_*_RGB` opaque, never the
   tablet's glass (2026-11-19, superseding the 2026-10-25 thinner band); pointer white at
@@ -138,8 +138,8 @@ and a focused control wears an accent ring — 1 dp on a glyph control, 2 dp on 
 
 The state layer **follows the shape**: an indication is drawn by the node that owns it, and a rounded control clips to its own shape **before** the click (`FavoriteSwatch`'s `DotCellShape`, `ZoomBadge`, the menu's panes whose click `GlassPane` takes inside its clip), so a tap or hover lights the capsule, circle or squircle the reader sees and not the rectangle around it. `ShapeFeedbackTest` holds the shared controls to that order, because a clip one modifier too late still compiles and reads correctly.
 
-**Desktop commands (owner rule, 2026-11-19, superseding 2026-11-17):** `DesktopButton` uses four variants (**Primary**, **Secondary**, **Ghost**, **Destructive**) at the 4 dp corner (hover/press steps, 45 % disabled ink, 2 dp focus ring). `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `StripPill`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
-`DesktopTextFeedbackContractTest` pins the factories, forbids a Material button and forbids a capsule state layer on a command; `DesktopGlobalTextFeedbackTest` reads the four variants, the field and the label out of real pixels.
+**Desktop commands (owner rule, 2026-11-19, superseding 2026-11-17):** `DesktopButton` uses **Primary**, **Secondary**, **Ghost** and the **Destructive** styles (tinted, outlined and filled) at the 4 dp corner (hover/press steps, 45 % disabled ink, 2 dp focus ring). `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `StripPill`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
+`DesktopTextFeedbackContractTest` pins the factories, forbids a Material button and forbids a capsule state layer on a command; `DesktopGlobalTextFeedbackTest` reads command, field and label states out of real pixels.
 
 The main hamburger menu, entry-screen commands and document tabs retain their original capsule/glass presentation (owner-requested exceptions, checked by `DesktopTextFeedbackContractTest`). Other distinct cases: icon tools and switches retain shaped slot feedback; popup menu choices retain the full-width rounded feedback checked by `SidebarTextFeedbackTest`; selection in document text, thumbnails, layers and search results remains content selection. Editable fields retain their caret, native text-selection highlight and bounded focus marker. These are not text-command state layers.
 
@@ -154,6 +154,18 @@ A **status readout** is the one thing that is not interactive, and it is not exe
 desktop's dirty dot is a token mark that is either there or absent, with no hover, focus or picked state —
 those five belong to the control beside it (the close glyph). `DesktopLifecycleTest` reads the dot out of
 the strip's pixels, so a readout that stops being drawn fails the build.
+
+## Settings reset actions
+
+Place **Restore to defaults** at the foot of the block whose values it restores. It takes effect
+immediately and stays visible and disabled at defaults. Use the outlined danger style. Align subsection
+actions vertically at the content start with matching button padding. About keeps its adaptive action rows.
+
+In **Backup & reset**, give **Export**, **Import** and **Reset all settings…** equal height in a single
+group. Use one row where it fits and stack the actions at smaller widths. Use danger styling for the
+reset and confirm it in the shell's centred dialog, using the floating surface and standard dialog
+footer. The prompt names the app settings on the device and says notebook files stay intact. Label the
+actions **Cancel** and **Reset all settings**, with the reset in danger red.
 
 ## 7. Motion
 
@@ -176,6 +188,8 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   panel's children — the glass lands opaque and full-size while the rows inside move.
 - **The bounce belongs to the panel, once.** Rows, chips and glyphs inside a surface never animate
   separately.
+- **A gesture demonstration animates the illustrated fingertips.** The settings tile keeps its own
+  geometry and interaction states. The contact marks follow the gesture's timing inside the illustration.
 - **A hover tooltip is not a surface that arrives**: it is the pointer's readout, so it lands with the
   pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
 

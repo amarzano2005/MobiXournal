@@ -1,8 +1,12 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 
 /**
@@ -65,3 +70,29 @@ internal fun Modifier.settingsViewport(viewport: SettingsScrollViewport): Modifi
         val bounds = coordinates.boundsInWindow()
         viewport.bounds(bounds.top.roundToInt(), bounds.bottom.roundToInt())
     }
+
+
+/** Scroll the settings page while a drag is in an edge strip. Bounds are in window pixels. */
+@Composable
+internal fun SettingsDragAutoScroll(
+    viewport: SettingsScrollViewport?,
+    dragging: Boolean,
+    draggedBounds: () -> Pair<Float, Float>?,
+) {
+    if (viewport == null) return
+    val bounds by rememberUpdatedState(draggedBounds)
+    val edgePx = with(LocalDensity.current) { AUTO_SCROLL_EDGE.toPx() }
+    val speedPx = with(LocalDensity.current) { AUTO_SCROLL_SPEED.toPx() }
+    LaunchedEffect(viewport, dragging, edgePx, speedPx) {
+        if (!dragging) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+            last = now
+            val (top, height) = bounds() ?: continue
+            val step = autoScrollStep(top - viewport.topPx, height, viewport.heightPx, edgePx, speedPx)
+            if (step != 0f) viewport.state.scrollBy(step * seconds)
+        }
+    }
+}

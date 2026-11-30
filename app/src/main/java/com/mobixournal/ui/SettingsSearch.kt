@@ -17,7 +17,10 @@ package com.mobixournal.ui
 fun settingsSearchResults(query: String): List<SettingsSection> {
     val needle = query.trim().lowercase()
     if (needle.isEmpty()) return emptyList()
-    return SettingsSection.values().filter { it.matches(needle) }
+    // When the query names a whole page, show it once even if it hosts several searchable topics.
+    val page = SettingsDestination.entries.firstOrNull { it.title.equals(needle, ignoreCase = true) }
+    if (page != null) return listOf(SettingsSection.entries.first { it.toDestination() == page })
+    return SettingsSection.entries.filter { it.matches(needle) }
 }
 
 /** The area a section lives under, or null if no area claims it (a structural bug, see SettingsAreaTest). */

@@ -2,7 +2,10 @@ package com.mobixournal.render
 
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.Stroke
+import kotlin.math.ceil
 import kotlin.math.hypot
 
 /**
@@ -101,7 +104,8 @@ object SelectionTester {
      * Every element on [page] that lies wholly inside the lasso [polygon] (page-local pt) — the
      * free-form analogue of [inRect]. A stroke is tested against its own points rather than its
      * bounding box: a diagonal or curved stroke drawn inside the lasso has box corners *outside*
-     * it, so the box rule would silently drop exactly the strokes the user traced around. Elements
+     * it, so the box rule would silently drop exactly the strokes the user traced around. Parametric
+     * figures and splines follow their outlines. Elements
      * that really are rectangles (images, TeX, text) still use their four box corners. A degenerate
      * polygon (< 3 points) selects nothing.
      *
@@ -127,11 +131,38 @@ object SelectionTester {
     private fun enclosedBy(poly: List<Vec2>, el: Element): Boolean = when {
         // No trustworthy geometry (unmodelled element, empty stroke) — never enclosed.
         !ElementBounds.isHitTestable(el) -> false
+        el is ParametricShapeElement -> {
+            val outline = if (ParametricShapes.isConic(el)) ParametricShapes.conicOutlinePoints(el) else el.vertices
+            enclosesOutline(poly, outline.map { Vec2(it.x, it.y) }, closed = true)
+        }
+        el is SplineElement -> {
+            SplineInk.samplePoints(el.nodes, el.closed)?.let { outline ->
+                enclosesOutline(poly, outline.map { Vec2(it.x, it.y) }, closed = el.closed)
+            } == true
+        }
         el is Stroke -> el.points.all { contains(poly, it.x, it.y) }
         else -> {
             val b = ElementBounds.of(el)
             contains(poly, b.left, b.top) && contains(poly, b.right, b.top) &&
                 contains(poly, b.right, b.bottom) && contains(poly, b.left, b.bottom)
+        }
+    }
+
+    /** Sample the edges as well as the vertices so a concave loop cannot cut across a long side. */
+    private fun enclosesOutline(poly: List<Vec2>, outline: List<Vec2>, closed: Boolean): Boolean {
+        if (outline.size < 2) return false
+        if (!outline.all { contains(poly, it.x, it.y) }) return false
+        val edgeCount = if (closed) outline.size else outline.lastIndex
+        return (0 until edgeCount).all { i ->
+            val start = outline[i]
+            val end = outline[(i + 1) % outline.size]
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val steps = ceil(hypot(dx, dy) / TAP_PAD).toInt().coerceIn(1, 4096)
+            (1 until steps).all { step ->
+                val t = step.toDouble() / steps
+                contains(poly, start.x + t * dx, start.y + t * dy)
+            }
         }
     }
 

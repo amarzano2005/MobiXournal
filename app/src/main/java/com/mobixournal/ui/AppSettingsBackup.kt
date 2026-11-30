@@ -172,6 +172,7 @@ object AppSettingsBackup {
         b.append("  \"pdfCacheLimitMb\": ").append(settings.pdfCacheLimitMb).append(",\n")
         b.append("  \"twoFingerTapAction\": \"").append(settings.twoFingerTapAction.name).append("\",\n")
         b.append("  \"threeFingerTapAction\": \"").append(settings.threeFingerTapAction.name).append("\",\n")
+        b.append("  \"gestureVariants\": \"").append(encodeGestureVariants(settings.gestureVariants)).append("\",\n")
         b.append("  \"hasSeenOnboarding\": ").append(settings.hasSeenOnboarding).append(",\n")
         b.append("  \"focusBarSlots\": [")
             .append(settings.focusBarSlots.joinToString(", ") { "\"${escape(it)}\"" })
@@ -389,6 +390,7 @@ object AppSettingsBackup {
                 QuickAction.values(),
                 if (legacyFingerTaps) fallback.threeFingerTapAction else QuickAction.NONE,
             ),
+            gestureVariants = decodeGestureVariants(root.getStr("gestureVariants", "")),
             hasSeenOnboarding = root.getBool("hasSeenOnboarding", fallback.hasSeenOnboarding),
             focusBarSlots = root.getStrList("focusBarSlots") ?: fallback.focusBarSlots,
             focusBarAnchor = root.getStr("focusBarAnchor", fallback.focusBarAnchor),

@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
  *
  * The desktop used to answer the same question three ways — a text button with an underline, a filled
  * Material button, a capsule chip — so two dialogs in the same window could disagree about what a commit
- * looks like. `docs/interface-contract.md` §2 and §6 now name exactly these four, and
+ * looks like. `docs/interface-contract.md` §2 and §6 now name these variants, and
  * [DesktopButton] is where every filled command lands: a dialog's answer, the inspector's commit, a page
  * operation. A label that is *navigation* rather than a command (a tab, a preset name, a status link)
  * stays a [DesktopTextAction].
@@ -70,6 +70,12 @@ internal enum class DesktopButtonVariant {
 
     /** The answer that takes something away: the refusal red, never the document red. */
     Destructive,
+
+    /** Opens a settings reset or restores numeric values, with a danger hairline. */
+    DestructiveOutline,
+
+    /** Confirms that settings customizations will be removed. */
+    DestructiveFilled,
 }
 
 /**
@@ -258,12 +264,21 @@ private fun buttonFace(
                 else -> DesktopTheme.inkSecondary
             }
         }
-        DesktopButtonVariant.Destructive -> {
+        DesktopButtonVariant.DestructiveFilled -> {
+            val onDanger = if (DesktopTheme.isLight) Color.White else Color.Black
+            fill = when {
+                pressed -> lerp(DesktopTheme.danger, onDanger, PRESSED_LIFT)
+                hovered -> lerp(DesktopTheme.danger, onDanger, HOVER_LIFT)
+                else -> DesktopTheme.danger
+            }
+            ink = onDanger
+        }
+        DesktopButtonVariant.Destructive, DesktopButtonVariant.DestructiveOutline -> {
             fill = DesktopTheme.danger.copy(
                 alpha = when {
                     pressed -> DESTRUCTIVE_PRESSED
                     hovered -> DESTRUCTIVE_HOVER
-                    else -> DESTRUCTIVE_REST
+                    else -> if (variant == DesktopButtonVariant.DestructiveOutline) 0f else DESTRUCTIVE_REST
                 },
             )
             ink = DesktopTheme.danger

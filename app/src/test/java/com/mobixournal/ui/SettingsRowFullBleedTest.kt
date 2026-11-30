@@ -42,7 +42,8 @@ class SettingsRowFullBleedTest {
     fun `every settings card row is laid out full-bleed and leaves its corners to the card`() {
         val ui = File(repoRoot(), "app/src/main/java/com/mobixournal/ui")
         val rows = mapOf(
-            "SettingsWidgets.kt" to listOf("fun SwitchRow(", "private fun OptionTriggerRow(", "fun RailItemRow("),
+            "SettingsWidgets.kt" to listOf("fun SwitchRow(", "private fun OptionTriggerRow("),
+            "ToolbarReorderList.kt" to listOf("private fun RailItemRow("),
             "SettingsScreen.kt" to listOf("fun SectionRow("),
             "AboutSection.kt" to listOf("fun LinkRow("),
         )
@@ -62,6 +63,13 @@ class SettingsRowFullBleedTest {
             }
         }
         assertTrue("a settings row must light its whole card:\n  " + offenders.joinToString("\n  "), offenders.isEmpty())
+    }
+
+    @Test
+    fun `toolbar rows can draw past their original slot during reorder`() {
+        val ui = File(repoRoot(), "app/src/main/java/com/mobixournal/ui")
+        val row = body(File(ui, "ToolbarReorderList.kt").readText(), "private fun RailItemRow(")
+        assertTrue(row.contains("fullBleedRow(reach, clipToRow = false)"))
     }
 
     /** The card is the thing that publishes the inset; without it every row above is a no-op. */

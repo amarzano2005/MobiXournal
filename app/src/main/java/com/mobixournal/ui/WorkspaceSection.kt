@@ -80,9 +80,8 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val visibleRailCount = orderedRailItems(settings.railOrder)
         .filterNot { it.id in PINNED_RAIL_IDS || isDividerId(it.id) }
         .count { it.id !in settings.railHidden }
-    val visibleTopCount = orderedTopBarItems(settings.topBarOrder)
-        .filterNot { isDividerId(it.id) }
-        .count { it.id !in settings.topBarHidden }
+    val visibleTopCount = visibleTopBarItems(settings.topBarOrder, settings.topBarHidden, settings.shapeHidden)
+        .count { !isDividerId(it.id) }
     val reach = LocalSettingsCardInset.current
 
     SettingsGroup("Toolbars") {
@@ -131,14 +130,26 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 )
             }
             AnimatedVisibility(visible = buttonsExpanded) {
-                Column {
-                    SettingsDivider()
-                    MainToolbarButtons(settings, onChange)
-                    SettingsDivider()
-                    SecondaryToolbarButtons(settings, onChange)
-                }
+                ToolbarButtonSettings(settings, onChange)
             }
         }
+    }
+}
+
+@Composable
+private fun ToolbarButtonSettings(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+    Column {
+        SettingsDivider()
+        ControlHeader("Main Toolbar", null, Modifier.settingsBlockInset())
+        MainToolbarButtons(settings, onChange)
+        SettingsDivider()
+        ControlHeader("Secondary Toolbar", null, Modifier.settingsBlockInset())
+        SecondaryToolbarButtons(settings, onChange)
+        val defaults = settings.resetToolbarButtons()
+        SettingsResetFooter(
+            enabled = defaults != settings,
+            onReset = { onChange(defaults) },
+        )
     }
 }
 

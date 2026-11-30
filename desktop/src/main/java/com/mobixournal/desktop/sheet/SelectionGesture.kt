@@ -165,7 +165,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     val handle = if (live == null) SelectionHandle.NONE else selectionHandleAt(
         live, x0, y0, tol, rotateGapPt = gap, includeRotate = !isLiveImage, shaft = shaft,
         includeBoxResize = living !is ParametricShapeElement && living !is com.mobixournal.format.model.SplineElement,
-        bodyHit = singleEl?.let { el -> { com.mobixournal.render.ElementInteraction.hitsMoveBody(el, x0, y0, tol) } },
+        bodyHit = singleEl?.let { el -> { hitsHighlightedSelection(el, live, x0, y0, tol) } },
         singleElement = singleEl,
     )
     // The ink's picker first, then the **pins**: a part is grabbed by its end as readily as by its middle,
@@ -645,7 +645,7 @@ internal fun hitsActiveSelection(
     val handle = selectionHandleAt(
         live, x0, y0, tol, rotateGapPt = gap, includeRotate = singleEl !is ImageElement, shaft = shaftOf(singleEl),
         includeBoxResize = living !is ParametricShapeElement && living !is com.mobixournal.format.model.SplineElement,
-        bodyHit = singleEl?.let { el -> { com.mobixournal.render.ElementInteraction.hitsMoveBody(el, x0, y0, tol) } },
+        bodyHit = singleEl?.let { el -> { hitsHighlightedSelection(el, live, x0, y0, tol) } },
         singleElement = singleEl,
     )
     return handle != SelectionHandle.NONE

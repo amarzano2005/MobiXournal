@@ -1,14 +1,10 @@
 package com.mobixournal.ui
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 
 /**
@@ -101,26 +97,8 @@ internal class PaletteDragState {
  */
 @Composable
 internal fun PaletteAutoScroll(drag: PaletteDragState, viewport: SettingsScrollViewport?) {
-    if (viewport == null) return
-    val edgePx = with(LocalDensity.current) { AUTO_SCROLL_EDGE.toPx() }
-    val speedPx = with(LocalDensity.current) { AUTO_SCROLL_SPEED.toPx() }
-    LaunchedEffect(drag.from) {
-        if (drag.from < 0) return@LaunchedEffect
-        var last = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-            last = now
-            val from = drag.from
-            if (from < 0) break
-            val step = autoScrollStep(
-                liftedTopPx = drag.liftedTop(from) - viewport.topPx,
-                rowHeightPx = drag.rowHeightPx,
-                viewportPx = viewport.heightPx,
-                edgePx = edgePx,
-                speedPx = speedPx,
-            )
-            if (step != 0f) viewport.state.scrollBy(step * seconds)
-        }
+    SettingsDragAutoScroll(viewport, drag.from >= 0) {
+        val from = drag.from
+        if (from < 0) null else drag.liftedTop(from) to drag.rowHeightPx
     }
 }

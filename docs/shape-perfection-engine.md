@@ -43,7 +43,10 @@ raw samples untouched.
 
 ## The pipeline
 
-Each stage rejects rather than guesses; a stroke that matches nothing commits as drawn.
+Each stage rejects rather than guesses. A stroke that matches nothing commits as drawn. **Recognition
+sensitivity** scales the fit tolerances for lines, polygons, arrows, circles, ellipses and arcs in
+both **Automatic** and **On hold**. At the default 1.0× the tolerances in the table apply. Shape size,
+sample counts and basic proportions still determine which kind of figure a stroke can represent.
 
 | Order | Class | File | Accepts when |
 |---|---|---|---|

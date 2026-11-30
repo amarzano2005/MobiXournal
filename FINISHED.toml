@@ -25,6 +25,162 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shorten-settings-section-names"
+title = "Use short settings titles"
+description = "The Android index uses Input, Canvas, Shortcuts and Files, with Hover inside Input. Windows uses Stylus, Shortcuts and Backup. Kept the agreed compound Android titles and updated the docs. Exact Android titles and keyboard aliases resolve in search. Android and Windows settings tests pass."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "copy: short English titles with descriptive subtitles; parity: Shortcuts has the same title on both shells; tests: Android destination search and Windows settings suites"
+
+[[task]]
+id = "compact-expresskey-dialog"
+title = "Use a compact floating ExpressKey dialog"
+description = "The Android key and ExpressKey capture opens in a compact dialog capped at 320 dp. It uses the shared floating surface and centered motion. The body shows the shortcut name, one instruction and Cancel. Capture is consumed once and Back or Escape dismiss it. Windows captures inline. The shortcut, material and structure tests pass."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: shared floating glass, panel radius and rim; states: listens while open, consumes assignment once and uses shared exit motion; copy: one instruction and a Cancel action; keyboard: existing shortcut decoding plus Escape and Back; tests: targeted Android JVM and material guards, visual device check pending"
+
+[[task]]
+id = "clarify-settings-section-names"
+title = "Clarify Android and Windows settings names"
+description = "Clarified Android and Windows settings titles and subtitles. Search on Android recognizes the renamed destination titles. Updated the settings guide and platform documentation. Settings, source and documentation tests pass."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "copy: English titles describe the actual controls on both platforms; parity: shared keyboard shortcut wording and platform-specific pen and toolbar titles; tests: Android destination search and Windows settings suites"
+
+[[task]]
+id = "preserve-toolbar-setting-rows-during-drag"
+title = "Keep toolbar rows visible during Android settings reordering"
+description = "The Android toolbar settings list clips at the card boundary and lets dragged and displaced rows draw beyond their original slots. Restored Toggle eraser and Toggle select labels and removed the Double-click caption. Targeted reorder, settings and guard tests pass."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing Settings card and tool row surfaces; states: translated rows keep their full visible bounds within the card; copy: restored Toggle labels and removed the Double-click caption; tests: targeted Android JVM and source guards, device visual verification pending"
+
+[[task]]
+id = "expand-gesture-variant-capsules"
+title = "Expand gesture tiles to show tool variants"
+description = "The Android gesture tiles expand in place for Erase and Select. The segmented controls use Partial or Whole stroke and Marquee or Lasso. Each gesture retains its variants when another action is active and through settings backup. Updated gestures.md and verified the gesture, backup, overview and structure suites."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing Settings schematic tile and segmented control; states: vertical expansion and collapse use the same animation for both action families, with selection and focus supplied by shared controls; copy: English tool actions and variants; tests: targeted Android JVM and source guards"
+
+[[task]]
+id = "catch-figure-outlines-with-lasso"
+title = "Select figure outlines inside the lasso"
+description = "Lasso containment follows figure and spline outlines, including sampled curves and edges crossing a concave loop."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "states: the loop can wrap tightly around a figure; parity: Android and Windows use the same geometry; tests: tight triangle and concave notch selection cases"
+
+[[task]]
+id = "scale-all-shape-recognition-fits"
+title = "Apply recognition sensitivity to every primitive fit"
+description = "Shape recognition sensitivity also controls arrow, circle, ellipse and arc fits in Automatic and On hold."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "states: current sensitivity applies in both recognition modes; parity: shared recognition pipeline for Android and Windows; tests: strict and forgiving samples for every newly wired recognizer"
+
+[[task]]
+id = "choose-android-gesture-tool-variants"
+title = "Choose and show the Android gesture tool variant"
+description = "Choose eraser or selection variants independently for pen double-click and finger taps. Held selection supports Marquee and Lasso. The toolbar shows the effective tool and reverts when the held button is released."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "copy: English options use the same labels across the three gesture pickers; glyph: existing selected eraser and selection tool icons; states: temporary override follows the held button; tests: option, feedback mapping and backup tests"
+
+[[task]]
+id = "move-from-painted-selection"
+title = "Move an existing selection from its highlight"
+description = "Drag an existing selection by its blue highlight in Android and Windows. Hollow unselected figures are still picked at the outline, and handles take precedence."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "states: selected highlight accepts body drag and handles keep priority; parity: Android and Windows follow the outline each paints; tests: geometry, desktop scenes and Android input test compilation"
+
+[[task]]
+id = "keep-toolbar-tools-when-reordering"
+title = "Keep Android toolbar tools when reordering"
+description = "Android toolbar rows reorder from a dedicated grip, independent of visibility. Compact groups follow the first visible member and keep their tools in saved order."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "tokens: existing compact button size for the grip; states: lifted row, cancelled drop and independent visibility switch; tests: drag calculations and visible compact entries verified on JVM, device gestures pending"
+
+[[task]]
+id = "android-pen-input-illustrations"
+title = "Illustrate pen controls and touch gestures on Android"
+description = "Added themed Android gesture illustrations for double-tap, two-finger tap and three-finger tap in Pen and Input. Replaced the pen drawing with a continuous tapered tip and a highlighted side button, with more spacing below it. Reworked the double-tap zones as one segmented strip and added space above the Focus mode link. Verified gesture timing tests, documentation and structure guards, and the signed local Android release. Device visual validation in both themes, Windows packaging, and the Git commit remain pending."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing settings tiles and one segmented strip; tokens: active theme ink, surface and accent; glyph: original pen and fingertip diagrams; states: gesture motion contained in visible artwork; copy: existing English controls; docs: Android settings and settings guide; tests: timing and repository guards passed with on-device review pending"
+
+[[task]]
+id = "settings-actions-and-android-toolbar-drag"
+title = "Align settings actions and fix Android toolbar drag"
+description = "Aligned Android and Windows Settings commands. Local Restore to defaults actions apply immediately within their scope and remain visible at defaults. Grouped Export, Import and the global reset, with confirmation in the shared dialog on each platform, and restored the About action rows. Android toolbar drag now respects measured row heights, scrolls at the edges, and discards cancelled moves. Saved order and visibility preserve pinned entries and figure settings. Verified the focused reset and reorder tests, documentation and structure guards, and a signed local Android release. Device drag and visual validation, Windows packaging, and the Git commit remain pending."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: shared Android floating dialog and Windows dialog frame; tokens: settings and danger palette; states: immediate local reset with visible disabled defaults and modal cancel; keyboard: Windows Cancel focus and Escape dismissal; parity: backup ordering and scoped reset across both shells; docs: settings guides and interface contract; tests: settings and reorder regressions passed with Android runtime validation pending"
+
+[[task]]
+id = "unify-settings-resets"
+title = "Unify reset actions in Android and Windows Settings"
+description = "Unified Settings reset footers on Android and Windows, with outlined danger actions, scope-specific confirmation, solid danger confirmation and a separate global reset below backup actions. Added pressure and navigation resets and toolbar-layout reset on Android. Verified core and desktop suites, reset regression tests, Android docs and structure guards, instrumented-test compilation, Windows app image and signed Android release APK. The Android suite retains the four failures recorded before this change."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: shell-native settings command and confirmation surfaces; tokens: shared danger tokens with outlined trigger and filled confirmation; glyph: labeled text controls; states: hover press focus and disabled feedback via shell controls; copy: English scope-specific confirmation; keyboard: desktop Cancel focus and existing keyboard buttons; parity: shared Settings footer convention; docs: interface contract and settings guide; tests: pressure scope and desktop confirmation regression"
+
+[[task]]
 id = "freeze-the-closing-selection-bar-s-paste-and-capability-payload"
 title = "Freeze the closing selection bar's paste and capability payload"
 description = "Froze the closing selection bar's payload in app/src/main/java/com/mobixournal/ui/SelectionActionAnchor.kt: canPasteOnCanvas now runs only while a live selection exists and no table, plot, circuit or shape editor is open, and that result plus currentSelectionCapabilities, singleSelectedShape and singleSelectedStroke are captured with rememberClosingArgument so Paste and the shape/plot/table/circuit Edit actions no longer disappear mid-fade. Also removed the stray merge conflict markers left in FINISHED.toml by commit 13f49212, which had made the task CLI unparseable. Verified with a forced rerun of SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest and SourceStructureTest, and with the signed release APK (MobiXournal-2.5.0.apk, apksigner verify OK)."

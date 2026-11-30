@@ -351,13 +351,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     var onLivingDoubleTap: ((LivingEditTarget) -> Unit)? = null
     /** Notified when the Hand tool receives a centre double-tap, so the editor can toggle full-page (chrome-hidden) view. */
     var onToggleFullPage: (() -> Unit)? = null
-    /**
-     * Notified with the configured [QuickAction] when a gesture that hands its work to the editor
-     * ends: the stylus barrel button double-clicked, or a two/three-finger tap on the canvas. Undo
-     * and redo are applied here on the surface; the tool/chrome flips need the editor's state, so
-     * they are handed out through this callback.
-     */
-    var onQuickAction: ((QuickAction) -> Unit)? = null
+    internal val gestureFeedback = GestureToolFeedback()
 
     var tool: Tool = Tool.PEN
     var colorArgb: Int = AndroidColor.BLACK
@@ -533,7 +527,6 @@ class DrawingSurfaceView @JvmOverloads constructor(
         layout = { layout },
         viewport = viewport,
         activeLayerOf = { resolvedActiveLayer(it) },
-        lassoMode = { lassoMode },
         snapRotation = { snapRotation },
         snapVertices = { snapToGrid || snapRotation || guide is DrawingGuide.Ruling },
         beginGesture = { session.open(it) },
@@ -1340,6 +1333,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        resetHeldBarrelTool()
         search.cancel()
         momentum.stop()
         choreographer.removeFrameCallback(paintCallback)

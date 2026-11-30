@@ -53,4 +53,27 @@ class SettingsStoreTest {
         assertEquals(ThemeMode.DARK, loaded.themeMode)
         assertEquals(false, loaded.dynamicColor)
     }
+
+    @Test
+    fun toolbarOrdersAndAnExplicitlyVisibleMainRailSurviveReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val store = SettingsStore(context)
+        val previous = store.load()
+        val rail = orderedRailItems(previous.railOrder).map { it.id }.filterNot { it in PINNED_RAIL_IDS }
+        val top = orderedTopBarItems(previous.topBarOrder).map { it.id }
+        val desired = previous.copy(railOrder = moveId(rail, 0, 2), railHidden = emptySet())
+            .withSecondaryToolbarOrder(moveId(top, top.lastIndex, -2))
+        try {
+            store.save(desired)
+
+            val reloaded = SettingsStore(context).load()
+            assertEquals(desired.railOrder, reloaded.railOrder)
+            assertEquals(emptySet<String>(), reloaded.railHidden)
+            assertEquals(PINNED_RAIL_IDS, visibleRailItems(reloaded.railOrder, reloaded.railHidden).takeLast(2).map { it.id })
+            assertEquals(desired.topBarOrder, reloaded.topBarOrder)
+            assertEquals(desired.shapeOrder, reloaded.shapeOrder)
+        } finally {
+            store.save(previous)
+        }
+    }
 }

@@ -207,3 +207,14 @@ fun singleToolForTopBarId(id: String): EditorTool? = when (id) {
     "table" -> EditorTool.TABLE
     else -> null
 }
+
+
+/** Include figure visibility from backups written before the two lists were synchronized. */
+internal fun AppSettings.secondaryToolbarHidden(): Set<String> =
+    topBarHidden + TOP_BAR_ID_TO_FIGURE_TOOL.filterValues { it.name in shapeHidden }.keys
+
+internal fun AppSettings.withSecondaryToolbarOrder(order: List<String>): AppSettings {
+    val mirroredNames = FIGURE_TOOL_TO_TOP_BAR_ID.keys.mapTo(mutableSetOf()) { it.name }
+    val orderedNames = order.mapNotNull { TOP_BAR_ID_TO_FIGURE_TOOL[it]?.name }
+    return copy(topBarOrder = order, shapeOrder = orderedNames + shapeOrder.filterNot(mirroredNames::contains))
+}

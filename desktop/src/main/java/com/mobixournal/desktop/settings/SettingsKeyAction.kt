@@ -17,6 +17,8 @@ enum class SettingsKeyAction {
     /** `Esc` while a preset is being named: put the field away, and keep the page. */
     CANCEL_PRESET,
 
+    CANCEL_RESET,
+
     /** `Esc` on a plain surface: put it away. */
     CLOSE,
 

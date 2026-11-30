@@ -70,7 +70,7 @@ Both the Android editor and the `desktop/` window consume the shared token speci
 
 ### The pen-tip ring: the barrel button's summons
 
-- **Trigger**: with *Settings → Stylus → Barrel button* set to **Ring** (*While held* or *Double-click*), pressing the button while hovering opens a ring centred on the nib (`hoverX`/`hoverY`).
+- **Trigger**: with *Settings → Input → Pen side button* set to **Ring** (*While held* or *Double-click*), pressing the button while hovering opens a ring centred on the nib (`hoverX`/`hoverY`).
 - **Modes (`HudTrigger`)**: *While held* commits the slot under the pen on button release (landing the tip cancels without inking); *Double-click* opens the ring as a tap picker until a slot, outside area, or second double-click closes it.
 - **Layout**: clockwise from top — the palette's first five colours, three pen widths, and six tools (Line, Lasso, Marquee, Highlighter, Eraser, Pen), defined by `RadialHud.FACTORY_TOOLS` and `factoryColours`. Customised in **Settings → Ring** (Desktop) and **Settings → Drawing → Ring** (Android).
 - **Commit and material**: `applyToolPreset` / `activateTool` commits the selected slot (releasing inside the `32 dp` dead zone cancels). Uses `floatingPanelAlpha`, a `1 dp` rim in chrome ink, and `40 dp` slots (`COMPACT_BUTTON_SIZE_DP`) on a `116 dp` radius.

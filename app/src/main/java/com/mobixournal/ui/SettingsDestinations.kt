@@ -21,26 +21,26 @@ internal enum class SettingsDestination(
     val icon: ImageVector,
 ) {
     PEN_INPUT(
-        title = "Pen & Input",
+        title = "Input",
         subtitle = "Pressure curve, pen side button, finger gestures",
         category = SettingsGroupCategory.DRAFTING,
         icon = SettingsGlyph.STYLUS.imageVector(),
     ),
     CANVAS_TOOLS(
-        title = "Canvas & Tools",
+        title = "Canvas",
         subtitle = "Page size, snapping, figures, momentum",
         category = SettingsGroupCategory.DRAFTING,
         icon = SettingsGlyph.FIGURES.imageVector(),
     ),
     PALETTE_RING(
         title = "Palette & Ring",
-        subtitle = "Pen-tip wheel and colour swatches",
+        subtitle = "Color swatches and pen-tip Ring",
         category = SettingsGroupCategory.DRAFTING,
         icon = SettingsGlyph.RING.imageVector(),
     ),
     WORKSPACE(
-        title = "Workspace",
-        subtitle = "Theme mode, toolbar side and visible buttons",
+        title = "Appearance & Toolbars",
+        subtitle = "Theme, toolbar position, button visibility and order",
         category = SettingsGroupCategory.INTERFACE,
         icon = SettingsGlyph.APPEARANCE.imageVector(),
     ),
@@ -57,8 +57,8 @@ internal enum class SettingsDestination(
         icon = SettingsGlyph.SHORTCUTS.imageVector(),
     ),
     FILES_DATA(
-        title = "Files & Data",
-        subtitle = "Default format, cache limits, JSON backup",
+        title = "Files",
+        subtitle = "File format, storage, backup & reset",
         category = SettingsGroupCategory.SYSTEM,
         icon = SettingsGlyph.DOCUMENTS.imageVector(),
     ),

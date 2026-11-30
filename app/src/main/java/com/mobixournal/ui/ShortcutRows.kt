@@ -18,12 +18,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,44 +118,6 @@ internal fun ShortcutEmptyState(query: String, onlyBound: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@Composable
-internal fun ResetShortcutsGroup(
-    confirming: Boolean,
-    onAskReset: () -> Unit,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    SettingsGroup("Reset") {
-        if (!confirming) {
-            SettingsActionBar(top = 12.dp, bottom = 12.dp) {
-                OutlinedButton(
-                    onClick = onAskReset,
-                    shape = SettingsActionShape,
-                ) {
-                    Text("Reset shortcuts to defaults")
-                }
-            }
-        } else {
-            SettingsNote("Restores toggle keys (B, H, S, F) to defaults and clears all tool and color keys.")
-            SettingsActionBar(top = 8.dp, bottom = 12.dp) {
-                OutlinedButton(onClick = onCancel, shape = SettingsActionShape) {
-                    Text("Cancel")
-                }
-                Button(
-                    onClick = onConfirm,
-                    shape = SettingsActionShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text("Confirm reset")
-                }
-            }
-        }
     }
 }
 

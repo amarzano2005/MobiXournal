@@ -28,7 +28,7 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
             onPick = policy::chooseSidebarPolicy,
         )
     }
-    SettingsGroup("Zoom step") {
+    SettingsGroup("Zoom steps & scrolling") {
         SettingsRow(
             label = "Wheel & dial rate",
             note = "Rate per mouse wheel notch (Ctrl + wheel) or dial notch. Default: 12%.",
@@ -54,8 +54,6 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
                 onValue = nav::chooseZoomStepKeyboard,
             )
         }
-    }
-    SettingsGroup("Scrolling") {
         SettingsRow(
             label = "Smooth scrolling",
             note = "Glide smoothly between wheel notches and after a hand pan, instead of stopping dead.",
@@ -90,10 +88,14 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
                 )
             }
         }
-        SettingsCommand(
-            label = "Reset to defaults",
-            note = "Restore zoom steps and scrolling parameters to factory defaults.",
-            onClick = nav::resetToDefaults,
+
+        SettingsResetFooter(
+            enabled = nav.zoomStepWheel != DesktopNavigationStore.DEFAULT_ZOOM_STEP_WHEEL ||
+                nav.zoomStepKeyboard != DesktopNavigationStore.DEFAULT_ZOOM_STEP_KEYBOARD ||
+                nav.smoothScroll != DesktopNavigationStore.DEFAULT_SMOOTH_SCROLL ||
+                nav.scrollStepDp != DesktopNavigationStore.DEFAULT_SCROLL_STEP_DP ||
+                nav.scrollFluidity != DesktopNavigationStore.DEFAULT_SCROLL_FLUIDITY,
+            onReset = nav::resetToDefaults,
         )
     }
 }

@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * 1. **No tap-to-teleport on pins** (`beginPinConnect` / `joinSelectionToPin` must not be called).
  * 2. **Proximity-only pins** (pins stay hidden at rest and filter through `filterTargetsByProximity`).
- * 3. **Outline-only move for hollow figures** (both shells delegate single-element move grabs to `hitsMoveBody`).
+ * 3. **Selection-highlight movement** (both shells delegate single-element move grabs to `hitsMoveBody`).
  * 4. **Edge-handle span gating** (X/Y pill handles gate through `showEdgeHandlesForSpan` in both shells).
  * 5. **Exhaustive `Element` coverage** (every sealed `Element` subtype appears in `ElementInteraction.kt` and `ElementInteractionTest.kt`).
  */
@@ -64,15 +64,15 @@ class InteractionContractGuardTest {
 
     @Test
     fun `both shells delegate single-element body move grabs to ElementInteraction hitsMoveBody`() {
-        val androidController = read("app/src/main/java/com/mobixournal/render/SelectionGestureController.kt")
-        val desktopGesture = read("desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionGesture.kt")
+        val androidHit = read("app/src/main/java/com/mobixournal/render/SelectionHit.kt")
+        val desktopHit = read("desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelection.kt")
         assertTrue(
-            "SelectionGestureController.kt must call ElementInteraction.hitsMoveBody",
-            androidController.contains("ElementInteraction.hitsMoveBody("),
+            "Android selection hit must pass the highlighted area to ElementInteraction",
+            androidHit.contains("ElementInteraction.hitsMoveBody(element, xPt, yPt, pad, highlighted)"),
         )
         assertTrue(
-            "Desktop SelectionGesture.kt must call ElementInteraction.hitsMoveBody",
-            desktopGesture.contains("ElementInteraction.hitsMoveBody("),
+            "Desktop selection hit must pass the highlighted area to ElementInteraction",
+            desktopHit.contains("ElementInteraction.hitsMoveBody(element, x, y, pad, highlighted)"),
         )
     }
 

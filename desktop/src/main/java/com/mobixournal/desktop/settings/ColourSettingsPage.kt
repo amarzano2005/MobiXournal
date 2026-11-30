@@ -89,19 +89,16 @@ internal fun ColorsSettings(palette: PaletteActions) {
             note = "One more swatch in every picker, up to ${PenPalette.MAX_COLORS}.",
             onClick = { editing = colours.size },
         )
-        if (colours != PenPalette.COLORS) {
-            SettingsCommand(
-                label = "Restore default palette",
-                note = "The tablet's factory eight, in its published order.",
-                onClick = {
-                    palette.restore()
-                    editing = null
-                },
-            )
-        }
         if (editing == colours.size) {
             InlinePicker(palette, colours, colours.size) { editing = null }
         }
+        SettingsResetFooter(
+            enabled = colours != PenPalette.COLORS,
+            onReset = {
+                palette.restore()
+                editing = null
+            },
+        )
     }
     SettingsNote(
         "Every picker draws this list: the stroke panel's swatches, the pen-tip ring and the text dialog.",

@@ -21,7 +21,7 @@ import com.mobixournal.ui.theme.liquidGlassContentSize
 import kotlin.math.pow
 
 /**
- * Unified **Canvas & Tools** section (`Editor` + `Figures` + `Navigation`) with adaptive
+ * Unified **Canvas** section (`Editor` + `Figures` + `Navigation`) with adaptive
  * schematic blocks: figure silhouettes, momentum deceleration curves, and snapping tiles.
  */
 @Composable
@@ -76,6 +76,13 @@ fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 }
             }
         }
+        val defaults = AppSettings()
+        val reset = settings.copy(
+            panSensitivity = defaults.panSensitivity,
+            momentum = defaults.momentum,
+            momentumCurve = defaults.momentumCurve,
+        )
+        SettingsResetFooter(enabled = reset != settings, onReset = { onChange(reset) })
     }
 }
 

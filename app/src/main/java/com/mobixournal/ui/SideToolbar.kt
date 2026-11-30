@@ -21,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -88,30 +89,32 @@ fun SideToolbar(
                     RailRule()
                     continue
                 }
-                val group = toolGroupForRailItem(item.id)
-                if (group != null) {
-                    ToolGroupButton(
-                        group = group,
-                        selected = group.selected(toolGroupSelections),
-                        active = tool in group.tools,
-                        onTool = onTool,
-                        // One callback for the whole pick: the slot's new face and the tool activation
-                        // are a single settings write. Split in two they would both start from the same
-                        // composition snapshot, and the second write would drop the first — the slot's
-                        // face would revert and the picked member's tick would never appear.
-                        onPick = { picked -> onToolGroupPick(group, picked) },
-                    )
-                } else when (item.id) {
-                    // One slot, both errands: the three favourite colours for the tool in play, and the
-                    // chevron beside them for the full pop-up (colour, tip size, line style). This is
-                    // where the old "colour & size" slot went: two slots for one errand became one.
-                    "favorites" -> ColorSizeRailSlot(
-                        tool = tool,
-                        favorites = favoritesCallbacks,
-                        style = styleCallbacks,
-                    )
-                    "layers" -> LayersPopupButton(layerCallbacks)
-                    "pages" -> PagesPopupButton(pageCallbacks)
+                key(item.id) {
+                    val group = toolGroupForRailItem(item.id)
+                    if (group != null) {
+                        ToolGroupButton(
+                            group = group,
+                            selected = tool.takeIf { it in group.tools } ?: group.selected(toolGroupSelections),
+                            active = tool in group.tools,
+                            onTool = onTool,
+                            // One callback for the whole pick: the slot's new face and the tool activation
+                            // are a single settings write. Split in two they would both start from the same
+                            // composition snapshot, and the second write would drop the first — the slot's
+                            // face would revert and the picked member's tick would never appear.
+                            onPick = { picked -> onToolGroupPick(group, picked) },
+                        )
+                    } else when (item.id) {
+                        // One slot, both errands: the three favourite colours for the tool in play, and the
+                        // chevron beside them for the full pop-up (colour, tip size, line style). This is
+                        // where the old "colour & size" slot went: two slots for one errand became one.
+                        "favorites" -> ColorSizeRailSlot(
+                            tool = tool,
+                            favorites = favoritesCallbacks,
+                            style = styleCallbacks,
+                        )
+                        "layers" -> LayersPopupButton(layerCallbacks)
+                        "pages" -> PagesPopupButton(pageCallbacks)
+                    }
                 }
             }
         }

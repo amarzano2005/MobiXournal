@@ -31,7 +31,7 @@ import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 
 /**
- * Unified **Files & Data** section (`Documents` + `Storage` + `Backup`) with visual new-document
+ * Unified **Files** section (`Documents` + `Storage` + `Backup`) with visual new-document
  * format cards, cache budget indicator, storage limits, and JSON backup/reset actions.
  */
 @Composable

@@ -57,11 +57,12 @@ internal fun FocusBarSlotItem(
     pageCallbacks: ToolbarPagesCallbacks,
 ) {
     val surface = pane.surface
+    val displayedTool = pane.heldBarrelTool ?: ui.tool
     val singleTool = kind.singleEditorTool()
     if (singleTool != null) {
         FocusSingleToolSlot(
             tool = singleTool,
-            active = ui.tool == singleTool,
+            active = displayedTool == singleTool,
             onClick = { surface?.activateTool(singleTool, ui, settings, onSettingsChange) },
         )
         return
@@ -69,6 +70,7 @@ internal fun FocusBarSlotItem(
     if (kind.isToolGroupSlot()) {
         FocusToolGroupSlot(
             groupId = kind.id,
+            displayedTool = displayedTool,
             ui = ui,
             surface = surface,
             settings = settings,
@@ -81,6 +83,7 @@ internal fun FocusBarSlotItem(
             tool = EditorTool.PEN,
             heading = "Pen stroke",
             showLineStyle = true,
+            active = displayedTool == EditorTool.PEN,
             ui = ui,
             surface = surface,
             settings = settings,
@@ -91,6 +94,7 @@ internal fun FocusBarSlotItem(
             tool = EditorTool.HIGHLIGHTER,
             heading = "Highlighter stroke",
             showLineStyle = false,
+            active = displayedTool == EditorTool.HIGHLIGHTER,
             ui = ui,
             surface = surface,
             settings = settings,
@@ -166,13 +170,13 @@ private fun FocusStrokeToolSlot(
     tool: EditorTool,
     heading: String,
     showLineStyle: Boolean,
+    active: Boolean,
     ui: EditorUiState,
     surface: DrawingSurfaceView?,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     style: ToolbarStyleCallbacks,
 ) {
-    val active = ui.tool == tool
     var menuOpen by remember { mutableStateOf(false) }
     var editingSlot by remember { mutableStateOf(-1) }
     var editingCustom by remember { mutableStateOf(false) }
@@ -281,14 +285,15 @@ private fun FocusStrokeDialogs(
 @Composable
 private fun FocusToolGroupSlot(
     groupId: String,
+    displayedTool: EditorTool,
     ui: EditorUiState,
     surface: DrawingSurfaceView?,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
     val group = remember(groupId) { ALL_TOOL_GROUPS.first { it.id == groupId } }
-    val selected = group.selected(settings.toolGroupSelections)
-    val active = ui.tool in group.tools
+    val active = displayedTool in group.tools
+    val selected = if (active) displayedTool else group.selected(settings.toolGroupSelections)
     var open by remember { mutableStateOf(false) }
     val slotSize = LocalRailSlotSize.current
     val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()

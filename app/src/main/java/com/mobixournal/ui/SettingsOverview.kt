@@ -147,9 +147,10 @@ internal fun SearchResultRows(
     SettingsCard {
         results.forEachIndexed { index, entry ->
             val dest = entry.toDestination()
+            val title = if (dest.title.equals(query.trim(), ignoreCase = true)) dest.title else entry.title
             SectionRow(
-                title = entry.title,
-                summary = if (dest.title == entry.title) dest.category.title else dest.title,
+                title = title,
+                summary = if (dest.title == title) dest.category.title else dest.title,
                 icon = entry.icon,
             ) { onOpen(dest) }
             if (index < results.size - 1) {

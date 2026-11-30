@@ -38,7 +38,7 @@ internal sealed interface CompactTopBarEntry {
     data class Group(val group: ToolGroup) : CompactTopBarEntry
 }
 
-private val SHAPE_ID_TOOLS: List<Pair<String, EditorTool>> = listOf(
+private val compactShapeTools = mapOf(
     "rectangle" to EditorTool.RECTANGLE,
     "ellipse" to EditorTool.ELLIPSE,
     "triangle" to EditorTool.TRIANGLE,
@@ -46,123 +46,55 @@ private val SHAPE_ID_TOOLS: List<Pair<String, EditorTool>> = listOf(
     "polygons" to EditorTool.POLYGON,
 )
 
-private val KNOWN_GROUPED_IDS: Set<String> = setOf(
-    "line", "arrow", "rectangle", "ellipse", "triangle", "trapezoid", "polygons",
-    "axis", "graph", "table", "circuit", "circuit_active", "logic", "guides",
-)
+private enum class CompactFamily(val id: String, val label: String) {
+    LINES("compact_lines", "Lines & Arrows"),
+    SHAPES("compact_shapes", "Shapes"),
+    MATH("compact_math", "Axes & Graphs"),
+    CIRCUITS("compact_circuits", "Circuits"),
+}
 
-/**
- * Collapses the visible Secondary Toolbar [items] into up to 7 family entries for narrow screens,
- * preserving user visibility rules (`topBarHidden` / `shapeHidden`). A family reduced to one
- * visible item degrades to [CompactTopBarEntry.Single] so its native picker/tap behaviour stays intact.
- */
+private fun familyOf(item: RailItem): CompactFamily? = when (item.id) {
+    "line", "arrow" -> CompactFamily.LINES
+    in compactShapeTools -> CompactFamily.SHAPES
+    "axis", "graph" -> CompactFamily.MATH
+    "circuit", "circuit_active" -> CompactFamily.CIRCUITS
+    else -> null
+}
+
+internal val CompactTopBarEntry.id: String
+    get() = when (this) {
+        is CompactTopBarEntry.Single -> item.id
+        is CompactTopBarEntry.Group -> group.id
+    }
+
+/** Anchor each compact group at its first visible member and keep saved order inside the menu. */
 internal fun compactTopBarEntries(items: List<RailItem>): List<CompactTopBarEntry> {
-    val toolsOnly = items.filterNot { isDividerId(it.id) }
-    if (toolsOnly.isEmpty()) return emptyList()
-    val byId = toolsOnly.associateBy { it.id }
-    val out = ArrayList<CompactTopBarEntry>()
-
-    addLinesEntry(byId, out)
-    addShapesEntry(byId, out)
-    addMathEntry(byId, out)
-    byId["table"]?.let { out += CompactTopBarEntry.Single(it) }
-    addCircuitsEntry(byId, out)
-    byId["logic"]?.let { out += CompactTopBarEntry.Single(it) }
-    byId["guides"]?.let { out += CompactTopBarEntry.Single(it) }
-
-    for (item in items) {
-        if (!isDividerId(item.id) && item.id !in KNOWN_GROUPED_IDS) out += CompactTopBarEntry.Single(item)
+    val tools = items.filterNot { isDividerId(it.id) }
+    val membersByFamily = tools.groupBy(::familyOf)
+    return tools.mapNotNull { item ->
+        val family = familyOf(item) ?: return@mapNotNull CompactTopBarEntry.Single(item)
+        val members = membersByFamily.getValue(family)
+        when {
+            members.size == 1 -> CompactTopBarEntry.Single(item)
+            item == members.first() -> CompactTopBarEntry.Group(compactGroup(family, members))
+            else -> null
+        }
     }
-    return out
 }
 
-private fun addLinesEntry(byId: Map<String, RailItem>, out: MutableList<CompactTopBarEntry>) {
-    val lineItem = byId["line"]
-    val arrowItem = byId["arrow"]
-    if (lineItem == null && arrowItem == null) return
-    if (lineItem != null && arrowItem == null) {
-        out += CompactTopBarEntry.Single(lineItem)
-        return
+private fun compactGroup(family: CompactFamily, members: List<RailItem>): ToolGroup {
+    val rows = if (family == CompactFamily.CIRCUITS) {
+        members.mapNotNull { secondaryToolGroup(it.id) }.flatMap { pickerRows(it.pickerLayout, it.tools) }
+    } else {
+        members.flatMap { compactTools(it.id) }.chunked(PICKER_ROW_SIZE)
     }
-    if (lineItem == null && arrowItem != null) {
-        out += CompactTopBarEntry.Single(arrowItem)
-        return
-    }
-    val tools = listOf(EditorTool.LINE, EditorTool.SPLINE, EditorTool.ARROW, EditorTool.DOUBLE_ARROW, EditorTool.DIMENSION)
-    out += CompactTopBarEntry.Group(
-        ToolGroup(
-            id = "compact_lines",
-            label = "Lines & Arrows",
-            tools = tools,
-            pickerLayout = listOf(
-                listOf(EditorTool.LINE, EditorTool.SPLINE, EditorTool.ARROW),
-                listOf(EditorTool.DOUBLE_ARROW, EditorTool.DIMENSION),
-            ),
-        ),
-    )
+    return ToolGroup(family.id, family.label, rows.flatten(), rows)
 }
 
-private fun addShapesEntry(byId: Map<String, RailItem>, out: MutableList<CompactTopBarEntry>) {
-    val present = SHAPE_ID_TOOLS.filter { (id, _) -> id in byId }
-    if (present.isEmpty()) return
-    if (present.size == 1) {
-        out += CompactTopBarEntry.Single(byId.getValue(present.first().first))
-        return
-    }
-    val tools = present.map { it.second }
-    out += CompactTopBarEntry.Group(
-        ToolGroup(
-            id = "compact_shapes",
-            label = "Shapes",
-            tools = tools,
-            pickerLayout = tools.chunked(3),
-        ),
-    )
-}
-
-private fun addMathEntry(byId: Map<String, RailItem>, out: MutableList<CompactTopBarEntry>) {
-    val axis = byId["axis"]
-    val graph = byId["graph"]
-    if (axis == null && graph == null) return
-    if (axis != null && graph == null) {
-        out += CompactTopBarEntry.Single(axis)
-        return
-    }
-    if (axis == null && graph != null) {
-        out += CompactTopBarEntry.Single(graph)
-        return
-    }
-    val tools = listOf(EditorTool.COORDINATE_AXIS, EditorTool.PLOT)
-    out += CompactTopBarEntry.Group(
-        ToolGroup(
-            id = "compact_math",
-            label = "Axes & Graphs",
-            tools = tools,
-            pickerLayout = listOf(tools),
-        ),
-    )
-}
-
-private fun addCircuitsEntry(byId: Map<String, RailItem>, out: MutableList<CompactTopBarEntry>) {
-    val passive = byId["circuit"]?.let { secondaryToolGroup("circuit") }
-    val active = byId["circuit_active"]?.let { secondaryToolGroup("circuit_active") }
-    if (passive == null && active == null) return
-    if (passive != null && active == null) {
-        out += CompactTopBarEntry.Single(byId.getValue("circuit"))
-        return
-    }
-    if (passive == null && active != null) {
-        out += CompactTopBarEntry.Single(byId.getValue("circuit_active"))
-        return
-    }
-    val p = requireNotNull(passive)
-    val a = requireNotNull(active)
-    out += CompactTopBarEntry.Group(
-        ToolGroup(
-            id = "compact_circuits",
-            label = "Circuits",
-            tools = p.tools + a.tools,
-            pickerLayout = p.pickerLayout + a.pickerLayout,
-        ),
-    )
+private fun compactTools(id: String): List<EditorTool> = when (id) {
+    "line" -> listOf(EditorTool.LINE, EditorTool.SPLINE)
+    "arrow" -> listOf(EditorTool.ARROW, EditorTool.DOUBLE_ARROW, EditorTool.DIMENSION)
+    "axis" -> listOf(EditorTool.COORDINATE_AXIS)
+    "graph" -> listOf(EditorTool.PLOT)
+    else -> listOf(compactShapeTools.getValue(id))
 }

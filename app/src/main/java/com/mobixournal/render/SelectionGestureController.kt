@@ -44,7 +44,6 @@ internal class SelectionGestureController(
     private val layout: () -> StackedLayout,
     private val viewport: ViewportState,
     private val activeLayerOf: (Page) -> Int,
-    private val lassoMode: () -> Boolean,
     /** True when a rotate snaps to fixed angle steps. */
     private val snapRotation: () -> Boolean,
     /** True when dragging a parametric shape corner snaps adjacent sides to 0/30/45/90°. */
@@ -82,6 +81,8 @@ internal class SelectionGestureController(
         private set
     /** Free-form lasso path captured in page-local pt on [bandPage]. */
     val lassoPoly = ArrayList<Vec2>()
+    var tracingLasso = false
+        private set
 
     /**
      * The pin this drag has magnetically caught, across the frames of the move.
@@ -186,10 +187,10 @@ internal class SelectionGestureController(
      * **rotates**, and inside the outline **moves**; otherwise it starts a new rubber-band (or lasso).
      * The handle hit-tests run in view px against the drawn outline.
      */
-    fun beginSelect(event: MotionEvent) {
+    fun beginSelect(event: MotionEvent, lasso: Boolean) {
         val sel = selection
         if (sel != null && dispatchHandle(event, sel)) return
-        beginBand(event)
+        beginBand(event, lasso)
     }
 
     /**
@@ -259,8 +260,7 @@ internal class SelectionGestureController(
         if (!inBody && beginHandleResize(event, box, b, page)) return true
         val ptX = box.toPtX(event.x, viewport.scrollX); val ptY = box.toPtY(event.y, viewport.scrollY)
         val singleEl = sel.refs.singleOrNull()?.let { r -> page.layers.getOrNull(r.layerIndex)?.elements?.getOrNull(r.elementIndex) }
-        val hitsBody = if (singleEl != null) ElementInteraction.hitsMoveBody(singleEl, ptX, ptY, DrawingSurfaceDefaults.MOVE_GRAB_PAD)
-        else b.expand(DrawingSurfaceDefaults.MOVE_GRAB_PAD).contains(ptX, ptY)
+        val hitsBody = hitsAndroidSelectionBody(singleEl, b, ptX, ptY, aspectLocked, shaftOfSelection(sel) != null)
         if (hitsBody) { beginMove(event, box); return true }
         return false
     }
@@ -620,7 +620,7 @@ internal class SelectionGestureController(
         selection = ActiveSelection(target.index, refs)
     }
 
-    fun beginBand(event: MotionEvent) {
+    private fun beginBand(event: MotionEvent, lasso: Boolean) {
         clearSelection()
         banding = true
         bandPage = layout().pageAt(event.x + viewport.scrollX, event.y + viewport.scrollY)?.index ?: 0
@@ -632,8 +632,9 @@ internal class SelectionGestureController(
         }
         bandStart = start
         bandEnd = start
+        tracingLasso = lasso
         lassoPoly.clear()
-        if (lassoMode()) addLassoPoint(event.x, event.y)
+        if (tracingLasso) addLassoPoint(event.x, event.y)
         render()
     }
 
@@ -647,7 +648,7 @@ internal class SelectionGestureController(
     fun bandTo(viewX: Float, viewY: Float) {
         val box = layout().boxes.getOrNull(bandPage) ?: return
         bandEnd = Vec2(box.toPtX(viewX, viewport.scrollX), box.toPtY(viewY, viewport.scrollY))
-        if (lassoMode()) addLassoPoint(viewX, viewY)
+        if (tracingLasso) addLassoPoint(viewX, viewY)
         render()
     }
 
@@ -669,7 +670,7 @@ internal class SelectionGestureController(
         // slop is a tap, whether or not the auto-scroll nudged the page under it in the meantime. A
         // lasso is measured by the extent of the traced path — it is usually closed back onto its own
         // start, which leaves the start-to-end gap at zero (see [lassoExtentPx]).
-        val dragPx = if (lassoMode()) {
+        val dragPx = if (tracingLasso) {
             lassoExtentPx(lassoPoly, box.scale)
         } else {
             hypot(
@@ -680,7 +681,7 @@ internal class SelectionGestureController(
         val refs: Set<ElementRef> = when {
             dragPx <= DrawingSurfaceDefaults.TAP_SLOP_PX ->
                 SelectionTester.pickTopmost(page, bandStart.x, bandStart.y)?.let { setOf(it) } ?: emptySet()
-            lassoMode() -> SelectionTester.inPolygon(page, lassoPoly, layer)
+            tracingLasso -> SelectionTester.inPolygon(page, lassoPoly, layer)
             else -> SelectionTester.inRect(
                 page,
                 Bounds(
@@ -695,5 +696,4 @@ internal class SelectionGestureController(
         render()
     }
 
-    /** View px -> page-local pt for [box]. */
 }

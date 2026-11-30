@@ -156,9 +156,17 @@ object ElementInteraction {
      * Whether a press at ([xPt], [yPt]) grabs [element] to move it.
      *
      * Hollow figures and strokes only grab near their outline so elements placed inside a frame
-     * remain clickable without dragging the outer frame by mistake.
+     * remain clickable without dragging the outer frame by mistake. Once selected,
+     * [insideHighlight] lets either shell make its painted selection area a move target.
      */
-    fun hitsMoveBody(element: Element, xPt: Double, yPt: Double, padPt: Double): Boolean {
+    fun hitsMoveBody(
+        element: Element,
+        xPt: Double,
+        yPt: Double,
+        padPt: Double,
+        insideHighlight: Boolean = false,
+    ): Boolean {
+        if (insideHighlight) return true
         val profile = profileOf(element)
         return when (profile.hitMode) {
             HitMode.OUTLINE_ONLY -> ElementHitTester.hits(element, xPt, yPt, padPt)
@@ -167,16 +175,20 @@ object ElementInteraction {
                 if (ElementHitTester.hits(element, xPt, yPt, padPt)) return true
                 if (!hasVisibleFill(element)) return false
                 when (element) {
-                    is ParametricShapeElement -> if (ParametricShapes.isConic(element)) {
-                        ParametricShapes.conicContains(element, xPt, yPt, padPt)
-                    } else {
-                        SelectionResizeMath.pointInPolygon(element.vertices, xPt, yPt)
-                    }
+                    is ParametricShapeElement -> insideShapeHighlight(element, xPt, yPt)
                     else -> ElementBounds.of(element)?.expand(padPt)?.contains(xPt, yPt) == true
                 }
             }
         }
     }
+
+    /** Interior of the selection outline drawn around a single parametric figure. */
+    fun insideShapeHighlight(shape: ParametricShapeElement, xPt: Double, yPt: Double): Boolean =
+        SelectionResizeMath.pointInPolygon(
+            if (ParametricShapes.isConic(shape)) ParametricShapes.conicOutlinePoints(shape) else shape.vertices,
+            xPt,
+            yPt,
+        )
 
     /** Whether X/Y edge-midpoint handles should be shown for an axis of screen length [spanPx]. */
     fun showEdgeHandlesForSpan(spanPx: Float, flat: Boolean): Boolean =

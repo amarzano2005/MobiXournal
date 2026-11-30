@@ -587,7 +587,7 @@ internal fun DrawingSurfaceView.drawVerticalSpaceGuide(canvas: Canvas) {
 internal fun DrawingSurfaceView.drawBand(canvas: Canvas) {
     val poly = gestures.lassoPoly
     val lassoBox = layout.boxes.getOrNull(gestures.bandPage)
-    if (lassoMode && lassoBox != null && poly.size >= 2) {
+    if (gestures.tracingLasso && lassoBox != null && poly.size >= 2) {
         // The path is closed the same way SelectionTester.inPolygon wraps last -> first, so the
         // shaded region is exactly the polygon that gets tested.
         chrome.lassoPath.reset()

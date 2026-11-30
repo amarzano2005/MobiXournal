@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -295,8 +296,10 @@ fun FloatingDialog(
     text: @Composable (() -> Unit)? = null,
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null,
+    containerColor: Color = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f),
+    shape: Shape = AlertDialogDefaults.shape,
 ) {
-    val surface = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
+    val surface = containerColor
     val scheme = MaterialTheme.colorScheme
     val policy = LocalChromeLayoutPolicy.current
     val resolvedProperties = if (policy.isCompact && properties.usePlatformDefaultWidth) {
@@ -319,6 +322,7 @@ fun FloatingDialog(
         AlertDialog(
             onDismissRequest = onDismissRequest,
             containerColor = surface,
+            shape = shape,
             modifier = modifier
                 .then(sizeModifier)
                 .liquidGlassSpringAnimation(

@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +47,7 @@ import java.util.Locale
  * with *Remove* under *Leave it out* (`RingFaceMenu`), so the list that opens here is the list the PC opens.
  *
  * The first change **pins** the ring: an untouched ring is the factory one (`RadialHud.factorySlots`, the same
- * ring the window draws) and a ring arranged here is the reader's until *Reset to defaults*. The stored shape is
+ * ring the window draws) and a ring arranged here is the reader's until *Restore to defaults*. The stored shape is
  * one line (`AppSettings.ringSlots`, `RadialHud.encodeSlots`), which is the line the window writes too.
  *
  * What opens it is not here: on a tablet the ring is the barrel button's (Settings → Stylus).
@@ -65,7 +63,7 @@ fun RingSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Ring") {
         SettingsNote(
             "Ring as it appears at the pen tip. Tap a face, then choose what it holds; the pen " +
-                "side button opens it (Settings → Pen & Input).",
+                "side button opens it (Settings → Input).",
         )
         if (faces.isNotEmpty()) {
             RingDrawing(faces, index) { tapped -> picked = tapped }
@@ -80,28 +78,24 @@ fun RingSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 onSelect = { answer -> onChange(ringWithFace(settings, index, answer)) },
             )
         }
-        if (faces.size < RadialHud.MAX_SLOTS || settings.ringSlots != null) {
+        if (faces.size < RadialHud.MAX_SLOTS) {
             SettingsActionBar(top = 8.dp, bottom = 4.dp) {
-                if (faces.size < RadialHud.MAX_SLOTS) {
-                    OutlinedButton(
-                        onClick = { onChange(ringWithPosition(settings)) },
-                        shape = SettingsActionShape,
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Add a position")
-                    }
-                }
-                if (settings.ringSlots != null) {
-                    TextButton(
-                        onClick = { onChange(settings.copy(ringSlots = null)) },
-                        shape = SettingsActionShape,
-                    ) {
-                        Text("Reset to defaults")
-                    }
+                OutlinedButton(
+                    onClick = { onChange(ringWithPosition(settings)) },
+                    shape = SettingsActionShape,
+                    contentPadding = SettingsCommandPadding,
+                ) {
+                    Text("Add a position")
                 }
             }
         }
+        SettingsResetFooter(
+            enabled = settings.ringSlots != null,
+            onReset = {
+                picked = 0
+                onChange(settings.copy(ringSlots = null))
+            },
+        )
     }
 }
 

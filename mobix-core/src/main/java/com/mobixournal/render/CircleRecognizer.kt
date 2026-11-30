@@ -40,10 +40,10 @@ internal object CircleRecognizer {
      * A clean circle standing in for [points], or **null** when the stroke isn't round enough. Every
      * emitted vertex carries [widthPt], and the list is closed by repeating its first point.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double): List<StrokePoint>? {
+    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
         val inertia = Inertia().also { it.calc(points) }
         if (inertia.det <= MIN_DET) return null
-        if (score(points, inertia) >= MAX_SCORE) return null
+        if (score(points, inertia) >= MAX_SCORE * scale) return null
         return circle(inertia, widthPt)
     }
 

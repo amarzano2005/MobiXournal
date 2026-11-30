@@ -20,6 +20,7 @@ import com.mobixournal.desktop.settings.StripPlacement
 import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.shell.search.find
 import com.mobixournal.desktop.shell.shellCommand
+import com.mobixournal.desktop.tools.DEFAULT_IMAGE_ANCHOR
 import com.mobixournal.desktop.tools.DESKTOP_TOOL_GROUPS
 import com.mobixournal.desktop.tools.DesktopTool
 
@@ -135,8 +136,11 @@ class DesktopSettingsTest {
             DesktopSettings(file).toolOrder,
         )
 
+        policy.moveImageSlot(1)
         policy.resetToolOrder()
-        assertEquals(DESKTOP_TOOL_GROUPS.map { it.face }, DesktopSettingsState(DesktopSettings(file)).toolGroups.map { it.face })
+        val reopened = DesktopSettingsState(DesktopSettings(file))
+        assertEquals(DESKTOP_TOOL_GROUPS.map { it.face }, reopened.toolGroups.map { it.face })
+        assertEquals(DEFAULT_IMAGE_ANCHOR.name, reopened.imageAfter)
     }
 
     @After
@@ -229,6 +233,19 @@ class DesktopSettingsTest {
         assertEquals(SettingsKeyAction.CLOSE, policy.keyAction(Key.Escape))
         assertTrue(policy.press(Key.Escape))
         assertFalse(policy.open)
+    }
+
+    @Test
+    fun `escape cancels the reset confirmation before it clears search or closes settings`() {
+        val policy = DesktopSettingsState(store())
+        policy.openAt(DesktopSettingSection.BACKUP)
+        policy.search("backup")
+        policy.confirmingSettingsReset = true
+        assertEquals(SettingsKeyAction.NONE, policy.keyAction(Key.Tab))
+        assertTrue(policy.press(Key.Escape))
+        assertFalse(policy.confirmingSettingsReset)
+        assertEquals("backup", policy.query)
+        assertTrue(policy.open)
     }
 
     /** The search is a filter with an `Esc` of its own: the first clears it, the second puts the page away. */

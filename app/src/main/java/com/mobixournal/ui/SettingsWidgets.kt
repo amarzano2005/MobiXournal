@@ -15,38 +15,29 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -55,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.mobixournal.render.Momentum
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
@@ -485,142 +475,6 @@ fun PressureMultiplierSlider(
 
  /** Why a pressure-filter control is inert while **Pressure sensitivity** is off: it says what to do. */
      const val PRESSURE_FILTER_OFF_HINT: String = "Inactive: turn on Pressure sensitivity to change this."
-
-/**
- * A reorderable, toggleable list of rail-style rows — the shared body of the Toolbar section's rail
- * list and the Figures section's Shapes submenu: a drag handle, a label and a show/hide switch per
- * row, reordered by **long-press drag** one whole row at a time (see [dragTargetIndex]).
- *
- * [onOrder] receives the new full order when a drag lands; [onHidden] the new hidden set when a
- * switch flips.
- */
-@Composable
-fun ReorderableRowList(
-    items: List<RailItem>,
-    hidden: Set<String>,
-    onOrder: (List<String>) -> Unit,
-    onHidden: (Set<String>) -> Unit,
-    onDelete: ((String) -> Unit)? = null,
-) {
-    val ids = items.map { it.id }
-    var dragIndex by remember { mutableStateOf(-1) }
-    var dragOffset by remember { mutableStateOf(0f) }
-    var rowHeightPx by remember { mutableStateOf(0) }
-
-    val dropIndex = dragTargetIndex(dragIndex, dragOffset, rowHeightPx, items.size)
-    items.forEachIndexed { index, item ->
-        RailItemRow(
-            item = item,
-            shown = item.id !in hidden,
-            dragging = dragIndex == index,
-            dragOffset = when {
-                dragIndex == index -> dragOffset
-                dragIndex < 0 -> 0f
-                index in (dragIndex + 1)..dropIndex -> -rowHeightPx.toFloat()
-                index in dropIndex until dragIndex -> rowHeightPx.toFloat()
-                else -> 0f
-            },
-            onShown = { shown ->
-                onHidden(if (shown) hidden - item.id else hidden + item.id)
-            },
-            onDelete = if (onDelete != null && isDividerId(item.id)) {
-                { onDelete(item.id) }
-            } else null,
-            onHeight = { rowHeightPx = it },
-            onDragStart = { dragIndex = index; dragOffset = 0f },
-            onDrag = { dy -> dragOffset += dy },
-            onDragEnd = {
-                val to = dragTargetIndex(dragIndex, dragOffset, rowHeightPx, items.size)
-                if (dragIndex >= 0 && to != dragIndex) onOrder(moveId(ids, dragIndex, to - dragIndex))
-                dragIndex = -1
-                dragOffset = 0f
-            },
-        )
-    }
-}
-
-/**
- * One rail position in the Toolbar section: a drag handle, its name and a show/hide switch (or a
- * hairline preview and remove icon for divider entries).
- */
-@Composable
-fun RailItemRow(
-    item: RailItem,
-    shown: Boolean,
-    dragging: Boolean,
-    dragOffset: Float,
-    onShown: (Boolean) -> Unit,
-    onDelete: (() -> Unit)? = null,
-    onHeight: (Int) -> Unit,
-    onDragStart: () -> Unit,
-    onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-) {
-    val dragStart by rememberUpdatedState(onDragStart)
-    val drag by rememberUpdatedState(onDrag)
-    val dragEnd by rememberUpdatedState(onDragEnd)
-    val height by rememberUpdatedState(onHeight)
-    val reach = LocalSettingsCardInset.current
-    Surface(
-        color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-        // The lifted row is the card's full width; the card's own rounded clip supplies the corners.
-        shape = RectangleShape,
-        tonalElevation = if (dragging) 6.dp else 0.dp,
-        shadowElevation = if (dragging) 6.dp else 0.dp,
-        modifier = Modifier
-            .fullBleedRow(reach)
-            .fillMaxWidth()
-            .zIndex(if (dragging) 1f else 0f)
-            .graphicsLayer { translationY = dragOffset }
-            .onSizeChanged { height(it.height) }
-            .pointerInput(item.id) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { dragStart() },
-                    onDrag = { change, amount -> change.consume(); drag(amount.y) },
-                    onDragEnd = { dragEnd() },
-                    onDragCancel = { dragEnd() },
-                )
-            },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = reach, vertical = settingsCellInset(reach)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Filled.DragIndicator,
-                contentDescription = "Drag to reorder ${item.label}",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(12.dp))
-            if (isDividerId(item.id)) {
-                HorizontalDivider(
-                    modifier = Modifier.width(36.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Divider",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (onDelete != null) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = "Remove divider",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            } else {
-                Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = shown, onCheckedChange = onShown)
-            }
-        }
-    }
-}
 
 /** Clean underline tab selector for binary or ternary choices (zero capsules, zero boxes). */
 @Composable

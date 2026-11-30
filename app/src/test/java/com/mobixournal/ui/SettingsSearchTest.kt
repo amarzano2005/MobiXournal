@@ -28,6 +28,16 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun `the new page titles find their destinations once`() {
+        for (destination in listOf(
+            SettingsDestination.PEN_INPUT, SettingsDestination.CANVAS_TOOLS, SettingsDestination.PALETTE_RING,
+            SettingsDestination.WORKSPACE, SettingsDestination.SHORTCUTS, SettingsDestination.FILES_DATA,
+        )) {
+            assertEquals(listOf(destination), settingsSearchResults(destination.title).map { it.toDestination() })
+        }
+    }
+
+    @Test
     fun `everyday words find the section that owns the setting`() {
         // The point of the aliases: these are the words a person types, not the app's labels.
         assertTrue(SettingsSection.STYLUS in settingsSearchResults("barrel button"))
@@ -36,6 +46,7 @@ class SettingsSearchTest {
         assertTrue(SettingsSection.APPEARANCE in settingsSearchResults("theme"))
         assertTrue(SettingsSection.STORAGE in settingsSearchResults("cache"))
         assertTrue(SettingsSection.SHORTCUTS in settingsSearchResults("expresskey"))
+        assertTrue(SettingsSection.SHORTCUTS in settingsSearchResults("keyboard shortcuts"))
         assertTrue(SettingsSection.TOOLBAR in settingsSearchResults("left-handed"))
         assertTrue(SettingsSection.FIGURES in settingsSearchResults("trapezoid"))
         // The format of a new document is asked about by its own name (the app's) and the desktop's.

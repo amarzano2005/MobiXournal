@@ -152,6 +152,9 @@ object ModernTheme {
     const val fadeTransitionMs: Int = DesignTokens.FADE_TRANSITION_MS
 
     /** A documented token's RGB + alpha as a Compose [Color]. */
+    fun danger(dark: Boolean): Color =
+        tokenColour(if (dark) DesignTokens.DANGER_DARK_RGB else DesignTokens.DANGER_LIGHT_RGB, 1f)
+
     private fun tokenColour(rgb: Int, alpha: Float): Color = Color(
         red = ((rgb shr 16) and 0xFF) / 255f,
         green = ((rgb shr 8) and 0xFF) / 255f,

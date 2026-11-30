@@ -37,6 +37,33 @@ class AppSettingsFactoryDefaultsTest {
     }
 
     @Test
+    fun pressureResetOnlyRewritesTheActivePresetsNumbers() {
+        val left = PenPreset("left", "Left", 0.3f, 1.5f)
+        val right = PenPreset("right", "Right", 0.2f, 1.2f)
+        val edited = AppSettings(
+            pressureEnabled = false,
+            penPresets = listOf(left, right),
+            selectedPenPresetId = right.id,
+            minimumPressure = right.minimumPressure,
+            pressureMultiplier = right.pressureMultiplier,
+        )
+
+        val reset = edited.resetPressureCurve()
+        val defaults = AppSettings()
+
+        assertEquals(left, reset.penPresets.first())
+        assertEquals(
+            right.copy(minimumPressure = defaults.minimumPressure, pressureMultiplier = defaults.pressureMultiplier),
+            reset.penPresets.last(),
+        )
+        assertEquals(reset.penPresets.last().minimumPressure, reset.minimumPressure)
+        assertEquals(reset.penPresets.last().pressureMultiplier, reset.pressureMultiplier)
+        assertEquals(right.id, reset.selectedPenPresetId)
+        assertFalse(reset.pressureEnabled)
+        assertEquals(reset, reset.resetPressureCurve())
+    }
+
+    @Test
     fun resetOnAnInstallThatNeverSawTheTourStillAsksIt() {
         assertFalse(
             "a reset must not answer the tour on the user's behalf",

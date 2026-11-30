@@ -13,6 +13,10 @@ fun quickActionLabel(action: QuickAction): String = when (action) {
     QuickAction.REDO -> "Redo"
     QuickAction.TOGGLE_ERASER -> "Toggle eraser"
     QuickAction.TOGGLE_SELECT -> "Toggle select"
+    QuickAction.TOGGLE_ERASER_PARTIAL -> "Eraser · Partial"
+    QuickAction.TOGGLE_ERASER_WHOLE -> "Eraser · Whole stroke"
+    QuickAction.TOGGLE_SELECT_MARQUEE -> "Select · Marquee"
+    QuickAction.TOGGLE_SELECT_LASSO -> "Select · Lasso"
     QuickAction.TOGGLE_FULL_PAGE -> "Toggle focus mode"
     QuickAction.HUD -> "Ring"
 }
@@ -33,39 +37,14 @@ fun quickActionLabel(action: QuickAction): String = when (action) {
 @Composable
 fun FingerGesturesSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Two-finger tap") {
-        TapActionPicker(
-            selected = settings.twoFingerTapAction,
-            onSelect = { onChange(settings.copy(twoFingerTapAction = it)) },
-            hint = "Quick stationary tap with two fingers.",
-        )
+        QuickGestureControls(settings, GestureTrigger.TWO_FINGERS, onChange)
     }
     SettingsGroup("Three-finger tap") {
-        TapActionPicker(
-            selected = settings.threeFingerTapAction,
-            onSelect = { onChange(settings.copy(threeFingerTapAction = it)) },
-            hint = "Quick stationary tap with three fingers.",
-        )
+        QuickGestureControls(settings, GestureTrigger.THREE_FINGERS, onChange)
     }
     SettingsGroup("Touch double-tap") {
         SettingsNote(
             "Double-tap the canvas with a finger (any tool): left third for previous page, centre for Focus mode, right third for next page.",
         )
     }
-}
-
-/** One tap's action, as a labelled radio group over the shared quick actions. */
-@Composable
-private fun TapActionPicker(selected: QuickAction, onSelect: (QuickAction) -> Unit, hint: String) {
-    OptionGroup(
-        title = "Action",
-        subtitle = "$hint Panning or pinching will not trigger this action.",
-        // `HUD` is the barrel double-click's alone; `TOGGLE_FULL_PAGE` is handled by single-finger
-        // centre double-tap across all tools, so both are kept out of multi-finger tap pickers.
-        options = QuickAction.values().filter {
-            it != QuickAction.HUD && it != QuickAction.TOGGLE_FULL_PAGE
-        },
-        selected = selected,
-        label = { quickActionLabel(it) },
-        onSelect = onSelect,
-    )
 }

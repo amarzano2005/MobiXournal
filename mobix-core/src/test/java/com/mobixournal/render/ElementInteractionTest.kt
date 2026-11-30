@@ -84,9 +84,11 @@ class ElementInteractionTest {
     }
 
     @Test
-    fun hollowRectangleDoesNotGrabCenterForMoveWhileFilledRectangleDoes() {
+    fun hollowRectangleGrabsItsCenterOnlyWhenHighlighted() {
         val hollow = rect(fillColor = null)
+        assertFalse(ElementHitTester.hits(hollow, 50.0, 50.0, 6.0))
         assertFalse(ElementInteraction.hitsMoveBody(hollow, 50.0, 50.0, 6.0))
+        assertTrue(ElementInteraction.hitsMoveBody(hollow, 50.0, 50.0, 6.0, insideHighlight = true))
         assertTrue(ElementInteraction.hitsMoveBody(hollow, 50.0, 2.0, 6.0))
 
         val filled = rect(fillColor = 0x6600AAFF)

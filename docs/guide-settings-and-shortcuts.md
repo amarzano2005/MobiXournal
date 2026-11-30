@@ -10,9 +10,9 @@ This page is true for Android **2.5.0** and desktop **1.5.0**.
 
 Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to filter by keyword.
 
-- **Windows sections:** **Stylus**, **Toolbar**, **Figures**, **Colors**, **Ring**, **Shortcuts**, **Audio**, **Navigation**, **Appearance**, **Documents**, **Backup**, **About**.
-- **Android groups:** Ink & pressure, barrel button, touch & palm rejection, panning & gestures, drawing aids, new documents, toolbars, palette, ring, audio, import/export, cache, reset, and **About**.
-- **Drag to reorder:** drag colour swatches in **Colors** or tool slots in **Toolbar** to customize order.
+- Windows has dedicated **Stylus**, **Appearance**, and **Toolbars** pages. For keyboard bindings, open **Shortcuts** on either platform.
+- On Android, open **Input** for pressure and gestures and **Appearance & Toolbars** for the theme and toolbars. **Files** contains file defaults, storage, backup, and reset.
+- To reorder on Android, drag the handles under **Appearance & Toolbars** or drag color swatches in **Palette & Ring**.
 - **About & bug reports:** use *Check for updates* or *Copy app details* (version, OS, device) before opening a GitHub issue.
 
 ## Windows keyboard shortcuts
@@ -29,10 +29,17 @@ Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to fil
 | Ring at pen | `Alt+B` | | Fit page / Fit width | `Ctrl+0` / `Ctrl+1` |
 | Zoom in / out | `Ctrl+=` / `Ctrl+-` | | Dismiss | `Esc` |
 
+## Pen and touch on Android
+
+Under **Input**, the **Pen side button** drawing points to the button used by **While held**
+and **Double-click**. In **Touch & gestures**, the illustrated tiles show how to make each tap.
+The **Double-tap** tile also shows where to tap for page navigation or Focus mode.
+
 ## Pen pressure and backups
 
-- **Reset pressure:** each preset stores a minimum pressure and multiplier (matching Xournal++); click **Reset** in Stylus/Pressure settings to restore defaults ([how the pen behaves](guide-inking-and-gestures.md)).
-- **Backup:** Settings are per device (never stored in notebooks). Use **Backup** on Windows to export/import your configuration as JSON.
+- **Reset pressure:** choose **Restore to defaults** at the bottom of the pressure controls to restore the minimum pressure and multiplier for the active preset. [How the pen behaves](guide-inking-and-gestures.md)
+- **Restore a subsection:** **Restore to defaults** applies immediately to the controls in its block. A disabled button means those settings are already at their defaults.
+- Use **Backup** on Windows or **Backup & reset** inside **Files** on Android to export or import settings. **Reset all settings…** opens a confirmation dialog and restores app settings on this device when confirmed. Your notebooks stay intact.
 
 ## How it works
 

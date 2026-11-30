@@ -189,7 +189,7 @@ it; and **runtime routing** — `MainActivity.dispatchKeyEvent` forwards unconsu
 `colorShortcutKeys` in `EditorRegions.kt` (the canvas requests focus on touch down to keep it). Two
 consequences: a pressure pen and a shape drawn at the fixed nominal width are harmonised with
 `AppSettings.defaultShapeSlot` (**Settings → Figures**) or by switching pressure sensitivity off
-(**Settings → Stylus**), and with `AppSettings.fingerDraws = false` a tablet's capacitive multi-touch is
+(**Settings → Input**), and with `AppSettings.fingerDraws = false` a tablet's capacitive multi-touch is
 navigation only, so a resting palm marks nothing.
 
 ## A figure is resized, not thickened

@@ -3,11 +3,11 @@ package com.mobixournal.ui
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.BarrelAction
-import com.mobixournal.render.QuickAction
 import com.mobixournal.render.StrokePrecision
 
 /**
@@ -57,29 +57,19 @@ fun StylusSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 fun barrelActionLabel(action: BarrelAction): String = when (action) {
     BarrelAction.HUD -> "Ring"
     BarrelAction.HAND -> "Hand (pan)"
+    BarrelAction.SELECT -> "Select"
+    BarrelAction.SELECT_LASSO -> "Select · Lasso"
     else -> action.name.lowercase().replaceFirstChar(Char::uppercase)
 }
 
 /** The side-button's held action and its double-click action. */
 @Composable
 private fun BarrelButtonControls(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    OptionGroup(
-        title = "While held",
-        subtitle = "Tool or action activated while pressing the pen side button.",
-        options = BarrelAction.values().toList(),
-        selected = settings.barrelAction,
-        label = { barrelActionLabel(it) },
-        onSelect = { onChange(settings.copy(barrelAction = it)) },
-    )
+    Text("While held")
+    HeldGestureControls(settings, onChange)
     SettingsDivider()
-    OptionGroup(
-        title = "Double-click",
-        "Action triggered by double-clicking the pen side button while lifted.",
-        options = QuickAction.values().toList(),
-        selected = settings.barrelDoubleAction,
-        label = { quickActionLabel(it) },
-        onSelect = { onChange(settings.copy(barrelDoubleAction = it)) },
-    )
+    Text("Double-click")
+    QuickGestureControls(settings, GestureTrigger.DOUBLE_CLICK, onChange)
 }
 
 /**

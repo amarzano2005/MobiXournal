@@ -9,7 +9,12 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 `Ctrl+,` (or the header menu's Settings row) opens a **floating surface over the page** — under a scrim, an opaque body with a desktop popup border and compact corner — so a setting is changed while looking at the thing it changes, and nothing behind the panel reads as a control while the settings own the pointer. The pointer is the panel's while it is up: a press or a wheel notch on a row never reaches the page behind it, because a sheet that read the click would ink what nothing on screen was marking. It is **draggable by its title bar**: it opens centred, which is over the sheet the reader came to compare against, and dragging it is how the thing being changed is kept in view. The offset is clamped so the panel cannot be lost off an edge, and it is not stored — a window that opened with its panel half off the screen would hide the controls the user needs. The body and nested lists follow the opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
 
-Its index holds **twelve sections** — Stylus, Figures, Navigation, Ring, Colors, Appearance, Toolbar, Shortcuts, Documents, Audio, Backup, and About — using shared `SettingsGlyphCatalogue` marks (`SettingsSections.kt`) across four task areas: **Input** (Stylus), **Drawing** (Figures, Navigation, Ring, Colors), **Workspace** (Appearance, Toolbar, Shortcuts), and **Files & app** (Documents, Audio, Backup, About).
+The index uses shared Settings glyphs and four areas.
+
+- **Input** contains **Stylus**.
+- **Drawing** contains **Figures**, **Navigation**, **Ring**, and **Colors**.
+- **Interface** contains **Appearance**, **Toolbars**, and **Shortcuts**.
+- **System** contains **Documents**, **Audio**, **Backup**, and **About**.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
@@ -30,7 +35,7 @@ results until cleared with `×` or `Esc`. Queries match all words, including are
 a reader returns for, and a focused bar eats a shortcut's first letter.
 
 The panel remembers its last visited section for the current window. A caller can still explicitly
-request a section, such as Stylus from the pen menu. Switching sections starts the content at its heading; both navigation and content have themed scrollbars for longer lists.
+request a section, such as **Stylus** from the pen menu. Switching sections starts the content at its heading; both navigation and content have themed scrollbars for longer lists.
 
 ### Labels and explanations
 
@@ -56,8 +61,8 @@ One rule per kind of thing, so a reader can tell an answer from an action at a g
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
   on the labels' column (`Version` → *1.5.0*);
 - a **command** is the window's **secondary button**, its own inset landing the label on the rows' column
-  (`Reset to defaults`, `Export settings…`, `SettingsCommand`) — one label for every way back to the
-  factory values, in whichever section it stands.
+  (`Export settings…`, `SettingsCommand`). The reset footer follows the
+  [shared reset rule](interface-contract.md#settings-reset-actions).
 
 A **destructive** mark is never a command row: it is a red glyph on the thing it destroys — the × on a pen
 preset — because "delete which one?" is a question a row at the bottom of a list cannot answer.
@@ -118,7 +123,7 @@ waiting row away, clicking into the search field does too, and neither touches t
 The rule is **one key, one command** and it is `ShortcutKeys.bind`'s (in `mobix-core`): the key's previous
 holder loses it, and the conflict line names the command that did — a key is never silently stolen. A stored
 row whose value is `ShortcutKeys.UNBOUND` (`-`) is a command that deliberately has no key, so a displaced row
-cannot find its factory key again at the next start. **Reset to defaults** writes nothing at all, which is the
+cannot find its factory key again at the next start. **Restore to defaults** writes nothing at all, which is the
 same statement: the factory table is every row that is not in the file. A conflict is reported in a **Binding**
 card above the groups, and only while it is the last thing that happened — it is an answer, not a section.
 
@@ -179,7 +184,7 @@ reads — because the hand decides how hard it presses while the device decides 
   One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`); a **red ×** removes a pair, a **`+`**
   opens the name field (the window's own `DesktopTextField`, so it has an edge on the dark theme), and the
   chip, its marks and the field are one 28 dp row. Moving a slider edits the active preset's values.
-- **Pressure → Reset to defaults** restores the factory floor and multiplier (0.05 and 1.00×).
+- **Pressure curve → Restore to defaults** restores the factory floor and multiplier (0.05 and 1.00×).
 - **Active area → Mapped surface** (`tablet.activeArea`): *Full* is the driver's own **system context**, the
   surface every other program on the machine sees, and it is what the window has always read. *Tablet* maps
   a **centred rectangle** of that surface onto the window's client area instead, so a small movement of the
@@ -204,7 +209,7 @@ opens its chooser, the three families the ring can hold, each with every answer 
 palette's swatches, the custom HEX one included), **Tools** (every tool the window puts in hand, from the pen
 to a logic gate) and **Widths** (the pen's three slots, each marked by a dot as thick as its stroke). *Remove this position* leaves the ring. The first pick
 **pins** it — an untouched ring is *automatic*: the palette's first five colours, the widths and the six tools
-(Line, Lasso, Marquee, Highlighter, Eraser, Pen), following the palette — and **Reset to defaults** brings that back. Sixteen faces at most, stored as one line
+(Line, Lasso, Marquee, Highlighter, Eraser, Pen), following the palette — and **Restore to defaults** brings that back. Sixteen faces at most, stored as one line
 (`ring.slots`: `c:` a colour, `w:` a width, `t:` a tool); a ring with no faces does not open. **Key** is the
 Shortcuts table's *Ring at the pen* row, under the group **Shortcut**, armed from here — the waiting row
 wears the key chip's own box rimmed in the accent, and the chooser opens beside the disc, moved back until it
@@ -228,9 +233,9 @@ two different questions:
   row draws no chevrons — and, in the
   same list and at its own place in it, the row for **Insert image** (`interface.imageAfter`), the strip's only
   non-ink command: the rows are the strip's contents (`stripItems`), so that row sits where the rail draws it. The arrangement is `DesktopSettingsState.toolGroups` and both strips read it,
-  so a button moved here moves in the rail and in the ribbon. **Reset to defaults** puts every slot back;
+  so a button moved here moves in the rail and in the ribbon. **Restore to defaults** restores slot order, dividers and the Insert image position;
   the factory order is every slot not in `toolbar.order`, so it writes nothing. A fresh install opens on
-  that order: the ink tools, the selection and text commands, the figures, the STEM slots, then the guides. Users can also **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`), overriding automatic family rules until **Reset to defaults**.
+  that order: the ink tools, the selection and text commands, the figures, the STEM slots, then the guides. Users can also **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`), overriding automatic family rules until **Restore to defaults**.
 
 ## Figures — a width of their own
 
@@ -282,7 +287,7 @@ Under **Navigation**, document opening (`interface.fitOnOpen`, **Fit width** by 
 - **Scrolling**: **Smooth scrolling** (`navigation.smoothScroll`, on by default) glides between wheel notches with
   an immediate lead response followed by exponential decay; **Scroll distance** (`navigation.scrollStepDp`,
   16…160 dp, default 64 dp) sets travel per notch, and **Scroll fluidity** (`navigation.scrollFluidity`, 10…90%,
-  default 60%) balances responsiveness and glide. **Reset navigation defaults** restores factory values.
+  default 60%) balances responsiveness and glide. **Restore to defaults** at the end of **Zoom steps & scrolling** restores the values in that group.
 
 ## Backup — the settings, in a file
 
@@ -292,4 +297,4 @@ import is **wholesale**: a backup is a configuration, so a key it does not carry
 when it was written. A file that is not a backup, or one written by a newer build, is **refused with its
 reason** and nothing changes — the sentence appears under the rows, not in a dialog. A successful import
 re-reads the inks and the palette, so the change is visible on the page behind the panel rather than only on
-the rows, and **Reset all settings…** empties the file — a missing key *is* its default (`resetAllSettings`).
+the rows. **Export**, **Import** and **Reset all settings…** have equal height and stack when the panel is narrow. The global reset opens a centred confirmation over Settings. Confirm to restore app settings on this device. Notebook files stay intact.

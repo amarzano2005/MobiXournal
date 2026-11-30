@@ -208,6 +208,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
      * Called after an imported backup has been read back into this state — the shell refreshes what it
      * holds outside the settings surface with it (the two inks and the palette).
      */
+    var confirmingSettingsReset by mutableStateOf(false)
     var onRestored: (() -> Unit)? = null
 
     /** Write every choice into [target] as a settings backup, and say where it went. */
@@ -238,15 +239,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         }
     }
 
-    /**
-     * Put **every** choice back to its default — the Backup page's *Reset all settings…*.
-     *
-     * The store is emptied rather than rewritten with the defaults one by one: an empty properties file is
-     * exactly a fresh install (`DesktopSettings` answers a missing key with its documented default), so the
-     * reset cannot fall behind a value a later build adds. [reload] then re-reads the state the sections and
-     * the strips draw from, and [onRestored] refreshes what the shell keeps outside this surface — the two
-     * inks and the palette — so the window after a reset is the window a fresh install opens.
-     */
+    /** Restore all defaults and refresh the shell, leaving notebook files intact. */
     fun resetAllSettings() {
         store.restore(emptyMap())
         reload()
@@ -330,6 +323,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
 
     /** Close it — the close glyph's answer and `Esc`'s. */
     fun close() {
+        confirmingSettingsReset = false
         open = false
         typing = false
         query = ""
@@ -378,6 +372,8 @@ class DesktopSettingsState(private val store: DesktopSettings) {
      */
     fun keyAction(key: Key): SettingsKeyAction = when {
         !open -> SettingsKeyAction.NONE
+        key == Key.Escape && confirmingSettingsReset -> SettingsKeyAction.CANCEL_RESET
+        confirmingSettingsReset -> if (key == Key.Tab) SettingsKeyAction.NONE else SettingsKeyAction.CAPTURE
         key == Key.Escape && presetDraft != null -> SettingsKeyAction.CANCEL_PRESET
         key == Key.Escape && query.isNotEmpty() -> SettingsKeyAction.CLEAR_SEARCH
         key == Key.Escape -> SettingsKeyAction.CLOSE
@@ -395,6 +391,10 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         SettingsKeyAction.CLEAR_SEARCH -> {
             query = ""
             shownSection?.let { section = it }
+            true
+        }
+        SettingsKeyAction.CANCEL_RESET -> {
+            confirmingSettingsReset = false
             true
         }
         SettingsKeyAction.CANCEL_PRESET -> {
@@ -444,7 +444,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Put every slot back in the factory order, and forget the arrangement. */
     fun resetToolOrder() = strips.reset()
 
-    /** The slot **Insert image** stands under; Text at the factory and on a reset. */
+    /** The slot **Insert image** stands under; factory anchor restored on reset. */
     val imageAfter: String get() = strips.imageAfter
 
     /** Move Insert image one slot [direction] (`StripOrderState.moveImage`). */

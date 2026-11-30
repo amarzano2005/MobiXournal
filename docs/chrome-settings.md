@@ -12,8 +12,8 @@ objects the sections read and write. What the window's own Settings surface look
 
 Choosing Settings from the ☰ menu swaps in `SettingsScreen`, which consolidates the 14 `SettingsSection`
 search topics into **seven dynamic `SettingsDestination`s** (`SettingsDestinations.kt`) grouped under
-three `SettingsGroupCategory` eyebrows (**Drafting**: *Pen & Input*, *Canvas & Tools*, *Palette & Ring*;
-**Interface**: *Workspace*, *Shortcuts*; **System**: *Files & Data*, *About*). `SettingsChrome` paints
+three `SettingsGroupCategory` headings (**Drafting** includes *Input*, *Canvas*, and
+*Palette & Ring*. **Interface** includes *Appearance & Toolbars*, *Focus mode*, and *Shortcuts*. **System** includes *Files* and *About*). `SettingsChrome` paints
 the screen container with `MaterialTheme.colorScheme.surface` (`#161618` slate charcoal in dark mode, `White`
 in light mode — always theme tokens, never `DeskDark` OLED black or absolute literals). Open `SettingsGroup` lists sit
 directly on the backdrop with full-width rows, uppercase muted headers, and inset hairlines (no floating
@@ -25,7 +25,7 @@ buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
-**Stylus & ink** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
+**Hover** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
 (segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
 settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
@@ -39,15 +39,14 @@ momentum** (`Panning sensitivity`, `Momentum`, and 4 visual deceleration curves)
 `PaletteRingSection` combines the interactive **Ring** wheel (`RingSection.kt`) with palette swatches;
 `WorkspaceSection` renders a 3-card visual theme picker, segmented rail-side toggle, and collapsible
 toolbar-button accordion; `FilesDataSection` places icon-prefixed **Audio** and **New documents** switches
-beneath visual `.mobix` / `.xopp` cards and finishes with a single-row 3-column **Backup & reset** grid
-(`Export JSON`, `Import JSON`, `Reset`).
+beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Export**, **Import** and
+**Reset all settings…** use equal-sized tiles that stack when the detail pane is narrow.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
 without trailing preview clutter, while `TwoPaneDetailPane` left-aligns its content within an `840.dp` max
 readable width so cards, schematic grids, and buttons stay anchored to the sidebar without stretching across wide tablet displays. Action
-buttons use `SettingsActionBar` and wrap-content `settingsActionPill` (`SettingsActionShape`) instead of
-full-width pills.
+buttons use `SettingsActionBar` with a common left edge and `SettingsActionShape`.
 Narrower screens (`StackedSettings`) show a flat 1-tap grouped index (`GroupedSettingsIndex`) with live
 trailing state (`destinationLiveValue`) and route `SearchResultRows` hits directly to their hosting
 `SettingsDestination` (`toDestination`). System back mirrors the title-bar arrow (destination → search → exit on phones; clear search → exit on tablets).
@@ -67,7 +66,19 @@ long vertical stacks of plain text rows:
 Applied to **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
 gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (side-by-side
 triangle/trapezoid variants), **Momentum curve** (deceleration curves), **Shortcuts** (`Tool toggles`,
-`View & Ring`, tool families, and pen palette grids), and **Backup & reset** (3-column action row).
+`View & Ring`, tool families, and pen palette grids), and **Backup & reset** (three backup and reset actions).
+
+In **Input**, the **Pen side button** diagram highlights the control on the barrel near the tip.
+The **Touch & gestures** tiles show one finger making two separate contacts in **Double-tap**, and
+simultaneous touches in **2-finger tap** and **3-finger tap**. The diagrams take their colours from
+the active theme and play when visible. The double-tap tile labels its three canvas zones in one
+segmented strip below the illustration, aligned with the tile content.
+
+Settings reset controls follow the [shared placement and confirmation rule](interface-contract.md#settings-reset-actions).
+The pressure reset restores the active preset's floor and multiplier, and the navigation reset
+restores panning and momentum. The toolbar reset sits below both button lists within the expanded customizer. Hold the drag handle and move the row through tools or dividers. The visibility switch has its own touch target. The settings page scrolls near its edges while you drag. Releasing saves the order. Cancelling keeps the previous order. On narrow screens each compact
+Secondary Toolbar group takes the position of its earliest visible member, and its menu follows the
+saved order of the tools it contains. Pages and Layers stay pinned in the Main Toolbar.
 
 ## Rows light the card's width
 
@@ -120,6 +131,8 @@ and no area owns a single child (a one-child area is a tap that explains nothing
 - **Focus mode (`FocusModeSection.kt`):** live floating-bar preview with hold-and-drag slot reordering, inline `+` / remove badge, and categorized chip catalog (`3–10 slots`).
 - **Ring (`RingSection.kt`):** interactive pen-tip ring preview stored under `ring.slots` (`RadialHud.encodeSlots`; absent = factory defaults).
 - **Shortcuts (`ShortcutsSection.kt`, `ShortcutCatalog.kt`):** searchable view with `SettingsSearchField`, `ShortcutFilterTab` pills, duplicate-key banner (`duplicateShortcutKeys`), toggles (`penEraserToggleKey`, `handToggleKey`, `selectToggleKey`, `fullPageToggleKey`, `ringShortcutKey`), `ShortcutToolFamily` cards (including collapsible `Circuits & logic` and `boundRetiredTools`), `colourShortcutRows`, `ShortcutKeyRow`/`ShortcutKeyCap` + `KeyDetectionDialog`, and two-step reset (`resetShortcutsToDefaults`). Persistence uses `encodeToolShortcuts`/`decodeToolShortcuts` and `encodeColorShortcuts`/`decodeColorShortcuts` (migrating `black_pen_key` once); `EditorKeyShortcuts.routeShortcutKey` resolves toggles → colour → tool.
+- **Key capture:** The Android shortcut row opens a compact floating dialog. It names the shortcut,
+  prompts for a key or ExpressKey, and closes on assignment, Cancel, Back, or Escape.
 - **Colors:** factory pen palette (`PEN_COLORS`, see `PaletteColorsTest`) and `PEN_WIDTH_LABELS`
 now read `mobix-core`'s `design/PenPalette.kt`, the one home of the values and rules (`ToolbarColorPopup.kt` / `ToolbarSizePopup.kt` keep only the UI); the **live** palette is `AppSettings.penColors`, seeded with `PEN_COLORS` and edited under **Settings → Drawing → Colors**
 (`ColorsSection.kt`: add / redefine / delete, capped at `MAX_PEN_COLORS`, opaque and

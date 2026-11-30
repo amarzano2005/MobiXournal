@@ -171,7 +171,12 @@ it out), resolved by the pure `fingerTapQuickAction()` and run by the surface's 
 `runQuickAction()`. Undo and redo are the surface's own, so history, toolbar buttons and the barrel
 shortcut stay one implementation; the tool/chrome toggles go to the editor through `onQuickAction`.
 Both choices live in **Settings → Input → Finger gestures**, are round-tripped by the settings backup,
-and are saved as `twoFingerTapAction` / `threeFingerTapAction`. With both set to `NONE` the detector is
+and are saved as `twoFingerTapAction` / `threeFingerTapAction`. Each tap and the pen double-click can
+choose an action independently. **Toggle eraser** expands the tile to show **Partial** and **Whole
+stroke**. **Toggle select** reveals **Marquee** and **Lasso**. **While held** uses the same controls.
+The tile closes for actions without variants and remembers the choices separately for each gesture.
+Existing generic toggles follow **Shortcuts** until a variant is chosen. The tool slot reflects the effective variant and restores its previous
+face when the button is released. With both set to `NONE` the detector is
 disarmed entirely, because a finger tap that silently rewrites the document is exactly the kind of
 thing a user must be able to turn off. An install from before this choice carried one
 `multiFingerShortcuts` switch: its **off** loads as both taps `NONE`, its on (or absence) as the

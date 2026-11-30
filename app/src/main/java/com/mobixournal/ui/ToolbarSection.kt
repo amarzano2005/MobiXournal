@@ -1,13 +1,8 @@
 package com.mobixournal.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
@@ -41,7 +36,7 @@ fun ToolbarSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 /** The Main Toolbar's reorderable button list, with user-editable dividers. */
 @Composable
 internal fun MainToolbarButtons(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsNote("Toggle switch to show or hide; hold and drag to reorder tools or dividers. Pages and Layers remain pinned at bottom.")
+    SettingsNote("Toggle switch to show or hide; hold and drag the handle to reorder tools or dividers. Pages and Layers remain pinned at bottom.")
     val items = orderedRailItems(settings.railOrder).filterNot { it.id in PINNED_RAIL_IDS }
     val currentIds = items.map { it.id }
     ReorderableRowList(
@@ -63,22 +58,13 @@ internal fun MainToolbarButtons(settings: AppSettings, onChange: (AppSettings) -
  */
 @Composable
 internal fun SecondaryToolbarButtons(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsNote("Figures, tools, and dividers in the top bar. Switch a tool off to hide it; hold a row to reorder.")
+    SettingsNote("Figures, tools, and dividers in the top bar. Switch a tool off to hide it; hold and drag the handle to reorder.")
     val items = orderedTopBarItems(settings.topBarOrder)
     val currentIds = items.map { it.id }
     ReorderableRowList(
         items = items,
-        hidden = settings.topBarHidden,
-        onOrder = { newTopBarOrder ->
-            val figureToolNames = newTopBarOrder.mapNotNull { id ->
-                TOP_BAR_ID_TO_FIGURE_TOOL[id]?.name
-            }
-            val nonFigureShapeNames = settings.shapeOrder.filterNot { name ->
-                runCatching { EditorTool.valueOf(name) }.getOrNull() in FIGURE_TOOL_TO_TOP_BAR_ID
-            }
-            val newShapeOrder = figureToolNames + nonFigureShapeNames
-            onChange(settings.copy(topBarOrder = newTopBarOrder, shapeOrder = newShapeOrder))
-        },
+        hidden = settings.secondaryToolbarHidden(),
+        onOrder = { onChange(settings.withSecondaryToolbarOrder(it)) },
         onHidden = { newTopBarHidden ->
             val hiddenShapeNames = newTopBarHidden.mapNotNull { id ->
                 TOP_BAR_ID_TO_FIGURE_TOOL[id]?.name
@@ -96,11 +82,8 @@ internal fun SecondaryToolbarButtons(settings: AppSettings, onChange: (AppSettin
 
 @Composable
 private fun AddDividerRow(onAdd: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        OutlinedButton(onClick = onAdd) {
+    SettingsActionBar(top = 6.dp, bottom = 4.dp) {
+        OutlinedButton(onClick = onAdd, shape = SettingsActionShape, contentPadding = SettingsCommandPadding) {
             Text("Add divider")
         }
     }

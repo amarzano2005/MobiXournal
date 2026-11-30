@@ -189,10 +189,10 @@ object ShapeRecognizer {
 
         // The arrow reads the *raw* samples: its point is a corner, and the filter's clamp would
         // round it enough to hand the "furthest sample" to a barb instead of the point itself.
-        ArrowRecognizer.recognize(points, widthPt)?.let { return RecognisedFigure(FigureKind.ARROW, it) }
-        CircleRecognizer.recognize(filtered, widthPt)?.let { return RecognisedFigure(FigureKind.CIRCLE, it) }
-        EllipseRecognizer.recognize(filtered, widthPt)?.let { return RecognisedFigure(FigureKind.ELLIPSE, it) }
-        return ArcRecognizer.recognize(filtered, widthPt)?.let { RecognisedFigure(FigureKind.ARC, it) }
+        ArrowRecognizer.recognize(points, widthPt, scale)?.let { return RecognisedFigure(FigureKind.ARROW, it) }
+        CircleRecognizer.recognize(filtered, widthPt, scale)?.let { return RecognisedFigure(FigureKind.CIRCLE, it) }
+        EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { return RecognisedFigure(FigureKind.ELLIPSE, it) }
+        return ArcRecognizer.recognize(filtered, widthPt, scale)?.let { RecognisedFigure(FigureKind.ARC, it) }
     }
 
     /**

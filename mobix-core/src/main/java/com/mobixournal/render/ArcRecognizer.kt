@@ -50,7 +50,7 @@ internal object ArcRecognizer {
      * The clean arc standing in for [points], or **null** when the stroke is not a large, open,
      * circular stretch. Every emitted vertex carries [widthPt]; the arc is *not* closed.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double): List<StrokePoint>? {
+    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
         if (points.size < 8) return null
         val chord = hypot(points.last().x - points.first().x, points.last().y - points.first().y)
         if (chord < MIN_CHORD_PT) return null
@@ -69,8 +69,8 @@ internal object ArcRecognizer {
             if (d < smallest) smallest = d
             if (d > largest) largest = d
         }
-        if (sum / points.size / radius > MAX_MEAN_RESIDUAL) return null
-        if ((largest - smallest) / radius > MAX_RADIUS_SPREAD) return null
+        if (sum / points.size / radius > MAX_MEAN_RESIDUAL * scale) return null
+        if ((largest - smallest) / radius > MAX_RADIUS_SPREAD * scale) return null
 
         val sweep = sweep(points, fit.cx, fit.cy)
         val degrees = abs(sweep) * 180 / PI

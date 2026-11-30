@@ -239,15 +239,15 @@ internal fun SettingsCommand(
      * several (About's doors) asks for 6 dp so the stack reads as answers rather than as a wall.
      */
     spacing: Dp = 4.dp,
+    enabled: Boolean = true,
+    variant: DesktopButtonVariant = DesktopButtonVariant.Secondary,
     onClick: () -> Unit,
 ) {
     Box(
-        Modifier.fillMaxWidth().reportHelp(note).padding(vertical = spacing),
+        Modifier.fillMaxWidth().reportHelp(note).padding(horizontal = ROW_INSET, vertical = spacing),
         contentAlignment = Alignment.CenterStart,
     ) {
-        // The button's own 12 dp inset *is* the rows' ROW_INSET, so a command's label starts on the same
-        // column as the names above it; the text action's narrower inset had it four dp to their left.
-        DesktopButton(label, onClick, variant = DesktopButtonVariant.Secondary, style = DesktopTheme.body)
+        DesktopButton(label, onClick, variant = variant, enabled = enabled, style = DesktopTheme.body)
     }
 }
 
@@ -304,7 +304,7 @@ internal val LocalSettingsSearchQuery = compositionLocalOf { "" }
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun Modifier.reportHelp(note: String?): Modifier {
+internal fun Modifier.reportHelp(note: String?): Modifier {
     val help = LocalSettingsHelp.current ?: return this
     val sentence = note.orEmpty()
     return this

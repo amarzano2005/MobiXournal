@@ -1,5 +1,9 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.SplineElement
+
 /**
  * Which part of a selected box a press lands on: the **body** (a drag carries it) or the border band
  * (a resize handle answers, see `beginHandleResize`).
@@ -33,4 +37,24 @@ internal fun insideSelectionBody(
     val insetY = DrawingSurfaceDefaults.handleInside(bottomPx - topPx)
     return viewX > leftPx + insetX && viewX < rightPx - insetX &&
         viewY > topPx + insetY && viewY < bottomPx - insetY
+}
+
+/** The committed highlight is draggable. Unboxed shafts and splines keep their outline hit. */
+internal fun hitsAndroidSelectionBody(
+    element: Element?,
+    bounds: Bounds,
+    xPt: Double,
+    yPt: Double,
+    aspectLocked: Boolean,
+    showsShaft: Boolean,
+): Boolean {
+    val pad = DrawingSurfaceDefaults.MOVE_GRAB_PAD
+    if (element == null) return bounds.expand(pad).contains(xPt, yPt)
+    val highlighted = when {
+        element is SplineElement || showsShaft -> false
+        element is ParametricShapeElement && !aspectLocked ->
+            ElementInteraction.insideShapeHighlight(element, xPt, yPt)
+        else -> bounds.contains(xPt, yPt)
+    }
+    return ElementInteraction.hitsMoveBody(element, xPt, yPt, pad, highlighted)
 }

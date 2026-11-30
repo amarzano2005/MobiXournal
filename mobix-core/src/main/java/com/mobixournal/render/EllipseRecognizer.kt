@@ -57,9 +57,9 @@ internal object EllipseRecognizer {
      * oval loop. Every emitted vertex carries [widthPt], and the list is closed by repeating its
      * first point.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double): List<StrokePoint>? {
+    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
         if (points.size < 8) return null
-        if (!closed(points)) return null
+        if (!closed(points, scale)) return null
 
         val n = points.size.toDouble()
         val cx = points.sumOf { it.x } / n
@@ -91,12 +91,12 @@ internal object EllipseRecognizer {
         val aspect = a / b
         if (aspect < MIN_ASPECT || aspect > MAX_ASPECT) return null
 
-        if (!onRim(points, cx, cy, a, b, theta)) return null
+        if (!onRim(points, cx, cy, a, b, theta, scale)) return null
         return ellipse(cx, cy, a, b, theta, widthPt)
     }
 
     /** True when the last sample comes back near the first, relative to the stroke's own size. */
-    private fun closed(points: List<StrokePoint>): Boolean {
+    private fun closed(points: List<StrokePoint>, scale: Double): Boolean {
         var minX = points[0].x
         var maxX = minX
         var minY = points[0].y
@@ -109,7 +109,7 @@ internal object EllipseRecognizer {
         }
         val diagonal = hypot(maxX - minX, maxY - minY)
         val gap = hypot(points.last().x - points.first().x, points.last().y - points.first().y)
-        return gap <= CLOSE_FRACTION * diagonal
+        return gap <= CLOSE_FRACTION * diagonal * scale
     }
 
     /** True when every sample sits on the fitted rim: the mean deviation is small *and* none is wild. */
@@ -120,6 +120,7 @@ internal object EllipseRecognizer {
         a: Double,
         b: Double,
         theta: Double,
+        scale: Double,
     ): Boolean {
         val cosT = cos(theta)
         val sinT = sin(theta)
@@ -134,7 +135,7 @@ internal object EllipseRecognizer {
             sum += residual
             if (residual > worst) worst = residual
         }
-        return sum / points.size <= MAX_MEAN_SCORE && worst <= MAX_SCORE
+        return sum / points.size <= MAX_MEAN_SCORE * scale && worst <= MAX_SCORE * scale
     }
 
     /** The fitted ellipse, sampled all the way round and closed. */

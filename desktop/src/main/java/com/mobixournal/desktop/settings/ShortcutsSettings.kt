@@ -95,17 +95,12 @@ internal fun ShortcutsSettings(policy: DesktopSettingsState) {
             SettingsNote("No key matches “${query.trim()}”.")
         }
 
-        SettingsGroup("Factory settings") {
-            // A command row, like the other sections' way back to the factory values: one label, one
-            // shape, wherever the window offers a reset (`Reset to defaults`).
-            SettingsCommand(
-                label = "Reset to defaults",
-                note = "Every row back to the key it ships with.",
-                onClick = {
-                    policy.cancelArmed()
-                    policy.restoreShortcuts()
-                },
-            )
+        SettingsGroup("All shortcut bindings") {
+            SettingsNote("Restores every shortcut, including bindings hidden by the current filter.")
+            SettingsResetFooter(enabled = policy.shortcuts.isNotEmpty()) {
+                policy.cancelArmed()
+                policy.restoreShortcuts()
+            }
         }
         Spacer(Modifier.height(8.dp))
     }

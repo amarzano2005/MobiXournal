@@ -26,12 +26,12 @@ import com.mobixournal.format.XoppColor.withAlpha
 // --- selection: rubber-band / tap to select, drag to move, delete ------------------------------
 
 /** Down in Select mode: clear the other modes and let [SelectionGestureController] take it. */
-internal fun DrawingSurfaceView.beginSelect(event: MotionEvent) {
+internal fun DrawingSurfaceView.beginSelect(event: MotionEvent, lasso: Boolean = lassoMode) {
     scroll.active = false
     erasing = false
     placing = false
     ink.current = null
-    gestures.beginSelect(event)
+    gestures.beginSelect(event, lasso)
 }
 
 /** Delete every selected element as one undoable edit. */

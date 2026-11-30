@@ -38,12 +38,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -172,9 +172,10 @@ internal fun SettingsCard(
  * reads as a box inside a box. Reaching out by the inset is what makes the row *be* the box; the card
  * clips the overflow at its rounded edge, exactly as the desktop window's rows do.
  *
- * [reach] is [LocalSettingsCardInset], so outside a card this is a no-op.
+ * [reach] is [LocalSettingsCardInset]. Reorderable rows use the card's clip alone so they can be
+ * drawn outside their original slots as they move.
  */
-internal fun Modifier.fullBleedRow(reach: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.fullBleedRow(reach: Dp, clipToRow: Boolean = true): Modifier = layout { measurable, constraints ->
     val bounds = if (constraints.hasBoundedWidth) {
         fullBleedBounds(constraints.maxWidth, reach.roundToPx())
     } else {
@@ -187,7 +188,7 @@ internal fun Modifier.fullBleedRow(reach: Dp): Modifier = layout { measurable, c
     layout(bounds?.reportedWidth ?: placeable.width, placeable.height) {
         placeable.place(bounds?.contentX ?: 0, 0)
     }
-}.clip(SettingsCardShape)
+}.then(if (clipToRow) Modifier.clip(SettingsCardShape) else Modifier)
 
 /**
  * The bounds [fullBleedRow] gives a row, in pixels: what the row reports to its parent, the width its
@@ -234,9 +235,6 @@ internal val SettingsHeaderGap: Dp = 10.dp
 
 /** The air a row adds vertically inside a card — zero outside one, where there are no dividers. */
 internal fun settingsCellAir(reach: Dp): Dp = if (reach > 0.dp) SettingsCellAir else 0.dp
-
-/** The air a full-width pill keeps from the card's rounded edge — a shape needs more than a line of text. */
-internal val SettingsActionPillAir: Dp = SettingsCellAir
 
 /** What a cell pads by above and below its text: the shared inset plus the lit air that carries the ripple. */
 internal fun settingsCellInset(reach: Dp): Dp = SettingsCellPad + settingsCellAir(reach)
@@ -295,23 +293,6 @@ fun ControlHeader(title: String, subtitle: String?, modifier: Modifier = Modifie
 }
 
 /**
- * A full-width action pill under a note — "Export to JSON", "Reset to Defaults", "Add swatch".
- *
- * A filled or outlined shape is read by its **border**, and a border sitting on the card's text column
- * looks like it was cut off by the card: it keeps [SettingsActionPillAir] on each side instead, so the
- * pill floats inside the card while the note above it stays on the text column. Outside a card the air
- * collapses, because there is no rounded edge to clear.
- */
-@Composable
-internal fun Modifier.settingsActionPill(top: Dp = 8.dp, bottom: Dp = 8.dp): Modifier {
-    val reach = LocalSettingsCardInset.current
-    val side = if (reach > 0.dp) SettingsActionPillAir else 0.dp
-    return wrapContentWidth()
-        .widthIn(min = 148.dp, max = 320.dp)
-        .padding(start = side, end = side, top = top, bottom = bottom)
-}
-
-/**
  * Compact horizontal row for 1–2 action buttons inside a settings card or below a group,
  * keeping buttons sized to their labels instead of stretching across the entire tablet pane.
  */
@@ -323,12 +304,10 @@ internal fun SettingsActionBar(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(10.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val reach = LocalSettingsCardInset.current
-    val side = if (reach > 0.dp) SettingsActionPillAir else 0.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = side, end = side, top = top, bottom = bottom),
+            .padding(top = top, bottom = bottom),
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -338,7 +317,9 @@ internal fun SettingsActionBar(
 /** Corner radius for tappable door cards and subtle studio panels inside settings. */
 internal val SettingsCardShape = RoundedCornerShape(12.dp)
 
-/** Architectural corner radius for action buttons inside settings, avoiding capsule pills. */
+internal val SettingsCommandPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+/** Corner radius for compact settings commands. */
 internal val SettingsActionShape = RoundedCornerShape(8.dp)
 
 /**

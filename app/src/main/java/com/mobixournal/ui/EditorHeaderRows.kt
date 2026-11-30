@@ -193,6 +193,7 @@ internal fun EditorToolsStripRow(
     val indicator = @Composable {
         StandaloneToolIndicator(
             ui = ui,
+            displayedTool = pane.heldBarrelTool ?: ui.tool,
             styleCallbacks = styleCallbacks,
             triangleKind = settings.triangleKind,
             trapezoidKind = settings.trapezoidKind,

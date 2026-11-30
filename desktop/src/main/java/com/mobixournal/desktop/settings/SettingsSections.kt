@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.design.BuildVersions
+import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.ink.FrameMeter
 import com.mobixournal.desktop.ink.TabletArea
 import com.mobixournal.desktop.ink.of
@@ -11,21 +12,13 @@ import com.mobixournal.desktop.shell.displayRefreshHz
 import com.mobixournal.desktop.shell.frameLabel
 import com.mobixournal.desktop.shell.refreshLabel
 import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.FiguresSettings
 import com.mobixournal.desktop.tools.formatNumber
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -35,10 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,8 +41,8 @@ import kotlin.math.roundToInt
 enum class DesktopSettingArea(val title: String) {
     INPUT("Input"),
     DRAWING("Drawing"),
-    INTERFACE("Workspace"),
-    APP("Files & app"),
+    INTERFACE("Interface"),
+    APP("System"),
 }
 
 /**
@@ -84,15 +73,15 @@ enum class DesktopSettingSection(
 ) {
     STYLUS(
         "Stylus",
-        "The pen stream, how hard it presses and the area it reads.",
+        "Pen input, pressure presets and tablet mapping.",
         "tablet pen stylus wintab windows ink pressure stream driver sensitivity multiplier minimum " +
             "curve active area eraser tip thickness preset presets name save profile",
         SettingsGlyph.STYLUS,
     ),
     TOOLBAR(
-        "Toolbar",
-        "Where the tool strips stand and the order of their buttons.",
-        "toolbar tools strip rail ribbon top side left right placement layout buttons order reorder",
+        "Toolbars",
+        "Toolbar position and button order.",
+        "toolbar workspace tools strip rail ribbon top side left right placement layout buttons order reorder",
         SettingsGlyph.TOOLBAR,
     ),
     FIGURES(
@@ -135,8 +124,8 @@ enum class DesktopSettingSection(
     ),
     APPEARANCE(
         "Appearance",
-        "The theme, and what the status bar reads.",
-        "appearance theme dark light system status bar readout frame time paint refresh display",
+        "Theme, full-screen display and status bar.",
+        "appearance workspace theme dark light system status bar readout frame time paint refresh display",
         SettingsGlyph.APPEARANCE,
     ),
     DOCUMENTS(
@@ -267,7 +256,7 @@ private fun StylusSettings(policy: DesktopSettingsState) {
  */
 @Composable
 private fun StylusPressureGroup(policy: DesktopSettingsState) {
-    SettingsGroup("Pressure") {
+    SettingsGroup("Pen input") {
         SettingsSelect(
             label = "Stream",
             note = "Wintab uses direct driver packets; Windows Ink uses system pointer input.",
@@ -284,6 +273,8 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(policy.pressureEnabled)
         }
+    }
+    SettingsGroup("Pressure curve") {
         StylusPresetCarousel(policy)
         SettingsRow(
             label = "Minimum pressure",
@@ -309,10 +300,12 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
                 onValue = policy::choosePressureMultiplier,
             )
         }
-        SettingsCommand(
-            label = "Reset to defaults",
-            note = "Restore factory pressure floor and multiplier for the active preset.",
-            onClick = policy::resetPressureToDefaults,
+        val factory = DesktopPenPreset.factoryDefault()
+        SettingsResetFooter(
+            enabled = policy.minimumPressure != factory.minimumPressure ||
+                policy.pressureMultiplier != factory.pressureMultiplier,
+            note = "Restore the pressure floor and multiplier for the active preset.",
+            onReset = policy::resetPressureToDefaults,
         )
     }
 }
@@ -395,20 +388,17 @@ private fun ToolbarSettings(policy: DesktopSettingsState) {
             note = "Insert a movable visual separator into the tool strip.",
             onClick = policy.strips::addDivider,
         )
-        if (policy.toolOrder.isNotEmpty()) {
-            SettingsCommand(
-                label = "Reset to defaults",
-                note = "Restore tool slot positions and dividers to factory layout.",
-                onClick = policy::resetToolOrder,
-            )
-        }
+        SettingsResetFooter(
+            enabled = policy.strips.hasCustomLayout,
+            onReset = policy::resetToolOrder,
+        )
     }
 }
 
 /** **Appearance**: the theme, and what the status bar reads. */
 @Composable
 private fun AppearanceSettings(policy: DesktopSettingsState) {
-    SettingsGroup("Workspace") {
+    SettingsGroup("Theme") {
         SettingsSelect(
             label = "Theme",
             note = "Application theme. System matches Windows appearance.",
@@ -567,22 +557,14 @@ private fun AudioSettings(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(audio.saveExternally)
         }
-        SettingsRow(
-            label = "Folder",
+        SettingsCommand(
+            label = if (audio.exportFolder.isBlank()) "Choose folder…" else "Change folder…",
             note = audio.exportFolder.ifBlank {
                 "Choose a destination directory to enable standalone audio export."
             },
-        ) {
-            // A command, in the page's grammar: the word used to be coloured ink the whole row happened to
-            // be clickable around, so the control was invisible and the target was the row.
-            DesktopButton(
-                label = if (audio.exportFolder.isBlank()) "Choose…" else "Change…",
-                onClick = { policy.audio.pickAudioFolder?.invoke() },
-                variant = DesktopButtonVariant.Secondary,
-                enabled = policy.audio.pickAudioFolder != null,
-                minHeight = SettingsMetrics.CONTROL_HEIGHT,
-            )
-        }
+            enabled = policy.audio.pickAudioFolder != null,
+            onClick = { policy.audio.pickAudioFolder?.invoke() },
+        )
     }
 }
 
@@ -612,85 +594,6 @@ private fun PillLevelMeter(level: Float) {
                 .height(6.dp)
                 .background(DesktopTheme.accent),
         )
-    }
-}
-
-/**
- * **Backup**: a file that carries every setting to another machine, and the door back to the defaults.
- *
- * The two settings rows are the tablet's Backup section on a desktop: export writes the whole
- * configuration (`DesktopSettingsBackup`) and import reads one back, refusing anything this build cannot
- * understand with the reason. The answer is a sentence under the rows, not a dialog.
- */
-@Composable
-private fun BackupSettings(policy: DesktopSettingsState) {
-    var confirmingReset by remember { mutableStateOf(false) }
-    SettingsGroup("Settings transfer") {
-        SettingsCommandRow(
-            SettingsCommandAction(
-                label = "Export settings…",
-                note = "Save all settings to a backup file.",
-                onClick = { policy.pickBackupFile?.invoke(true) { file -> file?.let(policy::exportBackup) } },
-            ),
-            SettingsCommandAction(
-                label = "Import settings…",
-                note = "Restore settings from a previous backup file.",
-                onClick = { policy.pickBackupFile?.invoke(false) { file -> file?.let(policy::importBackup) } },
-            ),
-        )
-        AnimatedVisibility(
-            visible = policy.backupNotice != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
-            policy.backupNotice?.let { SettingsAnswer(it) }
-        }
-    }
-    // The one command that answers "start over": it is the backup page's own subject — a whole
-    // configuration, in or out — so it asks for an explicit second click before wiping every section.
-    SettingsGroup("Reset settings") {
-        if (!confirmingReset) {
-            SettingsCommandRow(
-                SettingsCommandAction(
-                    label = "Reset all settings…",
-                    note = "Restore all settings to factory defaults. Document files are not affected.",
-                    variant = DesktopButtonVariant.Destructive,
-                    onClick = { confirmingReset = true },
-                ),
-            )
-        }
-        AnimatedVisibility(
-            visible = confirmingReset,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
-            Column {
-                SettingsNote("This restores every setting to its factory default. Document files are not affected.")
-                SettingsCommandRow(
-                    SettingsCommandAction(
-                        label = "Confirm reset",
-                        note = "Restore every setting to its factory default now.",
-                        variant = DesktopButtonVariant.Destructive,
-                        onClick = {
-                            policy.resetAllSettings()
-                            confirmingReset = false
-                        },
-                    ),
-                    SettingsCommandAction(
-                        label = "Cancel",
-                        note = "Keep your current settings.",
-                        onClick = { confirmingReset = false },
-                    ),
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = policy.resetNotice != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
-            policy.resetNotice?.let { SettingsAnswer(it) }
-        }
     }
 }
 

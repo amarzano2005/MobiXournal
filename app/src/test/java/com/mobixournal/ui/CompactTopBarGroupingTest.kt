@@ -67,6 +67,21 @@ class CompactTopBarGroupingTest {
     }
 
     @Test
+    fun `moving visible tools changes compact order without losing entries`() {
+        val before = visibleTopBarItems(DEFAULT_TOP_BAR_ORDER, emptySet())
+        val desired = listOf("guides", "triangle", "arrow") + before.map { it.id }
+        val after = visibleTopBarItems(desired, emptySet())
+        assertEquals(before.map { it.id }.toSet(), after.map { it.id }.toSet())
+
+        val previousEntries = compactTopBarEntries(before)
+        val entries = compactTopBarEntries(after)
+        assertEquals(previousEntries.map { it.id }.toSet(), entries.map { it.id }.toSet())
+        assertEquals(listOf("guides", "compact_shapes", "compact_lines"), entries.take(3).map { it.id })
+        assertEquals(EditorTool.TRIANGLE, (entries[1] as CompactTopBarEntry.Group).group.tools.first())
+        assertEquals(EditorTool.ARROW, (entries[2] as CompactTopBarEntry.Group).group.tools.first())
+    }
+
+    @Test
     fun `compactTopBarEntries drops factory dividers instead of appending them`() {
         val visible = visibleTopBarItems(FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS, emptySet(), emptySet())
         assertTrue("factory order includes dividers", visible.any { isDividerId(it.id) })

@@ -20,7 +20,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
     diagnostics.motion(event)
     // The barrel latch tracks touch events too, so a button pressed — or let go — with the tip already
     // on the glass is seen just as one pressed while hovering is.
-    barrelButton.onMotion(event.buttonState, buttonKindOf(event))
+    if (barrelButton.onMotion(event.buttonState, buttonKindOf(event))) reportHeldBarrelTool()
     when (event.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
             momentum.stop()
@@ -95,6 +95,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
                 cancelSelectionDrag()
                 cancelPdfTextPress()
                 if (scroll.active && finishMultiFingerTap(event)) { cancelGesture(); render(); return true }
+                if (gestures.banding) gestures.bandMove(event)
                 captureReleaseVelocity(event); handleHandTapUp()
                 // The router hears the lift too, so its contact map is empty for the next gesture.
                 if (session.routed) routePointer(event, event.actionIndex, InkPointerPhase.UP)
@@ -103,6 +104,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
             }
         }
         MotionEvent.ACTION_CANCEL -> {
+            resetHeldBarrelTool()
             taps.cancelHand(); cancelSelectionDrag(); cancelPdfTextPress()
             // A cancelled grab leaves the range where the last move put it — the gesture is view state, so
             // there is nothing to roll back and nothing written.
@@ -190,7 +192,7 @@ internal fun DrawingSurfaceView.handleHover(event: MotionEvent): Boolean? {
         // away rather than waiting for a release that will never arrive. A picker is not waiting for
         // a release at all — it waits for a tap — so it stays on screen.
         if (hud?.trigger != HudTrigger.TAP) dismissRadialHud(commit = false)
-        barrelClicks.reset(); vendorClicks.reset(); barrelButton.reset()
+        barrelClicks.reset(); vendorClicks.reset(); resetHeldBarrelTool()
     }
     val kind = pointerKindOf(event, 0)
     // The ring tracks the nib even with the hover preview switched off — it is a control being
@@ -256,6 +258,10 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
     // eraser tip and a barrel modifier all keep the gesture they were classified with.
     val placingPlot = intent == GestureIntent.PLACE && placeKind == PlaceKind.PLOT
     if ((intent == GestureIntent.DRAW || placingPlot) && beginPlacementPress(event, pointerIndex)) return
+    if (intent == GestureIntent.DRAW && selection != null) {
+        if (gestures.pressSelection(event)) return
+        clearSelection()
+    }
     if (placingPlot && selection != null) {
         gestures.clearSelection()
         reportSelectionRect()
@@ -275,7 +281,15 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
         }
         GestureIntent.PLACE -> beginPlace(event, pointerIndex)
         GestureIntent.PAN -> beginScroll(event)
-        GestureIntent.SELECT -> beginSelect(event)
+        GestureIntent.SELECT -> {
+            val held = barrelButton.held && (kind == PointerKind.STYLUS || kind == PointerKind.UNKNOWN)
+            val lasso = when (inputSettings.barrelAction.takeIf { held }) {
+                BarrelAction.SELECT -> false
+                BarrelAction.SELECT_LASSO -> true
+                else -> lassoMode
+            }
+            beginSelect(event, lasso)
+        }
         GestureIntent.BACKGROUND_SELECT -> beginBackgroundSelect(event)
         GestureIntent.SELECT_TEXT -> beginTextSelect(event)
         GestureIntent.VERTICAL_SPACE -> beginVerticalSpace(event)

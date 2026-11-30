@@ -336,10 +336,11 @@ internal fun StandaloneToolIndicator(
     triangleKind: TriangleKind = TriangleKind.ISOSCELES,
     trapezoidKind: TrapezoidKind = TrapezoidKind.ISOSCELES,
     modifier: Modifier = Modifier,
+    displayedTool: EditorTool = ui.tool,
 ) {
-    val isHighlighter = ui.tool == EditorTool.HIGHLIGHTER
+    val isHighlighter = displayedTool == EditorTool.HIGHLIGHTER
     val effectiveColor = if (isHighlighter) ui.highlighterColor else ui.color
-    val hasColorAndSize = ui.tool !in NON_INKING_TOOLS
+    val hasColorAndSize = displayedTool !in NON_INKING_TOOLS
     val sizeLabel = sizeLetterFor(ui.width, styleCallbacks.widthSlots)
     val isDark = chromeIsDark()
     val chromeInk = rememberChromeInk()
@@ -362,9 +363,9 @@ internal fun StandaloneToolIndicator(
                     .size(40.dp)
                     .semantics {
                         contentDescription = if (hasColorAndSize) {
-                            "Active tool: ${ui.tool.label}, colour ${colorDisplayName(effectiveColor)}, size $sizeLabel"
+                            "Active tool: ${displayedTool.label}, colour ${colorDisplayName(effectiveColor)}, size $sizeLabel"
                         } else {
-                            "Active tool: ${ui.tool.label}"
+                            "Active tool: ${displayedTool.label}"
                         }
                     },
             ) {
@@ -392,7 +393,7 @@ internal fun StandaloneToolIndicator(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = toolDisplayIcon(ui.tool, triangleKind, trapezoidKind),
+                        imageVector = toolDisplayIcon(displayedTool, triangleKind, trapezoidKind),
                         contentDescription = null,
                         tint = chromeInk,
                         modifier = Modifier.size(ToolIconSize),

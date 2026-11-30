@@ -5,9 +5,13 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.ImageElement
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.SplineElement
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.SelectionShaft
+import com.mobixournal.render.shaftOf
 import com.mobixournal.render.shaftTurn
+import com.mobixournal.render.ElementInteraction
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionRegion
@@ -325,4 +329,20 @@ fun finishedSelection(region: SelectionRegion, caught: Set<ElementRef>, page: Pa
     val tight = page?.let { SelectionTester.boundsOf(it, caught) }
     val fitted = if (tight != null) rectRegion(tight.left, tight.top, tight.right, tight.bottom) else region
     return PageSelection(fitted, caught)
+}
+
+internal fun hitsHighlightedSelection(
+    element: Element,
+    selection: PageSelection,
+    x: Double,
+    y: Double,
+    pad: Double,
+): Boolean {
+    val highlighted = when {
+        element is ParametricShapeElement && element.vertices.size >= 3 ->
+            ElementInteraction.insideShapeHighlight(element, x, y)
+        element is SplineElement || shaftOf(element) != null -> false
+        else -> selection.region.inside(x, y)
+    }
+    return ElementInteraction.hitsMoveBody(element, x, y, pad, highlighted)
 }

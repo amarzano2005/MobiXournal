@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.DragHandle
@@ -20,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,20 +71,18 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 onClick = { editing = settings.penColors.size },
                 enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
                 shape = SettingsActionShape,
+                contentPadding = SettingsCommandPadding,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
                 Text("Add colour")
             }
-            if (settings.penColors != PEN_COLORS) {
-                TextButton(
-                    onClick = { onChange(settings.copy(penColors = PEN_COLORS)) },
-                    shape = SettingsActionShape,
-                ) {
-                    Text("Restore default palette")
-                }
-            }
         }
+        SettingsResetFooter(
+            enabled = settings.penColors != PEN_COLORS,
+            onReset = {
+                editing = -1
+                onChange(settings.copy(penColors = PEN_COLORS))
+            },
+        )
     }
 
     DialogPresence(favoriteEditing != null) {

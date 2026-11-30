@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.mobixournal.design.PenPalette
 import com.mobixournal.design.ShortcutKeys
 import com.mobixournal.render.BarrelAction
@@ -305,6 +306,7 @@ data class AppSettings(
     val twoFingerTapAction: QuickAction = QuickAction.UNDO,
     /** What a still **three-finger tap** on the canvas runs; [QuickAction.NONE] turns it off. */
     val threeFingerTapAction: QuickAction = QuickAction.REDO,
+    val gestureVariants: Map<GestureTrigger, GestureVariants> = emptyMap(),
     /** Whether the user has seen or dismissed the first-launch onboarding popup. */
     val hasSeenOnboarding: Boolean = false,
     /** Focus mode floating bar slot IDs ([FocusBarSlotKind.id]); empty means factory defaults. */
@@ -610,7 +612,7 @@ class SettingsStore(context: Context) {
                 if (!migrated) {
                     prefs.edit().putBoolean(KEY_RAIL_HIDDEN_MIGRATED, true).apply()
                     if (raw.isNullOrBlank()) d.railHidden else (decodeRailIds(raw).toSet() + d.railHidden)
-                } else if (!raw.isNullOrBlank()) {
+                } else if (raw != null) {
                     decodeRailIds(raw).toSet()
                 } else {
                     d.railHidden
@@ -637,6 +639,7 @@ class SettingsStore(context: Context) {
             pdfCacheLimitMb = prefs.getInt(KEY_PDF_CACHE_LIMIT, d.pdfCacheLimitMb).coerceAtLeast(1),
             twoFingerTapAction = enumOr(prefs.getString(KEY_TWO_FINGER_TAP, null), if (legacyTaps) d.twoFingerTapAction else QuickAction.NONE),
             threeFingerTapAction = enumOr(prefs.getString(KEY_THREE_FINGER_TAP, null), if (legacyTaps) d.threeFingerTapAction else QuickAction.NONE),
+            gestureVariants = decodeGestureVariants(prefs.getString(GESTURE_VARIANTS_KEY, "").orEmpty()),
             hasSeenOnboarding = prefs.getBoolean(KEY_HAS_SEEN_ONBOARDING, d.hasSeenOnboarding),
             focusBarSlots = decodeFocusBarSlotIds(prefs.getString(KEY_FOCUS_BAR_SLOTS, null)),
             focusBarAnchor = prefs.getString(KEY_FOCUS_BAR_ANCHOR, "") ?: "",
@@ -731,8 +734,9 @@ class SettingsStore(context: Context) {
             .putString(KEY_SHAPE_HIDDEN, encodeToolNames(s.shapeHidden))
         e.putString(KEY_TOOL_GROUPS, encodeToolGroupSelections(s.toolGroupSelections))
         e.putString(KEY_RAIL_ORDER, encodeRailIds(s.railOrder))
-        e.putString(KEY_RAIL_HIDDEN, encodeRailIds(s.railHidden))
+        e.putString(KEY_RAIL_HIDDEN, encodeRailIds(s.railHidden)).putBoolean(KEY_RAIL_HIDDEN_MIGRATED, true)
         e.putString(KEY_TOP_BAR_ORDER, encodeTopBarIds(s.topBarOrder))
+            .putBoolean(KEY_TOP_BAR_ORDER_MIGRATED, true).putBoolean(KEY_TOP_BAR_DIVIDERS_SEEDED, true)
         e.putString(KEY_TOP_BAR_HIDDEN, encodeTopBarIds(s.topBarHidden))
         e.putString(KEY_AUDIO_FOLDER, s.audioFolderUri)
         e.putBoolean(KEY_SAVE_STANDALONE_AUDIO, s.saveStandaloneAudio)
@@ -755,8 +759,7 @@ class SettingsStore(context: Context) {
         e.putString(KEY_SELECTED_PEN_PRESET, s.selectedPenPresetId)
         e.putInt(KEY_TEXT_IMPORT_LIMIT, s.textImportLimitMb)
         e.putInt(KEY_PDF_CACHE_LIMIT, s.pdfCacheLimitMb)
-        e.putString(KEY_TWO_FINGER_TAP, s.twoFingerTapAction.name)
-        e.putString(KEY_THREE_FINGER_TAP, s.threeFingerTapAction.name)
+        e.putGesturePreferences(s)
         // Retired multi-finger switch, AGSL/motion switches, and badge axis prefs: clear legacy values.
         e.remove(KEY_MULTI_FINGER_SHORTCUTS)
         e.remove(KEY_LIQUID_GLASS_ANIMATIONS)
@@ -767,6 +770,12 @@ class SettingsStore(context: Context) {
         e.putString(KEY_FOCUS_BAR_SLOTS, encodeFocusBarSlotIds(s.focusBarSlots))
         e.putString(KEY_FOCUS_BAR_ANCHOR, s.focusBarAnchor)
         e.apply()
+    }
+
+    private fun SharedPreferences.Editor.putGesturePreferences(s: AppSettings) {
+        putString(KEY_TWO_FINGER_TAP, s.twoFingerTapAction.name)
+        putString(KEY_THREE_FINGER_TAP, s.threeFingerTapAction.name)
+        putString(GESTURE_VARIANTS_KEY, encodeGestureVariants(s.gestureVariants))
     }
 
     internal companion object {

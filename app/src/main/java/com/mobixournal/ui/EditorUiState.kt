@@ -190,7 +190,11 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     fun toggleTool(target: EditorTool) =
         toggleFamilyTool(target, if (target in ERASER_TOOLS) ERASER_TOOLS else setOf(target))
 
-    fun toggleFamilyTool(target: EditorTool, family: Set<EditorTool>) {
+    fun toggleFamilyTool(target: EditorTool, family: Set<EditorTool>, exactVariant: Boolean = false) {
+        if (exactVariant && tool in family && tool != target) {
+            tool = target
+            return
+        }
         if (tool in family) {
             tool = toolBeforeToggle?.takeIf { it !in family }
                 ?: if (target in ERASER_TOOLS) toolBeforeEraser ?: EditorTool.PEN else EditorTool.PEN

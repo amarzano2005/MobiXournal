@@ -83,6 +83,7 @@ internal fun DesktopDialogFrame(
     dismissOnOutside: Boolean = false,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialFocus: FocusRequester? = null,
     footer: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -111,7 +112,7 @@ internal fun DesktopDialogFrame(
         )
         val room = ImportCardLayout.cardWidth(maxWidth.value).dp
         val card = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { card.requestFocus() } }
+        LaunchedEffect(Unit) { runCatching { (initialFocus ?: card).requestFocus() } }
         Column(
             modifier
                 .width(minOf(width.dp, room))

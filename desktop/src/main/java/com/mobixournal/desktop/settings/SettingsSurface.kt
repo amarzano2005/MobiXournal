@@ -155,6 +155,16 @@ internal fun SettingsSurface(
             // Hover expands the inline help; the resting footer explains the immediate-apply model.
             SettingsHelpLine(help.value.ifEmpty { "Changes apply immediately." })
         }
+        GlobalResetConfirmation(
+            show = policy.confirmingSettingsReset,
+            onCancel = { policy.confirmingSettingsReset = false },
+            onReset = {
+                if (policy.confirmingSettingsReset) {
+                    policy.confirmingSettingsReset = false
+                    policy.resetAllSettings()
+                }
+            },
+        )
     }
 }
 

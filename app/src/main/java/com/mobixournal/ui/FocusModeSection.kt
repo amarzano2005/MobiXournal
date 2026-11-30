@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,20 +128,14 @@ fun FocusModeSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 }
             },
         )
-        if (settings.focusBarSlots.isNotEmpty() || settings.focusBarAnchor.isNotEmpty()) {
-            SettingsActionBar(top = 4.dp, bottom = 4.dp) {
-                TextButton(
-                    onClick = {
-                        onChange(settings.copy(focusBarSlots = emptyList(), focusBarAnchor = ""))
-                        picked = 0
-                        adding = false
-                    },
-                    shape = SettingsActionShape,
-                ) {
-                    Text("Reset bar to defaults")
-                }
-            }
-        }
+        SettingsResetFooter(
+            enabled = settings.focusBarSlots.isNotEmpty() || settings.focusBarAnchor.isNotEmpty(),
+            onReset = {
+                onChange(settings.copy(focusBarSlots = emptyList(), focusBarAnchor = ""))
+                picked = 0
+                adding = false
+            },
+        )
     }
     SettingsGroup("How to enter Focus mode") {
         SettingsNote(

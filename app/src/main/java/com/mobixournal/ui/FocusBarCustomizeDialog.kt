@@ -161,15 +161,10 @@ private fun FocusBarCustomizeFooter(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showReset) {
-            TextButton(
-                onClick = onReset,
-                contentPadding = buttonPadding,
-                modifier = Modifier.heightIn(min = 34.dp),
-            ) {
-                Text("Reset to defaults")
-            }
-        }
+        SettingsResetButton(
+            enabled = showReset,
+            onReset = onReset,
+        )
         TextButton(
             onClick = onDismiss,
             contentPadding = buttonPadding,

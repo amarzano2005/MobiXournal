@@ -351,4 +351,37 @@ class ShapeRecognizerTest {
             ShapeRecognizer.classify(skewed, w, sensitivity = ShapeRecognizer.MAX_SENSITIVITY)?.kind,
         )
     }
+    @Test
+    fun `sensitivity reaches arrow and conic fits in automatic and on hold`() {
+        val arrow = openPolyline(
+            listOf(0.0 to 0.0, 100.0 to 18.0, 200.0 to 0.0, 175.0 to -30.0, 200.0 to 0.0, 175.0 to 30.0),
+            perEdge = 20,
+        )
+        val circle = sample(240) { t ->
+            val theta = 2 * PI * t
+            val radius = 120 * (1 + 0.14 * cos(5 * theta))
+            radius * cos(theta) to radius * sin(theta)
+        }
+        val ellipse = sample(240) { t ->
+            val theta = 2 * PI * t
+            val scale = 1 + 0.065 * cos(5 * theta)
+            scale * 170 * cos(theta) to scale * 70 * sin(theta)
+        }
+        val arc = sample(120) { t ->
+            val theta = -PI / 2 + PI * t
+            val radius = 120 * (1 + 0.075 * cos(6 * theta))
+            radius * cos(theta) to radius * sin(theta)
+        }
+        for ((kind, stroke) in listOf(
+            FigureKind.ARROW to arrow, FigureKind.CIRCLE to circle,
+            FigureKind.ELLIPSE to ellipse, FigureKind.ARC to arc,
+        )) {
+            val low = ShapeRecognizer.MIN_SENSITIVITY
+            val high = ShapeRecognizer.MAX_SENSITIVITY
+            assertTrue("$kind should miss the strict fit", ShapeRecognizer.classify(stroke, w, low)?.kind != kind)
+            assertEquals(kind, ShapeRecognizer.classify(stroke, w, high)?.kind)
+            assertEquals(kind, ShapeDwell.figureFor(stroke, w, high)?.kind)
+        }
+    }
+
 }

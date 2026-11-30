@@ -10,6 +10,8 @@ import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.ShapeVertex
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
@@ -19,6 +21,8 @@ import com.mobixournal.render.copySelection
 import com.mobixournal.render.deleteSelection
 import com.mobixournal.render.pasteClipboard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -76,6 +80,32 @@ class SelectionInputTest {
 
         assertEquals("page 0 gave up its stroke", 0, strokesOfPage(view, 0).size)
         assertEquals("page 1 received it", 1, strokesOfPage(view, 1).size)
+    }
+
+    @Test
+    fun hollowFigureMovesFromTheCenterOnlyAfterSelection() {
+        val figure = ParametricShapeElement(
+            shape = "rectangle",
+            vertices = listOf(
+                ShapeVertex(90.0, 100.0), ShapeVertex(240.0, 100.0),
+                ShapeVertex(240.0, 230.0), ShapeVertex(90.0, 230.0),
+            ),
+            strokeColor = 0xff000000.toInt(),
+        )
+        onView(Document(pages = listOf(page(Layer(listOf(figure)))))) { view ->
+            view.selectMode = true
+            val (cx, cy) = outlineCentre(view, 0, figure)
+            gesture(view, listOf(cx to cy))
+            assertFalse(view.selection != null)
+
+            val scale = view.layout.boxes[0].scale
+            val edge = cx - 75 * scale
+            gesture(view, listOf(edge to cy))
+            assertTrue(view.selection != null)
+            gesture(view, listOf(cx to cy, (cx + 45 * scale) to cy))
+            val moved = view.toDocument().pages.single().layers.single().elements.single()
+            assertEquals(135.0, ElementBounds.of(moved).left, 1.0)
+        }
     }
 
     // --- harness -------------------------------------------------------------------------------
