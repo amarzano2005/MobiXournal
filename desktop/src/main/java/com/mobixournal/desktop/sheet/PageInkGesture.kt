@@ -509,6 +509,7 @@ internal class PageInkGesture(
                     radius = radius,
                     mode = mode,
                     hiddenLayers = hidden,
+                    onlyLayer = tab.inkLayer(swept),
                 ) ?: swept
             }
             swept

@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
@@ -190,6 +191,7 @@ internal fun ReorderRow(
     state: ReorderState,
     index: Int,
     count: Int,
+    markLanding: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val carried = state.from == index
@@ -209,7 +211,7 @@ internal fun ReorderRow(
             }
             .background(if (carried) DesktopTheme.activeSlot else Color.Transparent)
             .drawBehind {
-                if (state.from >= 0 && !carried && state.landing(count) == index) {
+                if (markLanding && state.from >= 0 && !carried && state.landing(count) == index) {
                     drawRect(DesktopTheme.accent, size = Size(size.width, LANDING_LINE.toPx()))
                 }
             }
@@ -236,6 +238,8 @@ internal fun DragGrip(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
     onStep: (Int) -> Unit,
+    size: Dp = SettingsMetrics.CONTROL_HEIGHT,
+    modifier: Modifier = Modifier,
 ) {
     val start = rememberUpdatedState(onDragStart)
     val move = rememberUpdatedState(onDrag)
@@ -244,8 +248,8 @@ internal fun DragGrip(
     val step = rememberUpdatedState(onStep)
     var focused by remember { mutableStateOf(false) }
     Box(
-        Modifier
-            .size(SettingsMetrics.CONTROL_HEIGHT)
+        modifier
+            .size(size)
             .background(Color.Transparent, PropertyControlShape)
             .border(
                 width = if (focused) 1.dp else 0.dp,

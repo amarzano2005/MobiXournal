@@ -1,10 +1,13 @@
 package com.mobixournal.desktop.shell
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.LayerOps
+import com.mobixournal.render.LayerStackChange
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionOps
 import com.mobixournal.render.rectRegion
@@ -27,9 +30,7 @@ data class LayerRowInfo(
  * through the shared, pure [LayerOps]; visibility and the active layer are **view state**, exactly as they
  * are on the tablet, so neither is ever written to the file.
  *
- * The commands act on the **active layer** rather than on a row's own buttons: the window has no touch
- * targets to spare in a 236 dp menu, and a menu of rows is the shape its other panels already wear. What
- * can be done is unchanged — the reader picks the layer, then acts on it.
+ * Context commands act on the active layer. Each row has its own visibility control and drag grip.
  */
 data class LayerMenuActions(
     val layers: List<LayerRowInfo> = emptyList(),
@@ -40,17 +41,15 @@ data class LayerMenuActions(
     /** [toggleHidden] takes the layer and whether it is visible *now*. */
     val toggleHidden: (Int, Boolean) -> Unit = { _, _ -> },
     val rename: (Int) -> Unit = {},
+    val renameInProgress: Boolean = false,
     val mergeDown: () -> Unit = {},
-    val moveUp: () -> Unit = {},
-    val moveDown: () -> Unit = {},
+    val moveLayer: (Int, Int) -> Unit = { _, _ -> },
     val delete: () -> Unit = {},
     val moveSelectionHere: () -> Unit = {},
     /** No page in view is no layer to manage. */
     val canManage: Boolean = false,
-    /** The bottom layer has nothing below it, and one layer cannot be merged, moved or removed. */
+    /** The bottom layer has nothing below it, and one layer cannot be merged or removed. */
     val canMergeDown: Boolean = false,
-    val canMoveUp: Boolean = false,
-    val canMoveDown: Boolean = false,
     val canDelete: Boolean = false,
     /** True when the page has a selection the **Move selection to this layer** row can carry. */
     val hasSelection: Boolean = false,
@@ -86,7 +85,7 @@ internal class DesktopLayers(
     }
 
     /** One page edit, one undo step, one repaint — the shape every layer command has. */
-    private fun editPage(change: (Page) -> Page): Boolean {
+    private fun editPage(stackChange: LayerStackChange? = null, change: (Page) -> Page): Boolean {
         val tab = tabs.active ?: return false
         val index = tab.page
         val page = runCatching { tab.document.page(index) }.getOrNull() ?: return false
@@ -95,21 +94,30 @@ internal class DesktopLayers(
         val before = tab.document.snapshot()
         if (tab.document.editPage(index) { next } == null) return false
         tab.record(before)
+        if (stackChange != null) tab.rebaseLayerView(index, stackChange, page.layers.size, next.layers.size)
         edited(tab, index)
         return true
     }
 
     /** The menu the header's Layers door opens, read from the tab in view. */
-    fun actions(): LayerMenuActions {
+    @Composable
+    fun menuActions(): LayerMenuActions {
         val tab = tabs.active
-        val page = page()
+        val page = remember(tab?.document, tab?.page, tab?.document?.edits) { page() }
+        return actions(tab, page)
+    }
+
+    fun actions(): LayerMenuActions = actions(tabs.active, page())
+
+    private fun actions(tab: DesktopTab?, page: Page?): LayerMenuActions {
         val layers = page?.layers.orEmpty()
+        val labels = page?.let(LayerOps::labels).orEmpty()
         val active = if (tab != null && page != null) tab.inkLayer(page) else 0
         return LayerMenuActions(
             layers = layers.indices.map { index ->
                 LayerRowInfo(
                     index = index,
-                    label = page?.let { LayerOps.label(it, index) } ?: "",
+                    label = labels[index],
                     visible = tab?.let { !it.isLayerHidden(it.page, index) } ?: true,
                     active = index == active,
                 )
@@ -119,38 +127,26 @@ internal class DesktopLayers(
             activate = { index -> tab?.pickActiveLayer(index) },
             toggleHidden = { index, _ -> tab?.let { it.toggleLayer(it.page, index) } },
             rename = { index -> beginRename(index) },
+            renameInProgress = renaming != null,
             mergeDown = { mergeLayerDown(active) },
-            moveUp = { moveLayer(active, active + 1) },
-            moveDown = { moveLayer(active, active - 1) },
+            moveLayer = { from, to -> moveLayer(from, to) },
             delete = { removeLayer(active) },
             moveSelectionHere = { moveSelectionToLayer(active) },
             canManage = page != null,
             canMergeDown = layers.size > 1 && active > 0,
-            canMoveUp = active in 0 until layers.lastIndex,
-            canMoveDown = active > 0,
             canDelete = layers.size > 1,
             hasSelection = tab?.selection?.isEmpty == false,
         )
     }
 
     /**
-     * Add an empty layer above the stack — the tablet's **Add layer** — and make it the one new ink lands
-     * on, which "no layer picked" already resolves to.
+     * Add an empty layer above the stack and make it the one new ink lands on.
      */
-    fun addLayer(): Boolean {
-        val tab = tabs.active ?: return false
-        if (!editPage { page -> LayerOps.add(page).first }) return false
-        tab.pickActiveLayer(-1)
-        return true
-    }
+    fun addLayer(): Boolean = editPage(LayerStackChange.Added) { page -> LayerOps.add(page).first }
 
     /** Drop layer [index]; a page keeps at least one layer, so the last one is refused. */
-    fun removeLayer(index: Int): Boolean {
-        val tab = tabs.active ?: return false
-        if (!editPage { page -> LayerOps.remove(page, index) }) return false
-        if (tab.activeLayer == index) tab.pickActiveLayer(-1)
-        return true
-    }
+    fun removeLayer(index: Int): Boolean =
+        editPage(LayerStackChange.Removed(index)) { page -> LayerOps.remove(page, index) }
 
     /** Give layer [index] a name — blank clears it back to *Layer n*. */
     fun renameLayer(index: Int, name: String): Boolean =
@@ -160,37 +156,17 @@ internal class DesktopLayers(
      * Fold layer [index] into the one below it: the upper layer's ink lands after the lower one's, the
      * lower keeps its name, and the emptied layer goes — one undo step.
      */
-    fun mergeLayerDown(index: Int): Boolean {
-        val tab = tabs.active ?: return false
-        if (!editPage { page -> LayerOps.mergeDown(page, index) }) return false
-        if (tab.activeLayer == index || tab.activeLayer == index - 1) tab.pickActiveLayer(index - 1)
-        return true
-    }
+    fun mergeLayerDown(index: Int): Boolean =
+        editPage(LayerStackChange.Removed(index, mergedDown = true)) { page -> LayerOps.mergeDown(page, index) }
 
     /**
-     * Move layer [from] to [to] — the z-order's two arrows.
+     * Move layer [from] to [to] in the z-order.
      *
      * A picked layer follows its own ink: moving the active layer keeps it active at its new index, and
      * moving another layer past it shifts it by the one place that moved.
      */
-    fun moveLayer(from: Int, to: Int): Boolean {
-        val tab = tabs.active ?: return false
-        val page = page() ?: return false
-        if (from !in page.layers.indices || to !in page.layers.indices) return false
-        if (!editPage { p -> LayerOps.move(p, from, to) }) return false
-        val active = tab.activeLayer
-        if (active in page.layers.indices) {
-            tab.pickActiveLayer(
-                when {
-                    active == from -> to
-                    from < active && to >= active -> active - 1
-                    from > active && to <= active -> active + 1
-                    else -> active
-                },
-            )
-        }
-        return true
-    }
+    fun moveLayer(from: Int, to: Int): Boolean =
+        editPage(LayerStackChange.Moved(from, to)) { page -> LayerOps.move(page, from, to) }
 
     /**
      * Move what the page has **selected** onto layer [index], and keep it selected there.
@@ -240,7 +216,3 @@ internal class DesktopLayers(
         return renameLayer(index, draft)
     }
 }
-
-/** The window's layer commands, as one value the header's document capsule hands its menu. */
-internal val DesktopShellState.layerActions: LayerMenuActions
-    get() = layersSection.actions()

@@ -281,6 +281,10 @@ class DrawingSurfaceView @JvmOverloads constructor(
         currentPage = { currentPageIndex() },
         resetLayerVisibility = { hiddenLayers.clear() },
         clearActiveLayer = { activeLayerIndex = -1 },
+        onLayerStackChanged = { page, change, previous, next ->
+            rebaseLayerView(page, change)
+            activeLayerIndex = change.activeIndex(activeLayerIndex, previous, next)
+        },
         // The page list moved under the range: the words it names belong to a sheet that is no longer at that
         // index, so a selection left over would wash and copy another page's text.
         onPagesChanged = { clearTextSelection() },
@@ -487,7 +491,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     var activeLayerIndex: Int = -1
         private set
     /** `(pageIndex, layerIndex)` keys hidden in the editor only — view state, never persisted. */
-    internal val hiddenLayers = HashSet<Long>()
+    internal val hiddenLayers = HashMap<Int, Set<Int>>()
     /** Notified when the layer set / active layer / visibility changes so the chrome can refresh. */
     var onLayersChanged: (() -> Unit)? = null
 
@@ -933,6 +937,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         resetPageWindow()
         relayout()
         render()
+        onLayersChanged?.invoke()
         notifyHistory()
     }
 
@@ -1027,16 +1032,15 @@ class DrawingSurfaceView @JvmOverloads constructor(
     // bottom-up (0 = bottom z-order, last = top), matching the model. Visibility and the active layer
     // are view-only editor state; add/delete/rename/reorder/move mutate the document (undoable).
 
-    private fun layerKey(pi: Int, li: Int): Long = (pi.toLong() shl 32) or (li.toLong() and 0xFFFFFFFFL)
-    internal fun isLayerHidden(pi: Int, li: Int): Boolean = layerKey(pi, li) in hiddenLayers
+    internal fun isLayerHidden(pi: Int, li: Int): Boolean = li in hiddenLayers[pi].orEmpty()
 
     /** The visible page's layers, bottom-up, as UI-facing rows (label / visible / active). */
     fun visibleLayers(): List<LayerInfo> {
         val pi = visiblePageIndex()
         val page = pageAt(pi) ?: return emptyList()
         val active = resolvedActiveLayer(page)
-        return page.layers.indices.map { li ->
-            LayerInfo(li, LayerOps.label(page, li), !isLayerHidden(pi, li), li == active)
+        return LayerOps.labels(page).mapIndexed { li, label ->
+            LayerInfo(li, label, !isLayerHidden(pi, li), li == active)
         }
     }
 
@@ -1063,8 +1067,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
 
     /** Show/hide layer [index] in the editor only (view state; content still round-trips). */
     fun setLayerHidden(index: Int, hidden: Boolean) {
-        val key = layerKey(visiblePageIndex(), index)
-        if (hidden) hiddenLayers += key else hiddenLayers -= key
+        updateLayerVisibility(visiblePageIndex(), index, hidden)
         render()
         onLayersChanged?.invoke()
     }

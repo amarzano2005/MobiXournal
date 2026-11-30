@@ -25,6 +25,114 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "preserve-layer-names-after-deletion"
+title = "Preserve names when layers are deleted or merged"
+description = "Keep custom and generated names with surviving layers across deletion, merge and reorder in the shared LayerOps. Freeze the displayed labels on structural edits so existing notebooks preserve names too. Updated drawing-tools.md and verified deletion, merging, desktop menu behavior and XOPP save and reopen. Both local packages contain the shared fix."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "copy: surviving layer labels stay fixed across deletions and merges; parity: shared behavior for Android and Windows; tests: LayerOpsTest, StyleFillLayerNameRoundTripTest and DesktopLayersTest"
+
+[[task]]
+id = "anchor-android-layers-after-rename"
+title = "Restore the Android Layers popup at its anchor after renaming"
+description = "Suspend the Layers native popup during rename while preserving the previous offset, width and motion state. Resume after the dialog and keyboard leave without replaying the opening animation. Documented behavior in drawing-tools.md. Targeted positioning and repository guards pass, Android instrumented tests compile, and the complete suites report only six pre-existing failures. Refreshed both local packages."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "material: retained popup surface and original placement; states: suspend during modal rename and resume without replaying entry; tests: ToolbarMenuGuardTest"
+
+[[task]]
+id = "align-layers-popup-leading-column"
+title = "Align the Layers popup leading column"
+description = "Aligned the Layers heading, active dots and Add layer glyph on Android, and the heading and leading glyphs on Windows. Removed the top-first label. The last action highlight reaches the popup bottom and follows the clipped corners. Verified Windows highlight pixels, targeted popup tests, project guards and both refreshed packages. The full suites report the same six known failures and intermittent Windows animation assertion."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "copy: Layers heading without ordering annotation; glyph: aligned leading column; states: last action feedback follows lower popup corners; parity: aligned heading and glyphs on both shells; tests: DesktopLayersTest and ToolbarMenuGuardTest"
+
+[[task]]
+id = "animate-android-layers-popup-resize"
+title = "Animate Android Layers popup resizing"
+description = "Use the shared liquidGlassContentSize spring on the Android Layers popup surface so its fill and rim resize together when the contents change. Updated interface-contract.md. Targeted tests and guard suites pass, Android instrumented tests compile, the complete suites report six pre-existing failures plus an intermittent Windows motion check which passes on rerun. Verified the signed APK and refreshed the Windows distributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing Layers popup fill and rim follow the size spring; states: shared content resize motion for changing rows and selection actions; tests: ToolbarMenuGuardTest and repository guards"
+
+[[task]]
+id = "keep-layer-grips-during-popup-exit"
+title = "Keep Android layer grips visible during popup exit"
+description = "Keep Android Layers reorder grips and their layout slots mounted through the exit. Detach their pointer and accessibility actions and disable layer scrolling while closing. Documented the exit policy in interface-contract.md. Targeted Android guards pass and the signed APK and Windows package were refreshed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "glyph: catalogue drag grips stay visible through the exit; states: drag and accessibility actions are unavailable during exit; tests: ToolbarMenuGuardTest and repository guards"
+
+[[task]]
+id = "persist-layer-reorder-in-menus"
+title = "Show the committed layer order on Android and Windows"
+description = "Preserve generated labels with the layers shifted by a reorder and refresh the Windows menu after document edits even when the active layer index stays fixed. Android previews and commits the same nearest slot using half-row thresholds. Updated drawing-tools.md. Targeted layer, drag, round-trip and guard suites pass, Android instrumented tests compile, the complete suites report six pre-existing failures. Verified the signed APK and rebuilt the Windows distributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "states: landing rule and release agree and committed rows keep their names; parity: nearest-slot landing and persisted labels; tests: LayerOpsTest, ToolbarDragTest, DesktopLayersTest and StyleFillLayerNameRoundTripTest"
+
+[[task]]
+id = "keep-layers-popup-open"
+title = "Keep the Layers popup open during edits"
+description = "Keep Layers open while commands run on Android and Windows. Windows temporarily hides the native popup while the rename card is active and restores it afterwards. Outside dismissal remains with the platform popup. Updated drawing-tools.md, tested consecutive commands and rename in DesktopLayersTest, and refreshed both local builds."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: retained existing Layers popup and rename card; states: internal action keeps the menu open and outside click dismisses; parity: same click behavior in both shells; tests: DesktopLayersTest and DesktopPopupFocusTest"
+
+[[task]]
+id = "drag-layer-stack-both-shells"
+title = "Drag to reorder layers in both shells"
+description = "Replaced Android layer reorder arrows and Windows Move layer up and down menu commands with drag grips. Both stacks lift the carried row, glide nearby rows, draw a destination rule and scroll at the edges. Dropping applies one undoable layer move. Updated drawing-tools.md and verified the Windows pointer gesture, destination pixels, drop and undo with DesktopLayersTest. Targeted suites and guards pass and Android instrumented tests compile. Full suites report six previously reproduced failures and one desktop hover assertion that passes on rerun. Refreshed the signed Android APK and Windows distributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing Layers popups and lifted rows; glyph: shared drag handle; states: held row lifts while neighbouring rows glide and the accent marks the destination; parity: reorder on release and scroll near the list edge in both shells; tests: DesktopLayersTest, ToolbarDragTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
+id = "fix-layer-management-both-shells"
+title = "Fix layer management in both shells"
+description = "Fixed Android layer reorder arrows and Windows commands targeting a stale active layer. Shared layer edits preserve metadata and selection references. Both editors track visibility and the active layer across stack commands, and both eraser modes target the active layer. Updated docs/drawing-tools.md and regression coverage for desktop clicks, erasing, visibility and mixed selections. Targeted tests and guard tests pass, Android instrumented tests compile, and the full suites reproduce six failures from the previous revision. Rebuilt and verified the signed Android APK and Windows distributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-11-30
+completed = 2026-11-30
+tags = []
+design = "material: existing layer popups; states: enabled reorder arrows match visual direction and Windows menu commands target the current active row; parity: layer state and erasers follow the same rules; docs: drawing-tools.md; tests: DesktopLayersTest, DesktopEditingTest, LayerOpsTest, PageEraserTest"
+
+[[task]]
 id = "shorten-settings-section-names"
 title = "Use short settings titles"
 description = "The Android index uses Input, Canvas, Shortcuts and Files, with Hover inside Input. Windows uses Stylus, Shortcuts and Backup. Kept the agreed compound Android titles and updated the docs. Exact Android titles and keyboard aliases resolve in search. Android and Windows settings tests pass."

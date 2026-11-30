@@ -30,6 +30,14 @@ class ToolbarDragTest {
     }
 
     @Test
+    fun layerSlotChangesAtHalfARowIncludingScrollTravel() {
+        val drag = ToolbarDrag(index = 1, startY = 200f, pointerY = 216f, startScroll = 10)
+        assertEquals(1, drag.nearestSlot(pitch = 48, lastIndex = 3, scroll = 17))
+        assertEquals(2, drag.nearestSlot(pitch = 48, lastIndex = 3, scroll = 18))
+        assertEquals(0, drag.copy(pointerY = 175f).nearestSlot(pitch = 48, lastIndex = 3, scroll = 10))
+    }
+
+    @Test
     fun secondaryOrderPreservesVisibilityAndDividerIdentityAndUpdatesMirroredShapes() {
         val original = AppSettings(
             shapeOrder = listOf("SQUARE", "LINE"),

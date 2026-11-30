@@ -182,7 +182,10 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   between two frames the instant the flag clears, so a bare `if (open) { … }` cannot animate out: gate it
   with `DialogPresence(visible)` on the tablet (including `PaneSelectionBars` and `PenDiagnosticsPanel`) or `GlassPresence(visible)` in the window, and open the
   window's native pop-up through `GlassPopup`, which preserves visibility and input policy without that spring.
-  `GlassPopupGuardTest` fails the build on a raw `Popup(`.
+  `GlassPopupGuardTest` fails the build on a raw `Popup(`. A closing popup keeps its controls in place
+  for the whole exit. The Android layer grips stop accepting drag input while their slots and glyphs
+  continue to animate with the surface. The Android Layers popup uses `liquidGlassContentSize` so its
+  fill and rim resize with the list when rows or selection actions change.
 - **The spring goes outside the fill**: the animation modifier comes *before* the `background` /
   `glassSurface()` / `glassPanel()` in a surface's chain. Written after it, the layer owns only the
   panel's children — the glass lands opaque and full-size while the rows inside move.
@@ -249,6 +252,8 @@ painted by the row's own node, so padding the list sideways leaves every selecte
 band that stops short of the strip's curve — the lit part no longer wears the surface's shape. The list
 pads its rows **vertically** only, the panel's rounded clip supplies the ends, and each row carries the
 inset its own label needs (`OptionMenuItem`'s 16 dp).
+In **Layers**, the last action row extends to the bottom edge so its highlight follows the popup's
+lower corners. The row still provides its own content inset.
 
 A **tablet settings card** keeps its horizontal air and rounded clipping. Desktop settings and live
 inspectors use flat property groups instead: a heading, whitespace and a hairline, with no nested glass

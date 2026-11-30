@@ -34,6 +34,7 @@ class LayerOpsTest {
         val two = page(Layer(listOf(dot(1.0))), Layer(listOf(dot(2.0))))
         val out = LayerOps.remove(two, 0)
         assertEquals(1, out.layers.size)
+        assertEquals("Layer 2", out.layers[0].name)
         assertEquals(2.0, (out.layers[0].elements[0] as Stroke).points[0].x, 1e-9)
     }
 
@@ -49,13 +50,41 @@ class LayerOpsTest {
         assertEquals(listOf("b", "c", "a"), out.layers.map { it.name })
     }
 
+    @Test fun reorderingKeepsGeneratedLabelsWithTheirLayers() {
+        val base = Layer(listOf(dot(0.0)))
+        val middle = Layer(listOf(dot(1.0)))
+        val top = Layer(listOf(dot(2.0)), "Layer 2")
+        val original = page(base, middle, top)
+        assertEquals(listOf("Layer 1", "Layer 4", "Layer 2"), LayerOps.labels(original))
+
+        val reordered = LayerOps.move(original, 1, 0)
+        assertEquals(listOf(middle.copy(name = "Layer 4"), base.copy(name = "Layer 1"), top), reordered.layers)
+        assertEquals(listOf("Layer 4", "Layer 1", "Layer 2"), LayerOps.labels(reordered))
+    }
+
     @Test fun mergeDownCombinesIntoTheLayerBelow() {
-        val p = page(Layer(listOf(dot(1.0)), "base"), Layer(listOf(dot(2.0)), "top"))
+        val attrs = mapOf("custom" to "base")
+        val p = page(Layer(listOf(dot(1.0)), "base", attrs), Layer(listOf(dot(2.0)), "top"))
         val out = LayerOps.mergeDown(p, 1)
         assertEquals(1, out.layers.size)
         assertEquals("base", out.layers[0].name) // the surviving layer keeps its own name
+        assertEquals(attrs, out.layers[0].extraAttrs)
         // Upper layer's elements land after the lower one's, preserving z-order.
         assertEquals(listOf(1.0, 2.0), out.layers[0].elements.map { (it as Stroke).points[0].x })
+    }
+
+    @Test fun removingOrMergingKeepsTheNamesOfSurvivingLayers() {
+        val base = Layer(listOf(dot(0.0)))
+        val named = Layer(listOf(dot(1.0)), "Layer 3")
+        val top = Layer(listOf(dot(2.0)))
+        val original = page(base, named, top)
+        assertEquals(listOf("Layer 1", "Layer 3", "Layer 4"), LayerOps.labels(original))
+
+        val removed = LayerOps.remove(original, 1)
+        assertEquals(listOf("Layer 1", "Layer 4"), removed.layers.map { it.name })
+        val merged = LayerOps.mergeDown(original, 1)
+        assertEquals(listOf("Layer 1", "Layer 4"), merged.layers.map { it.name })
+        assertEquals(base.elements + named.elements, merged.layers.first().elements)
     }
 
     @Test fun mergeDownRefusesBottomLayerAndBadIndex() {
@@ -76,5 +105,19 @@ class LayerOpsTest {
         val p = page(Layer(emptyList()), Layer(emptyList(), "Ink"))
         assertEquals("Layer 1", LayerOps.label(p, 0))
         assertEquals("Ink", LayerOps.label(p, 1))
+    }
+
+    @Test fun mixedSelectionKeepsDestinationInkInPlaceAndReportsValidReferences() {
+        val source = Layer(listOf(dot(1.0), dot(2.0)), "source", mapOf("custom" to "a"))
+        val target = Layer(listOf(dot(3.0), dot(4.0)), "target", mapOf("custom" to "b"))
+        val other = Layer(listOf(dot(5.0)), "other", mapOf("custom" to "c"))
+        val selection = setOf(ElementRef(1, 0), ElementRef(0, 1), ElementRef(0, 9))
+        val (out, refs) = LayerOps.moveElementsToLayer(page(source, target, other), selection, target = 1)
+
+        assertEquals(source.copy(elements = listOf(dot(1.0))), out.layers[0])
+        assertEquals(target.copy(elements = target.elements + dot(2.0)), out.layers[1])
+        assertEquals(other, out.layers[2])
+        assertEquals(setOf(ElementRef(1, 0), ElementRef(1, 2)), refs)
+        assertEquals(setOf(dot(3.0), dot(2.0)), SelectionOps.elementsAt(out, refs).toSet())
     }
 }

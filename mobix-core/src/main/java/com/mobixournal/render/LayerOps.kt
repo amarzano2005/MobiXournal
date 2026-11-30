@@ -19,7 +19,7 @@ object LayerOps {
      * @return Pair of (new page, index of new layer).
      */
     fun add(page: Page, name: String? = null): Pair<Page, Int> {
-        val layers = page.layers + Layer(emptyList(), name)
+        val layers = layersWithStableNames(page) + Layer(emptyList(), name)
         return page.copy(layers = layers) to layers.lastIndex
     }
 
@@ -31,7 +31,7 @@ object LayerOps {
      */
     fun remove(page: Page, index: Int): Page {
         if (page.layers.size <= 1 || index !in page.layers.indices) return page
-        return page.copy(layers = page.layers.toMutableList().apply { removeAt(index) })
+        return page.copy(layers = layersWithStableNames(page).apply { removeAt(index) })
     }
 
     /**
@@ -44,7 +44,7 @@ object LayerOps {
     fun rename(page: Page, index: Int, name: String): Page {
         if (index !in page.layers.indices) return page
         val clean = name.trim().ifEmpty { null }
-        val layers = page.layers.toMutableList()
+        val layers = layersWithStableNames(page)
         layers[index] = layers[index].copy(name = clean)
         return page.copy(layers = layers)
     }
@@ -59,10 +59,9 @@ object LayerOps {
      */
     fun mergeDown(page: Page, index: Int): Page {
         if (index !in page.layers.indices || index == 0) return page
-        val below = page.layers[index - 1]
-        val merged = Layer(below.elements + page.layers[index].elements, below.name)
-        val layers = page.layers.toMutableList()
-        layers[index - 1] = merged
+        val layers = layersWithStableNames(page)
+        val below = layers[index - 1]
+        layers[index - 1] = below.copy(elements = below.elements + layers[index].elements)
         layers.removeAt(index)
         return page.copy(layers = layers)
     }
@@ -77,7 +76,7 @@ object LayerOps {
     fun move(page: Page, from: Int, to: Int): Page {
         val n = page.layers.size
         if (from !in 0 until n || to !in 0 until n || from == to) return page
-        val layers = page.layers.toMutableList()
+        val layers = layersWithStableNames(page)
         layers.add(to, layers.removeAt(from))
         return page.copy(layers = layers)
     }
@@ -94,18 +93,37 @@ object LayerOps {
      */
     fun moveElementsToLayer(page: Page, refs: Set<ElementRef>, target: Int): Pair<Page, Set<ElementRef>> {
         if (target !in page.layers.indices || refs.isEmpty()) return page to refs
-        val ordered = refs.sortedWith(compareBy({ it.layerIndex }, { it.elementIndex }))
-        val moving = ordered.mapNotNull { r ->
-            page.layers.getOrNull(r.layerIndex)?.elements?.getOrNull(r.elementIndex)
-        }
-        if (moving.isEmpty()) return page to refs
+        val valid = refs.filter { it.elementIndex in page.layers.getOrNull(it.layerIndex)?.elements.orEmpty().indices }
+        val retained = valid.filterTo(linkedSetOf()) { it.layerIndex == target }
+        val moving = valid.filter { it.layerIndex != target }
+            .sortedWith(compareBy({ it.layerIndex }, { it.elementIndex }))
+        if (moving.isEmpty()) return page to retained
+        val elements = moving.map { page.layers[it.layerIndex].elements[it.elementIndex] }
+        val removals = moving.groupBy({ it.layerIndex }, { it.elementIndex }).mapValues { it.value.toSet() }
         val base = page.layers[target].elements.size
         val layers = page.layers.mapIndexed { li, layer ->
-            val kept = layer.elements.filterIndexed { ei, _ -> ElementRef(li, ei) !in refs }
-            Layer(if (li == target) kept + moving else kept, layer.name)
+            when {
+                li == target -> layer.copy(elements = layer.elements + elements)
+                li in removals -> layer.copy(elements = layer.elements.filterIndexed { ei, _ -> ei !in removals.getValue(li) })
+                else -> layer
+            }
         }
-        val newRefs = moving.indices.map { ElementRef(target, base + it) }.toSet()
-        return page.copy(layers = layers) to newRefs
+        return page.copy(layers = layers) to (retained + moving.indices.map { ElementRef(target, base + it) })
+    }
+
+    /** Translate a layer index through a bottom-up reorder. */
+    fun indexAfterMove(index: Int, from: Int, to: Int): Int = when {
+        index == from -> to
+        from < index && index <= to -> index - 1
+        to <= index && index < from -> index + 1
+        else -> index
+    }
+
+    /** The removed layer has no surviving visibility flag. Layers above it shift down. */
+    fun indexAfterRemoval(index: Int, removed: Int): Int? = when {
+        index == removed -> null
+        index > removed -> index - 1
+        else -> index
     }
 
     /**
@@ -114,6 +132,23 @@ object LayerOps {
      * @param index Layer index (0-based).
      * @return Display name for the layer.
      */
-    fun label(page: Page, index: Int): String =
-        page.layers.getOrNull(index)?.name ?: "Layer ${index + 1}"
+    fun label(page: Page, index: Int): String = labels(page).getOrElse(index) { "Layer ${index + 1}" }
+
+    /** Freeze fallback labels before editing the stack, including those on older documents. */
+    private fun layersWithStableNames(page: Page): MutableList<Layer> {
+        val names = labels(page)
+        return page.layers.mapIndexedTo(mutableListOf()) { index, layer ->
+            if (layer.name == null) layer.copy(name = names[index]) else layer
+        }
+    }
+
+    /** Keep generated names distinct from names already stored on the page. */
+    fun labels(page: Page): List<String> {
+        val claimed = page.layers.mapNotNullTo(mutableSetOf()) { it.name }
+        var next = page.layers.size + 1
+        return page.layers.mapIndexed { index, layer ->
+            layer.name ?: "Layer ${index + 1}".takeIf(claimed::add)
+                ?: generateSequence { "Layer ${next++}" }.first(claimed::add)
+        }
+    }
 }

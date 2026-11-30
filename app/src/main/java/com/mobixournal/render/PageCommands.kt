@@ -39,6 +39,7 @@ internal class PageCommands(
     private val resetLayerVisibility: () -> Unit,
     /** Reset the active layer to "the top one" — same reason. */
     private val clearActiveLayer: () -> Unit,
+    private val onLayerStackChanged: (Int, LayerStackChange, Int, Int) -> Unit,
     /**
      * Drop view state keyed by a page's identity — the PDF text range, whose words belong to one sheet. A page
      * list that added, removed, duplicated or reordered pages has no reason to keep it, and keeping it would
@@ -278,23 +279,21 @@ internal class PageCommands(
      * Add a fresh empty layer above the top and make it active.
      * Invariant: after this call, the new layer is the active layer.
      */
-    fun addLayer() = editVisiblePage(resetViewState = true, op = {
-        val (p, _) = LayerOps.add(it); p
-    }, after = { clearActiveLayer() /* "top layer" already resolves to the new one */ })
+    fun addLayer() = editLayerStack(LayerStackChange.Added) { LayerOps.add(it).first }
 
     /**
      * Delete layer [index] (never the last remaining layer).
      * @param index Layer index to delete (0-based).
      * Invariant: page always has at least one layer after this call.
      */
-    fun deleteLayer(index: Int) = editVisiblePage(resetViewState = true, op = { LayerOps.remove(it, index) })
+    fun deleteLayer(index: Int) = editLayerStack(LayerStackChange.Removed(index)) { LayerOps.remove(it, index) }
 
     /**
      * Merge layer [index] into the layer below it (never the bottom layer).
      * @param index Layer index to merge down (0-based, cannot be 0).
      */
     fun mergeLayerDown(index: Int) =
-        editVisiblePage(resetViewState = true, op = { LayerOps.mergeDown(it, index) })
+        editLayerStack(LayerStackChange.Removed(index, mergedDown = true)) { LayerOps.mergeDown(it, index) }
 
     /**
      * Rename layer [index] ([name] blank clears the custom name).
@@ -310,7 +309,11 @@ internal class PageCommands(
      * @param to Destination layer index (0-based, after reordering).
      */
     fun moveLayer(from: Int, to: Int) =
-        editVisiblePage(resetViewState = true, op = { LayerOps.move(it, from, to) })
+        editLayerStack(LayerStackChange.Moved(from, to)) { LayerOps.move(it, from, to) }
+
+    private fun editLayerStack(change: LayerStackChange, op: (Page) -> Page) {
+        editVisiblePage(resetViewState = false, op = op, stackChange = change)
+    }
 
     /**
      * The pages as they are right now — a **read**, for the chrome's page list, whose previews are drawn
@@ -347,14 +350,24 @@ internal class PageCommands(
      * @param op Transform function for the visible page; return same instance for no-op.
      * @param after Optional callback after commit, before refresh (e.g. to reset active layer).
      */
-    fun editVisiblePage(resetViewState: Boolean, op: (Page) -> Page, after: () -> Unit = {}) {
+    fun editVisiblePage(
+        resetViewState: Boolean,
+        op: (Page) -> Page,
+        after: () -> Unit = {},
+        stackChange: LayerStackChange? = null,
+    ) {
         val doc = document()
         val pi = visiblePage()
         // Through the window: the page is materialised first, so a command may act on a page the
         // window had evicted, and the result it keeps is the one the save writes back.
-        val newPage = window.edit(pi, op) ?: run { after(); onLayersChanged(); return }
+        var oldLayerCount = 0
+        val newPage = window.edit(pi) { previous ->
+            oldLayerCount = previous.layers.size
+            op(previous)
+        } ?: run { after(); onLayersChanged(); return }
         if (resetViewState) resetLayerVisibility()
         commit(doc.copy(pages = doc.pages.toMutableList().also { it[pi] = newPage }))
+        if (stackChange != null) onLayerStackChanged(pi, stackChange, oldLayerCount, newPage.layers.size)
         after()
         refresh()
         onLayersChanged()

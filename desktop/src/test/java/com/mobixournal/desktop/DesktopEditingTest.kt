@@ -28,6 +28,7 @@ import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.mobix.CountingEntrySource
 import com.mobixournal.format.mobix.MobixEntrySource
 import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
@@ -349,13 +350,18 @@ class DesktopEditingTest {
         }
     }
 
-    /** An eraser drag is **one** step, however many times the tip bites. */
+    /** An eraser drag is one step confined to the active layer. */
     @Test
     fun anEraserDragIsOneStep() {
         val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
         try {
-            tab.document.editPage(0) { page -> page.withElement(horizontalBar("stk_bar")) }
-            assertEquals(2, strokeCount(tab.document.page(0)))
+            val otherLayer = Layer(listOf(horizontalBar("stk_overlay")))
+            tab.document.editPage(0) { page ->
+                val inked = page.withElement(horizontalBar("stk_bar"))
+                inked.copy(layers = inked.layers + otherLayer)
+            }
+            tab.pickActiveLayer(0)
+            assertEquals(3, strokeCount(tab.document.page(0)))
 
             val draft = mutableStateListOf<InkSample>()
             val gesture = PageInkGesture(
@@ -372,11 +378,12 @@ class DesktopEditingTest {
             gesture.down(pen(250f, 200f, pressed = true, time = 1_000L), InkPointer.PRIMARY)
             gesture.move(pen(300f, 200f, pressed = true, time = 1_016L), InkPointer.PRIMARY)
             gesture.up(pen(300f, 200f, pressed = false, time = 1_032L), 0)
-            assertEquals("the bar became three pieces", 4, strokeCount(tab.document.page(0)))
+            assertEquals("the bar became three pieces", 5, strokeCount(tab.document.page(0)))
+            assertEquals(otherLayer, tab.document.page(0).layers.last())
 
             assertTrue("the drag recorded a step", tab.canUndo)
             assertTrue(tab.undo())
-            assertEquals("one undo puts the whole bar back", 2, strokeCount(tab.document.page(0)))
+            assertEquals("one undo puts the whole bar back", 3, strokeCount(tab.document.page(0)))
             assertFalse("the drag was one step, not two", tab.canUndo)
         } finally {
             tab.document.close()

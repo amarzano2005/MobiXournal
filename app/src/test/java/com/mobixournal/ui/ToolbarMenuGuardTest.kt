@@ -1,5 +1,10 @@
 package com.mobixournal.ui
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +25,21 @@ import org.junit.Test
  * [mainSources] fails loudly rather than passing vacuously if it is run from somewhere else.
  */
 class ToolbarMenuGuardTest {
+
+    @Test
+    fun aRestoredPopupKeepsItsPositionAndWidth() {
+        val provider = ToolbarPopupPositionProvider(Density(1f)) { }
+        val screen = IntSize(900, 600)
+        val size = IntSize(320, 280)
+        val anchor = IntRect(20, 220, 68, 268)
+        val original = provider.calculatePosition(anchor, screen, LayoutDirection.Ltr, size)
+        provider.retainPlacement()
+
+        assertEquals(320, provider.retainedWidth)
+        assertEquals(original, provider.calculatePosition(IntRect(20, 190, 68, 238), screen, LayoutDirection.Ltr, size))
+        assertEquals(IntOffset(20, 238),
+            provider.calculatePosition(IntRect(20, 190, 68, 238), IntSize(600, 900), LayoutDirection.Ltr, size))
+    }
 
     /**
      * A call of Material3's menu, not of its items: `\b` after `DropdownMenu` keeps

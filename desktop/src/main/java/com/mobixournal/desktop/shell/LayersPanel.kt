@@ -30,11 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -55,72 +57,60 @@ import com.mobixournal.design.ChromeGlyph
  *
  * It is the window's half of `LayersPopupButton`, in the window's idiom: the rows are the page's layers —
  * the picked one wears the steel, which is the layer new ink lands on — and the commands below act on that
- * picked layer. The tablet hangs five icon buttons on every row because a finger has no cursor; a menu on a
- * desk has one pointer and one pick, so the actions are rows, exactly as [PageMenuPanel] answers the page's
- * own questions.
+ * picked layer. Each row has a grip that reorders the stack directly.
  *
  * Every row wears a catalogue glyph in its leading slot ([ChromeGlyph.EDIT], [ChromeGlyph.MINUS] for the
- * merge that takes the upper layer away, the two chevrons for the z-order, [ChromeGlyph.DELETE],
+ * merge that takes the upper layer away, [ChromeGlyph.DELETE],
  * [ChromeGlyph.ADD] and [ChromeGlyph.PASTE] for the selection move), so a row is recognised before it is
  * read, and no two commands share a picture (`docs/interface-contract.md` §4).
  */
 @Composable
-internal fun LayersPanel(actions: LayerMenuActions, onClose: () -> Unit) {
+internal fun LayersPanel(actions: LayerMenuActions) {
     val active = actions.activeIndex
     Column(
         Modifier
             .glassSurface()
             .width(LayerMenuMetrics.width)
-            .padding(LayerMenuMetrics.padding),
+            .padding(top = LayerMenuMetrics.padding),
         verticalArrangement = Arrangement.spacedBy(LayerMenuMetrics.gap),
     ) {
-        LayerMenuHeading("Layers (top first)")
+        LayerMenuHeading("Layers")
         if (actions.layers.isEmpty()) {
             Box(
                 Modifier.fillMaxWidth().height(LayerMenuMetrics.rowHeight)
-                    .padding(horizontal = LayerMenuMetrics.rowInset),
+                    .padding(horizontal = LayerMenuMetrics.contentInset),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text("No layers", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             }
         }
-        for (info in actions.layers.asReversed()) {
-            LayerListRow(
-                info = info,
-                onActivate = { actions.activate(info.index) },
-                onToggle = { actions.toggleHidden(info.index, info.visible) },
-            )
+        Box(Modifier.padding(horizontal = LayerMenuMetrics.padding)) {
+            LayerDragStack(actions.layers, actions.moveLayer) { info, grip ->
+                LayerListRow(
+                    info = info,
+                    grip = grip,
+                    onActivate = { actions.activate(info.index) },
+                    onToggle = { actions.toggleHidden(info.index, info.visible) },
+                )
+            }
         }
         LayerMenuRule()
         LayerMenuHeading("This layer")
         LayerMenuRow(ChromeGlyph.EDIT, "Rename layer…", enabled = actions.canManage) {
-            onClose()
             actions.rename(active)
         }
         LayerMenuRow(ChromeGlyph.MINUS, "Merge layer down", enabled = actions.canMergeDown) {
-            onClose()
             actions.mergeDown()
         }
-        LayerMenuRow(ChromeGlyph.CHEVRON_UP, "Move layer up", enabled = actions.canMoveUp) {
-            onClose()
-            actions.moveUp()
-        }
-        LayerMenuRow(ChromeGlyph.CHEVRON_DOWN, "Move layer down", enabled = actions.canMoveDown) {
-            onClose()
-            actions.moveDown()
-        }
         LayerMenuRow(ChromeGlyph.DELETE, "Delete layer", enabled = actions.canDelete) {
-            onClose()
             actions.delete()
         }
         LayerMenuRule()
-        LayerMenuRow(ChromeGlyph.ADD, "Add layer", enabled = actions.canManage) {
-            onClose()
+        LayerMenuRow(ChromeGlyph.ADD, "Add layer", enabled = actions.canManage, atBottom = !actions.hasSelection) {
             actions.addLayer()
         }
         if (actions.hasSelection) {
-            LayerMenuRow(ChromeGlyph.PASTE, "Move selection to this layer", enabled = actions.canManage) {
-                onClose()
+            LayerMenuRow(ChromeGlyph.PASTE, "Move selection to this layer", enabled = actions.canManage, atBottom = true) {
                 actions.moveSelectionHere()
             }
         }
@@ -134,8 +124,15 @@ internal fun LayersPanel(actions: LayerMenuActions, onClose: () -> Unit) {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun LayerListRow(info: LayerRowInfo, onActivate: () -> Unit, onToggle: () -> Unit) {
+private fun LayerListRow(
+    info: LayerRowInfo,
+    grip: @Composable () -> Unit,
+    onActivate: () -> Unit,
+    onToggle: () -> Unit,
+) {
     var hovered by remember { mutableStateOf(false) }
+    val currentActivate by rememberUpdatedState(onActivate)
+    val currentToggle by rememberUpdatedState(onToggle)
     val fill = when {
         info.active -> DesktopTheme.activeSlot
         hovered -> DesktopTheme.hoverSlot
@@ -148,16 +145,16 @@ private fun LayerListRow(info: LayerRowInfo, onActivate: () -> Unit, onToggle: (
             .background(fill, DesktopTheme.popupRowShape)
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
-            .pointerInput(info.index, info.active) { detectTapGestures { onActivate() } }
+            .pointerInput(info.index) { detectTapGestures { currentActivate() } }
             .padding(horizontal = LayerMenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
-                .size(LayerMenuMetrics.eyeButton)
-                .pointerInput(info.index, info.visible) { detectTapGestures { onToggle() } }
+                .size(LayerMenuMetrics.glyphSlot)
+                .pointerInput(info.index) { detectTapGestures { currentToggle() } }
                 .semantics { contentDescription = if (info.visible) "Hide layer" else "Show layer" },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
             Canvas(Modifier.size(LayerMenuMetrics.rowGlyph)) {
                 drawChromeGlyph(
@@ -174,6 +171,7 @@ private fun LayerListRow(info: LayerRowInfo, onActivate: () -> Unit, onToggle: (
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
+        grip()
     }
 }
 
@@ -184,7 +182,7 @@ private fun LayerMenuHeading(text: String) {
         Modifier
             .fillMaxWidth()
             .height(LayerMenuMetrics.headingHeight)
-            .padding(start = LayerMenuMetrics.rowInset),
+            .padding(start = LayerMenuMetrics.contentInset),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(text, color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow, maxLines = 1)
@@ -201,20 +199,27 @@ private fun LayerMenuHeading(text: String) {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun LayerMenuRow(glyph: ChromeGlyph, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun LayerMenuRow(
+    glyph: ChromeGlyph,
+    label: String,
+    enabled: Boolean,
+    atBottom: Boolean = false,
+    onClick: () -> Unit,
+) {
     var hovered by remember { mutableStateOf(false) }
+    val currentClick by rememberUpdatedState(onClick)
     Row(
         Modifier
             .fillMaxWidth()
             .height(LayerMenuMetrics.rowHeight)
             .background(
                 if (hovered && enabled) DesktopTheme.hoverSlot else Color.Transparent,
-                DesktopTheme.popupRowShape,
+                if (atBottom) RectangleShape else DesktopTheme.popupRowShape,
             )
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
-            .pointerInput(label, enabled) { if (enabled) detectTapGestures { onClick() } }
-            .padding(horizontal = LayerMenuMetrics.rowInset),
+            .pointerInput(label, enabled) { if (enabled) detectTapGestures { currentClick() } }
+            .padding(horizontal = LayerMenuMetrics.contentInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(LayerMenuMetrics.glyphSlot), contentAlignment = Alignment.CenterStart) {
@@ -237,7 +242,7 @@ private fun LayerMenuRow(glyph: ChromeGlyph, label: String, enabled: Boolean, on
 @Composable
 private fun LayerMenuRule() {
     Box(
-        Modifier.fillMaxWidth().height(LayerMenuMetrics.ruleHeight),
+        Modifier.fillMaxWidth().height(LayerMenuMetrics.ruleHeight).padding(horizontal = LayerMenuMetrics.padding),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
@@ -329,16 +334,14 @@ internal object LayerMenuMetrics {
 
     /** A row's leading picture and the column it stands in: the phone's menu-item geometry. */
     val rowGlyph = 16.dp
-    val glyphSlot = 20.dp
+    val glyphSlot = 22.dp
 
     /** The air between that picture and the label. */
     val glyphGap = 2.dp
 
-    /** The eye's target inside a layer row — small beside the row, so the row's own tap still activates. */
-    val eyeButton = 22.dp
-
     /** A row's own horizontal inset. */
     val rowInset = 8.dp
+    val contentInset = padding + rowInset
 
     /** The top edge of the *n*-th row, from the panel's own padding and the gaps between what stands above. */
     fun rowTop(index: Int, heightOf: (Int) -> Dp = { rowHeight }): Dp {

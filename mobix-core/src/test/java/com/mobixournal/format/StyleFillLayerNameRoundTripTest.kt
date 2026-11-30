@@ -2,6 +2,7 @@ package com.mobixournal.format
 
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.Stroke
+import com.mobixournal.render.LayerOps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,5 +52,12 @@ class StyleFillLayerNameRoundTripTest {
         assertEquals(2, strokeLines.size)
         assertEquals(1, strokeLines.count { it.contains("fill=") })
         assertEquals(1, strokeLines.count { it.contains("style=") })
+    }
+
+    @Test fun survivingDefaultLayerNameIsWrittenAfterDeletion() {
+        val doc = Xopp.parseXml(sample.replace("<layer name=\"Ink\">", "<layer></layer><layer>"))
+        val edited = doc.copy(pages = listOf(LayerOps.remove(doc.pages.single(), 0)))
+
+        assertEquals("Layer 2", Xopp.parseXml(Xopp.toXml(edited)).pages.single().layers.single().name)
     }
 }

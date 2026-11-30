@@ -218,7 +218,7 @@ inheriting the original's colour/style/fill), alongside the original whole-strok
 (`StrokeHitTester`). It hit-tests **segments**, not just vertices, and cuts where a segment crosses the
 tip's disc — so a sparse shape stroke (a two-point line, a five-point rectangle) rubs out mid-shaft
 just like densely-sampled freehand ink. `PageEraser` (pure, tested) is the page-level driver both modes go through: it
-walks the page's layers, **skips hidden ones** (you only rub out ink you can see) and returns `null`
+restricts both eraser modes to the **active layer**, skips it if hidden, and returns `null`
 when nothing was touched, so the surface skips the document rebuild and the undo snapshot. The mode is
 a view flag on the surface (`eraserMode`), set by which member of the rail's eraser slot is picked —
 `EditorTool.ERASER` vs `ERASER_WHOLE`, so the choice is a tool, not a separate menu. The `desktop/`
@@ -230,12 +230,20 @@ no scheme of its own: `DrawingSurfaceView.eraserRadiusPt` derives it from the pe
 it is zoom-invariant, matching the desktop. **Layer management** (`LayerOps`, pure, tested) adds/
 deletes/renames/reorders/merges-down layers and moves a selection between them (all undoable;
 `mergeDown` appends the upper layer's elements after the lower one's so z-order survives, keeps the
-lower layer's name, and drops the emptied upper layer), while the *active*
-layer (where new ink lands) and per-layer *visibility* are view-only editor state on the surface —
-visibility just skips a layer in `PageRenderer.drawElements`, so it never touches the file. The UI for
-all four lives in the rail's **Tool** (shapes, eraser mode) and **Layers** pop-ups, and on the window in the
-**Layers** door beside Pages ([desktop-workstation.md](desktop-workstation.md))
-(`SideToolbar`); line style sits in the **Colour & size** pop-up. Fill has no control at all any
+lower layer's name and attributes, and drops the emptied upper layer). Moving a selection leaves its
+elements already on the destination layer in place and keeps them selected. The *active* layer and
+per-layer *visibility* are view state. Visibility follows surviving layers through these commands, and
+merging keeps the lower layer's visibility. Open **Layers** from the Android rail or beside **Pages**
+on [Windows](desktop-workstation.md). The list starts with the topmost layer. The menu stays open
+while you work on layers. Tap or click
+outside it to close it. Hold and drag the grip on Android or drag it on Windows.
+On Android, the menu resumes at its original position and width when the rename dialog and keyboard
+close, without replaying the opening animation.
+The other rows slide aside and an accent line marks the destination. Release to apply the move.
+Layer names, including generated names such as **Layer 2**, stay with the surviving layers after
+reordering, deletion or a merge.
+The list scrolls near its ends while dragging. On Android, the rail's **Tool** menu holds shapes and
+eraser mode, and line style sits in the **Colour & size** pop-up. Fill has no control at all any
 more: nothing sets it, so a stroke drawn in this app is never flooded — while the *format* keeps
 `<stroke fill>`, so a document that already carries it still reads, renders and re-saves untouched
 (`XoppReader`/`XoppWriter`, `PageRenderer.drawElements` → `StrokePainter.draw(fill = …)`).

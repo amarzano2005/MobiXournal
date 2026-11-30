@@ -26,6 +26,7 @@ import com.mobixournal.format.model.Page
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.ContentsNavigation
 import com.mobixournal.render.EditHistory
+import com.mobixournal.render.LayerStackChange
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.Uncompilable
 import java.io.File
@@ -280,6 +281,13 @@ class DesktopTab(
     fun toggleLayer(page: Int, layer: Int) {
         val current = hidden[page].orEmpty()
         hidden[page] = if (layer in current) current - layer else current + layer
+    }
+
+    internal fun rebaseLayerView(page: Int, change: LayerStackChange, previousCount: Int, nextCount: Int) {
+        val nextHidden = hiddenOn(page).mapNotNull(change::survivingIndex).toSet()
+        if (nextHidden.isEmpty()) hidden.remove(page) else hidden[page] = nextHidden
+        pickActiveLayer(change.activeIndex(activeLayer, previousCount, nextCount))
+        if (change != LayerStackChange.Added) selection = null
     }
 
     /**

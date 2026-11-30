@@ -224,7 +224,8 @@ private fun HeaderDocumentDoors(pages: PageMenuActions, layers: LayerMenuActions
         enabled = layers.canManage,
         glyph = ChromeGlyph.LAYERS,
         description = "Layers",
-    ) { close -> LayersPanel(layers, close) }
+        suspended = layers.renameInProgress,
+    ) { LayersPanel(layers) }
 }
 
 /**
@@ -239,6 +240,7 @@ private fun HeaderDoor(
     enabled: Boolean,
     glyph: ChromeGlyph,
     description: String,
+    suspended: Boolean = false,
     menu: @Composable (close: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -257,6 +259,8 @@ private fun HeaderDoor(
                 drawChromeGlyph(glyph, if (enabled) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
             }
         }
+        // The rename card is an in-window modal. Keep the door open and set its native popup aside.
+        if (suspended) return@Box
         GlassPresence(open) {
             GlassPopup(
                 offset = IntOffset(0, drop),

@@ -135,7 +135,7 @@ internal fun DesktopShell(
             pages = state.stripState.pages,
             // The Layers door, inside that same capsule and to the right of Pages: the page's stack, and
             // every edit the tablet's own manager offers (`DesktopLayers`).
-            layers = state.layerActions,
+            layers = state.layersSection.menuActions(),
             // The menu's Search row still runs `Ctrl+F`'s command; the field itself is always on the band.
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {

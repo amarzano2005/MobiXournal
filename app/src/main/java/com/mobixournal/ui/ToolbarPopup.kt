@@ -31,6 +31,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,18 +50,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.liquidGlassContentSize
 import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberChromeInk
@@ -167,6 +164,10 @@ internal fun ToolbarMenu(
      * default it stood twice as tall as the 32 dp bar it hangs from.
      */
     tight: Boolean = false,
+    dismissOnBackPress: Boolean = true,
+    animateSize: Boolean = false,
+    flushBottom: Boolean = false,
+    suspended: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The window is **held** for the departure. A pop-up's window is torn down between two frames the
@@ -182,6 +183,10 @@ internal fun ToolbarMenu(
             fill = fill,
             motionRole = motionRole,
             tight = tight,
+            dismissOnBackPress = dismissOnBackPress,
+            animateSize = animateSize,
+            flushBottom = flushBottom,
+            suspended = suspended,
             content = content,
         )
     }
@@ -202,6 +207,10 @@ private fun ToolbarMenuWindow(
     fill: Color? = null,
     motionRole: DesignTokens.GlassMotion.SurfaceRole = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
     tight: Boolean = false,
+    dismissOnBackPress: Boolean = true,
+    animateSize: Boolean = false,
+    flushBottom: Boolean = false,
+    suspended: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var transformOrigin by remember { mutableStateOf(TransformOrigin(0f, 0f)) }
@@ -219,38 +228,45 @@ private fun ToolbarMenuWindow(
             transformOrigin = origin
         }
     }
+    // Keep motion state alive while a modal owns the window. Resume without another entrance spring.
+    val panelModifier = modifier.liquidGlassSpringAnimation(origin = resolvedOrigin, role = motionRole)
+    if (suspended) {
+        SideEffect(toolbarPlacement::retainPlacement)
+        return
+    }
+    val widthPx = contentWidthPx ?: toolbarPlacement.retainedWidth
     Popup(
         onDismissRequest = onDismissRequest,
         popupPositionProvider = placement ?: toolbarPlacement,
-        properties = PopupProperties(focusable = true),
+        properties = PopupProperties(focusable = true, dismissOnBackPress = dismissOnBackPress),
     ) {
         // The panel **is** the window's `glassSurface`, drawn here instead of delegated to a Material
         // `Surface`: the fill, the 20 dp corner and the rim, and no cast elevation. A pop-up's window is
         // no larger than the panel, so Material's 8 dp shadow had nowhere to fall and painted its blur
         // *inside* the panel's top rows — the grey wash the desktop deliberately does not have.
         Box(
-            modifier = modifier
-                // **Outside** the fill. Modifiers compose left to right, so a spring written after
-                // `background` owns only the panel's children: the glass then arrives opaque and at full
-                // size while the rows inside it move — which is the report "the pop-up has no animation,
-                // the things inside it do". Out here it scales and fades the whole panel.
-                .liquidGlassSpringAnimation(origin = resolvedOrigin, role = motionRole)
+            modifier = panelModifier
                 .clip(RoundedCornerShape(TOP_BAR_DOCK_CORNER))
                 .background(panelFill)
-                .floatingRim(),
+                .floatingRim()
+                .then(if (animateSize) Modifier.liquidGlassContentSize() else Modifier),
         ) {
             Column(
                 modifier = Modifier
                     // No horizontal inset: a row's highlight is the row's own, so padding the column
                     // sideways would stop the lit part short of the panel's curve (`interface-contract.md`,
                     // *Air at a rounded edge*). The rows keep their own label inset; the clip rounds the ends.
-                    .padding(vertical = if (tight) 2.dp else 8.dp)
+                    .padding(top = if (tight) 2.dp else 8.dp, bottom = when {
+                        flushBottom -> 0.dp
+                        tight -> 2.dp
+                        else -> 8.dp
+                    })
                     .then(
                         // A menu of answers measures its own width from its rows (intrinsics). A list given
                         // one — the width of the settings row it belongs to — takes it instead, because its
                         // own rows fill that width.
-                        if (contentWidthPx != null) {
-                            Modifier.width(with(density) { contentWidthPx.toDp() })
+                        if (widthPx != null) {
+                            Modifier.width(with(density) { widthPx.toDp() })
                         } else {
                             Modifier.width(IntrinsicSize.Max)
                         },
@@ -262,92 +278,14 @@ private fun ToolbarMenuWindow(
     }
 }
 
-internal class ToolbarPopupPositionProvider(
-    private val density: Density,
-    private val onPositionCalculated: (TransformOrigin) -> Unit,
-) : PopupPositionProvider {
-    private val verticalMargin = with(density) { 48.dp.roundToPx() }
-
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val startToAnchorStart = if (layoutDirection == LayoutDirection.Ltr) {
-            anchorBounds.left
-        } else {
-            anchorBounds.right - popupContentSize.width
-        }
-        val endToAnchorEnd = if (layoutDirection == LayoutDirection.Ltr) {
-            anchorBounds.right - popupContentSize.width
-        } else {
-            anchorBounds.left
-        }
-        val windowBoundaryX = if (anchorBounds.center.x < windowSize.width / 2) {
-            0
-        } else {
-            windowSize.width - popupContentSize.width
-        }
-
-        val xCandidates = listOf(startToAnchorStart, endToAnchorEnd, windowBoundaryX)
-        val x = xCandidates.firstOrNull { candidate ->
-            candidate in 0..(windowSize.width - popupContentSize.width)
-        } ?: windowBoundaryX
-
-        val topToAnchorBottom = anchorBounds.bottom
-        val bottomToAnchorTop = anchorBounds.top - popupContentSize.height
-        val centerToAnchorTop = anchorBounds.top - popupContentSize.height / 2
-        val windowBoundaryY = if (anchorBounds.center.y < windowSize.height / 2) {
-            verticalMargin
-        } else {
-            windowSize.height - verticalMargin - popupContentSize.height
-        }
-
-        val yCandidates = listOf(topToAnchorBottom, bottomToAnchorTop, centerToAnchorTop, windowBoundaryY)
-        val y = yCandidates.firstOrNull { candidate ->
-            candidate in verticalMargin..(windowSize.height - verticalMargin - popupContentSize.height)
-        } ?: yCandidates.firstOrNull { candidate ->
-            candidate in 0..(windowSize.height - popupContentSize.height)
-        } ?: windowBoundaryY
-
-        val finalX = x.coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
-        val finalY = y.coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))
-        val menuOffset = IntOffset(finalX, finalY)
-        val menuBounds = IntRect(offset = menuOffset, size = popupContentSize)
-
-        val pivotX = when {
-            menuBounds.left >= anchorBounds.right -> 0f
-            menuBounds.right <= anchorBounds.left -> 1f
-            menuBounds.width == 0 -> 0f
-            else -> {
-                val intersectionCenter = (maxOf(anchorBounds.left, menuBounds.left) + minOf(anchorBounds.right, menuBounds.right)) / 2
-                ((intersectionCenter - menuBounds.left).toFloat() / menuBounds.width).coerceIn(0f, 1f)
-            }
-        }
-        val pivotY = when {
-            menuBounds.top >= anchorBounds.bottom -> 0f
-            menuBounds.bottom <= anchorBounds.top -> 1f
-            menuBounds.height == 0 -> 0f
-            else -> {
-                val intersectionCenter = (maxOf(anchorBounds.top, menuBounds.top) + minOf(anchorBounds.bottom, menuBounds.bottom)) / 2
-                ((intersectionCenter - menuBounds.top).toFloat() / menuBounds.height).coerceIn(0f, 1f)
-            }
-        }
-
-        onPositionCalculated(TransformOrigin(pivotX, pivotY))
-        return menuOffset
-    }
-}
-
 /**
  * A small non-clickable section heading inside a dropdown menu.
  */
 @Composable
-internal fun MenuHeading(text: String) {
+internal fun MenuHeading(text: String, horizontalInset: Dp = 12.dp) {
     Text(
         text,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = horizontalInset, vertical = 4.dp),
         style = MaterialTheme.typography.labelSmall,
         // The menu's own ink, as the window's heading row writes it: a heading names a part of the menu, it
         // is not caption text about it.
@@ -613,6 +551,10 @@ internal fun ToolbarPopupButton(
     active: Boolean = false,
     tint: androidx.compose.ui.graphics.Color? = null,
     onLongClick: (() -> Unit)? = null,
+    dismissOnBackPress: Boolean = true,
+    animateSize: Boolean = false,
+    flushBottom: Boolean = false,
+    menuSuspended: Boolean = false,
     content: @Composable (dismiss: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -639,7 +581,15 @@ internal fun ToolbarPopupButton(
                 modifier = Modifier.size(slotSize / 2),
             )
         }
-        ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
+        ToolbarMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            fill = rememberPopupPanelColor(),
+            dismissOnBackPress = dismissOnBackPress,
+            animateSize = animateSize,
+            flushBottom = flushBottom,
+            suspended = menuSuspended,
+        ) {
             if (heading != null) MenuHeading(heading)
             content { open = false }
         }

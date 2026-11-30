@@ -12,8 +12,11 @@ import com.mobixournal.desktop.shell.HEADER_EDGE
 import com.mobixournal.desktop.shell.HEADER_GROUP_GAP
 import com.mobixournal.desktop.shell.HEADER_ITEM_GAP
 import com.mobixournal.desktop.shell.Header
+import com.mobixournal.desktop.shell.LayerMenuMetrics
+import com.mobixournal.desktop.shell.LayersPanel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -154,6 +157,100 @@ class DesktopLayersTest {
     }
 
     @Test
+    fun `layer edits keep visibility attached to the surviving layers`() {
+        val (tabs, layers) = open()
+        val tab = tabs.active!!
+        layers.actions().toggleHidden(0, true)
+        tab.toggleLayer(1, 0)
+        assertTrue(layers.addLayer())
+        assertTrue(layers.addLayer())
+        assertEquals(setOf(0), tab.hiddenOn(0))
+
+        assertTrue(layers.moveLayer(0, 1))
+        assertEquals(setOf(1), tab.hiddenOn(0))
+        assertTrue(layers.removeLayer(0))
+        assertEquals(setOf(0), tab.hiddenOn(0))
+        assertEquals(1, tab.activeLayer)
+
+        assertTrue(layers.mergeLayerDown(1))
+        assertEquals(setOf(0), tab.hiddenOn(0))
+        assertEquals(setOf(0), tab.hiddenOn(1))
+        assertEquals(0, tab.activeLayer)
+    }
+
+    @Test
+    fun `the open menu deletes the layer just picked`() {
+        val (tabs, layers) = open()
+        val tab = tabs.active!!
+        layers.addLayer()
+        layers.renameLayer(1, "Middle")
+        layers.addLayer()
+        layers.renameLayer(2, "Top")
+        val scene = ImageComposeScene(300, 420, Density(1f)) { LayersPanel(layers.actions()) }
+        try {
+            frame(scene)
+            val metrics = LayerMenuMetrics
+            val halfRow = metrics.rowHeight.value / 2f
+            tap(scene, 100f, metrics.rowTop(2) { if (it == 0) metrics.headingHeight else metrics.rowHeight }.value + halfRow)
+            assertEquals(1, tab.activeLayer)
+            val deleteTop = metrics.rowTop(8) { row ->
+                when (row) {
+                    0, 5 -> metrics.headingHeight
+                    4 -> metrics.ruleHeight + metrics.gap
+                    else -> metrics.rowHeight
+                }
+            }
+            tap(scene, 100f, deleteTop.value + halfRow)
+            assertEquals(listOf("Layer 1", "Top"), tab.document.page(0).layers.map { it.name })
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun `dragging a layer previews its destination and commits one undoable move on release`() {
+        val (tabs, layers) = open()
+        val tab = tabs.active!!
+        layers.addLayer()
+        layers.addLayer()
+        layers.renameLayer(2, "Top")
+        val original = tab.document.page(0).layers
+        var labels = emptyList<String>()
+        val scene = ImageComposeScene(300, 420, Density(1f)) {
+            val actions = layers.menuActions()
+            SideEffect { labels = actions.layers.map { it.label } }
+            LayersPanel(actions)
+        }
+        try {
+            frame(scene)
+            val metrics = LayerMenuMetrics
+            val first = metrics.rowTop(1) { metrics.headingHeight }.value
+            val pitch = (metrics.rowHeight + metrics.gap).value
+            val middle = first + pitch
+            val last = middle + pitch
+            val halfRow = metrics.rowHeight.value / 2f
+            val gripX = metrics.width.value - metrics.padding.value - metrics.rowInset.value - halfRow
+            mouse(scene, PointerEventType.Press, gripX, middle + halfRow, clock)
+            mouse(scene, PointerEventType.Move, gripX, middle + halfRow + 12f, clock + 16)
+            mouse(scene, PointerEventType.Move, gripX, last + halfRow + 10f, clock + 32)
+            assertEquals(original, tab.document.page(0).layers)
+            val preview = ImageIO.read(ByteArrayInputStream(frame(scene)))
+            assertEquals(DesktopTheme.accent.toArgb(), preview.getRGB(100, last.toInt() + 1))
+
+            mouse(scene, PointerEventType.Release, gripX, last + halfRow + 10f, clock + 48, pressed = false)
+            frame(scene)
+            assertEquals(listOf("Layer 2", "Layer 1", "Top"), labels)
+            assertEquals(listOf(original[1].elements, original[0].elements, original[2].elements),
+                tab.document.page(0).layers.map { it.elements })
+            assertEquals(2, tab.activeLayer)
+            assertTrue(tab.undo())
+            assertEquals(original, tab.document.page(0).layers)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun `the document capsule draws the pages and layers doors`() {
         val (tabs, layers, pages) = header()
         val width = 900
@@ -197,6 +294,48 @@ class DesktopLayersTest {
         }
     }
 
+    @Test
+    fun `the layer menu accepts consecutive commands after rename`() {
+        val (tabs, layers) = open()
+        val scene = ImageComposeScene(300, 420, Density(1f)) { LayersPanel(layers.actions()) }
+        try {
+            frame(scene)
+            val x = 100f
+            val metrics = LayerMenuMetrics
+            fun commandY(index: Int) = metrics.rowTop(index) { row ->
+                when (row) {
+                    0, 3 -> metrics.headingHeight
+                    2 -> metrics.ruleHeight + metrics.gap
+                    7 -> metrics.ruleHeight
+                    else -> metrics.rowHeight
+                }
+            }.value + metrics.rowHeight.value / 2f
+
+            tap(scene, x, commandY(4))
+            assertEquals(0, layers.renaming)
+            layers.editDraft("Ink")
+            assertTrue(layers.commitRename())
+            frame(scene)
+
+            val tab = tabs.active!!
+            assertEquals("Ink", tab.document.page(0).layers.first().name)
+            val addY = commandY(8)
+            val pitch = (metrics.rowHeight + metrics.gap).value
+            val bottom = (addY + metrics.rowHeight.value / 2f).toInt()
+            val rest = ImageIO.read(ByteArrayInputStream(frame(scene)))
+            scene.sendPointerEvent(PointerEventType.Move, Offset(x, addY))
+            val hovered = ImageIO.read(ByteArrayInputStream(frame(scene)))
+            assertFalse("hover reaches the side", rest.getRGB(2, addY.toInt()) == hovered.getRGB(2, addY.toInt()))
+            assertFalse("hover reaches the lower edge", rest.getRGB(100, bottom - 2) == hovered.getRGB(100, bottom - 2))
+            tap(scene, x, addY)
+            assertEquals(2, tab.document.page(0).layers.size)
+            tap(scene, x, addY + pitch)
+            assertEquals(3, tab.document.page(0).layers.size)
+        } finally {
+            scene.close()
+        }
+    }
+
     private fun header(): Triple<DesktopTabs, DesktopLayers, DesktopPages> {
         val tabs = DesktopTabs()
         tabs.open(DocumentLoader.load(twoPages()))
@@ -221,7 +360,7 @@ class DesktopLayersTest {
         onUndo = {},
         onRedo = {},
         pages = pages.actions({}, {}),
-        layers = layers.actions(),
+        layers = layers.menuActions(),
     )
 
     private fun open(): Pair<DesktopTabs, DesktopLayers> {
