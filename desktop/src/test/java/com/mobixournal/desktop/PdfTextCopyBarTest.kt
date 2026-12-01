@@ -1,5 +1,10 @@
 package com.mobixournal.desktop
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -7,9 +12,19 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.PenPalette
 import com.mobixournal.desktop.io.PdfTextCopyBar
@@ -22,6 +37,7 @@ import com.mobixournal.render.PdfTextBarPlacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -34,8 +50,10 @@ import org.junit.Test
  * below, inside the pane at either edge, absent while the range is still being made, absent when no selected
  * line is visible at all.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)
 class PdfTextCopyBarTest {
+
+    @get:Rule val compose = createComposeRule()
 
     private val canvas = Size(600f, 400f)
 
@@ -284,5 +302,77 @@ class PdfTextCopyBarTest {
         )
         assertTrue("row width measured cleanly: ${bar.size}", bar.size.width > 150f)
         assertTrue("row placed below active line (${bar.at})", bar.at.y >= 140f && bar.at.x > 0f)
+    }
+
+    @Test
+    fun `clicking bar buttons and quick colour swatches fires actions without hitting underlying canvas`() {
+        var copied = 0
+        var highlighted = 0
+        var underlined = 0
+        var struck = 0
+        var pickedColour: Int? = null
+        var canvasPressed = 0
+        val sceneBounds = Bounds(100.0, 100.0, 300.0, 140.0)
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(600.dp, 400.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .semantics { contentDescription = "Underlying canvas" }
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    canvasPressed++
+                                }
+                            },
+                    )
+                    PdfTextCopyBar(
+                        ui = PdfTextCopyUi(
+                            bounds = sceneBounds,
+                            onCopy = { copied++ },
+                            onHighlight = { highlighted++ },
+                            onUnderline = { underlined++ },
+                            onStrikethrough = { struck++ },
+                            quickColour = PenPalette.YELLOW,
+                            onPickQuickColour = { pickedColour = it },
+                        ),
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        canvas = canvas,
+                    )
+                }
+            }
+        }
+        fun tapWithJitter(node: androidx.compose.ui.test.SemanticsNodeInteraction) {
+            node.performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(2f, 1f))
+                release()
+            }
+        }
+        tapWithJitter(compose.onNodeWithText("Copy"))
+        tapWithJitter(compose.onNodeWithText("Highlight"))
+        tapWithJitter(compose.onNodeWithText("Underline"))
+        tapWithJitter(compose.onNodeWithText("Strikethrough"))
+        tapWithJitter(compose.onNodeWithContentDescription("Colour: Green"))
+        compose.runOnIdle {
+            assertEquals("Copy button fires", 1, copied)
+            assertEquals("Highlight button fires", 1, highlighted)
+            assertEquals("Underline button fires", 1, underlined)
+            assertEquals("Strikethrough button fires", 1, struck)
+            assertEquals("Quick colour swatch fires", PenPalette.GREEN, pickedColour)
+            assertEquals("Clicks inside the floating bar must not reach the canvas", 0, canvasPressed)
+        }
+        // Empty canvas outside the bar still receives pointer presses.
+        compose.onNodeWithContentDescription("Underlying canvas").performMouseInput {
+            click(Offset(5f, 5f))
+        }
+        compose.runOnIdle {
+            assertEquals("Presses on empty canvas outside bar still reach canvas", 1, canvasPressed)
+        }
     }
 }

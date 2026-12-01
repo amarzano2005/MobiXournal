@@ -73,10 +73,10 @@ object PdfTextHandles {
     /**
      * The widest a handle's press radius may become, in page points.
      *
-     * The target is a screen size, so at a small zoom it is a large page distance; bounded here so a page shown
-     * at a fifth of its size does not answer a press in the middle of a paragraph with a handle at its edge.
+     * The target is a screen size, so at a small zoom it is a large page distance; bounded here so a wide or
+     * zoomed-out page keeps a full fingertip grip over the teardrop without swallowing nearby lines.
      */
-    const val MAX_TOUCH_PT = 24.0
+    const val MAX_TOUCH_PT = 48.0
 
     /** The dot's drawn radius in screen pixels, for a view whose [density] is pixels per dp. */
     fun drawnRadiusPx(density: Float): Float =
@@ -126,7 +126,7 @@ object PdfTextHandles {
         if (reach <= 0.0) return null
         fun dist(pt: PdfTextHandlePoint): Double {
             val lo = minOf(pt.top, pt.y)
-            val hi = maxOf(pt.top, pt.y) + reach * 0.5
+            val hi = maxOf(pt.top, pt.y) + reach * 0.75
             val cy = y.coerceIn(lo, hi)
             return hypot(pt.x - x, cy - y)
         }

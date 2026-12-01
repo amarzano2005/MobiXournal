@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-selection-click-and-handles"
+title = "Fix PDF popup clicks and handle grabs clearing selection"
+description = "Added shouldClearTextSelectionOnModeChange in PlacementPick.kt and guarded DrawingSurfaceView.textSelectMode so touch focus no longer clears PDF selections; replaced Main-pass consume() with blockCanvasPointers() in EditorActionBars.kt and non-consuming PointerEventPass.Main blocking in PdfTextCopyBar.kt; increased DesignTokens.TEXT_SELECTION_HANDLE_TOUCH_DP to 40.0, PdfTextHandles.MAX_TOUCH_PT to 48.0, and downward teardrop grab reach to 0.75 * reach; added regression tests across mobix-core, desktop (ImageComposeScene mouse press+jitter+release test), and app; updated docs/pdf.md; refreshed desktop distributable and uploaded signed APK to Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = ["pdf"]
+design = "material: preserved FloatingSurface and glassSurface chrome; tokens: updated DesignTokens.TEXT_SELECTION_HANDLE_TOUCH_DP to 40.0 without new colour literals; glyph: unchanged Copy/Highlight/Underline/Strikethrough ChromeGlyphs; states: fixed pointer Main/Final pass so all buttons and quick swatches receive clicks while blocking pass-through to canvas; copy: English labels/docs; parity: Android TextSelectionBar and Desktop PdfTextCopyBar plus shared PdfTextHandles; docs: docs/pdf.md updated; tests: :mobix-core:test, Desktop PDF/theme tests, and full :app:testDebugUnitTest passed."
+
+[[task]]
 id = "fix-pdf-handles-and-popup-artifacts"
 title = "Fix PDF selection handle jump, single-word char slicing, and popup layout/click fall-through"
 description = "Fixed handle grab line jumping via PdfTextHandleGrab.offsetY (PdfTextHandles.kt), single-word startChar/endChar slicing (PdfTextRange.kt, DesktopPdfTextSelection.kt), DesktopPdfTextHandles.adopt intra-word char updates, PdfTextCopyBar bounded layout box + pointerInput touch consumption (PdfTextCopyBar.kt), teardrop handle knob drop below baseline (DesktopPdfTextOverlay.kt, PdfTextSelectionHandles.kt, CanvasPdfText.kt), Android TextSelectionAnchor frozen exit offset/width clamp/frame-1 alpha hide + FloatingSurface touch consumption (TextSelectionAnchor.kt, EditorActionBars.kt), regression tests (PdfPageLayoutTest, PdfTextCopyBarTest), refreshed distributable, signed APK, and Google Drive upload."

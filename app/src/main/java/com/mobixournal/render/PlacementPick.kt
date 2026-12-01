@@ -190,3 +190,9 @@ internal fun shouldClearSelectionOnToolChange(
     val wasPlacement = wasShapeKind != null || wasPlaceKind != null
     return wasPlacement && (nowShapeKind != wasShapeKind || nowPlaceKind != wasPlaceKind)
 }
+
+/** True only when leaving PDF text-select mode, not when re-applying a non-text tool on touch. */
+internal fun shouldClearTextSelectionOnModeChange(
+    wasTextSelectMode: Boolean,
+    nowTextSelectMode: Boolean,
+): Boolean = wasTextSelectMode && !nowTextSelectMode

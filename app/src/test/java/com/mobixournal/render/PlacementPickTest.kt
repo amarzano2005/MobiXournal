@@ -400,4 +400,24 @@ class PlacementPickTest {
             pinUnderPress(page, ShapeKind.RECTANGLE, 200.5, 100.5, 12.0)?.absX,
         )
     }
+
+    @Test
+    fun reapplyingNonTextToolPreservesPdfTextSelection() {
+        assertFalse(
+            "touch focus re-applying Pen/Hand must not clear an active PDF text selection",
+            shouldClearTextSelectionOnModeChange(wasTextSelectMode = false, nowTextSelectMode = false),
+        )
+        assertFalse(
+            "staying in text-select mode keeps selection",
+            shouldClearTextSelectionOnModeChange(wasTextSelectMode = true, nowTextSelectMode = true),
+        )
+        assertFalse(
+            "entering text-select mode keeps selection",
+            shouldClearTextSelectionOnModeChange(wasTextSelectMode = false, nowTextSelectMode = true),
+        )
+        assertTrue(
+            "leaving text-select mode clears selection",
+            shouldClearTextSelectionOnModeChange(wasTextSelectMode = true, nowTextSelectMode = false),
+        )
+    }
 }

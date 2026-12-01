@@ -74,4 +74,14 @@ class PdfLongPressTest {
     fun `a page with no word under the finger arms nothing`() {
         assertFalse("whitespace, a scan, or a page still being read", allowed(onPdfWord = false))
     }
+
+    @Test
+    fun `floating action bars block canvas pointers without consuming child clicks`() {
+        val source = listOf(
+            java.io.File("src/main/java/com/mobixournal/ui/EditorActionBars.kt"),
+            java.io.File("app/src/main/java/com/mobixournal/ui/EditorActionBars.kt"),
+        ).first { it.isFile }.readText()
+        assertTrue("FloatingSurface must use blockCanvasPointers()", source.contains(".blockCanvasPointers()"))
+        assertFalse("EditorActionBars must not consume child pointer events in Main pass", source.contains(".consume()"))
+    }
 }

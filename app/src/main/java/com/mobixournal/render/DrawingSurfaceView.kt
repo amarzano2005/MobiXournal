@@ -573,8 +573,9 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** When true, a one-finger/stylus drag selects text over an imported PDF's extracted text layer. */
     var textSelectMode: Boolean = false
         set(value) {
+            val was = field
             field = value
-            if (!value) clearTextSelection()
+            if (shouldClearTextSelectionOnModeChange(was, value)) clearTextSelection()
         }
 
     /** The imported PDF's positioned text layer, or null when no PDF (or no text) is loaded. */

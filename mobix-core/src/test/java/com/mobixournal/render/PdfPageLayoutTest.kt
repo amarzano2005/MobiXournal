@@ -190,4 +190,21 @@ class PdfPageLayoutTest {
         assertEquals(1, dragged.focus)
         assertEquals("First Line", PdfTextSelection.text(index, dragged))
     }
+
+    @Test
+    fun teardropKnobBottomIsGrabbableAtPhoneAndWideSlideZooms() {
+        val index = PdfTextIndex(listOf(listOf(PdfWord("Target", 100.0, 100.0, 160.0, 114.0))))
+        val range = PdfTextRange(PdfSheetRef("a.pdf", 0), anchor = 0, focus = 0)
+        val density = 3f
+        val drawnPx = PdfTextHandles.drawnRadiusPx(density)
+        val touchPx = PdfTextHandles.touchRadiusPx(density).toDouble()
+        for (scale in listOf(1.8, 0.9)) {
+            val radiusPt = PdfTextHandles.touchRadiusPt(touchPx, scale * density)
+            val drawnPt = drawnPx / (scale * density)
+            val bottomY = 114.0 + drawnPt * 1.65
+            val grab = PdfTextHandles.grab(index, range, x = 166.0, y = bottomY, radiusPt = radiusPt)
+            assertNotNull("scale=$scale should grab bottom of teardrop at y=$bottomY", grab)
+            assertEquals(PdfTextHandle.END, grab!!.handle)
+        }
+    }
 }

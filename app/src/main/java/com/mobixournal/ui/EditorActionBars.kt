@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -123,7 +122,7 @@ fun SelectionActionBar(
     // The one floating surface: the menus' fill and the menus' *edge* ([FloatingSurface]), at the
     // floating corner (20dp) rather than the 50% pill this bar used to cut for itself — a 32dp bar
     // at 20dp is a pill anyway, and it is now the pill the rest of the chrome turns at.
-    FloatingSurface(modifier = modifier.consumeBarTouches()) {
+    FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
@@ -309,7 +308,7 @@ fun SelectModeBar(
     onClearRegion: () -> Unit = {},
 ) {
     if (!hasRegion) return
-    FloatingSurface(modifier = modifier.consumeBarTouches()) {
+    FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -367,7 +366,7 @@ fun TextSelectionBar(
     canEdit: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    FloatingSurface(modifier = modifier.consumeBarTouches()) {
+    FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
@@ -467,14 +466,6 @@ private fun QuickTextColorSwatch(
                         shape = CircleShape,
                     ),
             )
-        }
-    }
-}
-
-private fun Modifier.consumeBarTouches(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) {
-            awaitPointerEvent().changes.forEach { it.consume() }
         }
     }
 }
@@ -579,7 +570,7 @@ fun TableModeBar(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FloatingSurface(modifier = modifier.consumeBarTouches()) {
+    FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

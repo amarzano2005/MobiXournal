@@ -156,11 +156,10 @@ object DesignTokens {
     /**
      * A PDF text selection handle's **grab target**, in dp.
      *
-     * Larger than the dot and smaller than the 40 dp of a button slot, because a handle is a grip rather than a
-     * button: the same exception the inspector divider's resize target takes (`docs/interface-contract.md`), and
-     * it comes with the keyboard path a grip owes a reader who cannot drag.
+     * Matches the 40 dp compact control target so a fingertip landing anywhere on the dropped teardrop
+     * knob catches reliably (`docs/interface-contract.md`), paired with keyboard stepping.
      */
-    const val TEXT_SELECTION_HANDLE_TOUCH_DP: Double = 24.0
+    const val TEXT_SELECTION_HANDLE_TOUCH_DP: Double = 40.0
 
     // --- The raised glass: what lifts a surface off the desk -------------------------------------
     //
