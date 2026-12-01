@@ -224,6 +224,12 @@ internal class PageCommands(
         if (bg is Background.Solid && bg.config != text) page.copy(background = bg.copy(config = text)) else page
     })
 
+    /** Set the visible page's solid sheet colour ([color] ARGB); no-op on PDF/pixmap pages. */
+    fun setPageBackgroundColor(color: Int) = editVisiblePage(resetViewState = false, op = { page ->
+        val bg = page.background
+        if (bg is Background.Solid && bg.color != color) page.copy(background = bg.copy(color = color)) else page
+    })
+
     /**
      * Apply a **stationery** preset to the visible page as one undoable edit.
      *

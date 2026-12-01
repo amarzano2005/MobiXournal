@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Page") {
-        PageSheetStudio(settings, onChange)
         val defaults = AppSettings()
         val reset = settings.copy(
             defaultPageWidthPt = defaults.defaultPageWidthPt,
@@ -38,7 +37,12 @@ fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             defaultPageRulingMm = defaults.defaultPageRulingMm,
             defaultPageColor = defaults.defaultPageColor,
         )
-        SettingsResetFooter(enabled = reset != settings, onReset = { onChange(reset) })
+        PageSheetStudio(
+            settings = settings,
+            onChange = onChange,
+            canReset = reset != settings,
+            onReset = { onChange(reset) },
+        )
     }
 }
 

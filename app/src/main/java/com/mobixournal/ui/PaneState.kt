@@ -114,6 +114,7 @@ class PaneState {
     var layers by mutableStateOf<List<LayerInfo>>(emptyList())
     /** Background style of the current page (plain/lined/ruled/graph/dotted), or null for PDF backgrounds. */
     var backgroundStyle by mutableStateOf<String?>(null)
+    var backgroundColor by mutableStateOf(DEFAULT_PAGE_COLOR)
 
     /** The visible page's ruling parameters (desktop's `<background config=…>`), or null. */
     var backgroundConfig by mutableStateOf<String?>(null)

@@ -939,6 +939,16 @@ internal fun toolbarPagesCallbacks(
         onBackgroundStyle = { surface?.setPageBackgroundStyle(it) },
         backgroundConfig = pane.backgroundConfig,
         onBackgroundConfig = { surface?.setPageBackgroundConfig(it) },
+        backgroundColor = pane.backgroundColor,
+        onBackgroundColor = { surface?.setPageBackgroundColor(it) },
+        onSaveBackgroundAsDefault = { style, rulingMm, color ->
+            liveSettings = liveSettings.copy(
+                defaultPageStyle = style,
+                defaultPageRulingMm = rulingMm,
+                defaultPageColor = color,
+            )
+            onSettingsChange(liveSettings)
+        },
         onStationery = { surface?.applyStationery(it) },
     )
 }
@@ -979,11 +989,13 @@ private fun DrawingSurfaceView.bindTo(state: PaneState) {
         state.layers = visibleLayers()
         state.backgroundStyle = visiblePageBackgroundStyle()
         state.backgroundConfig = visiblePageBackgroundConfig()
+        state.backgroundColor = visiblePageBackgroundColor()
         state.pageSize = visiblePageSize()
     }
     state.layers = visibleLayers()
     state.backgroundStyle = visiblePageBackgroundStyle()
     state.backgroundConfig = visiblePageBackgroundConfig()
+    state.backgroundColor = visiblePageBackgroundColor()
     onReadOnlyChanged = { ro -> state.isReadOnly = ro }
     state.isReadOnly = isReadOnly
     onHistoryChanged = { u, r -> state.canUndo = u; state.canRedo = r }
@@ -994,6 +1006,7 @@ private fun DrawingSurfaceView.bindTo(state: PaneState) {
         state.pdfTextEntryMissed = false
         state.backgroundStyle = visiblePageBackgroundStyle()
         state.backgroundConfig = visiblePageBackgroundConfig()
+        state.backgroundColor = visiblePageBackgroundColor()
         state.pageSize = visiblePageSize()
     }
     onScrollChanged = { y, total, vp, x -> state.scrollY = y; state.contentHeight = total; state.viewportHeight = vp; state.scrollX = x }

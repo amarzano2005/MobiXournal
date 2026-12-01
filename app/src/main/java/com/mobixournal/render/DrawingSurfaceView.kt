@@ -1006,6 +1006,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
 
     /** Set the visible page's ruling parameters as one undoable edit (null restores the defaults). */
     fun setPageBackgroundConfig(config: String?) = pages.setPageBackgroundConfig(config)
+    fun visiblePageBackgroundColor(): Int = (pageAt(visiblePageIndex())?.background as? Background.Solid)?.color ?: AndroidColor.WHITE
+    fun setPageBackgroundColor(color: Int) = pages.setPageBackgroundColor(color)
 
     /** Apply a **stationery** preset to the visible page as one undoable edit ([PageTemplates]). */
     fun applyStationery(kind: Stationery) = pages.applyStationery(kind)
