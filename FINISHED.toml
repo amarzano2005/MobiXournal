@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "readme-seo-and-clarity-refresh"
+title = "Refresh README.md summary and search keywords for human and AI discovery"
+description = "Updated README.md with explicit summary line and high-signal keywords for human readability and AI/search indexing; verified with verify.cmd --ui-guards."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "docs: updated README.md intro and feature cards; tests: DocsGuardTest and DocClaimsTest passed via verify.cmd --ui-guards"
+
+[[task]]
 id = "pdf-text-selection-overhaul"
 title = "Overhaul PDF text selection: char-level handles, line-aware anchor, newline copy, action feedback"
 description = "Upgraded PdfText/PdfTextRange/PdfTextHandles in mobix-core for line-aware anchorWord, character-level handle slicing, and newline-preserving rangeText; updated DrawingSurfaceSelection and PdfTextSelectionHandles to apply character ranges and clear selection with Toast/visual feedback on Copy/Highlight/Underline; verified with verify.cmd --ui-guards --build-apk."

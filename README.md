@@ -6,6 +6,8 @@
 
 ### Think in ink. Keep every diagram, plot, and circuit alive.
 
+**Open-source, offline-first handwritten note-taking, PDF annotation, and STEM drafting app for Android tablets &amp; Windows 11 — with lossless Xournal++ (`.xopp`) compatibility.**
+
 [![Latest Release](https://img.shields.io/github/v/release/amarzano2005/MobiXournal?display_name=tag&style=flat-square&color=1f6feb)](https://github.com/amarzano2005/MobiXournal/releases)
 [![Platforms](https://img.shields.io/badge/Platforms-Android%208%2B%20%7C%20Windows%2011-0f766e?style=flat-square)](#get-started-in-30-seconds)
 [![Android and desktop CI](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml/badge.svg)](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml)
@@ -32,7 +34,7 @@
   <tr>
     <td width="50%" valign="top">
       <b>Real Stylus Ink</b><br/>
-      Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom from overview to fine detail. Palm rejection and stylus hover out of the box.
+      Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom from overview to fine detail. Palm rejection, stylus hover, and split view out of the box.
     </td>
     <td width="50%" valign="top">
       <b>Living STEM Elements</b><br/>
@@ -42,11 +44,11 @@
   <tr>
     <td width="50%" valign="top">
       <b>PDFs, Bookmarks &amp; Audio</b><br/>
-      Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, and record time-synced voice notes during lectures.
+      Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, record time-synced voice notes, and export to PDF, PNG, or SVG.
     </td>
     <td width="50%" valign="top">
-      <b>Search &amp; Two Shells</b><br/>
-      Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android). Native Jetpack Compose Android app and Compose Desktop Windows 11 app powered by a shared core.
+      <b>Offline Search &amp; Two Native Shells</b><br/>
+      No account or cloud lock-in. Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android). Native Jetpack Compose Android app and Compose Desktop Windows 11 app powered by a shared core.
     </td>
   </tr>
 </table>
