@@ -20,7 +20,12 @@ import android.view.MotionEvent
  */
 internal class PdfTextHandleDragState {
     var grab: PdfTextHandleGrab? = null
+    var anchorChar: Int = -1
+    var focusChar: Int = -1
 }
+
+internal fun DrawingSurfaceView.currentTextRange(sheet: PdfSheetRef): PdfTextRange =
+    PdfTextRange(sheet, textSelAnchor, textSelFocus, textHandleDrag.anchorChar, textHandleDrag.focusChar)
 
 /**
  * The two **endpoint handles** of the current selection, in this view's own px.
@@ -34,7 +39,7 @@ internal fun DrawingSurfaceView.textSelectionHandlePoints(): List<PdfTextHandleS
     if (!hasTextSelection()) return emptyList()
     val box = layout.boxes.getOrNull(textSelPage) ?: return emptyList()
     val sheet = textSelectionSheet() ?: return emptyList()
-    return PdfTextHandles.points(index, PdfTextRange(sheet, textSelAnchor, textSelFocus)).map {
+    return PdfTextHandles.points(index, currentTextRange(sheet)).map {
         PdfTextHandles.screen(
             it,
             box.scale.toDouble(),
@@ -63,7 +68,7 @@ internal fun DrawingSurfaceView.beginTextHandleDrag(event: MotionEvent): Boolean
     val sheet = textSelectionSheet() ?: return false
     val grab = PdfTextHandles.grab(
         index,
-        PdfTextRange(sheet, textSelAnchor, textSelFocus),
+        currentTextRange(sheet),
         box.toPtX(event.x, scrollX),
         box.toPtY(event.y, scrollY),
         PdfTextHandles.touchRadiusPt(
@@ -94,14 +99,18 @@ internal fun DrawingSurfaceView.textHandleMove(event: MotionEvent) {
     val sheet = textSelectionSheet() ?: return
     val moved = PdfTextHandles.drag(
         index,
-        PdfTextRange(sheet, textSelAnchor, textSelFocus),
+        currentTextRange(sheet),
         grab,
         box.toPtX(event.x, scrollX),
         box.toPtY(event.y, scrollY),
     )
-    if (moved.anchor != textSelAnchor || moved.focus != textSelFocus) {
+    if (moved.anchor != textSelAnchor || moved.focus != textSelFocus ||
+        moved.anchorChar != textHandleDrag.anchorChar || moved.focusChar != textHandleDrag.focusChar
+    ) {
         textSelAnchor = moved.anchor
         textSelFocus = moved.focus
+        textHandleDrag.anchorChar = moved.anchorChar
+        textHandleDrag.focusChar = moved.focusChar
         render()
     }
 }

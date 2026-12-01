@@ -11,6 +11,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.view.MotionEvent
+import android.widget.Toast
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Layer
@@ -221,6 +222,8 @@ internal fun DrawingSurfaceView.beginTextSelectAt(x: Float, y: Float): Boolean {
     textSelPage = pageIndex
     textSelAnchor = range.anchor
     textSelFocus = range.focus
+    textHandleDrag.anchorChar = range.anchorChar
+    textHandleDrag.focusChar = range.focusChar
     onTextSelectionChanged?.invoke(true)
     render()
     return true
@@ -255,7 +258,7 @@ internal fun DrawingSurfaceView.textSelectionScreenSpans(): List<android.graphic
     if (textSelPage < 0 || textSelAnchor < 0) return emptyList()
     val box = layout.boxes.getOrNull(textSelPage) ?: return emptyList()
     val sheet = textSelectionSheet() ?: return emptyList()
-    val words = PdfTextSelection.boxes(index, PdfTextRange(sheet, textSelAnchor, textSelFocus))
+    val words = PdfTextSelection.boxes(index, currentTextRange(sheet))
     return PdfSelectionSpans.of(words).map { span ->
         android.graphics.RectF(
             (span.left * box.scale + box.leftPx - scrollX).toFloat(),
@@ -328,36 +331,28 @@ internal fun DrawingSurfaceView.textSelectionSheet(): PdfSheetRef? =
 /** True while a PDF-text selection is active (drives the Copy affordance). */
 fun DrawingSurfaceView.hasTextSelection(): Boolean = textSelPage >= 0 && textSelAnchor >= 0
 
-/** Copy the selected PDF text to the Android system clipboard. */
+/** Copy the selected PDF text to the Android system clipboard and clear the selection. */
 fun DrawingSurfaceView.copyTextSelection() {
     val index = pdfTextIndex ?: return
     if (!hasTextSelection()) return
     val sheet = textSelectionSheet() ?: return
-    val text = PdfTextSelection.text(index, PdfTextRange(sheet, textSelAnchor, textSelFocus))
+    val text = PdfTextSelection.text(index, currentTextRange(sheet))
     if (text.isEmpty()) return
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     manager.setPrimaryClip(ClipData.newPlainText("PDF text", text))
+    clearTextSelection()
+    Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
 }
 
 /**
- * Highlight the selected PDF words: one ordinary highlighter band per line, on the page's active layer, as
- * **one** undo step.
- *
- * The bands are [MagneticHighlighter.selectionStrokes] over the words the reader selected — the same geometry a
- * magnetic highlighter drag commits — so a highlight made by selecting text and one made by dragging the
- * marker are the same ink, round-trip through `.mobix`/`.xopp` the same way, and reach a PDF export as the
- * same `/Highlight` annotation. [color] is the highlighter's own colour; it is stored semi-transparent, as a
- * drawn highlight is.
- *
- * Selection is reading, so this is the first act of the select-text slot that *writes*: it is refused on a
- * read-only document, exactly as the eraser and the pen are, and the selection is left where it was — a reader
- * who wants it again does not have to select the passage twice.
+ * Highlight the selected PDF words on the active layer as one undo step and clear the selection
+ * so the highlight ink is immediately visible.
  */
 fun DrawingSurfaceView.highlightTextSelection(color: Int): Boolean {
     val index = pdfTextIndex ?: return false
     if (isReadOnly || !hasTextSelection()) return false
     val sheet = textSelectionSheet() ?: return false
-    val words = PdfTextSelection.boxes(index, PdfTextRange(sheet, textSelAnchor, textSelFocus))
+    val words = PdfTextSelection.boxes(index, currentTextRange(sheet))
     if (words.isEmpty()) return false
     val ink = if ((color ushr 24) == 0xFF) color.withAlpha(XoppColor.HIGHLIGHTER_ALPHA) else color
     val strokes = MagneticHighlighter.selectionStrokes(words, ink)
@@ -367,30 +362,20 @@ fun DrawingSurfaceView.highlightTextSelection(color: Int): Boolean {
     strokes.forEach { appendStroke(textSelPage, it) }
     history.record(before)
     relayout()
-    render()
     notifyHistory()
+    clearTextSelection()
     return true
 }
 
 /**
- * **Underline** the selected PDF words: one ordinary pen rule under each line, on the page's active layer, as
- * **one** undo step.
- *
- * The geometry is [PdfTextUnderline]'s — one two-point [com.mobixournal.format.model.Tool.PEN] stroke per line
- * and column segment, placed just below that segment's own word boxes — so the mark is ink rather than a PDF
- * annotation: it round-trips through `.mobix` and `.xopp` and reaches an exported PDF through the ordinary
- * stroke path. [color] and [widthPt] are the **pen's** own colour and slot (not the highlighter's), the policy
- * `docs/pdf.md` states for this verb.
- *
- * Like Highlight it is an act of writing, so it is refused on a read-only document, and the selection stays
- * where it was — a reader who wants it again does not have to select the passage twice. The transient range
- * itself is never saved.
+ * Underline the selected PDF words on the active layer as one undo step and clear the selection
+ * so the pen rule is immediately visible.
  */
 fun DrawingSurfaceView.underlineTextSelection(color: Int, widthPt: Double): Boolean {
     val index = pdfTextIndex ?: return false
     if (isReadOnly || !hasTextSelection()) return false
     val sheet = textSelectionSheet() ?: return false
-    val words = PdfTextSelection.boxes(index, PdfTextRange(sheet, textSelAnchor, textSelFocus))
+    val words = PdfTextSelection.boxes(index, currentTextRange(sheet))
     val strokes = PdfTextUnderline.strokes(words, color, widthPt)
     if (strokes.isEmpty()) return false
     // One snapshot for the whole underline, taken before the first rule lands: many strokes, one undo step.
@@ -398,8 +383,8 @@ fun DrawingSurfaceView.underlineTextSelection(color: Int, widthPt: Double): Bool
     strokes.forEach { appendStroke(textSelPage, it) }
     history.record(before)
     relayout()
-    render()
     notifyHistory()
+    clearTextSelection()
     return true
 }
 
@@ -408,6 +393,8 @@ fun DrawingSurfaceView.clearTextSelection() {
     val had = textSelPage >= 0
     textSelecting = false
     textHandleDrag.grab = null
+    textHandleDrag.anchorChar = -1
+    textHandleDrag.focusChar = -1
     textSelPage = -1
     textSelAnchor = -1
     textSelFocus = -1

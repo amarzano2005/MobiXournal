@@ -26,9 +26,14 @@ data class CharBox(
  * than in each adapter.
  */
 fun glyphBoxes(text: String, left: Double, bottom: Double, width: Double, height: Double): List<CharBox> {
+    if (text.isEmpty()) return emptyList()
     val top = bottom - height
-    val right = left + width
-    return text.map { CharBox(it, left, top, right, bottom) }
+    if (text.length == 1) return listOf(CharBox(text[0], left, top, left + width, bottom))
+    val step = width / text.length
+    return text.mapIndexed { idx, ch ->
+        val charLeft = left + idx * step
+        CharBox(ch, charLeft, top, charLeft + step, bottom)
+    }
 }
 
 /** A whole word (whitespace-delimited) with the union box of its glyphs, in page-local points. */
@@ -38,10 +43,28 @@ data class PdfWord(
     val top: Double,
     val right: Double,
     val bottom: Double,
+    val chars: List<CharBox> = emptyList(),
 ) {
     fun contains(x: Double, y: Double): Boolean = x in left..right && y in top..bottom
     val centerX: Double get() = (left + right) / 2
     val centerY: Double get() = (top + bottom) / 2
+
+    /** Slice this word to [startChar]..[endChar] when glyph boxes are available. */
+    fun slice(startChar: Int, endChar: Int): PdfWord {
+        if (chars.size != text.length || text.isEmpty()) return this
+        val lo = startChar.coerceIn(0, text.lastIndex)
+        val hi = (if (endChar < 0) text.lastIndex else endChar).coerceIn(lo, text.lastIndex)
+        if (lo == 0 && hi == text.lastIndex) return this
+        val sub = chars.subList(lo, hi + 1)
+        return PdfWord(
+            text = text.substring(lo, hi + 1),
+            left = sub.minOf { it.left },
+            top = sub.minOf { it.top },
+            right = sub.maxOf { it.right },
+            bottom = sub.maxOf { it.bottom },
+            chars = sub.toList(),
+        )
+    }
 }
 
 /**
@@ -113,6 +136,7 @@ object PdfWordGrouper {
         top = glyphs.minOf { it.top },
         right = glyphs.maxOf { it.right },
         bottom = glyphs.maxOf { it.bottom },
+        chars = glyphs.toList(),
     )
 }
 
@@ -136,12 +160,49 @@ class PdfTextIndex(private val pages: List<List<PdfWord>>) {
         val ws = words(page)
         if (ws.isEmpty()) return null
         ws.indexOfFirst { it.contains(x, y) }.let { if (it >= 0) return it }
+        // Prefer words on the same horizontal line band so dragging horizontally never jumps lines.
+        var bestSameLine = -1
+        var bestSameLineDist = Double.MAX_VALUE
+        var best = 0
+        var bestScore = Double.MAX_VALUE
+        for (i in ws.indices) {
+            val w = ws[i]
+            val h = (w.bottom - w.top).coerceAtLeast(1.0)
+            val dx = when {
+                x < w.left -> w.left - x
+                x > w.right -> x - w.right
+                else -> 0.0
+            }
+            val dy = when {
+                y < w.top -> w.top - y
+                y > w.bottom -> y - w.bottom
+                else -> 0.0
+            }
+            if (y >= w.top - 0.35 * h && y <= w.bottom + 0.35 * h) {
+                val score = dx * dx + 0.25 * kotlin.math.abs(w.centerY - y)
+                if (score < bestSameLineDist) {
+                    bestSameLineDist = score
+                    bestSameLine = i
+                }
+            }
+            val score = 16.0 * dy * dy + dx * dx
+            if (score < bestScore) {
+                bestScore = score
+                best = i
+            }
+        }
+        return if (bestSameLine >= 0) bestSameLine else best
+    }
+
+    /** Nearest character index inside [wordIndex] at page-local [x], or null when glyph boxes are absent. */
+    fun charIndexAt(page: Int, wordIndex: Int, x: Double): Int? {
+        val word = words(page).getOrNull(wordIndex) ?: return null
+        if (word.chars.size != word.text.length || word.chars.isEmpty()) return null
         var best = 0
         var bestD = Double.MAX_VALUE
-        for (i in ws.indices) {
-            val dx = ws[i].centerX - x
-            val dy = ws[i].centerY - y
-            val d = dx * dx + dy * dy
+        for (i in word.chars.indices) {
+            val c = word.chars[i]
+            val d = kotlin.math.abs((c.left + c.right) / 2.0 - x)
             if (d < bestD) { bestD = d; best = i }
         }
         return best
@@ -175,16 +236,35 @@ class PdfTextIndex(private val pages: List<List<PdfWord>>) {
         return if (best >= 0) best else null
     }
 
-    /** The words in the inclusive reading-order range [a]..[b] (either order), to highlight. */
-    fun rangeBoxes(page: Int, a: Int, b: Int): List<PdfWord> {
+    /** The words in the inclusive reading-order range [a]..[b] (either order), optionally sliced at endpoints. */
+    fun rangeBoxes(page: Int, a: Int, b: Int, startChar: Int = 0, endChar: Int = -1): List<PdfWord> {
         val ws = words(page)
         if (ws.isEmpty()) return emptyList()
         val lo = minOf(a, b).coerceIn(0, ws.lastIndex)
         val hi = maxOf(a, b).coerceIn(0, ws.lastIndex)
-        return ws.subList(lo, hi + 1).toList()
+        if (lo == hi) return listOf(ws[lo].slice(startChar, endChar))
+        val slice = ws.subList(lo, hi + 1).toMutableList()
+        slice[0] = slice[0].slice(startChar, -1)
+        slice[slice.lastIndex] = slice.last().slice(0, endChar)
+        return slice
     }
 
-    /** The selected text for the inclusive range [a]..[b], words joined with single spaces. */
-    fun rangeText(page: Int, a: Int, b: Int): String =
-        rangeBoxes(page, a, b).joinToString(" ") { it.text }
+    /** The selected text for the inclusive range [a]..[b], preserving line breaks between lines. */
+    fun rangeText(page: Int, a: Int, b: Int, startChar: Int = 0, endChar: Int = -1): String {
+        val boxes = rangeBoxes(page, a, b, startChar, endChar)
+        if (boxes.isEmpty()) return ""
+        return buildString {
+            append(boxes.first().text)
+            for (i in 1 until boxes.size) {
+                val prev = boxes[i - 1]
+                val curr = boxes[i]
+                val prevH = (prev.bottom - prev.top).coerceAtLeast(1.0)
+                val currH = (curr.bottom - curr.top).coerceAtLeast(1.0)
+                val overlap = minOf(prev.bottom, curr.bottom) - maxOf(prev.top, curr.top)
+                val sameLine = overlap >= PdfSelectionSpans.LINE_OVERLAP_RATIO * minOf(prevH, currH)
+                append(if (sameLine) ' ' else '\n')
+                append(curr.text)
+            }
+        }
+    }
 }

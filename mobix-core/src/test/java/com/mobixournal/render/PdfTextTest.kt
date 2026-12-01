@@ -146,4 +146,28 @@ class PdfTextTest {
         assertTrue(index.hasAnyText)
         assertFalse(PdfTextIndex(listOf(emptyList(), emptyList())).hasAnyText)
     }
+
+    @Test fun anchorStaysOnCurrentLineWhenDraggingHorizontally() {
+        // Line 1: "hello" at x=0..40, y=0..12. Line 2: "world" at x=60..110, y=14..26.
+        // Point (90, 6) is on line 1's y-band, even though its center is closer to "world" on line 2.
+        val multi = PdfTextIndex(
+            listOf(
+                listOf(
+                    PdfWord("hello", 0.0, 0.0, 40.0, 12.0),
+                    PdfWord("world", 60.0, 14.0, 110.0, 26.0),
+                ),
+            ),
+        )
+        assertEquals(0, multi.anchorWord(0, 90.0, 6.0))
+    }
+
+    @Test fun rangeTextPreservesLineBreaksAndCharacterSlices() {
+        val w1 = PdfWordGrouper.group(listOf(CharBox('h', 0.0, 0.0, 10.0, 12.0), CharBox('i', 10.0, 0.0, 20.0, 12.0))).single()
+        val w2 = PdfWordGrouper.group(listOf(CharBox('y', 0.0, 20.0, 10.0, 32.0), CharBox('o', 10.0, 20.0, 20.0, 32.0))).single()
+        val multi = PdfTextIndex(listOf(listOf(w1, w2)))
+        val full = PdfTextRange(sheet, 0, 1)
+        assertEquals("hi\nyo", PdfTextSelection.text(multi, full))
+        val sliced = PdfTextRange(sheet, 0, 1, anchorChar = 1, focusChar = 0)
+        assertEquals("i\ny", PdfTextSelection.text(multi, sliced))
+    }
 }

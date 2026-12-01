@@ -38,11 +38,33 @@ data class PdfSheetRef(val source: String, val pageNo: Int) {
  *
  * Selection is reading, so this is view state: it never enters a page, an undo step or either file format.
  */
-data class PdfTextRange(val sheet: PdfSheetRef, val anchor: Int, val focus: Int) {
+data class PdfTextRange(
+    val sheet: PdfSheetRef,
+    val anchor: Int,
+    val focus: Int,
+    val anchorChar: Int = -1,
+    val focusChar: Int = -1,
+) {
 
     /** The range in reading order — the inclusive pair [PdfTextIndex.rangeBoxes] takes. */
     val start: Int get() = minOf(anchor, focus)
     val end: Int get() = maxOf(anchor, focus)
+
+    /** Inclusive start character index within [start] (`0` when whole-word). */
+    val startChar: Int get() = when {
+        anchor < focus -> anchorChar.coerceAtLeast(0)
+        focus < anchor -> focusChar.coerceAtLeast(0)
+        anchorChar >= 0 && focusChar >= 0 -> minOf(anchorChar, focusChar)
+        else -> maxOf(anchorChar, focusChar, 0)
+    }
+
+    /** Inclusive end character index within [end] (`-1` when through end of word). */
+    val endChar: Int get() = when {
+        anchor < focus -> focusChar
+        focus < anchor -> anchorChar
+        anchorChar >= 0 && focusChar >= 0 -> maxOf(anchorChar, focusChar)
+        else -> -1
+    }
 
     /** True while the pointer has crossed the word the press grabbed (a backwards drag). */
     val reversed: Boolean get() = focus < anchor
@@ -101,9 +123,9 @@ object PdfTextSelection {
 
     /** The word boxes [range] covers, in reading order — what an overlay washes. */
     fun boxes(index: PdfTextIndex, range: PdfTextRange): List<PdfWord> =
-        index.rangeBoxes(range.sheet.pageNo, range.anchor, range.focus)
+        index.rangeBoxes(range.sheet.pageNo, range.anchor, range.focus, range.startChar, range.endChar)
 
-    /** The selected text, words joined with single spaces — what a Copy puts on the clipboard. */
+    /** The selected text, preserving line breaks — what a Copy puts on the clipboard. */
     fun text(index: PdfTextIndex, range: PdfTextRange): String =
-        index.rangeText(range.sheet.pageNo, range.anchor, range.focus)
+        index.rangeText(range.sheet.pageNo, range.anchor, range.focus, range.startChar, range.endChar)
 }

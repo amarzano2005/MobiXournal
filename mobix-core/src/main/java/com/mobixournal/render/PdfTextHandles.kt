@@ -103,8 +103,10 @@ object PdfTextHandles {
     fun points(index: PdfTextIndex, range: PdfTextRange): List<PdfTextHandlePoint> {
         val words = index.words(range.sheet.pageNo)
         if (words.isEmpty()) return emptyList()
-        val first = words.getOrNull(range.start) ?: return emptyList()
-        val last = words.getOrNull(range.end) ?: return emptyList()
+        val firstRaw = words.getOrNull(range.start) ?: return emptyList()
+        val lastRaw = words.getOrNull(range.end) ?: return emptyList()
+        val first = firstRaw.slice(range.startChar, if (range.start == range.end) range.endChar else -1)
+        val last = lastRaw.slice(if (range.start == range.end) range.startChar else 0, range.endChar)
         return listOf(
             PdfTextHandlePoint(PdfTextHandle.START, range.start, first.left, first.bottom),
             PdfTextHandlePoint(PdfTextHandle.END, range.end, last.right, last.bottom),
@@ -149,7 +151,8 @@ object PdfTextHandles {
      */
     fun drag(index: PdfTextIndex, range: PdfTextRange, grab: PdfTextHandleGrab, x: Double, y: Double): PdfTextRange {
         val word = index.anchorWord(range.sheet.pageNo, x, y) ?: return range
-        return move(range, grab, word)
+        val charIdx = index.charIndexAt(range.sheet.pageNo, word, x) ?: -1
+        return move(range, grab, word, charIdx)
     }
 
     /**
@@ -179,6 +182,7 @@ object PdfTextHandles {
     }
 
     /** [range] with the grabbed end moved to [word], keeping both its sheet and its fixed end. */
-    private fun move(range: PdfTextRange, grab: PdfTextHandleGrab, word: Int): PdfTextRange =
-        if (grab.movesAnchor) range.copy(anchor = word) else range.copy(focus = word)
+    private fun move(range: PdfTextRange, grab: PdfTextHandleGrab, word: Int, charIdx: Int = -1): PdfTextRange =
+        if (grab.movesAnchor) range.copy(anchor = word, anchorChar = charIdx)
+        else range.copy(focus = word, focusChar = charIdx)
 }
