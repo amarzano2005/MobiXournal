@@ -34,7 +34,11 @@ data class PdfTextHandlePoint(
 /**
  * A grabbed handle and the field of [PdfTextRange] it moves.
  */
-data class PdfTextHandleGrab(val handle: PdfTextHandle, val movesAnchor: Boolean)
+data class PdfTextHandleGrab(
+    val handle: PdfTextHandle,
+    val movesAnchor: Boolean,
+    val offsetY: Double = 0.0,
+)
 
 /** A handle's dot and stem top in a shell's own canvas pixels, produced by [PdfTextHandles.screen]. */
 data class PdfTextHandleScreen(val x: Float, val y: Float, val topY: Float = y)
@@ -122,7 +126,7 @@ object PdfTextHandles {
         if (reach <= 0.0) return null
         fun dist(pt: PdfTextHandlePoint): Double {
             val lo = minOf(pt.top, pt.y)
-            val hi = maxOf(pt.top, pt.y)
+            val hi = maxOf(pt.top, pt.y) + reach * 0.5
             val cy = y.coerceIn(lo, hi)
             return hypot(pt.x - x, cy - y)
         }
@@ -130,7 +134,9 @@ object PdfTextHandles {
             .minByOrNull(::dist)
             ?: return null
         if (dist(nearest) > reach) return null
-        return grabOf(range, nearest.handle)
+        val lineMidY = (nearest.top + nearest.y) * 0.5
+        val offsetY = (lineMidY - y).coerceIn(-reach * 1.5, reach * 1.5)
+        return grabOf(range, nearest.handle).copy(offsetY = offsetY)
     }
 
     /**
@@ -154,7 +160,8 @@ object PdfTextHandles {
      * answer (an empty text layer, a replaced index) leaves the range exactly where it was.
      */
     fun drag(index: PdfTextIndex, range: PdfTextRange, grab: PdfTextHandleGrab, x: Double, y: Double): PdfTextRange {
-        val word = index.anchorWord(range.sheet.pageNo, x, y) ?: return range
+        val targetY = y + grab.offsetY
+        val word = index.anchorWord(range.sheet.pageNo, x, targetY) ?: return range
         val charIdx = index.charIndexAt(range.sheet.pageNo, word, x) ?: -1
         return move(range, grab, word, charIdx)
     }

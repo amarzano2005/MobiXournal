@@ -55,7 +55,8 @@ data class PdfTextRange(
         anchor < focus -> anchorChar.coerceAtLeast(0)
         focus < anchor -> focusChar.coerceAtLeast(0)
         anchorChar >= 0 && focusChar >= 0 -> minOf(anchorChar, focusChar)
-        else -> maxOf(anchorChar, focusChar, 0)
+        anchorChar >= 0 -> anchorChar
+        else -> 0
     }
 
     /** Inclusive end character index within [end] (`-1` when through end of word). */
@@ -63,6 +64,7 @@ data class PdfTextRange(
         anchor < focus -> focusChar
         focus < anchor -> anchorChar
         anchorChar >= 0 && focusChar >= 0 -> maxOf(anchorChar, focusChar)
+        focusChar >= 0 -> focusChar
         else -> -1
     }
 

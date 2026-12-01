@@ -153,21 +153,23 @@ internal fun DrawingSurfaceView.drawTextSelectionHandles(canvas: Canvas) {
         strokeWidth = stemWidth
         strokeCap = Paint.Cap.ROUND
     }
+    val knobDrop = radius * 0.65f
     for (point in points) {
         val topY = point.topY.coerceAtMost(point.y)
+        val knobCy = point.y + knobDrop
         if (point.y - topY > 1f) {
             canvas.drawLine(point.x, topY, point.x, point.y, stemHaloPaint)
             canvas.drawLine(point.x, topY, point.x, point.y, stemPaint)
         }
         val cusp = Path().apply {
-            moveTo(point.x, point.y - radius * 1.45f)
-            lineTo(point.x + radius * 0.85f, point.y)
-            lineTo(point.x - radius * 0.85f, point.y)
+            moveTo(point.x, point.y - radius * 0.25f)
+            lineTo(point.x + radius * 0.85f, knobCy)
+            lineTo(point.x - radius * 0.85f, knobCy)
             close()
         }
         canvas.drawPath(cusp, chrome.pinHalo)
-        canvas.drawCircle(point.x, point.y, halo, chrome.pinHalo)
+        canvas.drawCircle(point.x, knobCy, halo, chrome.pinHalo)
         canvas.drawPath(cusp, chrome.textSelectHandle)
-        canvas.drawCircle(point.x, point.y, radius, chrome.textSelectHandle)
+        canvas.drawCircle(point.x, knobCy, radius, chrome.textSelectHandle)
     }
 }

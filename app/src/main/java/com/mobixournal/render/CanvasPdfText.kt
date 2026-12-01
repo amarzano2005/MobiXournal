@@ -143,5 +143,5 @@ internal fun DrawingSurfaceView.textSelectionFocusHandleBox(): PdfBarBox? {
         (box.topPx - scrollY).toDouble(),
     )
     val r = PdfTextHandles.drawnRadiusPx(resources.displayMetrics.density)
-    return PdfBarBox(dot.x - r, dot.topY.coerceAtMost(dot.y - r), dot.x + r, dot.y + r)
+    return PdfBarBox(dot.x - r, dot.topY.coerceAtMost(dot.y - r), dot.x + r, dot.y + r * 1.65f)
 }

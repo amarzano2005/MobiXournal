@@ -155,4 +155,39 @@ class PdfPageLayoutTest {
         assertEquals(100.0, pts[1].top, 1e-9)
         assertEquals(114.0, pts[1].y, 1e-9)
     }
+
+    @Test
+    fun singleWordRangeWithOnlyFocusCharSlicesPrefixCorrectly() {
+        val word = PdfWord(
+            text = "Selecting",
+            left = 10.0, top = 100.0, right = 100.0, bottom = 114.0,
+            chars = "Selecting".mapIndexed { i, ch ->
+                CharBox(ch, 10.0 + i * 10.0, 100.0, 20.0 + i * 10.0, 114.0)
+            },
+        )
+        val index = PdfTextIndex(listOf(listOf(word)))
+        val range = PdfTextRange(PdfSheetRef("a.pdf", 0), anchor = 0, focus = 0, anchorChar = -1, focusChar = 4)
+        assertEquals("Selec", PdfTextSelection.text(index, range))
+    }
+
+    @Test
+    fun grabbingTeardropBelowLineKeepsHorizontalDragOnSameLineInsteadOfJumpingDown() {
+        val line1 = listOf(
+            PdfWord("First", 20.0, 100.0, 60.0, 114.0),
+            PdfWord("Line", 68.0, 100.0, 108.0, 114.0),
+        )
+        val line2 = listOf(
+            PdfWord("Second", 20.0, 118.0, 70.0, 132.0),
+            PdfWord("Line", 78.0, 118.0, 120.0, 132.0),
+        )
+        val index = PdfTextIndex(listOf(line1 + line2))
+        val sheet = PdfSheetRef("a.pdf", 0)
+        val initial = PdfTextRange(sheet, anchor = 0, focus = 0)
+        // Grab END teardrop below "First" (y = 119 is actually inside line 2's top edge!).
+        val grab = PdfTextHandles.grab(index, initial, x = 60.0, y = 119.0, radiusPt = 12.0)!!
+        // Drag right to x = 95 still at teardrop y = 119 -> must land on "Line" of line 1, NOT line 2.
+        val dragged = PdfTextHandles.drag(index, initial, grab, x = 95.0, y = 119.0)
+        assertEquals(1, dragged.focus)
+        assertEquals("First Line", PdfTextSelection.text(index, dragged))
+    }
 }

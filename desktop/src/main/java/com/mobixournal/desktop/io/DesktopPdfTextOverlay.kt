@@ -143,6 +143,8 @@ internal fun PdfTextHandlesOverlay(
 ) {
     if (ui.handles.isEmpty() || canvas.width <= 0f || canvas.height <= 0f) return
     val touchPx = PdfTextHandles.touchRadiusPx(density) * 2f
+    val radiusPx = PdfTextHandles.drawnRadiusPx(density)
+    val knobDropPx = radiusPx * 0.65f
     val touchDp = with(LocalDensity.current) { touchPx.toDp() }
     val pxPerPt = zoom * density
     for (handle in ui.handles) {
@@ -154,10 +156,11 @@ internal fun PdfTextHandlesOverlay(
         )
         if (at.x < 0f || at.y < 0f || at.x > canvas.width || at.y > canvas.height) continue
         val stemPx = (at.y - at.topY).coerceAtLeast(0f)
-        val totalHeightDp = with(LocalDensity.current) { (touchPx + stemPx).toDp() }
+        val totalHeightDp = with(LocalDensity.current) { (touchPx + stemPx + knobDropPx).toDp() }
         HandleDot(
             handle = handle,
             stemPx = stemPx,
+            knobDropPx = knobDropPx,
             density = density,
             onNudge = ui.onHandleNudge,
             modifier = Modifier
@@ -170,13 +173,14 @@ internal fun PdfTextHandlesOverlay(
 }
 
 /**
- * One handle: vertical stem running the line height down into a teardrop knob inside a screen-sized
- * target, focusable, with the shared focus ring and arrow-key stepping.
+ * One handle: vertical stem running the line height down into a teardrop knob below the baseline,
+ * focusable, with the shared focus ring and arrow-key stepping.
  */
 @Composable
 private fun HandleDot(
     handle: PdfTextHandlePoint,
     stemPx: Float,
+    knobDropPx: Float,
     density: Float,
     onNudge: ((PdfTextHandle, Int) -> Boolean)?,
     modifier: Modifier = Modifier,
@@ -211,26 +215,27 @@ private fun HandleDot(
     ) {
         Canvas(Modifier.matchParentSize()) {
             val cx = size.width / 2f
-            val knobCy = stemPx + touchRadiusPx
             val stemTopY = touchRadiusPx
+            val stemEndY = stemPx + touchRadiusPx
+            val knobCy = stemEndY + knobDropPx
             if (stemPx > 1f) {
                 drawLine(
                     color = Color.White,
                     start = Offset(cx, stemTopY),
-                    end = Offset(cx, knobCy),
+                    end = Offset(cx, stemEndY),
                     strokeWidth = 3.5f * density,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
                     color = DesktopTheme.accent,
                     start = Offset(cx, stemTopY),
-                    end = Offset(cx, knobCy),
+                    end = Offset(cx, stemEndY),
                     strokeWidth = 2f * density,
                     cap = StrokeCap.Round,
                 )
             }
             val cusp = Path().apply {
-                moveTo(cx, knobCy - radiusPx * 1.45f)
+                moveTo(cx, stemEndY - radiusPx * 0.25f)
                 lineTo(cx + radiusPx * 0.85f, knobCy)
                 lineTo(cx - radiusPx * 0.85f, knobCy)
                 close()

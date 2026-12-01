@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -58,25 +60,35 @@ internal fun TextSelectionAnchor(
     // Measured before the gates, so a settled range that reappears (another selection, a scroll back into view)
     // is placed at its real size on the first frame instead of being parked at the margin and then moved.
     var barSize by remember { mutableStateOf(IntSize.Zero) }
+    val measured = barSize.width > 0 && barSize.height > 0
     val closing = com.mobixournal.ui.theme.LocalFloatingSurfaceClosing.current
-    val spans = com.mobixournal.ui.theme.rememberClosingArgument(
-        pane.textSelectionSpans.takeIf { pane.textSelectionPhase.showsBar && pane.textSelectionRect != null },
-    ) ?: return
-    val active = com.mobixournal.ui.theme.rememberClosingArgument(pane.textSelectionActiveSpan)
-    if (!closing && (!pane.textSelectionPhase.showsBar || pane.textSelectionRect == null)) return
-    val gapPx = with(LocalDensity.current) { TEXT_BAR_GAP.roundToPx() }
-    val marginPx = with(LocalDensity.current) { TEXT_BAR_MARGIN.roundToPx() }
-    val placed = PdfTextBarPlacement.offset(
-        spans = spans.map { it.toBarBox() },
-        active = active?.toBarBox(),
-        barWidth = barSize.width.toFloat(),
-        barHeight = barSize.height.toFloat(),
-        canvasWidth = canvasSizePx.width.toFloat(),
-        canvasHeight = canvasSizePx.height.toFloat(),
-        gapPx = gapPx.toFloat(),
-        marginPx = marginPx.toFloat(),
-        avoid = pane.textSelectionFocusHandle,
-    ) ?: return
+    val activeNow = !closing && pane.textSelectionPhase.showsBar && pane.textSelectionRect != null
+    val liveSpans = if (activeNow) pane.textSelectionSpans else null
+    val spans = com.mobixournal.ui.theme.rememberClosingArgument(liveSpans) ?: return
+    val active = com.mobixournal.ui.theme.rememberClosingArgument(
+        if (activeNow) pane.textSelectionActiveSpan else null,
+    )
+    val avoid = com.mobixournal.ui.theme.rememberClosingArgument(
+        if (activeNow) pane.textSelectionFocusHandle else null,
+    )
+    val density = LocalDensity.current
+    val gapPx = with(density) { TEXT_BAR_GAP.roundToPx() }
+    val marginPx = with(density) { TEXT_BAR_MARGIN.roundToPx() }
+    val maxBarWidthDp = with(density) { (canvasSizePx.width - 2 * marginPx).coerceAtLeast(0).toDp() }
+    val livePlaced = if (activeNow) {
+        PdfTextBarPlacement.offset(
+            spans = spans.map { it.toBarBox() },
+            active = active?.toBarBox(),
+            barWidth = barSize.width.toFloat(),
+            barHeight = barSize.height.toFloat(),
+            canvasWidth = canvasSizePx.width.toFloat(),
+            canvasHeight = canvasSizePx.height.toFloat(),
+            gapPx = gapPx.toFloat(),
+            marginPx = marginPx.toFloat(),
+            avoid = avoid,
+        )
+    } else null
+    val placed = com.mobixournal.ui.theme.rememberClosingArgument(livePlaced) ?: return
     TextSelectionBar(
         onCopy = onCopy,
         onHighlight = onHighlight,
@@ -88,6 +100,8 @@ internal fun TextSelectionAnchor(
         canEdit = canEdit,
         modifier = modifier
             .offset { IntOffset(placed.x.roundToInt(), placed.y.roundToInt()) }
+            .widthIn(max = maxBarWidthDp)
+            .graphicsLayer { if (!measured) alpha = 0f }
             // The app's one floating-surface motion, in place: the layer holds the glass and not just its rows.
             .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0f))
             .onSizeChanged { barSize = it },

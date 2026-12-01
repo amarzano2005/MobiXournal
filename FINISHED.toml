@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-handles-and-popup-artifacts"
+title = "Fix PDF selection handle jump, single-word char slicing, and popup layout/click fall-through"
+description = "Fixed handle grab line jumping via PdfTextHandleGrab.offsetY (PdfTextHandles.kt), single-word startChar/endChar slicing (PdfTextRange.kt, DesktopPdfTextSelection.kt), DesktopPdfTextHandles.adopt intra-word char updates, PdfTextCopyBar bounded layout box + pointerInput touch consumption (PdfTextCopyBar.kt), teardrop handle knob drop below baseline (DesktopPdfTextOverlay.kt, PdfTextSelectionHandles.kt, CanvasPdfText.kt), Android TextSelectionAnchor frozen exit offset/width clamp/frame-1 alpha hide + FloatingSurface touch consumption (TextSelectionAnchor.kt, EditorActionBars.kt), regression tests (PdfPageLayoutTest, PdfTextCopyBarTest), refreshed distributable, signed APK, and Google Drive upload."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "material: FloatingSurface / opaque desktop popupSurface without exit jump or clipping; tokens: DesignTokens handles/targets; states: frozen exit motion and touch-swallowing prevent fall-through; copy: N/A; parity: Android and Desktop teardrop handles and floating bars stay aligned and clickable; tests: mobix-core, desktop PDF/UI guards, and app testDebugUnitTest passing."
+
+[[task]]
 id = "rebuild-pdf-pipeline"
 title = "Rebuild PDF viewing, text extraction, selection, and floating annotation bar across Android and Desktop"
 description = "Rebuilt PDF subsystem across mobix-core (PdfPageLayout, PdfGlyphBoxMath, lazy PdfTextIndex, PdfTextStrikethrough, column-safe MagneticHighlighter, stem+teardrop PdfTextHandles, ChromeGlyph.HIGHLIGHT/UNDERLINE/STRIKETHROUGH, PenPalette.PDF_QUICK_COLORS), Windows Desktop (zoom-aware tiled PageBackdrop + PageView/PageCanvas/PagePicture, single-load page-first DesktopPdfExtractors/DesktopPdfIndex, I-beam hover + Hand char/word/line/Shift-click gestures in PageCanvasPress without toolbar button, rounded overlay spans & stem+teardrop handles in DesktopPdfTextOverlay, single-pass layout PdfTextCopyBar with 4 glyphs + 5 quick swatches), Android (priority BitmapLruCache/PdfPageCache, pixel-snapped BackgroundRenderer + unavailable fallback, non-blocking .mobix resolution in CanvasPdfText, single-load page-first PdfTextExtractor/PdfAnalysisJobs, char/hand/long-press gestures in DrawingSurfaceSelection/PdfLongPress, rounded wash & teardrop handles in DrawingSurfacePaint/PdfTextSelectionHandles, MagneticHighlighter sheet-pageNo fix, TextSelectionBar with 4 glyphs + 5 quick swatches & GlassToastHost feedback), plus docs (docs/pdf.md, docs/pdf-backgrounds.md, docs/guide-pdf.md), tests, Desktop distributable, and signed APK MobiXournal-2.5.0.apk."

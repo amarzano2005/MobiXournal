@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -142,66 +143,90 @@ internal fun PdfTextCopyBar(
             if (placed == null) {
                 layout(0, 0) {}
             } else {
-                layout(placeable.width, placeable.height) {
-                    placeable.placeRelative(placed.x.roundToInt(), placed.y.roundToInt())
+                val px = placed.x.roundToInt()
+                val py = placed.y.roundToInt()
+                val w = if (constraints.hasBoundedWidth) constraints.maxWidth else px + placeable.width
+                val h = if (constraints.hasBoundedHeight) constraints.maxHeight else py + placeable.height
+                layout(w.coerceAtLeast(px + placeable.width), h.coerceAtLeast(py + placeable.height)) {
+                    placeable.placeRelative(px, py)
                 }
             }
         },
     ) {
-        Row(
-            modifier
-                .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
-                .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(DESELECT_ACTION) {
-                            ui.onDeselect?.invoke()
-                            ui.onDeselect != null
-                        },
-                    )
+        PdfTextCopyBarRow(
+            ui = ui,
+            onFocusChanged = {
+                focused = it
+                WindowKeys.focusControl(owner, it)
+            },
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun PdfTextCopyBarRow(
+    ui: PdfTextCopyUi,
+    onFocusChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent().changes.forEach { it.consume() }
+                    }
                 }
-                .onFocusChanged {
-                    focused = it.isFocused
-                    WindowKeys.focusControl(owner, focused)
-                }
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            BarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = ui.onCopy)
-            BarWord(
-                label = "Highlight",
-                glyph = ChromeGlyph.HIGHLIGHT,
-                onClick = ui.onHighlight,
-                blockedReason = ui.editBlockedReason,
-            )
-            BarWord(
-                label = "Underline",
-                glyph = ChromeGlyph.UNDERLINE,
-                onClick = ui.onUnderline,
-                blockedReason = ui.editBlockedReason,
-            )
-            BarWord(
-                label = "Strikethrough",
-                glyph = ChromeGlyph.STRIKETHROUGH,
-                onClick = ui.onStrikethrough,
-                blockedReason = ui.editBlockedReason,
-            )
-            Box(
-                Modifier
-                    .padding(horizontal = 3.dp)
-                    .width(1.dp)
-                    .height(20.dp)
-                    .background(DesktopTheme.hairline),
-            )
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
-                QuickColourSwatch(
-                    argb = argb,
-                    selected = ui.quickColour == argb,
-                    enabled = ui.onHighlight != null || ui.onUnderline != null || ui.onStrikethrough != null,
-                    blockedReason = ui.editBlockedReason,
-                    onClick = { ui.onPickQuickColour?.invoke(argb) },
+            }
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(DESELECT_ACTION) {
+                        ui.onDeselect?.invoke()
+                        ui.onDeselect != null
+                    },
                 )
             }
+            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        BarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = ui.onCopy)
+        BarWord(
+            label = "Highlight",
+            glyph = ChromeGlyph.HIGHLIGHT,
+            onClick = ui.onHighlight,
+            blockedReason = ui.editBlockedReason,
+        )
+        BarWord(
+            label = "Underline",
+            glyph = ChromeGlyph.UNDERLINE,
+            onClick = ui.onUnderline,
+            blockedReason = ui.editBlockedReason,
+        )
+        BarWord(
+            label = "Strikethrough",
+            glyph = ChromeGlyph.STRIKETHROUGH,
+            onClick = ui.onStrikethrough,
+            blockedReason = ui.editBlockedReason,
+        )
+        Box(
+            Modifier
+                .padding(horizontal = 3.dp)
+                .width(1.dp)
+                .height(20.dp)
+                .background(DesktopTheme.hairline),
+        )
+        for (argb in PenPalette.PDF_QUICK_COLORS) {
+            QuickColourSwatch(
+                argb = argb,
+                selected = ui.quickColour == argb,
+                enabled = ui.onHighlight != null || ui.onUnderline != null || ui.onStrikethrough != null,
+                blockedReason = ui.editBlockedReason,
+                onClick = { ui.onPickQuickColour?.invoke(argb) },
+            )
         }
     }
 }

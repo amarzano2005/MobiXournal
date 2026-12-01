@@ -53,7 +53,8 @@ internal data class DesktopPdfTextSelection(
         anchor < focus -> anchorChar.coerceAtLeast(0)
         focus < anchor -> focusChar.coerceAtLeast(0)
         anchorChar >= 0 && focusChar >= 0 -> minOf(anchorChar, focusChar)
-        else -> maxOf(anchorChar, focusChar, 0)
+        anchorChar >= 0 -> anchorChar
+        else -> 0
     }
 
     /** Inclusive end character index within [last] (`-1` when through end of word). */
@@ -61,6 +62,7 @@ internal data class DesktopPdfTextSelection(
         anchor < focus -> focusChar
         focus < anchor -> anchorChar
         anchorChar >= 0 && focusChar >= 0 -> maxOf(anchorChar, focusChar)
+        focusChar >= 0 -> focusChar
         else -> -1
     }
 }
@@ -538,15 +540,19 @@ internal object DesktopPdfTextHandles {
         return adopt(tab, selection.anchor, selection.focus, moved)
     }
 
-    /** Store [moved]'s two word indices on the tab, keeping its page and saying whether anything changed. */
+    /** Store [moved]'s word and character indices on the tab, keeping its page and reporting change. */
     private fun adopt(tab: DesktopTab, anchor: Int, focus: Int, moved: PdfTextRange): Boolean {
-        if (moved.anchor == anchor && moved.focus == focus) return false
         val selection = tab.pdfTextSelection ?: return false
+        if (moved.anchor == anchor &&
+            moved.focus == focus &&
+            moved.anchorChar == selection.anchorChar &&
+            moved.focusChar == selection.focusChar
+        ) return false
         tab.pdfTextSelection = selection.copy(
             anchor = moved.anchor,
             focus = moved.focus,
-            anchorChar = if (moved.anchor != anchor) -1 else selection.anchorChar,
-            focusChar = if (moved.focus != focus) -1 else selection.focusChar,
+            anchorChar = moved.anchorChar,
+            focusChar = moved.focusChar,
         )
         return true
     }

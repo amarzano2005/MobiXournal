@@ -273,4 +273,16 @@ class PdfTextCopyBarTest {
             scene.close()
         }
     }
+
+    @Test
+    fun `placed Row sits inside the bounded scene at the placed offset rather than zero`() {
+        val bar = measured(
+            bounds = Bounds(100.0, 100.0, 300.0, 140.0),
+            spans = listOf(PdfSelectionSpan(100.0, 100.0, 300.0, 140.0)),
+            active = PdfSelectionSpan(100.0, 100.0, 300.0, 140.0),
+            highlightable = true,
+        )
+        assertTrue("row width measured cleanly: ${bar.size}", bar.size.width > 150f)
+        assertTrue("row placed below active line (${bar.at})", bar.at.y >= 140f && bar.at.x > 0f)
+    }
 }
