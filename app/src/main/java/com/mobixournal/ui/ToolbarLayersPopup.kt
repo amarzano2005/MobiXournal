@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.render.LayerInfo
-import com.mobixournal.ui.theme.DialogPresence
 import kotlinx.coroutines.flow.first
 
 private val LayerMenuInset = 12.dp
@@ -107,7 +106,7 @@ internal fun LayersPopupButton(callbacks: ToolbarLayerCallbacks) {
             contentPadding = PaddingValues(horizontal = LayerMenuInset),
         )
     }
-    DialogPresence(renaming >= 0) {
+    if (renaming >= 0) {
         DisposableEffect(Unit) {
             renameDialogMounted = true
             onDispose { renameDialogMounted = false }
