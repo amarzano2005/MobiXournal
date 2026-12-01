@@ -18,36 +18,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mobixournal.ui.theme.liquidGlassContentSize
 
 /**
- * Editor preferences, in the order a user meets them: what a new document starts as (page
- * size and background), and the quick resize step. Drawing aids live under **Snapping & recognition**
- * via [DrawingAidsGrid], and shape recognition lives under **Figures**.
+ * Editor preferences, in the order a user meets them: the open [PageSheetStudio] for default
+ * sheet size, paper ruling, spacing, tint, and quick resize step. Drawing aids live under
+ * **Snapping & recognition** via [DrawingAidsGrid], and shape recognition lives under **Figures**.
  */
 @Composable
 fun EditorSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Page") {
-        Column(Modifier.liquidGlassContentSize()) {
-            DefaultSheetHero(settings, onChange)
-            SettingsDivider()
-            PaperSizePicker(settings, onChange)
-            SettingsDivider()
-            DefaultBackgroundPicker(settings, onChange)
-            SettingsDivider()
-            QuickResizeStepPicker(settings, onChange)
-            val defaults = AppSettings()
-            val reset = settings.copy(
-                defaultPageWidthPt = defaults.defaultPageWidthPt,
-                defaultPageHeightPt = defaults.defaultPageHeightPt,
-                pageSizeUnit = defaults.pageSizeUnit,
-                pageSizeStepMm = defaults.pageSizeStepMm,
-                defaultPageStyle = defaults.defaultPageStyle,
-                defaultPageRulingMm = defaults.defaultPageRulingMm,
-                defaultPageColor = defaults.defaultPageColor,
-            )
-            SettingsResetFooter(enabled = reset != settings, onReset = { onChange(reset) })
-        }
+        PageSheetStudio(settings, onChange)
+        val defaults = AppSettings()
+        val reset = settings.copy(
+            defaultPageWidthPt = defaults.defaultPageWidthPt,
+            defaultPageHeightPt = defaults.defaultPageHeightPt,
+            pageSizeUnit = defaults.pageSizeUnit,
+            pageSizeStepMm = defaults.pageSizeStepMm,
+            defaultPageStyle = defaults.defaultPageStyle,
+            defaultPageRulingMm = defaults.defaultPageRulingMm,
+            defaultPageColor = defaults.defaultPageColor,
+        )
+        SettingsResetFooter(enabled = reset != settings, onReset = { onChange(reset) })
     }
 }
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "open-sheet-studio-page-settings"
+title = "Replace boxed Page settings with open Sheet Studio"
+description = "Replaced boxed Page settings layout with open PageSheetStudio in PageSettingsWidgets.kt and EditorSection.kt: floating live sheet preview with corner rotate and clickable unit badge, floating tint dots, borderless pattern thumbnails, stepped Rule spacing Slider, underline BasicTextField custom inputs without wrapping sub-boxes, and single-pass expandVertically/shrinkVertically transitions without double-spring snap; updated docs/chrome-settings.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "tokens: used Material 3 surfaceContainerLow, primary, outlineVariant, and hairlineBorder tokens with zero raw Color(0x...) literals; states: single-pass expand/collapse transitions, italic dashed Custom… pills, underline focus states, and SettingsResetFooter; docs: updated docs/chrome-settings.md; tests: PageBackgroundSettingsTest, AppSettingsBackupTest, and scripts/verify.cmd --ui-guards --build-apk passed"
+
+[[task]]
 id = "modular-page-settings-and-background"
 title = "Redesign Page settings section with default background controls"
 description = "Redesigned Settings -> Canvas Page group in EditorSection.kt and PageSettingsWidgets.kt with live sheet hero preview, orientation/unit pills, schematic paper size tiles with visually distinct dashed Custom… drawer, default page background picker (6 ruling styles, 2-10mm spacing, 5 paper tints) persisted via PageBackgroundSettings.kt / AppSettings / AppSettingsBackup and wired into DrawingSurfaceConstants.blankPage + MainActivityDocuments, quick resize step chips, reset footer, docs/chrome-settings.md update, and PageBackgroundSettingsTest."

@@ -63,7 +63,7 @@ long vertical stacks of plain text rows:
 - `SettingsCompactSelect`: compact dropdown trigger inside a tile backed by `ToolbarMenu` and the opaque
   settings-panel fill.
 
-Applied to **Page** (`EditorSection.kt`, `PageSettingsWidgets.kt`: live sheet hero with orientation and unit toggles, paper size schematic tiles with a dashed `Custom…` drawer, default page background ruling/spacing/tint wired via `PageBackgroundSettings.kt`, quick resize step chips, and reset footer), **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
+Applied to **Page** (`EditorSection.kt`, `PageSettingsWidgets.kt`: open `PageSheetStudio` with a floating live sheet preview, corner orientation rotate, clickable unit badge, floating tint dots, format pills with an italic dashed `Custom…` underline drawer, borderless pattern thumbnails with a stepped spacing slider, quick resize pills, and reset footer), **Pen side button** (stylus diagram + 2-column *While held* / *Double-click*), **Touch &
 gestures** (3-column *Double-tap* / *2-finger* / *3-finger*), **Drawing aids**, **Figures** (side-by-side
 triangle/trapezoid variants), **Momentum curve** (deceleration curves), **Shortcuts** (`Tool toggles`,
 `View & Ring`, tool families, and pen palette grids), and **Backup & reset** (three backup and reset actions).
