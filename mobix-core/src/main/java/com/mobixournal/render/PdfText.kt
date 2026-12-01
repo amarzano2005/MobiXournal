@@ -78,6 +78,9 @@ object PdfHitTolerance {
     /** The widest slack any press is given, in page points. */
     const val MAX_PT = 6.0
 
+    /** Minimum touch slack in page points so tiny footnotes remain selectable by finger. */
+    const val MIN_WORD_SLACK_PT = 4.2
+
     /** A word's own slack, as a fraction of its height — the grouper's gap ratio, so two words never merge. */
     const val WORD_HEIGHT_RATIO = 0.35
 
@@ -295,22 +298,41 @@ class PdfTextIndex private constructor(
     }
 
     /**
-     * Strict hit: the index of the word under ([x], [y]) — inside its box, or within [tolerancePt] of it —
-     * or null when the point lands in whitespace.
+     * Strict hit: the index of the word under ([x], [y]) — exact containment (preferring smallest word)
+     * first, else closest box edge within [tolerancePt] (or null on whitespace).
      */
     fun hitWord(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Int? {
         val ws = words(page)
         if (ws.isEmpty()) return null
+        var contained = -1
+        var containedArea = Double.MAX_VALUE
+        for (i in ws.indices) {
+            val w = ws[i]
+            if (w.contains(x, y)) {
+                val area = (w.right - w.left).coerceAtLeast(1.0) * (w.bottom - w.top).coerceAtLeast(1.0)
+                if (area < containedArea) { containedArea = area; contained = i }
+            }
+        }
+        if (contained >= 0) return contained
         val slack = tolerancePt.coerceIn(0.0, PdfHitTolerance.MAX_PT)
+        if (slack <= 0.0) return null
         var best = -1
         var bestD = Double.MAX_VALUE
         for (i in ws.indices) {
             val w = ws[i]
             val h = (w.bottom - w.top).coerceAtLeast(1.0)
-            val t = slack.coerceAtMost(PdfHitTolerance.WORD_HEIGHT_RATIO * h)
-            if (x < w.left - t || x > w.right + t || y < w.top - t || y > w.bottom + t) continue
-            val dx = w.centerX - x
-            val dy = w.centerY - y
+            val t = slack.coerceAtMost(maxOf(PdfHitTolerance.MIN_WORD_SLACK_PT, PdfHitTolerance.WORD_HEIGHT_RATIO * h))
+            val dx = when {
+                x < w.left -> w.left - x
+                x > w.right -> x - w.right
+                else -> 0.0
+            }
+            val dy = when {
+                y < w.top -> w.top - y
+                y > w.bottom -> y - w.bottom
+                else -> 0.0
+            }
+            if (dx > t || dy > t) continue
             val d = dx * dx + dy * dy
             if (d < bestD) { bestD = d; best = i }
         }

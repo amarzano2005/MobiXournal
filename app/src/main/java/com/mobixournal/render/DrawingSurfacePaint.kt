@@ -127,6 +127,7 @@ internal fun DrawingSurfaceView.paint() {
         // Where a wire or a component can actually land, while a connector is armed.
         drawCircuitPins(canvas)
         drawTextSelection(canvas)
+        drawActivePdfAnnotationOutline(canvas)
         selection?.let { drawSelectionBox(canvas, it) }
         if (backgroundSelecting) drawBackgroundSelectBand(canvas) else drawBackgroundRegion(canvas)
         if (gestures.banding) drawBand(canvas)
@@ -392,7 +393,7 @@ internal fun DrawingSurfaceView.drawCurrent(canvas: Canvas) {
             for (band in bands) {
                 draftStrokePainter.draw(
                     canvas, band.points, Tool.HIGHLIGHTER, band.color, box.scale,
-                    box.leftPx - scrollX, box.topPx - scrollY, currentLineStyle,
+                    box.leftPx - scrollX, box.topPx - scrollY, currentLineStyle, capStyle = band.capStyle,
                 )
             }
             return

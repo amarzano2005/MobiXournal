@@ -5,6 +5,7 @@ import com.mobixournal.desktop.ink.activeTool
 import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.shapeKind
+import com.mobixournal.desktop.io.DesktopPdfAnnotationEdit
 import com.mobixournal.desktop.io.DesktopPdfTextHandles
 import com.mobixournal.desktop.io.DesktopPdfTextNotice
 import com.mobixournal.desktop.io.DesktopPdfTextSelect
@@ -68,6 +69,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     // are the same command, and ink must never be laid over the wash (`docs/pdf.md`). The PDF text entry is its
     // own dismissal — its press re-anchors or misses, and a miss clears the range with the notice that says why.
     if (tab.pdfTextSelection != null && tool != DesktopTool.PDF_TEXT_SELECT) dismissSelection(tab)
+    if (tab.activePdfAnnotation != null) tab.activePdfAnnotation = null
     // The **PDF text** slot reads instead of drawing: a press anchors the word under it and the drag
     // extends the range in the page's own reading order. Nothing is written — the selection is view
     // state (`docs/pdf.md`) — so the gesture ends at the lift and no page edit is recorded.
@@ -286,7 +288,7 @@ internal suspend fun AwaitPointerEventScope.handPdfTextPress(
     val tol = PdfWordPresses.tolerancePt(density, viewport.zoom)
     if (DesktopPdfTextSelect.begin(tab, x, y, tol) == null) {
         if (tab.pdfTextSelection != null) dismissSelection(tab)
-        return false
+        return DesktopPdfAnnotationEdit.tapAt(tab, x, y, tol)
     }
     val pxPerPt = viewport.zoom * density
     val count = clicks.nextCount(System.currentTimeMillis(), x * pxPerPt, y * pxPerPt)
@@ -341,7 +343,7 @@ internal suspend fun AwaitPointerEventScope.pdfTextDrag(
         return
     }
     DesktopPdfTextNotice.clear()
-    tab.pdfQuickColour = null
+    tab.activePdfAnnotation = null
     tab.pdfTextSelection = begun
     tab.pdfTextSelecting = true
     var dragged = false
@@ -362,6 +364,7 @@ internal suspend fun AwaitPointerEventScope.pdfTextDrag(
     }
     if (!dragged && clearOnClickWithoutDrag && clickCount == 1 && !shiftPressed) {
         dismissSelection(tab)
+        DesktopPdfAnnotationEdit.tapAt(tab, x, y, tol)
     }
 }
 

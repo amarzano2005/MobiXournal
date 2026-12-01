@@ -1,0 +1,126 @@
+package com.mobixournal.render
+
+import com.mobixournal.design.PenPalette
+import com.mobixournal.format.Xopp
+import com.mobixournal.format.mobix.MobixAssetSink
+import com.mobixournal.format.mobix.MobixAssetSource
+import com.mobixournal.format.mobix.MobixElementCodec
+import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Document
+import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.Tool
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PdfTextAnnotationTest {
+
+    @Test
+    fun oversizedFontDescriptorAscentAndDescentAreClamped() {
+        val (ascent, descent) = PdfGlyphBoxMath.fontMetricsPt(
+            ascentThousandths = 1600f,
+            descentThousandths = -700f,
+            capHeightThousandths = null,
+            fontSizePt = 10.0,
+        )
+        assertEquals(9.5, ascent, 1e-6)
+        assertEquals(2.8, descent, 1e-6)
+    }
+
+    @Test
+    fun adaptiveUnderlineAndStrikethroughScaleWithTextHeightAndUseButtCaps() {
+        val footnote = listOf(PdfWord("footnote", 10.0, 200.0, 60.0, 207.0))
+        val heading = listOf(PdfWord("Heading", 10.0, 50.0, 120.0, 74.0))
+
+        val smallUnder = PdfTextUnderline.strokesAdaptive(footnote, PenPalette.RED).single()
+        val bigUnder = PdfTextUnderline.strokesAdaptive(heading, PenPalette.RED).single()
+        assertEquals("butt", smallUnder.capStyle)
+        assertEquals("butt", bigUnder.capStyle)
+        assertEquals(0.6, smallUnder.points[0].width, 1e-6)
+        assertTrue("heading rule (${bigUnder.points[0].width}) thicker than footnote", bigUnder.points[0].width > smallUnder.points[0].width)
+
+        val smallStrike = PdfTextStrikethrough.strokesAdaptive(footnote, PenPalette.BLUE).single()
+        assertEquals("butt", smallStrike.capStyle)
+        assertEquals(0.6, smallStrike.points[0].width, 1e-6)
+    }
+
+    @Test
+    fun hitWordHitsTinyFootnoteTextCleanlyEvenNearLargerWords() {
+        val tiny = PdfWord("tiny", 10.0, 100.0, 24.0, 106.0)
+        val large = PdfWord("LARGE", 10.0, 72.0, 60.0, 92.0)
+        val index = PdfTextIndex(listOf(listOf(large, tiny)))
+
+        // Touching 3pt below the 6pt footnote (within MIN_WORD_SLACK_PT = 4.2) still hits `tiny`.
+        assertEquals(1, index.hitWord(0, 17.0, 109.0, tolerancePt = 6.0))
+        // Exact containment picks `tiny`.
+        assertEquals(1, index.hitWord(0, 17.0, 103.0, tolerancePt = 6.0))
+    }
+
+    @Test
+    fun annotationPaletteRemembersIndependentColorPerStyle() {
+        val p0 = PdfAnnotationPalette()
+        assertEquals(PenPalette.YELLOW, p0.highlightColor)
+        assertEquals(PenPalette.RED, p0.underlineColor)
+        val p1 = p0.withActive(PdfAnnotationKind.UNDERLINE).withColor(PdfAnnotationKind.UNDERLINE, PenPalette.BLUE)
+        assertEquals(PdfAnnotationKind.UNDERLINE, p1.active)
+        assertEquals(PenPalette.YELLOW, p1.highlightColor)
+        assertEquals(PenPalette.BLUE, p1.underlineColor)
+    }
+
+    @Test
+    fun tapToEditFindsRecolorsConvertsAndRoundTripsCleanly() {
+        val words = listOf(
+            PdfWord("First", 20.0, 100.0, 55.0, 112.0),
+            PdfWord("Phrase", 60.0, 100.0, 110.0, 112.0),
+        )
+        val highlight = MagneticHighlighter.selectionStrokes(words, PenPalette.YELLOW).single()
+        assertEquals("butt", highlight.capStyle)
+
+        val page = Page(
+            width = 595.0,
+            height = 842.0,
+            background = Background.Solid(-1, "plain"),
+            layers = listOf(Layer(listOf(highlight))),
+        )
+        val match = PdfAnnotationEdit.findAt(page, words, xPt = 65.0, yPt = 106.0)
+        assertNotNull(match)
+        assertEquals(PdfAnnotationKind.HIGHLIGHT, match!!.kind)
+
+        // Recolour keeps Tool.HIGHLIGHTER and applies translucent alpha
+        val greenHl = PdfAnnotationEdit.recolor(match.stroke, PenPalette.GREEN)
+        assertEquals(Tool.HIGHLIGHTER, greenHl.tool)
+        assertEquals(PenPalette.GREEN and 0x00FFFFFF, greenHl.color and 0x00FFFFFF)
+
+        // Convert Highlight -> Underline -> Strikethrough
+        val underlined = PdfAnnotationEdit.convertKind(match, PdfAnnotationKind.UNDERLINE, PenPalette.BLUE)
+        assertEquals(Tool.PEN, underlined.tool)
+        assertEquals("butt", underlined.capStyle)
+        assertTrue(underlined.points[0].y > 112.0)
+
+        val pageWithUnder = page.copy(layers = listOf(Layer(listOf(underlined))))
+        val underMatch = PdfAnnotationEdit.findAt(pageWithUnder, words, xPt = 65.0, yPt = underlined.points[0].y)
+        assertEquals(PdfAnnotationKind.UNDERLINE, underMatch!!.kind)
+
+        val struck = PdfAnnotationEdit.convertKind(underMatch, PdfAnnotationKind.STRIKETHROUGH, PenPalette.MAGENTA)
+        val pageWithStrike = page.copy(layers = listOf(Layer(listOf(struck))))
+        val strikeMatch = PdfAnnotationEdit.findAt(pageWithStrike, words, xPt = 65.0, yPt = struck.points[0].y)
+        assertEquals(PdfAnnotationKind.STRIKETHROUGH, strikeMatch!!.kind)
+
+        // Plain ink unrelated to PDF words is ignored
+        assertNull(PdfAnnotationEdit.findAt(pageWithStrike, emptyList(), xPt = 65.0, yPt = struck.points[0].y))
+
+        // Lossless .xopp and .mobix round-trip of butt-cap strokes
+        val doc = Document(pages = listOf(pageWithStrike))
+        assertEquals(doc, Xopp.parseXml(Xopp.toXml(doc)))
+        val sink = MobixAssetSink()
+        val encoded = MobixElementCodec.encode(struck, sink)
+        val map = sink.entries().associate { it.name to it.bytes }
+        val decoded = MobixElementCodec.decode(encoded, MobixAssetSource { map[it] }) as Stroke
+        assertEquals("butt", decoded.capStyle)
+        assertEquals(struck.copy(id = decoded.id), decoded)
+    }
+}

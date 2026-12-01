@@ -62,6 +62,7 @@ class StrokePainter {
         lineStyle: LineStyle = LineStyle.PLAIN,
         fill: Int? = null,
         appendOnly: Boolean = false,
+        capStyle: String? = null,
     ) {
         appendMode = appendOnly
         if (!appendOnly || draftIdentity !== pts || pts.size < draftCount) {
@@ -72,15 +73,24 @@ class StrokePainter {
         if (pts.size < 2) return
         if (fill != null) fillOutline(canvas, pts, color, fill, tool, scale, offsetX, offsetY)
         paint.color = renderColor(tool, color)
-        when (val mode = RenderMode.of(tool, lineStyle)) {
-            RenderMode.Styled -> drawStyledLine(canvas, pts, lineStyle, scale, offsetX, offsetY)
-            RenderMode.Band -> drawBand(canvas, pts, scale, offsetX, offsetY)
-            // A stroke whose points all share one width (a shape, any constant-width pen)
-            // is a plain stroke, not a variable-width one — see [drawUniformLine]. Only a genuine
-            // pressure taper needs the filled outline.
-            RenderMode.Pressure ->
-                if (uniformWidth(pts)) drawUniformLine(canvas, pts, scale, offsetX, offsetY)
-                else drawPressureLine(canvas, pts, scale, offsetX, offsetY)
+        paint.strokeCap = when (capStyle) {
+            "butt" -> Paint.Cap.BUTT
+            "square" -> Paint.Cap.SQUARE
+            else -> Paint.Cap.ROUND
+        }
+        try {
+            when (val mode = RenderMode.of(tool, lineStyle)) {
+                RenderMode.Styled -> drawStyledLine(canvas, pts, lineStyle, scale, offsetX, offsetY)
+                RenderMode.Band -> drawBand(canvas, pts, scale, offsetX, offsetY)
+                // A stroke whose points all share one width (a shape, any constant-width pen)
+                // is a plain stroke, not a variable-width one — see [drawUniformLine]. Only a genuine
+                // pressure taper needs the filled outline.
+                RenderMode.Pressure ->
+                    if (uniformWidth(pts)) drawUniformLine(canvas, pts, scale, offsetX, offsetY)
+                    else drawPressureLine(canvas, pts, scale, offsetX, offsetY)
+            }
+        } finally {
+            paint.strokeCap = Paint.Cap.ROUND
         }
     }
 

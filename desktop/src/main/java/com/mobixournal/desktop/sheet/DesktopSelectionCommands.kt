@@ -177,7 +177,11 @@ internal fun dismissSelection(tab: DesktopTab?): Boolean {
     // the words, then the page pick.
     if (tab.pdfTextSelection != null) {
         tab.pdfTextSelection = null
-        tab.pdfQuickColour = null
+        tab.activePdfAnnotation = null
+        return true
+    }
+    if (tab.activePdfAnnotation != null) {
+        tab.activePdfAnnotation = null
         return true
     }
     if (!tab.pickedPages.isEmpty) {

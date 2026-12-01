@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -27,9 +30,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.PenPalette
+import com.mobixournal.desktop.io.PdfAnnotationEditBar
+import com.mobixournal.desktop.io.PdfAnnotationEditUi
 import com.mobixournal.desktop.io.PdfTextCopyBar
 import com.mobixournal.desktop.io.PdfTextCopyUi
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import com.mobixournal.render.Bounds
+import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.PdfAnnotationMatch
+import com.mobixournal.render.PdfAnnotationPalette
 import com.mobixournal.render.PdfBarBox
 import com.mobixournal.render.PdfBarOffset
 import com.mobixournal.render.PdfSelectionSpan
@@ -257,20 +268,15 @@ class PdfTextCopyBarTest {
     }
 
     @Test
-    fun `the bar includes Strikethrough and quick colour swatches at compact height`() {
-        var picked: Int? = null
-        var struck = false
+    fun `the bar includes Strike and adaptive quick swatches cleanly`() {
         val scene = ImageComposeScene(canvas.width.toInt(), canvas.height.toInt(), Density(1f, 1f)) {
             MaterialTheme {
                 PdfTextCopyBar(
                     ui = PdfTextCopyUi(
                         bounds = Bounds(100.0, 100.0, 300.0, 140.0),
                         onCopy = {},
-                        onHighlight = {},
-                        onUnderline = {},
-                        onStrikethrough = { struck = true },
-                        quickColour = PenPalette.GREEN,
-                        onPickQuickColour = { picked = it },
+                        onApplyStyleColor = { _, _ -> },
+                        palette = PdfAnnotationPalette(active = PdfAnnotationKind.STRIKETHROUGH),
                     ),
                     zoom = 1f,
                     density = 1f,
@@ -283,10 +289,7 @@ class PdfTextCopyBarTest {
         try {
             Snapshot.sendApplyNotifications()
             scene.render()
-            // Smoke test passes layout & composition with all 4 actions + 5 quick swatches inside 600px width.
             assertTrue(PenPalette.PDF_QUICK_COLORS.contains(PenPalette.GREEN))
-            assertEquals(null, picked)
-            assertEquals(false, struck)
         } finally {
             scene.close()
         }
@@ -305,12 +308,11 @@ class PdfTextCopyBarTest {
     }
 
     @Test
-    fun `clicking bar buttons and quick colour swatches fires actions without hitting underlying canvas`() {
+    fun `proposta A 2-row 1-tap actions and swatches fire without hitting underlying canvas`() {
         var copied = 0
-        var highlighted = 0
-        var underlined = 0
-        var struck = 0
-        var pickedColour: Int? = null
+        var found = 0
+        val applied = mutableListOf<Pair<PdfAnnotationKind, Int>>()
+        var palette by mutableStateOf(PdfAnnotationPalette())
         var canvasPressed = 0
         val sceneBounds = Bounds(100.0, 100.0, 300.0, 140.0)
         compose.setContent {
@@ -330,12 +332,14 @@ class PdfTextCopyBarTest {
                     PdfTextCopyBar(
                         ui = PdfTextCopyUi(
                             bounds = sceneBounds,
+                            palette = palette,
                             onCopy = { copied++ },
-                            onHighlight = { highlighted++ },
-                            onUnderline = { underlined++ },
-                            onStrikethrough = { struck++ },
-                            quickColour = PenPalette.YELLOW,
-                            onPickQuickColour = { pickedColour = it },
+                            onSelectStyle = { kind -> palette = palette.withActive(kind) },
+                            onApplyStyleColor = { kind, argb ->
+                                palette = palette.withActive(kind).withColor(kind, argb)
+                                applied += kind to argb
+                            },
+                            onFind = { found++ },
                         ),
                         zoom = 1f,
                         density = 1f,
@@ -355,24 +359,85 @@ class PdfTextCopyBarTest {
             }
         }
         tapWithJitter(compose.onNodeWithText("Copy"))
+        // Highlight is active initially -> tapping Highlight applies immediately in remembered Yellow.
         tapWithJitter(compose.onNodeWithText("Highlight"))
+        // Underline is non-active -> first tap selects Underline, then 1-tap Green swatch applies Underline in Green.
         tapWithJitter(compose.onNodeWithText("Underline"))
-        tapWithJitter(compose.onNodeWithText("Strikethrough"))
         tapWithJitter(compose.onNodeWithContentDescription("Colour: Green"))
+        // Strike -> first tap selects Strike, second tap applies remembered Red.
+        tapWithJitter(compose.onNodeWithText("Strike"))
+        tapWithJitter(compose.onNodeWithText("Strike"))
+        tapWithJitter(compose.onNodeWithContentDescription("Find in PDF"))
         compose.runOnIdle {
-            assertEquals("Copy button fires", 1, copied)
-            assertEquals("Highlight button fires", 1, highlighted)
-            assertEquals("Underline button fires", 1, underlined)
-            assertEquals("Strikethrough button fires", 1, struck)
-            assertEquals("Quick colour swatch fires", PenPalette.GREEN, pickedColour)
-            assertEquals("Clicks inside the floating bar must not reach the canvas", 0, canvasPressed)
+            assertEquals(1, copied)
+            assertEquals(1, found)
+            assertEquals(
+                listOf(
+                    PdfAnnotationKind.HIGHLIGHT to PenPalette.YELLOW,
+                    PdfAnnotationKind.UNDERLINE to PenPalette.GREEN,
+                    PdfAnnotationKind.STRIKETHROUGH to PenPalette.RED,
+                ),
+                applied,
+            )
+            assertEquals("Underline colour was remembered independently", PenPalette.GREEN, palette.underlineColor)
+            assertEquals("Clicks inside floating bar must not reach canvas", 0, canvasPressed)
         }
-        // Empty canvas outside the bar still receives pointer presses.
         compose.onNodeWithContentDescription("Underlying canvas").performMouseInput {
             click(Offset(5f, 5f))
         }
         compose.runOnIdle {
             assertEquals("Presses on empty canvas outside bar still reach canvas", 1, canvasPressed)
+        }
+    }
+
+    @Test
+    fun `tap to edit bar recolors, converts kind, and deletes`() {
+        var recolored: Int? = null
+        var converted: PdfAnnotationKind? = null
+        var deleted = 0
+        val dummyStroke = Stroke(
+            tool = Tool.HIGHLIGHTER,
+            color = PenPalette.YELLOW,
+            capStyle = "butt",
+            points = listOf(StrokePoint(100.0, 120.0, 12.0), StrokePoint(220.0, 120.0, 12.0)),
+            uniformWidth = true,
+        )
+        val match = PdfAnnotationMatch(
+            layerIndex = 0,
+            elementIndex = 0,
+            stroke = dummyStroke,
+            kind = PdfAnnotationKind.HIGHLIGHT,
+            bounds = Bounds(100.0, 114.0, 220.0, 126.0),
+            lineTop = 114.0,
+            lineBottom = 126.0,
+        )
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(600.dp, 400.dp)) {
+                    PdfAnnotationEditBar(
+                        ui = PdfAnnotationEditUi(
+                            match = match,
+                            canEdit = true,
+                            onRecolor = { recolored = it },
+                            onConvertKind = { converted = it },
+                            onDelete = { deleted++ },
+                        ),
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        canvas = canvas,
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Colour: Blue").performMouseInput { click() }
+        compose.onNodeWithText("Underline").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Delete annotation").performMouseInput { click() }
+        compose.runOnIdle {
+            assertEquals(PenPalette.BLUE, recolored)
+            assertEquals(PdfAnnotationKind.UNDERLINE, converted)
+            assertEquals(1, deleted)
         }
     }
 }

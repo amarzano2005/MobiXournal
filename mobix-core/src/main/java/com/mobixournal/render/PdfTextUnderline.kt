@@ -55,6 +55,36 @@ object PdfTextUnderline {
         Rule(span.left, span.right, span.bottom + GAP_PT).takeIf { it.width >= MIN_WIDTH_PT }
     }
 
+    /** A word-height-proportional pen rule thickness (clamped cleanly for footnotes and headings). */
+    fun proportionalWidthPt(lineHeightPt: Double): Double =
+        (lineHeightPt * 0.08).coerceIn(0.6, 2.2)
+
+    /** Proportional gap under small or large lines so underlines sit close without crossing descenders. */
+    fun proportionalGapPt(lineHeightPt: Double): Double =
+        (lineHeightPt * 0.06).coerceIn(0.4, GAP_PT)
+
+    /** Adaptive-thickness constant-width [Tool.PEN] strokes proportional to each selected line height. */
+    fun strokesAdaptive(
+        words: List<PdfWord>,
+        color: Int,
+        tool: Tool = Tool.PEN,
+    ): List<Stroke> = PdfSelectionSpans.of(words).mapNotNull { span ->
+        if (span.width < MIN_WIDTH_PT) return@mapNotNull null
+        val w = proportionalWidthPt(span.height)
+        val y = span.bottom + proportionalGapPt(span.height)
+        Stroke(
+            tool = tool,
+            color = color,
+            capStyle = "butt",
+            points = listOf(
+                StrokePoint(span.left, y, w),
+                StrokePoint(span.right, y, w),
+            ),
+            uniformWidth = true,
+            lineStyle = LineStyle.PLAIN,
+        )
+    }
+
     /**
      * [rules] as the strokes a shell commits: one constant-width [Tool.PEN] stroke per line, [color] and
      * [widthPt] the pen's own, [widthPt] clamped at [MIN_PEN_WIDTH_PT].
@@ -96,6 +126,28 @@ object PdfTextStrikethrough {
         val y = span.top + span.height * MID_FRACTION
         PdfTextUnderline.Rule(span.left, span.right, y)
             .takeIf { it.width >= PdfTextUnderline.MIN_WIDTH_PT }
+    }
+
+    /** Adaptive-thickness constant-width [Tool.PEN] strokes scaled to each selected line height. */
+    fun strokesAdaptive(
+        words: List<PdfWord>,
+        color: Int,
+        tool: Tool = Tool.PEN,
+    ): List<Stroke> = PdfSelectionSpans.of(words).mapNotNull { span ->
+        if (span.width < PdfTextUnderline.MIN_WIDTH_PT) return@mapNotNull null
+        val w = PdfTextUnderline.proportionalWidthPt(span.height)
+        val y = span.top + span.height * MID_FRACTION
+        Stroke(
+            tool = tool,
+            color = color,
+            capStyle = "butt",
+            points = listOf(
+                StrokePoint(span.left, y, w),
+                StrokePoint(span.right, y, w),
+            ),
+            uniformWidth = true,
+            lineStyle = LineStyle.PLAIN,
+        )
     }
 
     /** Commit-ready constant-width [Tool.PEN] strokes, clamped at [PdfTextUnderline.MIN_PEN_WIDTH_PT]. */

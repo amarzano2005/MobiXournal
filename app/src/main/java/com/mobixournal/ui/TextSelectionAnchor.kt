@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.PdfAnnotationPalette
 import com.mobixournal.render.PdfBarBox
 import com.mobixournal.render.PdfTextBarPlacement
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
@@ -47,12 +49,11 @@ private val TEXT_BAR_MARGIN = 8.dp
 internal fun TextSelectionAnchor(
     pane: PaneState,
     canvasSizePx: IntSize,
+    palette: PdfAnnotationPalette,
     onCopy: () -> Unit,
-    onHighlight: () -> Unit,
-    onUnderline: () -> Unit,
-    onStrikethrough: () -> Unit = {},
-    quickColor: Int? = null,
-    onPickQuickColor: ((Int?) -> Unit)? = null,
+    onSelectStyle: (PdfAnnotationKind) -> Unit,
+    onApplyStyleColor: (PdfAnnotationKind, Int) -> Unit,
+    onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
     modifier: Modifier = Modifier,
@@ -90,12 +91,11 @@ internal fun TextSelectionAnchor(
     } else null
     val placed = com.mobixournal.ui.theme.rememberClosingArgument(livePlaced) ?: return
     TextSelectionBar(
+        palette = palette,
         onCopy = onCopy,
-        onHighlight = onHighlight,
-        onUnderline = onUnderline,
-        onStrikethrough = onStrikethrough,
-        quickColor = quickColor,
-        onPickQuickColor = onPickQuickColor,
+        onSelectStyle = onSelectStyle,
+        onApplyStyleColor = onApplyStyleColor,
+        onFind = onFind,
         onDeselect = onDeselect,
         canEdit = canEdit,
         modifier = modifier

@@ -3,9 +3,11 @@ package com.mobixournal.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
+import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.clearTextSelection
 import com.mobixournal.render.copyTextSelection
 import com.mobixournal.render.highlightTextSelection
+import com.mobixournal.render.selectedPdfText
 import com.mobixournal.render.strikethroughTextSelection
 import com.mobixournal.render.underlineTextSelection
 import com.mobixournal.ui.theme.DialogPresence
@@ -56,25 +58,41 @@ internal fun PaneSelectionBars(
             modifier = modifier,
         )
     }
-    // The PDF text bar: Copy, Highlight, Underline, Strikethrough + quick-pick colour swatches.
+    // The PDF text bar (Proposta A): Copy | Highlight/Underline/Strike | Find + 1-tap adaptive swatches.
     DialogPresence(pane.textSelectionPhase.showsBar && pane.textSelectionRect != null) {
-        val highlightColor = pane.pdfQuickColor ?: settings.highlighterColor
-        val penColor = pane.pdfQuickColor ?: settings.lastColor
-        val penWidth = settings.lastWidth.toDouble()
+        val selectedQuery = pane.surface?.selectedPdfText()?.trim().orEmpty()
+        val canFind = selectedQuery.length in 1..60 && !selectedQuery.contains('\n')
         TextSelectionAnchor(
             pane = pane,
             canvasSizePx = canvasSizePx,
+            palette = pane.pdfAnnotationPalette,
             onCopy = { pane.surface?.copyTextSelection() },
-            onHighlight = { pane.surface?.highlightTextSelection(highlightColor) },
-            // Underline and Strikethrough always use the pen's ink/width (or quick-colour override), never the highlighter's.
-            onUnderline = { pane.surface?.underlineTextSelection(penColor, penWidth) },
-            onStrikethrough = { pane.surface?.strikethroughTextSelection(penColor, penWidth) },
-            quickColor = pane.pdfQuickColor,
-            onPickQuickColor = { chosen ->
-                pane.pdfQuickColor = if (pane.pdfQuickColor == chosen) null else chosen
+            onSelectStyle = { kind ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind)
             },
+            onApplyStyleColor = { kind, color ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind).withColor(kind, color)
+                when (kind) {
+                    PdfAnnotationKind.HIGHLIGHT -> pane.surface?.highlightTextSelection(color)
+                    PdfAnnotationKind.UNDERLINE -> pane.surface?.underlineTextSelection(color)
+                    PdfAnnotationKind.STRIKETHROUGH -> pane.surface?.strikethroughTextSelection(color)
+                }
+            },
+            onFind = if (!canFind) null else ({
+                pane.searchQuery = selectedQuery
+                pane.searchOpen = true
+                pane.surface?.clearTextSelection()
+            }),
             onDeselect = { pane.surface?.clearTextSelection() },
             canEdit = !pane.isReadOnly,
+            modifier = modifier,
+        )
+    }
+    // Tap-to-Edit pill for existing highlights, underlines, and strikethroughs on PDF pages.
+    DialogPresence(pane.activePdfAnnotation != null && !editingLiving) {
+        PdfAnnotationEditAnchor(
+            pane = pane,
+            canvasSizePx = canvasSizePx,
             modifier = modifier,
         )
     }

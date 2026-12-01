@@ -246,8 +246,13 @@ class DesktopTab(
      */
     internal var pdfTextSelecting by mutableStateOf(false)
 
-    /** Quick-pick highlight/underline/strikethrough colour ARGB for PDF text actions, or null to follow the active tool ink. */
-    internal var pdfQuickColour: Int? by mutableStateOf(null)
+    /** Remembered per-style palette for PDF text actions (Highlight / Underline / Strike). */
+    internal var pdfAnnotationPalette: com.mobixournal.render.PdfAnnotationPalette by mutableStateOf(
+        com.mobixournal.render.PdfAnnotationPalette(),
+    )
+
+    /** Tapped existing PDF annotation currently being edited inline, or null. */
+    internal var activePdfAnnotation: com.mobixournal.render.PdfAnnotationMatch? by mutableStateOf(null)
 
     /**
      * The header's search field, per tab: what the reader typed on **this** document.

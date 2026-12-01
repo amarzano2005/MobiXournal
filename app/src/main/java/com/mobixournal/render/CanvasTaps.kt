@@ -49,6 +49,10 @@ internal class TapClassifier(
     var candidate = false
         private set
 
+    /** True immediately after [endHand] confirms a clean single tap (not a move, flick, or double-tap). */
+    var singleTap = false
+        private set
+
     private var moved = false
     private var downTime = 0L
     private var downX = 0f
@@ -95,6 +99,7 @@ internal class TapClassifier(
      * gesture that started a glide, or the canvas below it, is a pan that stayed inside the slop).
      */
     fun endHand(flicked: Boolean): Boolean {
+        singleTap = false
         if (!candidate) return false
         candidate = false
         if (moved || flicked) {
@@ -111,7 +116,14 @@ internal class TapClassifier(
         firstTime = downTime
         firstX = downX
         firstY = downY
+        singleTap = true
         return false
+    }
+
+    /** Discard any stored first tap so an immediately following tap won't form a double-tap. */
+    fun resetPendingDoubleTap() {
+        firstTime = 0L
+        singleTap = false
     }
 
     /** The press is no longer a tap at all (a second finger landed, or the gesture was cancelled). */

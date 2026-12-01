@@ -88,6 +88,7 @@ data class PdfPath(
     val widths: List<Double> = emptyList(),
     val dash: List<Float>? = null,
     val close: Boolean = false,
+    val capStyle: String? = null,
 ) : PdfOp
 
 /**
@@ -334,6 +335,7 @@ object PdfPagePlan {
             width = width,
             widths = if (mode == InkGeometry.RenderMode.Pressure) segmentWidths(s) else emptyList(),
             dash = dash,
+            capStyle = s.capStyle,
         )
     }
 

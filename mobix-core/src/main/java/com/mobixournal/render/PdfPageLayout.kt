@@ -108,7 +108,7 @@ object PdfGlyphBoxMath {
             if (mag in 10.0..1000.0) (mag / 1000.0) * size else null
         } ?: (size * DEFAULT_DESCENT_RATIO)
 
-        return rawAscent.coerceAtLeast(size * 0.55) to rawDescent.coerceAtLeast(size * 0.12)
+        return rawAscent.coerceIn(size * 0.55, size * 0.95) to rawDescent.coerceIn(size * 0.12, size * 0.28)
     }
 
     /** Map one unrotated PDF user-space point ([px], [py]) to visual rotated CropBox top-left points. */

@@ -28,8 +28,8 @@ class MagneticHighlighterTest {
         val bands = MagneticHighlighter.bands(listOf(point(45.0, 106.0), point(185.0, 106.0)), lineOne)
         assertEquals(1, bands.size)
         val band = bands.single()
-        assertEquals(49.0, band.left, 0.0)
-        assertEquals(181.0, band.right, 0.0)
+        assertEquals(50.0 - MagneticHighlighter.BAND_PAD_X_PT, band.left, 0.0)
+        assertEquals(180.0 + MagneticHighlighter.BAND_PAD_X_PT, band.right, 0.0)
         assertEquals(100.0 - MagneticHighlighter.BAND_PAD_PT, band.top, 0.0)
         assertEquals(112.0 + MagneticHighlighter.BAND_PAD_PT, band.bottom, 0.0)
     }
@@ -62,8 +62,8 @@ class MagneticHighlighterTest {
     fun aSelectionOfWordsBecomesTheBandsADragOverThemWouldMake() {
         val bands = MagneticHighlighter.bandsOf(lineOne)
         assertEquals(1, bands.size)
-        assertEquals(49.0, bands.single().left, 0.0)
-        assertEquals(181.0, bands.single().right, 0.0)
+        assertEquals(50.0 - MagneticHighlighter.BAND_PAD_X_PT, bands.single().left, 0.0)
+        assertEquals(180.0 + MagneticHighlighter.BAND_PAD_X_PT, bands.single().right, 0.0)
     }
 
     @Test
@@ -80,6 +80,7 @@ class MagneticHighlighterTest {
         assertEquals(1, strokes.size)
         val stroke = strokes.single()
         assertEquals(Tool.HIGHLIGHTER, stroke.tool)
+        assertEquals("butt", stroke.capStyle)
         assertEquals(0x66FFCC00, stroke.color)
         assertTrue("a highlight is a band, not a growing stroke", stroke.uniformWidth)
         assertEquals(2, stroke.points.size)

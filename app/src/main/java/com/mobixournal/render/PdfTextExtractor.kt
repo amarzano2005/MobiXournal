@@ -96,7 +96,7 @@ class PdfTextExtractor {
                     val upX = if (vLen > 1e-6) vx / vLen else 0.0
                     val upY = if (vLen > 1e-6) vy / vLen else 1.0
 
-                    val fontSizePt = tp.fontSizeInPt.toDouble().let { if (it > 0.5) it else vLen }
+                    val fontSizePt = if (vLen > 0.5) vLen else tp.fontSizeInPt.toDouble()
                     val desc = tp.font?.fontDescriptor
                     val (ascentPt, descentPt) = PdfGlyphBoxMath.fontMetricsPt(
                         ascentThousandths = desc?.ascent,

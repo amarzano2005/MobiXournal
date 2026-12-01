@@ -108,6 +108,7 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             tab.pdfIndex = null
             tab.pdfIndexKey = null
             tab.pdfTextSelection = null
+            tab.activePdfAnnotation = null
             return@LaunchedEffect
         }
         val bytes = withContext(Dispatchers.IO) {
@@ -126,6 +127,7 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             tab.pdfIndex = cached
             tab.pdfIndexKey = key
             tab.pdfTextSelection = null
+            tab.activePdfAnnotation = null
             DesktopPdfTextStatus.ready(key)
             return@LaunchedEffect
         }
@@ -153,6 +155,7 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             tab.pdfIndex = DesktopPdfIndex(lazyText, PdfOutline.EMPTY)
             tab.pdfIndexKey = key
             tab.pdfTextSelection = null
+            tab.activePdfAnnotation = null
             DesktopPdfTextStatus.ready(key)
 
             val full = withContext(Dispatchers.Default) {

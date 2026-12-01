@@ -14,6 +14,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mobixournal.format.model.Background
+import com.mobixournal.render.PdfAnnotationEdit
+import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.PdfAnnotationMatch
 import com.mobixournal.render.PdfSelectionSpan
 import com.mobixournal.render.PdfSelectionSpans
 import com.mobixournal.render.PdfSheetRef
@@ -159,25 +162,32 @@ internal fun pdfTextCopyUi(
     val words = if (selection == null) emptyList() else DesktopPdfTextSelect.boxes(tab, selection)
     val bands = PdfSelectionSpans.of(words)
     val handles = if (selection == null) emptyList() else DesktopPdfTextHandles.points(tab)
-    val effectiveHighlight = tab.pdfQuickColour ?: highlightColour
-    val effectivePen = tab.pdfQuickColour ?: pen.colour
+    val palette = tab.pdfAnnotationPalette
+    val selectedQuery = if (selection == null) "" else DesktopPdfTextSelect.text(tab, selection).trim()
+    val canFind = selectedQuery.length in 1..60 && !selectedQuery.contains('\n')
+    val ro = tab.document.readOnly
     return PdfTextCopyUi(
         bounds = pdfTextSelectionBounds(tab),
         onCopy = { copyPdfTextOf(tab) },
-        onHighlight = if (tab.document.readOnly) null else ({
-            DesktopPdfTextHighlight.highlight(tab, effectiveHighlight, onEdited)
-        }),
-        onUnderline = if (tab.document.readOnly) null else ({
-            DesktopPdfTextUnderline.underline(tab, effectivePen, pen.width.toDouble(), onEdited)
-        }),
-        onStrikethrough = if (tab.document.readOnly) null else ({
-            DesktopPdfTextStrikethrough.strikethrough(tab, effectivePen, pen.width.toDouble(), onEdited)
-        }),
-        quickColour = tab.pdfQuickColour,
-        onPickQuickColour = { chosen ->
-            tab.pdfQuickColour = if (tab.pdfQuickColour == chosen) null else chosen
+        onHighlight = if (ro) null else ({ DesktopPdfTextHighlight.highlight(tab, palette.highlightColor, onEdited) }),
+        onUnderline = if (ro) null else ({ DesktopPdfTextUnderline.underline(tab, palette.underlineColor, onEdited = onEdited) }),
+        onStrikethrough = if (ro) null else ({ DesktopPdfTextStrikethrough.strikethrough(tab, palette.strikethroughColor, onEdited = onEdited) }),
+        palette = palette,
+        onSelectStyle = { kind -> tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind) },
+        onApplyStyleColor = if (ro) null else { kind, argb ->
+            tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
+            when (kind) {
+                PdfAnnotationKind.HIGHLIGHT -> DesktopPdfTextHighlight.highlight(tab, argb, onEdited)
+                PdfAnnotationKind.UNDERLINE -> DesktopPdfTextUnderline.underline(tab, argb, onEdited = onEdited)
+                PdfAnnotationKind.STRIKETHROUGH -> DesktopPdfTextStrikethrough.strikethrough(tab, argb, onEdited = onEdited)
+            }
         },
-        editBlockedReason = if (tab.document.readOnly) "Read-only document" else null,
+        onFind = if (!canFind) null else ({
+            tab.searchQuery = selectedQuery
+            tab.searchOpen = true
+            dismissSelection(tab)
+        }),
+        editBlockedReason = if (ro) "Read-only document" else null,
         onDeselect = { dismissSelection(tab) },
         spans = bands,
         active = selection?.let { focusSpanOf(it, allWords, bands) },
@@ -225,7 +235,6 @@ internal object DesktopPdfTextHighlight {
         tab.record(before)
         tab.warmInk()
         tab.pdfTextSelection = null
-        tab.pdfQuickColour = null
         onEdited(index)
         DesktopPdfTextNotice.highlighted(words.size)
         return true
@@ -235,11 +244,15 @@ internal object DesktopPdfTextHighlight {
 internal object DesktopPdfTextUnderline {
 
     /** Write the selection's underline rules; false when there is nothing to write or the page took no edit. */
-    fun underline(tab: DesktopTab, colour: Int, widthPt: Double, onEdited: (Int) -> Unit = {}): Boolean {
+    fun underline(tab: DesktopTab, colour: Int, widthPt: Double? = null, onEdited: (Int) -> Unit = {}): Boolean {
         if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
-        val strokes = com.mobixournal.render.PdfTextUnderline.strokes(words, colour, widthPt)
+        val strokes = if (widthPt != null) {
+            com.mobixournal.render.PdfTextUnderline.strokes(words, colour, widthPt)
+        } else {
+            com.mobixournal.render.PdfTextUnderline.strokesAdaptive(words, colour)
+        }
         if (strokes.isEmpty()) return false
         val page = tab.page
         val before = tab.document.snapshot()
@@ -254,7 +267,6 @@ internal object DesktopPdfTextUnderline {
         tab.record(before)
         tab.warmInk()
         tab.pdfTextSelection = null
-        tab.pdfQuickColour = null
         onEdited(page)
         DesktopPdfTextNotice.underlined(words.size)
         return true
@@ -264,11 +276,15 @@ internal object DesktopPdfTextUnderline {
 internal object DesktopPdfTextStrikethrough {
 
     /** Write the selection's strikethrough rules; false when there is nothing to write or the page took no edit. */
-    fun strikethrough(tab: DesktopTab, colour: Int, widthPt: Double, onEdited: (Int) -> Unit = {}): Boolean {
+    fun strikethrough(tab: DesktopTab, colour: Int, widthPt: Double? = null, onEdited: (Int) -> Unit = {}): Boolean {
         if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
-        val strokes = com.mobixournal.render.PdfTextStrikethrough.strokes(words, colour, widthPt)
+        val strokes = if (widthPt != null) {
+            com.mobixournal.render.PdfTextStrikethrough.strokes(words, colour, widthPt)
+        } else {
+            com.mobixournal.render.PdfTextStrikethrough.strokesAdaptive(words, colour)
+        }
         if (strokes.isEmpty()) return false
         val page = tab.page
         val before = tab.document.snapshot()
@@ -283,10 +299,85 @@ internal object DesktopPdfTextStrikethrough {
         tab.record(before)
         tab.warmInk()
         tab.pdfTextSelection = null
-        tab.pdfQuickColour = null
         onEdited(page)
         DesktopPdfTextNotice.struckThrough(words.size)
         return true
+    }
+}
+
+/** Tap-to-Edit controller for existing PDF highlights, underlines, and strikethroughs. */
+internal object DesktopPdfAnnotationEdit {
+
+    fun tapAt(tab: DesktopTab, xPt: Double, yPt: Double, tolerancePt: Double = 6.0): Boolean {
+        val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
+        val words = DesktopPdfTextSelect.wordsOf(tab)
+        val match = PdfAnnotationEdit.findAt(page, words, xPt, yPt, tolerancePt, tab.hiddenOn(tab.page))
+            ?: return false
+        tab.activePdfAnnotation = match
+        return true
+    }
+
+    fun editUi(tab: DesktopTab, onEdited: (Int) -> Unit = {}): PdfAnnotationEditUi? {
+        val match = tab.activePdfAnnotation ?: return null
+        val ro = tab.document.readOnly
+        return PdfAnnotationEditUi(
+            match = match,
+            canEdit = !ro,
+            onRecolor = { argb ->
+                tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withColor(match.kind, argb)
+                replace(tab, match, PdfAnnotationEdit.recolor(match.stroke, argb), match.kind, onEdited)
+            },
+            onConvertKind = { kind ->
+                val col = tab.pdfAnnotationPalette.colorFor(kind)
+                tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind)
+                replace(tab, match, PdfAnnotationEdit.convertKind(match, kind, col), kind, onEdited)
+            },
+            onDelete = { delete(tab, match, onEdited) },
+        )
+    }
+
+    private fun replace(
+        tab: DesktopTab,
+        match: PdfAnnotationMatch,
+        updated: Stroke,
+        newKind: PdfAnnotationKind,
+        onEdited: (Int) -> Unit,
+    ) {
+        if (tab.document.readOnly) return
+        val pageIdx = tab.page
+        val before = tab.document.snapshot()
+        val edited = tab.document.editPage(pageIdx) { page ->
+            val layer = page.layers.getOrNull(match.layerIndex) ?: return@editPage page
+            if (match.elementIndex !in layer.elements.indices) return@editPage page
+            val elements = layer.elements.toMutableList().apply { this[match.elementIndex] = updated }
+            val layers = page.layers.toMutableList().apply { this[match.layerIndex] = layer.copy(elements = elements) }
+            page.copy(layers = layers)
+        } ?: return
+        tab.record(before)
+        tab.warmInk()
+        val words = DesktopPdfTextSelect.wordsOf(tab)
+        val midX = (match.bounds.left + match.bounds.right) * 0.5
+        val midY = updated.points.firstOrNull()?.y ?: ((match.lineTop + match.lineBottom) * 0.5)
+        tab.activePdfAnnotation = PdfAnnotationEdit.findAt(edited, words, midX, midY, tolerancePt = 6.0)
+            ?: match.copy(stroke = updated, kind = newKind)
+        onEdited(pageIdx)
+    }
+
+    private fun delete(tab: DesktopTab, match: PdfAnnotationMatch, onEdited: (Int) -> Unit) {
+        if (tab.document.readOnly) return
+        val pageIdx = tab.page
+        val before = tab.document.snapshot()
+        tab.document.editPage(pageIdx) { page ->
+            val layer = page.layers.getOrNull(match.layerIndex) ?: return@editPage page
+            if (match.elementIndex !in layer.elements.indices) return@editPage page
+            val elements = layer.elements.toMutableList().apply { removeAt(match.elementIndex) }
+            val layers = page.layers.toMutableList().apply { this[match.layerIndex] = layer.copy(elements = elements) }
+            page.copy(layers = layers)
+        } ?: return
+        tab.record(before)
+        tab.warmInk()
+        tab.activePdfAnnotation = null
+        onEdited(pageIdx)
     }
 }
 

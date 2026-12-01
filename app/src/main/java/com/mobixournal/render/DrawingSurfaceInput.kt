@@ -134,6 +134,7 @@ internal fun DrawingSurfaceView.beginDownGesture(event: MotionEvent) {
     // wash and the bar must not sit under the stroke about to be drawn, and a long press that follows starts
     // a new range from this word. Handles took their press before this function was called, so a grip is safe.
     if (!textSelectMode) clearTextSelection()
+    clearActivePdfAnnotation()
     // A finger held still on a PDF word selects it, whatever tool the pen is on (`PdfLongPress.kt`).
     // Armed after the press was classified, so a grip, a placement or a guide that took this touch is
     // already known and wins.
@@ -561,7 +562,12 @@ internal fun DrawingSurfaceView.beginHandTap(event: MotionEvent) {
 
 /** On lift, confirm a tap and — if it pairs with the previous one in time and place — fire the double-tap. */
 internal fun DrawingSurfaceView.handleHandTapUp() {
-    if (!taps.endHand(flicked = momentum.hasRelease)) return
+    if (!taps.endHand(flicked = momentum.hasRelease)) {
+        if (taps.singleTap && !hasTextSelection() && (handMode || !inputSettings.fingerDraws)) {
+            if (tryTapPdfAnnotation(taps.tapX, taps.tapY)) taps.resetPendingDoubleTap()
+        }
+        return
+    }
     if (handMode) {
         val count = pdfTextState.recordHandTap(
             nowMs = android.os.SystemClock.uptimeMillis(),

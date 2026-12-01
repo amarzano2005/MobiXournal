@@ -29,8 +29,11 @@ object MagneticHighlighter {
     /** A drag steeper than this (|dy| / |dx|) is vertical marking and keeps its freehand shape. */
     const val MAX_SLOPE: Double = 0.6
 
-    /** Air above and below a line's glyph box, so the band covers ascenders and descenders. */
-    const val BAND_PAD_PT: Double = 1.5
+    /** Maximum air above and below a line's glyph box, kept proportional to text height. */
+    const val BAND_PAD_PT: Double = 0.5
+
+    /** Slight horizontal margin around a line segment, in page points. */
+    const val BAND_PAD_X_PT: Double = 0.5
 
     /** How far (pt) the pen's centre may sit from a word's centre line and still claim it. */
     const val REACH_PAD_PT: Double = 3.0
@@ -82,11 +85,12 @@ object MagneticHighlighter {
      * gutters via [PdfSelectionSpans.of], and matching the height/padding of a magnetic drag.
      */
     fun bandsOf(words: List<PdfWord>): List<Band> = PdfSelectionSpans.of(words).mapNotNull { span ->
+        val padY = minOf(BAND_PAD_PT, span.height * 0.08)
         Band(
-            left = span.left - 1.0,
-            top = span.top - BAND_PAD_PT,
-            right = span.right + 1.0,
-            bottom = span.bottom + BAND_PAD_PT,
+            left = span.left - BAND_PAD_X_PT,
+            top = span.top - padY,
+            right = span.right + BAND_PAD_X_PT,
+            bottom = span.bottom + padY,
         ).takeIf { it.width >= 4.0 }
     }
 
@@ -114,18 +118,23 @@ object MagneticHighlighter {
     }
 
     /** One line's band, or null when it is too short to be a highlight. */
-    private fun bandOf(group: List<PdfWord>): Band? = Band(
-        left = group.minOf { it.left } - 1.0,
-        top = group.minOf { it.top } - BAND_PAD_PT,
-        right = group.maxOf { it.right } + 1.0,
-        bottom = group.maxOf { it.bottom } + BAND_PAD_PT,
-    ).takeIf { it.width >= 4.0 }
+    private fun bandOf(group: List<PdfWord>): Band? {
+        val top = group.minOf { it.top }
+        val bottom = group.maxOf { it.bottom }
+        val padY = minOf(BAND_PAD_PT, (bottom - top) * 0.08)
+        return Band(
+            left = group.minOf { it.left } - BAND_PAD_X_PT,
+            top = top - padY,
+            right = group.maxOf { it.right } + BAND_PAD_X_PT,
+            bottom = bottom + padY,
+        ).takeIf { it.width >= 4.0 }
+    }
 
-    /** [band] as the stroke a lifted highlighter commits. */
+    /** [band] as the stroke a lifted highlighter commits, with flush butt caps matching text edges. */
     private fun strokeFor(band: Band, color: Int, tool: Tool): Stroke = Stroke(
         tool = tool,
         color = color,
-        capStyle = "round",
+        capStyle = "butt",
         points = listOf(
             StrokePoint(band.left, band.centerY, band.height),
             StrokePoint(band.right, band.centerY, band.height),

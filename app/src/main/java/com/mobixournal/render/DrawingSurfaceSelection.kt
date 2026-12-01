@@ -370,6 +370,14 @@ private fun DrawingSurfaceView.commitTextSelectionStrokes(build: (List<PdfWord>)
     return true
 }
 
+/** Return the current PDF selection as plain text (or empty when none). */
+fun DrawingSurfaceView.selectedPdfText(): String {
+    val index = pdfTextIndex ?: return ""
+    if (!hasTextSelection()) return ""
+    val sheet = textSelectionSheet() ?: return ""
+    return PdfTextSelection.text(index, currentTextRange(sheet))
+}
+
 /** Highlight selected PDF words in [color] as one undo step and clear the selection. */
 fun DrawingSurfaceView.highlightTextSelection(color: Int): Boolean =
     commitTextSelectionStrokes { words ->
@@ -377,13 +385,19 @@ fun DrawingSurfaceView.highlightTextSelection(color: Int): Boolean =
         MagneticHighlighter.selectionStrokes(words, ink)
     }
 
-/** Underline selected PDF words with pen rules in [color]/[widthPt] as one undo step and clear the selection. */
-fun DrawingSurfaceView.underlineTextSelection(color: Int, widthPt: Double): Boolean =
-    commitTextSelectionStrokes { words -> PdfTextUnderline.strokes(words, color, widthPt) }
+/** Underline selected PDF words with pen rules in [color] (adaptive width unless [widthPt] is fixed) and clear selection. */
+fun DrawingSurfaceView.underlineTextSelection(color: Int, widthPt: Double? = null): Boolean =
+    commitTextSelectionStrokes { words ->
+        if (widthPt != null) PdfTextUnderline.strokes(words, color, widthPt)
+        else PdfTextUnderline.strokesAdaptive(words, color)
+    }
 
-/** Strike through selected PDF words with pen rules in [color]/[widthPt] as one undo step and clear the selection. */
-fun DrawingSurfaceView.strikethroughTextSelection(color: Int, widthPt: Double): Boolean =
-    commitTextSelectionStrokes { words -> PdfTextStrikethrough.strokes(words, color, widthPt) }
+/** Strike through selected PDF words with pen rules in [color] (adaptive width unless [widthPt] is fixed) and clear selection. */
+fun DrawingSurfaceView.strikethroughTextSelection(color: Int, widthPt: Double? = null): Boolean =
+    commitTextSelectionStrokes { words ->
+        if (widthPt != null) PdfTextStrikethrough.strokes(words, color, widthPt)
+        else PdfTextStrikethrough.strokesAdaptive(words, color)
+    }
 
 /** Drop the current PDF-text selection (view-only). */
 fun DrawingSurfaceView.clearTextSelection() {
@@ -618,6 +632,7 @@ internal fun DrawingSurfaceView.reportSelectionRect() {
 
 /** Emit [onTextSelectionReport] if anything about the text selection changed since the last report. */
 internal fun DrawingSurfaceView.reportTextSelectionRect() {
+    reportActivePdfAnnotation()
     val report = textSelectionReport()
     if (report != selectionReports.text) {
         selectionReports.text = report

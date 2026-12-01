@@ -1,5 +1,7 @@
 package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.io.PdfAnnotationEditBar
+import com.mobixournal.desktop.io.PdfAnnotationEditUi
 import com.mobixournal.desktop.io.PdfTextCopyBar
 import com.mobixournal.desktop.io.PdfTextCopyUi
 import com.mobixournal.desktop.io.PdfTextHandlesOverlay
@@ -41,6 +43,8 @@ internal fun SheetOverlays(
     viewH: Float,
     /** The PDF text selection's own Copy bar, or null when nothing is selected on the page. */
     pdfText: PdfTextCopyUi? = null,
+    /** Tapped existing PDF annotation editor, or null. */
+    pdfAnnotationEdit: PdfAnnotationEditUi? = null,
 ) {
     TextBoxHost(
         box = text.box,
@@ -66,6 +70,16 @@ internal fun SheetOverlays(
         )
         PdfTextCopyBar(
             ui = copy,
+            zoom = zoom,
+            density = density,
+            offsetX = offsetX,
+            offsetY = offsetY,
+            canvas = surface,
+        )
+    }
+    pdfAnnotationEdit?.let { edit ->
+        PdfAnnotationEditBar(
+            ui = edit,
             zoom = zoom,
             density = density,
             offsetX = offsetX,

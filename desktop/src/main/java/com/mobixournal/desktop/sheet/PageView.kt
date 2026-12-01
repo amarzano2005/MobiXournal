@@ -446,6 +446,12 @@ internal fun DrawScope.drawStrokeShapes(
         )
     }
 
+    val cap = when (stroke.capStyle) {
+        "butt" -> StrokeCap.Butt
+        "square" -> StrokeCap.Square
+        else -> StrokeCap.Round
+    }
+
     if (stroke.tool == Tool.HIGHLIGHTER) {
         // One translucent band, multiplied into the paper: the marker reads over ink instead of
         // veiling it, exactly as the Android painter's `drawBand` does.
@@ -454,7 +460,7 @@ internal fun DrawScope.drawStrokeShapes(
             color,
             style = Stroke(
                 width = shapes.bandWidthPx ?: 1f,
-                cap = StrokeCap.Round,
+                cap = cap,
                 join = StrokeJoin.Round,
             ),
             blendMode = BlendMode.Multiply,
@@ -469,7 +475,7 @@ internal fun DrawScope.drawStrokeShapes(
             color,
             style = Stroke(
                 width = (widthPt * scale).toFloat().coerceAtLeast(0.5f),
-                cap = StrokeCap.Round,
+                cap = cap,
                 join = StrokeJoin.Round,
                 pathEffect = PageInk.dashEffect(stroke.lineStyle, widthPt, scale),
             ),

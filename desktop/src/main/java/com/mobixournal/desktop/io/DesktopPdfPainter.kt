@@ -81,7 +81,7 @@ internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdf
         cs.saveGraphicsState()
         cs.setGraphicsStateParameters(alphaState(op.alpha, op.multiply))
         cs.setStrokingColor(op.colour.red, op.colour.green, op.colour.blue)
-        cs.setLineCapStyle(1) // round
+        cs.setLineCapStyle(when (op.capStyle) { "butt" -> 0; "square" -> 2; else -> 1 })
         cs.setLineJoinStyle(1) // round
         op.dash?.let { cs.setLineDashPattern(it.toFloatArray(), 0f) }
         if (op.widths.isEmpty()) {

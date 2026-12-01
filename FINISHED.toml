@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pdf-proposta-a-loupe-tap-edit"
+title = "Redesign PDF popup (Proposta A), proportional geometry, 2x Loupe, and Tap-to-Edit"
+description = "Updated PdfTextExtractor/DesktopPdfExtractors to use vLen textMatrix scaling, clamped font descriptors in PdfPageLayout, tightened MagneticHighlighter padding (0.5pt) with capStyle='butt', added strokesAdaptive on PdfTextUnderline/PdfTextStrikethrough, added MIN_WORD_SLACK_PT + box-edge hitWord in PdfText.kt, wired capStyle across StrokePainter/PageView/PdfVectorPainter/DesktopPdfPainter, implemented PdfAnnotationEdit + PdfAnnotationPalette in mobix-core, built Android Proposta A TextSelectionBar + PdfAnnotationEditBar (PdfTextBars.kt), 2x Loupe (PdfTextSelectionHandles.kt), Tap-to-Edit actions (PdfAnnotationActions.kt), and equivalent Desktop Proposta A + Tap-to-Edit (PdfTextCopyBar.kt, DesktopPdfTextSelection.kt, PageCanvasPress.kt). Verified :mobix-core:test, Desktop PDF/UI tests, full :app:testDebugUnitTest, :desktop:createDistributable, signed APK, and Google Drive upload."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = ["pdf"]
+design = "material: preserved FloatingSurface and glassSurface; tokens: used PenPalette.PDF_QUICK_COLORS and theme colour tokens with zero hardcoded hex literals outside themes; glyph: reused ChromeGlyph COPY/SEARCH/DELETE with style-adaptive swatches; states: resting/focused/selected/disabled/hover, live per-style remembered colour bar, non-blocking Main pass; copy: English UI strings; parity: shared PdfAnnotationPalette/PdfAnnotationEdit geometry across Android and Desktop (plus Android 2x Loupe); docs: updated docs/pdf.md; tests: PdfTextAnnotationTest, MagneticHighlighterTest, PdfTextCopyBarTest, PdfLongPressTest, and full guard suites pass."
+
+[[task]]
 id = "fix-pdf-selection-click-and-handles"
 title = "Fix PDF popup clicks and handle grabs clearing selection"
 description = "Added shouldClearTextSelectionOnModeChange in PlacementPick.kt and guarded DrawingSurfaceView.textSelectMode so touch focus no longer clears PDF selections; replaced Main-pass consume() with blockCanvasPointers() in EditorActionBars.kt and non-consuming PointerEventPass.Main blocking in PdfTextCopyBar.kt; increased DesignTokens.TEXT_SELECTION_HANDLE_TOUCH_DP to 40.0, PdfTextHandles.MAX_TOUCH_PT to 48.0, and downward teardrop grab reach to 0.75 * reach; added regression tests across mobix-core, desktop (ImageComposeScene mouse press+jitter+release test), and app; updated docs/pdf.md; refreshed desktop distributable and uploaded signed APK to Google Drive."

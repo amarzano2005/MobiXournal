@@ -77,11 +77,17 @@ class PdfLongPressTest {
 
     @Test
     fun `floating action bars block canvas pointers without consuming child clicks`() {
-        val source = listOf(
-            java.io.File("src/main/java/com/mobixournal/ui/EditorActionBars.kt"),
-            java.io.File("app/src/main/java/com/mobixournal/ui/EditorActionBars.kt"),
-        ).first { it.isFile }.readText()
-        assertTrue("FloatingSurface must use blockCanvasPointers()", source.contains(".blockCanvasPointers()"))
-        assertFalse("EditorActionBars must not consume child pointer events in Main pass", source.contains(".consume()"))
+        val barFiles = listOf(
+            "ui/EditorActionBars.kt",
+            "ui/PdfTextBars.kt",
+        )
+        for (rel in barFiles) {
+            val source = listOf(
+                java.io.File("src/main/java/com/mobixournal/$rel"),
+                java.io.File("app/src/main/java/com/mobixournal/$rel"),
+            ).first { it.isFile }.readText()
+            assertTrue("$rel must use blockCanvasPointers()", source.contains(".blockCanvasPointers()"))
+            assertFalse("$rel must not consume child pointer events in Main pass", source.contains(".consume()"))
+        }
     }
 }

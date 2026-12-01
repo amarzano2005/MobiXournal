@@ -54,7 +54,7 @@ private fun DrawingSurfaceView.drawKaraokeStroke(
         is KaraokeStrokeAnimator.RenderDirective.Dimmed -> {
             strokePainter.draw(
                 canvas, stroke.points, stroke.tool, directive.colorArgb, box.scale,
-                offsetX, offsetY, stroke.lineStyle, stroke.fill,
+                offsetX, offsetY, stroke.lineStyle, stroke.fill, capStyle = stroke.capStyle,
             )
             true
         }
@@ -64,7 +64,7 @@ private fun DrawingSurfaceView.drawKaraokeStroke(
             // showing it dimmed would be drawing writing that has not happened.
             strokePainter.draw(
                 canvas, directive.visiblePoints, stroke.tool, stroke.color, box.scale,
-                offsetX, offsetY, stroke.lineStyle, stroke.fill,
+                offsetX, offsetY, stroke.lineStyle, stroke.fill, capStyle = stroke.capStyle,
             )
             directive.activeTip?.let { tip ->
                 drawKaraokeTipIndicator(canvas, tip, box.scale, offsetX, offsetY, stroke.color)

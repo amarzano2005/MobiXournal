@@ -1024,10 +1024,10 @@ private fun DrawingSurfaceView.bindTo(state: PaneState) {
         state.textSelectionActiveSpan = r?.active
         state.textSelectionPhase = r?.phase ?: com.mobixournal.render.PdfTextActionPhase.ABSENT
         state.textSelectionFocusHandle = if (r != null) textSelectionFocusHandleBox() else null
-        if (r == null) state.pdfQuickColor = null
         // The range exists, so the missed-press pill has nothing left to explain.
         if (r != null) state.pdfTextEntryMissed = false
     }
+    pdfTextState.onAnnotationEditChanged = { state.activePdfAnnotation = it }
     pdfTextPress.onMissed = { state.pdfTextEntryMissed = true }
     onPdfOutlineChanged = { outline -> state.outline = outline }
     pageCommands.onOutlineChanged = { state.documentVersion++ }

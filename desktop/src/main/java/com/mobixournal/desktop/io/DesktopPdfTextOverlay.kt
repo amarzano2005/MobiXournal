@@ -89,11 +89,28 @@ internal fun DrawScope.drawSelectedPdfText(
     zoom: Float,
     density: Float,
 ) {
+    val pxPerPt = zoom * density
+    tab.activePdfAnnotation?.let { match ->
+        withTransform({ translate(offsetX * density, offsetY * density) }) {
+            val pad = 3f * density
+            val l = (match.bounds.left * pxPerPt).toFloat() - pad
+            val t = (match.bounds.top * pxPerPt).toFloat() - pad
+            val r = (match.bounds.right * pxPerPt).toFloat() + pad
+            val b = (match.bounds.bottom * pxPerPt).toFloat() + pad
+            drawRoundRect(
+                color = DesktopTheme.accent,
+                topLeft = Offset(l, t),
+                size = Size(r - l, b - t),
+                cornerRadius = CornerRadius(4f * density, 4f * density),
+                style = Stroke(width = 1.5f * density),
+            )
+        }
+    }
     val picked = tab.pdfTextSelection?.takeIf { it.page == tab.page } ?: return
     val words = DesktopPdfTextSelect.boxes(tab, picked)
     if (words.isEmpty()) return
     withTransform({ translate(offsetX * density, offsetY * density) }) {
-        drawPdfTextSelection(words, zoom * density)
+        drawPdfTextSelection(words, pxPerPt)
     }
 }
 

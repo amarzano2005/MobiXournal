@@ -100,7 +100,7 @@ object PageRenderer {
             if (strokeOverride?.invoke(element) == true) return
             strokes.draw(
                 canvas, element.points, element.tool, element.color, scale, offsetX, offsetY,
-                element.lineStyle, element.fill,
+                element.lineStyle, element.fill, capStyle = element.capStyle,
             )
         } else {
             elements.draw(canvas, element, scale, offsetX, offsetY)

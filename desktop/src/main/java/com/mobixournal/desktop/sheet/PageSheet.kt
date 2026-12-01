@@ -8,6 +8,7 @@ import com.mobixournal.desktop.ink.PenPacketSource
 import com.mobixournal.desktop.ink.PenPacketStrokes
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.io.DesktopPdfAnnotationEdit
 import com.mobixournal.desktop.io.pdfTextCopyUi
 import com.mobixournal.desktop.shell.DesktopDiagnostics
 import com.mobixournal.desktop.shell.DesktopTab
@@ -162,6 +163,7 @@ private fun SheetOverlaysOf(
         viewW = sheet.viewW,
         viewH = sheet.viewH,
         pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
+        pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(tab, onEdited),
     )
 }
 

@@ -271,6 +271,7 @@ private fun DesktopShellState.appendImported(
     tab.page = (pages.size - landing.second.size).coerceIn(0, pages.lastIndex)
     // A join renumbers the sheets, so a text range made against the old numbering names another passage.
     tab.pdfTextSelection = null
+    tab.activePdfAnnotation = null
     return true
 }
 

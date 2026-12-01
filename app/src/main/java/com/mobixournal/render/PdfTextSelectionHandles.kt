@@ -24,6 +24,8 @@ internal class PdfTextHandleDragState {
     var grab: PdfTextHandleGrab? = null
     var anchorChar: Int = -1
     var focusChar: Int = -1
+    var dragScreenX: Float = 0f
+    var dragScreenY: Float = 0f
 }
 
 internal fun DrawingSurfaceView.currentTextRange(sheet: PdfSheetRef): PdfTextRange =
@@ -80,6 +82,8 @@ internal fun DrawingSurfaceView.beginTextHandleDrag(event: MotionEvent): Boolean
     ) ?: return false
     scroll.active = false; erasing = false; placing = false; ink.current = null
     textHandleDrag.grab = grab
+    textHandleDrag.dragScreenX = event.x
+    textHandleDrag.dragScreenY = event.y
     // The capsule waits while a handle moves the range, exactly as it waits through the drag that made it.
     textSelecting = true
     render()
@@ -99,6 +103,8 @@ internal fun DrawingSurfaceView.textHandleMove(event: MotionEvent) {
     if (!hasTextSelection()) return
     val box = layout.boxes.getOrNull(textSelPage) ?: return
     val sheet = textSelectionSheet() ?: return
+    textHandleDrag.dragScreenX = event.x
+    textHandleDrag.dragScreenY = event.y
     val moved = PdfTextHandles.drag(
         index,
         currentTextRange(sheet),
@@ -106,15 +112,11 @@ internal fun DrawingSurfaceView.textHandleMove(event: MotionEvent) {
         box.toPtX(event.x, scrollX),
         box.toPtY(event.y, scrollY),
     )
-    if (moved.anchor != textSelAnchor || moved.focus != textSelFocus ||
-        moved.anchorChar != textHandleDrag.anchorChar || moved.focusChar != textHandleDrag.focusChar
-    ) {
-        textSelAnchor = moved.anchor
-        textSelFocus = moved.focus
-        textHandleDrag.anchorChar = moved.anchorChar
-        textHandleDrag.focusChar = moved.focusChar
-        render()
-    }
+    textSelAnchor = moved.anchor
+    textSelFocus = moved.focus
+    textHandleDrag.anchorChar = moved.anchorChar
+    textHandleDrag.focusChar = moved.focusChar
+    render()
 }
 
 /** The handle was let go: the range stays where it is, and the capsule becomes due on this release. */
@@ -172,4 +174,53 @@ internal fun DrawingSurfaceView.drawTextSelectionHandles(canvas: Canvas) {
         canvas.drawPath(cusp, chrome.textSelectHandle)
         canvas.drawCircle(point.x, knobCy, radius, chrome.textSelectHandle)
     }
+    drawTextSelectionLoupe(canvas)
+}
+
+/**
+ * Floating 2× magnifier rendered above the dragged selection handle so fine character cuts on small
+ * PDF text stay clearly visible beneath the fingertip.
+ */
+internal fun DrawingSurfaceView.drawTextSelectionLoupe(canvas: Canvas) {
+    val grab = textHandleDrag.grab ?: return
+    val index = pdfTextIndex ?: return
+    val box = layout.boxes.getOrNull(textSelPage) ?: return
+    val sheet = textSelectionSheet() ?: return
+    val targetIdx = if (grab.handle == PdfTextHandle.START) 0 else 1
+    val handle = PdfTextHandles.points(index, currentTextRange(sheet)).getOrNull(targetIdx)?.let {
+        PdfTextHandles.screen(it, box.scale.toDouble(), (box.leftPx - scrollX).toDouble(), (box.topPx - scrollY).toDouble())
+    } ?: return
+    val d = resources.displayMetrics.density
+    val w = 184f * d
+    val h = 56f * d
+    val cx = handle.x.coerceIn(w * 0.5f + 8f * d, (width - w * 0.5f - 8f * d).coerceAtLeast(w * 0.5f + 8f * d))
+    val cy = (textHandleDrag.dragScreenY - 72f * d).coerceIn(h * 0.5f + 12f * d, (height - h * 0.5f - 12f * d).coerceAtLeast(h * 0.5f + 12f * d))
+    val rect = android.graphics.RectF(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
+    val pill = Path().apply { addRoundRect(rect, h * 0.5f, h * 0.5f, Path.Direction.CW) }
+    canvas.drawPath(pill, chrome.pinHalo)
+    canvas.save()
+    canvas.clipPath(pill)
+    canvas.translate(cx, cy)
+    canvas.scale(2f, 2f)
+    val lineMidY = (handle.topY + handle.y) * 0.5f
+    canvas.translate(-handle.x, -lineMidY)
+    val pageBmp = (box.page.background as? com.mobixournal.format.model.Background.Pdf)?.let { bg ->
+        pdfSourceFor(bg)?.requestCachedOnly(bg.pageNo, box.widthPx.toInt())
+    }
+    BackgroundRenderer.draw(canvas, box, scrollX, scrollY, pageBmp, emptyList(), width.toFloat(), height.toFloat(), false)
+    drawPageElements(canvas, box)
+    for (span in PdfSelectionSpans.of(PdfTextSelection.boxes(index, currentTextRange(sheet)))) {
+        canvas.drawRect(
+            (span.left * box.scale + box.leftPx - scrollX).toFloat(),
+            (span.top * box.scale + box.topPx - scrollY).toFloat(),
+            (span.right * box.scale + box.leftPx - scrollX).toFloat(),
+            (span.bottom * box.scale + box.topPx - scrollY).toFloat(),
+            chrome.textSelect,
+        )
+    }
+    val caretPaint = Paint(chrome.textSelectHandle).apply { strokeWidth = 1.5f * d; style = Paint.Style.STROKE }
+    canvas.drawLine(handle.x, handle.topY, handle.x, handle.y, caretPaint)
+    canvas.restore()
+    val borderPaint = Paint(chrome.textSelectHandle).apply { strokeWidth = 2f * d; style = Paint.Style.STROKE }
+    canvas.drawRoundRect(rect, h * 0.5f, h * 0.5f, borderPaint)
 }

@@ -4,9 +4,19 @@ import com.mobixournal.format.model.Background
 import java.io.File
 import java.util.concurrent.Executors
 
+/** Snapshot of a tapped existing PDF annotation exported from canvas to Compose chrome. */
+data class PdfAnnotationOverlay(
+    val pageIndex: Int,
+    val layerIndex: Int,
+    val elementIndex: Int,
+    val kind: PdfAnnotationKind,
+    val colorArgb: Int,
+    val screenRect: android.graphics.RectF,
+)
+
 /**
- * Owns all PDF text selection, quick-colour override, multi-tap tracking, toast feedback, and
- * asynchronous `.mobix` PDF resolution state for a [DrawingSurfaceView].
+ * Owns all PDF text selection, quick-colour override, multi-tap tracking, toast feedback,
+ * tapped annotation editing, and asynchronous `.mobix` PDF resolution state for a [DrawingSurfaceView].
  *
  * Kept in its own file (outside `DrawingSurface*.kt` and without mutable `var`s on the view itself)
  * so [PackageStructureTest] file and mutable-member ceilings stay respected.
@@ -18,6 +28,11 @@ internal class CanvasPdfText {
     var focus: Int = -1
     var anchorChar: Int = -1
     var focusChar: Int = -1
+
+    /** Currently selected existing annotation for Tap-to-Edit, or null. */
+    var activeAnnotation: PdfAnnotationMatch? = null
+    var activeAnnotationPage: Int = -1
+    var onAnnotationEditChanged: ((PdfAnnotationOverlay?) -> Unit)? = null
 
     /** Quick-pick swatch colour ARGB override, or null to use the user's pen/highlighter colour. */
     var quickColor: Int? = null
@@ -59,6 +74,11 @@ internal class CanvasPdfText {
         anchorChar = -1
         focusChar = -1
         quickColor = null
+    }
+
+    fun clearAnnotation() {
+        activeAnnotation = null
+        activeAnnotationPage = -1
     }
 
     fun clearResolution() {
