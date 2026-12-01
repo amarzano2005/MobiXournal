@@ -1024,6 +1024,53 @@ class DocsGuardTest {
     }
 
     /**
+     * Enforces the structural balance between human scannability and search/AI discovery in `README.md`
+     * (`docs/doc-governance.md`): explicit above-the-fold summary, plain Markdown bullets in
+     * `Why MobiXournal?` (never HTML `<td>` prose cells), and high-signal capability keywords.
+     */
+    @Test
+    fun readmeBalancesHumanReadabilityAndSearchDiscovery() {
+        val readme = File(repoRoot(), "README.md")
+        assertTrue("README.md is missing", readme.isFile)
+        val text = readme.readText()
+        val violations = mutableListOf<String>()
+
+        val whyIdx = text.indexOf("## Why MobiXournal?")
+        val actionIdx = text.indexOf("## See it in action")
+        if (whyIdx < 0 || actionIdx <= whyIdx) {
+            violations += "README.md must keep '## Why MobiXournal?' before '## See it in action'"
+        } else {
+            val headerSlice = text.substring(0, whyIdx)
+            val aboveFoldTerms = listOf("open-source", "offline-first", "PDF", "Android", "Windows 11", "Xournal++", ".xopp")
+            for (term in aboveFoldTerms) {
+                if (!headerSlice.contains(term, ignoreCase = true)) {
+                    violations += "README.md above-the-fold summary is missing '$term'"
+                }
+            }
+            val whySlice = text.substring(whyIdx, actionIdx)
+            if (whySlice.contains("<td", ignoreCase = true)) {
+                violations += "README.md 'Why MobiXournal?' must use plain Markdown bullets, not HTML <td> cells"
+            }
+            val bulletCount = whySlice.lines().count { it.trimStart().startsWith("- ") }
+            if (bulletCount < 3) {
+                violations += "README.md 'Why MobiXournal?' should list at least 3 concise Markdown bullets (found $bulletCount)"
+            }
+        }
+
+        val discoveryTerms = listOf("stylus", "LaTeX", "Typst", "split view", "PNG", "SVG")
+        for (term in discoveryTerms) {
+            if (!text.contains(term, ignoreCase = true)) {
+                violations += "README.md is missing key capability/search term '$term'"
+            }
+        }
+
+        assertTrue(
+            "README.md human/SEO balance violations:\n  " + violations.joinToString("\n  "),
+            violations.isEmpty(),
+        )
+    }
+
+    /**
      * Nothing at the repository root is an **orphan**.
      *
      * The root is the first thing a reader sees, so what sits there reads as deliberate: a screenshot

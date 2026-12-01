@@ -81,6 +81,10 @@ README read, and the third column names the pages that own the detail.
 Two rules keep the table from becoming busywork: the README changes because a reader's answer moved, never to
 tick a box; and a fact is corrected at its owner first, with the README's sentence following it.
 
+To keep the README effective for both **human readers** and **search/AI discovery** (enforced by `DocsGuardTest`):
+- Keep an explicit one-line product summary directly under `# MobiXournal` naming the core category and platforms (`open-source`, `offline-first`, `PDF`, `Android`, `Windows 11`, `Xournal++` / `.xopp`).
+- Write `Why MobiXournal?` as **plain Markdown bullets** rather than HTML `<table>` text cells so mobile readers, crawlers, and LLM parsers extract capabilities cleanly; reserve HTML `<table>` for side-by-side image galleries (`See it in action`).
+
 ## The change, in four steps
 
 1. **Find the row above** and open the pages it names. Two rows means two readings; no row means the
