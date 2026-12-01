@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MobiXournal — Open-Source Handwritten Notes, PDF Annotation &amp; STEM Drafting</title>
+  <meta name="description" content="Open-source, offline-first handwritten note-taking, PDF annotation, and interactive STEM drafting app for Android tablets and Windows 11 with lossless Xournal++ (.xopp) compatibility." />
+  <link rel="canonical" href="https://amarzano2005.github.io/MobiXournal/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MobiXournal — Think in ink. Keep every diagram, plot, and circuit alive." />
+  <meta property="og:description" content="Open-source, offline-first handwritten note-taking, PDF annotation, and STEM drafting for Android &amp; Windows 11. Lossless .xopp (Xournal++) and .mobix formats." />
+  <meta property="og:url" content="https://amarzano2005.github.io/MobiXournal/" />
+  <meta property="og:image" content="https://amarzano2005.github.io/MobiXournal/assets/preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MobiXournal",
+    "description": "Open-source, offline-first handwritten note-taking, PDF annotation, and interactive STEM drafting app for Android tablets and Windows 11 with lossless Xournal++ (.xopp) compatibility.",
+    "url": "https://amarzano2005.github.io/MobiXournal/",
+    "downloadUrl": "https://github.com/amarzano2005/MobiXournal/releases/latest",
+    "codeRepository": "https://github.com/amarzano2005/MobiXournal",
+    "operatingSystem": "Android 8.0+, Windows 11",
+    "applicationCategory": "ProductivityApplication",
+    "softwareVersion": "2.5.0",
+    "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "Pressure-sensitive stylus ink with palm rejection and shape snap",
+      "Lossless bidirectional Xournal++ (.xopp) and native .mobix formats",
+      "PDF annotation with embedded or linked backgrounds and bookmarks",
+      "Interactive STEM elements: function plots, circuits, matrices, LaTeX, Typst, code blocks, flashcards",
+      "Offline full-text search across typed notes, LaTeX, and handwriting",
+      "Export to PDF, PNG, and SVG"
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f5f9;
+      --muted: #a1a8b8;
+      --accent: #6ea8fe;
+      --accent-ink: #0a1426;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 64px; display: flex; flex-direction: column; gap: 40px; }
+    header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .logo { width: 88px; height: 88px; border-radius: 20px; }
+    h1 { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -0.02em; }
+    .tagline { font-size: 1.15rem; color: var(--accent); font-weight: 600; }
+    .lead { max-width: 720px; color: var(--muted); font-size: 1.02rem; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 6px; }
+    .btn {
+      display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 999px;
+      font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .hero-img { width: 100%; max-width: 860px; border-radius: 16px; border: 1px solid var(--border); margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card h2 { font-size: 1.05rem; color: var(--text); }
+    .card p { font-size: 0.94rem; color: var(--muted); }
+    footer { text-align: center; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); padding-top: 24px; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <img class="logo" src="assets/logo.png" alt="MobiXournal logo" />
+      <h1>MobiXournal</h1>
+      <p class="tagline">Think in ink. Keep every diagram, plot, and circuit alive.</p>
+      <p class="lead">
+        Open-source, offline-first handwritten note-taking, PDF annotation, and interactive STEM drafting app
+        for <strong>Android tablets</strong> and <strong>Windows 11</strong> — with lossless <strong>Xournal++ (<code>.xopp</code>)</strong> compatibility.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/amarzano2005/MobiXournal/releases/latest">Download APK &amp; Windows MSI</a>
+        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Track with Obtainium</a>
+        <a class="btn btn-secondary" href="https://github.com/amarzano2005/MobiXournal">View on GitHub</a>
+      </div>
+      <img class="hero-img" src="assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" />
+    </header>
+
+    <section class="grid" aria-label="Core features">
+      <article class="card">
+        <h2>Real Stylus Ink</h2>
+        <p>Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom, palm rejection, stylus hover, and split view.</p>
+      </article>
+      <article class="card">
+        <h2>Living STEM Elements</h2>
+        <p>Editable function plots, parametric curves, circuit schematics, matrices, constrained geometry, Typst &amp; LaTeX math, code blocks, and study flashcards.</p>
+      </article>
+      <article class="card">
+        <h2>PDF Annotation &amp; Audio</h2>
+        <p>Annotate multi-page PDFs with embedded or linked backgrounds, table-of-contents bookmarks, time-synced voice notes, and export to PDF, PNG, or SVG.</p>
+      </article>
+      <article class="card">
+        <h2>Open Formats &amp; Offline Search</h2>
+        <p>No account or cloud lock-in. Native <code>.mobix</code> notebooks and lossless bidirectional <code>.xopp</code> compatibility, with offline handwriting and text search.</p>
+      </article>
+    </section>
+
+    <footer>
+      Independent open-source project under GPL-2.0-or-later ·
+      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-index.md">User Guide</a> ·
+      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/releases/index.md">Releases</a> ·
+      <a href="https://github.com/amarzano2005/MobiXournal">GitHub Repository</a>
+    </footer>
+  </main>
+</body>
+</html>

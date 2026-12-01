@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://amarzano2005.github.io/MobiXournal/sitemap.xml
