@@ -18,7 +18,7 @@ outermost, i.e. under the thumb), and a
 
 There is **one layout**, and each bar has one job. The Main Toolbar is the vertical docked capsule
 (Left or Right, per `ToolbarPosition`) of **writing tools only**: pen, highlighter, eraser, pan, select,
-text/pictures, vertical space, and the colour & size, layers and pages panels — **pages** (`ToolbarPagesPopup.kt`) leading with a compact **Page setup** hero card onto the horizontal `PageSetupDialog` (left studio card with preview, tint, format, and separated W/H inputs; right column with paper ruling, rule spacing, and first-glance **Templates** grid, plus header **Use defaults** / **Save as default** actions disabled when already matching defaults), followed by compact navigation, add/remove, and quick-size controls. The Secondary Toolbar is the one home of the **STEM tools** (figures,
+text/pictures, vertical space, and the colour & size, layers and pages panels — **pages** (`ToolbarPagesPopup.kt`) leading with a unified **Page setup** hero row onto the horizontal `PageSetupDialog` (unified surface with hairline dividers, preview, tint, format, separated W/H inputs, paper ruling, rule spacing, non-closing **Templates** grid, and header **Use defaults** / **Save as default** actions disabled when matching defaults), followed by compact navigation, add/remove, and quick-size controls. The Secondary Toolbar is the one home of the **STEM tools** (figures,
 function graph, table, circuits, logic, guides), because a rail slot for them was the same
 button twice on one screen; audio and playback live on the audio capsule, shape recognition is a toggle.
 

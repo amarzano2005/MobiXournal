@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "page-setup-unified-surface"
+title = "Unified Page setup surface and non-closing template selection"
+description = "Unified surface colors with hairline dividers in ToolbarPagesPopup and PageSetupDialog, refined 660-780dp horizontal proportions, and live non-closing template selection; verified via verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "material: FloatingDialog unified surface with hairline dividers; tokens: ModernTheme outlineVariant and primary selection; glyph: custom Canvas mini-glyphs; states: live template draft selection without auto-close; copy: English UI copy; parity: Android PageSetupDialog + ToolbarPagesPopup"
+
+[[task]]
 id = "page-setup-horizontal-v1"
 title = "Horizontal Page setup dialog and compact Pages hero card"
 description = "Compact Pages hero card in ToolbarPagesPopup and wide horizontal 2-column PageSetupDialog with separated W/H inputs and first-glance Templates; verified via verify.cmd --ui-guards --build-apk."

@@ -118,7 +118,6 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
         },
         onStationery = { kind ->
             callbacks.onStationery(kind)
-            setupOpen = false
         },
         onDismiss = { setupOpen = false },
     )
@@ -136,21 +135,19 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
         formatPageBackgroundSummary(it, rulingMm, callbacks.backgroundColor)
     } ?: "PDF / image sheet"
     val ratio = (pageSize.first / pageSize.second).toFloat().coerceIn(0.45f, 2.2f)
-    val sheetW = if (ratio >= 1f) 56.dp else (64.dp * ratio).coerceAtLeast(36.dp)
-    val sheetH = if (ratio >= 1f) (56.dp / ratio).coerceAtLeast(36.dp) else 64.dp
+    val sheetW = if (ratio >= 1f) 52.dp else (60.dp * ratio).coerceAtLeast(36.dp)
+    val sheetH = if (ratio >= 1f) (52.dp / ratio).coerceAtLeast(36.dp) else 60.dp
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, ModernTheme.hairlineBorder(dark), RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onOpenSetup)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(modifier = Modifier.width(sheetW).height(64.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.width(sheetW).height(60.dp), contentAlignment = Alignment.Center) {
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = if (callbacks.backgroundStyle != null) Color(tint.argb) else MaterialTheme.colorScheme.surfaceContainerLow,
