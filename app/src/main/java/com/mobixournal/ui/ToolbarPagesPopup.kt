@@ -228,7 +228,7 @@ private fun CompactPageNavActions(callbacks: ToolbarPagesCallbacks, dismiss: () 
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(bg)
-                    .clickable(role = Role.Button) { callbacks.onAddPage(); dismiss() }
+                    .clickable(role = Role.Button) { callbacks.onAddPage() }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
