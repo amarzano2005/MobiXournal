@@ -328,9 +328,10 @@ internal object DesktopPdfAnnotationEdit {
                 replace(tab, match, PdfAnnotationEdit.recolor(match.stroke, argb), match.kind, onEdited)
             },
             onConvertKind = { kind ->
-                val col = tab.pdfAnnotationPalette.colorFor(kind)
-                tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind)
-                replace(tab, match, PdfAnnotationEdit.convertKind(match, kind, col), kind, onEdited)
+                if (match.kind != kind) {
+                    tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind)
+                    replace(tab, match, PdfAnnotationEdit.convertKind(match, kind, match.stroke.color), kind, onEdited)
+                }
             },
             onDelete = { delete(tab, match, onEdited) },
         )
@@ -346,7 +347,7 @@ internal object DesktopPdfAnnotationEdit {
         if (tab.document.readOnly) return
         val pageIdx = tab.page
         val before = tab.document.snapshot()
-        val edited = tab.document.editPage(pageIdx) { page ->
+        tab.document.editPage(pageIdx) { page ->
             val layer = page.layers.getOrNull(match.layerIndex) ?: return@editPage page
             if (match.elementIndex !in layer.elements.indices) return@editPage page
             val elements = layer.elements.toMutableList().apply { this[match.elementIndex] = updated }
@@ -355,11 +356,7 @@ internal object DesktopPdfAnnotationEdit {
         } ?: return
         tab.record(before)
         tab.warmInk()
-        val words = DesktopPdfTextSelect.wordsOf(tab)
-        val midX = (match.bounds.left + match.bounds.right) * 0.5
-        val midY = updated.points.firstOrNull()?.y ?: ((match.lineTop + match.lineBottom) * 0.5)
-        tab.activePdfAnnotation = PdfAnnotationEdit.findAt(edited, words, midX, midY, tolerancePt = 6.0)
-            ?: match.copy(stroke = updated, kind = newKind)
+        tab.activePdfAnnotation = PdfAnnotationEdit.withUpdatedStroke(match, updated, newKind)
         onEdited(pageIdx)
     }
 

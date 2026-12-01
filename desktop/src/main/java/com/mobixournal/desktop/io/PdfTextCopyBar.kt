@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -157,43 +158,60 @@ internal fun PdfAnnotationEditBar(
         marginPx = 6f * density,
     ) {
         val activeRgb = ui.match.stroke.color and 0x00FFFFFF
-        Row(
+        Column(
             modifier
+                .width(IntrinsicSize.Max)
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .blockPassThrough()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
-                AdaptiveQuickSwatch(
-                    kind = ui.match.kind,
-                    argb = argb,
-                    selected = (argb and 0x00FFFFFF) == activeRgb,
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                for (kind in PdfAnnotationKind.entries) {
+                    StyleWord(
+                        kind = kind,
+                        selected = ui.match.kind == kind,
+                        enabled = ui.canEdit,
+                        blockedReason = "Read-only document",
+                        onClick = { ui.onConvertKind(kind) },
+                    )
+                }
+                DividerBar()
+                IconAction(
+                    description = "Delete annotation",
+                    glyph = ChromeGlyph.DELETE,
+                    tint = DesktopTheme.danger,
                     enabled = ui.canEdit,
-                    blockedReason = "Read-only document",
-                    onClick = { ui.onRecolor(argb) },
+                    onClick = ui.onDelete,
                 )
             }
-            DividerBar()
-            for (kind in PdfAnnotationKind.entries) {
-                StyleWord(
-                    kind = kind,
-                    selected = ui.match.kind == kind,
-                    colorArgb = ui.match.stroke.color or (0xFF shl 24),
-                    enabled = ui.canEdit,
-                    blockedReason = "Read-only document",
-                    onClick = { ui.onConvertKind(kind) },
-                )
-            }
-            DividerBar()
-            IconAction(
-                description = "Delete annotation",
-                glyph = ChromeGlyph.DELETE,
-                tint = DesktopTheme.danger,
-                enabled = ui.canEdit,
-                onClick = ui.onDelete,
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .height(1.dp)
+                    .background(DesktopTheme.hairline),
             )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                for (argb in PenPalette.PDF_QUICK_COLORS) {
+                    AdaptiveQuickSwatch(
+                        kind = ui.match.kind,
+                        argb = argb,
+                        selected = (argb and 0x00FFFFFF) == activeRgb,
+                        enabled = ui.canEdit,
+                        blockedReason = "Read-only document",
+                        onClick = { ui.onRecolor(argb) },
+                    )
+                }
+            }
         }
     }
 }
@@ -210,7 +228,13 @@ private fun PlacedOverSpans(
 ) {
     Box(
         Modifier.layout { measurable, constraints ->
-            val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val safeMaxW = if (canvas.width > 0f) {
+                (canvas.width - 2f * marginPx).roundToInt().coerceAtLeast(1)
+            } else {
+                constraints.maxWidth
+            }
+            val childMaxW = if (constraints.hasBoundedWidth) minOf(constraints.maxWidth, safeMaxW) else safeMaxW
+            val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = childMaxW))
             val placed = PdfTextBarPlacement.offset(
                 spans = spans,
                 active = active,
@@ -261,10 +285,11 @@ private fun PdfTextCopyBarRow(
                 )
             }
             .onFocusChanged { onFocusChanged(it.isFocused) }
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(
+            Modifier.horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -275,7 +300,6 @@ private fun PdfTextCopyBarRow(
                 StyleWord(
                     kind = kind,
                     selected = active,
-                    colorArgb = ui.palette.colorFor(kind),
                     enabled = canEdit,
                     blockedReason = ui.editBlockedReason,
                     onClick = {
@@ -308,25 +332,17 @@ private fun PdfTextCopyBarRow(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
-            Text(
-                text = "1-tap ${ui.palette.active.label}:",
-                color = DesktopTheme.inkSecondary,
-                style = DesktopTheme.label,
-                modifier = Modifier.padding(end = 6.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (argb in PenPalette.PDF_QUICK_COLORS) {
-                    AdaptiveQuickSwatch(
-                        kind = ui.palette.active,
-                        argb = argb,
-                        selected = ui.palette.colorFor(ui.palette.active) == argb,
-                        enabled = canEdit,
-                        blockedReason = ui.editBlockedReason,
-                        onClick = { invokeStyle(ui, ui.palette.active, argb) },
-                    )
-                }
+            for (argb in PenPalette.PDF_QUICK_COLORS) {
+                AdaptiveQuickSwatch(
+                    kind = ui.palette.active,
+                    argb = argb,
+                    selected = false,
+                    enabled = canEdit,
+                    blockedReason = ui.editBlockedReason,
+                    onClick = { invokeStyle(ui, ui.palette.active, argb) },
+                )
             }
         }
     }
@@ -362,7 +378,6 @@ private fun DividerBar() {
 private fun StyleWord(
     kind: PdfAnnotationKind,
     selected: Boolean,
-    colorArgb: Int,
     enabled: Boolean,
     blockedReason: String?,
     onClick: () -> Unit,
@@ -382,7 +397,7 @@ private fun StyleWord(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
+        Row(
             Modifier
                 .heightIn(min = 32.dp)
                 .clip(DesktopTheme.controlShape)
@@ -395,22 +410,14 @@ private fun StyleWord(
                     color = if (focused) DesktopTheme.accent else Color.Transparent,
                     shape = DesktopTheme.controlShape,
                 )
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = kind.label,
                 color = if (enabled) DesktopTheme.ink else DesktopTheme.ink.copy(alpha = 0.45f),
                 style = DesktopTheme.label,
-            )
-            Box(
-                Modifier
-                    .padding(top = 2.dp)
-                    .width(20.dp)
-                    .height(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color(colorArgb).copy(alpha = if (enabled) 1f else 0.4f)),
             )
         }
     }
@@ -451,9 +458,10 @@ private fun AdaptiveQuickSwatch(
     ) {
         Box(
             Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .border(width = if (selected || focused) 1.5.dp else 1.dp, color = ring, shape = RoundedCornerShape(5.dp)),
+                .size(24.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (selected) DesktopTheme.accent.copy(alpha = 0.16f) else Color.Transparent)
+                .border(width = if (selected || focused) 2.dp else 1.dp, color = ring, shape = RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.4f)

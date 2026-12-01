@@ -177,4 +177,53 @@ class PdfTextActionBarTest {
         val placed = place(listOf(line), line, barHeight = 1180f)!!
         assertEquals("just inside the bottom edge", 1200f - 1180f - margin, placed.y, 0.01f)
     }
+
+    @Test
+    fun `safe insets keep the bar inside toolbar, rail, and bottom nav on a 360dp pane`() {
+        val paneW = 360f
+        val paneH = 640f
+        val barW = 280f
+        val barH = 88f
+        val safeL = 56f
+        val safeT = 64f
+        val safeR = 0f
+        val safeB = 48f
+        val minX = safeL + margin
+        val maxX = paneW - safeR - barW - margin
+        val minY = safeT + margin
+        val maxY = paneH - safeB - barH - margin
+
+        val samples = listOf(
+            // Top-edge under top toolbar
+            PdfBarBox(40f, 20f, 220f, 44f),
+            // Bottom-edge under bottom nav
+            PdfBarBox(40f, 600f, 300f, 624f),
+            // Left-edge behind side rail
+            PdfBarBox(10f, 300f, 90f, 324f),
+            // Right-edge flush with right boundary
+            PdfBarBox(270f, 300f, 355f, 324f),
+            // Full-height zoomed selection spanning the entire viewport
+            PdfBarBox(40f, 10f, 320f, 630f),
+        )
+        for (line in samples) {
+            val placed = PdfTextBarPlacement.offset(
+                spans = listOf(line),
+                active = line,
+                barWidth = barW,
+                barHeight = barH,
+                canvasWidth = paneW,
+                canvasHeight = paneH,
+                gapPx = gap,
+                marginPx = margin,
+                safeLeftPx = safeL,
+                safeTopPx = safeT,
+                safeRightPx = safeR,
+                safeBottomPx = safeB,
+            )!!
+            assertTrue("x=${placed.x} below safe left $minX for $line", placed.x >= minX - 0.01f)
+            assertTrue("x=${placed.x} exceeds safe right $maxX for $line", placed.x <= maxX + 0.01f)
+            assertTrue("y=${placed.y} above safe top $minY for $line", placed.y >= minY - 0.01f)
+            assertTrue("y=${placed.y} below safe bottom $maxY for $line", placed.y <= maxY + 0.01f)
+        }
+    }
 }

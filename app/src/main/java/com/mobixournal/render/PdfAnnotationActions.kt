@@ -76,6 +76,7 @@ fun DrawingSurfaceView.recolorActivePdfAnnotation(argb: Int): Boolean {
 fun DrawingSurfaceView.convertActivePdfAnnotation(targetKind: PdfAnnotationKind, argb: Int): Boolean {
     val match = pdfTextState.activeAnnotation ?: return false
     if (isReadOnly) return false
+    if (match.kind == targetKind) return true
     val updated = PdfAnnotationEdit.convertKind(match, targetKind, argb)
     return updateActiveAnnotation(match, updated, targetKind)
 }
@@ -107,7 +108,7 @@ private fun DrawingSurfaceView.updateActiveAnnotation(
     val pageIndex = pdfTextState.activeAnnotationPage
     if (pageIndex < 0) return false
     val before = doc
-    val result = windowEditPage(pageIndex) { page ->
+    windowEditPage(pageIndex) { page ->
         val layer = page.layers.getOrNull(match.layerIndex) ?: return@windowEditPage page
         if (match.elementIndex !in layer.elements.indices) return@windowEditPage page
         val elements = layer.elements.toMutableList().apply { this[match.elementIndex] = updated }
@@ -115,13 +116,7 @@ private fun DrawingSurfaceView.updateActiveAnnotation(
         page.copy(layers = layers)
     } ?: return false
     history.record(before)
-    val page = result
-    val sheet = (page.background as? Background.Pdf)?.pageNo
-    val words = if (sheet != null) pdfTextIndex?.words(sheet).orEmpty() else emptyList()
-    val midX = (match.bounds.left + match.bounds.right) * 0.5
-    val midY = updated.points.firstOrNull()?.y ?: ((match.lineTop + match.lineBottom) * 0.5)
-    pdfTextState.activeAnnotation = PdfAnnotationEdit.findAt(page, words, midX, midY, tolerancePt = 6.0)
-        ?: match.copy(stroke = updated, kind = newKind)
+    pdfTextState.activeAnnotation = PdfAnnotationEdit.withUpdatedStroke(match, updated, newKind)
     relayout()
     notifyHistory()
     reportActivePdfAnnotation()

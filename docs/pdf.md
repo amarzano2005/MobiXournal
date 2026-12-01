@@ -67,16 +67,20 @@ rows still hang under it, and is dropped when nothing does — a bookmark never 
   draws vertical stems with teardrop knobs (`DesignTokens.TEXT_SELECTION_HANDLE_DP` /
   `TEXT_SELECTION_HANDLE_TOUCH_DP = 40.0`) and Android renders a 2× **Loupe** magnifier above the dragged
   handle (`PdfTextSelectionHandles.drawTextSelectionLoupe`). Both `TextSelectionBar` (`PdfTextBars.kt`) and
-  `PdfTextCopyBar` use a compact two-row Proposta A layout: Row 1 holds **Copy**, **Highlight**,
-  **Underline**, **Strike** (each displaying its own remembered colour via `PdfAnnotationPalette`), and
-  **Find**; Row 2 holds 5 style-adaptive quick swatches (`PenPalette.PDF_QUICK_COLORS`) that apply in 1 tap.
+  `PdfTextCopyBar` use a compact two-row v2 layout clamped inside safe canvas insets (`safeLeftPx`/
+  `safeTopPx`/`safeRightPx`/`safeBottomPx` from Android `insetPadding` plus pane-width cap and horizontal
+  scroll fallback so the bar stays on-screen even on 360 dp phones): Row 1 holds **Copy**, **Highlight**,
+  **Underline**, **Strike**, and optional **Find**; Row 2 centers 5 style-adaptive quick swatches
+  (`PenPalette.PDF_QUICK_COLORS`) with no pre-selected colour ring until a mark is applied.
 - **Proportionate geometry & Tap-to-Edit:** Highlights use tight proportional padding
   (`BAND_PAD_PT = 0.5`) and `capStyle = "butt"`, while Underline and Strikethrough (`strokesAdaptive`)
   scale thickness to the selected line height (`proportionalWidthPt`) with flush `"butt"` caps rendered
   across screen painters and PDF exporters (`PdfPagePlan` / `PdfVectorPainter` / `DesktopPdfPainter`).
-  Tapping an existing highlight, underline, or strikethrough in Hand mode (`PdfAnnotationEdit`) opens an
-  inline Tap-to-Edit pill (`PdfAnnotationEditBar`) to recolour, convert between styles, or delete in one
-  undo step. Everything saves as ordinary `Stroke` elements in `.mobix` and `.xopp`.
+  Tapping an existing highlight, underline, or strikethrough in Hand mode (`PdfAnnotationEdit`) opens a
+  matching compact two-row Tap-to-Edit bar (`PdfAnnotationEditBar`: styles + delete on Row 1, centered
+  swatches highlighting only the mark's actual colour on Row 2) and updates the element slot in-place via
+  `PdfAnnotationEdit.withUpdatedStroke` so changing style never jumps onto neighbouring marks. Everything
+  saves as ordinary `Stroke` elements in `.mobix` and `.xopp`.
 - **Empty/unavailable feedback:** `PdfTextAvailability` shows reading status, *No text on this page* for scans, or a retryable error line per pane. The selection is view-only and never written into `.xopp` or `.mobix`.
 
 **The hold's precedence is the canvas's own** (`CanvasGestureRouter`'s order): a grip, an object

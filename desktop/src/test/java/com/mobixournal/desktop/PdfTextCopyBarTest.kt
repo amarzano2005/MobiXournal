@@ -166,8 +166,8 @@ class PdfTextCopyBarTest {
     fun `the bar is compact and every action still sits on the shared target`() {
         val bar = measuredCapsule(fontScale = 1f, highlightable = true)
         assertTrue(
-            "the capsule is no taller than a compact control plus its hair of edge air: ${bar.height}",
-            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP + 4,
+            "the two-row v2 capsule stays compact within two control rows: ${bar.height}",
+            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP * 2 + 16,
         )
         assertTrue(
             "and no action is smaller than the shared control: ${bar.height}",
@@ -212,13 +212,13 @@ class PdfTextCopyBarTest {
 
     @Test
     fun `it stands beside the line the pointer is on, clear of the rest of the range`() {
-        val first = PdfSelectionSpan(100.0, 100.0, 300.0, 130.0)
-        val last = PdfSelectionSpan(100.0, 200.0, 300.0, 230.0)
+        val first = PdfSelectionSpan(100.0, 120.0, 300.0, 150.0)
+        val last = PdfSelectionSpan(100.0, 220.0, 300.0, 250.0)
         val bar = measured(spans = listOf(first, last), active = first).size
         val offset = placed(listOf(first, last), first, bar)
         assertNotNull(offset)
         // Selecting upwards: the endpoint is on the top line, the range continues below it.
-        assertTrue("above that line, not over the words below it: ${offset!!.y}", offset.y + bar.height <= 100f)
+        assertTrue("above that line, not over the words below it: ${offset!!.y}", offset.y + bar.height <= 120f)
     }
 
     @Test

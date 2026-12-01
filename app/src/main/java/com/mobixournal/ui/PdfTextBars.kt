@@ -3,11 +3,15 @@ package com.mobixournal.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -16,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +39,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,9 +75,10 @@ private val BarTarget = DesignTokens.COMPACT_BUTTON_SIZE_DP.dp
 private val BarFaceHeight = DesignTokens.COMPACT_ACTION_HEIGHT_DP.dp
 
 /**
- * **Proposta A** two-row 1-tap floating bar for selected PDF text:
- * - Row 1: `Copy`, `Highlight`, `Underline`, `Strike` (each wearing its own remembered colour dot/bar) and optional `Find`.
- * - Row 2: 5 context-adaptive quick-colour swatches that apply [PdfAnnotationPalette.active] in 1 tap.
+ * Compact v2 two-row floating bar for selected PDF text:
+ * - Row 1: `Copy`, style tabs (`Highlight`, `Underline`, `Strike`), and optional `Find`.
+ * - Row 2: 5 centered quick-colour swatches tailored to the active style; swatches stay unselected until the
+ *   text is actually marked via Tap-to-Edit.
  */
 @Composable
 fun TextSelectionBar(
@@ -92,10 +98,11 @@ fun TextSelectionBar(
                 .semantics {
                     customActions = listOf(CustomAccessibilityAction(DESELECT_ACTION) { onDeselect(); true })
                 }
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -106,7 +113,6 @@ fun TextSelectionBar(
                     PdfStyleWord(
                         kind = kind,
                         selected = active,
-                        colorArgb = palette.colorFor(kind),
                         enabled = canEdit,
                         onClick = {
                             if (active) onApplyStyleColor(kind, palette.colorFor(kind))
@@ -127,26 +133,18 @@ fun TextSelectionBar(
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             )
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Text(
-                    text = "1-tap ${palette.active.label}:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    for (argb in PenPalette.PDF_QUICK_COLORS) {
-                        AdaptiveQuickSwatch(
-                            kind = palette.active,
-                            argb = argb,
-                            isSelected = palette.colorFor(palette.active) == argb,
-                            enabled = canEdit,
-                            onClick = { onApplyStyleColor(palette.active, argb) },
-                        )
-                    }
+                for (argb in PenPalette.PDF_QUICK_COLORS) {
+                    AdaptiveQuickSwatch(
+                        kind = palette.active,
+                        argb = argb,
+                        isSelected = false,
+                        enabled = canEdit,
+                        onClick = { onApplyStyleColor(palette.active, argb) },
+                    )
                 }
             }
         }
@@ -160,6 +158,7 @@ fun TextSelectionBar(
 internal fun PdfAnnotationEditAnchor(
     pane: PaneState,
     canvasSizePx: IntSize,
+    safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
     var barSize by remember { mutableStateOf(IntSize.Zero) }
@@ -168,9 +167,16 @@ internal fun PdfAnnotationEditAnchor(
     val live = if (!closing) pane.activePdfAnnotation else null
     val overlay = rememberClosingArgument(live) ?: return
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val gapPx = with(density) { 10.dp.roundToPx() }
     val marginPx = with(density) { 8.dp.roundToPx() }
-    val maxBarWidthDp = with(density) { (canvasSizePx.width - 2 * marginPx).coerceAtLeast(0).toDp() }
+    val safeLeftPx = with(density) { safeInsets.calculateStartPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeRightPx = with(density) { safeInsets.calculateEndPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeTopPx = with(density) { safeInsets.calculateTopPadding().roundToPx() }.toFloat()
+    val safeBottomPx = with(density) { safeInsets.calculateBottomPadding().roundToPx() }.toFloat()
+    val maxBarWidthDp = with(density) {
+        (canvasSizePx.width - safeLeftPx - safeRightPx - 2 * marginPx).coerceAtLeast(0f).toDp()
+    }
     val box = PdfBarBox(
         overlay.screenRect.left,
         overlay.screenRect.top,
@@ -186,6 +192,10 @@ internal fun PdfAnnotationEditAnchor(
         canvasHeight = canvasSizePx.height.toFloat(),
         gapPx = gapPx.toFloat(),
         marginPx = marginPx.toFloat(),
+        safeLeftPx = safeLeftPx,
+        safeTopPx = safeTopPx,
+        safeRightPx = safeRightPx,
+        safeBottomPx = safeBottomPx,
     ) ?: return
     PdfAnnotationEditBar(
         overlay = overlay,
@@ -195,9 +205,8 @@ internal fun PdfAnnotationEditAnchor(
             pane.surface?.recolorActivePdfAnnotation(argb)
         },
         onConvertKind = { targetKind ->
-            val color = pane.pdfAnnotationPalette.colorFor(targetKind)
             pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(targetKind)
-            pane.surface?.convertActivePdfAnnotation(targetKind, color)
+            pane.surface?.convertActivePdfAnnotation(targetKind, overlay.colorArgb)
         },
         onDelete = { pane.surface?.deleteActivePdfAnnotation() },
         modifier = modifier
@@ -220,39 +229,56 @@ internal fun PdfAnnotationEditBar(
 ) {
     val activeRgb = overlay.colorArgb and 0x00FFFFFF
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        Column(
+            modifier = Modifier
+                .width(IntrinsicSize.Max)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
-                val selected = (argb and 0x00FFFFFF) == activeRgb
-                AdaptiveQuickSwatch(
-                    kind = overlay.kind,
-                    argb = argb,
-                    isSelected = selected,
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                for (kind in PdfAnnotationKind.entries) {
+                    PdfStyleWord(
+                        kind = kind,
+                        selected = overlay.kind == kind,
+                        enabled = canEdit,
+                        onClick = { onConvertKind(kind) },
+                    )
+                }
+                PdfHairlineDivider()
+                PdfBarIcon(
+                    contentDescription = "Delete annotation",
+                    glyph = ChromeGlyph.DELETE,
+                    tint = MaterialTheme.colorScheme.error,
                     enabled = canEdit,
-                    onClick = { onRecolor(argb) },
+                    onClick = onDelete,
                 )
             }
-            PdfHairlineDivider()
-            for (kind in PdfAnnotationKind.entries) {
-                PdfStyleWord(
-                    kind = kind,
-                    selected = overlay.kind == kind,
-                    colorArgb = overlay.colorArgb or (0xFF shl 24),
-                    enabled = canEdit,
-                    onClick = { onConvertKind(kind) },
-                )
-            }
-            PdfHairlineDivider()
-            PdfBarIcon(
-                contentDescription = "Delete annotation",
-                glyph = ChromeGlyph.DELETE,
-                tint = MaterialTheme.colorScheme.error,
-                enabled = canEdit,
-                onClick = onDelete,
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                for (argb in PenPalette.PDF_QUICK_COLORS) {
+                    AdaptiveQuickSwatch(
+                        kind = overlay.kind,
+                        argb = argb,
+                        isSelected = (argb and 0x00FFFFFF) == activeRgb,
+                        enabled = canEdit,
+                        onClick = { onRecolor(argb) },
+                    )
+                }
+            }
         }
     }
 }
@@ -272,7 +298,6 @@ private fun PdfHairlineDivider() {
 private fun PdfStyleWord(
     kind: PdfAnnotationKind,
     selected: Boolean,
-    colorArgb: Int,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -292,7 +317,7 @@ private fun PdfStyleWord(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .heightIn(min = BarFaceHeight)
                 .clip(RoundedCornerShape(8.dp))
@@ -308,9 +333,9 @@ private fun PdfStyleWord(
                     color = if (focused) scheme.primary else Color.Transparent,
                     shape = RoundedCornerShape(8.dp),
                 )
-                .padding(horizontal = 9.dp, vertical = 3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = kind.label,
@@ -320,14 +345,6 @@ private fun PdfStyleWord(
                     selected -> scheme.onPrimaryContainer
                     else -> scheme.onSurface
                 },
-            )
-            Box(
-                Modifier
-                    .padding(top = 2.dp)
-                    .width(20.dp)
-                    .height(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color(colorArgb).copy(alpha = if (enabled) 1f else 0.4f)),
             )
         }
     }
@@ -425,9 +442,10 @@ private fun AdaptiveQuickSwatch(
     ) {
         Box(
             modifier = Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .border(width = if (isSelected || focused) 1.5.dp else 1.dp, color = ring, shape = RoundedCornerShape(6.dp)),
+                .size(25.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
+                .border(width = if (isSelected || focused) 2.dp else 1.dp, color = ring, shape = RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.4f)

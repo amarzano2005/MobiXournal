@@ -123,4 +123,43 @@ class PdfTextAnnotationTest {
         assertEquals("butt", decoded.capStyle)
         assertEquals(struck.copy(id = decoded.id), decoded)
     }
+
+    @Test
+    fun tapToEditInPlaceConversionKeepsSlotAndLineEvenNearAdjacentAnnotation() {
+        val targetWords = listOf(PdfWord("Target", 20.0, 100.0, 75.0, 112.0))
+        val nextWords = listOf(PdfWord("Adjacent", 20.0, 114.0, 90.0, 126.0))
+        val targetHl = MagneticHighlighter.selectionStrokes(targetWords, PenPalette.YELLOW).single()
+        val adjacentHl = MagneticHighlighter.selectionStrokes(nextWords, PenPalette.GREEN).single()
+        val page = Page(
+            width = 595.0,
+            height = 842.0,
+            background = Background.Solid(-1, "plain"),
+            layers = listOf(Layer(listOf(targetHl, adjacentHl))),
+        )
+        val initial = PdfAnnotationEdit.findAt(page, targetWords + nextWords, xPt = 40.0, yPt = 106.0)!!
+        assertEquals(0, initial.elementIndex)
+
+        val underStroke = PdfAnnotationEdit.convertKind(initial, PdfAnnotationKind.UNDERLINE, initial.stroke.color)
+        val underMatch = PdfAnnotationEdit.withUpdatedStroke(initial, underStroke, PdfAnnotationKind.UNDERLINE)
+        assertEquals(0, underMatch.layerIndex)
+        assertEquals(0, underMatch.elementIndex)
+        assertEquals(initial.lineTop, underMatch.lineTop, 1e-6)
+        assertEquals(initial.lineBottom, underMatch.lineBottom, 1e-6)
+        assertEquals(initial.bounds.left, underMatch.bounds.left, 1e-6)
+        assertEquals(initial.bounds.right, underMatch.bounds.right, 1e-6)
+
+        val strikeStroke = PdfAnnotationEdit.convertKind(underMatch, PdfAnnotationKind.STRIKETHROUGH, underMatch.stroke.color)
+        val strikeMatch = PdfAnnotationEdit.withUpdatedStroke(underMatch, strikeStroke, PdfAnnotationKind.STRIKETHROUGH)
+        assertEquals(0, strikeMatch.elementIndex)
+        assertEquals(initial.bounds.left, strikeMatch.bounds.left, 1e-6)
+        assertEquals(initial.bounds.right, strikeMatch.bounds.right, 1e-6)
+
+        val backToHl = PdfAnnotationEdit.convertKind(strikeMatch, PdfAnnotationKind.HIGHLIGHT, strikeMatch.stroke.color)
+        val finalMatch = PdfAnnotationEdit.withUpdatedStroke(strikeMatch, backToHl, PdfAnnotationKind.HIGHLIGHT)
+        assertEquals(0, finalMatch.elementIndex)
+        assertEquals(initial.lineTop, finalMatch.lineTop, 1e-6)
+        assertEquals(initial.lineBottom, finalMatch.lineBottom, 1e-6)
+        assertEquals(initial.bounds.left, finalMatch.bounds.left, 1e-6)
+        assertEquals(initial.bounds.right, finalMatch.bounds.right, 1e-6)
+    }
 }

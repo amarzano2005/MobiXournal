@@ -1277,6 +1277,7 @@ fun EditorPaneView(
                 settings = settings,
                 onSettingsChange = onSettingsChange,
                 canvasSizePx = canvasSizePx,
+                safeInsets = insetPadding,
                 modifier = Modifier.align(Alignment.TopStart),
             )
             DialogPresence(ui.editingPlot != null) {

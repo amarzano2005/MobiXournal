@@ -1,5 +1,8 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -12,6 +15,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -56,6 +60,7 @@ internal fun TextSelectionAnchor(
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
+    safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
     // Measured before the gates, so a settled range that reappears (another selection, a scroll back into view)
@@ -73,9 +78,16 @@ internal fun TextSelectionAnchor(
         if (activeNow) pane.textSelectionFocusHandle else null,
     )
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val gapPx = with(density) { TEXT_BAR_GAP.roundToPx() }
     val marginPx = with(density) { TEXT_BAR_MARGIN.roundToPx() }
-    val maxBarWidthDp = with(density) { (canvasSizePx.width - 2 * marginPx).coerceAtLeast(0).toDp() }
+    val safeLeftPx = with(density) { safeInsets.calculateStartPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeRightPx = with(density) { safeInsets.calculateEndPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeTopPx = with(density) { safeInsets.calculateTopPadding().roundToPx() }.toFloat()
+    val safeBottomPx = with(density) { safeInsets.calculateBottomPadding().roundToPx() }.toFloat()
+    val maxBarWidthDp = with(density) {
+        (canvasSizePx.width - safeLeftPx - safeRightPx - 2 * marginPx).coerceAtLeast(0f).toDp()
+    }
     val livePlaced = if (activeNow) {
         PdfTextBarPlacement.offset(
             spans = spans.map { it.toBarBox() },
@@ -87,6 +99,10 @@ internal fun TextSelectionAnchor(
             gapPx = gapPx.toFloat(),
             marginPx = marginPx.toFloat(),
             avoid = avoid,
+            safeLeftPx = safeLeftPx,
+            safeTopPx = safeTopPx,
+            safeRightPx = safeRightPx,
+            safeBottomPx = safeBottomPx,
         )
     } else null
     val placed = com.mobixournal.ui.theme.rememberClosingArgument(livePlaced) ?: return

@@ -1,8 +1,10 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.clearTextSelection
 import com.mobixournal.render.copyTextSelection
@@ -29,6 +31,7 @@ internal fun PaneSelectionBars(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     canvasSizePx: IntSize,
+    safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
     val editingLiving = ui.editingTableCell != null || ui.editingPlot != null ||
@@ -58,7 +61,7 @@ internal fun PaneSelectionBars(
             modifier = modifier,
         )
     }
-    // The PDF text bar (Proposta A): Copy | Highlight/Underline/Strike | Find + 1-tap adaptive swatches.
+    // The PDF text bar (v2): Copy | Highlight/Underline/Strike | Find + 5 centered swatches.
     DialogPresence(pane.textSelectionPhase.showsBar && pane.textSelectionRect != null) {
         val selectedQuery = pane.surface?.selectedPdfText()?.trim().orEmpty()
         val canFind = selectedQuery.length in 1..60 && !selectedQuery.contains('\n')
@@ -66,6 +69,7 @@ internal fun PaneSelectionBars(
             pane = pane,
             canvasSizePx = canvasSizePx,
             palette = pane.pdfAnnotationPalette,
+            safeInsets = safeInsets,
             onCopy = { pane.surface?.copyTextSelection() },
             onSelectStyle = { kind ->
                 pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind)
@@ -93,6 +97,7 @@ internal fun PaneSelectionBars(
         PdfAnnotationEditAnchor(
             pane = pane,
             canvasSizePx = canvasSizePx,
+            safeInsets = safeInsets,
             modifier = modifier,
         )
     }

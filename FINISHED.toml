@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pdf-popup-v2-safe-area-and-tap-edit-fix"
+title = "Redesign PDF popup v2, safe-area clamping, and Tap-to-Edit in-place bounds"
+description = "Added PdfAnnotationEdit.withUpdatedStroke in PdfTextAnnotation.kt and wired in-place Tap-to-Edit updates preserving annotation slot, colour, and line bounds across PdfAnnotationActions.kt, PdfTextBars.kt, and DesktopPdfTextSelection.kt; extended PdfTextBarPlacement.offset in PdfTextActionBar.kt with safeLeftPx/safeTopPx/safeRightPx/safeBottomPx and passed insetPadding via EditorRegions.kt, SelectionBars.kt, TextSelectionAnchor.kt, and PdfAnnotationEditAnchor (plus maxWidth clamping and horizontalScroll fallback in both TextSelectionBar/PdfAnnotationEditBar and Desktop PdfTextCopyBar); redesigned both PDF popups to v2 two-row centered swatches without the 1-tap label and with unselected swatches until marked; added tests in PdfTextAnnotationTest and PdfTextActionBarTest; updated PdfTextCopyBarTest and docs/pdf.md; verified :mobix-core:test, Desktop PdfTextCopyBarTest + DesktopPdfTextSelectionTest, full :app:testDebugUnitTest, signed APK build, and Google Drive upload (note: :desktop:createDistributable deferred because user has running MobiXournal.exe instances open)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: preserved FloatingSurface and glassSurface; tokens: reused MaterialTheme.colorScheme and DesktopTheme tokens with zero hex literals; glyph: ChromeGlyph COPY/SEARCH/DELETE with style-adaptive swatches; states: resting/focused/selected/disabled/hover, unselected swatches until marked, horizontalScroll overflow guard, non-consuming canvas pointer block; copy: English UI copy; parity: shared PdfTextBarPlacement safe insets and v2 2-row layout across Android and Desktop; docs: updated docs/pdf.md; tests: :mobix-core:test, PdfTextCopyBarTest, DesktopPdfTextSelectionTest, and full :app:testDebugUnitTest pass."
+
+[[task]]
 id = "pdf-proposta-a-loupe-tap-edit"
 title = "Redesign PDF popup (Proposta A), proportional geometry, 2x Loupe, and Tap-to-Edit"
 description = "Updated PdfTextExtractor/DesktopPdfExtractors to use vLen textMatrix scaling, clamped font descriptors in PdfPageLayout, tightened MagneticHighlighter padding (0.5pt) with capStyle='butt', added strokesAdaptive on PdfTextUnderline/PdfTextStrikethrough, added MIN_WORD_SLACK_PT + box-edge hitWord in PdfText.kt, wired capStyle across StrokePainter/PageView/PdfVectorPainter/DesktopPdfPainter, implemented PdfAnnotationEdit + PdfAnnotationPalette in mobix-core, built Android Proposta A TextSelectionBar + PdfAnnotationEditBar (PdfTextBars.kt), 2x Loupe (PdfTextSelectionHandles.kt), Tap-to-Edit actions (PdfAnnotationActions.kt), and equivalent Desktop Proposta A + Tap-to-Edit (PdfTextCopyBar.kt, DesktopPdfTextSelection.kt, PageCanvasPress.kt). Verified :mobix-core:test, Desktop PDF/UI tests, full :app:testDebugUnitTest, :desktop:createDistributable, signed APK, and Google Drive upload."

@@ -186,4 +186,26 @@ object PdfAnnotationEdit {
         }
         return stroke.copy(id = match.stroke.id)
     }
+
+    /**
+     * Build an updated [PdfAnnotationMatch] in-place after recolouring or converting [match], preserving
+     * [PdfAnnotationMatch.layerIndex], [PdfAnnotationMatch.elementIndex], and line metrics instead of
+     * re-running hit-testing at the new stroke position (which could jump onto adjacent annotations).
+     */
+    fun withUpdatedStroke(
+        match: PdfAnnotationMatch,
+        updated: Stroke,
+        newKind: PdfAnnotationKind,
+    ): PdfAnnotationMatch {
+        val p0 = updated.points.firstOrNull()
+        val halfW = (p0?.width ?: 1.0).coerceAtLeast(0.5) * 0.5
+        val midY = p0?.y ?: ((match.lineTop + match.lineBottom) * 0.5)
+        val boxTop = minOf(match.lineTop, midY - halfW)
+        val boxBottom = maxOf(match.lineBottom, midY + halfW)
+        return match.copy(
+            stroke = updated,
+            kind = newKind,
+            bounds = Bounds(match.bounds.left, boxTop, match.bounds.right, boxBottom),
+        )
+    }
 }

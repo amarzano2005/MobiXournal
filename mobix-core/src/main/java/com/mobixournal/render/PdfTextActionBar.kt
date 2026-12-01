@@ -111,23 +111,29 @@ object PdfTextBarPlacement {
         gapPx: Float,
         marginPx: Float,
         avoid: PdfBarBox? = null,
+        safeLeftPx: Float = 0f,
+        safeTopPx: Float = 0f,
+        safeRightPx: Float = 0f,
+        safeBottomPx: Float = 0f,
     ): PdfBarOffset? {
         if (canvasWidth <= 0f || canvasHeight <= 0f) return null
         // Visibility first: a pane showing none of the selection hides the bar whatever its size is — including
         // the frame before the capsule has been measured.
         val visible = spans.filter { it.bottom > 0f && it.top < canvasHeight }
         if (visible.isEmpty()) return null
-        if (barWidth <= 0f || barHeight <= 0f) return PdfBarOffset(marginPx, marginPx)
+        val minX = safeLeftPx + marginPx
+        val minY = safeTopPx + marginPx
+        if (barWidth <= 0f || barHeight <= 0f) return PdfBarOffset(minX, minY)
         val line = visible.firstOrNull { active != null && it.sameLine(active) } ?: nearestTo(visible, active)
-        val maxX = (canvasWidth - barWidth - marginPx).coerceAtLeast(marginPx)
-        val maxY = (canvasHeight - barHeight - marginPx).coerceAtLeast(marginPx)
-        val x = (line.centreX - barWidth / 2f).coerceIn(marginPx, maxX)
+        val maxX = (canvasWidth - safeRightPx - barWidth - marginPx).coerceAtLeast(minX)
+        val maxY = (canvasHeight - safeBottomPx - barHeight - marginPx).coerceAtLeast(minY)
+        val x = (line.centreX - barWidth / 2f).coerceIn(minX, maxX)
         val blocked = avoid?.let {
             PdfBarBox(it.left - gapPx, it.top - gapPx, it.right + gapPx, it.bottom + gapPx)
         }
         fun fits(top: Float): Boolean {
             val bar = PdfBarBox(x, top, x + barWidth, top + barHeight)
-            return (blocked == null || !bar.overlaps(blocked)) && top in marginPx..maxY
+            return (blocked == null || !bar.overlaps(blocked)) && top in minY..maxY
         }
         val below = line.bottom + gapPx
         val above = line.top - gapPx - barHeight
@@ -139,9 +145,9 @@ object PdfTextBarPlacement {
         val y = when {
             fits(preferred) -> preferred
             fits(other) -> other
-            else -> below
+            else -> preferred
         }
-        return PdfBarOffset(x, y.coerceIn(marginPx, maxY))
+        return PdfBarOffset(x, y.coerceIn(minY, maxY))
     }
 
     /** Two bands from the same line: same top and bottom, because a line's spans share its union height. */
