@@ -114,7 +114,7 @@ data class AppSettings(
     /** The quick size step, in millimetres ([PageSizeStep]): 100 mm out of the box, settable 1–300 mm. */
     val pageSizeStepMm: Double = PageSizeStep.DEFAULT_MM,
     /** The unit the page format — and so the quick size — is read in ([PageFormatPrefs]). */
-    val pageSizeUnit: PageSizeUnit = PageSizeUnit.MM,
+    val pageSizeUnit: PageSizeUnit = PageSizeUnit.MM, val defaultPageStyle: String = DEFAULT_PAGE_STYLE, val defaultPageRulingMm: Double = DEFAULT_PAGE_RULING_MM, val defaultPageColor: Int = DEFAULT_PAGE_COLOR,
     val newDocumentFormat: NewDocumentFormat = NewDocumentFormat.MOBIX,
     val embedPdfBackgrounds: Boolean = true, val autoSave: Boolean = false,
     /** When false, fingers only pan/zoom — never draw (palm-safe for stylus users). */
@@ -537,7 +537,7 @@ class SettingsStore(context: Context) {
             pageSizeStepMm = PageSizeStep.clampMm(
                 prefs.getFloat(KEY_PAGE_SIZE_STEP, d.pageSizeStepMm.toFloat()).toDouble(),
             ),
-            pageSizeUnit = PageFormatPrefs.read(prefs),
+            pageSizeUnit = PageFormatPrefs.read(prefs), defaultPageStyle = PageBackgroundPrefs.readStyle(prefs), defaultPageRulingMm = PageBackgroundPrefs.readRulingMm(prefs), defaultPageColor = PageBackgroundPrefs.readColor(prefs),
             newDocumentFormat = enumOr(prefs.getString(KEY_NEW_DOCUMENT_FORMAT, null), d.newDocumentFormat),
             embedPdfBackgrounds = prefs.getBoolean(KEY_EMBED_PDF_BACKGROUNDS, d.embedPdfBackgrounds), autoSave = prefs.getBoolean(KEY_AUTO_SAVE, d.autoSave),
             fingerDraws = prefs.getBoolean(KEY_FINGER_DRAWS, d.fingerDraws),
@@ -673,7 +673,7 @@ class SettingsStore(context: Context) {
     }
 
     fun save(s: AppSettings) {
-        val e = PageFormatPrefs.write(prefs.edit(), s.pageSizeUnit)
+        val e = PageBackgroundPrefs.write(PageFormatPrefs.write(prefs.edit(), s.pageSizeUnit), s)
             .putFloat(KEY_DEFAULT_PAGE_WIDTH, s.defaultPageWidthPt.toFloat())
             .putFloat(KEY_DEFAULT_PAGE_HEIGHT, s.defaultPageHeightPt.toFloat())
             .putFloat(KEY_PAGE_SIZE_STEP, s.pageSizeStepMm.toFloat())

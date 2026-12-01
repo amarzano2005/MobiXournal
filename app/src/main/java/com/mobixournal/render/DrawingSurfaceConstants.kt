@@ -26,6 +26,9 @@ internal object DrawingSurfaceDefaults {
      */
     internal var defaultPageWidth: Double = A4_WIDTH_PT
     internal var defaultPageHeight: Double = A4_HEIGHT_PT
+    internal var defaultPageStyle: String = "graph"
+    internal var defaultPageRulingConfig: String? = null
+    internal var defaultPageColor: Int = AndroidColor.WHITE
 
     const val A4_WIDTH_PT = 595.276
     const val A4_HEIGHT_PT = 841.89
@@ -167,9 +170,19 @@ internal fun blankPage(
 ) = Page(
     widthPt,
     heightPt,
-    Background.Solid(AndroidColor.WHITE, "graph"),
+    Background.Solid(
+        DrawingSurfaceDefaults.defaultPageColor,
+        DrawingSurfaceDefaults.defaultPageStyle,
+        DrawingSurfaceDefaults.defaultPageRulingConfig,
+    ),
     listOf(Layer(emptyList())),
 )
+
+internal fun setDefaultPageBackground(style: String, color: Int, config: String?) {
+    DrawingSurfaceDefaults.defaultPageStyle = style
+    DrawingSurfaceDefaults.defaultPageColor = color
+    DrawingSurfaceDefaults.defaultPageRulingConfig = config
+}
 
 /**
  * Point [blankPage]/[blankDocument] at the page size every new sheet is born with — what Settings ▸

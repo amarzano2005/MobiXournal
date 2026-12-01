@@ -44,6 +44,9 @@ object AppSettingsBackup {
         b.append("  \"defaultPageHeightPt\": ").append(settings.defaultPageHeightPt).append(",\n")
         b.append("  \"pageSizeStepMm\": ").append(settings.pageSizeStepMm).append(",\n")
         b.append("  \"pageSizeUnit\": \"").append(settings.pageSizeUnit.name).append("\",\n")
+        b.append("  \"defaultPageStyle\": \"").append(settings.defaultPageStyle).append("\",\n")
+        b.append("  \"defaultPageRulingMm\": ").append(settings.defaultPageRulingMm).append(",\n")
+        b.append("  \"defaultPageColor\": ").append(settings.defaultPageColor).append(",\n")
         b.append("  \"fingerDraws\": ").append(settings.fingerDraws).append(",\n")
         b.append("  \"barrelAction\": \"").append(settings.barrelAction.name).append("\",\n")
         b.append("  \"barrelEraserMode\": \"").append(settings.barrelEraserMode.name).append("\",\n")
@@ -276,6 +279,9 @@ object AppSettingsBackup {
                 root.getDouble("pageSizeStepMm", fallback.pageSizeStepMm),
             ),
             pageSizeUnit = readEnum("pageSizeUnit", PageSizeUnit.values(), fallback.pageSizeUnit),
+            defaultPageStyle = sanitizeDefaultPageStyle(root.getStr("defaultPageStyle", fallback.defaultPageStyle)),
+            defaultPageRulingMm = sanitizeDefaultPageRulingMm(root.getDouble("defaultPageRulingMm", fallback.defaultPageRulingMm)),
+            defaultPageColor = root.getInt("defaultPageColor", fallback.defaultPageColor),
             fingerDraws = root.getBool("fingerDraws", fallback.fingerDraws),
             barrelAction = readEnum("barrelAction", BarrelAction.values(), fallback.barrelAction),
             barrelEraserMode = readEnum("barrelEraserMode", EraserMode.values(), fallback.barrelEraserMode),

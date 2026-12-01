@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "modular-page-settings-and-background"
+title = "Redesign Page settings section with default background controls"
+description = "Redesigned Settings -> Canvas Page group in EditorSection.kt and PageSettingsWidgets.kt with live sheet hero preview, orientation/unit pills, schematic paper size tiles with visually distinct dashed Custom… drawer, default page background picker (6 ruling styles, 2-10mm spacing, 5 paper tints) persisted via PageBackgroundSettings.kt / AppSettings / AppSettingsBackup and wired into DrawingSurfaceConstants.blankPage + MainActivityDocuments, quick resize step chips, reset footer, docs/chrome-settings.md update, and PageBackgroundSettingsTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "tokens: used Material 3 surfaceContainerLow, primary, hairlineBorder, and SettingsCardShape without raw theme literals; states: added selected, unselected, dashed Custom…, animated drawer, and reset states across size, ruling, tint, and step controls; docs: updated docs/chrome-settings.md schematic blocks section; tests: PageBackgroundSettingsTest, AppSettingsBackupTest, AppSettingsFactoryDefaultsTest, and scripts/verify.cmd --ui-guards --build-apk passed"
+
+[[task]]
 id = "rename-dialog-native-ime-dismiss"
 title = "Dismiss RenameDialog immediately for native IME close"
 description = "Removed the IME polling delay in RenameDialog (Dialogs.kt) and replaced DialogPresence(renaming >= 0) with a direct conditional in ToolbarLayersPopup.kt so the dialog dismisses immediately and the IME closes natively at normal speed. Verified with scripts/verify.cmd --ui-guards --build-apk."

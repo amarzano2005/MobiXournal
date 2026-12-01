@@ -38,11 +38,11 @@ import com.mobixournal.render.PdfPageCache
 import com.mobixournal.render.PdfTextExtractor
 import com.mobixournal.render.PdfTextIndexCache
 import com.mobixournal.render.setBackgroundResolver
-import com.mobixournal.render.setDefaultPageSize
 import com.mobixournal.tabs.OpenTab
 import com.mobixournal.tabs.TabStore
 import com.mobixournal.ui.AppSettings
 import com.mobixournal.ui.PdfImportPrompt
+import com.mobixournal.ui.applyDefaultPageConfig
 import java.io.File
 
 // --- document I/O: open, import, save --------------------------------------------------------
@@ -152,9 +152,7 @@ internal fun MainActivity.applyStorageLimits(settings: AppSettings) {
  * [applyStorageLimits] — the render layer outlives any one settings value, so the default has to be
  * kept current rather than read once.
  */
-internal fun MainActivity.applyDefaultPageSize(settings: AppSettings) {
-    setDefaultPageSize(settings.defaultPageWidthPt, settings.defaultPageHeightPt)
-}
+internal fun MainActivity.applyDefaultPageSize(settings: AppSettings) = applyDefaultPageConfig(settings)
 
 /**
  * The format a **brand-new** document is born in — Settings → App & data' choice, `.mobix` until the
