@@ -140,15 +140,11 @@ internal class PagePicture {
          * (one full record) and closes (one more) around an edit that changes nothing else.
          */
         val skip: Element? = null,
+        val skipPdfUnderlay: Boolean = false,
     )
 
     /**
      * Paint the sheet for this frame: the recorded page, placed by the viewport's own matrix.
-     *
-     * The recording does not depend on where the reader is looking, which is the whole point: a scroll
-     * changes the translate and a zoom changes the scale, and both are applied to the picture instead of
-     * to a re-record. The transform is the canvas's, not Kotlin's — recorded coordinates are in px at
-     * document scale, so `translate` moves the viewport and `scale` is the zoom.
      */
     fun draw(
         target: DrawScope,
@@ -161,16 +157,19 @@ internal class PagePicture {
         measurer: TextMeasurer,
         /** The element the in-place field is retyping: painted by the field, not by the sheet. */
         skip: Element? = null,
+        skipPdfUnderlay: Boolean = false,
     ) {
+        val externalPdf = skipPdfUnderlay && page.background is Background.Pdf
         val wanted = Key(
             density = density,
-            backdrop = backdrop,
+            backdrop = if (externalPdf) null else backdrop,
             hiddenLayers = hiddenLayers,
             width = page.width,
             height = page.height,
             background = page.background,
-            backdropVersion = backdrop?.version ?: 0,
+            backdropVersion = if (externalPdf) 0 else (backdrop?.version ?: 0),
             skip = skip,
+            skipPdfUnderlay = externalPdf,
         )
         val current = shown
         if (wanted != key || current == null || base == null) {
@@ -347,6 +346,7 @@ internal class PagePicture {
                 hiddenLayers = wanted.hiddenLayers,
                 skip = wanted.skip,
                 asyncBackdrop = true,
+                skipPdfUnderlay = wanted.skipPdfUnderlay,
             )
         }
         basePage = page

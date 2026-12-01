@@ -20,14 +20,17 @@ class PdfOutlineExtractor {
     fun extract(file: File): PdfOutline {
         val doc = runCatching { PDDocument.load(file) }.getOrNull() ?: return PdfOutline.EMPTY
         return try {
-            val first = doc.documentCatalog?.documentOutline?.firstChild
-            PdfOutlineTree.flatten(Reader(doc).siblings(first))
-        } catch (_: Throwable) {
-            PdfOutline.EMPTY
+            extract(doc)
         } finally {
             doc.close()
         }
     }
+
+    /** Extract the outline from an already-loaded [doc] so callers reuse one parse pass. */
+    fun extract(doc: PDDocument): PdfOutline = runCatching {
+        val first = doc.documentCatalog?.documentOutline?.firstChild
+        PdfOutlineTree.flatten(Reader(doc).siblings(first))
+    }.getOrDefault(PdfOutline.EMPTY)
 
     /**
      * Walks one outline level — a chain of siblings, each with its own children — recursing into the

@@ -7,7 +7,9 @@ import com.mobixournal.desktop.io.DesktopPdfIndex
 import com.mobixournal.desktop.io.DesktopPdfTextHighlight
 import com.mobixournal.desktop.io.DesktopPdfTextSelect
 import com.mobixournal.desktop.io.DesktopPdfTextSelection
+import com.mobixournal.desktop.io.DesktopPdfTextStrikethrough
 import com.mobixournal.desktop.io.DesktopPdfTextUnderline
+import com.mobixournal.desktop.io.pdfTextCopyUi
 import com.mobixournal.desktop.sheet.PageBackdrop
 import com.mobixournal.desktop.shell.DesktopTabs
 
@@ -204,6 +206,51 @@ class DesktopPdfTextSelectionTest {
             assertEquals(emptyList<PdfWord>(), DesktopPdfTextSelect.wordsOf(tab))
         } finally {
             document.close()
+        }
+    }
+
+    @Test
+    fun `Strikethrough writes a centered rule as one undo step and clears the selection`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+            assertTrue(DesktopPdfTextStrikethrough.strikethrough(tab, 0xFFD32F2F.toInt(), 1.2))
+            assertNull("committing clears selection", tab.pdfTextSelection)
+            val rules = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals(1, rules.size)
+            val rule = rules.single()
+            assertEquals(Tool.PEN, rule.tool)
+            assertEquals(0xFFD32F2F.toInt(), rule.color)
+            assertEquals(rule.points[0].y, rule.points[1].y, 1e-9)
+            assertTrue("centered inside line vertical span", rule.points[0].y in 100.0..112.0)
+            assertTrue(tab.canUndo)
+            assertTrue(tab.undo())
+            assertTrue(tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().isEmpty())
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `focusSpanOf resolves focus even when selection starts after index zero`() {
+        val fourWords = listOf(
+            PdfWord("First", 20.0, 40.0, 60.0, 52.0),
+            PdfWord("Second", 66.0, 40.0, 110.0, 52.0),
+            PdfWord("Third", 20.0, 80.0, 60.0, 92.0),
+            PdfWord("Fourth", 66.0, 80.0, 115.0, 92.0),
+        )
+        val tab = DesktopPdfFixture.tab(temp.root, words = listOf(fourWords))
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 2, focus = 3)
+            val ui = pdfTextCopyUi(
+                tab = tab,
+                highlightColour = 0xFFFFEB3B.toInt(),
+                pen = com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f),
+            )
+            assertTrue("active span resolved for focus word at index 3", ui.active != null)
+            assertEquals(80.0, ui.active!!.top, 1e-6)
+        } finally {
+            tab.document.close()
         }
     }
 }

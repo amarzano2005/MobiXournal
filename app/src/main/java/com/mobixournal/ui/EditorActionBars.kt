@@ -58,11 +58,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.PenPalette
 import com.mobixournal.design.ToolGlyph
 import com.mobixournal.ui.theme.FloatingSurface
 
@@ -357,6 +359,9 @@ fun TextSelectionBar(
     onCopy: () -> Unit,
     onHighlight: () -> Unit,
     onUnderline: () -> Unit,
+    onStrikethrough: () -> Unit = {},
+    quickColor: Int? = null,
+    onPickQuickColor: ((Int?) -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
     modifier: Modifier = Modifier,
@@ -364,6 +369,7 @@ fun TextSelectionBar(
     FloatingSurface(modifier = modifier) {
         Row(
             modifier = Modifier
+                .horizontalScroll(rememberScrollState())
                 .semantics {
                     customActions = listOf(
                         CustomAccessibilityAction(DESELECT_ACTION) { onDeselect(); true },
@@ -374,10 +380,103 @@ fun TextSelectionBar(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             BarAction(label = "Copy", onClick = onCopy, glyph = ChromeGlyph.COPY)
-            BarAction(label = "Highlight", onClick = onHighlight, enabled = canEdit, blockedReason = READ_ONLY_REASON)
-            BarAction(label = "Underline", onClick = onUnderline, enabled = canEdit, blockedReason = READ_ONLY_REASON)
+            BarAction(
+                label = "Highlight",
+                onClick = onHighlight,
+                glyph = ChromeGlyph.HIGHLIGHT,
+                enabled = canEdit,
+                blockedReason = READ_ONLY_REASON,
+            )
+            BarAction(
+                label = "Underline",
+                onClick = onUnderline,
+                glyph = ChromeGlyph.UNDERLINE,
+                enabled = canEdit,
+                blockedReason = READ_ONLY_REASON,
+            )
+            BarAction(
+                label = "Strikethrough",
+                onClick = onStrikethrough,
+                glyph = ChromeGlyph.STRIKETHROUGH,
+                enabled = canEdit,
+                blockedReason = READ_ONLY_REASON,
+            )
+            Box(
+                Modifier
+                    .padding(horizontal = 3.dp)
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+            for (argb in PenPalette.PDF_QUICK_COLORS) {
+                QuickTextColorSwatch(
+                    argb = argb,
+                    isSelected = quickColor == argb,
+                    enabled = canEdit,
+                    onClick = { onPickQuickColor?.invoke(argb) },
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun QuickTextColorSwatch(
+    argb: Int,
+    isSelected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val name = quickTextColorName(argb)
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .size(width = 32.dp, height = BarActionTarget)
+            .onFocusChanged { focused = enabled && it.hasFocus }
+            .semantics {
+                contentDescription = "Colour: $name"
+                this.selected = isSelected
+                if (!enabled) {
+                    disabled()
+                    stateDescription = READ_ONLY_REASON
+                }
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ring = when {
+            focused -> MaterialTheme.colorScheme.primary
+            isSelected -> MaterialTheme.colorScheme.onSurface
+            else -> Color.Transparent
+        }
+        Box(
+            Modifier
+                .size(24.dp)
+                .border(width = if (isSelected || focused) 1.5.dp else 0.dp, color = ring, shape = CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(Color(argb).copy(alpha = if (enabled) 1f else 0.4f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                        shape = CircleShape,
+                    ),
+            )
+        }
+    }
+}
+
+private fun quickTextColorName(argb: Int): String = when (argb) {
+    PenPalette.YELLOW -> "Yellow"
+    PenPalette.GREEN -> "Green"
+    PenPalette.BLUE -> "Blue"
+    PenPalette.MAGENTA -> "Magenta"
+    PenPalette.RED -> "Red"
+    else -> "Custom"
 }
 
 /** The dismissal the bar no longer spells out, kept for assistive input. */

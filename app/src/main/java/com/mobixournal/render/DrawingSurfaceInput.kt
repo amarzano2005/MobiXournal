@@ -6,6 +6,7 @@
  */
 package com.mobixournal.render
 
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.ViewConfiguration
@@ -560,10 +561,23 @@ internal fun DrawingSurfaceView.beginHandTap(event: MotionEvent) {
 
 /** On lift, confirm a tap and — if it pairs with the previous one in time and place — fire the double-tap. */
 internal fun DrawingSurfaceView.handleHandTapUp() {
-    // A flick is a pan, not a tap — even one whose travel stayed inside the tap slop. Without this
-    // a short-but-fast swipe in the overview grid would count as a tap and jump back to the page
-    // under the finger, cancelling the glide it should have started.
-    if (taps.endHand(flicked = momentum.hasRelease)) onHandDoubleTap(taps.tapX)
+    if (!taps.endHand(flicked = momentum.hasRelease)) return
+    if (handMode) {
+        val count = pdfTextState.recordHandTap(
+            nowMs = android.os.SystemClock.uptimeMillis(),
+            xPx = taps.tapX,
+            yPx = taps.tapY,
+            windowMs = taps.doubleTapTimeoutMs,
+            slopPx = taps.doubleTapSlopPx,
+        )
+        if (beginTextSelectAt(taps.tapX, taps.tapY, lineSelect = count >= 2)) {
+            textSelecting = false
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            render()
+            return
+        }
+    }
+    onHandDoubleTap(taps.tapX)
 }
 
 /** Route a Hand-tool double-tap by horizontal zone: left third → prev page, right third → next, centre → toggle full-page. */

@@ -69,5 +69,6 @@ internal fun DrawingSurfaceView.setBackgroundResolver(resolver: BackgroundResolv
     // The same reference may mean different bytes now, and a remembered decode failure would keep a
     // page that can be resolved from ever being drawn.
     imageSource.clear()
+    pdfTextState.clearResolution()
     requestRender()
 }

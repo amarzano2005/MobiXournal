@@ -14,12 +14,6 @@ import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.shapeFromDrag
 import com.mobixournal.desktop.io.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopDocument
-import com.mobixournal.desktop.io.DesktopPdfTextNotice
-import com.mobixournal.desktop.io.pdfTextAvailabilityOf
-import com.mobixournal.desktop.io.retryPdfIndex
-import com.mobixournal.render.PdfHitTolerance
-import com.mobixournal.render.PdfTextPhase
-import com.mobixournal.desktop.io.DesktopPdfTextSelect
 import com.mobixournal.desktop.io.PdfIndexLoader
 import com.mobixournal.desktop.shell.DesktopDiagnostics
 import com.mobixournal.desktop.shell.DesktopTab
@@ -137,6 +131,7 @@ internal suspend fun PointerInputScope.pageGestures(
     val taps = TapTracker()
     // The PDF text's own pairing: a click with the marquee must not pair with one on a word (`PageCanvasPress.kt`).
     val pdfTaps = TapTracker()
+    val handClicks = ClickStreak()
     val gesture = PageInkGesture(
         tab = tab, tool = tool, ink = ink, view = viewport,
         pageW = pageW, pageH = pageH, density = density,
@@ -157,7 +152,7 @@ internal suspend fun PointerInputScope.pageGestures(
         }
         pageGestureLoop(
             tab = tab, panMode = panMode, tool = tool, ink = ink, shapeInk = shapeInk, targets = targets,
-            taps = taps, pdfTaps = pdfTaps, dragView = dragView, gesture = gesture,
+            taps = taps, pdfTaps = pdfTaps, handClicks = handClicks, dragView = dragView, gesture = gesture,
             draft = draft, grabLine = grabLine, liveShift = liveShift, previewRegion = previewRegion,
             guideAim = guideAim, onEdited = onEdited,
             penActive = penActive, pageW = pageW, pageH = pageH,
@@ -178,6 +173,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
     targets: PagePressTargets,
     taps: TapTracker,
     pdfTaps: TapTracker,
+    handClicks: ClickStreak,
     dragView: DragView,
     gesture: PageInkGesture,
     draft: SnapshotStateList<InkSample>,
@@ -224,14 +220,15 @@ private suspend fun PointerInputScope.pageGestureLoop(
         val packetsOwn = { penActive() && tool.inksByPackets() && !panMode }
         if (packetsOwn()) return@awaitEachGesture
         val buttons = currentEvent.buttons
-        // Middle-drag always pans; a primary drag pans while Space is held or the Hand slot is picked,
-        // so the pen keeps the primary button for every other tool.
         val vp = viewport()
-        // The hand is the **slot's** pan, not the emulation's button state: on this workstation the pen
-        // reaches Compose as a mouse copy, and a contact can arrive with no button bit set at all — so a
-        // pan gated on `isPrimaryPressed` left the pen in the Hand slot doing nothing, while the packets
-        // (which carry the contact properly) had nothing to move. A **right** press never pans: that is
-        // the context menu's, whatever slot is in hand.
+        if (!panMode && tool == DesktopTool.HAND &&
+            down.type == PointerType.Mouse &&
+            !buttons.isSecondaryPressed && !buttons.isTertiaryPressed &&
+            buttons.isPrimaryPressed &&
+            handPdfTextPress(down, currentEvent.keyboardModifiers.isShiftPressed, tab, dragView, density, handClicks)
+        ) {
+            return@awaitEachGesture
+        }
         val handPan = panMode || tool == DesktopTool.HAND
         if (buttons.isTertiaryPressed || (handPan && !buttons.isSecondaryPressed)) {
             DesktopDiagnostics.panPress()
@@ -603,69 +600,6 @@ internal suspend fun AwaitPointerEventScope.verticalSpaceDrag(
         liveShift.value = null
         grabLine.value = null
     }
-}
-
-/*
- * The PDF text slot's drag: press to anchor a word, drag to extend the selection, lift to keep it.
- *
- * The words come from the tab's own index (`PdfIndexLoader`), so the anchor is the shared `PdfTextIndex.hitWord` — inside the word under the pointer, or within one bounded press radius of it — and a press in whitespace starts nothing; the range is read in the page's reading order, and a page with no text layer says so in one sentence instead of swallowing the gesture.
- */
-internal suspend fun AwaitPointerEventScope.pdfTextDrag(
-    start: PointerInputChange,
-    tab: DesktopTab,
-    view: DragView,
-) {
-    val (x, y) = pagePointOf(start.position.x, start.position.y, density, view.current())
-    if (tab.pdfIndex == null) {
-        // No index yet: either it is still being read off the file or the read broke, and the two are said
-        // differently — one asks the reader to wait, the other offers the retry (`DesktopPdfTextStatus`).
-        val availability = pdfTextAvailabilityOf(tab)
-        if (availability.canRetry) {
-            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
-        } else if (availability.phase == PdfTextPhase.INDEXING) {
-            DesktopPdfTextNotice.reading()
-        }
-        return
-    }
-    // Entering is a strict hit with one press radius — the same 8 dp the tablet uses — converted at this
-    // window's zoom (px per page point) and bounded in page points by `PdfHitTolerance`.
-    val begun = DesktopPdfTextSelect.begin(
-        tab,
-        x,
-        y,
-        tolerancePt = PdfHitTolerance.ofScreenPx(
-            PdfHitTolerance.PRESS_SLOP_DP * density,
-            (view.current().zoom * density).toDouble(),
-        ),
-    )
-    if (begun == null) {
-        tab.pdfTextSelection = null
-        val availability = pdfTextAvailabilityOf(tab)
-        if (availability.canRetry) {
-            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
-        } else if (availability.wordsOnPage > 0) {
-            // The page has words; the press simply landed between them, which is not the same news as a
-            // page that has none.
-            DesktopPdfTextNotice.missedWord()
-        } else {
-            DesktopPdfTextNotice.noText()
-        }
-        return
-    }
-    DesktopPdfTextNotice.clear()
-    tab.pdfTextSelection = begun
-    // The capsule is due only on the release: the bar reads this flag, and `finally` clears it even when the
-    // drag is cancelled, so a settled range cannot be left without its actions.
-    tab.pdfTextSelecting = true
-    try {
-        while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
-            val (px, py) = pagePointOf(change.position.x, change.position.y, density, view.current())
-            tab.pdfTextSelection = DesktopPdfTextSelect.extend(tab, begun, px, py)
-            if (change.changedToUpIgnoreConsumed() || !change.pressed) break
-            change.consume()
-        }
-    } finally { tab.pdfTextSelecting = false }
 }
 
 /** The pointer a preview sample carries — a shape has no pressure of its own, so it reads as a pen. */

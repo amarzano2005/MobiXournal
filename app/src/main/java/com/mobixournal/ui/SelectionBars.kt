@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.IntSize
 import com.mobixournal.render.clearTextSelection
 import com.mobixournal.render.copyTextSelection
 import com.mobixournal.render.highlightTextSelection
+import com.mobixournal.render.strikethroughTextSelection
 import com.mobixournal.render.underlineTextSelection
 import com.mobixournal.ui.theme.DialogPresence
 
@@ -55,17 +56,24 @@ internal fun PaneSelectionBars(
             modifier = modifier,
         )
     }
-    // The PDF text bar: three verbs, against the words they act on, whatever tool the pen is holding.
+    // The PDF text bar: Copy, Highlight, Underline, Strikethrough + quick-pick colour swatches.
     DialogPresence(pane.textSelectionPhase.showsBar && pane.textSelectionRect != null) {
+        val highlightColor = pane.pdfQuickColor ?: settings.highlighterColor
+        val penColor = pane.pdfQuickColor ?: settings.lastColor
+        val penWidth = settings.lastWidth.toDouble()
         TextSelectionAnchor(
             pane = pane,
             canvasSizePx = canvasSizePx,
             onCopy = { pane.surface?.copyTextSelection() },
-            onHighlight = { pane.surface?.highlightTextSelection(settings.highlighterColor) },
-            // Underline writes the **pen's** own ink, not the highlighter's (`docs/pdf.md`).
-            onUnderline = { pane.surface?.underlineTextSelection(ui.color, ui.width.toDouble()) },
+            onHighlight = { pane.surface?.highlightTextSelection(highlightColor) },
+            // Underline and Strikethrough always use the pen's ink/width (or quick-colour override), never the highlighter's.
+            onUnderline = { pane.surface?.underlineTextSelection(penColor, penWidth) },
+            onStrikethrough = { pane.surface?.strikethroughTextSelection(penColor, penWidth) },
+            quickColor = pane.pdfQuickColor,
+            onPickQuickColor = { chosen ->
+                pane.pdfQuickColor = if (pane.pdfQuickColor == chosen) null else chosen
+            },
             onDeselect = { pane.surface?.clearTextSelection() },
-            // A read-only document keeps all three words and dims the two writing verbs, with the reason.
             canEdit = !pane.isReadOnly,
             modifier = modifier,
         )

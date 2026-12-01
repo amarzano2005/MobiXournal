@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -90,20 +91,16 @@ internal fun DrawScope.drawPageContent(
     hiddenLayers: Set<Int> = emptySet(),
     /** The one element not to paint — the text box the in-place field is retyping, if any. */
     skip: Element? = null,
-    /**
-     * The recording sounding over this page, or null for a page painted as finished.
-     *
-     * Karaoke is the one thing a recorded sheet cannot be replayed from: [PagePicture]'s commands say
-     * every stroke as it was written, so a page with a clip sounding is painted from the elements
-     * directly, one directive per stroke (`DesktopKaraoke`).
-     */
     karaoke: KaraokeStrokeAnimator.State? = null,
     asyncBackdrop: Boolean = false,
+    skipPdfUnderlay: Boolean = false,
 ) {
     // The sheet is the *page's* box, not the canvas': a zoomed page is drawn inside a clip that is the
     // window, so `size` here would paint the paper across the whole viewport.
     val sheet = Size((page.width * pxPerPt).toFloat(), (page.height * pxPerPt).toFloat())
-    drawSheetUnderlay(page, pxPerPt, sheet, backdrop, asyncBackdrop)
+    if (!(skipPdfUnderlay && page.background is com.mobixournal.format.model.Background.Pdf)) {
+        drawSheetUnderlay(page, pxPerPt, sheet, backdrop, asyncBackdrop)
+    }
     // A hidden layer is skipped like an empty one: the page keeps its elements, the window just does
     // not paint them (the same view state that hides it in the sidebar's list).
     for ((index, layer) in page.layers.withIndex()) {
@@ -138,6 +135,108 @@ internal fun DrawScope.drawSheetUnderlay(
             it,
             dstOffset = IntOffset.Zero,
             dstSize = IntSize(sheet.width.roundToInt(), sheet.height.roundToInt()),
+        )
+    }
+}
+
+/**
+ * Paint the zoom-aware, viewport-tiled PDF page directly at screen pixels beneath the GPU-recorded
+ * ink [PagePicture]. Reading [PageBackdrop.version] subscribes Compose to sharp-tile arrivals without
+ * ever re-recording vector ink.
+ */
+internal fun DrawScope.drawInteractivePdfUnderlay(
+    page: Page,
+    backdrop: PageBackdrop,
+    viewport: Viewport,
+    zoom: Float,
+    density: Float,
+    measurer: TextMeasurer,
+) {
+    val bg = page.background as? com.mobixournal.format.model.Background.Pdf ?: return
+    @Suppress("UNUSED_VARIABLE")
+    val tick = backdrop.version
+    val ox = viewport.offsetX * density
+    val oy = viewport.offsetY * density
+    val pxPerPt = zoom * density
+    val wPx = (page.width * pxPerPt).toFloat()
+    val hPx = (page.height * pxPerPt).toFloat()
+    if (wPx <= 0f || hPx <= 0f) return
+    withTransform({ translate(ox, oy) }) {
+        drawPaper(bg, page.width, page.height, pxPerPt, Size(wPx, hPx))
+    }
+    val visL = ((0f - ox) / wPx).coerceIn(0f, 1f)
+    val visT = ((0f - oy) / hPx).coerceIn(0f, 1f)
+    val visR = ((size.width - ox) / wPx).coerceIn(0f, 1f)
+    val visB = ((size.height - oy) / hPx).coerceIn(0f, 1f)
+    val frame = backdrop.pdfFrame(bg, page.width, page.height, pxPerPt, visL, visT, visR, visB)
+    frame.base?.let { bmp ->
+        drawImage(
+            bmp,
+            dstOffset = IntOffset(kotlin.math.floor(ox).toInt(), kotlin.math.floor(oy).toInt()),
+            dstSize = IntSize(kotlin.math.ceil(wPx).toInt().coerceAtLeast(1), kotlin.math.ceil(hPx).toInt().coerceAtLeast(1)),
+        )
+    }
+    for (tile in frame.tiles) {
+        val l = kotlin.math.floor(ox + tile.left * wPx).toInt()
+        val t = kotlin.math.floor(oy + tile.top * hPx).toInt()
+        val r = kotlin.math.ceil(ox + tile.right * wPx).toInt()
+        val b = kotlin.math.ceil(oy + tile.bottom * hPx).toInt()
+        if (r > l && b > t) {
+            drawImage(
+                tile.bitmap,
+                dstOffset = IntOffset(l, t),
+                dstSize = IntSize(r - l, b - t),
+            )
+        }
+    }
+    if (frame.unavailable) {
+        val label = measurer.measure(
+            text = "PDF background unavailable",
+            style = TextStyle(color = DesktopTheme.inkSecondary),
+        )
+        drawText(
+            textLayoutResult = label,
+            topLeft = Offset(ox + (wPx - label.size.width) * 0.5f, oy + (hPx - label.size.height) * 0.5f),
+        )
+    }
+}
+
+internal fun DrawScope.paintRecordedSheetBody(
+    sheetPicture: PagePicture,
+    page: Page,
+    viewport: Viewport,
+    zoom: Float,
+    density: Float,
+    backdrop: PageBackdrop?,
+    hiddenLayers: Set<Int>,
+    measurer: TextMeasurer,
+    skip: Element?,
+    karaokeState: KaraokeStrokeAnimator.State?,
+) {
+    val isPdf = page.background is com.mobixournal.format.model.Background.Pdf && backdrop != null
+    if (isPdf) {
+        drawInteractivePdfUnderlay(page, backdrop!!, viewport, zoom, density, measurer)
+    }
+    if (karaokeState == null) {
+        sheetPicture.draw(
+            this, page, viewport, zoom, density, backdrop, hiddenLayers, measurer, skip,
+            skipPdfUnderlay = isPdf,
+        )
+        return
+    }
+    withTransform({
+        translate(viewport.offsetX * density, viewport.offsetY * density)
+        scale(zoom, zoom, pivot = Offset.Zero)
+    }) {
+        drawPageContent(
+            page = page,
+            pxPerPt = density,
+            textMeasurer = measurer,
+            backdrop = backdrop,
+            hiddenLayers = hiddenLayers,
+            skip = skip,
+            karaoke = karaokeState,
+            skipPdfUnderlay = isPdf,
         )
     }
 }

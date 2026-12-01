@@ -78,15 +78,17 @@ object MagneticHighlighter {
     }
 
     /**
-     * The bands a list of **already selected** words forms: one per line, exactly the bands a highlighter
-     * drag across them would snap to.
-     *
-     * This is the selection's door onto the same geometry — the app's *Highlight* verb takes the words the
-     * reader selected, asks for their bands and commits them, so a highlight made by selecting text and one
-     * made by dragging the highlighter are the same ink, drawn by the same rule. Unlike [bands] there is no
-     * line cap: a selection may run down a whole page, and every line of it is meant to be highlighted.
+     * The bands a list of **already selected** words forms: one per line segment, respecting column
+     * gutters via [PdfSelectionSpans.of], and matching the height/padding of a magnetic drag.
      */
-    fun bandsOf(words: List<PdfWord>): List<Band> = linesOf(words).mapNotNull(::bandOf)
+    fun bandsOf(words: List<PdfWord>): List<Band> = PdfSelectionSpans.of(words).mapNotNull { span ->
+        Band(
+            left = span.left - 1.0,
+            top = span.top - BAND_PAD_PT,
+            right = span.right + 1.0,
+            bottom = span.bottom + BAND_PAD_PT,
+        ).takeIf { it.width >= 4.0 }
+    }
 
     /**
      * [bandsOf] as the strokes to commit: one constant-width, two-point stroke per line, the width the

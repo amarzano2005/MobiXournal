@@ -530,9 +530,8 @@ class MainActivity : ComponentActivity() {
                         // A PDF dropped on the page joins the open document (the drop's own gesture is
                         // "put this here", not "replace everything I have").
                         view.onExternalPdf = { uri -> importPdf(uri, ImportPdfMode.APPEND) }
+                        attachPdfCallbacks(view)
                         attachAudio(view, p)
-                        // Restore is asynchronous now, so a file handed to us by another app is opened
-                        // once the session is back — otherwise it would be shoved aside by the restore.
                         restoreTabs(p) {
                             openIncoming()
                             flushPendingSave()

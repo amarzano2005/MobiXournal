@@ -21,18 +21,19 @@ This page is true for Android **2.5.0** and desktop **1.5.0**.
 
 > **Note:** A notebook holds one PDF source at a time. Importing a second PDF merges both together automatically. Plain text, Markdown (`.md`), and image files can be imported as page backgrounds the same way.
 
-## Copy, highlight, and underline PDF text
+## Copy, highlight, underline, and strike through PDF text
 
 Born-digital PDFs keep their text layer; scanned pages are images and have no selectable text.
 
 1. **Select text:**
-   - **Android:** touch and hold a word, then drag to extend the selection.
-   - **Windows:** double-click a word (or press `Shift+S`).
-2. Drag the start or end handle to adjust the selection.
+   - **Android:** touch and hold a word (or double-tap in Hand mode), then drag to extend across characters or lines.
+   - **Windows:** in Hand mode click and drag directly over text (double-click a word, triple-click a line, or `Shift+Click` to extend); with a drawing tool, double-click any word.
+2. Drag the teardrop start or end handle to fine-tune the passage.
 3. From the floating bar, pick:
-   - **Copy** (`Ctrl+C`) to copy text to the clipboard.
-   - **Highlight** to add highlighter ink behind the selected lines (one undo step).
-   - **Underline** to draw a pen rule under each selected line (one undo step).
+   - **Copy** (`Ctrl+C`) to copy text to the clipboard (preserving line breaks).
+   - **Highlight** to add highlighter bands behind the selected lines (one undo step).
+   - **Underline** or **Strikethrough** to draw crisp pen rules under or across each selected line (one undo step).
+   - Tap any quick colour swatch on the bar to mark with that colour immediately instead of switching tools first.
 
 > **Tip:** Dragging the **Highlighter** tool horizontally across PDF text automatically snaps the highlight to each line of text.
 

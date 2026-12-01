@@ -20,26 +20,24 @@ enum class PdfTextHandle {
 }
 
 /**
- * One handle's dot: the end it belongs to, the word it moves, and its centre in **page-local points** (the
- * frame `PdfTextIndex`'s word boxes and the ink live in).
- *
- * A shell maps [x]/[y] through its own page box or viewport, so the dot follows a zoom and a scroll with the
- * sheet; the dot's own size is a screen quantity and never enters this value.
+ * One handle's anchor in **page-local points**: [x]/[y] sits on the line's bottom edge and [top] is
+ * the line's top edge so both shells draw a vertical stem from [top] to [y] with a teardrop below [y].
  */
-data class PdfTextHandlePoint(val handle: PdfTextHandle, val word: Int, val x: Double, val y: Double)
+data class PdfTextHandlePoint(
+    val handle: PdfTextHandle,
+    val word: Int,
+    val x: Double,
+    val y: Double,
+    val top: Double = y,
+)
 
 /**
  * A grabbed handle and the field of [PdfTextRange] it moves.
- *
- * [movesAnchor] is what keeps the grab across a crossing: the moving endpoint stays the grabbed one even after
- * the pointer passes the other end, so the range reverses (`PdfTextRange.start`/`end` are min/max) without the
- * handles trading places under the finger. A single-word range has both dots on one word; grabbing START then
- * moves `anchor` and grabbing END moves `focus`, which is how each dot can be pulled apart from the same word.
  */
 data class PdfTextHandleGrab(val handle: PdfTextHandle, val movesAnchor: Boolean)
 
-/** A handle's dot in a shell's own canvas pixels, produced by [PdfTextHandles.screen]. */
-data class PdfTextHandleScreen(val x: Float, val y: Float)
+/** A handle's dot and stem top in a shell's own canvas pixels, produced by [PdfTextHandles.screen]. */
+data class PdfTextHandleScreen(val x: Float, val y: Float, val topY: Float = y)
 
 /**
  * The two **endpoint handles** of a PDF text selection: where they sit, which one a press grabbed, and where a
@@ -108,24 +106,30 @@ object PdfTextHandles {
         val first = firstRaw.slice(range.startChar, if (range.start == range.end) range.endChar else -1)
         val last = lastRaw.slice(if (range.start == range.end) range.startChar else 0, range.endChar)
         return listOf(
-            PdfTextHandlePoint(PdfTextHandle.START, range.start, first.left, first.bottom),
-            PdfTextHandlePoint(PdfTextHandle.END, range.end, last.right, last.bottom),
+            PdfTextHandlePoint(PdfTextHandle.START, range.start, first.left, first.bottom, first.top),
+            PdfTextHandlePoint(PdfTextHandle.END, range.end, last.right, last.bottom, last.top),
         )
     }
 
     /**
      * Which handle a press at ([x], [y]) grabs, or null when it is outside both targets.
      *
-     * The nearest dot wins, which is what makes the two usable on a one-word range where their centres are a
-     * word apart. [radiusPt] is [touchRadiusPt]'s answer for this view's zoom.
+     * Tests distance against each handle's vertical stem + bottom knob so grabbing either the teardrop
+     * below the line or the vertical caret edge hits reliably.
      */
     fun grab(index: PdfTextIndex, range: PdfTextRange, x: Double, y: Double, radiusPt: Double): PdfTextHandleGrab? {
         val reach = radiusPt.coerceIn(0.0, MAX_TOUCH_PT)
         if (reach <= 0.0) return null
+        fun dist(pt: PdfTextHandlePoint): Double {
+            val lo = minOf(pt.top, pt.y)
+            val hi = maxOf(pt.top, pt.y)
+            val cy = y.coerceIn(lo, hi)
+            return hypot(pt.x - x, cy - y)
+        }
         val nearest = points(index, range)
-            .minByOrNull { hypot(it.x - x, it.y - y) }
+            .minByOrNull(::dist)
             ?: return null
-        if (hypot(nearest.x - x, nearest.y - y) > reach) return null
+        if (dist(nearest) > reach) return null
         return grabOf(range, nearest.handle)
     }
 
@@ -171,9 +175,13 @@ object PdfTextHandles {
         return move(range, grabOf(range, handle), target)
     }
 
-    /** Map a dot's page-point centre into a shell's canvas pixels. */
+    /** Map a dot's page-point centre and stem top into a shell's canvas pixels. */
     fun screen(point: PdfTextHandlePoint, pxPerPt: Double, originX: Double, originY: Double): PdfTextHandleScreen =
-        PdfTextHandleScreen((point.x * pxPerPt + originX).toFloat(), (point.y * pxPerPt + originY).toFloat())
+        PdfTextHandleScreen(
+            x = (point.x * pxPerPt + originX).toFloat(),
+            y = (point.y * pxPerPt + originY).toFloat(),
+            topY = (point.top * pxPerPt + originY).toFloat(),
+        )
 
     /** The English name of a handle, for the accessible label a shell attaches to it. */
     fun label(handle: PdfTextHandle): String = when (handle) {

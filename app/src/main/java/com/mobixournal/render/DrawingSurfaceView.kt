@@ -589,11 +589,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Notified when a PDF's outline lands (or is cleared), so the chrome can offer Contents. */
     var onPdfOutlineChanged: ((PdfOutline?) -> Unit)? = null
 
-    // Live/committed PDF-text selection: a page and an inclusive reading-order word range.
-    internal var textSelecting = false
-    internal var textSelPage = -1
-    internal var textSelAnchor = -1
-    internal var textSelFocus = -1
+    internal val pdfTextState = CanvasPdfText()
 
     /** The handle this gesture is dragging (`PdfTextHandles`); view state like the range, cleared with it. */
     internal val textHandleDrag = PdfTextHandleDragState()
@@ -821,8 +817,9 @@ class DrawingSurfaceView @JvmOverloads constructor(
 
     /** Supply the imported PDF's extracted text layer for the text-select tool, or null to clear it. */
     fun setPdfTextIndex(index: PdfTextIndex?) {
+        val sameInstance = index !== null && index === pdfTextIndex
         pdfTextIndex = index
-        clearTextSelection()
+        if (!sameInstance) clearTextSelection()
         rebuildSearch()
         requestRender()
     }
@@ -849,6 +846,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * they are always dropped together rather than left to describe a file that is no longer there.
      */
     fun clearPdfAnalysis() {
+        pdfTextState.clearResolution()
         setPdfTextIndex(null)
         setPdfOutline(null)
     }

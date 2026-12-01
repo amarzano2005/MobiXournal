@@ -340,6 +340,9 @@ internal fun SheetCanvas(
     val scroller = rememberSmoothScroller()
     DisposableEffect(tab) { onDispose { scroller.cancel() } }
     val overPage = rememberOverPage(pointer, sheet, density)
+    val overPdfWord = remember(tab, pointer, sheet, density, tool, panMode) {
+        derivedStateOf { isOverPdfWord(tab, pointer.hover.value, sheet, density, tool, panMode) }
+    }
     // A surface over the page takes the pointer, and the canvas then carries **no** press handler at all:
     // consuming above it changed nothing, because the page reads presses it did not consume
     // ([PointerOwnership]).
@@ -352,30 +355,16 @@ internal fun SheetCanvas(
                     Modifier
                 } else {
                     Modifier.sheetInput(
-                        tab = tab,
-                        panMode = panMode,
-                        tool = tool,
-                        ink = ink,
-                        shapeInk = shapeInk,
-                        pen = pen,
-                        sheet = sheet,
-                        pointer = pointer,
-                        draft = draft,
-                        ringVisible = mark.ringPx != null,
-                        followMouse = mark.followMouse,
-                        dialWheel = dialWheel,
+                        tab = tab, panMode = panMode, tool = tool, ink = ink, shapeInk = shapeInk,
+                        pen = pen, sheet = sheet, pointer = pointer, draft = draft,
+                        ringVisible = mark.ringPx != null, followMouse = mark.followMouse, dialWheel = dialWheel,
                         targets = sheetTargets(
                             onPlaceLiving, onPlaceCircuit, circuitKind, figures, onTextPress, onEditLiving,
                             pointer, onLiveDrag, recognition = recognition, recognitionSensitivity = recognitionSensitivity,
                         ),
-                        density = density,
-                        onViewport = onViewport,
-                        onFit = onFit,
-                        onEdited = onEdited,
-                        hud = hud,
-                        navigation = navigation,
-                        scroller = scroller,
-                        overPage = overPage.value,
+                        density = density, onViewport = onViewport, onFit = onFit, onEdited = onEdited,
+                        hud = hud, navigation = navigation, scroller = scroller,
+                        overPage = overPage.value, overPdfWord = overPdfWord.value,
                     )
                 },
             ),
@@ -619,24 +608,18 @@ private fun DrawScope.paintRecordedSheet(
         )
         return
     }
-    if (karaokeState == null) {
-        sheetPicture.draw(this, page, viewport, zoom, density, backdrop, hiddenLayers, measurer, skip)
-        return
-    }
-    withTransform({
-        translate(viewport.offsetX * density, viewport.offsetY * density)
-        scale(zoom, zoom, pivot = Offset.Zero)
-    }) {
-        drawPageContent(
-            page = page,
-            pxPerPt = density,
-            textMeasurer = measurer,
-            backdrop = backdrop,
-            hiddenLayers = hiddenLayers,
-            skip = skip,
-            karaoke = karaokeState,
-        )
-    }
+    paintRecordedSheetBody(
+        sheetPicture = sheetPicture,
+        page = page,
+        viewport = viewport,
+        zoom = zoom,
+        density = density,
+        backdrop = backdrop,
+        hiddenLayers = hiddenLayers,
+        measurer = measurer,
+        skip = skip,
+        karaokeState = karaokeState,
+    )
 }
 
 /** The desk behind the page: true black, as decided in `docs/ui-modernization.md`. */

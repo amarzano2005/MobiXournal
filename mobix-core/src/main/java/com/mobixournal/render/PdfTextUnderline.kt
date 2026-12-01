@@ -81,3 +81,43 @@ object PdfTextUnderline {
         }
     }
 }
+
+/**
+ * The **strikethrough** a selected PDF passage becomes: one ordinary constant-width [Tool.PEN] stroke
+ * horizontally centred across each selected line segment (`PdfSelectionSpans.of`).
+ */
+object PdfTextStrikethrough {
+
+    /** Vertical fraction from a line span's top to its visual x-height middle. */
+    const val MID_FRACTION: Double = 0.54
+
+    /** Rules across the visual centre of each selected line segment. */
+    fun rules(words: List<PdfWord>): List<PdfTextUnderline.Rule> = PdfSelectionSpans.of(words).mapNotNull { span ->
+        val y = span.top + span.height * MID_FRACTION
+        PdfTextUnderline.Rule(span.left, span.right, y)
+            .takeIf { it.width >= PdfTextUnderline.MIN_WIDTH_PT }
+    }
+
+    /** Commit-ready constant-width [Tool.PEN] strokes, clamped at [PdfTextUnderline.MIN_PEN_WIDTH_PT]. */
+    fun strokes(
+        words: List<PdfWord>,
+        color: Int,
+        widthPt: Double,
+        tool: Tool = Tool.PEN,
+    ): List<Stroke> {
+        val width = widthPt.coerceAtLeast(PdfTextUnderline.MIN_PEN_WIDTH_PT)
+        return rules(words).map { rule ->
+            Stroke(
+                tool = tool,
+                color = color,
+                capStyle = "round",
+                points = listOf(
+                    StrokePoint(rule.left, rule.y, width),
+                    StrokePoint(rule.right, rule.y, width),
+                ),
+                uniformWidth = true,
+                lineStyle = LineStyle.PLAIN,
+            )
+        }
+    }
+}

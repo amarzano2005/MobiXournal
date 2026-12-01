@@ -94,7 +94,7 @@ class PdfPageCache(
         synchronized(lock) {
             latestPageWidth[i] = key.width
             cache[key]?.let { return it }
-            enqueue(key)
+            enqueue(key, priority = true)
             return nearest(i, key.width)
         }
     }
@@ -144,7 +144,7 @@ class PdfPageCache(
                 val bmp = cache[Key(i, grid.scale, c, r)]
                 if (bmp == null) {
                     if (queued < MAX_TILES_PER_FRAME) {
-                        enqueue(Key(i, grid.scale, c, r))
+                        enqueue(Key(i, grid.scale, c, r), priority = true)
                         queued++
                     }
                     continue

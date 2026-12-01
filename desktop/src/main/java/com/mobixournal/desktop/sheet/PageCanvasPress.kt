@@ -6,20 +6,26 @@ import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.shapeKind
 import com.mobixournal.desktop.io.DesktopPdfTextHandles
+import com.mobixournal.desktop.io.DesktopPdfTextNotice
 import com.mobixournal.desktop.io.DesktopPdfTextSelect
+import com.mobixournal.desktop.io.pdfTextAvailabilityOf
+import com.mobixournal.desktop.io.retryPdfIndex
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.pickForDrag
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import com.mobixournal.render.ActiveTool
 import com.mobixournal.render.PdfHitTolerance
+import com.mobixournal.render.PdfTextPhase
 import com.mobixournal.render.SelectionRegion
+import kotlin.math.hypot
 
 /**
  * What a **press that is not the pan** means, in the order the canvas offers it: a click slot, the PDF text
@@ -205,12 +211,158 @@ internal suspend fun AwaitPointerEventScope.pdfWordPress(
     )
     if (!press.reading) return false
     if (press.second) {
-        // The second press anchors the word under it and a held drag extends the range in reading order —
-        // the text slot's own gesture, verbatim, so the two doors cannot disagree about what a selection is.
-        pdfTextDrag(down, tab, view)
+        // The second press anchors the word under it and a held drag extends the range in reading order.
+        pdfTextDrag(down, tab, view, clickCount = 2)
         return true
     }
     return holdReadingClick(down, gesture, packetsOwn)
+}
+
+/** Tracks single/double/triple clicks within system click tolerance for PDF text selection. */
+internal class ClickStreak(
+    private val windowMs: Long = 350L,
+    private val slopPx: Double = 12.0,
+) {
+    private var lastMs = 0L
+    private var lastX = 0.0
+    private var lastY = 0.0
+    private var count = 0
+
+    fun nextCount(nowMs: Long, px: Double, py: Double): Int {
+        val consecutive = lastMs != 0L &&
+            nowMs - lastMs in 0..windowMs &&
+            hypot(px - lastX, py - lastY) <= slopPx
+        count = if (consecutive) (count % 3) + 1 else 1
+        lastMs = nowMs
+        lastX = px
+        lastY = py
+        return count
+    }
+}
+
+/** Whether a hovered pointer sits over selectable PDF text so the cursor shows an I-beam. */
+internal fun isOverPdfWord(
+    tab: DesktopTab,
+    hover: Offset?,
+    sheet: SheetLayout,
+    density: Float,
+    tool: DesktopTool,
+    panMode: Boolean,
+): Boolean {
+    if (panMode || hover == null) return false
+    if (tool != DesktopTool.HAND &&
+        tool != DesktopTool.MARQUEE &&
+        tool != DesktopTool.LASSO &&
+        tool != DesktopTool.PDF_TEXT_SELECT
+    ) return false
+    if (tab.pdfIndex == null) return false
+    val (px, py) = sheet.viewport.toPage(hover.x / density, hover.y / density)
+    if (px !in 0f..sheet.pageW || py !in 0f..sheet.pageH) return false
+    val tol = PdfWordPresses.tolerancePt(density, sheet.zoom)
+    return DesktopPdfTextSelect.begin(tab, px.toDouble(), py.toDouble(), tol) != null
+}
+
+/**
+ * In Hand mode, primary mouse clicks/drags over PDF words select text directly (char drag, double-click
+ * word, triple-click line, Shift+Click extend), while drags on whitespace clear selection and pan.
+ */
+internal suspend fun AwaitPointerEventScope.handPdfTextPress(
+    down: PointerInputChange,
+    shiftPressed: Boolean,
+    tab: DesktopTab,
+    view: DragView,
+    density: Float,
+    clicks: ClickStreak,
+): Boolean {
+    if (down.type != PointerType.Mouse) return false
+    if (tab.pdfIndex == null) return false
+    val viewport = view.current()
+    val (x, y) = pagePointOf(down.position.x, down.position.y, density, viewport)
+    if (x !in 0.0..view.pageW.toDouble() || y !in 0.0..view.pageH.toDouble()) return false
+    if (shiftPressed && tab.pdfTextSelection != null && tab.pdfTextSelection?.page == tab.page) {
+        pdfTextDrag(down, tab, view, shiftPressed = true)
+        return true
+    }
+    val tol = PdfWordPresses.tolerancePt(density, viewport.zoom)
+    if (DesktopPdfTextSelect.begin(tab, x, y, tol) == null) {
+        if (tab.pdfTextSelection != null) dismissSelection(tab)
+        return false
+    }
+    val pxPerPt = viewport.zoom * density
+    val count = clicks.nextCount(System.currentTimeMillis(), x * pxPerPt, y * pxPerPt)
+    pdfTextDrag(down, tab, view, clearOnClickWithoutDrag = (count == 1), shiftPressed = false, clickCount = count)
+    return true
+}
+
+/**
+ * PDF text selection drag: Shift+Click extends an active selection, 1-click drags character-by-character,
+ * 2-click selects a word, and 3-click selects a visual line.
+ */
+internal suspend fun AwaitPointerEventScope.pdfTextDrag(
+    start: PointerInputChange,
+    tab: DesktopTab,
+    view: DragView,
+    clearOnClickWithoutDrag: Boolean = false,
+    shiftPressed: Boolean = false,
+    clickCount: Int = 1,
+) {
+    val (x, y) = pagePointOf(start.position.x, start.position.y, density, view.current())
+    if (tab.pdfIndex == null) {
+        val availability = pdfTextAvailabilityOf(tab)
+        if (availability.canRetry) {
+            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
+        } else if (availability.phase == PdfTextPhase.INDEXING) {
+            DesktopPdfTextNotice.reading()
+        }
+        return
+    }
+    val tol = PdfHitTolerance.ofScreenPx(
+        PdfHitTolerance.PRESS_SLOP_DP * density,
+        (view.current().zoom * density).toDouble(),
+    )
+    val existing = tab.pdfTextSelection
+    val begun = when {
+        shiftPressed && existing != null && existing.page == tab.page ->
+            DesktopPdfTextSelect.extend(tab, existing, x, y)
+        clickCount >= 3 -> DesktopPdfTextSelect.selectLine(tab, x, y, tol)
+        clickCount == 2 -> DesktopPdfTextSelect.begin(tab, x, y, tol)
+        else -> DesktopPdfTextSelect.beginChar(tab, x, y, tol)
+    }
+    if (begun == null) {
+        dismissSelection(tab)
+        val availability = pdfTextAvailabilityOf(tab)
+        if (availability.canRetry) {
+            DesktopPdfTextNotice.unavailable(availability) { tab.retryPdfIndex() }
+        } else if (availability.wordsOnPage > 0) {
+            DesktopPdfTextNotice.missedWord()
+        } else {
+            DesktopPdfTextNotice.noText()
+        }
+        return
+    }
+    DesktopPdfTextNotice.clear()
+    tab.pdfQuickColour = null
+    tab.pdfTextSelection = begun
+    tab.pdfTextSelecting = true
+    var dragged = false
+    val slop = viewConfiguration.touchSlop
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            if ((change.position - start.position).getDistance() > slop) dragged = true
+            if (dragged) {
+                val (px, py) = pagePointOf(change.position.x, change.position.y, density, view.current())
+                tab.pdfTextSelection = DesktopPdfTextSelect.extend(tab, begun, px, py)
+            }
+            if (change.changedToUpIgnoreConsumed() || !change.pressed) break
+            change.consume()
+        }
+    } finally {
+        tab.pdfTextSelecting = false
+    }
+    if (!dragged && clearOnClickWithoutDrag && clickCount == 1 && !shiftPressed) {
+        dismissSelection(tab)
+    }
 }
 
 /**

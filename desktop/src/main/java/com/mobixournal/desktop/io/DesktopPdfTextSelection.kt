@@ -42,9 +42,27 @@ internal data class DesktopPdfTextSelection(
     val page: Int,
     val anchor: Int,
     val focus: Int,
+    val anchorChar: Int = -1,
+    val focusChar: Int = -1,
 ) {
     val first: Int get() = minOf(anchor, focus)
     val last: Int get() = maxOf(anchor, focus)
+
+    /** Inclusive start character index within [first] (`0` when whole-word). */
+    val startChar: Int get() = when {
+        anchor < focus -> anchorChar.coerceAtLeast(0)
+        focus < anchor -> focusChar.coerceAtLeast(0)
+        anchorChar >= 0 && focusChar >= 0 -> minOf(anchorChar, focusChar)
+        else -> maxOf(anchorChar, focusChar, 0)
+    }
+
+    /** Inclusive end character index within [last] (`-1` when through end of word). */
+    val endChar: Int get() = when {
+        anchor < focus -> focusChar
+        focus < anchor -> anchorChar
+        anchorChar >= 0 && focusChar >= 0 -> maxOf(anchorChar, focusChar)
+        else -> -1
+    }
 }
 
 /**
@@ -70,14 +88,7 @@ internal object DesktopPdfTextSelect {
         return index.words(pdfPage)
     }
 
-    /**
-     * Anchor a selection at page point ([x], [y]), or null when there is nothing to select there.
-     *
-     * The point goes through the shared `PdfTextIndex.hitWord`, so the word under the pointer is the tablet's
-     * own answer — and a press in whitespace answers null, because a direct-entry gesture must not start a
-     * selection on the nearest word from across the page. [tolerancePt] is the bounded press radius
-     * `PdfHitTolerance.ofScreenPx` converts from screen dp for the window's zoom.
-     */
+    /** Whole-word selection entry at page point ([x], [y]), or null on whitespace. */
     fun begin(tab: DesktopTab, x: Double, y: Double, tolerancePt: Double = 0.0): DesktopPdfTextSelection? {
         val index = tab.pdfIndex ?: return null
         val pdfPage = pdfPageOf(tab) ?: return null
@@ -85,103 +96,114 @@ internal object DesktopPdfTextSelect {
         return DesktopPdfTextSelection(tab.page, anchor = word, focus = word)
     }
 
-    /** Extend [selection] to the word under ([x], [y]), keeping its anchor. */
+    /** Character-accurate selection entry at page point ([x], [y]), or null on whitespace. */
+    fun beginChar(tab: DesktopTab, x: Double, y: Double, tolerancePt: Double = 0.0): DesktopPdfTextSelection? {
+        val index = tab.pdfIndex ?: return null
+        val pdfPage = pdfPageOf(tab) ?: return null
+        val (word, ch) = index.text.hitChar(pdfPage, x, y, tolerancePt) ?: return null
+        return DesktopPdfTextSelection(tab.page, anchor = word, focus = word, anchorChar = ch, focusChar = ch)
+    }
+
+    /** Whole-visual-line selection entry at page point ([x], [y]), or null on whitespace. */
+    fun selectLine(tab: DesktopTab, x: Double, y: Double, tolerancePt: Double = 0.0): DesktopPdfTextSelection? {
+        val index = tab.pdfIndex ?: return null
+        val pdfPage = pdfPageOf(tab) ?: return null
+        val (lo, hi) = index.text.lineRangeAt(pdfPage, x, y, tolerancePt) ?: return null
+        return DesktopPdfTextSelection(tab.page, anchor = lo, focus = hi)
+    }
+
+    /** Extend [selection] to the character or word under ([x], [y]), keeping its anchor. */
     fun extend(tab: DesktopTab, selection: DesktopPdfTextSelection, x: Double, y: Double): DesktopPdfTextSelection {
-        // The range names words of one sheet: a selection left on the page it was made on is not extended by
-        // a drag that has moved to another one.
         if (selection.page != tab.page) return selection
         val index = tab.pdfIndex ?: return selection
         val pdfPage = pdfPageOf(tab) ?: return selection
+        if (selection.anchorChar >= 0) {
+            val (word, ch) = index.text.anchorChar(pdfPage, x, y) ?: return selection
+            return selection.copy(focus = word, focusChar = ch)
+        }
         val word = index.text.anchorWord(pdfPage, x, y) ?: return selection
         return selection.copy(focus = word)
     }
 
-    /** The word boxes a selection covers, in reading order — what the overlay washes. */
+    /** The sliced word boxes a selection covers, in reading order — what the overlay washes. */
     fun boxes(tab: DesktopTab, selection: DesktopPdfTextSelection): List<PdfWord> {
         val index = tab.pdfIndex ?: return emptyList()
         val pdfPage = pdfPageOf(tab) ?: return emptyList()
-        return index.text.rangeBoxes(pdfPage, selection.first, selection.last)
+        return index.text.rangeBoxes(pdfPage, selection.first, selection.last, selection.startChar, selection.endChar)
     }
 
-    /** The selected text, words joined with single spaces — what Copy puts on the clipboard. */
+    /** The selected text, respecting character endpoints and column/line breaks. */
     fun text(tab: DesktopTab, selection: DesktopPdfTextSelection): String {
         val index = tab.pdfIndex ?: return ""
         val pdfPage = pdfPageOf(tab) ?: return ""
-        return index.text.rangeText(pdfPage, selection.first, selection.last)
+        return index.text.rangeText(pdfPage, selection.first, selection.last, selection.startChar, selection.endChar)
     }
 }
 
 /**
  * [tab]'s text selection as the bar's own value; a null bounds is "no bar".
  *
- * [highlightColour] is the highlighter's ink, so *Highlight* writes the marker's own colour even while the
- * pen is the picked tool — the tablet reads `AppSettings.highlighterColor` for the same word.
+ * When a quick colour swatch is picked ([DesktopTab.pdfQuickColour]), all three annotation actions
+ * (Highlight, Underline, Strikethrough) use that colour until toggled off or a different selection begins.
  */
-internal fun pdfTextCopyUi(tab: DesktopTab, highlightColour: Int, pen: com.mobixournal.desktop.ink.DesktopInk): PdfTextCopyUi {
+internal fun pdfTextCopyUi(
+    tab: DesktopTab,
+    highlightColour: Int,
+    pen: com.mobixournal.desktop.ink.DesktopInk,
+    onEdited: (Int) -> Unit = {},
+): PdfTextCopyUi {
     val selection = tab.pdfTextSelection
+    val allWords = if (selection == null) emptyList() else DesktopPdfTextSelect.wordsOf(tab)
     val words = if (selection == null) emptyList() else DesktopPdfTextSelect.boxes(tab, selection)
     val bands = PdfSelectionSpans.of(words)
-    // The endpoint dots, from the same shared rule the canvas drags by: page points here, screen pixels in the
-    // overlay (`PdfTextHandlesOverlay`). Nothing is computed a second time for the bar.
     val handles = if (selection == null) emptyList() else DesktopPdfTextHandles.points(tab)
+    val effectiveHighlight = tab.pdfQuickColour ?: highlightColour
+    val effectivePen = tab.pdfQuickColour ?: pen.colour
     return PdfTextCopyUi(
         bounds = pdfTextSelectionBounds(tab),
         onCopy = { copyPdfTextOf(tab) },
-        onHighlight = if (tab.document.readOnly) null else ({ DesktopPdfTextHighlight.highlight(tab, highlightColour) }),
-        // The pen's own ink, not the highlighter's: Underline writes the rule a hand would have drawn.
-        onUnderline = if (tab.document.readOnly) null else ({ DesktopPdfTextUnderline.underline(tab, pen.colour, pen.width.toDouble()) }),
-        // Why the two writing verbs are dimmed, when they are: the page, never the button.
+        onHighlight = if (tab.document.readOnly) null else ({
+            DesktopPdfTextHighlight.highlight(tab, effectiveHighlight, onEdited)
+        }),
+        onUnderline = if (tab.document.readOnly) null else ({
+            DesktopPdfTextUnderline.underline(tab, effectivePen, pen.width.toDouble(), onEdited)
+        }),
+        onStrikethrough = if (tab.document.readOnly) null else ({
+            DesktopPdfTextStrikethrough.strikethrough(tab, effectivePen, pen.width.toDouble(), onEdited)
+        }),
+        quickColour = tab.pdfQuickColour,
+        onPickQuickColour = { chosen ->
+            tab.pdfQuickColour = if (tab.pdfQuickColour == chosen) null else chosen
+        },
         editBlockedReason = if (tab.document.readOnly) "Read-only document" else null,
-        // Only the accessibility action calls this: the pointer's own dismissal is the click on the page and
-        // Escape, which never needed a word in the bar — the key and the action run the same command.
         onDeselect = { dismissSelection(tab) },
-        // The bar hangs from the washed bands, one per line, exactly as the page is washed (the same
-        // `PdfSelectionSpans` the overlay draws), and from the line the pointer last touched.
         spans = bands,
-        active = selection?.let { focusSpanOf(it, words, bands) },
-        // Due only once the drag that made the range has ended: while it is still being made the capsule
-        // would chase the pointer and cover the words it is selecting.
+        active = selection?.let { focusSpanOf(it, allWords, bands) },
         settled = !tab.pdfTextSelecting,
         handles = handles,
-        // The dot on the focus end — the one the capsule stands clear of.
         focusHandle = selection?.let { picked -> handles.lastOrNull { it.word == picked.focus } },
         onHandleNudge = { handle, delta -> DesktopPdfTextHandles.nudge(tab, handle, delta) },
     )
 }
 
 /**
- * The washed band the selection's **focus** end is on — the line under the reader's pointer.
- *
- * The bar is anchored to this line rather than to the union of a multiline passage, which put it under the last
- * line however far the endpoint was. Null when the focus word's box cannot be found, and the bar then falls back
- * to the nearest visible band.
+ * The washed band the selection's **focus** end is on — looking up [selection.focus] against the sheet's
+ * full [allWords] reading order (never the sliced range).
  */
 private fun focusSpanOf(
     selection: DesktopPdfTextSelection,
-    words: List<PdfWord>,
+    allWords: List<PdfWord>,
     bands: List<PdfSelectionSpan>,
 ): PdfSelectionSpan? {
-    val focus = words.getOrNull(selection.focus) ?: return null
+    val focus = allWords.getOrNull(selection.focus) ?: return null
     val middle = (focus.top + focus.bottom) / 2.0
     return bands.firstOrNull { middle >= it.top && middle <= it.bottom }
 }
 
-/**
- * **Highlight** the words a PDF text selection covers: ordinary highlighter bands on the tab's active layer,
- * as **one** undo step.
- *
- * The bands are `MagneticHighlighter.selectionStrokes` over the selected words — the geometry a magnetic
- * highlighter drag snaps to — so selecting a passage and highlighting it writes the ink a drag over it would
- * have written: the same stroke shape, the same colour, the same layer, and the same `/Highlight` annotation
- * when the page reaches a PDF export. Nothing new enters the document format.
- *
- * One snapshot names the whole highlight, so `Ctrl+Z` takes back every line of a multi-line selection at once,
- * and a redo puts them all back.
- */
 internal object DesktopPdfTextHighlight {
 
     /** Write the selection's bands; false when there is nothing to write or the page took no edit. */
-    fun highlight(tab: DesktopTab, colour: Int): Boolean {
+    fun highlight(tab: DesktopTab, colour: Int, onEdited: (Int) -> Unit = {}): Boolean {
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
         if (words.isEmpty()) return false
@@ -190,7 +212,6 @@ internal object DesktopPdfTextHighlight {
         if (strokes.isEmpty()) return false
         val index = tab.page
         val before = tab.document.snapshot()
-        // A take that is running stamps the same `fn`/`ts` every committed stroke carries.
         val stamp = DesktopAudioSession.stamp(tab)
         val edited = tab.document.editPage(index) { page ->
             strokes.fold(page) { grown, stroke ->
@@ -201,28 +222,18 @@ internal object DesktopPdfTextHighlight {
         if (edited == null) return false
         tab.record(before)
         tab.warmInk()
+        tab.pdfTextSelection = null
+        tab.pdfQuickColour = null
+        onEdited(index)
         DesktopPdfTextNotice.highlighted(words.size)
         return true
     }
 }
 
-/**
- * **Underline** the words a PDF text selection covers: one ordinary pen rule per line segment, on the tab's
- * active layer, as **one** undo step.
- *
- * The geometry is `PdfTextUnderline`'s — the same shared rule the tablet runs — so the window writes the ink a
- * hand would have drawn, not a PDF annotation: it saves in `.mobix` and `.xopp`, reopens as a [Stroke], and
- * reaches an exported PDF through the ordinary stroke path. [colour] and [widthPt] are the **pen's** own colour
- * and width slot (`DesktopInks.pen`), never the highlighter's, which is the appearance policy `docs/pdf.md`
- * states for this verb.
- *
- * One snapshot names the whole underline, so `Ctrl+Z` takes back every line of a multi-line selection at once
- * and a redo puts them all back. A read-only document refuses it, exactly as Highlight does.
- */
 internal object DesktopPdfTextUnderline {
 
-    /** Write the selection's rules; false when there is nothing to write or the page took no edit. */
-    fun underline(tab: DesktopTab, colour: Int, widthPt: Double): Boolean {
+    /** Write the selection's underline rules; false when there is nothing to write or the page took no edit. */
+    fun underline(tab: DesktopTab, colour: Int, widthPt: Double, onEdited: (Int) -> Unit = {}): Boolean {
         if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
@@ -230,7 +241,6 @@ internal object DesktopPdfTextUnderline {
         if (strokes.isEmpty()) return false
         val page = tab.page
         val before = tab.document.snapshot()
-        // A take that is running stamps the same `fn`/`ts` every committed stroke carries.
         val stamp = DesktopAudioSession.stamp(tab)
         val edited = tab.document.editPage(page) { editedPage ->
             strokes.fold(editedPage) { grown, stroke ->
@@ -241,7 +251,39 @@ internal object DesktopPdfTextUnderline {
         if (edited == null) return false
         tab.record(before)
         tab.warmInk()
+        tab.pdfTextSelection = null
+        tab.pdfQuickColour = null
+        onEdited(page)
         DesktopPdfTextNotice.underlined(words.size)
+        return true
+    }
+}
+
+internal object DesktopPdfTextStrikethrough {
+
+    /** Write the selection's strikethrough rules; false when there is nothing to write or the page took no edit. */
+    fun strikethrough(tab: DesktopTab, colour: Int, widthPt: Double, onEdited: (Int) -> Unit = {}): Boolean {
+        if (tab.document.readOnly) return false
+        val selection = tab.pdfTextSelection ?: return false
+        val words = DesktopPdfTextSelect.boxes(tab, selection)
+        val strokes = com.mobixournal.render.PdfTextStrikethrough.strokes(words, colour, widthPt)
+        if (strokes.isEmpty()) return false
+        val page = tab.page
+        val before = tab.document.snapshot()
+        val stamp = DesktopAudioSession.stamp(tab)
+        val edited = tab.document.editPage(page) { editedPage ->
+            strokes.fold(editedPage) { grown, stroke ->
+                val rule = if (stamp != null) stroke.withAudio(stamp) else stroke
+                grown.withElement(rule, tab.inkLayer(grown))
+            }
+        }
+        if (edited == null) return false
+        tab.record(before)
+        tab.warmInk()
+        tab.pdfTextSelection = null
+        tab.pdfQuickColour = null
+        onEdited(page)
+        DesktopPdfTextNotice.struckThrough(words.size)
         return true
     }
 }
@@ -350,6 +392,9 @@ internal object DesktopPdfTextNotice {
     /** `Underlined 4 words` — the same confirmation for the ink's other verb. */
     fun underlined(words: Int) = show(if (words == 1) "Underlined 1 word" else "Underlined $words words")
 
+    /** `Struck through 4 words` — confirmation for strikethrough annotations. */
+    fun struckThrough(words: Int) = show(if (words == 1) "Struck through 1 word" else "Struck through $words words")
+
     fun clear() {
         text = null
         retry = null
@@ -443,7 +488,7 @@ internal object DesktopPdfTextHandles {
         // `PdfSheetRef.of` answers null for a page with no PDF background, and names the sheet by the page's own
         // `Background.Pdf.pageNo` rather than by its position in the notebook.
         val sheet = PdfSheetRef.of(page) ?: return null
-        return PdfTextRange(sheet, selection.anchor, selection.focus)
+        return PdfTextRange(sheet, selection.anchor, selection.focus, selection.anchorChar, selection.focusChar)
     }
 
     /** The two dots of [tab]'s selection, in page points — empty when nothing is selected. */
@@ -497,7 +542,12 @@ internal object DesktopPdfTextHandles {
     private fun adopt(tab: DesktopTab, anchor: Int, focus: Int, moved: PdfTextRange): Boolean {
         if (moved.anchor == anchor && moved.focus == focus) return false
         val selection = tab.pdfTextSelection ?: return false
-        tab.pdfTextSelection = selection.copy(anchor = moved.anchor, focus = moved.focus)
+        tab.pdfTextSelection = selection.copy(
+            anchor = moved.anchor,
+            focus = moved.focus,
+            anchorChar = if (moved.anchor != anchor) -1 else selection.anchorChar,
+            focusChar = if (moved.focus != focus) -1 else selection.focusChar,
+        )
         return true
     }
 }

@@ -97,8 +97,7 @@ object PdfTextSelection {
 
     /**
      * Begin at a pointer position: a one-word range when ([x], [y]) hits a word inside its box or within
-     * [tolerancePt] of it, or null when the point is whitespace. [tolerancePt] comes from
-     * [PdfHitTolerance.ofScreenPx], so the press radius is a screen-space quantity, bounded in page points.
+     * [tolerancePt] of it, or null when the point is whitespace.
      */
     fun begin(
         index: PdfTextIndex,
@@ -111,6 +110,30 @@ object PdfTextSelection {
         return PdfTextRange(sheet, word, word)
     }
 
+    /** Begin a character-accurate selection at ([x], [y]), or null when the point is whitespace. */
+    fun beginChar(
+        index: PdfTextIndex,
+        sheet: PdfSheetRef,
+        x: Double,
+        y: Double,
+        tolerancePt: Double,
+    ): PdfTextRange? {
+        val (word, ch) = index.hitChar(sheet.pageNo, x, y, tolerancePt) ?: return null
+        return PdfTextRange(sheet, word, word, anchorChar = ch, focusChar = ch)
+    }
+
+    /** Select the whole visual line (within the same column) under ([x], [y]), or null on whitespace. */
+    fun selectLine(
+        index: PdfTextIndex,
+        sheet: PdfSheetRef,
+        x: Double,
+        y: Double,
+        tolerancePt: Double,
+    ): PdfTextRange? {
+        val (lo, hi) = index.lineRangeAt(sheet.pageNo, x, y, tolerancePt) ?: return null
+        return PdfTextRange(sheet, lo, hi)
+    }
+
     /**
      * Extend [range] to the word nearest ([x], [y]) on [sheet]. A press on another sheet — a reordered page, a
      * second pane's page — is refused and the range is returned unchanged.
@@ -119,6 +142,13 @@ object PdfTextSelection {
         if (sheet != range.sheet) return range
         val word = index.anchorWord(sheet.pageNo, x, y) ?: return range
         return range.focusOn(sheet, word)
+    }
+
+    /** Extend [range] to the nearest character at ([x], [y]) on [sheet]. */
+    fun extendChar(index: PdfTextIndex, range: PdfTextRange, sheet: PdfSheetRef, x: Double, y: Double): PdfTextRange {
+        if (sheet != range.sheet) return range
+        val (word, ch) = index.anchorChar(sheet.pageNo, x, y) ?: return range
+        return range.copy(focus = word, focusChar = ch)
     }
 
     /** The word boxes [range] covers, in reading order — what an overlay washes. */

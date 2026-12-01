@@ -48,6 +48,9 @@ internal fun TextSelectionAnchor(
     onCopy: () -> Unit,
     onHighlight: () -> Unit,
     onUnderline: () -> Unit,
+    onStrikethrough: () -> Unit = {},
+    quickColor: Int? = null,
+    onPickQuickColor: ((Int?) -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
     modifier: Modifier = Modifier,
@@ -72,11 +75,15 @@ internal fun TextSelectionAnchor(
         canvasHeight = canvasSizePx.height.toFloat(),
         gapPx = gapPx.toFloat(),
         marginPx = marginPx.toFloat(),
+        avoid = pane.textSelectionFocusHandle,
     ) ?: return
     TextSelectionBar(
         onCopy = onCopy,
         onHighlight = onHighlight,
         onUnderline = onUnderline,
+        onStrikethrough = onStrikethrough,
+        quickColor = quickColor,
+        onPickQuickColor = onPickQuickColor,
         onDeselect = onDeselect,
         canEdit = canEdit,
         modifier = modifier

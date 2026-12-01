@@ -129,7 +129,7 @@ internal fun PageSheet(
         onEdited = onEdited,
         hud = hud,
     )
-    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, ink)
+    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited)
 }
 
 /**
@@ -148,6 +148,7 @@ private fun SheetOverlaysOf(
     extent: () -> Size,
     highlightInk: DesktopInk,
     penInk: DesktopInk,
+    onEdited: (Int) -> Unit,
 ) {
     SheetOverlays(
         text = text,
@@ -160,7 +161,7 @@ private fun SheetOverlaysOf(
         canvas = extent(),
         viewW = sheet.viewW,
         viewH = sheet.viewH,
-        pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk),
+        pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
     )
 }
 

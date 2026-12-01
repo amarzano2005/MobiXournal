@@ -1,41 +1,52 @@
 package com.mobixournal.desktop.sheet
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopDocument
-import com.mobixournal.desktop.io.PdfPageReferences
-import com.mobixournal.desktop.shell.search.find
-import com.mobixournal.desktop.shell.thumbnail
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.mobixournal.desktop.io.PdfPageReferences
+import com.mobixournal.desktop.previews.PdfFontRepair
+import com.mobixournal.desktop.previews.PdfRenderGate
 import com.mobixournal.format.model.Background
+import java.awt.Graphics2D
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import org.apache.pdfbox.pdmodel.PDDocument
-import com.mobixournal.desktop.previews.PdfFontRepair
-import com.mobixournal.desktop.previews.PdfRenderGate
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.jetbrains.skia.Image as SkiaImage
+
+/** One rasterised 512 px tile of a PDF page positioned in normalised `0..1` page fractions. */
+data class PdfBackdropTile(
+    val bitmap: ImageBitmap,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+/** Whole-page coarse/sharp raster plus any high-zoom visible tiles for a PDF sheet. */
+data class PdfBackdropFrame(
+    val base: ImageBitmap?,
+    val tiles: List<PdfBackdropTile>,
+    val unavailable: Boolean,
+)
 
 /**
  * The picture a page sits on — a pixmap or an annotated PDF page — resolved to something Skia can draw.
  *
- * Both containers carry one in two ways, and a page may need both: a `.mobix` bundles the bytes
- * (`bundledAsset`) *and* keeps the `.xopp` reference it came from, a `.xopp` only has the reference
- * (next to the document, or extracted from a ZIP package by the codec). So resolution tries the bundle
- * first and the filesystem second — a bundled document must not fail just because the original file is
- * gone.
- *
- * Rendering is cached by what the background *is* (reference plus page number): scrolling a 200-page
- * annotated PDF back and forth must not rasterise the same PDF page twice, and the cache is small and
- * bounded because these are whole page-sized bitmaps.
- *
- * A PDF page is rasterised at [PDF_SCALE] × its natural size (about 144 dpi). That is the same
- * trade-off the Android shell makes for its page cache: crisp enough that handwriting over it stays
- * readable, small enough that a dozen pages fit in memory.
+ * Interactive PDF pages are rendered zoom-aware off the UI thread: a fast base preview (`1.5x`) avoids
+ * blank flashes, sharper buckets match `zoom * density` up to [MAX_WHOLE_PAGE_DIM_PX], and deep zoom
+ * switches to 512 px viewport-clipped tiles so vector text and diagrams stay crisp at any zoom.
  */
 class PageBackdrop(
     /** The bytes of a bundled asset (`background/background.pdf`, `assets/img_….png`), or null. */
@@ -46,8 +57,12 @@ class PageBackdrop(
     private val extracted: (name: String) -> File? = { null },
 ) {
 
-    private val cache = LinkedHashMap<String, ImageBitmap?>(32, 0.75f, true)
+    private class CachedBitmap(val bitmap: ImageBitmap?, val bytes: Long)
+
+    private val cache = LinkedHashMap<String, CachedBitmap>(64, 0.75f, true)
+    private var cacheBytes = 0L
     private val pdfDocs = LinkedHashMap<String, CachedPdfDoc>(4, 0.75f, true)
+    private val failedDocs = HashSet<String>()
     private val inFlight = HashSet<String>()
     private val executor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mobix-desktop-backdrop").apply { isDaemon = true }
@@ -58,6 +73,7 @@ class PageBackdrop(
         private set
 
     private class CachedPdfDoc(val doc: PDDocument) {
+        val renderer = PDFRenderer(doc)
         val renderLock = Any()
         val repairedPages = HashSet<Int>()
         var refs = 0
@@ -74,89 +90,224 @@ class PageBackdrop(
 
     /**
      * Where a page that names the PDF **only by `pageno`** finds the document's one reference.
-     *
-     * A document records the PDF on a single page and every other pdf page carries a page number and
-     * nothing else (`docs/pdf.md`), which desktop Xournal++ reads by inheritance. [DesktopDocument] installs
-     * the supplier at construction, so the whole window — the canvas, the thumbnails, the PDF and SVG
-     * exporters — resolves those pages through one rule instead of each of them guessing.
      */
     var pdfReference: () -> Background.Pdf? = { null }
 
     /**
-     * The image behind [background], or null when there is nothing to draw (or nothing to find).
-     *
-     * **Rasterised outside the lock.** The canvas asks on the window's thread while the page list's
-     * thumbnails ask from their own lane, and a page's rasterisation is everything a picture costs — the PDF
-     * load, the render at [PDF_SCALE], the PNG, the Skia decode. A monitor held across it stopped the canvas
-     * from painting at all, so the window looked hung for as long as the sidebar's page took. Only the map is
-     * guarded; two lanes racing for one key do that work twice and agree on the answer.
+     * Synchronous backdrop image (used by exports, static `PageView`, and tests).
      */
     fun image(background: Background): ImageBitmap? {
-        // A pdf page with no file of its own is drawn from the document's reference; with neither, there
-        // is nothing to draw and the page keeps its paper.
         val painted = when (background) {
             is Background.Pdf -> PdfPageReferences.resolve(background, pdfReference()) ?: return null
             else -> background
         }
-        val key = keyOf(painted) ?: return null
-        synchronized(this) { if (cache.containsKey(key)) return cache[key] }
-        val bitmap = runCatching { render(painted) }.getOrNull()
+        val key = keyOf(painted, DEFAULT_EXPORT_SCALE) ?: return null
+        synchronized(this) { cache[key]?.let { return it.bitmap } }
+        val bitmap = runCatching { render(painted, DEFAULT_EXPORT_SCALE) }.getOrNull()
         synchronized(this) { putLru(key, bitmap) }
         return bitmap
     }
 
     /**
-     * Non-blocking lookup for interactive canvas drawing: returns a cached [ImageBitmap] immediately
-     * or enqueues background rasterization and increments [version] when ready.
+     * Non-blocking lookup for simple callers (`PageView` with `asyncBackdrop = true`).
      */
     fun imageOrPrefetch(background: Background): ImageBitmap? {
         val painted = when (background) {
             is Background.Pdf -> PdfPageReferences.resolve(background, pdfReference()) ?: return null
             else -> background
         }
-        val key = keyOf(painted) ?: return null
-        synchronized(this) { if (cache.containsKey(key)) return cache[key] }
-        val enqueue = synchronized(inFlight) { inFlight.add(key) }
-        if (enqueue) {
-            executor.execute {
-                try {
-                    val bitmap = runCatching { render(painted) }.getOrNull()
-                    synchronized(this) { putLru(key, bitmap) }
-                    version += 1
-                } finally {
-                    synchronized(inFlight) { inFlight.remove(key) }
+        val key = keyOf(painted, DEFAULT_EXPORT_SCALE) ?: return null
+        synchronized(this) { cache[key]?.let { return it.bitmap } }
+        enqueueWhole(key, painted, DEFAULT_EXPORT_SCALE)
+        return null
+    }
+
+    /**
+     * Zoom-aware, tiled PDF frame for the interactive canvas. Never blocks the UI thread: returns the
+     * sharpest cached whole-page layer immediately plus any cached high-zoom tiles covering the visible
+     * region, and schedules missing rasters + adjacent-page prefetch on the background worker.
+     */
+    fun pdfFrame(
+        background: Background.Pdf,
+        pageWidthPt: Double,
+        pageHeightPt: Double,
+        pxPerPt: Float,
+        visLeft: Float,
+        visTop: Float,
+        visRight: Float,
+        visBottom: Float,
+    ): PdfBackdropFrame {
+        val resolved = PdfPageReferences.resolve(background, pdfReference())
+            ?: return PdfBackdropFrame(base = null, tiles = emptyList(), unavailable = true)
+        val docKey = docKeyOf(resolved)
+        synchronized(this) {
+            if (docKey in failedDocs) {
+                return PdfBackdropFrame(base = null, tiles = emptyList(), unavailable = true)
+            }
+        }
+        val targetScale = wholeScaleBucket(pageWidthPt, pageHeightPt, pxPerPt)
+        val exactKey = keyOf(resolved, targetScale)!!
+        var base: ImageBitmap? = synchronized(this) { cache[exactKey]?.bitmap }
+        if (base == null) {
+            base = synchronized(this) { nearestWholeCached(resolved) }
+            if (base == null && targetScale > BASE_SCALE) {
+                val baseKey = keyOf(resolved, BASE_SCALE)!!
+                enqueueWhole(baseKey, resolved, BASE_SCALE)
+            }
+            enqueueWhole(exactKey, resolved, targetScale)
+        }
+        prefetchNeighbor(resolved, resolved.pageNo - 1)
+        prefetchNeighbor(resolved, resolved.pageNo + 1)
+
+        val tiles = collectTiles(resolved, pageWidthPt, pageHeightPt, pxPerPt, visLeft, visTop, visRight, visBottom)
+        val unavailable = synchronized(this) { docKey in failedDocs }
+        return PdfBackdropFrame(base = base, tiles = tiles, unavailable = unavailable)
+    }
+
+    private fun collectTiles(
+        resolved: Background.Pdf,
+        pageWidthPt: Double,
+        pageHeightPt: Double,
+        pxPerPt: Float,
+        visLeft: Float,
+        visTop: Float,
+        visRight: Float,
+        visBottom: Float,
+    ): List<PdfBackdropTile> {
+        val longPt = max(pageWidthPt, pageHeightPt)
+        if (longPt <= 0.0 || longPt * pxPerPt <= MAX_WHOLE_PAGE_DIM_PX) return emptyList()
+        val tileScale = tileScaleBucket(pxPerPt)
+        val fullW = (pageWidthPt * tileScale).roundToInt().coerceAtLeast(1)
+        val fullH = (pageHeightPt * tileScale).roundToInt().coerceAtLeast(1)
+        val cols = (fullW + TILE_PX - 1) / TILE_PX
+        val rows = (fullH + TILE_PX - 1) / TILE_PX
+        val c0 = floor(visLeft.coerceIn(0f, 1f) * fullW / TILE_PX).toInt().coerceIn(0, cols - 1)
+        val c1 = floor((visRight.coerceIn(0f, 1f) * fullW - 1f).coerceAtLeast(0f) / TILE_PX).toInt().coerceIn(0, cols - 1)
+        val r0 = floor(visTop.coerceIn(0f, 1f) * fullH / TILE_PX).toInt().coerceIn(0, rows - 1)
+        val r1 = floor((visBottom.coerceIn(0f, 1f) * fullH - 1f).coerceAtLeast(0f) / TILE_PX).toInt().coerceIn(0, rows - 1)
+        if (c1 < c0 || r1 < r0) return emptyList()
+
+        val out = ArrayList<PdfBackdropTile>((c1 - c0 + 1) * (r1 - r0 + 1))
+        var queued = 0
+        for (r in r0..r1) {
+            for (c in c0..c1) {
+                val tKey = tileKeyOf(resolved, tileScale, c, r)
+                val bmp = synchronized(this) { cache[tKey]?.bitmap }
+                if (bmp != null) {
+                    out += PdfBackdropTile(
+                        bitmap = bmp,
+                        left = (c * TILE_PX).toFloat() / fullW,
+                        top = (r * TILE_PX).toFloat() / fullH,
+                        right = min((c + 1) * TILE_PX, fullW).toFloat() / fullW,
+                        bottom = min((r + 1) * TILE_PX, fullH).toFloat() / fullH,
+                    )
+                } else if (queued < MAX_TILES_PER_FRAME) {
+                    queued++
+                    enqueueTile(tKey, resolved, tileScale, c, r, fullW, fullH)
                 }
             }
+        }
+        return out
+    }
+
+    private fun prefetchNeighbor(baseRef: Background.Pdf, pageNo: Int) {
+        if (pageNo < 0) return
+        val neighbor = baseRef.copy(pageNo = pageNo)
+        val key = keyOf(neighbor, BASE_SCALE) ?: return
+        synchronized(this) {
+            if (cache.containsKey(key) || inFlight.size >= 4) return
+        }
+        enqueueWhole(key, neighbor, BASE_SCALE)
+    }
+
+    private fun enqueueWhole(key: String, painted: Background, scale: Float) {
+        val enqueue = synchronized(inFlight) { inFlight.add(key) }
+        if (!enqueue) return
+        executor.execute {
+            try {
+                val bitmap = runCatching { render(painted, scale) }.getOrNull()
+                synchronized(this) { putLru(key, bitmap) }
+                bumpVersion()
+            } finally {
+                synchronized(inFlight) { inFlight.remove(key) }
+            }
+        }
+    }
+
+    private fun enqueueTile(
+        key: String,
+        resolved: Background.Pdf,
+        scale: Float,
+        col: Int,
+        row: Int,
+        fullW: Int,
+        fullH: Int,
+    ) {
+        val enqueue = synchronized(inFlight) { inFlight.add(key) }
+        if (!enqueue) return
+        executor.execute {
+            try {
+                val bitmap = runCatching { renderPdfTile(resolved, scale, col, row, fullW, fullH) }.getOrNull()
+                synchronized(this) { putLru(key, bitmap) }
+                bumpVersion()
+            } finally {
+                synchronized(inFlight) { inFlight.remove(key) }
+            }
+        }
+    }
+
+    private fun bumpVersion() {
+        try {
+            Snapshot.withMutableSnapshot { version += 1 }
+        } catch (_: Throwable) {
+            version += 1
+        }
+    }
+
+    private fun nearestWholeCached(resolved: Background.Pdf): ImageBitmap? {
+        for (scale in WHOLE_SCALE_DESCENDING) {
+            val key = keyOf(resolved, scale) ?: continue
+            cache[key]?.bitmap?.let { return it }
         }
         return null
     }
 
+    private fun wholeScaleBucket(pageWidthPt: Double, pageHeightPt: Double, pxPerPt: Float): Float {
+        val longPt = max(pageWidthPt, pageHeightPt).coerceAtLeast(1.0)
+        val maxAllowed = (MAX_WHOLE_PAGE_DIM_PX / longPt).toFloat().coerceAtLeast(BASE_SCALE)
+        val desired = pxPerPt.coerceIn(BASE_SCALE, min(MAX_WHOLE_SCALE, maxAllowed))
+        return WHOLE_SCALE_BUCKETS.firstOrNull { it >= desired - 0.05f }
+            ?: WHOLE_SCALE_BUCKETS.lastOrNull { it <= maxAllowed }
+            ?: BASE_SCALE
+    }
+
+    private fun tileScaleBucket(pxPerPt: Float): Float {
+        val clamped = pxPerPt.coerceIn(BASE_SCALE, MAX_TILE_SCALE)
+        return (ceil(clamped * 2f) / 2f).coerceAtMost(MAX_TILE_SCALE)
+    }
+
     private fun putLru(key: String, bitmap: ImageBitmap?) {
-        if (cache.size >= CACHE_MAX && !cache.containsKey(key)) {
-            cache.remove(cache.keys.first())
+        val bytes = bitmap?.let { it.width.toLong() * it.height.toLong() * 4L } ?: 0L
+        cache.remove(key)?.let { cacheBytes -= it.bytes }
+        while (cacheBytes + bytes > MAX_CACHE_BYTES && cache.isNotEmpty()) {
+            val eldestKey = cache.keys.first()
+            val removed = cache.remove(eldestKey)
+            if (removed != null) cacheBytes -= removed.bytes
         }
-        cache[key] = bitmap
+        cache[key] = CachedBitmap(bitmap, bytes)
+        cacheBytes += bytes
     }
 
     /**
      * The reference [background] resolves to — its own, or the document's one ([pdfReference]) — or null
      * when the page names no PDF and the document has none to lend it.
-     *
-     * The PDF export keys the sources it has open by this, so a document is opened **once** however many
-     * pages name it, and a page that borrows the document's reference resolves to the same key.
      */
     fun reference(background: Background.Pdf): Background.Pdf? =
         PdfPageReferences.resolve(background, pdfReference())
 
     /**
      * The **source document** behind a `pdf` background, open and ready to import a page from — the caller
-     * must close it, and must keep it open until every page imported from it has been written.
-     *
-     * The PDF export needs the page itself, not a picture of it: importing it verbatim keeps its vectors,
-     * its text layer and its original size, which is the one thing a raster flatten loses. Resolution is
-     * the same bundle-first-then-file one [image] uses, so a document whose bundled page still opens
-     * exports exactly what it showed. An unreadable source answers null and the export falls back to the
-     * rendered picture.
+     * must close it.
      */
     fun sourcePdf(background: Background.Pdf): PDDocument? {
         val source = reference(background) ?: return null
@@ -168,36 +319,81 @@ class PageBackdrop(
 
     /**
      * The PDF's **bytes** for [background], resolved the same bundle-first way [image] draws it.
-     *
-     * What a text/index feature needs is not the picture but the file itself: the window's PDF text
-     * layer and outline are read through the JVM's PDFBox, off the UI thread, from exactly the bytes the
-     * sheet was rasterised from. A page whose reference resolves to nothing answers null.
      */
     fun pdfBytes(background: Background.Pdf): ByteArray? {
         val source = reference(background) ?: return null
         return bytesOf(source.bundledAsset, source.domain, source.filename)
     }
 
-    private fun keyOf(background: Background): String? = when (background) {
+    private fun docKeyOf(source: Background.Pdf): String =
+        "pdfdoc|${source.bundledAsset}|${source.domain}|${source.filename}"
+
+    private fun keyOf(background: Background, scale: Float): String? = when (background) {
         is Background.Pixmap -> "pixmap|${background.bundledAsset}|${background.domain}|${background.filename}"
-        is Background.Pdf -> "pdf|${background.bundledAsset}|${background.domain}|${background.filename}|${background.pageNo}"
+        is Background.Pdf -> "pdf|${background.bundledAsset}|${background.domain}|${background.filename}|${background.pageNo}|s=$scale"
         is Background.Solid -> null
     }
 
-    private fun render(background: Background): ImageBitmap? = when (background) {
+    private fun tileKeyOf(background: Background.Pdf, scale: Float, col: Int, row: Int): String =
+        "pdftile|${background.bundledAsset}|${background.domain}|${background.filename}|${background.pageNo}|s=$scale|c=$col|r=$row"
+
+    private fun render(background: Background, scale: Float): ImageBitmap? = when (background) {
         is Background.Pixmap -> bytesOf(background.bundledAsset, background.domain, background.filename)
             ?.let(::decode)
 
-        is Background.Pdf -> renderPdf(background)
+        is Background.Pdf -> renderPdf(background, scale)
 
         is Background.Solid -> null
     }
 
-    private fun renderPdf(background: Background.Pdf): ImageBitmap? {
+    private fun renderPdf(background: Background.Pdf, scale: Float): ImageBitmap? {
         val entry = acquirePdfDoc(background) ?: return null
         try {
             return synchronized(entry.renderLock) {
-                renderPdfPage(entry, background.pageNo)
+                renderPdfPage(entry, background.pageNo, scale)
+            }
+        } finally {
+            entry.release()
+        }
+    }
+
+    private fun renderPdfTile(
+        background: Background.Pdf,
+        scale: Float,
+        col: Int,
+        row: Int,
+        fullW: Int,
+        fullH: Int,
+    ): ImageBitmap? {
+        val x = col * TILE_PX
+        val y = row * TILE_PX
+        val w = min(TILE_PX, fullW - x)
+        val h = min(TILE_PX, fullH - y)
+        if (w <= 0 || h <= 0) return null
+        val entry = acquirePdfDoc(background) ?: return null
+        try {
+            return synchronized(entry.renderLock) {
+                val pdf = entry.doc
+                if (pdf.numberOfPages == 0) return@synchronized null
+                val index = background.pageNo.coerceIn(0, pdf.numberOfPages - 1)
+                ensureRepaired(entry, index)
+                PdfRenderGate.page {
+                    val img = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+                    val g: Graphics2D = img.createGraphics()
+                    try {
+                        g.color = java.awt.Color.WHITE
+                        g.fillRect(0, 0, w, h)
+                        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+                        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+                        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON)
+                        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+                        g.translate(-x.toDouble(), -y.toDouble())
+                        entry.renderer.renderPageToGraphics(index, g, scale, scale)
+                    } finally {
+                        g.dispose()
+                    }
+                    img.toComposeImageBitmap()
+                }
             }
         } finally {
             entry.release()
@@ -205,7 +401,7 @@ class PageBackdrop(
     }
 
     private fun acquirePdfDoc(source: Background.Pdf): CachedPdfDoc? {
-        val docKey = "pdfdoc|${source.bundledAsset}|${source.domain}|${source.filename}"
+        val docKey = docKeyOf(source)
         synchronized(pdfDocs) {
             pdfDocs[docKey]?.let {
                 it.refs += 1
@@ -216,7 +412,11 @@ class PageBackdrop(
         val loaded = when {
             raw != null -> runCatching { PDDocument.load(ByteArrayInputStream(raw)) }.getOrNull()
             else -> fileOf(source.domain, source.filename)?.let { runCatching { PDDocument.load(it) }.getOrNull() }
-        } ?: return null
+        }
+        if (loaded == null) {
+            synchronized(this) { failedDocs += docKey }
+            return null
+        }
         var toClose: PDDocument? = null
         val chosen = synchronized(pdfDocs) {
             val existing = pdfDocs[docKey]
@@ -259,16 +459,20 @@ class PageBackdrop(
         return relative?.takeIf { it.isFile }
     }
 
-    private fun renderPdfPage(entry: CachedPdfDoc, pageNo: Int): ImageBitmap? {
+    private fun ensureRepaired(entry: CachedPdfDoc, index: Int) {
+        if (entry.repairedPages.add(index)) {
+            val page = entry.doc.getPage(index)
+            runCatching { PdfFontRepair.repair(entry.doc, page) }
+        }
+    }
+
+    private fun renderPdfPage(entry: CachedPdfDoc, pageNo: Int, scale: Float): ImageBitmap? {
         val pdf = entry.doc
         if (pdf.numberOfPages == 0) return null
         val index = pageNo.coerceIn(0, pdf.numberOfPages - 1)
-        if (entry.repairedPages.add(index)) {
-            val page = pdf.getPage(index)
-            runCatching { PdfFontRepair.repair(pdf, page) }
-        }
+        ensureRepaired(entry, index)
         return PdfRenderGate.page {
-            PDFRenderer(pdf).renderImage(index, PDF_SCALE).toComposeImageBitmap()
+            entry.renderer.renderImage(index, scale).toComposeImageBitmap()
         }
     }
 
@@ -276,13 +480,16 @@ class PageBackdrop(
         SkiaImage.makeFromEncoded(bytes).toComposeImageBitmap()
 
     private companion object {
-        /** 2× the PDF's natural size — about 144 dpi, the Android page cache's trade-off. */
-        const val PDF_SCALE = 2f
-
-        /** LRU capacity for page-sized backdrop bitmaps across scrolling and thumbnails. */
-        const val CACHE_MAX = 24
-
-        /** Open PDDocument cache so page flips avoid reparsing the entire PDF file. */
+        const val BASE_SCALE = 1.5f
+        const val DEFAULT_EXPORT_SCALE = 2f
+        const val MAX_WHOLE_SCALE = 4f
+        const val MAX_TILE_SCALE = 8f
+        const val MAX_WHOLE_PAGE_DIM_PX = 2400f
+        const val TILE_PX = 512
+        const val MAX_TILES_PER_FRAME = 16
+        const val MAX_CACHE_BYTES = 128L * 1024L * 1024L
         const val PDF_DOC_CACHE_MAX = 3
+        val WHOLE_SCALE_BUCKETS = floatArrayOf(1.5f, 2.0f, 3.0f, 4.0f)
+        val WHOLE_SCALE_DESCENDING = floatArrayOf(4.0f, 3.0f, 2.0f, 1.5f)
     }
 }

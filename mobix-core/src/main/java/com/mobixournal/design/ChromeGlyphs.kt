@@ -173,6 +173,15 @@ enum class ChromeGlyph {
     /** The bin: delete the selection. */
     DELETE,
 
+    /** Highlighter marker: highlight selected text. */
+    HIGHLIGHT,
+
+    /** Underlined letter: underline selected text. */
+    UNDERLINE,
+
+    /** Struck-through letter: strikethrough selected text. */
+    STRIKETHROUGH,
+
     /** Four lines flush left, with a rule down the left edge. */
     ALIGN_LEFT,
 
@@ -371,6 +380,15 @@ object ChromeGlyphCatalogue {
         ChromeGlyph.DELETE ->
             "M16 9v10H8V9h8m-1.5 -6h-5l-1 1H5v2h14V4h-3.5l-1 -1ZM18 7H6v12c0 1.1 0.9 2 2 2h8c1.1 0 " +
                 "2 -0.9 2 -2V7Z"
+        ChromeGlyph.HIGHLIGHT ->
+            "M6 14l3 3v5h6v-5l3-3V9H6v5zm2-3h8v2.17l-3 3V20h-2v-3.83l-3-3V11zm3-9h2v3h-2V2z" +
+                "M3.5 5.88l1.41-1.41 2.12 2.12-1.41 1.42L3.5 5.88zm13.46.71l2.12-2.12 1.41 1.41" +
+                "L18.37 8l-1.41-1.41z"
+        ChromeGlyph.UNDERLINE ->
+            "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8" +
+                "c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"
+        ChromeGlyph.STRIKETHROUGH ->
+            "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"
         ChromeGlyph.ALIGN_LEFT ->
             "M15 15L3 15v2h12v-2ZM15 7L3 7v2h12L15 7ZM3 13h18v-2L3 11v2ZM3 21h18v-2L3 19v2ZM3 3v2h18L21 3L3 3Z"
         ChromeGlyph.ALIGN_H_CENTRE ->

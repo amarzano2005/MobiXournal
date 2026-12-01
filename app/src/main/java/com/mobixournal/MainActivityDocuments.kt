@@ -205,14 +205,7 @@ private fun MainActivity.applyLoadedDoc(loaded: LoadedFile.Doc, source: Uri, isR
     // The pictures behind pixmap backgrounds were copied out to local files on load;
     // hand them over before the document, so the first frame already has them.
     surface?.setImageSources(loaded.images)
-    // A `.mobix` opened page by page adopts a page's background when that page is read, so the
-    // canvas is handed the resolver that does it (null for every document resolved at open).
     surface?.setBackgroundResolver(loaded.backgrounds)
-    // …and because that adoption happens at the frame that needs the bytes, a background the archive
-    // does not hold is discovered there rather than at the open: reported once per reference, in the
-    // same words the open uses for a document whose references resolve up front.
-    // …unless the open already produced the document-wide report below: then this per-page notice would
-    // be the same fact said a second time, once per page, which is exactly what the report replaces.
     surface?.onMissingBackground = { references ->
         if (loaded.portability == null) {
             toast(
@@ -225,10 +218,8 @@ private fun MainActivity.applyLoadedDoc(loaded: LoadedFile.Doc, source: Uri, isR
         }
     }
     surface?.load(loaded.document)
-    // A document opens at **100% zoom**, whatever the previous one was left at: opening a file is a
-    // fresh look at it, and a remembered 250% from some other document is a zoom nobody asked for.
     surface?.resetZoom()
-    if (loaded.pdf != null) analyzePdfInBackground(loaded.pdf)
+    if (loaded.pdf != null) analyzePdfInBackground(loaded.pdf) else resolveInitialMobixPdf(surface)
     val portability = loaded.portability?.let(PortabilitySummary::of)
     when {
         // One sentence for the whole file, once per open: the references are in it, so there is no
@@ -673,9 +664,18 @@ internal fun MainActivity.analyzePdfInBackground(file: File, into: DrawingSurfac
         return
     }
     PdfTextStatus.indexing(file)
-    pdfAnalysis.request(file, cachedText, cachedOutline) { result ->
-        // A failed walk is **not** cached: the next attempt must read the bytes again rather than be handed
-        // the empty layers a broken read produced, and the slot's retry depends on exactly that.
+    pdfAnalysis.request(
+        file = file,
+        text = cachedText,
+        outline = cachedOutline,
+        priorityPage = view.currentPageIndex().coerceAtLeast(0),
+        onPartialText = { partial ->
+            view.post {
+                if (view.pdfSourceFile()?.absoluteFile != file.absoluteFile) return@post
+                view.setPdfTextIndex(partial)
+            }
+        },
+    ) { result ->
         if (result.failure == null) {
             PdfTextIndexCache.put(file, result.text)
             PdfOutlineCache.put(file, result.outline)

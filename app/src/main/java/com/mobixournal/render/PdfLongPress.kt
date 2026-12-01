@@ -90,23 +90,26 @@ internal fun pdfTextPressAllowed(
  */
 internal fun DrawingSurfaceView.armPdfTextPress(event: MotionEvent) {
     cancelPdfTextPress()
-    // A finger on the guide holds it; the hold is the guide's (checked below through `guideOwned` too, but a
-    // touch that began a guide drag has no word under it worth waiting for).
-    val index = pdfTextIndex ?: return
     val pageIndex = layout.pageAt(event.x + scrollX, event.y + scrollY)?.index ?: return
     val box = layout.boxes.getOrNull(pageIndex) ?: return
     val sheet = PdfSheetRef.of(pageAt(pageIndex) ?: return) ?: return
-    val x = box.toPtX(event.x, scrollX)
-    val y = box.toPtY(event.y, scrollY)
-    val word = index.hitWord(
-        sheet.pageNo,
-        x,
-        y,
-        PdfHitTolerance.ofScreenPx(
-            PdfHitTolerance.PRESS_SLOP_DP * resources.displayMetrics.density.toDouble(),
-            box.scale.toDouble(),
-        ),
-    )
+    val index = pdfTextIndex
+    val hasWordOrPending = if (index == null) {
+        // Still indexing or failed/scan: arm on the PDF sheet so long-pressing explains status via onMissed.
+        true
+    } else {
+        val x = box.toPtX(event.x, scrollX)
+        val y = box.toPtY(event.y, scrollY)
+        index.hitWord(
+            sheet.pageNo,
+            x,
+            y,
+            PdfHitTolerance.ofScreenPx(
+                PdfHitTolerance.PRESS_SLOP_DP * resources.displayMetrics.density.toDouble(),
+                box.scale.toDouble(),
+            ),
+        ) != null
+    }
     val allowed = pdfTextPressAllowed(
         kind = pointerKindOf(event, 0),
         pointerCount = event.pointerCount,
@@ -117,7 +120,7 @@ internal fun DrawingSurfaceView.armPdfTextPress(event: MotionEvent) {
         placementOwned = placing,
         backgroundOwned = backgroundSelecting || vspace.active,
         insideObjectSelection = selectMode && fingerInsideObjectSelection(event.x, event.y),
-        onPdfWord = word != null,
+        onPdfWord = hasWordOrPending,
     )
     if (!allowed) return
     val press = pdfTextPress

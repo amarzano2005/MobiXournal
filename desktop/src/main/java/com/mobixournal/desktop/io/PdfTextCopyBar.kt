@@ -7,13 +7,14 @@ import com.mobixournal.desktop.settings.glyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,17 +33,19 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.PenPalette
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.PdfBarBox
 import com.mobixournal.render.PdfSelectionSpan
@@ -68,30 +71,20 @@ internal data class PdfTextCopyUi(
     val onHighlight: (() -> Unit)? = null,
     /** The pen's own ink, written under each line of the passage by **Underline**. */
     val onUnderline: (() -> Unit)? = null,
+    /** Pen-stroke strikethrough across each line of the passage. */
+    val onStrikethrough: (() -> Unit)? = null,
+    /** Currently picked quick-colour ARGB override, or null when using the active tool's own ink. */
+    val quickColour: Int? = null,
+    /** Pick (or toggle off when null / already selected) a quick colour swatch from [PenPalette.PDF_QUICK_COLORS]. */
+    val onPickQuickColour: ((Int?) -> Unit)? = null,
     /** Why the writing verbs are unavailable, when they are — `Read-only document` for a locked page. */
     val editBlockedReason: String? = null,
     val onDeselect: (() -> Unit)? = null,
-    /**
-     * The washed bands of the selection, in page points — what the capsule hangs from, one per line, exactly
-     * as the page is washed. Empty falls back to [bounds] as a single band, which is what a caller that only
-     * knows the union (a test, a future shell) can hand over.
-     */
     val spans: List<PdfSelectionSpan> = emptyList(),
-    /** The band under the focus end of the range — the line the reader's pointer last touched. */
     val active: PdfSelectionSpan? = null,
-    /**
-     * False while a drag is still making the range: the range stays live and the capsule waits for the
-     * release, so nothing chases the pointer and nothing covers the words being selected.
-     */
     val settled: Boolean = true,
-    /**
-     * The selection's two endpoint **handles**, in page points — the dots the pointer drags and a keyboard
-     * moves (`PdfTextHandles`). Empty when the range has no handles to offer (no text layer, a replaced index).
-     */
     val handles: List<PdfTextHandlePoint> = emptyList(),
-    /** The dot on the end the reader last touched, so the capsule can stand clear of it. */
     val focusHandle: PdfTextHandlePoint? = null,
-    /** A counted move of one end (left/right arrow on the focused handle); true when the range changed. */
     val onHandleNudge: ((PdfTextHandle, Int) -> Boolean)? = null,
 )
 
@@ -124,44 +117,40 @@ internal fun PdfTextCopyBar(
     modifier: Modifier = Modifier,
 ) {
     if (ui.bounds == null || !ui.settled || canvas.width <= 0f || canvas.height <= 0f) return
-    var barPx by remember { mutableStateOf(Size.Zero) }
     var focused by remember { mutableStateOf(false) }
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val pxPerPt = zoom * density
     val origin = Offset(offsetX * density, offsetY * density)
     val bands = ui.spans.ifEmpty {
-        ui.bounds?.let { listOf(PdfSelectionSpan(it.left, it.top, it.right, it.bottom)) } ?: emptyList()
+        ui.bounds.let { listOf(PdfSelectionSpan(it.left, it.top, it.right, it.bottom)) }
     }
-    // Placed beside the line the pointer last touched, from the measured capsule and the **current** bands: a
-    // scroll or a zoom moves it with the page, and no spring is sent chasing anything. Null means no selected
-    // line is visible in the pane, and the capsule is not drawn at all.
-    val placed = PdfTextBarPlacement.offset(
-        spans = bands.map { it.toBox(pxPerPt, origin) },
-        active = ui.active?.toBox(pxPerPt, origin),
-        barWidth = barPx.width,
-        barHeight = barPx.height,
-        canvasWidth = canvas.width,
-        canvasHeight = canvas.height,
-        gapPx = 8f * density,
-        marginPx = 6f * density,
-        // The endpoint's dot is a target, not a place to stand: a capsule over it would hide the grip the reader
-        // is about to drag again (`PdfTextBarPlacement`).
-        avoid = ui.focusHandle?.toBox(pxPerPt, origin),
-    ) ?: return
     Box(
-        modifier
-            .onSizeChanged { barPx = Size(it.width.toFloat(), it.height.toFloat()) }
-            .offset { IntOffset(placed.x.roundToInt(), placed.y.roundToInt()) },
+        Modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val placed = PdfTextBarPlacement.offset(
+                spans = bands.map { it.toBox(pxPerPt, origin) },
+                active = ui.active?.toBox(pxPerPt, origin),
+                barWidth = placeable.width.toFloat(),
+                barHeight = placeable.height.toFloat(),
+                canvasWidth = canvas.width,
+                canvasHeight = canvas.height,
+                gapPx = 8f * density,
+                marginPx = 6f * density,
+                avoid = ui.focusHandle?.toBox(pxPerPt, origin),
+            )
+            if (placed == null) {
+                layout(0, 0) {}
+            } else {
+                layout(placeable.width, placeable.height) {
+                    placeable.placeRelative(placed.x.roundToInt(), placed.y.roundToInt())
+                }
+            }
+        },
     ) {
         Row(
-            Modifier
-                // Opaque, like the element bar: a glass capsule over white text greyed the words it was
-                // meant to act on (`docs/interface-contract.md` §1).
+            modifier
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
-                // The capsule shows no Deselect word — a click on the page and Escape already drop the
-                // selection, and a third word was the widest thing in a two-word bar. It stays reachable as
-                // this surface's accessibility action, so a keyboard reader keeps the same door.
                 .semantics {
                     customActions = listOf(
                         CustomAccessibilityAction(DESELECT_ACTION) {
@@ -174,28 +163,109 @@ internal fun PdfTextCopyBar(
                     focused = it.isFocused
                     WindowKeys.focusControl(owner, focused)
                 }
-                // The actions carry their own targets now, so the capsule keeps only a hair of edge air.
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             BarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = ui.onCopy)
-            // Both writing verbs keep their place on a read-only page, dimmed and explained: hiding them made
-            // a reader wonder whether the app had the verb at all.
             BarWord(
                 label = "Highlight",
-                glyph = null,
+                glyph = ChromeGlyph.HIGHLIGHT,
                 onClick = ui.onHighlight,
                 blockedReason = ui.editBlockedReason,
             )
             BarWord(
                 label = "Underline",
-                glyph = null,
+                glyph = ChromeGlyph.UNDERLINE,
                 onClick = ui.onUnderline,
                 blockedReason = ui.editBlockedReason,
             )
+            BarWord(
+                label = "Strikethrough",
+                glyph = ChromeGlyph.STRIKETHROUGH,
+                onClick = ui.onStrikethrough,
+                blockedReason = ui.editBlockedReason,
+            )
+            Box(
+                Modifier
+                    .padding(horizontal = 3.dp)
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(DesktopTheme.hairline),
+            )
+            for (argb in PenPalette.PDF_QUICK_COLORS) {
+                QuickColourSwatch(
+                    argb = argb,
+                    selected = ui.quickColour == argb,
+                    enabled = ui.onHighlight != null || ui.onUnderline != null || ui.onStrikethrough != null,
+                    blockedReason = ui.editBlockedReason,
+                    onClick = { ui.onPickQuickColour?.invoke(argb) },
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun QuickColourSwatch(
+    argb: Int,
+    selected: Boolean,
+    enabled: Boolean,
+    blockedReason: String?,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val name = quickColourName(argb)
+    Box(
+        modifier = Modifier
+            .size(width = 26.dp, height = DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
+            .clip(DesktopTheme.controlShape)
+            .hoverFill(DesktopTheme.controlShape)
+            .onFocusChanged { focused = enabled && it.hasFocus }
+            .semantics {
+                contentDescription = "Colour: $name"
+                this.selected = selected
+                if (!enabled) {
+                    disabled()
+                    stateDescription = blockedReason ?: "Unavailable"
+                }
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ringColor = when {
+            focused -> DesktopTheme.accent
+            selected -> DesktopTheme.ink
+            else -> Color.Transparent
+        }
+        Box(
+            Modifier
+                .size(22.dp)
+                .border(width = if (selected || focused) 1.5.dp else 0.dp, color = ringColor, shape = CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(Color(argb).copy(alpha = if (enabled) 1f else 0.4f))
+                    .border(
+                        width = 1.dp,
+                        color = DesktopTheme.inkSecondary.copy(alpha = 0.35f),
+                        shape = CircleShape,
+                    ),
+            )
+        }
+    }
+}
+
+private fun quickColourName(argb: Int): String = when (argb) {
+    PenPalette.YELLOW -> "Yellow"
+    PenPalette.GREEN -> "Green"
+    PenPalette.BLUE -> "Blue"
+    PenPalette.MAGENTA -> "Magenta"
+    PenPalette.RED -> "Red"
+    else -> "Custom"
 }
 
 /** The dismissal the bar no longer spells out, kept for assistive input. */

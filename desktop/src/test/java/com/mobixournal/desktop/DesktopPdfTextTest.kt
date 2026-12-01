@@ -71,4 +71,56 @@ class DesktopPdfTextTest {
             assertEquals("one traversal for forty pages", 1, DesktopPdfText.traversals)
         }
     }
+
+    @Test
+    fun rotatedAndCroppedPageProducesVisualTopLeftCoordinates() {
+        val file = File(temp.root, "rotated-crop.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle(600f, 800f))
+            page.cropBox = PDRectangle(50f, 50f, 500f, 700f)
+            page.rotation = 90
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { cs ->
+                cs.beginText()
+                cs.setFont(PDType1Font.HELVETICA, 14f)
+                cs.newLineAtOffset(120f, 400f)
+                cs.showText("RotatedCrop")
+                cs.endText()
+            }
+            doc.save(file)
+        }
+        PDDocument.load(file).use { doc ->
+            val index = DesktopPdfText.of(doc)
+            val word = index.words(0).single()
+            assertEquals("RotatedCrop", word.text)
+            // After 90 deg rotation, visual width = crop.height (700) and visual height = crop.width (500)
+            assertTrue("x inside rotated visual width (0..700): $word", word.left >= 0.0 && word.right <= 700.0)
+            assertTrue("y inside rotated visual height (0..500): $word", word.top >= 0.0 && word.bottom <= 500.0)
+        }
+    }
+
+    @Test
+    fun twoColumnPageOrdersLeftColumnBeforeRightColumnAndExtractPageMatches() {
+        val file = File(temp.root, "two-col.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle(595f, 842f))
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { cs ->
+                cs.beginText()
+                cs.setFont(PDType1Font.HELVETICA, 12f)
+                cs.newLineAtOffset(50f, 750f); cs.showText("LeftOne")
+                cs.newLineAtOffset(280f, 0f); cs.showText("RightOne")
+                cs.newLineAtOffset(-280f, -24f); cs.showText("LeftTwo")
+                cs.newLineAtOffset(280f, 0f); cs.showText("RightTwo")
+                cs.endText()
+            }
+            doc.save(file)
+        }
+        PDDocument.load(file).use { doc ->
+            val index = DesktopPdfText.of(doc)
+            val singlePage = DesktopPdfText.extractPage(doc, 0)
+            assertEquals(listOf("LeftOne", "LeftTwo", "RightOne", "RightTwo"), index.words(0).map { it.text })
+            assertEquals(index.words(0).map { it.text }, singlePage.map { it.text })
+        }
+    }
 }

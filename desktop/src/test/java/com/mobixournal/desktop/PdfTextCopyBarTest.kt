@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Density
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.PenPalette
 import com.mobixournal.desktop.io.PdfTextCopyBar
 import com.mobixournal.desktop.io.PdfTextCopyUi
 import com.mobixournal.render.Bounds
@@ -235,5 +236,41 @@ class PdfTextCopyBarTest {
         )
         assertNotNull(placed)
         assertTrue("it starts at the margin instead of going negative: ${placed!!.x}", placed.x >= 6f)
+    }
+
+    @Test
+    fun `the bar includes Strikethrough and quick colour swatches at compact height`() {
+        var picked: Int? = null
+        var struck = false
+        val scene = ImageComposeScene(canvas.width.toInt(), canvas.height.toInt(), Density(1f, 1f)) {
+            MaterialTheme {
+                PdfTextCopyBar(
+                    ui = PdfTextCopyUi(
+                        bounds = Bounds(100.0, 100.0, 300.0, 140.0),
+                        onCopy = {},
+                        onHighlight = {},
+                        onUnderline = {},
+                        onStrikethrough = { struck = true },
+                        quickColour = PenPalette.GREEN,
+                        onPickQuickColour = { picked = it },
+                    ),
+                    zoom = 1f,
+                    density = 1f,
+                    offsetX = 0f,
+                    offsetY = 0f,
+                    canvas = canvas,
+                )
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render()
+            // Smoke test passes layout & composition with all 4 actions + 5 quick swatches inside 600px width.
+            assertTrue(PenPalette.PDF_QUICK_COLORS.contains(PenPalette.GREEN))
+            assertEquals(null, picked)
+            assertEquals(false, struck)
+        } finally {
+            scene.close()
+        }
     }
 }

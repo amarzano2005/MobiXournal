@@ -23,7 +23,10 @@ object BackgroundRenderer {
         canvas: Canvas, box: PageBox, scrollX: Float, scrollY: Float,
         pageImage: Bitmap? = null, tiles: List<PdfTile> = emptyList(),
         viewWidthPx: Float = 0f, viewHeightPx: Float = 0f,
-    ) = painters.get()!!.draw(canvas, box, scrollX, scrollY, pageImage, tiles, viewWidthPx, viewHeightPx)
+        pdfUnavailable: Boolean = false,
+    ) = painters.get()!!.draw(
+        canvas, box, scrollX, scrollY, pageImage, tiles, viewWidthPx, viewHeightPx, pdfUnavailable,
+    )
 }
 
 private class BackgroundPainter {
@@ -43,6 +46,10 @@ private class BackgroundPainter {
         color = 0xFF000000.toInt() or BackgroundGrid.DOT_RGB; style = Paint.Style.FILL
     }
     private val image = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val notice = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = AndroidColor.rgb(0x6B, 0x72, 0x80)
+        textAlign = Paint.Align.CENTER
+    }
 
     // Reused across blits: [draw] runs on the drawing thread every frame, and a fresh RectF per
     // tile per frame was pure churn for the collector.
@@ -57,6 +64,7 @@ private class BackgroundPainter {
         tiles: List<PdfTile> = emptyList(),
         viewWidthPx: Float = 0f,
         viewHeightPx: Float = 0f,
+        pdfUnavailable: Boolean = false,
     ) {
         val left = box.toViewX(0.0, scrollX)
         val top = box.toViewY(0.0, scrollY)
@@ -69,16 +77,33 @@ private class BackgroundPainter {
             // …unless the tiles already cover every visible pixel, in which case the blit would
             // rasterise the whole (possibly many-screens-wide) page only to be painted over.
             if (pageImage != null && !tilesCover(tiles, box, left, top, viewWidthPx, viewHeightPx)) {
-                dst.set(left, top, left + box.widthPx, top + box.heightPx)
+                dst.set(
+                    kotlin.math.floor(left),
+                    kotlin.math.floor(top),
+                    kotlin.math.ceil(left + box.widthPx),
+                    kotlin.math.ceil(top + box.heightPx),
+                )
                 canvas.drawBitmap(pageImage, null, dst, image)
             }
             for (t in tiles) {
                 dst.set(
-                    left + t.left * box.widthPx, top + t.top * box.heightPx,
-                    left + t.right * box.widthPx, top + t.bottom * box.heightPx,
+                    kotlin.math.floor(left + t.left * box.widthPx),
+                    kotlin.math.floor(top + t.top * box.heightPx),
+                    kotlin.math.ceil(left + t.right * box.widthPx),
+                    kotlin.math.ceil(top + t.bottom * box.heightPx),
                 )
                 canvas.drawBitmap(t.bitmap, null, dst, image)
             }
+            return
+        }
+        if (pdfUnavailable && box.page.background is Background.Pdf) {
+            notice.textSize = (13f * box.scale.toFloat()).coerceIn(22f, 48f)
+            canvas.drawText(
+                "PDF background unavailable",
+                left + box.widthPx * 0.5f,
+                top + box.heightPx * 0.5f,
+                notice,
+            )
             return
         }
         val style = solid?.style

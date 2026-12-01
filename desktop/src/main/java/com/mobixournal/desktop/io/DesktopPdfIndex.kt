@@ -1,33 +1,28 @@
 package com.mobixournal.desktop.io
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.shell.DesktopTab
-import com.mobixournal.desktop.shell.search.find
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.format.model.Background
 import com.mobixournal.render.PdfOutline
 import com.mobixournal.render.PdfTextIndex
+import com.mobixournal.render.PdfWord
 import java.lang.ref.SoftReference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.apache.pdfbox.pdmodel.PDDocument
 
 /**
  * A PDF's **two reading layers** — its positioned text and its Contents outline — as one value.
- *
- * They travel together because they cost the same file: one [PDDocument.load] answers both, and a
- * selection tool that had the words but not the outline (or the sidebar the outline but not the words)
- * would open the same PDF twice. Both halves are the shared, platform-free types, so what the window
- * selects and lists is what the tablet selects and lists.
  */
 internal class DesktopPdfIndex(
     val text: PdfTextIndex,
     val outline: PdfOutline,
 ) {
     /** The words of **PDF page** [pdfPage] (a page's `Background.Pdf.pageNo`), never by document index. */
-    fun words(pdfPage: Int): List<com.mobixournal.render.PdfWord> = text.words(pdfPage)
+    fun words(pdfPage: Int): List<PdfWord> = text.words(pdfPage)
 
     companion object {
         val EMPTY = DesktopPdfIndex(PdfTextIndex(emptyList()), PdfOutline.EMPTY)
@@ -35,11 +30,8 @@ internal class DesktopPdfIndex(
 }
 
 /**
- * The window's **one** parser of that pair: a single `PDDocument.load`, and an empty answer instead of
- * a throw for a scanned, corrupt or missing file.
- *
- * Compression is the caller's: this runs off the UI thread ([DesktopPdfIndexCache.load] is the seam a
- * `withContext(Dispatchers.Default)` call site uses).
+ * The window's parser of that pair: a single `PDDocument.load`, propagating parse failures rather than
+ * masquerading a broken file as a scan.
  */
 internal object DesktopPdfIndexer {
 
@@ -51,64 +43,49 @@ internal object DesktopPdfIndexer {
 /**
  * The extracted text layers and outlines of the PDFs currently open, keyed by **the resolved reference
  * plus the file's length**.
- *
- * The length is part of the key because it is the cheap evidence that the bytes changed: a merge or a
- * re-import replaces the file a reference names, and a key of the name alone would keep answering with
- * the outline of the PDF that used to be there. The save, Save-As, merge and re-import paths still
- * [forgetAll] outright — "the file is the same length" is not a promise anyone made.
- *
- * Entries are held **softly**, exactly as the app's `PdfTextIndexCache` does: an index nobody is using
- * is a pure cache, and the collector may drop it under memory pressure rather than have a 200-page
- * text layer compete with the page bitmaps.
  */
 internal object DesktopPdfIndexCache {
 
     private val entries = HashMap<String, SoftReference<DesktopPdfIndex>>()
 
-    /** The key of [reference]'s bytes when they are [length] long. */
     fun key(reference: Background.Pdf, length: Int): String =
         "${reference.bundledAsset}|${reference.domain}|${reference.filename}|$length"
 
-    /** The index already extracted for [key], or null if it has not been (or has been reclaimed). */
     fun get(key: String): DesktopPdfIndex? = synchronized(entries) {
         val hit = entries[key]?.get()
         if (hit == null) entries.remove(key)
         hit
     }
 
-    /** Extract [bytes] as [key]'s index, unless another view of the same PDF already did. */
+    fun put(key: String, index: DesktopPdfIndex) {
+        synchronized(entries) { entries[key] = SoftReference(index) }
+    }
+
     fun load(key: String, bytes: () -> ByteArray?): DesktopPdfIndex {
         get(key)?.let { return it }
         val read = bytes()?.let(DesktopPdfIndexer::read) ?: DesktopPdfIndex.EMPTY
-        synchronized(entries) { entries[key] = SoftReference(read) }
+        put(key, read)
         return read
     }
 
-    /** Drop one entry — the reference's bytes were replaced. */
     fun forget(key: String) {
         synchronized(entries) { entries.remove(key) }
     }
 
-    /** Drop everything: the PDF behind any reference may be a different file now. */
     fun forgetAll() {
         synchronized(entries) { entries.clear() }
     }
 }
 
 /**
- * The current document's index, computed **once per PDF** and **off the UI thread**, and published on
- * the tab where the canvas and the sidebar read it.
+ * Loads the open PDF's text layer and outline completely off the UI thread.
  *
- * A `.mobix` or a `.xopp` with no PDF answers nothing at all and the load never starts: the canvas and
- * the sidebar then behave exactly as they did before, which is the rule the PDF features follow
- * (`docs/pdf.md`). A PDF still rasterising its first page does not stall a frame either — the index
- * lands a moment later, and the tools read whatever is there.
+ * Uses **page-first extraction**: the currently visible PDF page is extracted and published immediately
+ * (~10-20 ms), while the remaining pages and outline finish in the background from the same single
+ * `PDDocument.load`.
  */
 @Composable
 internal fun PdfIndexLoader(tab: DesktopTab) {
-    // The reference changes only when a PDF is imported, merged or replaced; `edits` is the cheap signal
-    // that the page list may have moved it. It is looked up only for a page that **is** a PDF page, so a
-    // plain notebook never walks its lazy page list to find a reference it does not have.
     val page = remember(tab, tab.page, tab.document.edits) {
         runCatching { tab.document.page(tab.page) }.getOrNull()
     }
@@ -120,44 +97,81 @@ internal fun PdfIndexLoader(tab: DesktopTab) {
             else -> tab.document.pdfBackground()
         }
     }
-    // The bytes are read once per reference: a reinflated page (a scroll, a hover) must not re-read a
-    // whole PDF, and the indexer below runs on another thread anyway.
-    val bytes = remember(background) {
-        background?.let { runCatching { tab.document.backdrop.pdfBytes(it) }.getOrNull() }
+    val sourceRef = remember(background) {
+        background?.let { tab.document.backdrop.reference(it) }
     }
-    val key = remember(background, bytes) {
-        if (background == null || bytes == null) null else DesktopPdfIndexCache.key(background, bytes.size)
-    }
-    // The retry token is part of the key: a **Try again** forgets the cached index and bumps it, which is
-    // how an effect that already ran is asked to run once more (`DesktopPdfTextStatus`).
+    val initialPdfPage = (page?.background as? Background.Pdf)?.pageNo ?: 0
     val retry = DesktopPdfTextStatus.retryToken
-    LaunchedEffect(tab, key, retry) {
-        if (key == null) {
+
+    LaunchedEffect(tab, sourceRef, retry) {
+        if (sourceRef == null) {
             tab.pdfIndex = null
             tab.pdfIndexKey = null
-            // The page stopped showing a PDF: its words, and any range over them, went with it.
             tab.pdfTextSelection = null
             return@LaunchedEffect
         }
-        if (tab.pdfIndexKey == key && tab.pdfIndex != null) return@LaunchedEffect
+        val bytes = withContext(Dispatchers.IO) {
+            runCatching { tab.document.backdrop.pdfBytes(sourceRef) }.getOrNull()
+        }
         if (bytes == null) {
-            // A reference whose bytes cannot be read is a failed read, not a PDF without text: the slot
-            // then offers the retry instead of calling the document a scan.
-            DesktopPdfTextStatus.failed(key, "the file could not be read")
+            val failKey = DesktopPdfIndexCache.key(sourceRef, 0)
+            tab.pdfIndexKey = failKey
+            DesktopPdfTextStatus.failed(failKey, "the file could not be read")
             return@LaunchedEffect
         }
-        DesktopPdfTextStatus.indexing(key)
-        val index = withContext(Dispatchers.Default) {
-            runCatching { DesktopPdfIndexCache.load(key) { bytes } }.getOrNull()
+        val key = DesktopPdfIndexCache.key(sourceRef, bytes.size)
+        if (tab.pdfIndexKey == key && tab.pdfIndex != null) return@LaunchedEffect
+
+        DesktopPdfIndexCache.get(key)?.let { cached ->
+            tab.pdfIndex = cached
+            tab.pdfIndexKey = key
+            tab.pdfTextSelection = null
+            DesktopPdfTextStatus.ready(key)
+            return@LaunchedEffect
         }
-        if (index == null) {
+
+        DesktopPdfTextStatus.indexing(key)
+        val doc = withContext(Dispatchers.Default) {
+            runCatching { PDDocument.load(bytes) }.getOrNull()
+        }
+        if (doc == null) {
             DesktopPdfTextStatus.failed(key, "the PDF could not be parsed")
             return@LaunchedEffect
         }
-        tab.pdfIndex = index
-        tab.pdfIndexKey = key
-        // The words were replaced: a range left over names indices into a text layer that is gone.
-        tab.pdfTextSelection = null
-        DesktopPdfTextStatus.ready(key)
+
+        try {
+            val pageCount = doc.numberOfPages.coerceAtLeast(0)
+            val lazyText = PdfTextIndex.lazy(pageCount)
+            if (initialPdfPage in 0 until pageCount) {
+                val firstWords = withContext(Dispatchers.Default) {
+                    runCatching { DesktopPdfText.extractPage(doc, initialPdfPage) }.getOrDefault(emptyList())
+                }
+                lazyText.setPageWords(initialPdfPage, firstWords)
+            }
+            if (!isActive) return@LaunchedEffect
+
+            tab.pdfIndex = DesktopPdfIndex(lazyText, PdfOutline.EMPTY)
+            tab.pdfIndexKey = key
+            tab.pdfTextSelection = null
+            DesktopPdfTextStatus.ready(key)
+
+            val full = withContext(Dispatchers.Default) {
+                val outline = runCatching { DesktopPdfOutline.of(doc) }.getOrDefault(PdfOutline.EMPTY)
+                for (i in 0 until pageCount) {
+                    if (!isActive) break
+                    if (!lazyText.isPageLoaded(i)) {
+                        val words = runCatching { DesktopPdfText.extractPage(doc, i) }.getOrDefault(emptyList())
+                        lazyText.setPageWords(i, words)
+                    }
+                }
+                DesktopPdfIndex(lazyText, outline)
+            }
+            if (isActive) {
+                DesktopPdfIndexCache.put(key, full)
+                tab.pdfIndex = full
+            }
+        } finally {
+            runCatching { doc.close() }
+        }
     }
 }

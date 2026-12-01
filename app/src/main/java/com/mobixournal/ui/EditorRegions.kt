@@ -1,5 +1,7 @@
 package com.mobixournal.ui
 
+import com.mobixournal.render.textSelectionFocusHandleBox
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -1021,6 +1023,8 @@ private fun DrawingSurfaceView.bindTo(state: PaneState) {
         state.textSelectionSpans = r?.spans ?: emptyList()
         state.textSelectionActiveSpan = r?.active
         state.textSelectionPhase = r?.phase ?: com.mobixournal.render.PdfTextActionPhase.ABSENT
+        state.textSelectionFocusHandle = if (r != null) textSelectionFocusHandleBox() else null
+        if (r == null) state.pdfQuickColor = null
         // The range exists, so the missed-press pill has nothing left to explain.
         if (r != null) state.pdfTextEntryMissed = false
     }

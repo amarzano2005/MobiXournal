@@ -11,6 +11,7 @@ import com.mobixournal.format.model.audioRef
 import com.mobixournal.audio.withAudio
 import com.mobixournal.format.XoppColor
 import com.mobixournal.format.XoppColor.withAlpha
+import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
@@ -385,9 +386,11 @@ internal fun DrawingSurfaceView.commitCurrent() {
     // A highlighter over an imported PDF's text layer becomes flat bands on the lines it crossed; a
     // drag that is not a horizontal highlight over text gets an empty list and stays freehand.
     if (!wasShaping && tool == Tool.HIGHLIGHTER) {
+        val pdfPageNo = (doc.pages.getOrNull(ink.currentPage)?.background as? Background.Pdf)?.pageNo
+        val words = if (pdfPageNo != null) pdfTextIndex?.words(pdfPageNo).orEmpty() else emptyList()
         val bands = MagneticHighlighter.strokes(
             finalPts,
-            pdfTextIndex?.words(ink.currentPage).orEmpty(),
+            words,
             strokeColor(),
         )
         if (bands.isNotEmpty()) {

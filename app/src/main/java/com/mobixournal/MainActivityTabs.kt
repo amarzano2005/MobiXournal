@@ -2,13 +2,16 @@ package com.mobixournal
 
 import android.graphics.Bitmap
 import android.net.Uri
+import com.mobixournal.format.model.Background
 import com.mobixournal.panes.DocumentSessions
 import com.mobixournal.panes.EditorPane
+import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.render.PageThumbnail
 import com.mobixournal.render.PdfPageCache
 import com.mobixournal.render.blankDocument
 import com.mobixournal.render.captureStandInBitmap
 import com.mobixournal.render.clearSelection
+import com.mobixournal.render.pdfSourceFor
 import com.mobixournal.render.setBackgroundResolver
 import com.mobixournal.tabs.DocColors
 import com.mobixournal.tabs.OpenTab
@@ -223,7 +226,24 @@ internal fun MainActivity.showTab(tab: OpenTab, p: EditorPane = pane) {
     // clean when it was switched away from stays clean, and one that was not keeps its stored flag.
     p.tabs.updateMatching({ it.id == tab.id }) { it.copy(savedAt = view.edits) }
     if (tab.page > 0) view.goToPage(tab.page)
-    if (pdf != null) analyzePdfInBackground(pdf, view)
+    if (pdf != null) analyzePdfInBackground(pdf, view) else resolveInitialMobixPdf(view)
+}
+
+/** Connect [DrawingSurfaceView] PDF toast and async `.mobix` resolution analysis callbacks. */
+internal fun MainActivity.attachPdfCallbacks(view: DrawingSurfaceView) {
+    view.pdfTextState.onToast = { message -> toast(message) }
+    view.pdfTextState.onResolvedPdfFile = { file -> analyzePdfInBackground(file, view) }
+}
+
+/** Kick off non-blocking PDF resolution + background text/outline extraction for a `.mobix` PDF page. */
+internal fun MainActivity.resolveInitialMobixPdf(view: DrawingSurfaceView?) {
+    if (view == null || view.pdfSource != null || view.backgroundResolver == null) return
+    val doc = view.toDocument()
+    val startIndex = view.currentPageIndex().coerceIn(0, (doc.pages.size - 1).coerceAtLeast(0))
+    val pdfBg = (doc.pages.getOrNull(startIndex)?.background as? Background.Pdf)
+        ?: doc.pages.firstNotNullOfOrNull { it.background as? Background.Pdf }
+        ?: return
+    view.pdfSourceFor(pdfBg)
 }
 
 /**

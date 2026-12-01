@@ -56,73 +56,41 @@ rows still hang under it, and is dropped when nothing does — a bookmark never 
 
 ## PDF text selection
 
-**PDF text selection.** An imported PDF's **text layer** is extracted on import (off the UI thread)
-by `PdfTextExtractor` — a `PDFTextStripper` subclass that turns each positioned glyph into a
-`CharBox` and groups them into `PdfWord`s (`PdfWordGrouper`, breaking on whitespace, wide gaps, and
-line changes) — into a `PdfTextIndex` threaded to the surface via `setPdfTextIndex` (mirroring
-`setPdfSource`). This reuses the **same PDFBox dependency** as export, so **no OCR engine** is needed
-for born-digital PDFs; a scanned image-only page yields no words (`hasAnyText` false), and OCR for
-that case is a tracked follow-up. Boxes are page-local top-left points (the `.xopp` frame), so they
-map to the screen through a `PageBox` exactly like strokes. Selecting a passage is a **gesture, not a mode**:
-a finger held still on a word selects an inclusive reading-order range with whatever tool the pen is on
-(`PdfLongPress.kt`), so no rail slot has to be picked first. `EditorTool.TEXT_SELECT` (`ActiveTool.TEXT_SELECT` / `GestureIntent.SELECT_TEXT`) stays decodable for stored selections and Windows' `Shift+S` shortcut, though Android's Select slot no longer offers it.
+**PDF text selection.** An imported PDF's **text layer** is extracted off the UI thread with one `PDDocument.load` per document, using true font ascent/descent metrics, effective `CropBox`, and `/Rotate` (`PdfGlyphBoxMath`), then assembled in reading order by XY-cut column/gutter segmentation (`PdfPageLayout`) into a lazy `PdfTextIndex`. Both shells publish the visible page first (`DesktopPdfIndex` / `PdfAnalysisJobs`), so page 0 or the active `.mobix` bundled sheet becomes selectable immediately while remaining pages and the outline finish in the background; real parse errors propagate to `PdfTextAvailability` instead of masquerading as scans. Selecting text is **gesture-driven with no visible toolbar mode button**:
 
-- **Android long-press (`PdfLongPress.kt`):** the press waits for the platform long-press window; moving past touch slop hands off to pan, a second finger hands off to pinch, and a pen keeps its own route with any partial stroke dropped uncommitted.
-- **Desktop double-click (`PageCanvasPress.kt`):** the first click inks nothing; dragging hands the stroke to the active tool, while the second press anchors the word and extends the range (yielding to any text box, figure, or placed element underneath).
-- **Rendering & action bar:** `beginTextSelect` / `textSelectMove` resolve pointer positions to word indices, drawing one washed band per line (`PdfSelectionSpans`, never bridging columns). `TextSelectionBar` (**Copy**, **Highlight**, **Underline** on 40 dp `DesignTokens.COMPACT_ACTION_HEIGHT_DP` pills; dimmed write verbs when view-only) waits for pointers/handles to settle (`PdfTextActionPhase`) and floats beside the endpoint band (`PdfTextBarPlacement` / Desktop's `PdfTextCopyBar` at `DesignTokens.TEXT_SELECTION_WASH_ALPHA`).
+- **Android (`PdfLongPress.kt`, `DrawingSurfaceInput.kt`):** a finger long-press on a PDF word (or Hand-tool double-tap) anchors a range and drags smoothly across characters/lines while pan, pinch, and pen keep their priority; long-pressing a scan or still-indexing sheet triggers the availability notice instead of failing silently.
+- **Windows (`PageCanvasPress.kt`):** hovering over PDF text shows an I-beam cursor; in Hand mode click-dragging selects character-by-character, double-clicking selects a word, triple-clicking selects a visual line, and `Shift+Click` extends the range; in ink tools double-clicking a word selects without leaving a dot.
+- **Rendering, handles & action bar:** `PdfSelectionSpans` renders continuous rounded line bands that never bridge columns; `PdfTextHandles` draws vertical stems with teardrop knobs (`PdfTextSelectionHandles` / `DesktopPdfTextOverlay`). The floating bar (`TextSelectionBar` / `PdfTextCopyBar`) avoids the focus handle and offers **Copy** (via `GlassToastHost` on Android), **Highlight**, **Underline**, **Strikethrough**, and 5 quick-colour swatches (`PenPalette.PDF_QUICK_COLORS`; read-only documents keep actions dimmed with explanation). Highlight, Underline, and Strikethrough clear the selection on commit.
 - **Empty/unavailable feedback:** `PdfTextAvailability` shows reading status, *No text on this page* for scans, or a retryable error line per pane. The selection is view-only and never written into `.xopp` or `.mobix`.
 
 **The hold's precedence is the canvas's own** (`CanvasGestureRouter`'s order): a grip, an object
 selection's lift, a placement, a guide, the marquee and the grab line keep their press, and a pen, a
 second finger or a wordless spot never arm; because it writes nothing it runs ahead of the read-only guard.
 
-The geometry is **shared, not forked**: `CharBox`, `PdfWord`, `PdfWordGrouper`, `PdfTextIndex` and the
-outline tree live in `mobix-core/src/main/java/com/mobixournal/render/`, each shell keeping only its
-PDFBox glue — `PdfTextExtractor`/`PdfOutlineExtractor` over `pdfbox-android`,
-`DesktopPdfText`/`DesktopPdfOutline` over `org.apache.pdfbox` with one `PDDocument.load` per file in
-`DesktopPdfIndexCache`, off the UI thread. Text is read in **one traversal** on both sides, and the
-tablet coalesces requests by **source revision** (`PdfAnalysisJobs`) so two panes asking about one file
-join a single walk on a two-thread pool. In the window a press must hit a word (`hitWord`), drags an
-inclusive reading-order range and copies it (`Ctrl+C` or the bar); `Esc`, a click off the text, a stroke
-and a page change clear it, and neither bar carries a **Deselect** — both offer it as an accessibility
-action.
+The geometry is **shared, not forked**: `CharBox`, `PdfWord`, `PdfWordGrouper`, `PdfGlyphBoxMath`, `PdfPageLayout`, `PdfTextIndex`, `PdfTextStrikethrough`, and the outline tree live in `mobix-core/src/main/java/com/mobixournal/render/`, each shell keeping only its PDFBox glue (`PdfTextExtractor`/`PdfOutlineExtractor` over `pdfbox-android`; `DesktopPdfText`/`DesktopPdfOutline` over `org.apache.pdfbox`). In `.mobix` notebooks, `CanvasPdfText` resolves bundled PDFs asynchronously on a worker thread so text selection and outline attach automatically without blocking the frame. `Esc`, tapping empty paper, or changing pages clears the range, and neither bar carries a **Deselect** button — both expose it as an accessibility action.
 
-**A press must hit a word; a drag may approach one.** `PdfTextSelection` (`mobix-core`) is the gesture's pure
-half: `begin` answers only when the point lands on a word — inside its box, or within the press radius
-`PdfHitTolerance` bounds — so whitespace selects nothing instead of the nearest word, while `extend` keeps
-nearest-word anchoring for a drag over a line's gap. A `PdfTextRange` keeps the grab and the pointer's word
-apart (crossing them reverses the range, not the grab), names the `PdfSheetRef` a page draws — its source plus
-`Background.Pdf.pageNo`, never its place in the notebook — and refuses another sheet (`PdfSheetRefTest`).
-**The passage's ends are handles.** `PdfTextHandles` (`mobix-core`) places dots at the start's left edge and end's right edge (`DesignTokens.TEXT_SELECTION_HANDLE_DP` visual, `TEXT_SELECTION_HANDLE_TOUCH_DP` touch target at page scale).
-
-Dragging a dot moves that end to `PdfTextIndex.anchorWord`'s nearest word (crossing the other end reverses the range while keeping the grabbed dot in hand; arrow keys/a11y nudge by one word). Handle hits run before pan and tool (`beginTextHandleDrag`, `pdfTextHandleDrag`) via `PdfTextSelectionHandles` (Android) and `DesktopPdfTextOverlay` (Windows), and the range clears on page list, source, or page changes (`PageCommands.onPagesChanged`, `DesktopPdfIndex`).
+**A press must hit a word; a drag may approach one.** `PdfTextSelection` (`mobix-core`) answers
+`begin`/`beginChar` only when the point lands on a word (`hitWord`/`hitChar`), while `extend`/`extendChar` keeps nearest-word anchoring across gaps and tracks character endpoints (`anchorChar`/`focusChar`) inside `PdfTextRange`. A range names the `PdfSheetRef` a page draws (`Background.Pdf.pageNo`, never notebook index) and refuses cross-sheet extensions (`PdfSheetRefTest`).
+**The passage's ends are handles.** `PdfTextHandles` places stem-and-teardrop handles at the start and end edges (`DesignTokens.TEXT_SELECTION_HANDLE_DP` visual, `TEXT_SELECTION_HANDLE_TOUCH_DP` target), handles crossing cleanly, and supports keyboard/a11y stepping ahead of pan and tools.
 
 **Selection ownership.** A PDF word range (sheet, endpoints, plain-text projection) is neither a model-element
 selection (stable element refs) nor a focused editor range: one canvas owner per pane, Copy goes to the focused
 editor then the active owner and never a stale range; words never become elements or clipboard objects, and
-Copy/Highlight/Underline are the base commands of an extensible bar ([selection-actions.md](selection-actions.md)).
+Copy/Highlight/Underline/Strikethrough are the base commands of an extensible bar ([selection-actions.md](selection-actions.md)).
 
 ## The magnetic highlighter
 
 A highlighter drag over a born-digital page is tested against the same `PdfWord` boxes text selection
-uses (`PdfTextIndex`, page-local pt) by `render/MagneticHighlighter.kt` — pure geometry, JVM-tested. Only
+uses (`PdfTextIndex` keyed by `Background.Pdf.pageNo`, page-local pt) by `render/MagneticHighlighter.kt` — pure geometry, JVM-tested. Only
 a drag that is clearly horizontal qualifies: less than 8 pt, steeper than `0.6 ×` its own width, or over
 no text stays exactly as drawn. When it does qualify, the words the pen line crosses are clustered into
-lines and each line becomes one constant-width band as tall as its glyph boxes plus 1.5 pt of air. The
+lines (never bridging column gutters) and each line becomes one constant-width band as tall as its glyph boxes plus 1.5 pt of air. The
 canvas previews those bands during the drag (`DrawingSurfacePaint.drawCurrent`) and commits them at
 lift-off as ordinary highlighter strokes, so one gesture is still one undo step and the band round-trips
-through `.mobix` and `.xopp` as ink. Snapping is a convenience, never a correction the user did not ask
-for: a margin mark is not silently turned into a sentence. The window commits and previews the same bands from the same object (`DesktopPdfIndex`'s words, `PenPointer.pdfBands` as the live preview), so a
-stylus highlight snaps exactly as a mouse one does.
+through `.mobix` and `.xopp` as ink. The window commits and previews the same bands from `DesktopPdfIndex`.
 
-**Highlight and Underline are one selection's two doors.** The words a selection covers become ordinary strokes on
-the tab's **active layer** through the normal commit path, as **one** undo step for a multi-line selection and
-the same ink in a PDF export: Highlight takes `MagneticHighlighter.selectionStrokes` — the drag's bands, without
-its three-line cap, because a selection may run down a page — in the highlighter's colour; Underline takes
-`PdfTextUnderline.strokes`, one constant-width, plain, round-capped `Tool.PEN` rule per line segment, `GAP_PT`
-below that segment's own word boxes, in the **pen's** colour and width (`underlineTextSelection`,
-`DesktopPdfTextUnderline`). No PDF annotation, no format element: `.mobix`, `.xopp` and an exported PDF carry both
-as ink. Copy writes nothing, a read-only document has neither verb, and the model has **no layer lock** to bypass.
+**Highlight, Underline, and Strikethrough commit ordinary ink strokes.** Selected words become strokes on
+the **active layer** in **one** undo step: Highlight writes `MagneticHighlighter.selectionStrokes` bands; Underline (`PdfTextUnderline.strokes`) and Strikethrough (`PdfTextStrikethrough.strokes`) write level `Tool.PEN` rules in the **pen's** saved ink colour/width (or picked quick-colour swatch). Everything saves in `.mobix`/`.xopp` and exports to PDF with no proprietary annotation element.
 
 ## PDF Contents (the outline)
 

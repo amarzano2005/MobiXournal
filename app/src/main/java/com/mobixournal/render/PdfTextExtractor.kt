@@ -1,90 +1,143 @@
 package com.mobixournal.render
 
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
+import kotlin.math.hypot
 
 /**
- * Extracts the positioned text layer of an imported PDF into a [PdfTextIndex] using PDFBox
- * ([PDFTextStripper]) — the same dependency the exporter uses, so no OCR engine is needed for
- * born-digital PDFs. A scanned (image-only) page simply yields no words ([PdfTextIndex.hasAnyText]
- * is then false); adding OCR for that case is a tracked follow-up. Any failure degrades to an empty
- * index so import never breaks. PDFBox's stripper reports boxes in a top-left origin, y-down frame
- * in points — the same frame `.xopp` geometry uses — so words map to the screen like strokes.
+ * Extracts positioned words from an imported PDF into a [PdfTextIndex] using PDFBox
+ * ([PDFTextStripper]).
  *
- * **One traversal per document.** `PDFTextStripper.getText` walks the whole page range it is given, so
- * asking it for each page in turn parsed the file once per page — on a scanned lecture that is the
- * difference between one pass and two hundred. The stripper now takes the document once and files each
- * line under the page it came from ([WordStripper.pageOf]), which is also what keeps an empty page
- * empty instead of shifting the pages after it.
+ * Uses raw glyph text matrices paired with real font ascent/descent metrics ([PdfGlyphBoxMath])
+ * transformed through each page's effective `CropBox` and `/Rotate`, and groups glyphs with
+ * XY-cut column/gutter segmentation ([PdfPageLayout]) so multi-column papers never interleave
+ * columns or bridge column gutters.
  */
 class PdfTextExtractor {
 
     /**
-     * How many times the last [extract] asked PDFBox to walk a document — `1` for any document with a
-     * page, `0` for one that could not be opened or has none.
-     *
-     * The seam a test reads, because the saving this class buys is a **cost**: a one-pass and a
-     * per-page extractor answer exactly the same words, and only a count can tell them apart.
+     * How many times the last full-document [extract] asked PDFBox to walk a document — `1` for any
+     * document with at least one page, `0` for one that could not be opened or has none.
      */
     internal var traversals: Int = 0
         private set
 
-    fun extract(file: File): PdfTextIndex {
-        val doc = runCatching { PDDocument.load(file) }.getOrNull() ?: return PdfTextIndex(emptyList())
-        return try {
-            val stripper = WordStripper(doc.numberOfPages)
-            traversals = stripper.collect(doc)
-            PdfTextIndex(stripper.pages())
-        } catch (_: Throwable) {
-            PdfTextIndex(emptyList())
-        } finally {
-            doc.close()
-        }
+    fun extract(file: File): PdfTextIndex = runCatching { extractOrThrow(file) }.getOrElse { PdfTextIndex(emptyList()) }
+
+    /** Extract the entire [file], propagating any load or parse error instead of masquerading as a scan. */
+    fun extractOrThrow(file: File): PdfTextIndex {
+        return PDDocument.load(file).use { doc -> extract(doc) }
     }
 
-    /** Collects every page's glyphs into words via the pure [PdfWordGrouper], one pass for the file. */
-    private class WordStripper(pageCount: Int) : PDFTextStripper() {
-        /** One bucket per page, in document order — a page with no words keeps its empty bucket. */
-        private val words: List<ArrayList<PdfWord>> = List(pageCount.coerceAtLeast(0)) { ArrayList() }
+    /** Extract all pages from an already-opened [doc] in a single PDFBox traversal. */
+    fun extract(doc: PDDocument): PdfTextIndex {
+        val pageCount = doc.numberOfPages.coerceAtLeast(0)
+        if (pageCount == 0) {
+            traversals = 0
+            return PdfTextIndex(emptyList())
+        }
+        val stripper = PageCharStripper(start = 1, end = pageCount, total = pageCount)
+        stripper.getText(doc)
+        traversals = 1
+        return PdfTextIndex(stripper.buildPages())
+    }
+
+    /** Extract a single 0-based [pageIndex] from an already-opened [doc] for instant page-first readiness. */
+    fun extractPage(doc: PDDocument, pageIndex: Int): List<PdfWord> {
+        val pageCount = doc.numberOfPages.coerceAtLeast(0)
+        if (pageIndex !in 0 until pageCount) return emptyList()
+        val p = pageIndex + 1
+        val stripper = PageCharStripper(start = p, end = p, total = pageCount)
+        stripper.getText(doc)
+        return stripper.buildPage(pageIndex)
+    }
+
+    private class PageCharStripper(
+        start: Int,
+        end: Int,
+        total: Int,
+    ) : PDFTextStripper() {
+        private val pageChars = Array(total) { ArrayList<CharBox>() }
 
         init {
-            sortByPosition = true
-            // The whole document as one range: PDFBox walks the pages itself and reports the page each
-            // line belongs to, which is both one traversal and the only way the page numbers stay true.
-            startPage = 1
-            endPage = pageCount.coerceAtLeast(1)
+            sortByPosition = false
+            startPage = start
+            endPage = end
         }
-
-        /** Walk [doc] once; answers how many traversals that was. */
-        fun collect(doc: PDDocument): Int {
-            if (words.isEmpty()) return 0
-            getText(doc)
-            return 1
-        }
-
-        fun pages(): List<List<PdfWord>> = words.map { it.toList() }
 
         override fun writeString(text: String, textPositions: List<TextPosition>) {
-            val chars = ArrayList<CharBox>(textPositions.size)
+            val pageIdx = currentPageNo - 1
+            if (pageIdx !in pageChars.indices) return
+            val page: PDPage = currentPage ?: return
+            val crop = page.cropBox ?: page.mediaBox ?: return
+            val cropLlx = crop.lowerLeftX.toDouble()
+            val cropLly = crop.lowerLeftY.toDouble()
+            val cropW = crop.width.toDouble()
+            val cropH = crop.height.toDouble()
+            val rot = page.rotation
+
+            val bucket = pageChars[pageIdx]
             for (tp in textPositions) {
                 val unicode = tp.unicode ?: continue
                 if (unicode.isEmpty()) continue
-                val height = tp.heightDir.toDouble().let { if (it > 0.0) it else tp.fontSizeInPt.toDouble() }
-                // The box arithmetic — and the trap it exists for: PDFBox's yDirAdj is the glyph's
-                // BOTTOM edge, so using it as the top shifts every box down a line — is `glyphBoxes` in
-                // `mobix-core`, shared with the window's reader.
-                chars += glyphBoxes(
-                    unicode,
-                    tp.xDirAdj.toDouble(),
-                    tp.yDirAdj.toDouble(),
-                    tp.widthDirAdj.toDouble(),
-                    height,
-                )
+                val m = tp.textMatrix
+                if (m != null) {
+                    val ux = m.scaleX.toDouble()
+                    val uy = m.shearY.toDouble()
+                    val uLen = hypot(ux, uy)
+                    val vx = m.shearX.toDouble()
+                    val vy = m.scaleY.toDouble()
+                    val vLen = hypot(vx, vy)
+                    val dirX = if (uLen > 1e-6) ux / uLen else 1.0
+                    val dirY = if (uLen > 1e-6) uy / uLen else 0.0
+                    val upX = if (vLen > 1e-6) vx / vLen else 0.0
+                    val upY = if (vLen > 1e-6) vy / vLen else 1.0
+
+                    val fontSizePt = tp.fontSizeInPt.toDouble().let { if (it > 0.5) it else vLen }
+                    val desc = tp.font?.fontDescriptor
+                    val (ascentPt, descentPt) = PdfGlyphBoxMath.fontMetricsPt(
+                        ascentThousandths = desc?.ascent,
+                        descentThousandths = desc?.descent,
+                        capHeightThousandths = desc?.capHeight,
+                        fontSizePt = fontSizePt,
+                    )
+                    val advanceLen = tp.widthDirAdj.toDouble().coerceAtLeast(0.0)
+                    bucket += PdfGlyphBoxMath.fromPdfUserSpace(
+                        text = unicode,
+                        pdfX = m.translateX.toDouble(),
+                        pdfY = m.translateY.toDouble(),
+                        advanceX = dirX * advanceLen,
+                        advanceY = dirY * advanceLen,
+                        upX = upX,
+                        upY = upY,
+                        ascentPt = ascentPt,
+                        descentPt = descentPt,
+                        cropLlx = cropLlx,
+                        cropLly = cropLly,
+                        cropWidth = cropW,
+                        cropHeight = cropH,
+                        rotationDeg = rot,
+                    )
+                } else {
+                    val fallbackH = tp.heightDir.toDouble().let { if (it > 0.0) it else tp.fontSizeInPt.toDouble() }
+                    bucket += glyphBoxes(
+                        text = unicode,
+                        left = tp.xDirAdj.toDouble(),
+                        bottom = tp.yDirAdj.toDouble(),
+                        width = tp.widthDirAdj.toDouble(),
+                        height = fallbackH,
+                    )
+                }
             }
-            val page = currentPageNo - 1
-            if (page in words.indices) words[page] += PdfWordGrouper.group(chars)
         }
+
+        fun buildPage(pageIdx: Int): List<PdfWord> =
+            PdfPageLayout.buildWords(pageChars.getOrNull(pageIdx).orEmpty())
+
+        fun buildPages(): List<List<PdfWord>> =
+            pageChars.map { PdfPageLayout.buildWords(it) }
     }
 }

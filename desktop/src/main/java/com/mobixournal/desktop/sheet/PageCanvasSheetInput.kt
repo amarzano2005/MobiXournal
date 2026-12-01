@@ -51,11 +51,13 @@ internal fun Modifier.sheetInput(
     scroller: SmoothScroller,
     /** Whether the pointer is over a page at all — outside it the sheet wears the arrow, see [overPage]. */
     overPage: Boolean = true,
+    /** Whether the hover pointer sits over selectable PDF text for cursor affordance. */
+    overPdfWord: Boolean = false,
 ): Modifier = this
     .pointerHoverIcon(
         // The desk is not paper: a pen's ring, a hand or a caret over the void promises a gesture nothing
         // there can take, so outside the sheet the pointer is the desktop's own arrow again.
-        if (overPage) toolPointerIcon(tool, ringVisible = ringVisible, panMode = panMode)
+        if (overPage) toolPointerIcon(tool, ringVisible = ringVisible, panMode = panMode, overPdfWord = overPdfWord)
         else PointerIcon.Default,
     )
     .hoverTracking(pointer, followMouse)

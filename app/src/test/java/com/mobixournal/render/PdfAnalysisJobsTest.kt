@@ -157,4 +157,46 @@ class PdfAnalysisJobsTest {
         assertTrue(answered.await(5, TimeUnit.SECONDS))
         assertEquals("the cached text was used and only the outline read", 1, outlines.get())
     }
+
+    @Test
+    fun pageFirstExtractionPublishesPriorityPageBeforeFullCompletion() {
+        val source = File(temp.root, "multi.pdf")
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+            repeat(4) { i ->
+                val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(595f, 842f))
+                doc.addPage(page)
+                com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                    cs.beginText()
+                    cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 12f)
+                    cs.newLineAtOffset(72f, 700f)
+                    cs.showText("WordPage$i")
+                    cs.endText()
+                }
+            }
+            doc.save(source)
+        }
+        val partialReady = CountDownLatch(1)
+        val completed = CountDownLatch(1)
+        var partialSawPriorityPage = false
+        var finishedResult: PdfAnalysisJobs.Result? = null
+        val jobs = PdfAnalysisJobs()
+        jobs.request(
+            file = source,
+            priorityPage = 2,
+            onPartialText = { partial ->
+                partialSawPriorityPage = partial.isPageLoaded(2) && partial.words(2).singleOrNull()?.text == "WordPage2"
+                partialReady.countDown()
+            },
+            onDone = { result ->
+                finishedResult = result
+                completed.countDown()
+            },
+        )
+        assertTrue(partialReady.await(5, TimeUnit.SECONDS))
+        assertTrue("priority page 2 was ready immediately on partial callback", partialSawPriorityPage)
+        assertTrue(completed.await(5, TimeUnit.SECONDS))
+        assertEquals(null, finishedResult?.failure)
+        assertEquals("WordPage0", finishedResult?.text?.words(0)?.singleOrNull()?.text)
+        assertEquals("WordPage3", finishedResult?.text?.words(3)?.singleOrNull()?.text)
+    }
 }

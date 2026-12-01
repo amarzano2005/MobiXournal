@@ -66,6 +66,12 @@ object PenPalette {
     val HIGHLIGHTER_FAVOURITES: List<Int> = listOf(YELLOW, GREEN, BLUE)
 
     /**
+     * Quick annotation swatches shown inside the floating PDF text selection bar on both shells:
+     * **Yellow, Green, Blue, Magenta/Pink, Red**.
+     */
+    val PDF_QUICK_COLORS: List<Int> = listOf(YELLOW, GREEN, BLUE, MAGENTA, RED)
+
+    /**
      * The most colours a palette may hold: room for every desktop swatch plus a working set of one's
      * own, while a picker's swatch grid still fits two or three rows.
      */

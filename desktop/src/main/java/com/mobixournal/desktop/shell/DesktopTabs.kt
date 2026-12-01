@@ -246,6 +246,9 @@ class DesktopTab(
      */
     internal var pdfTextSelecting by mutableStateOf(false)
 
+    /** Quick-pick highlight/underline/strikethrough colour ARGB for PDF text actions, or null to follow the active tool ink. */
+    internal var pdfQuickColour: Int? by mutableStateOf(null)
+
     /**
      * The header's search field, per tab: what the reader typed on **this** document.
      *

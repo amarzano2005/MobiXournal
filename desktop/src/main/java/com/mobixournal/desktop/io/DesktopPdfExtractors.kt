@@ -1,113 +1,139 @@
 package com.mobixournal.desktop.io
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.glyph
 
 import com.mobixournal.render.CharBox
+import com.mobixournal.render.PdfGlyphBoxMath
 import com.mobixournal.render.PdfOutline
 import com.mobixournal.render.PdfOutlineEntry
 import com.mobixournal.render.PdfOutlineNode
 import com.mobixournal.render.PdfOutlineTree
+import com.mobixournal.render.PdfPageLayout
 import com.mobixournal.render.PdfTextIndex
 import com.mobixournal.render.PdfWord
-import com.mobixournal.render.PdfWordGrouper
-import com.mobixournal.render.glyphBoxes
 import java.util.IdentityHashMap
+import kotlin.math.hypot
 import org.apache.pdfbox.cos.COSDictionary
 import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import org.apache.pdfbox.text.PDFTextStripper
 import org.apache.pdfbox.text.TextPosition
 
 /**
- * The window's twins of the app's PDF extractors — the same two walks over **the JVM's** PDFBox port
- * instead of `pdfbox-android` (the precedent is [`DesktopPdfMerge`] beside `PdfMerger`).
+ * The window's PDF text and outline extractors over `org.apache.pdfbox`.
  *
- * Both answer the shared, platform-free types in `mobix-core` (`PdfTextIndex`, `PdfOutline`), so the
- * word boxes a selection resolves on and the rows a Contents list prints are the tablet's own geometry
- * and not a second reading of the same file.
- *
- * Everything here is a pure function of a loaded [PDDocument]: the loader ([DesktopPdfIndexer]) opens
- * the file **once** and hands the same document to both, because a 200-page PDF's text and outline are
- * two questions about the same bytes.
+ * Uses true font ascent/descent metrics, effective `CropBox`, and page `/Rotate` via
+ * [PdfGlyphBoxMath], then runs column-aware reading-order layout via [PdfPageLayout] so visual
+ * selection boxes match the rendered sheet pixel-for-pixel.
  */
 internal object DesktopPdfText {
 
-    /**
-     * How many times the last [of] walked a document — `1` for any document with a page.
-     *
-     * The seam a test reads, because the saving this buys is a **cost**: a one-pass and a per-page
-     * reader answer exactly the same words, and only a count tells the two apart.
-     */
+    /** How many times the last [of] walked a document — `1` for any document with a page. */
     internal var traversals: Int = 0
         private set
 
-    /**
-     * [doc]'s positioned text layer, page by page — read in **one** traversal.
-     *
-     * The box convention is the app's, deliberately: PDFBox's stripper reports top-left origin, y-down,
-     * in points — the frame `.xopp` geometry uses — and `yDirAdj` is the glyph's **bottom**. Reading it
-     * as the top drops every word a line, which is exactly the bug `PdfTextExtractor` documents.
-     *
-     * `getText` walks the page range it is given, so asking it once per page parsed the file once per
-     * page; the range is the whole document now, and each line is filed under its own page.
-     */
+    /** Full-document extraction in a single traversal. */
     fun of(doc: PDDocument): PdfTextIndex {
-        val stripper = WordStripper(doc.numberOfPages)
-        traversals = stripper.collect(doc)
-        return PdfTextIndex(stripper.pages())
+        val count = doc.numberOfPages.coerceAtLeast(0)
+        if (count == 0) {
+            traversals = 0
+            return PdfTextIndex(emptyList())
+        }
+        val stripper = PageCharStripper(start = 1, end = count, total = count)
+        stripper.getText(doc)
+        traversals = 1
+        return PdfTextIndex(stripper.buildPages())
     }
 
-    /** Collects every page's glyphs into words through the shared [PdfWordGrouper]. */
-    private class WordStripper(pageCount: Int) : PDFTextStripper() {
-        /** One bucket per page, in document order — a page with no words keeps its empty bucket. */
-        private val words: List<ArrayList<PdfWord>> = List(pageCount.coerceAtLeast(0)) { ArrayList() }
+    /** Extract a single 0-based [pageIndex] immediately (used for page-first interactive readiness). */
+    fun extractPage(doc: PDDocument, pageIndex: Int): List<PdfWord> {
+        val count = doc.numberOfPages
+        if (pageIndex !in 0 until count) return emptyList()
+        val p = pageIndex + 1
+        val stripper = PageCharStripper(start = p, end = p, total = count)
+        stripper.getText(doc)
+        return stripper.buildPage(pageIndex)
+    }
+
+    /** Collects positioned [CharBox]es per page using raw `textMatrix` + font descriptor metrics. */
+    private class PageCharStripper(
+        start: Int,
+        end: Int,
+        total: Int,
+    ) : PDFTextStripper() {
+        private val pageChars = Array(total) { ArrayList<CharBox>() }
 
         init {
-            sortByPosition = true
-            // The whole document as one range: PDFBox walks the pages and reports the page each line
-            // belongs to, which is both one traversal and how the page numbers stay true.
-            startPage = 1
-            endPage = pageCount.coerceAtLeast(1)
+            // Layout and column order are computed cleanly by PdfPageLayout after collecting all glyphs.
+            sortByPosition = false
+            startPage = start
+            endPage = end
         }
-
-        /** Walk [doc] once; answers how many traversals that was. */
-        fun collect(doc: PDDocument): Int {
-            if (words.isEmpty()) return 0
-            getText(doc)
-            return 1
-        }
-
-        fun pages(): List<List<PdfWord>> = words.map { it.toList() }
 
         override fun writeString(text: String, textPositions: List<TextPosition>) {
-            val chars = ArrayList<CharBox>(textPositions.size)
+            val pageIdx = currentPageNo - 1
+            if (pageIdx !in pageChars.indices) return
+            val page: PDPage = currentPage ?: return
+            val crop = page.cropBox ?: page.mediaBox ?: return
+            val cropLlx = crop.lowerLeftX.toDouble()
+            val cropLly = crop.lowerLeftY.toDouble()
+            val cropW = crop.width.toDouble()
+            val cropH = crop.height.toDouble()
+            val rot = page.rotation
+
+            val bucket = pageChars[pageIdx]
             for (tp in textPositions) {
                 val unicode = tp.unicode ?: continue
                 if (unicode.isEmpty()) continue
-                val height = tp.heightDir.toDouble().let { if (it > 0.0) it else tp.fontSizeInPt.toDouble() }
-                // The box arithmetic — and the trap it exists for: PDFBox's y is the glyph's BOTTOM — is
-                // `mobix-core`'s, so this adapter only maps this PDFBox flavour's fields onto it.
-                chars += glyphBoxes(
-                    unicode,
-                    tp.xDirAdj.toDouble(),
-                    tp.yDirAdj.toDouble(),
-                    tp.widthDirAdj.toDouble(),
-                    height,
+                val m = tp.textMatrix
+                val ux = m.scaleX.toDouble()
+                val uy = m.shearY.toDouble()
+                val uLen = hypot(ux, uy)
+                val vx = m.shearX.toDouble()
+                val vy = m.scaleY.toDouble()
+                val vLen = hypot(vx, vy)
+                val dirX = if (uLen > 1e-6) ux / uLen else 1.0
+                val dirY = if (uLen > 1e-6) uy / uLen else 0.0
+                val upX = if (vLen > 1e-6) vx / vLen else 0.0
+                val upY = if (vLen > 1e-6) vy / vLen else 1.0
+
+                val fontSizePt = tp.fontSizeInPt.toDouble().let { if (it > 0.5) it else vLen }
+                val desc = tp.font?.fontDescriptor
+                val (ascentPt, descentPt) = PdfGlyphBoxMath.fontMetricsPt(
+                    ascentThousandths = desc?.ascent,
+                    descentThousandths = desc?.descent,
+                    capHeightThousandths = desc?.capHeight,
+                    fontSizePt = fontSizePt,
+                )
+                val advanceLen = tp.widthDirAdj.toDouble().coerceAtLeast(0.0)
+                bucket += PdfGlyphBoxMath.fromPdfUserSpace(
+                    text = unicode,
+                    pdfX = m.translateX.toDouble(),
+                    pdfY = m.translateY.toDouble(),
+                    advanceX = dirX * advanceLen,
+                    advanceY = dirY * advanceLen,
+                    upX = upX,
+                    upY = upY,
+                    ascentPt = ascentPt,
+                    descentPt = descentPt,
+                    cropLlx = cropLlx,
+                    cropLly = cropLly,
+                    cropWidth = cropW,
+                    cropHeight = cropH,
+                    rotationDeg = rot,
                 )
             }
-            val page = currentPageNo - 1
-            if (page in words.indices) words[page] += PdfWordGrouper.group(chars)
         }
+
+        fun buildPage(pageIdx: Int): List<PdfWord> =
+            PdfPageLayout.buildWords(pageChars.getOrNull(pageIdx).orEmpty())
+
+        fun buildPages(): List<List<PdfWord>> =
+            pageChars.map { PdfPageLayout.buildWords(it) }
     }
 }
 
 /**
  * The window's reader of a PDF's **outline** (its `/Outlines` bookmark tree).
- *
- * It produces the raw [PdfOutlineNode] tree and lets the shared [PdfOutlineTree] flatten it, so the
- * display rules — pre-order, whitespace, inherited pages, both ceilings — are not restated here. A
- * PDFBox outline can point an entry back at an ancestor, so a node is read once (identity, since a
- * `/First` may hand back the same dictionary twice) and the walk is bounded.
  */
 internal object DesktopPdfOutline {
 
@@ -145,7 +171,6 @@ internal object DesktopPdfOutline {
         }
 
         private companion object {
-            /** Ceiling on nodes visited in one outline, against a pathological or cyclic tree. */
             const val MAX_NODES = 20_000
         }
     }

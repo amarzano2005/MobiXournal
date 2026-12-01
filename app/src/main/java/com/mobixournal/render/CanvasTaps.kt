@@ -42,6 +42,9 @@ internal class TapClassifier(
     var tapX = 0f
         private set
 
+    var tapY = 0f
+        private set
+
     /** True while a Hand-tool press is still a candidate for a tap. */
     var candidate = false
         private set
@@ -77,6 +80,7 @@ internal class TapClassifier(
         downX = x
         downY = y
         tapX = x
+        tapY = y
     }
 
     /** A move of the gesture in progress: travelling past the slop makes it a pan, not a tap. */

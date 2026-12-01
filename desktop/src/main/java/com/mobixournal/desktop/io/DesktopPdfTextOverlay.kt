@@ -17,9 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -63,10 +66,12 @@ internal fun DrawScope.drawPdfTextSelection(words: List<PdfWord>, pxPerPt: Float
     for (span in PdfSelectionSpans.of(words)) {
         val size = Size((span.width * pxPerPt).toFloat(), (span.height * pxPerPt).toFloat())
         if (size.width <= 0f || size.height <= 0f) continue
-        drawRect(
+        val corner = minOf(size.height * 0.16f, 4f)
+        drawRoundRect(
             color = DesktopTheme.accent.copy(alpha = DesignTokens.TEXT_SELECTION_WASH_ALPHA),
             topLeft = Offset((span.left * pxPerPt).toFloat(), (span.top * pxPerPt).toFloat()),
             size = size,
+            cornerRadius = CornerRadius(corner, corner),
         )
     }
 }
@@ -148,37 +153,37 @@ internal fun PdfTextHandlesOverlay(
             (offsetY * density).toDouble(),
         )
         if (at.x < 0f || at.y < 0f || at.x > canvas.width || at.y > canvas.height) continue
+        val stemPx = (at.y - at.topY).coerceAtLeast(0f)
+        val totalHeightDp = with(LocalDensity.current) { (touchPx + stemPx).toDp() }
         HandleDot(
             handle = handle,
+            stemPx = stemPx,
             density = density,
             onNudge = ui.onHandleNudge,
             modifier = Modifier
                 .offset {
-                    IntOffset((at.x - touchPx / 2f).roundToInt(), (at.y - touchPx / 2f).roundToInt())
+                    IntOffset((at.x - touchPx / 2f).roundToInt(), (at.y - touchPx / 2f - stemPx).roundToInt())
                 }
-                .size(touchDp),
+                .size(width = touchDp, height = totalHeightDp),
         )
     }
 }
 
 /**
- * One handle: a dot inside a screen-sized target square, focusable, with the shared focus ring and the counted
- * moves on the arrow keys.
- *
- * The square is [DesignTokens.TEXT_SELECTION_HANDLE_TOUCH_DP] across and it does not scale with the page, so the
- * grip is the same at 30 % and at 300 %; the dot inside is [DesignTokens.TEXT_SELECTION_HANDLE_DP]. Both are
- * tokens, and neither is a page quantity — a handle that shrank with the zoom would stop being a target exactly
- * where a reader needs it most.
+ * One handle: vertical stem running the line height down into a teardrop knob inside a screen-sized
+ * target, focusable, with the shared focus ring and arrow-key stepping.
  */
 @Composable
 private fun HandleDot(
     handle: PdfTextHandlePoint,
+    stemPx: Float,
     density: Float,
     onNudge: ((PdfTextHandle, Int) -> Boolean)?,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     val radiusPx = PdfTextHandles.drawnRadiusPx(density)
+    val touchRadiusPx = PdfTextHandles.touchRadiusPx(density)
     Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
@@ -203,19 +208,42 @@ private fun HandleDot(
                     },
                 )
             },
-        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(with(LocalDensity.current) { (radiusPx * 2f + 8f * density).toDp() })) {
-            val centre = Offset(size.width / 2f, size.height / 2f)
-            // The sheet's own white under the dot, as a component's pin wears it: on black ink, on a grey scan
-            // and on the theme's dark paper the accent needs an edge to be seen as an object.
-            drawCircle(color = Color.White, radius = radiusPx + 2f * density, center = centre)
-            drawCircle(color = DesktopTheme.accent, radius = radiusPx, center = centre)
+        Canvas(Modifier.matchParentSize()) {
+            val cx = size.width / 2f
+            val knobCy = stemPx + touchRadiusPx
+            val stemTopY = touchRadiusPx
+            if (stemPx > 1f) {
+                drawLine(
+                    color = Color.White,
+                    start = Offset(cx, stemTopY),
+                    end = Offset(cx, knobCy),
+                    strokeWidth = 3.5f * density,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = DesktopTheme.accent,
+                    start = Offset(cx, stemTopY),
+                    end = Offset(cx, knobCy),
+                    strokeWidth = 2f * density,
+                    cap = StrokeCap.Round,
+                )
+            }
+            val cusp = Path().apply {
+                moveTo(cx, knobCy - radiusPx * 1.45f)
+                lineTo(cx + radiusPx * 0.85f, knobCy)
+                lineTo(cx - radiusPx * 0.85f, knobCy)
+                close()
+            }
+            drawPath(path = cusp, color = Color.White)
+            drawCircle(color = Color.White, radius = radiusPx + 2f * density, center = Offset(cx, knobCy))
+            drawPath(path = cusp, color = DesktopTheme.accent)
+            drawCircle(color = DesktopTheme.accent, radius = radiusPx, center = Offset(cx, knobCy))
             if (focused) {
                 drawCircle(
                     color = DesktopTheme.accent,
                     radius = radiusPx + 6f * density,
-                    center = centre,
+                    center = Offset(cx, knobCy),
                     style = Stroke(width = 2f * density),
                 )
             }

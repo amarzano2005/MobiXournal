@@ -110,6 +110,7 @@ internal fun DrawingSurfaceView.paint() {
             BackgroundRenderer.draw(
                 canvas, box, scrollX, scrollY, pageBitmapFor(box), pdfTilesFor(box),
                 width.toFloat(), height.toFloat(),
+                pdfUnavailable = isPdfUnavailableFor(box),
             )
             drawPageElements(canvas, box)
             drawPageOutline(canvas, box)
@@ -176,7 +177,7 @@ private fun DrawingSurfaceView.reportFrame(elapsedNanos: Long) {
  * ([BackgroundResolver.drainMissing]). A document whose backgrounds resolved at open reports them at
  * open instead, which is why this stays silent when there is no resolver.
  */
-private fun DrawingSurfaceView.reportMissingBackgrounds() {
+internal fun DrawingSurfaceView.reportMissingBackgrounds() {
     val missing = backgroundResolver?.drainMissing().orEmpty()
     if (missing.isEmpty()) return
     onMissingBackground?.invoke(missing)
@@ -221,12 +222,8 @@ internal fun DrawingSurfaceView.pdfSheetFor(background: Background.Pdf, targetWi
  * written in the page that names it — so the cache is opened here, on the frame that first draws
  * such a page. Every other document sets its source at load, and this is then the identity.
  */
-internal fun DrawingSurfaceView.pdfSourceFor(background: Background.Pdf): PdfPageCache? {
-    pdfSource?.let { return it }
-    val file = backgroundResolver?.file(background) ?: return null
-    setPdfSource(PdfPageCache.shared(file))
-    return pdfSource
-}
+internal fun DrawingSurfaceView.pdfSourceFor(background: Background.Pdf): PdfPageCache? =
+    resolvePdfSourceAsync(background)
 
 /**
  * Open the bytes a `pixmap` background's `filename` points at. The local copy the loader made
@@ -384,9 +381,11 @@ internal fun DrawingSurfaceView.drawCurrent(canvas: Canvas) {
     // The magnetic highlighter previews what the lift will commit: while the drag is over text, the
     // flat bands stand in for the freehand path, so the snap is never a surprise at touch-up.
     if (tool == Tool.HIGHLIGHTER && preview == null) {
+        val pdfPageNo = (box.page.background as? Background.Pdf)?.pageNo
+        val words = if (pdfPageNo != null) pdfTextIndex?.words(pdfPageNo).orEmpty() else emptyList()
         val bands = MagneticHighlighter.strokes(
             pts,
-            pdfTextIndex?.words(ink.currentPage).orEmpty(),
+            words,
             strokeColor(),
         )
         if (bands.isNotEmpty()) {
@@ -433,17 +432,16 @@ internal fun DrawingSurfaceView.drawTextSelection(canvas: Canvas) {
     if (textSelPage < 0 || textSelAnchor < 0) return
     val box = layout.boxes.getOrNull(textSelPage) ?: return
     val sheet = textSelectionSheet() ?: return
-    // The words come from the sheet this page draws (`Background.Pdf.pageNo`), not from the page's position.
-    val words = PdfTextSelection.boxes(index, PdfTextRange(sheet, textSelAnchor, textSelFocus))
-    // One band per line, the spaces between its words included: a box per word reads as a row of tiles
-    // rather than a passage. Nothing here is animated — only the boundary advances as the pointer crosses
-    // words, which is what a native selection does.
+    // The words come from the sheet this page draws (`Background.Pdf.pageNo`), and keep endpoint char slices.
+    val words = PdfTextSelection.boxes(index, currentTextRange(sheet))
+    val density = resources.displayMetrics.density
     for (span in PdfSelectionSpans.of(words)) {
         val l = (span.left * box.scale + box.leftPx - scrollX).toFloat()
         val t = (span.top * box.scale + box.topPx - scrollY).toFloat()
         val r = (span.right * box.scale + box.leftPx - scrollX).toFloat()
         val b = (span.bottom * box.scale + box.topPx - scrollY).toFloat()
-        canvas.drawRect(l, t, r, b, chrome.textSelect)
+        val corner = minOf((b - t) * 0.16f, 4f * density).coerceAtLeast(0f)
+        canvas.drawRoundRect(l, t, r, b, corner, corner, chrome.textSelect)
     }
     drawTextSelectionHandles(canvas)
 }

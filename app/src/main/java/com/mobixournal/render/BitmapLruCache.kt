@@ -30,8 +30,11 @@ abstract class BitmapLruCache<K : Any>(
     /** Access-ordered so eviction drops the least recently *used* entry, not the oldest. */
     protected val cache = LinkedHashMap<K, Bitmap>(16, 0.75f, true)
 
-    /** Keys a worker is already producing, so a repeated request doesn't queue the work twice. */
+    /** Keys a worker is already producing or has queued, so a repeated request doesn't queue twice. */
     protected val pending = LinkedHashSet<K>()
+    private val highQueue = ArrayDeque<K>()
+    private val lowQueue = ArrayDeque<K>()
+    private var draining = false
 
     protected var cachedBytes = 0L
 
@@ -81,15 +84,32 @@ abstract class BitmapLruCache<K : Any>(
 
     // --- the shared core ----------------------------------------------------------------------
 
-    /** Caller holds [lock]. Queue [key] for background production if it isn't queued already. */
-    protected fun enqueue(key: K) {
-        if (!pending.add(key)) return
-        worker.execute {
-            val skip = synchronized(lock) {
+    /** Caller holds [lock]. Queue [key] for background production; [priority] runs before prefetch work. */
+    protected fun enqueue(key: K, priority: Boolean = false) {
+        if (cache.containsKey(key) || closed) return
+        if (!pending.add(key)) {
+            if (priority && lowQueue.remove(key)) highQueue.addLast(key)
+            return
+        }
+        if (priority) highQueue.addLast(key) else lowQueue.addLast(key)
+        if (!draining) {
+            draining = true
+            worker.execute { drainWorker() }
+        }
+    }
+
+    private fun drainWorker() {
+        while (true) {
+            val next = synchronized(lock) {
+                val key = highQueue.removeFirstOrNull() ?: lowQueue.removeFirstOrNull()
+                if (key == null) {
+                    draining = false
+                    return
+                }
                 pending.remove(key)
-                stale(key)
-            }
-            if (!skip && produce(key) != null) announce()
+                if (stale(key)) null else key
+            } ?: continue
+            if (produce(next) != null) announce()
         }
     }
 
@@ -155,6 +175,8 @@ abstract class BitmapLruCache<K : Any>(
     /** Caller holds [lock]. Drop every cached bitmap and hand its bytes back to the budget. */
     protected fun discardAll() {
         pending.clear()
+        highQueue.clear()
+        lowQueue.clear()
         cache.clear()
         onDiscard()
         onCacheChanged()

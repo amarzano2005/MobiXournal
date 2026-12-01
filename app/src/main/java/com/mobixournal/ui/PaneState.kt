@@ -83,6 +83,10 @@ class PaneState {
      * the action bar — see [com.mobixournal.render.PdfTextActionPhase].
      */
     var textSelectionPhase by mutableStateOf(com.mobixournal.render.PdfTextActionPhase.ABSENT)
+    /** Focus-handle screen target to avoid overlapping the floating bar. */
+    var textSelectionFocusHandle by mutableStateOf<com.mobixournal.render.PdfBarBox?>(null)
+    /** Quick-pick PDF annotation colour ARGB override, or null to use the active pen/highlighter colour. */
+    var pdfQuickColor by mutableStateOf<Int?>(null)
     /**
      * Whether a direct selection attempt found no words — a long press on a scan, a page still being read, or a
      * read that failed. The availability pill is shown while it is true, so the entry explains itself; a

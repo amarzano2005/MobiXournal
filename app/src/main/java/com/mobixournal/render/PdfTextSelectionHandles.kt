@@ -9,6 +9,8 @@
 package com.mobixournal.render
 
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.view.MotionEvent
 
 /**
@@ -139,8 +141,33 @@ internal fun DrawingSurfaceView.drawTextSelectionHandles(canvas: Canvas) {
     val density = resources.displayMetrics.density
     val radius = PdfTextHandles.drawnRadiusPx(density)
     val halo = radius + 2f * density
+    val stemHaloWidth = 3.5f * density
+    val stemWidth = 2f * density
+    val stemHaloPaint = Paint(chrome.pinHalo).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stemHaloWidth
+        strokeCap = Paint.Cap.ROUND
+    }
+    val stemPaint = Paint(chrome.textSelectHandle).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stemWidth
+        strokeCap = Paint.Cap.ROUND
+    }
     for (point in points) {
+        val topY = point.topY.coerceAtMost(point.y)
+        if (point.y - topY > 1f) {
+            canvas.drawLine(point.x, topY, point.x, point.y, stemHaloPaint)
+            canvas.drawLine(point.x, topY, point.x, point.y, stemPaint)
+        }
+        val cusp = Path().apply {
+            moveTo(point.x, point.y - radius * 1.45f)
+            lineTo(point.x + radius * 0.85f, point.y)
+            lineTo(point.x - radius * 0.85f, point.y)
+            close()
+        }
+        canvas.drawPath(cusp, chrome.pinHalo)
         canvas.drawCircle(point.x, point.y, halo, chrome.pinHalo)
+        canvas.drawPath(cusp, chrome.textSelectHandle)
         canvas.drawCircle(point.x, point.y, radius, chrome.textSelectHandle)
     }
 }

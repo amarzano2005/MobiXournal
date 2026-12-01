@@ -125,7 +125,7 @@ class PdfWordPressTest {
         try {
             val begun = DesktopPdfTextSelect.begin(tab, 55.0, 106.0, 6.0)!!
             val forward = DesktopPdfTextSelect.extend(tab, begun, 150.0, 126.0)
-            assertEquals("Magnetic highlighter snaps every line", DesktopPdfTextSelect.text(tab, forward))
+            assertEquals("Magnetic highlighter\nsnaps every line", DesktopPdfTextSelect.text(tab, forward))
             val back = DesktopPdfTextSelect.extend(tab, begun.copy(focus = 4), 150.0, 106.0)
             assertEquals("a range that comes back shrinks to what is left", "Magnetic highlighter", DesktopPdfTextSelect.text(tab, back))
             assertEquals("the anchor never moves", 0, forward.anchor)

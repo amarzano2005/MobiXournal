@@ -138,8 +138,16 @@ internal fun toolPointerIcon(
     tool: DesktopTool,
     ringVisible: Boolean,
     panMode: Boolean = false,
+    overPdfWord: Boolean = false,
 ): PointerIcon = when {
-    panMode || tool == DesktopTool.HAND -> PointerIcon.Hand
+    panMode -> PointerIcon.Hand
+    overPdfWord && (
+        tool == DesktopTool.HAND ||
+            tool == DesktopTool.MARQUEE ||
+            tool == DesktopTool.LASSO ||
+            tool == DesktopTool.PDF_TEXT_SELECT
+        ) -> PointerIcon(textCursor)
+    tool == DesktopTool.HAND -> PointerIcon.Hand
     // The PDF text-select slot reads words too: an I-beam says "drag across this line", where a ring the
     // size of the nib would promise ink no selection lays.
     tool == DesktopTool.TEXT || tool == DesktopTool.PDF_TEXT_SELECT -> PointerIcon(textCursor)

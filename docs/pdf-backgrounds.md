@@ -67,8 +67,7 @@ also `prefetch`es one page either side of the viewport, so scrolling a long docu
 cache. Evicted bitmaps are *not* recycled — the drawing thread may still hold one for the frame in
 flight; the GC reclaims them. Past the whole-page raster ceiling `requestTiles` supplies
 viewport-sized tiles rendered at the true on-screen scale (see the zoom paragraph above), so text
-keeps sharpening as you zoom. A `.xopp` whose PDF isn't present falls back to a
-plain sheet. **Import PDF** (`PdfImport`, invoked from `MainActivity` on the tablet and from the window's own import on the PC) copies the picked PDF into
+keeps sharpening as you zoom (`BitmapLruCache` runs a priority dual queue so visible tiles rasterize ahead of background prefetch, and `BackgroundRenderer` pixel-snaps tile rects to eliminate seams). Bundled `.mobix` PDFs resolve asynchronously off `paint()` (`CanvasPdfText.resolvePdfSourceAsync`) and draw a subtle *PDF background unavailable* notice when missing. On Windows, `PageBackdrop.pdfFrame` renders zoom-aware whole pages (1.5×–4× up to 2400 px) and 512 px viewport tiles at high zoom under a 128 MiB byte-LRU cache directly beneath the GPU-recorded vector `PagePicture`, keeping ink smooth while text stays sharp at every zoom. **Import PDF** (`PdfImport`, invoked from `MainActivity` on the tablet and from the window's own import on the PC) copies the picked PDF into
 app cache and builds pages from it (`PdfImport.pagesFor`) — one page per PDF page, sized from the PDF,
 with the `filename`+`domain` on the first of them only and `pageno` thereafter (the desktop on-disk
 convention). Both shells ask the same question **after** the file has been read — which pages, as a

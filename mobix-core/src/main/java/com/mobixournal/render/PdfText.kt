@@ -4,7 +4,8 @@ package com.mobixournal.render
  * The positioned text layer of an imported PDF, and the pure geometry a text-selection tool needs.
  * All boxes are in **page-local points** (origin top-left, y-down — the same frame `.xopp` geometry
  * uses), so they map to the screen through a [PageBox] exactly like strokes. Extraction (PDFBox) is
- * a thin glue layer in [PdfTextExtractor]; everything here is Android-free and JVM-tested.
+ * a thin glue layer in `PdfTextExtractor` / `DesktopPdfText`; everything here is Android-free and
+ * JVM-tested.
  */
 
 /** One glyph from the PDF text layer, its box in page-local points. */
@@ -14,29 +15,27 @@ data class CharBox(
     val top: Double,
     val right: Double,
     val bottom: Double,
+    val baseline: Double = bottom,
 )
 
 /**
- * The glyphs of one PDFBox string as page-local boxes: [bottom] is the glyph's own bottom edge (PDFBox's
- * `yDirAdj`, top-left origin, y-down) and [height] its own height, so the top sits one height above it.
- *
- * **This arithmetic is the shared half of extraction.** Both shells glue their own PDFBox flavour to it
- * (the tablet's `com.tom_roush` port, the window's `org.apache.pdfbox`), and the trap is the same in both:
- * using the reported y as the *top* shifts every box down a line — so the rule is written once, here, rather
- * than in each adapter.
+ * The glyphs of one PDFBox string as page-local boxes: [bottom] is the glyph's own bottom edge and
+ * [height] its height, so the top sits one height above it.
  */
 fun glyphBoxes(text: String, left: Double, bottom: Double, width: Double, height: Double): List<CharBox> {
     if (text.isEmpty()) return emptyList()
     val top = bottom - height
-    if (text.length == 1) return listOf(CharBox(text[0], left, top, left + width, bottom))
+    if (text.length == 1) return listOf(CharBox(text[0], left, top, left + width, bottom, baseline = bottom))
     val step = width / text.length
     return text.mapIndexed { idx, ch ->
         val charLeft = left + idx * step
-        CharBox(ch, charLeft, top, charLeft + step, bottom)
+        CharBox(ch, charLeft, top, charLeft + step, bottom, baseline = bottom)
     }
 }
 
-/** A whole word (whitespace-delimited) with the union box of its glyphs, in page-local points. */
+/**
+ * A whole word (whitespace-delimited) with the union box of its glyphs, in page-local points.
+ */
 data class PdfWord(
     val text: String,
     val left: Double,
@@ -44,6 +43,7 @@ data class PdfWord(
     val right: Double,
     val bottom: Double,
     val chars: List<CharBox> = emptyList(),
+    val baseline: Double = bottom,
 ) {
     fun contains(x: Double, y: Double): Boolean = x in left..right && y in top..bottom
     val centerX: Double get() = (left + right) / 2
@@ -63,19 +63,13 @@ data class PdfWord(
             right = sub.maxOf { it.right },
             bottom = sub.maxOf { it.bottom },
             chars = sub.toList(),
+            baseline = sub.map { it.baseline }.sorted()[sub.size / 2],
         )
     }
 }
 
 /**
  * How far a press may sit outside a word's box and still count as a press on that word, in page points.
- *
- * A finger or a mouse never lands on a glyph's exact box, so *entering* a selection gets a small slack —
- * bounded twice, because an unbounded slack turns "press on text" into "select the nearest paragraph".
- * [ofScreenPx] converts a screen-space press radius into page points at the view's zoom and caps it at
- * [MAX_PT]; [PdfTextIndex.hitWord] then caps each word's own slack at [WORD_HEIGHT_RATIO] of its height.
- * Bounded this way, a press far from any text is a **miss** — which is what lets a direct-entry gesture
- * decide the press was not about text at all — while a press on the edge of a letter still hits it.
  */
 object PdfHitTolerance {
     /** The press radius a direct text gesture gets, in screen dp — one number for both shells. */
@@ -137,20 +131,75 @@ object PdfWordGrouper {
         right = glyphs.maxOf { it.right },
         bottom = glyphs.maxOf { it.bottom },
         chars = glyphs.toList(),
+        baseline = glyphs.map { it.baseline }.sorted()[glyphs.size / 2],
     )
 }
 
 /**
- * Per-page positioned words extracted from an imported PDF, in reading order. Backs the text-select
- * tool: pointer positions (page-local pt) resolve to word indices, and an index range yields the
- * selected boxes (to highlight) and text (to copy). Reading order is PDFBox's position sort.
+ * Per-page positioned words extracted from an imported PDF, in reading order. Supports both eager
+ * lists and lazy/incremental per-page extraction so a visible page becomes selectable immediately
+ * while the rest of a long document finishes in the background.
  */
-class PdfTextIndex(private val pages: List<List<PdfWord>>) {
+class PdfTextIndex private constructor(
+    val pageCount: Int,
+    initialPages: List<List<PdfWord>>?,
+    private val pageLoader: ((Int) -> List<PdfWord>)?,
+) {
+    constructor(pages: List<List<PdfWord>>) : this(pages.size, pages, null)
 
-    fun words(page: Int): List<PdfWord> = pages.getOrElse(page) { emptyList() }
+    companion object {
+        /** Create an index populated on-demand per page via [loader] (and/or incremental [setPageWords]). */
+        fun lazy(pageCount: Int, loader: ((Int) -> List<PdfWord>)? = null): PdfTextIndex =
+            PdfTextIndex(pageCount.coerceAtLeast(0), null, loader)
+    }
+
+    private val lock = Any()
+    private val pageSlots = arrayOfNulls<List<PdfWord>>(pageCount)
+
+    init {
+        if (initialPages != null) {
+            for (i in 0 until minOf(initialPages.size, pageCount)) {
+                pageSlots[i] = initialPages[i]
+            }
+        }
+    }
+
+    /** Seed or replace the words for [page] once extracted. */
+    fun setPageWords(page: Int, words: List<PdfWord>) {
+        if (page !in 0 until pageCount) return
+        synchronized(lock) { pageSlots[page] = words }
+    }
+
+    /** True when [page] has already been populated without needing [pageLoader]. */
+    fun isPageLoaded(page: Int): Boolean {
+        if (page !in 0 until pageCount) return true
+        return synchronized(lock) { pageSlots[page] != null }
+    }
+
+    fun words(page: Int): List<PdfWord> {
+        if (page !in 0 until pageCount) return emptyList()
+        synchronized(lock) { pageSlots[page] }?.let { return it }
+        val loaded = pageLoader?.invoke(page) ?: return emptyList()
+        synchronized(lock) {
+            pageSlots[page]?.let { return it }
+            pageSlots[page] = loaded
+            return loaded
+        }
+    }
 
     /** True when at least one page carried an extractable text layer (i.e. not a scanned image PDF). */
-    val hasAnyText: Boolean = pages.any { it.isNotEmpty() }
+    val hasAnyText: Boolean
+        get() {
+            val loaded = synchronized(lock) {
+                if (pageSlots.any { it != null && it.isNotEmpty() }) return true
+                pageSlots.indices.filter { pageSlots[it] == null }
+            }
+            if (pageLoader == null) return false
+            for (i in loaded) {
+                if (words(i).isNotEmpty()) return true
+            }
+            return false
+        }
 
     /**
      * Index of the word to anchor a selection at [x],[y] (page-local pt): the word under the point,
@@ -160,7 +209,6 @@ class PdfTextIndex(private val pages: List<List<PdfWord>>) {
         val ws = words(page)
         if (ws.isEmpty()) return null
         ws.indexOfFirst { it.contains(x, y) }.let { if (it >= 0) return it }
-        // Prefer words on the same horizontal line band so dragging horizontally never jumps lines.
         var bestSameLine = -1
         var bestSameLineDist = Double.MAX_VALUE
         var best = 0
@@ -208,14 +256,47 @@ class PdfTextIndex(private val pages: List<List<PdfWord>>) {
         return best
     }
 
+    /** Strict hit returning `(wordIndex, charIndex)` when ([x], [y]) lands on a word, else null. */
+    fun hitChar(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Pair<Int, Int>? {
+        val word = hitWord(page, x, y, tolerancePt) ?: return null
+        val ch = charIndexAt(page, word, x) ?: -1
+        return word to ch
+    }
+
+    /** Nearest `(wordIndex, charIndex)` on [page] for drag extension. */
+    fun anchorChar(page: Int, x: Double, y: Double): Pair<Int, Int>? {
+        val word = anchorWord(page, x, y) ?: return null
+        val ch = charIndexAt(page, word, x) ?: -1
+        return word to ch
+    }
+
+    /**
+     * Inclusive `(startWord, endWord)` of the visual line (same column) under ([x], [y]), or null
+     * when the press misses text.
+     */
+    fun lineRangeAt(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Pair<Int, Int>? {
+        val center = hitWord(page, x, y, tolerancePt) ?: return null
+        val ws = words(page)
+        var lo = center
+        while (lo > 0 && sameVisualSegment(ws[lo - 1], ws[lo])) lo--
+        var hi = center
+        while (hi < ws.lastIndex && sameVisualSegment(ws[hi], ws[hi + 1])) hi++
+        return lo to hi
+    }
+
+    private fun sameVisualSegment(leftWord: PdfWord, rightWord: PdfWord): Boolean {
+        val h1 = (leftWord.bottom - leftWord.top).coerceAtLeast(1.0)
+        val h2 = (rightWord.bottom - rightWord.top).coerceAtLeast(1.0)
+        val overlap = minOf(leftWord.bottom, rightWord.bottom) - maxOf(leftWord.top, rightWord.top)
+        if (overlap < PdfSelectionSpans.LINE_OVERLAP_RATIO * minOf(h1, h2)) return false
+        val lineH = maxOf(h1, h2)
+        val gap = rightWord.left - leftWord.right
+        return gap >= -lineH * 0.5 && gap <= PdfSelectionSpans.SPACE_GAP_RATIO * lineH
+    }
+
     /**
      * Strict hit: the index of the word under ([x], [y]) — inside its box, or within [tolerancePt] of it —
-     * or null when the point lands in whitespace. This is the **entering** query: a press on empty paper
-     * must not start a selection on the nearest word from across the page.
-     *
-     * [tolerancePt] is bounded, not trusted ([PdfHitTolerance]), and a word's slack is capped by its own
-     * height, so a generous press radius can never reach a word across the gutter. When two boxes are within
-     * one slack of the point the nearer centre answers, so the result never depends on list order.
+     * or null when the point lands in whitespace.
      */
     fun hitWord(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Int? {
         val ws = words(page)
