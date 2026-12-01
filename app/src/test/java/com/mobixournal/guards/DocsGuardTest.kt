@@ -1071,6 +1071,25 @@ class DocsGuardTest {
     }
 
     /**
+     * Keeps `site/index.html` (`softwareVersion` in its SoftwareApplication JSON-LD) aligned with
+     * `app/build.gradle.kts` `versionName` so every release/publish updates the GitHub Pages site.
+     */
+    @Test
+    fun theGitHubPagesSiteMatchesTheBuiltVersion() {
+        val root = repoRoot()
+        val app = File(root, "app/build.gradle.kts").readText()
+        val android = Regex("""versionName\s*=\s*"([^"]+)""").find(app)?.groupValues?.get(1)
+        assertTrue("versionName must be readable from app/build.gradle.kts", android != null)
+        val siteIndex = File(root, "site/index.html")
+        assertTrue("site/index.html is missing", siteIndex.isFile)
+        val siteText = siteIndex.readText()
+        assertTrue(
+            "site/index.html JSON-LD softwareVersion must match app versionName '$android'",
+            siteText.contains("\"softwareVersion\": \"$android\""),
+        )
+    }
+
+    /**
      * Nothing at the repository root is an **orphan**.
      *
      * The root is the first thing a reader sees, so what sits there reads as deliberate: a screenshot

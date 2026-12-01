@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "site-release-sync-guard"
+title = "Enforce GitHub Pages site version and feature sync on releases"
+description = "Added site/index.html release sync rule to docs/doc-governance.md and automated guard theGitHubPagesSiteMatchesTheBuiltVersion in DocsGuardTest; verified via verify.cmd --ui-guards."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "docs: added site/index.html sync rule to doc-governance.md; tests: added theGitHubPagesSiteMatchesTheBuiltVersion in DocsGuardTest and passed verify.cmd --ui-guards"
+
+[[task]]
 id = "gsc-site-verification-file"
 title = "Add Google Search Console verification file to GitHub Pages site"
 description = "Added site/google03e3b2310e3cb7b1.html and verified via verify.cmd --ui-guards."

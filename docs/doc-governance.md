@@ -84,6 +84,7 @@ tick a box; and a fact is corrected at its owner first, with the README's senten
 To keep the README effective for both **human readers** and **search/AI discovery** (enforced by `DocsGuardTest`):
 - Keep an explicit one-line product summary directly under `# MobiXournal` naming the core category and platforms (`open-source`, `offline-first`, `PDF`, `Android`, `Windows 11`, `Xournal++` / `.xopp`).
 - Write `Why MobiXournal?` as **plain Markdown bullets** rather than HTML `<table>` text cells so mobile readers, crawlers, and LLM parsers extract capabilities cleanly; reserve HTML `<table>` for side-by-side image galleries (`See it in action`).
+- Mirror any README-worthy feature, platform, or release-version change into [`site/index.html`](../site/index.html) (the GitHub Pages landing page, including `"softwareVersion"` in its JSON-LD block, checked by `DocsGuardTest`).
 
 ## The change, in four steps
 
