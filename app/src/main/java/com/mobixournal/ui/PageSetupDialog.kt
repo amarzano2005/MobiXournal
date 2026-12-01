@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,11 +51,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.Stationery
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.LocalChromeLayoutPolicy
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import kotlin.math.abs
@@ -101,18 +105,16 @@ internal fun PageSetupDialog(
             mutableStateOf(PAGE_PRESETS.none { matchesPageSize(initialWidthPt, initialHeightPt, it.widthPt, it.heightPt) })
         }
 
-        val isDefault = abs(widthPt - defaultWidthPt) <= 1.0 &&
-            abs(heightPt - defaultHeightPt) <= 1.0 &&
-            (
-                backgroundStyle == null || (
-                    style == defaultStyle &&
-                        (style == "plain" || abs(rulingMm - defaultRulingMm) < 0.05) &&
-                        colorArgb == defaultColor
-                    )
-                )
+        val isDefault = isPageSetupDefault(
+            widthPt, heightPt, defaultWidthPt, defaultHeightPt,
+            backgroundStyle, style, defaultStyle, rulingMm, defaultRulingMm, colorArgb, defaultColor,
+        )
 
+        val wideHorizontal = !LocalChromeLayoutPolicy.current.isCompact
         FloatingDialog(
             onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = !wideHorizontal),
+            modifier = if (wideHorizontal) Modifier.fillMaxWidth(0.88f).widthIn(min = 680.dp, max = 820.dp) else Modifier,
             title = {
                 PageSetupDialogTitle(
                     isDefault = isDefault,
@@ -164,6 +166,22 @@ internal fun PageSetupDialog(
         )
     }
 }
+
+private fun isPageSetupDefault(
+    widthPt: Double,
+    heightPt: Double,
+    defaultWidthPt: Double,
+    defaultHeightPt: Double,
+    backgroundStyle: String?,
+    style: String,
+    defaultStyle: String,
+    rulingMm: Double,
+    defaultRulingMm: Double,
+    colorArgb: Int,
+    defaultColor: Int,
+): Boolean = abs(widthPt - defaultWidthPt) <= 1.0 &&
+    abs(heightPt - defaultHeightPt) <= 1.0 &&
+    (backgroundStyle == null || (style == defaultStyle && (style == "plain" || abs(rulingMm - defaultRulingMm) < 0.05) && colorArgb == defaultColor))
 
 private fun resolvePageSetupBackgroundConfig(
     backgroundStyle: String?,
@@ -244,23 +262,74 @@ private fun PageSetupDialogBody(
 ) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (maxWidth >= 460.dp) {
+            if (maxWidth >= 560.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    SetupStageColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, { onSizeChange(heightPt, widthPt, customMode) }, onUnitChange, onColorChange, Modifier.width(156.dp))
-                    SetupControlsColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.weight(1f))
+                    SetupLeftStudioCard(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onUnitChange, onColorChange, Modifier.width(268.dp))
+                    SetupPaperAndTemplatesColumn(isSolid, style, rulingMm, colorArgb, onStyleChange, onRulingChange, onStationery, Modifier.weight(1f))
                 }
             } else {
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     SetupStageColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, { onSizeChange(heightPt, widthPt, customMode) }, onUnitChange, onColorChange, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
-                    SetupControlsColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.fillMaxWidth())
+                    FormatSection(widthPt, heightPt, unit, customMode, onSizeChange)
+                    Spacer(Modifier.height(14.dp))
+                    SetupPaperAndTemplatesColumn(isSolid, style, rulingMm, colorArgb, onStyleChange, onRulingChange, onStationery, Modifier.fillMaxWidth())
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SetupLeftStudioCard(
+    widthPt: Double,
+    heightPt: Double,
+    unit: PageSizeUnit,
+    isSolid: Boolean,
+    style: String,
+    rulingMm: Double,
+    colorArgb: Int,
+    customMode: Boolean,
+    onSizeChange: (Double, Double, Boolean) -> Unit,
+    onUnitChange: (PageSizeUnit) -> Unit,
+    onColorChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dark = chromeIsDark()
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f))
+            .border(1.dp, ModernTheme.hairlineBorder(dark), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FloatingSheetPreview(
+                widthPt = widthPt,
+                heightPt = heightPt,
+                style = if (isSolid) style else null,
+                rulingMm = rulingMm,
+                colorArgb = colorArgb,
+                dark = dark,
+                boxSize = 96.dp,
+                maxSheetSide = 88.dp,
+                onRotate = { onSizeChange(heightPt, widthPt, customMode) },
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StageDimensionsRow(widthPt, heightPt, unit, dark, onUnitChange)
+                if (isSolid) StageTintDots(colorArgb, dark, onColorChange)
+            }
+        }
+        FormatSection(widthPt, heightPt, unit, customMode, onSizeChange)
     }
 }
 
@@ -287,8 +356,8 @@ private fun SetupStageColumn(
             rulingMm = rulingMm,
             colorArgb = colorArgb,
             dark = dark,
-            boxSize = 140.dp,
-            maxSheetSide = 124.dp,
+            boxSize = 132.dp,
+            maxSheetSide = 116.dp,
             onRotate = onRotate,
         )
         Spacer(Modifier.height(8.dp))
@@ -302,42 +371,48 @@ private fun SetupStageColumn(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SetupControlsColumn(
+private fun FormatSection(
     widthPt: Double,
     heightPt: Double,
     unit: PageSizeUnit,
+    customMode: Boolean,
+    onSizeChange: (Double, Double, Boolean) -> Unit,
+) {
+    val isPortrait = widthPt <= heightPt
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text("Format", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (preset in PAGE_PRESETS) {
+                val selected = !customMode && matchesPageSize(widthPt, heightPt, preset.widthPt, preset.heightPt)
+                val w = if (isPortrait) min(preset.widthPt, preset.heightPt) else max(preset.widthPt, preset.heightPt)
+                val h = if (isPortrait) max(preset.widthPt, preset.heightPt) else min(preset.widthPt, preset.heightPt)
+                StudioPill(label = preset.name, selected = selected, dashed = false) { onSizeChange(w, h, false) }
+            }
+            StudioPill(label = "Custom…", selected = customMode, dashed = true) { onSizeChange(widthPt, heightPt, true) }
+        }
+        AnimatedVisibility(visible = customMode, enter = smoothReveal(), exit = smoothHide()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                Spacer(Modifier.height(12.dp))
+                DialogCustomFormatInputs(widthPt, heightPt, unit, onSizeChange = { w, h -> onSizeChange(w, h, true) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupPaperAndTemplatesColumn(
     isSolid: Boolean,
     style: String,
     rulingMm: Double,
     colorArgb: Int,
-    customMode: Boolean,
-    onSizeChange: (Double, Double, Boolean) -> Unit,
     onStyleChange: (String) -> Unit,
     onRulingChange: (Double) -> Unit,
     onStationery: (Stationery) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isPortrait = widthPt <= heightPt
     Column(modifier = modifier) {
-        Text("Format", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (preset in PAGE_PRESETS) {
-                val selected = !customMode && matchesPageSize(widthPt, heightPt, preset.widthPt, preset.heightPt)
-                val w = if (isPortrait) min(preset.widthPt, preset.heightPt) else max(preset.widthPt, preset.heightPt)
-                val h = if (isPortrait) max(preset.widthPt, preset.heightPt) else min(preset.widthPt, preset.heightPt)
-                StudioPill(label = preset.name, selected = selected, dashed = false) {
-                    onSizeChange(w, h, false)
-                }
-            }
-            StudioPill(label = "Custom…", selected = customMode, dashed = true) {
-                onSizeChange(widthPt, heightPt, true)
-            }
-        }
-        AnimatedVisibility(visible = customMode, enter = smoothReveal(), exit = smoothHide()) {
-            DialogCustomFormatInputs(widthPt, heightPt, unit, { w, h -> onSizeChange(w, h, true) }, Modifier.padding(top = 10.dp))
-        }
-        Spacer(Modifier.height(14.dp))
         Text("Paper", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!isSolid) {
             Spacer(Modifier.height(4.dp))
@@ -461,18 +536,18 @@ private fun DialogCustomFormatInputs(
             if (ph == null || abs(ph - heightPt) > 0.5) heightText = fmtDim(unit.fromPt(heightPt))
         }
     }
-    FlowRow(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         UnderlineNumericField("W", widthText, null, { entered ->
             widthText = entered
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onSizeChange(unit.toPt(v).coerceIn(72.0, 14400.0), heightPt)
             }
-        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { widthFocused = it })
-        IconButton(onClick = { onSizeChange(heightPt, widthPt) }, modifier = Modifier.align(Alignment.CenterVertically).size(32.dp)) {
+        }, Modifier.weight(1f), onFocusChanged = { widthFocused = it })
+        IconButton(onClick = { onSizeChange(heightPt, widthPt) }, modifier = Modifier.size(28.dp)) {
             Icon(Icons.Outlined.SwapHoriz, contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         UnderlineNumericField("H", heightText, unit.label, { entered ->
@@ -480,6 +555,6 @@ private fun DialogCustomFormatInputs(
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onSizeChange(widthPt, unit.toPt(v).coerceIn(72.0, 14400.0))
             }
-        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { heightFocused = it })
+        }, Modifier.weight(1.15f), onFocusChanged = { heightFocused = it })
     }
 }

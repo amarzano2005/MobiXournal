@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "page-setup-horizontal-v1"
+title = "Horizontal Page setup dialog and compact Pages hero card"
+description = "Compact Pages hero card in ToolbarPagesPopup and wide horizontal 2-column PageSetupDialog with separated W/H inputs and first-glance Templates; verified via verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "material: FloatingDialog wide horizontal on tablets with tonal left studio card; tokens: ModernTheme surfaceContainerLow/hairlineBorder/primary; glyph: custom Canvas mini-glyphs; states: separated W/H custom inputs, disabled-when-default header pills; copy: English UI copy; parity: Android PageSetupDialog + ToolbarPagesPopup"
+
+[[task]]
 id = "page-setup-polish-and-templates"
 title = "Page setup polish: spacing rounding, default pills, input focus, templates grid"
 description = "Rounded rulingMmFromPt to 0.1 mm, removed Default format pill and added disabled-when-default header actions Use defaults and Save as default, preserved W/H cursor while focused, replaced Stationery pills with visual Templates grid, updated docs/chrome.md, verified with verify.cmd --ui-guards --build-apk."

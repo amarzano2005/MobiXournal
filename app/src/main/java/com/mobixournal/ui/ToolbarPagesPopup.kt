@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +64,7 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
         icon = ChromeGlyph.DESCRIPTION.imageVector(),
         contentDescription = "Pages",
     ) { dismiss ->
-        Column(modifier = Modifier.width(304.dp).padding(horizontal = 14.dp, vertical = 4.dp)) {
+        Column(modifier = Modifier.width(316.dp).padding(horizontal = 14.dp, vertical = 4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,23 +136,25 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
         formatPageBackgroundSummary(it, rulingMm, callbacks.backgroundColor)
     } ?: "PDF / image sheet"
     val ratio = (pageSize.first / pageSize.second).toFloat().coerceIn(0.45f, 2.2f)
-    val sheetW = if (ratio >= 1f) 70.dp else (88.dp * ratio).coerceAtLeast(42.dp)
-    val sheetH = if (ratio >= 1f) (70.dp / ratio).coerceAtLeast(42.dp) else 88.dp
+    val sheetW = if (ratio >= 1f) 56.dp else (64.dp * ratio).coerceAtLeast(36.dp)
+    val sheetH = if (ratio >= 1f) (56.dp / ratio).coerceAtLeast(36.dp) else 64.dp
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(13.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, ModernTheme.hairlineBorder(dark), RoundedCornerShape(13.dp))
             .clickable(role = Role.Button, onClick = onOpenSetup)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(modifier = Modifier.width(70.dp).height(90.dp), contentAlignment = Alignment.CenterStart) {
+        Box(modifier = Modifier.width(sheetW).height(64.dp), contentAlignment = Alignment.Center) {
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = if (callbacks.backgroundStyle != null) Color(tint.argb) else MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 4.dp,
+                shadowElevation = 3.dp,
                 border = BorderStroke(1.dp, ModernTheme.hairlineBorder(dark)),
                 modifier = Modifier.size(sheetW, sheetH),
             ) {
@@ -169,7 +172,14 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Page setup", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
-                Text("Edit ›", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text("Edit ›", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                }
             }
             Text(
                 formatPageDimensionSummary(pageSize.first, pageSize.second, unit),
