@@ -231,7 +231,7 @@ private fun TablePreviewDiagram(rows: Int, cols: Int, hasHeader: Boolean) {
             Text(
                 text = "$rows × $cols",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             )

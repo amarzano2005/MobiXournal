@@ -167,7 +167,7 @@ enum class SettingsSection(
     ),
     /** Toolbar configuration: which buttons appear in the Main and Secondary Toolbars and their order. */
     TOOLBAR(
-        "Toolbar",
+        "Toolbars",
         "Main Toolbar position and buttons, and Secondary Toolbar (figures) configuration.",
         "main toolbar position left right handed left-handed right-handed buttons order hide show " +
             "reorder rail secondary top bar figures",

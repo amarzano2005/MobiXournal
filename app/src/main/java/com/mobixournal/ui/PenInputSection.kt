@@ -94,7 +94,7 @@ private fun TouchInputGroup(
                         Text(
                             "Double-tap",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
@@ -118,7 +118,7 @@ private fun TouchInputGroup(
                         Text(
                             "2-finger tap",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                         )
                     }
                     GestureTapIllustration(GestureTap.TwoFingers)
@@ -129,7 +129,7 @@ private fun TouchInputGroup(
                         Text(
                             "3-finger tap",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                         )
                     }
                     GestureTapIllustration(GestureTap.ThreeFingers)
@@ -181,12 +181,12 @@ private fun PenSideButtonGroup(settings: AppSettings, onChange: (AppSettings) ->
             ) { idx ->
                 if (idx == 0) {
                     SettingsSchematicTile {
-                        Text("While held", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("While held", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         HeldGestureControls(settings, onChange)
                     }
                 } else {
                     SettingsSchematicTile {
-                        Text("Double-click", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Double-click", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                         QuickGestureControls(settings, GestureTrigger.DOUBLE_CLICK, onChange)
                     }
                 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-ui-doc-guard-drift"
+title = "Fix DocClaimsTest, SettingsCopyParityTest, and TypeContractGuardTest drift"
+description = "Fixed all 5 pre-existing guard failures: added setChromeInsets to docs/chrome.md, added **twelve sections** to docs/desktop-settings.md, replaced prose 'read-only' with 'view-only' in docs/pdf.md, aligned SettingsSection.TOOLBAR title to 'Toolbars' in SettingsScreen.kt, and replaced 9 FontWeight.SemiBold usages with FontWeight.Medium in CanvasToolsSection.kt, EditorSection.kt, FiguresSection.kt, PenInputSection.kt, and SettingsLayout.kt. Verified with scripts/verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "tokens: replaced unshipped FontWeight.SemiBold with shipped FontWeight.Medium across Settings UI sections; copy: aligned SettingsSection.TOOLBAR title to 'Toolbars' across Android and Desktop; docs: updated chrome.md, desktop-settings.md, and pdf.md to match live symbols and counts; tests: scripts/verify.cmd --ui-guards --build-apk passed"
+
+[[task]]
 id = "tab-strip-portrait-scroll"
 title = "Allow horizontal scrolling of TabStrip over selected tab"
 description = "Removed detectHorizontalDragGestures and dead drag-reorder state from TabChip in app/src/main/java/com/mobixournal/ui/TabStrip.kt so horizontal swipes over the selected tab pass through to the TabStrip horizontalScroll Row; verified with targeted unit/guard tests, :desktop:createDistributable, and signed release APK MobiXournal-2.5.0.apk."

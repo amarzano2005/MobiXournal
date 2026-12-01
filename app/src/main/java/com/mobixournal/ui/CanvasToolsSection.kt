@@ -68,7 +68,7 @@ fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                             Text(
                                 text = curve.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (settings.momentumCurve == curve) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (settings.momentumCurve == curve) FontWeight.Medium else FontWeight.Normal,
                                 modifier = Modifier.align(Alignment.CenterHorizontally),
                             )
                         }

@@ -86,7 +86,7 @@ internal fun SettingsGroupTitle(title: String) {
         Text(
             text = title.uppercase(Locale.US),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             letterSpacing = 1.0.sp,
             color = MaterialTheme.colorScheme.primary,
         )
