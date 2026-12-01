@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,13 +36,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -135,14 +132,9 @@ data class TabsUiState(
 @Composable
 fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
     if (state.titles.isEmpty() && state.paneCount <= 1) return
-    // Drag-reorder state lives here, not in the chip: a drag walks the tab past its neighbours, so the
-    // slot the gesture started in stops being the dragged tab after the first swap. [dragIndex] is
-    // where the dragged tab sits *now*, and [dragOffset] is how far past its slot the finger is.
-    var dragIndex by remember { mutableStateOf(-1) }
-    var dragOffset by remember { mutableFloatStateOf(0f) }
     val scroll = rememberScrollState()
-    // Where the selected chip sits inside the (scrollable) content, so a tab selected from elsewhere —
-    // or one carried past the edge by a reorder drag — is scrolled back into view instead of stranded.
+    // Where the selected chip sits inside the (scrollable) content, so a tab selected from elsewhere
+    // is scrolled back into view instead of stranded.
     var activeBounds by remember { mutableStateOf(0f to 0f) }
     var viewportWidth by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(activeBounds, viewportWidth, scroll.maxValue) {
@@ -195,27 +187,6 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
                     onMove = { state.onMove(index) },
                     onMirror = { state.onMirror(index) },
                     transferLabels = transferLabels,
-                    dragOffset = if (index == dragIndex) dragOffset else 0f,
-                    onDragStart = { dragIndex = index; dragOffset = 0f },
-                    onDrag = { dx, width ->
-                        if (dragIndex >= 0) {
-                            dragOffset += dx
-                            // One whole chip of travel = one slot; swap and keep the rest of the offset
-                            // so a long drag walks the tab across several neighbours in one gesture.
-                            while (dragOffset > width && dragIndex < state.titles.lastIndex) {
-                                state.onReorder(dragIndex, dragIndex + 1)
-                                dragIndex++
-                                dragOffset -= width
-                            }
-                            while (dragOffset < -width && dragIndex > 0) {
-                                state.onReorder(dragIndex, dragIndex - 1)
-                                dragIndex--
-                                dragOffset += width
-                            }
-                            dragOffset = dragOffset.coerceIn(-width, width)
-                        }
-                    },
-                    onDragEnd = { dragIndex = -1; dragOffset = 0f },
                     onBounds = { left, width -> activeBounds = left to width },
                 )
             }
@@ -286,9 +257,9 @@ private fun PaneBadge(number: Int, focused: Boolean, onClick: () -> Unit) {
  * One tab: its (elided) title, and a close button offered on every tab, selected or not.
  *
  * A long press opens the pane menu — move this document to the other half of a split, or mirror a
- * second view of it there — so both live where the tab does rather than in the app bar. Dragging it
- * sideways instead reorders it within this strip. A [dotColor]
- * marks a tab that is one of several views of one document.
+ * second view of it there — so both live where the tab does rather than in the app bar. Horizontal
+ * swipes pass through to the strip's scroll container so off-screen tabs remain reachable on narrow
+ * screens. A [dotColor] marks a tab that is one of several views of one document.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -302,26 +273,18 @@ private fun TabChip(
     onMove: () -> Unit,
     onMirror: () -> Unit,
     transferLabels: TabTransferLabels,
-    dragOffset: Float,
-    onDragStart: () -> Unit,
-    onDrag: (dx: Float, chipWidth: Float) -> Unit,
-    onDragEnd: () -> Unit,
     onBounds: (left: Float, width: Float) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
-    val drag = rememberUpdatedState(Triple(onDragStart, onDrag, onDragEnd))
-    var chipWidth by remember { mutableFloatStateOf(1f) }
     Row(
         modifier = Modifier
             .padding(horizontal = 4.dp, vertical = TAB_CHIP_VERTICAL_PADDING)
             .heightIn(min = TAB_TOUCH_TARGET)
-            .graphicsLayer { translationX = dragOffset }
-            .onSizeChanged { chipWidth = it.width.toFloat().coerceAtLeast(1f) }
             .onGloballyPositioned {
                 if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat())
             }
-            .tabChipInteractions(selected, onSelect, { menuOpen = true }, drag, chipWidth)
+            .tabChipInteractions(selected, onSelect) { menuOpen = true }
             .padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -367,8 +330,6 @@ private fun Modifier.tabChipInteractions(
     selected: Boolean,
     onSelect: () -> Unit,
     onLongClick: () -> Unit,
-    drag: androidx.compose.runtime.State<Triple<() -> Unit, (Float, Float) -> Unit, () -> Unit>>,
-    chipWidth: Float,
 ): Modifier {
     val isDark = chromeIsDark()
     val shape = RoundedCornerShape(TAB_CHIP_CORNER)
@@ -389,17 +350,6 @@ private fun Modifier.tabChipInteractions(
         .clip(shape)
         .background(background)
         .combinedClickable(onClick = onSelect, onLongClick = onLongClick)
-        .pointerInput(selected) {
-            if (!selected) return@pointerInput
-            detectHorizontalDragGestures(
-                onDragStart = { drag.value.first },
-                onDragEnd = { drag.value.third },
-                onDragCancel = { drag.value.third },
-            ) { change, dx ->
-                change.consume()
-                drag.value.second(dx, chipWidth)
-            }
-        }
 }
 
 @Composable

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "tab-strip-portrait-scroll"
+title = "Allow horizontal scrolling of TabStrip over selected tab"
+description = "Removed detectHorizontalDragGestures and dead drag-reorder state from TabChip in app/src/main/java/com/mobixournal/ui/TabStrip.kt so horizontal swipes over the selected tab pass through to the TabStrip horizontalScroll Row; verified with targeted unit/guard tests, :desktop:createDistributable, and signed release APK MobiXournal-2.5.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "tokens: preserved glass surface and primary border tokens in TabChip; states: preserved tap select, long-press pane menu, close button, and horizontal scroll pass-through; tests: verified ChromeGeometryGuardTest, ColorContractGuardTest, and SourceStructureTest"
+
+[[task]]
 id = "preserve-layer-names-after-deletion"
 title = "Preserve names when layers are deleted or merged"
 description = "Keep custom and generated names with surviving layers across deletion, merge and reorder in the shared LayerOps. Freeze the displayed labels on structural edits so existing notebooks preserve names too. Updated drawing-tools.md and verified deletion, merging, desktop menu behavior and XOPP save and reopen. Both local packages contain the shared fix."
