@@ -941,6 +941,9 @@ internal fun toolbarPagesCallbacks(
         onBackgroundConfig = { surface?.setPageBackgroundConfig(it) },
         backgroundColor = pane.backgroundColor,
         onBackgroundColor = { surface?.setPageBackgroundColor(it) },
+        defaultBackgroundStyle = settings.defaultPageStyle,
+        defaultBackgroundRulingMm = settings.defaultPageRulingMm,
+        defaultBackgroundColor = settings.defaultPageColor,
         onSaveBackgroundAsDefault = { style, rulingMm, color ->
             liveSettings = liveSettings.copy(
                 defaultPageStyle = style,

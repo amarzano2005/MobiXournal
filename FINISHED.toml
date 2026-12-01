@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "page-setup-polish-and-templates"
+title = "Page setup polish: spacing rounding, default pills, input focus, templates grid"
+description = "Rounded rulingMmFromPt to 0.1 mm, removed Default format pill and added disabled-when-default header actions Use defaults and Save as default, preserved W/H cursor while focused, replaced Stationery pills with visual Templates grid, updated docs/chrome.md, verified with verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "material: FloatingDialog with tonal header pills and outline tiles; tokens: ModernTheme surface/primary/outlineVariant tokens; glyph: custom Canvas mini-glyphs for templates; states: disabled-when-default alpha/enabled on Use defaults and Save as default, focused W/H underline; copy: English UI copy; parity: Android PageSetupDialog + PageSettingsWidgets"
+
+[[task]]
 id = "unified-pages-popup-and-setup-dialog"
 title = "Unify Pages popup and Page setup dialog in Open Sheet Studio style"
 description = "Moved Reset next to Format in PageSheetStudio (PageSettingsWidgets.kt, EditorSection.kt), wired per-page backgroundColor through PageCommands/DrawingSurfaceView/PaneState/ToolbarParameterObjects/EditorRegions, redesigned ToolbarPagesPopup.kt (Pages title, flush-aligned dominant Page setup hero at the top, compact nav/add/remove and quick-size rows below), and created unified PageSetupDialog.kt sharing Open Sheet Studio primitives; updated docs/chrome.md and docs/chrome-settings.md."

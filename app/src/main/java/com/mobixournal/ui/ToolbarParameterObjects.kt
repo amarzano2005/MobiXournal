@@ -68,6 +68,9 @@ data class ToolbarPagesCallbacks(
     val onBackgroundConfig: (String?) -> Unit = {},
     val backgroundColor: Int = DEFAULT_PAGE_COLOR,
     val onBackgroundColor: (Int) -> Unit = {},
+    val defaultBackgroundStyle: String = DEFAULT_PAGE_STYLE,
+    val defaultBackgroundRulingMm: Double = DEFAULT_PAGE_RULING_MM,
+    val defaultBackgroundColor: Int = DEFAULT_PAGE_COLOR,
     val onSaveBackgroundAsDefault: (String, Double, Int) -> Unit = { _, _, _ -> },
     /** Lay a finished template (Cornell, music stave, …) over the page. */
     val onStationery: (Stationery) -> Unit = {},

@@ -1,8 +1,12 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,14 +41,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.Stationery
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import kotlin.math.abs
 import kotlin.math.max
@@ -51,7 +62,7 @@ import kotlin.math.min
 
 /**
  * Unified **Page setup** dialog opened from the toolbar's Pages popup: edits format, orientation,
- * unit, paper ruling, rule spacing, tint, and stationery templates in the shared Open Sheet Studio
+ * unit, paper ruling, rule spacing, tint, and visual templates in the shared Open Sheet Studio
  * grammar.
  */
 @Composable
@@ -61,6 +72,9 @@ internal fun PageSetupDialog(
     initialHeightPt: Double,
     defaultWidthPt: Double,
     defaultHeightPt: Double,
+    defaultStyle: String,
+    defaultRulingMm: Double,
+    defaultColor: Int,
     unit: PageSizeUnit,
     backgroundStyle: String?,
     backgroundConfig: String?,
@@ -74,7 +88,7 @@ internal fun PageSetupDialog(
     DialogPresence(open) {
         val parsedRulingMm = remember(backgroundConfig) {
             val pt = BackgroundRuling.parse(backgroundConfig).number(BackgroundRuling.KEY_SPACING)
-            if (pt != null) sanitizeDefaultPageRulingMm(pt * 25.4 / 72.0) else DEFAULT_PAGE_RULING_MM
+            if (pt != null) rulingMmFromPt(pt) else DEFAULT_PAGE_RULING_MM
         }
         var widthPt by remember { mutableDoubleStateOf(initialWidthPt) }
         var heightPt by remember { mutableDoubleStateOf(initialHeightPt) }
@@ -87,39 +101,47 @@ internal fun PageSetupDialog(
             mutableStateOf(PAGE_PRESETS.none { matchesPageSize(initialWidthPt, initialHeightPt, it.widthPt, it.heightPt) })
         }
 
+        val isDefault = abs(widthPt - defaultWidthPt) <= 1.0 &&
+            abs(heightPt - defaultHeightPt) <= 1.0 &&
+            (
+                backgroundStyle == null || (
+                    style == defaultStyle &&
+                        (style == "plain" || abs(rulingMm - defaultRulingMm) < 0.05) &&
+                        colorArgb == defaultColor
+                    )
+                )
+
         FloatingDialog(
             onDismissRequest = onDismiss,
             title = {
-                PageSetupDialogTitle {
-                    onSaveAsDefault(widthPt, heightPt, if (backgroundStyle != null) style else null, rulingMm, colorArgb)
-                }
+                PageSetupDialogTitle(
+                    isDefault = isDefault,
+                    onUseDefaults = {
+                        widthPt = defaultWidthPt; heightPt = defaultHeightPt
+                        customMode = PAGE_PRESETS.none { matchesPageSize(defaultWidthPt, defaultHeightPt, it.widthPt, it.heightPt) }
+                        if (backgroundStyle != null) {
+                            style = defaultStyle; rulingMm = defaultRulingMm; rulingTouched = true; colorArgb = defaultColor
+                        }
+                    },
+                    onSaveAsDefault = {
+                        onSaveAsDefault(widthPt, heightPt, if (backgroundStyle != null) style else null, rulingMm, colorArgb)
+                    },
+                )
             },
             text = {
                 PageSetupDialogBody(
                     widthPt = widthPt,
                     heightPt = heightPt,
-                    defaultWidthPt = defaultWidthPt,
-                    defaultHeightPt = defaultHeightPt,
                     unit = activeUnit,
                     isSolid = backgroundStyle != null,
                     style = style,
                     rulingMm = rulingMm,
                     colorArgb = colorArgb,
                     customMode = customMode,
-                    onSizeChange = { w, h, isCustom ->
-                        widthPt = w
-                        heightPt = h
-                        customMode = isCustom
-                    },
-                    onUnitChange = { u ->
-                        activeUnit = u
-                        onUnit(u)
-                    },
+                    onSizeChange = { w, h, isCustom -> widthPt = w; heightPt = h; customMode = isCustom },
+                    onUnitChange = { u -> activeUnit = u; onUnit(u) },
                     onStyleChange = { style = it },
-                    onRulingChange = { mm ->
-                        rulingMm = mm
-                        rulingTouched = true
-                    },
+                    onRulingChange = { mm -> rulingMm = mm; rulingTouched = true },
                     onColorChange = { colorArgb = it },
                     onStationery = onStationery,
                 )
@@ -128,16 +150,13 @@ internal fun PageSetupDialog(
             confirmButton = {
                 Button(
                     onClick = {
-                        val nextConfig = when {
-                            backgroundStyle == null -> backgroundConfig
-                            style == "plain" -> null
-                            rulingTouched || backgroundConfig != null -> {
-                                BackgroundRuling.parse(backgroundConfig)
-                                    .withPt(BackgroundRuling.KEY_SPACING, rulingMm * 72.0 / 25.4)
-                                    .text()
-                            }
-                            else -> backgroundConfig
-                        }
+                        val nextConfig = resolvePageSetupBackgroundConfig(
+                            backgroundStyle = backgroundStyle,
+                            backgroundConfig = backgroundConfig,
+                            style = style,
+                            rulingMm = rulingMm,
+                            rulingTouched = rulingTouched,
+                        )
                         onApply(widthPt, heightPt, if (backgroundStyle != null) style else null, nextConfig, colorArgb)
                     },
                 ) { Text("Apply") }
@@ -146,24 +165,63 @@ internal fun PageSetupDialog(
     }
 }
 
+private fun resolvePageSetupBackgroundConfig(
+    backgroundStyle: String?,
+    backgroundConfig: String?,
+    style: String,
+    rulingMm: Double,
+    rulingTouched: Boolean,
+): String? = when {
+    backgroundStyle == null -> backgroundConfig
+    style == "plain" -> null
+    rulingTouched || backgroundConfig != null -> {
+        BackgroundRuling.parse(backgroundConfig)
+            .withPt(BackgroundRuling.KEY_SPACING, rulingMm * 72.0 / 25.4)
+            .text()
+    }
+    else -> backgroundConfig
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PageSetupDialogTitle(onSaveAsDefault: () -> Unit) {
+private fun PageSetupDialogTitle(
+    isDefault: Boolean,
+    onUseDefaults: () -> Unit,
+    onSaveAsDefault: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Page setup")
-        Text(
-            "Save as default",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(role = Role.Button, onClick = onSaveAsDefault)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HeaderPillAction(label = "Use defaults", enabled = !isDefault, accent = false, onClick = onUseDefaults)
+            HeaderPillAction(label = "Save as default", enabled = !isDefault, accent = true, onClick = onSaveAsDefault)
+        }
+    }
+}
+
+@Composable
+private fun HeaderPillAction(label: String, enabled: Boolean, accent: Boolean, onClick: () -> Unit) {
+    val bg = when {
+        !enabled -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
+        accent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val ink = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+        accent -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = ink)
     }
 }
 
@@ -171,8 +229,6 @@ private fun PageSetupDialogTitle(onSaveAsDefault: () -> Unit) {
 private fun PageSetupDialogBody(
     widthPt: Double,
     heightPt: Double,
-    defaultWidthPt: Double,
-    defaultHeightPt: Double,
     unit: PageSizeUnit,
     isSolid: Boolean,
     style: String,
@@ -195,13 +251,13 @@ private fun PageSetupDialogBody(
                     verticalAlignment = Alignment.Top,
                 ) {
                     SetupStageColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, { onSizeChange(heightPt, widthPt, customMode) }, onUnitChange, onColorChange, Modifier.width(156.dp))
-                    SetupControlsColumn(widthPt, heightPt, defaultWidthPt, defaultHeightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.weight(1f))
+                    SetupControlsColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.weight(1f))
                 }
             } else {
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     SetupStageColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, { onSizeChange(heightPt, widthPt, customMode) }, onUnitChange, onColorChange, Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(14.dp))
-                    SetupControlsColumn(widthPt, heightPt, defaultWidthPt, defaultHeightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    SetupControlsColumn(widthPt, heightPt, unit, isSolid, style, rulingMm, colorArgb, customMode, onSizeChange, onStyleChange, onRulingChange, onStationery, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -231,8 +287,8 @@ private fun SetupStageColumn(
             rulingMm = rulingMm,
             colorArgb = colorArgb,
             dark = dark,
-            boxSize = 144.dp,
-            maxSheetSide = 128.dp,
+            boxSize = 140.dp,
+            maxSheetSide = 124.dp,
             onRotate = onRotate,
         )
         Spacer(Modifier.height(8.dp))
@@ -249,8 +305,6 @@ private fun SetupStageColumn(
 private fun SetupControlsColumn(
     widthPt: Double,
     heightPt: Double,
-    defaultWidthPt: Double,
-    defaultHeightPt: Double,
     unit: PageSizeUnit,
     isSolid: Boolean,
     style: String,
@@ -266,12 +320,8 @@ private fun SetupControlsColumn(
     val isPortrait = widthPt <= heightPt
     Column(modifier = modifier) {
         Text("Format", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val isDefault = !customMode && matchesPageSize(widthPt, heightPt, defaultWidthPt, defaultHeightPt)
-            StudioPill(label = DEFAULT_PAGE_PRESET, selected = isDefault, dashed = false) {
-                onSizeChange(defaultWidthPt, defaultHeightPt, false)
-            }
             for (preset in PAGE_PRESETS) {
                 val selected = !customMode && matchesPageSize(widthPt, heightPt, preset.widthPt, preset.heightPt)
                 val w = if (isPortrait) min(preset.widthPt, preset.heightPt) else max(preset.widthPt, preset.heightPt)
@@ -285,32 +335,107 @@ private fun SetupControlsColumn(
             }
         }
         AnimatedVisibility(visible = customMode, enter = smoothReveal(), exit = smoothHide()) {
-            DialogCustomFormatInputs(widthPt, heightPt, unit, { w, h -> onSizeChange(w, h, true) }, Modifier.padding(top = 12.dp))
+            DialogCustomFormatInputs(widthPt, heightPt, unit, { w, h -> onSizeChange(w, h, true) }, Modifier.padding(top = 10.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Text("Paper", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!isSolid) {
             Spacer(Modifier.height(4.dp))
             Text("PDF or image background — paper ruling unavailable.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             PaperPatternRow(selectedStyle = style, tint = pageTintForColor(colorArgb), enabled = true, tabletColumns = 6, onSelect = onStyleChange)
             AnimatedVisibility(visible = style != "plain", enter = smoothReveal(), exit = smoothHide()) {
-                RuleSpacingSlider(rulingMm, Modifier.padding(top = 12.dp), onRulingChange)
+                RuleSpacingSlider(rulingMm, Modifier.padding(top = 10.dp), onRulingChange)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text("Stationery", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (kind in Stationery.entries) {
-                val enabled = isSolid || kind == Stationery.CORNELL
-                if (enabled) {
-                    StudioPill(label = kind.label, selected = false, dashed = false) { onStationery(kind) }
+        Spacer(Modifier.height(14.dp))
+        TemplatesGrid(isSolid = isSolid, onStationery = onStationery)
+    }
+}
+
+@Composable
+private fun TemplatesGrid(isSolid: Boolean, onStationery: (Stationery) -> Unit) {
+    val dark = chromeIsDark()
+    val items = Stationery.entries.filter { isSolid || it == Stationery.CORNELL }
+    Text("Templates", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(6.dp))
+    SettingsAdaptiveGrid(
+        itemCount = items.size,
+        tabletColumns = 6,
+        phoneColumns = 3,
+        horizontalSpacing = 6.dp,
+        verticalSpacing = 6.dp,
+    ) { idx ->
+        val kind = items[idx]
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(1.dp, ModernTheme.hairlineBorder(dark), RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { onStationery(kind) }
+                .padding(horizontal = 4.dp, vertical = 7.dp),
+        ) {
+            TemplateMiniGlyph(kind = kind)
+            Text(
+                templateShortLabel(kind),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TemplateMiniGlyph(kind: Stationery) {
+    val ink = MaterialTheme.colorScheme.primary
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+    Canvas(Modifier.size(18.dp)) {
+        val w = size.width
+        val h = size.height
+        val s = 1.1.dp.toPx()
+        when (kind) {
+            Stationery.MILLIMETRE, Stationery.GRAPH_5MM -> {
+                val div = if (kind == Stationery.MILLIMETRE) 4 else 3
+                for (i in 1 until div) {
+                    val p = i.toFloat() / div
+                    drawLine(muted, Offset(w * p, 2f), Offset(w * p, h - 2f), s)
+                    drawLine(muted, Offset(2f, h * p), Offset(w - 2f, h * p), s)
                 }
+            }
+            Stationery.RULED_7MM -> {
+                drawLine(ink, Offset(w * 0.28f, 2f), Offset(w * 0.28f, h - 2f), s)
+                for (i in 1..3) drawLine(muted, Offset(2f, h * i / 4f), Offset(w - 2f, h * i / 4f), s)
+            }
+            Stationery.ISOMETRIC_5MM, Stationery.ISOMETRIC_10MM -> {
+                val p = Path().apply {
+                    moveTo(w / 2f, 2f); lineTo(w - 2f, h / 2f); lineTo(w / 2f, h - 2f); lineTo(2f, h / 2f); close()
+                }
+                drawPath(p, muted, style = Stroke(s))
+                if (kind == Stationery.ISOMETRIC_5MM) drawCircle(ink, 2.dp.toPx(), Offset(w / 2f, h / 2f))
+            }
+            Stationery.CORNELL -> {
+                drawLine(ink, Offset(w * 0.34f, 2f), Offset(w * 0.34f, h * 0.74f), s)
+                drawLine(ink, Offset(2f, h * 0.74f), Offset(w - 2f, h * 0.74f), s)
+                drawLine(muted, Offset(w * 0.45f, h * 0.35f), Offset(w - 3f, h * 0.35f), s)
+                drawLine(muted, Offset(w * 0.45f, h * 0.55f), Offset(w - 3f, h * 0.55f), s)
             }
         }
     }
+}
+
+private fun templateShortLabel(kind: Stationery): String = when (kind) {
+    Stationery.MILLIMETRE -> "1 mm"
+    Stationery.GRAPH_5MM -> "Graph 5"
+    Stationery.RULED_7MM -> "Ruled 7"
+    Stationery.ISOMETRIC_5MM -> "Iso 5"
+    Stationery.ISOMETRIC_10MM -> "Iso 10"
+    Stationery.CORNELL -> "Cornell"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -324,11 +449,17 @@ private fun DialogCustomFormatInputs(
 ) {
     var widthText by remember(unit) { mutableStateOf(fmtDim(unit.fromPt(widthPt))) }
     var heightText by remember(unit) { mutableStateOf(fmtDim(unit.fromPt(heightPt))) }
-    LaunchedEffect(widthPt, heightPt, unit) {
-        val pw = widthText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
-        val ph = heightText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
-        if (pw == null || abs(pw - widthPt) > 0.5) widthText = fmtDim(unit.fromPt(widthPt))
-        if (ph == null || abs(ph - heightPt) > 0.5) heightText = fmtDim(unit.fromPt(heightPt))
+    var widthFocused by remember { mutableStateOf(false) }
+    var heightFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(widthPt, heightPt, unit, widthFocused, heightFocused) {
+        if (!widthFocused) {
+            val pw = widthText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
+            if (pw == null || abs(pw - widthPt) > 0.5) widthText = fmtDim(unit.fromPt(widthPt))
+        }
+        if (!heightFocused) {
+            val ph = heightText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
+            if (ph == null || abs(ph - heightPt) > 0.5) heightText = fmtDim(unit.fromPt(heightPt))
+        }
     }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -340,7 +471,7 @@ private fun DialogCustomFormatInputs(
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onSizeChange(unit.toPt(v).coerceIn(72.0, 14400.0), heightPt)
             }
-        }, Modifier.align(Alignment.CenterVertically))
+        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { widthFocused = it })
         IconButton(onClick = { onSizeChange(heightPt, widthPt) }, modifier = Modifier.align(Alignment.CenterVertically).size(32.dp)) {
             Icon(Icons.Outlined.SwapHoriz, contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -349,6 +480,6 @@ private fun DialogCustomFormatInputs(
             entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
                 onSizeChange(widthPt, unit.toPt(v).coerceIn(72.0, 14400.0))
             }
-        }, Modifier.align(Alignment.CenterVertically))
+        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { heightFocused = it })
     }
 }

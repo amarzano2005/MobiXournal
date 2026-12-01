@@ -5,6 +5,7 @@ import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.setDefaultPageBackground
 import com.mobixournal.render.setDefaultPageSize
+import kotlin.math.roundToInt
 
 internal const val DEFAULT_PAGE_STYLE = "graph"
 internal const val DEFAULT_PAGE_RULING_MM = 5.0
@@ -36,6 +37,10 @@ internal fun sanitizeDefaultPageStyle(style: String?): String =
 internal fun sanitizeDefaultPageRulingMm(mm: Double): Double =
     if (mm.isFinite()) mm.coerceIn(1.0, 20.0) else DEFAULT_PAGE_RULING_MM
 
+/** Convert stored `.xopp` `r1` points back to mm rounded to 0.1 mm (avoids `4.999...` for 5 mm). */
+internal fun rulingMmFromPt(pt: Double): Double =
+    sanitizeDefaultPageRulingMm(((pt * 25.4 / 72.0) * 10.0).roundToInt() / 10.0)
+
 /** Format a `.xopp`-compatible `r1=<pt>` ruling config string, or `null` for plain sheets. */
 internal fun defaultPageRulingConfig(style: String, rulingMm: Double): String? {
     if (style == "plain") return null
@@ -65,10 +70,11 @@ internal fun formatPageBackgroundSummary(
     val styleLabel = paperStyleLabel(style) ?: "Graph"
     val tintLabel = DEFAULT_PAGE_TINTS.firstOrNull { it.argb == colorArgb }?.label ?: "Custom tint"
     if (style == "plain") return "$styleLabel · $tintLabel"
-    val spacingText = if (rulingMm == rulingMm.toLong().toDouble()) {
-        "${rulingMm.toLong()} mm"
+    val rounded = (rulingMm * 10.0).roundToInt() / 10.0
+    val spacingText = if (rounded == rounded.toLong().toDouble()) {
+        "${rounded.toLong()} mm"
     } else {
-        "$rulingMm mm"
+        "$rounded mm"
     }
     return "$styleLabel · $spacingText · $tintLabel"
 }

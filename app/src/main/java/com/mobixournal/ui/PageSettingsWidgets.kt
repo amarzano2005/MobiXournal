@@ -328,11 +328,17 @@ private fun CustomFormatInputs(
     val unit = settings.pageSizeUnit
     var widthText by remember(unit) { mutableStateOf(fmtDim(unit.fromPt(settings.defaultPageWidthPt))) }
     var heightText by remember(unit) { mutableStateOf(fmtDim(unit.fromPt(settings.defaultPageHeightPt))) }
-    LaunchedEffect(settings.defaultPageWidthPt, settings.defaultPageHeightPt, unit) {
-        val pw = widthText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
-        val ph = heightText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
-        if (pw == null || abs(pw - settings.defaultPageWidthPt) > 0.5) widthText = fmtDim(unit.fromPt(settings.defaultPageWidthPt))
-        if (ph == null || abs(ph - settings.defaultPageHeightPt) > 0.5) heightText = fmtDim(unit.fromPt(settings.defaultPageHeightPt))
+    var widthFocused by remember { mutableStateOf(false) }
+    var heightFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(settings.defaultPageWidthPt, settings.defaultPageHeightPt, unit, widthFocused, heightFocused) {
+        if (!widthFocused) {
+            val pw = widthText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
+            if (pw == null || abs(pw - settings.defaultPageWidthPt) > 0.5) widthText = fmtDim(unit.fromPt(settings.defaultPageWidthPt))
+        }
+        if (!heightFocused) {
+            val ph = heightText.replace(',', '.').toDoubleOrNull()?.let { unit.toPt(it) }
+            if (ph == null || abs(ph - settings.defaultPageHeightPt) > 0.5) heightText = fmtDim(unit.fromPt(settings.defaultPageHeightPt))
+        }
     }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -343,6 +349,7 @@ private fun CustomFormatInputs(
             prefix = "W",
             value = widthText,
             suffix = null,
+            onFocusChanged = { widthFocused = it },
             onValueChange = { entered ->
                 widthText = entered
                 entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
@@ -363,6 +370,7 @@ private fun CustomFormatInputs(
             prefix = "H",
             value = heightText,
             suffix = unit.label,
+            onFocusChanged = { heightFocused = it },
             onValueChange = { entered ->
                 heightText = entered
                 entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
@@ -599,6 +607,7 @@ internal fun UnderlineNumericField(
     suffix: String?,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onFocusChanged: (Boolean) -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -622,11 +631,9 @@ internal fun UnderlineNumericField(
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(); keyboard?.hide() }),
-                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) },
             )
-            if (suffix != null) {
-                Text(suffix, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (suffix != null) Text(suffix, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         HorizontalDivider(thickness = if (focused) 1.5.dp else 1.dp, color = lineColor)
     }

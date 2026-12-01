@@ -94,6 +94,9 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
         initialHeightPt = callbacks.pageSize?.second ?: callbacks.defaultPageSize.second,
         defaultWidthPt = callbacks.defaultPageSize.first,
         defaultHeightPt = callbacks.defaultPageSize.second,
+        defaultStyle = callbacks.defaultBackgroundStyle,
+        defaultRulingMm = callbacks.defaultBackgroundRulingMm,
+        defaultColor = callbacks.defaultBackgroundColor,
         unit = callbacks.sizeUnit,
         backgroundStyle = callbacks.backgroundStyle,
         backgroundConfig = callbacks.backgroundConfig,
@@ -127,7 +130,7 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
     val tint = pageTintForColor(callbacks.backgroundColor)
     val dark = chromeIsDark()
     val rulingPt = BackgroundRuling.parse(callbacks.backgroundConfig).number(BackgroundRuling.KEY_SPACING)
-    val rulingMm = if (rulingPt != null) sanitizeDefaultPageRulingMm(rulingPt * 25.4 / 72.0) else DEFAULT_PAGE_RULING_MM
+    val rulingMm = if (rulingPt != null) rulingMmFromPt(rulingPt) else DEFAULT_PAGE_RULING_MM
     val bgText = callbacks.backgroundStyle?.let {
         formatPageBackgroundSummary(it, rulingMm, callbacks.backgroundColor)
     } ?: "PDF / image sheet"
