@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "readme-why-bullets-cleanup"
+title = "Replace Why MobiXournal HTML table with Markdown bullets"
+description = "Replaced Why MobiXournal HTML table in README.md with 4 concise Markdown bullets; verified via verify.cmd --ui-guards."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "docs: converted Why MobiXournal HTML table to Markdown bullets; tests: DocsGuardTest and DocClaimsTest passed"
+
+[[task]]
 id = "readme-seo-and-clarity-refresh"
 title = "Refresh README.md summary and search keywords for human and AI discovery"
 description = "Updated README.md with explicit summary line and high-signal keywords for human readability and AI/search indexing; verified with verify.cmd --ui-guards."

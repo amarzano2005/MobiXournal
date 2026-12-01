@@ -30,28 +30,10 @@
 
 > Most note-taking apps flatten diagrams into dead pixels. **MobiXournal** keeps your strokes, PDFs, function plots, circuits, matrices, and study cards editable — on **Android** and **Windows 11**.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>Real Stylus Ink</b><br/>
-      Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom from overview to fine detail. Palm rejection, stylus hover, and split view out of the box.
-    </td>
-    <td width="50%" valign="top">
-      <b>Living STEM Elements</b><br/>
-      Interactive function plots, parametric curves, circuit schematics, matrices, constrained geometry, scientific text (Typst &amp; LaTeX), code blocks, measurements, and study flashcards.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>PDFs, Bookmarks &amp; Audio</b><br/>
-      Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, record time-synced voice notes, and export to PDF, PNG, or SVG.
-    </td>
-    <td width="50%" valign="top">
-      <b>Offline Search &amp; Two Native Shells</b><br/>
-      No account or cloud lock-in. Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android). Native Jetpack Compose Android app and Compose Desktop Windows 11 app powered by a shared core.
-    </td>
-  </tr>
-</table>
+- **Real Stylus Ink** — Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom, palm rejection, stylus hover, and split view out of the box.
+- **Living STEM Elements** — Interactive function plots, parametric curves, circuit schematics, matrices, constrained geometry, scientific text (Typst & LaTeX), code blocks, measurements, and study flashcards.
+- **PDFs, Bookmarks & Audio** — Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, record time-synced voice notes, and export to PDF, PNG, or SVG.
+- **Offline Search & Two Native Shells** — No account or cloud lock-in. Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android) on Jetpack Compose (Android) and Compose Desktop (Windows 11).
 
 ## See it in action
 
