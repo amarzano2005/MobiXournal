@@ -78,14 +78,13 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
                 )
             }
             PageSetupHeroRow(callbacks) {
-                dismiss()
                 setupOpen = true
             }
             HorizontalDivider(
                 modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             )
-            CompactPageNavActions(callbacks, dismiss)
+            CompactPageNavActions(callbacks)
             QuickSizeFooterStrip(callbacks)
         }
     }
@@ -147,7 +146,7 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(modifier = Modifier.width(sheetW).height(60.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.width(sheetW).height(60.dp), contentAlignment = Alignment.CenterStart) {
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = if (callbacks.backgroundStyle != null) Color(tint.argb) else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -197,27 +196,41 @@ private fun PageSetupHeroRow(callbacks: ToolbarPagesCallbacks, onOpenSetup: () -
 }
 
 @Composable
-private fun CompactPageNavActions(callbacks: ToolbarPagesCallbacks, dismiss: () -> Unit) {
+private fun CompactPageNavActions(callbacks: ToolbarPagesCallbacks) {
     val bg = MaterialTheme.colorScheme.surfaceContainerLow
+    val prevEnabled = callbacks.currentPage > 0
+    val nextEnabled = callbacks.currentPage < callbacks.pageCount - 1
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            IconButton(
-                onClick = { callbacks.onGoToPage(callbacks.currentPage - 1); dismiss() },
-                enabled = callbacks.currentPage > 0,
-                modifier = Modifier.size(28.dp),
-            ) { Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous page", modifier = Modifier.size(18.dp)) }
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .width(22.dp)
+                    .height(28.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = prevEnabled, role = Role.Button) {
+                        callbacks.onGoToPage(callbacks.currentPage - 1)
+                    },
+            ) {
+                Icon(
+                    Icons.Outlined.ChevronLeft,
+                    contentDescription = "Previous page",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (prevEnabled) 1f else 0.38f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Text(
                 pageLabel(callbacks.currentPage, callbacks.pageCount),
                 style = MaterialTheme.typography.labelMedium.merge(TabularFiguresStyle),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             IconButton(
-                onClick = { callbacks.onGoToPage(callbacks.currentPage + 1); dismiss() },
-                enabled = callbacks.currentPage < callbacks.pageCount - 1,
+                onClick = { callbacks.onGoToPage(callbacks.currentPage + 1) },
+                enabled = nextEnabled,
                 modifier = Modifier.size(28.dp),
             ) { Icon(Icons.Outlined.ChevronRight, contentDescription = "Next page", modifier = Modifier.size(18.dp)) }
         }
@@ -235,7 +248,7 @@ private fun CompactPageNavActions(callbacks: ToolbarPagesCallbacks, dismiss: () 
                 Text("Add", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
             }
             IconButton(
-                onClick = { callbacks.onRemovePage(); dismiss() },
+                onClick = { callbacks.onRemovePage() },
                 enabled = callbacks.pageCount > 1,
                 modifier = Modifier.size(28.dp),
             ) { Icon(Icons.Outlined.Delete, contentDescription = "Remove page", modifier = Modifier.size(16.dp)) }
