@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "rename-dialog-wait-ime-exit"
+title = "Wait for IME exit before dismissing RenameDialog"
+description = "Updated RenameDialog in app/src/main/java/com/mobixournal/ui/Dialogs.kt to wait for WindowInsetsCompat.Type.ime() on the dialog view to become invisible (capped at 320ms) after clearing focus and hiding the keyboard, before invoking onConfirm/onDismiss. Verified with scripts/verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "keyboard: RenameDialog waits for dialog-window IME exit before DialogPresence teardown; states: preserves immediate confirm/dismiss when IME is already hidden; tests: scripts/verify.cmd --ui-guards --build-apk passed"
+
+[[task]]
 id = "rename-dialog-ime-and-popup-resume"
 title = "Fix RenameDialog IME close and popup placement retention"
 description = "Added ImeAction.Done and explicit focusManager.clearFocus() + keyboard?.hide() in RenameDialog (Dialogs.kt), and cleared ToolbarPopupPositionProvider.retainedPlacement after resuming ToolbarMenuWindow (ToolbarPopupPosition.kt, ToolbarPopup.kt). Verified with scripts/verify.cmd --ui-guards --build-apk."

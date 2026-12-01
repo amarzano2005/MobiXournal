@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,9 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.mobixournal.ui.theme.FloatingDialog
+import kotlinx.coroutines.delay
 
 /**
  * A minimal single/multi-line text-entry dialog used for both text boxes and LaTeX source.
@@ -62,17 +67,29 @@ fun RenameDialog(
     onDismiss: () -> Unit,
 ) {
     var value by remember { mutableStateOf(initialValue) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val confirm = {
+    val view = LocalView.current
+    LaunchedEffect(pendingAction) {
+        val action = pendingAction ?: return@LaunchedEffect
         focusManager.clearFocus()
         keyboard?.hide()
-        onConfirm(value)
+        // Wait for the dialog window's IME to finish sliding down before DialogPresence tears down
+        // the Dialog window, preventing abrupt InputConnection/window-focus teardown artifacts.
+        var waitedMs = 0L
+        while (waitedMs < 320L && ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true) {
+            delay(16L)
+            waitedMs += 16L
+        }
+        pendingAction = null
+        action()
+    }
+    val confirm = {
+        if (pendingAction == null) pendingAction = { onConfirm(value) }
     }
     val dismiss = {
-        focusManager.clearFocus()
-        keyboard?.hide()
-        onDismiss()
+        if (pendingAction == null) pendingAction = onDismiss
     }
     FloatingDialog(
         onDismissRequest = dismiss,
