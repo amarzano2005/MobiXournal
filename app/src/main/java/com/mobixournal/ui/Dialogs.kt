@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.mobixournal.ui.theme.FloatingDialog
 
@@ -57,8 +62,20 @@ fun RenameDialog(
     onDismiss: () -> Unit,
 ) {
     var value by remember { mutableStateOf(initialValue) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val confirm = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        onConfirm(value)
+    }
+    val dismiss = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        onDismiss()
+    }
     FloatingDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismiss,
         title = { Text(title) },
         text = {
             OutlinedTextField(
@@ -66,11 +83,13 @@ fun RenameDialog(
                 onValueChange = { value = it },
                 singleLine = true,
                 label = { Text(label) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
                 modifier = Modifier,
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text("Rename") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = confirm) { Text("Rename") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
     )
 }
 

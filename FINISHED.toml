@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "rename-dialog-ime-and-popup-resume"
+title = "Fix RenameDialog IME close and popup placement retention"
+description = "Added ImeAction.Done and explicit focusManager.clearFocus() + keyboard?.hide() in RenameDialog (Dialogs.kt), and cleared ToolbarPopupPositionProvider.retainedPlacement after resuming ToolbarMenuWindow (ToolbarPopupPosition.kt, ToolbarPopup.kt). Verified with scripts/verify.cmd --ui-guards --build-apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-01
+completed = 2026-12-01
+tags = []
+design = "keyboard: added ImeAction.Done and explicit focus/IME dismissal in RenameDialog; states: cleared retainedPlacement after suspend resume so popup size and anchor position adapt to renamed or added layers; tests: scripts/verify.cmd --ui-guards --build-apk passed"
+
+[[task]]
 id = "fix-ui-doc-guard-drift"
 title = "Fix DocClaimsTest, SettingsCopyParityTest, and TypeContractGuardTest drift"
 description = "Fixed all 5 pre-existing guard failures: added setChromeInsets to docs/chrome.md, added **twelve sections** to docs/desktop-settings.md, replaced prose 'read-only' with 'view-only' in docs/pdf.md, aligned SettingsSection.TOOLBAR title to 'Toolbars' in SettingsScreen.kt, and replaced 9 FontWeight.SemiBold usages with FontWeight.Medium in CanvasToolsSection.kt, EditorSection.kt, FiguresSection.kt, PenInputSection.kt, and SettingsLayout.kt. Verified with scripts/verify.cmd --ui-guards --build-apk."

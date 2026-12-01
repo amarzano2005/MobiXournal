@@ -23,6 +23,10 @@ internal class ToolbarPopupPositionProvider(
         retainedPlacement = lastPlacement
     }
 
+    fun clearRetainedPlacement() {
+        retainedPlacement = null
+    }
+
     private data class Placement(val offset: IntOffset, val width: Int, val windowSize: IntSize)
 
     override fun calculatePosition(
