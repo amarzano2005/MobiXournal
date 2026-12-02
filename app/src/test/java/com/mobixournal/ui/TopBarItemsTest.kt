@@ -21,6 +21,24 @@ class TopBarItemsTest {
     }
 
     @Test
+    fun `factory top bar order places arrow after line and four family dividers`() {
+        assertEquals(
+            listOf(
+                "line", "arrow",
+                "div_1",
+                "rectangle", "ellipse", "triangle", "trapezoid", "polygons",
+                "div_2",
+                "axis", "graph", "table",
+                "div_3",
+                "circuit", "circuit_active", "logic",
+                "div_4",
+                "guides",
+            ),
+            FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS,
+        )
+    }
+
+    @Test
     fun `the square and the chemistry slot are no longer buttons`() {
         assertTrue("square" !in DEFAULT_TOP_BAR_ORDER)
         assertTrue("chemistry" !in DEFAULT_TOP_BAR_ORDER)
@@ -100,8 +118,8 @@ class TopBarItemsTest {
 
     @Test
     fun `a hand-arranged order keeps its own sequence and still places the new item`() {
-        val ordered = orderedTopBarItems(listOf("line", "rectangle", "table")).map { it.id }
-        assertEquals(listOf("line", "rectangle"), ordered.take(2))
+        val ordered = orderedTopBarItems(listOf("line", "arrow", "table")).map { it.id }
+        assertEquals(listOf("line", "arrow"), ordered.take(2))
         // Nothing the order names follows the graph in factory order except table,
         // so the graph sits directly ahead of table.
         assertEquals("graph", ordered[ordered.indexOf("table") - 1])

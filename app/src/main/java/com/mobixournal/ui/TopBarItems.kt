@@ -8,38 +8,36 @@ package com.mobixournal.ui
  * dropdown menus.
  */
 val TOP_BAR_ITEMS: List<RailItem> = listOf(
-    // Individual geometric shapes (one-by-one direct tools)
+    // Line & Arrow stroke figures
     RailItem("line", "Line"),
+    RailItem("arrow", "Arrows"),
+    // Individual closed geometric shapes
     RailItem("rectangle", "Rectangle"),
     RailItem("ellipse", "Circle / Ellipse"),
     RailItem("triangle", "Triangle"),
     RailItem("trapezoid", "Trapezoid"),
     RailItem("polygons", "Polygons"),
-    // Multi-tool dropdown groups & tools
-    RailItem("arrow", "Arrows"),
+    // STEM tools & circuits
     RailItem("axis", "Coordinate axis"),
     RailItem("graph", "Function graph"),
     RailItem("table", "Table"),
     RailItem("circuit", "Passive circuits"),
     RailItem("circuit_active", "Active circuits"),
     RailItem("logic", "Logic gates"),
-    // STEM + popups
+    // Drawing guides
     RailItem("guides", "Drawing guides"),
 )
 
 /**
- * Default order of buttons in the Secondary Toolbar: line, rectangle, the individual shapes, the
- * polygon slot (one figure, whose side count is the slot's own menu), arrows (dropdown), the
- * Cartesian axis, the function graph,
- * table, passive circuits, active circuits, logic gates, and drawing guides. The function graph sits
- * immediately to the right of the Cartesian coordinate axis, keeping coordinate-based mathematical
- * graphing tools together.
+ * Default order of buttons in the Secondary Toolbar: line, arrows, closed geometric figures,
+ * Cartesian axis, function graph, table, passive circuits, active circuits, logic gates, and
+ * drawing guides.
  *
  * There is no square and no chemistry slot: a square is a rectangle, and the chemistry bonds and the
  * benzene ring left with the section that offered them.
  */
 val DEFAULT_TOP_BAR_ORDER: List<String> = listOf(
-    "line", "rectangle", "ellipse", "triangle", "trapezoid", "polygons", "arrow", "axis", "graph",
+    "line", "arrow", "rectangle", "ellipse", "triangle", "trapezoid", "polygons", "axis", "graph",
     "table", "circuit", "circuit_active", "logic", "guides",
 )
 
@@ -53,6 +51,11 @@ val DEFAULT_TOP_BAR_ORDER: List<String> = listOf(
  * because a saved order deliberately wins.
  */
 private val LEGACY_TOP_BAR_ORDERS: List<List<String>> = listOf(
+    // Previous default before Arrow moved beside Line:
+    listOf(
+        "line", "rectangle", "ellipse", "triangle", "trapezoid", "polygons", "arrow", "axis", "graph",
+        "table", "circuit", "circuit_active", "logic", "guides",
+    ),
     // The row as it stood while the rhombus still had a button of its own: that button is gone now, and
     // a device that never arranged its row carries the whole old list on disk, so it needs this copy to
     // be recognised as "never touched" and follow the reorder.

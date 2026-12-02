@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-default-topbar-arrow-beside-line"
+title = "Set Android default top bar order with Arrow beside Line"
+description = "Updated FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS (ToolbarDividers.kt), TOP_BAR_ITEMS, DEFAULT_TOP_BAR_ORDER, and LEGACY_TOP_BAR_ORDERS (TopBarItems.kt) so Android's default secondary toolbar places Arrow right after Line with the 4 dividers (line, arrow | rectangle..polygons | axis, graph, table | circuit..logic | guides), matching Desktop. Verified with TopBarItemsTest, CompactTopBarGroupingTest, ToolbarDragTest, DocsGuardTest, SourceStructureTest, signed release APK, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "parity: Android secondary toolbar factory order and dividers now match Desktop's line/arrow | shapes | stem | circuits | guides layout; tests: TopBarItemsTest, CompactTopBarGroupingTest, ToolbarDragTest, DocsGuardTest, SourceStructureTest all passed"
+
+[[task]]
 id = "desktop-default-toolbar-order-and-dividers"
 title = "Set Desktop default toolbar order and 6 family dividers"
 description = "Updated DESKTOP_TOOL_GROUPS (ToolGroups.kt) and StripFamily (StripItems.kt) so the Desktop default toolbar matches the requested order and 6 dividers (Ink | Select/Edit | Line+Arrow | Closed Figures | Axes/Plot/Table | Circuits | Guides), and updated StripItemsTest.kt and ToolGroupsTest.kt. Verified with StripItemsTest, ToolGroupsTest, ToolStripsTest, ToolSlotClickTest, DesktopSettingsTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."

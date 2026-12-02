@@ -35,9 +35,21 @@ internal fun cleanVisibleDividers(items: List<RailItem>): List<RailItem> {
 
 /**
  * Default Secondary Toolbar order with family dividers between:
- * 2D figures | arrows & axes | function graph & table | circuits & logic | drawing guides.
+ * line & arrows | closed 2D figures | axes, function graph & table | circuits & logic | drawing guides.
  */
 internal val FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS: List<String> = listOf(
+    "line", "arrow",
+    "div_1",
+    "rectangle", "ellipse", "triangle", "trapezoid", "polygons",
+    "div_2",
+    "axis", "graph", "table",
+    "div_3",
+    "circuit", "circuit_active", "logic",
+    "div_4",
+    "guides",
+)
+
+private val PREVIOUS_FOUR_DIVIDER_ORDER: List<String> = listOf(
     "line", "rectangle", "ellipse", "triangle", "trapezoid", "polygons",
     "div_1",
     "arrow", "axis",
@@ -59,9 +71,12 @@ private val PREVIOUS_THREE_DIVIDER_ORDER: List<String> = listOf(
     "guides",
 )
 
-/** Upgrade an untouched factory top-bar order (0-divider or 3-divider) to [FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS]. */
+/** Upgrade an untouched factory top-bar order to [FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS]. */
 internal fun upgradeFactoryTopBarDividers(order: List<String>): List<String> =
-    if (order == DEFAULT_TOP_BAR_ORDER || order == PREVIOUS_THREE_DIVIDER_ORDER) {
+    if (order == DEFAULT_TOP_BAR_ORDER ||
+        order == PREVIOUS_THREE_DIVIDER_ORDER ||
+        order == PREVIOUS_FOUR_DIVIDER_ORDER
+    ) {
         FACTORY_TOP_BAR_ORDER_WITH_DIVIDERS
     } else {
         order
