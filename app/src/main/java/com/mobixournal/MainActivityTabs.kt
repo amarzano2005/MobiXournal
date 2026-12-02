@@ -2,6 +2,7 @@ package com.mobixournal
 
 import android.graphics.Bitmap
 import android.net.Uri
+import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.model.Background
 import com.mobixournal.panes.DocumentSessions
 import com.mobixournal.panes.EditorPane
@@ -16,6 +17,8 @@ import com.mobixournal.render.setBackgroundResolver
 import com.mobixournal.tabs.DocColors
 import com.mobixournal.tabs.OpenTab
 import com.mobixournal.tabs.TabStore
+import com.mobixournal.tabs.retargetUntitledFormat
+import com.mobixournal.ui.AppSettings
 import com.mobixournal.ui.SplitStandInBus
 import com.mobixournal.ui.SplitStandInState
 import com.mobixournal.ui.TabsUiState
@@ -504,3 +507,35 @@ internal fun MainActivity.toggleSplitView() {
 
 /** The file name behind a `content://` URI, for the tab's label. Falls back to `UNTITLED`. */
 internal fun MainActivity.displayName(uri: Uri): String = io.displayName(uri, MainActivity.UNTITLED)
+
+/** Persist [next] as live settings and retarget any open unsaved untitled tabs if the default format changed. */
+internal fun MainActivity.applySettingsUpdate(next: AppSettings) {
+    val formatChanged = settingsState.value.newDocumentFormat != next.newDocumentFormat
+    settingsState.value = next
+    settingsStore.save(next)
+    applySettingsToLayers(next)
+    if (formatChanged) syncUntitledTabsFormat(next.newDocumentFormat.format)
+}
+
+/** Update any open unsaved untitled tabs (plus active pane `saveFormat`) to [format], leaving opened/saved files intact. */
+internal fun MainActivity.syncUntitledTabsFormat(format: SaveFormat) {
+    for (p in panes) {
+        var changed = false
+        p.tabs.updateMatching({ true }) { tab ->
+            val updated = retargetUntitledFormat(tab, MainActivity.UNTITLED, format)
+            if (updated !== tab) changed = true
+            updated
+        }
+        val active = p.tabs.active
+        if (active != null && active.uri == null && !active.isReadOnly && active.title == MainActivity.UNTITLED) {
+            if (p.saveFormat != format) {
+                p.saveFormat = format
+                changed = true
+            }
+        }
+        if (changed) {
+            tabsTick.value++
+            p.persist()
+        }
+    }
+}

@@ -163,9 +163,7 @@ class MainActivity : ComponentActivity() {
                 if (isDarkTheme(next)) R.drawable.splash_screen_dark else R.drawable.splash_screen_light,
             )
         }
-        settingsState.value = next
-        settingsStore.save(next)
-        applySettingsToLayers(next)
+        applySettingsUpdate(next)
     }
 
     /**

@@ -93,6 +93,8 @@ internal fun PageSheet(
         onViewport = onViewport,
         onEdited = onEdited,
         recognition = recognition,
+        recognitionSensitivity = recognitionSensitivity,
+        defaultFigureAspectLock = figures.defaultAspectLock,
         packets = packets,
         hud = hud,
     )
@@ -192,6 +194,8 @@ private fun PenPaths(
     onViewport: (Viewport) -> Unit,
     onEdited: (Int) -> Unit,
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
+    defaultFigureAspectLock: Boolean = false,
     packets: PenPacketSource?,
     /** The pen-tip ring: while it is up the packets answer it and never the page. */
     hud: HudUi = HudUi(),
@@ -220,6 +224,8 @@ private fun PenPaths(
             // ink on the sheet beneath — the pen's own packets are the one path the ring cannot see.
             hud = hud,
             recognition = recognition,
+            recognitionSensitivity = recognitionSensitivity,
+            defaultFigureAspectLock = defaultFigureAspectLock,
             packets = packets,
         )
     }

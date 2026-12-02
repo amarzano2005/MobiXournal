@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.mobixournal.format.Xopp
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Element
@@ -34,6 +35,34 @@ import kotlin.math.hypot
  */
 @RunWith(AndroidJUnit4::class)
 class ShapeVertexInputTest {
+
+    /** A triangle drawn with the pen on a parsed existing `.xopp` document becomes one living shape. */
+    @Test
+    fun aClosedFigureDrawnOnAnExistingXoppDocumentBecomesALivingShape() {
+        val existingXopp = Xopp.parseXml(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <xournal creator="Xournal++ 1.2.3" fileversion="4">
+              <page width="$A4_WIDTH_PT" height="$A4_HEIGHT_PT">
+                <background type="solid" color="#ffffffff" style="graph"/>
+                <layer name="Existing">
+                  <stroke tool="pen" color="#000000ff" width="1.41">50.0 50.0 90.0 50.0</stroke>
+                </layer>
+              </page>
+            </xournal>
+            """.trimIndent(),
+        )
+        onView(existingXopp) { view ->
+            view.tool = Tool.PEN
+            view.recognizeShapes = true
+            drawTriangle(view)
+
+            val shapes = elementsOf(view).filterIsInstance<ParametricShapeElement>()
+            assertEquals("triangle drawn on .xopp should become one ParametricShapeElement", 1, shapes.size)
+            assertEquals("three corners, no closing repeat", 3, shapes.single().vertices.size)
+            assertEquals("only the original .xopp stroke remains as ink", 1, elementsOf(view).filterIsInstance<Stroke>().size)
+        }
+    }
 
     /** A triangle drawn with the pen lands as one living shape, with no stroke left behind. */
     @Test
@@ -265,7 +294,7 @@ class ShapeVertexInputTest {
         return PageMap(scale, left, GAP_PX)
     }
 
-    private fun onView(body: (DrawingSurfaceView) -> Unit) {
+    private fun onView(initialDoc: Document = blankDocument(), body: (DrawingSurfaceView) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             val view = DrawingSurfaceView(instrumentation.targetContext)
@@ -274,7 +303,7 @@ class ShapeVertexInputTest {
                 View.MeasureSpec.makeMeasureSpec(VIEW_H, View.MeasureSpec.EXACTLY),
             )
             view.layout(0, 0, VIEW_W, VIEW_H)
-            view.load(blankDocument())
+            view.load(initialDoc)
             body(view)
         }
         instrumentation.waitForIdleSync()

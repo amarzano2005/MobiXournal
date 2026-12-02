@@ -1,7 +1,10 @@
 package com.mobixournal.ui
 
 import com.mobixournal.format.SaveFormat
+import com.mobixournal.format.model.Document
 import com.mobixournal.io.saveNameFor
+import com.mobixournal.tabs.OpenTab
+import com.mobixournal.tabs.retargetUntitledFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,5 +53,26 @@ class NewDocumentFormatTest {
         // `.mobix` opens in MobiXournal Desktop (or Save As to .xopp for third-party tools); .xopp does not need conversion.
         assertEquals(1, NewDocumentFormat.values().count { it.format == SaveFormat.ORIGINAL })
         assertTrue(NewDocumentFormat.XOPP.label.contains(".xopp"))
+    }
+
+    @Test
+    fun `changing the new-document format retargets open untitled tabs only`() {
+        val untitled = OpenTab(
+            id = "t1",
+            title = "Untitled",
+            document = Document(),
+            uri = null,
+            format = SaveFormat.MOBIX,
+        )
+        assertEquals(SaveFormat.ORIGINAL, retargetUntitledFormat(untitled, "Untitled", SaveFormat.ORIGINAL).format)
+
+        val opened = untitled.copy(uri = "content://docs/1", format = SaveFormat.MOBIX)
+        assertEquals(SaveFormat.MOBIX, retargetUntitledFormat(opened, "Untitled", SaveFormat.ORIGINAL).format)
+
+        val readOnly = untitled.copy(isReadOnly = true, format = SaveFormat.MOBIX)
+        assertEquals(SaveFormat.MOBIX, retargetUntitledFormat(readOnly, "Untitled", SaveFormat.ORIGINAL).format)
+
+        val named = untitled.copy(title = "lecture.mobix", format = SaveFormat.MOBIX)
+        assertEquals(SaveFormat.MOBIX, retargetUntitledFormat(named, "Untitled", SaveFormat.ORIGINAL).format)
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.ShapeRecognition
+import com.mobixournal.render.ShapeRecognizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -76,11 +77,13 @@ internal fun PenPacketStrokes(
     hud: HudUi = HudUi(),
     /** When freehand strokes snap to geometric primitives — on lift or on a held tip, never both. */
     recognition: ShapeRecognition = ShapeRecognition.OFF,
+    recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
+    defaultFigureAspectLock: Boolean = false,
     packets: PenPacketSource?,
 ) {
     // Read live: a packet can arrive after a zoom, and it must map to the page the reader is looking at.
     val liveViewport by rememberUpdatedState(viewport)
-    val gesture = remember(tab, tool, ink, pageW, pageH) {
+    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock) {
         // `startOnDown = true`: a pen on the glass starts its stroke at the press, so a touch that never
         // travels is a dot and a very light stroke is not mistaken for a click.
         PageInkGesture(
@@ -96,6 +99,8 @@ internal fun PenPacketStrokes(
             startOnDown = true,
             bands = bands,
             recognition = recognition,
+            recognitionSensitivity = recognitionSensitivity,
+            defaultFigureAspectLock = defaultFigureAspectLock,
         )
     }
     // One ring update per frame, not one per packet: the driver sends 400 readings a second and each

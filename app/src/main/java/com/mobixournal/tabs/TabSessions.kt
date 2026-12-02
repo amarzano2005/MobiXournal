@@ -1,5 +1,7 @@
 package com.mobixournal.tabs
 
+import com.mobixournal.format.SaveFormat
+
 /**
  * The open-tab list and which tab is active — the ordering/selection rules, with no Android or
  * canvas dependency so they can be unit-tested directly.
@@ -92,3 +94,14 @@ class TabSessions(initial: List<OpenTab> = emptyList(), activeIndex: Int = 0) {
     /** The session to hand to [TabStore] — the list plus the selection, exactly as it stands. */
     fun session(): TabSession = TabSession(items.toList(), activeIndex)
 }
+
+/**
+ * Retarget an unsaved untitled tab (`uri == null`, writable, [OpenTab.title] == [untitledTitle]) to
+ * [format]; opened, saved, named, and read-only tabs keep their own format.
+ */
+fun retargetUntitledFormat(tab: OpenTab, untitledTitle: String, format: SaveFormat): OpenTab =
+    if (tab.uri == null && !tab.isReadOnly && tab.title == untitledTitle && tab.format != format) {
+        tab.copy(format = format)
+    } else {
+        tab
+    }
