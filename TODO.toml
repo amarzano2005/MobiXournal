@@ -29,7 +29,7 @@ Mission: introduce the shared, pure evaluation/geometry/interchange seams *once*
 
 Completion means: `ScientificSource`, `ScientificReference`, `ScientificResult` (with `OK`/`ERROR`/`UNRESOLVED`/`STALE`/`UNSUPPORTED`/`CANCELLED` and no `NaN` in JSON), `DerivedCache` with a documented key, `EvaluationBudget`, `ConversionReport` and capability-aware opening are each adopted by real consumers - never as one mega-superclass replacing `Element`.
 
-Active child scopes (expand Just-in-Time): `scope-stem-calculations` (F01), `scope-stem-units-and-quantities` (F02), `scope-stem-page-variables` (F03), `scope-stem-numeric-analysis` (F05a), `scope-stem-interchange-reports` (F06), `scope-stem-code-blocks` (F07), `scope-stem-notebook-definitions`, and `scope-stem-scientific-text` (F13) (`stem-unicode-pdf-review` already shipped in v2.3.0). Do not implement this epic directly."""
+Active child scopes (expand Just-in-Time): `scope-stem-calculations` (F01), `scope-stem-units-and-quantities` (F02), `scope-stem-page-variables` (F03), `scope-stem-numeric-analysis` (F05a), `scope-stem-interchange-reports` (F06), `scope-open-format-interoperability`, `scope-stem-code-blocks` (F07), `scope-stem-notebook-definitions`, and `scope-stem-scientific-text` (F13) (`stem-unicode-pdf-review` already shipped in v2.3.0). Do not implement this epic directly."""
 status = "active"
 level = "epic"
 category = "feature"
@@ -113,6 +113,21 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
+id = "scope-library-homepage-and-local-folders"
+title = "Scope: file-first Library homepage with Recents, Notebooks, and device folders"
+description = "Redesign the start screen on Android and Windows Desktop as a file-first library backed by a shared LibrarySource abstraction in mobix-core: Recents, Notebooks/Collections mapped to real folders (no opaque lock-in database) with cached first-page thumbnails, search/filter/sort, and direct device folder browsing (Android SAF ACTION_OPEN_DOCUMENT_TREE with persistable URI permissions and fast DocumentsContract queries; Windows native filesystem folders). Investigate existing start and recents surfaces on both shells and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "high"
+order = 150
+created = 2026-12-02
+tags = []
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "scope-selection-contextual-overflow"
 title = "Scope: contextual selection overflow menu and Android PDF selection ownership fixes"
 description = "Fix Android PDF vs element selection one-owner-per-pane and BackHandler dismissal bugs; add a shared pure SelectionContext eligibility model in mobix-core; add an extensible contextual overflow (⋯) menu (hidden when empty) on Android and Desktop selection and PDF bars matching the current v2.6.0 capsule and flat surfaces. Audit current selection bars and break into atomic child tasks."
@@ -155,6 +170,22 @@ urgency = "high"
 order = 400
 created = 2026-12-02
 tags = []
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-cloud-sync-webdav"
+title = "Scope: open cloud access and Android/Desktop sync via WebDAV"
+description = "Add open-protocol WebDAV cloud support (Nextcloud, ownCloud, Koofr, NAS) behind the LibrarySource seam on Android and Windows Desktop: encrypted credential storage, remote folder browsing inside the Library homepage, local offline cache with upload-on-save, and conflict resolution wired to MobixConflictDetector and MobixMergeEngine. Investigate HTTP/WebDAV client options and offline cache lifecycle and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 450
+created = 2026-12-02
+tags = []
+depends_on = ["scope-mobix-backup-and-migrations", "scope-library-homepage-and-local-folders"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
@@ -273,6 +304,23 @@ created = 2026-12-02
 tags = []
 epic = "mobix-stem-semantic-core"
 depends_on = ["scope-stem-polar-plots", "scope-stem-scientific-tables"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-open-format-interoperability"
+title = "Scope: open-source note and diagram format interoperability (Excalidraw, SVG, Saber, Rnote, Canvas, Markdown)"
+description = "Keep .mobix and .xopp as the two native lossless formats, and add explicit Import/Export bridges with honest ConversionReport feedback in mobix-core plus both-shell UI for open-source note and diagram formats: Excalidraw (.excalidraw), SVG vector import (.svg), JSON Canvas / Obsidian Canvas (.canvas), Saber (.sbn2), Butterfly (.bfly), Rnote (.rnote), and Markdown+LaTeX (.md). Investigate each format's current schema and break into atomic per-format child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1150
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-stem-interchange-reports"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
@@ -449,6 +497,22 @@ created = 2026-11-10
 tags = ["stem", "circuit", "p3"]
 epic = "mobix-stem-dynamic-engineering"
 depends_on = ["scope-stem-connectors"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-cloud-providers-oauth"
+title = "Scope: native OAuth cloud providers (Google Drive and OneDrive) over LibrarySource"
+description = "Evaluate and optionally add native OAuth cloud providers (Google Drive, OneDrive) on top of the LibrarySource UI and offline-sync/conflict engine from scope-cloud-sync-webdav, covering OAuth app verification requirements, token refresh, and Android/Desktop parity. Assess verification and maintenance feasibility and break into atomic child tasks only after an explicit go/no-go decision."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "low"
+order = 2150
+created = 2026-12-02
+tags = []
+depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
