@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "make-stroke-precision-tile-animation-linear-and-lock-hover-section-position"
+title = "Make Stroke precision tile animation linear and lock Hover section position"
+description = "Fixed end-of-shrink 6dp snap in PenInputSection.kt by placing StrokePrecisionGlyph and AnimatedVisibility in a zero-spaced Column with 200ms LinearEasing tween on expandVertically/shrinkVertically/scaleIn/scaleOut/fadeIn/fadeOut, and locked the Hover section below in place by pinning the Stroke precision SettingsAdaptiveGrid min height to its settled height per maxWidth. Verified via ColorContractGuardTest, SettingsSearchTest, AppSettingsBackupTest, DocsGuardTest, SourceStructureTest, signed release APK (scripts/release-apk.sh), :desktop:createDistributable, and Google Drive upload."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: SettingsSchematicTile + BoxWithConstraints; tokens: MaterialTheme.colorScheme verified by ColorContractGuardTest; states: linear 200ms expand/shrink without layout jump; copy: unchanged"
+
+[[task]]
 id = "auto-upload-signed-release-apk-to-google-drive-after-build"
 title = "Auto-upload signed release APK to Google Drive after build"
 description = "Updated AGENTS.md, docs/tools.md, and .agents/skills/close-task/SKILL.md so Antigravity automatically uploads/updates signed release APKs built via scripts/release-apk.sh to Google Drive via the gdrive plugin and reports the Drive link. Verified via DocsGuardTest and SourceStructureTest."

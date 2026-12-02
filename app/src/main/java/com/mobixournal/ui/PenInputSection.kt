@@ -1,21 +1,26 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +47,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.StrokePrecision
@@ -85,35 +97,64 @@ private fun InkPrecisionGroup(
             modifier = Modifier.settingsBlockInset().padding(bottom = 8.dp),
         )
         val precisions = StrokePrecision.values().toList()
-        SettingsAdaptiveGrid(
-            itemCount = precisions.size,
-            tabletColumns = 4,
-            phoneColumns = 2,
-            minTabletWidth = 420.dp,
-            maxTileWidth = 148.dp,
-            modifier = Modifier.padding(bottom = 8.dp),
-        ) { idx ->
-            val precision = precisions[idx]
-            val selected = settings.strokePrecision == precision
-            SettingsSchematicTile(
-                selected = selected,
-                onClick = { onChange(settings.copy(strokePrecision = precision)) },
-            ) {
-                Text(
-                    text = precision.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                )
-                StrokePrecisionGlyph(precision = precision, selected = selected)
-                AnimatedVisibility(
-                    visible = selected,
-                    enter = expandVertically(expandFrom = Alignment.Top) +
-                        scaleIn(initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 0f)) +
-                        fadeIn(),
-                    exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+        val density = LocalDensity.current
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+        ) {
+            var minGridHeightPx by remember(maxWidth) { mutableIntStateOf(0) }
+            val minGridHeightDp = with(density) { minGridHeightPx.toDp() }
+            SettingsAdaptiveGrid(
+                itemCount = precisions.size,
+                tabletColumns = 4,
+                phoneColumns = 2,
+                minTabletWidth = 420.dp,
+                maxTileWidth = 148.dp,
+                modifier = Modifier
+                    .heightIn(min = minGridHeightDp)
+                    .onSizeChanged { size ->
+                        if (size.height > minGridHeightPx) minGridHeightPx = size.height
+                    },
+            ) { idx ->
+                val precision = precisions[idx]
+                val selected = settings.strokePrecision == precision
+                SettingsSchematicTile(
+                    selected = selected,
+                    onClick = { onChange(settings.copy(strokePrecision = precision)) },
                 ) {
-                    StrokePrecisionMetrics(precision = precision)
+                    Text(
+                        text = precision.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                    // Keep glyph and AnimatedVisibility in a zero-spaced Column so SettingsSchematicTile's
+                    // 6.dp spacedBy gap doesn't snap away when the exit animation completes.
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        StrokePrecisionGlyph(precision = precision, selected = selected)
+                        AnimatedVisibility(
+                            visible = selected,
+                            enter = expandVertically(
+                                animationSpec = tween<IntSize>(durationMillis = 200, easing = LinearEasing),
+                                expandFrom = Alignment.Top,
+                            ) + scaleIn(
+                                animationSpec = tween(durationMillis = 200, easing = LinearEasing),
+                                initialScale = 0.94f,
+                                transformOrigin = TransformOrigin(0.5f, 0f),
+                            ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing)),
+                            exit = shrinkVertically(
+                                animationSpec = tween<IntSize>(durationMillis = 200, easing = LinearEasing),
+                                shrinkTowards = Alignment.Top,
+                            ) + scaleOut(
+                                animationSpec = tween(durationMillis = 200, easing = LinearEasing),
+                                targetScale = 0.94f,
+                                transformOrigin = TransformOrigin(0.5f, 0f),
+                            ) + fadeOut(animationSpec = tween(durationMillis = 200, easing = LinearEasing)),
+                        ) {
+                            StrokePrecisionMetrics(precision = precision)
+                        }
+                    }
                 }
             }
         }
@@ -140,7 +181,7 @@ private fun StrokePrecisionMetrics(precision: StrokePrecision) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp),
+            .padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
