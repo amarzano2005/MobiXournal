@@ -187,8 +187,8 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     // it was the same act twice (`docs/audio.md`).
     // Every figure is a slot of its own, as the tablet's rail draws them: one click picks a figure,
     // never a picker. The strip scrolls, so the seven slots cost no reachability.
-    ToolGroup(listOf(DesktopTool.LINE)),
-    ToolGroup(listOf(DesktopTool.SPLINE)),
+    // Line and Spline share one slot, matching mobile's unified Line slot.
+    ToolGroup(listOf(DesktopTool.LINE, DesktopTool.SPLINE)),
     ToolGroup(listOf(DesktopTool.RECTANGLE)),
     ToolGroup(listOf(DesktopTool.ELLIPSE)),
     // The tablet's STEM figures, **one slot each** as the tablet's rail draws them: a triangle and a

@@ -220,20 +220,26 @@ class ToolGroupsTest {
     fun `every figure is a slot of its own, in the order the rail draws them`() {
         val figures = listOf(
             DesktopTool.LINE,
-            DesktopTool.SPLINE,
             DesktopTool.RECTANGLE,
             DesktopTool.ELLIPSE,
             // The two arrowheads are one slot: the second member of the arrow's, as the erasers are.
             DesktopTool.ARROW,
             DesktopTool.AXES,
         )
-        for (figure in figures - DesktopTool.ARROW) {
+        for (figure in figures - setOf(DesktopTool.LINE, DesktopTool.ARROW)) {
             assertEquals("${figure.label} shares a slot", listOf(figure), groupOf(figure)!!.members)
         }
         assertEquals(
             "the figures keep the strip's order, one slot each",
             figures,
-            DESKTOP_TOOL_GROUPS.map { it.face }.filter { it in (figures + DesktopTool.DOUBLE_ARROW).toSet() },
+            DESKTOP_TOOL_GROUPS.map { it.face }.filter {
+                it in (figures + DesktopTool.SPLINE + DesktopTool.DOUBLE_ARROW).toSet()
+            },
+        )
+        assertEquals(
+            "spline shares the line slot, matching mobile",
+            listOf(DesktopTool.LINE, DesktopTool.SPLINE),
+            groupOf(DesktopTool.SPLINE)!!.members,
         )
         assertEquals(
             "the double arrow is the arrow slot's second member",
