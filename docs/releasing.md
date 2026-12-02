@@ -40,12 +40,13 @@ regression check: `python3 scripts/todo/test_release.py`.
 2. **Curate `docs/releases/vX.Y.Z.md`.** The generated file is a *draft*: group the bullets,
    reword them, add the highlights a raw list cannot show. The file name must match the tag
    exactly.
-3. **Revisit the pages that carry the version.** The status matrix in
+3. **Revisit the pages that carry the version and the release storefront.** The status matrix in
    [`guide-limitations.md`](guide-limitations.md) opens by naming the builds it describes, so that line
    moves with the release, and a row whose evidence changed during it is re-checked rather than left
    standing on an older test. [`releases/index.md`](releases/index.md) then takes the new version into its
    two current-version lines and its table, so the newest note is reachable without reading the folder.
-   Neither is generated: the command knows which tasks shipped, not which capability changed.
+   Finally, review [`README.md`](../README.md) and [`site/index.html`](../site/index.html) so the storefront
+   reflects what this release ships (`--bump-gradle` already syncs `softwareVersion` in `site/index.html`).
 4. **Commit and push `main`**, then let the tooling make the tag:
 
    ```sh

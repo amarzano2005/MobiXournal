@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "defer-readme-and-site-updates-to-release"
+title = "Separate docs per-commit updates from release-time README and site storefront"
+description = "Updated docs/doc-governance.md and docs/releasing.md to separate per-commit docs/*.md updates from release-time README.md and site/index.html storefront updates; added sync_site_version to scripts/todo/release.py and wired it into scripts/todo/todo.py release --bump-gradle; set +x on .githooks/pre-commit; verified via test_release.py, test-check-doc-sync.py, DocsGuardTest, DocClaimsTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "none: documentation governance, release tooling, and git hook permissions only (no app UI surface changed)"
+
+[[task]]
 id = "fix-readme-site-unimplemented-features-and-guards"
 title = "Remove unimplemented STEM claims from README and site and guard front doors"
 description = "Removed unimplemented roadmap feature claims (matrices, constrained geometry, code blocks, measurements, study flashcards/decks, and Typst rendering) from README.md and site/index.html; updated DocsGuardTest.kt discoveryTerms to require circuits and tables instead of Typst; added unimplementedFeaturesStayOutOfFrontDoorsAndGuides in DocClaimsTest.kt gating front doors and guide-*.md against mobix-core model classes and guide-limitations.md; audited docs/ confirming no other user-facing docs advertise these unimplemented features; verified via DocsGuardTest, DocClaimsTest, SourceStructureTest, and :desktop:createDistributable."

@@ -362,6 +362,36 @@ def sync_build_versions(root):
     return old, desktop
 
 
+_SITE_INDEX_RELATIVE = os.path.join("site", "index.html")
+_SITE_VERSION_RE = re.compile(r'("softwareVersion"\s*:\s*")([^"]*)(")')
+
+
+def site_index_path(root):
+    return os.path.join(root, _SITE_INDEX_RELATIVE)
+
+
+def sync_site_version(root, version):
+    """Point ``site/index.html`` JSON-LD ``softwareVersion`` at *version*.
+
+    Returns ``(old, version)`` when updated, or ``None`` when the file is absent or already matches.
+    """
+    path = site_index_path(root)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    match = _SITE_VERSION_RE.search(text)
+    if not match:
+        return None
+    old = match.group(2)
+    if old == version:
+        return None
+    text = _SITE_VERSION_RE.sub(lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1)
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    return old, version
+
+
 def set_desktop_version(root, version):
     """Point ``desktop/build.gradle.kts``'s ``packageVersion`` at *version*.
 

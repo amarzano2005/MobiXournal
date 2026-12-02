@@ -610,6 +610,9 @@ def cmd_release(args):
     moved = release.sync_build_versions(root)
     if moved:
         print(f"  BuildVersions.DESKTOP: {moved[0]} -> {moved[1]}")
+    site_moved = release.sync_site_version(root, version) if args.bump_gradle else None
+    if site_moved:
+        print(f"  site/index.html: softwareVersion {site_moved[0]} -> {site_moved[1]}")
     remaining = len(release.pending_tasks(store.load(fin_path)["tasks"]))
     print(f"  pending after this release: {remaining}")
     # Every file this command wrote, named: 2.3.0 was committed from this output and the one file the
@@ -618,13 +621,18 @@ def cmd_release(args):
     touched.append(os.path.relpath(fin_path, root))
     if args.bump_gradle:
         touched.append(os.path.relpath(release.gradle_path(root), root))
+    if site_moved:
+        touched.append(os.path.relpath(release.site_index_path(root), root))
     if desktop_next:
         touched.append(os.path.relpath(release.desktop_gradle_path(root), root))
     if moved or desktop_next:
         touched.append(os.path.relpath(release.build_versions_path(root), root))
     print("  files to commit: " + ", ".join(touched))
     if not args.no_changelog:
-        print("  next: curate the draft, commit them all, then push the v" + version + " tag")
+        print(
+            "  next: curate the draft, review README.md & site/index.html storefront, "
+            "commit them all, then push the v" + version + " tag"
+        )
 
 
 def _git(root, *args):

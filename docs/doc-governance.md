@@ -54,37 +54,34 @@ affect — do not touch it to look thorough.
 | recording, replay or karaoke | [audio.md](audio.md), [guide-audio.md](guide-audio.md) |
 | search or recognition | [search.md](search.md), [guide-search-and-organise.md](guide-search-and-organise.md) |
 | a Gradle module, a package, a dependency or a CI job | [repo-layout.md](repo-layout.md), [architecture.md](architecture.md), [testing.md](testing.md), [tools.md](tools.md) |
-| a new user-facing feature | [README.md](../README.md), [the guide index](guide-index.md) and the page for that job, then [guide-limitations.md](guide-limitations.md) if it differs by shell or stops part-way |
+| a new user-facing feature | [the guide index](guide-index.md) and the page for that job, then [guide-limitations.md](guide-limitations.md) if it differs by shell or stops part-way |
 | a removed or withdrawn feature | its guide page, [guide-limitations.md](guide-limitations.md), the format page if the file loses a field, and the release note that records the removal |
-| anything that ships | [the release index](releases/index.md) — the note is drafted by the release command, never by hand |
+| anything that ships | [the release index](releases/index.md), [README.md](../README.md), and [site/index.html](../site/index.html) — the release note is drafted by the release command, never by hand |
 
 Two of those rows are not judgement calls. Only the matrix may move a capability's word, and a removal
 that leaves the promise standing is the one error a reader cannot forgive.
 
 ## When the README has to change
 
-[README.md](../README.md) is the product-facing front door: what the app is, who it is for, how to get it and
-where the truth lives. It summarises and links; it owns no technical fact. A change in any row below triggers a
-README read, and the third column names the pages that own the detail.
+[README.md](../README.md) and [`site/index.html`](../site/index.html) are the **release storefront**:
+what the app is, who it is for, how to get the *Latest Release* installers, and where the truth lives.
+Unlike `docs/*.md` (which update in the same commit as the code), the storefront matches the **last
+published release** so visitors downloading the APK or MSI are never promised unreleased `main` work.
 
-| Change | README review | Also re-read |
+| Change | Storefront review (`README.md` + `site/index.html`) | Also re-read |
 |---|---|---|
-| a new user-facing feature | **required** — the capability list and where it sits in the product story | the guide page for that job, [guide-limitations.md](guide-limitations.md) |
-| a removed or changed feature | **required** — a promise left standing is the one error a reader cannot forgive | the guide page, [guide-limitations.md](guide-limitations.md), the format page if the file loses a field |
-| Android- or Windows-only behaviour | **required** — the platform tables, and any claim of parity | [guide-limitations.md](guide-limitations.md), the shell's own spoke |
-| installation or first-run steps | **required** — the two install lists | [guide-install-android.md](guide-install-android.md), [guide-install-windows.md](guide-install-windows.md), [tools.md](tools.md) |
-| a release, a version or the distribution | **required** — the downloads it names | [releases/index.md](releases/index.md), the release note |
-| a file format, the format policy or import/export | **required** — the two-format table and any refusal it states | [mobix-format.md](mobix-format.md), [xopp-bridge.md](xopp-bridge.md), [guide-formats-and-conversion.md](guide-formats-and-conversion.md) |
-| a major UI change | **required when a screenshot or the product story is affected** | [interface-contract.md](interface-contract.md), the chrome spoke |
+| a release, a version or the distribution | **required at release time** — capabilities shipped in this release, version, and downloads | [releasing.md](releasing.md), [releases/index.md](releases/index.md), [guide-limitations.md](guide-limitations.md) |
+| a factual error or broken install step on the current release | **required immediately** — a false promise on the current release is fixed right away | [guide-install-android.md](guide-install-android.md), [guide-install-windows.md](guide-install-windows.md), [tools.md](tools.md) |
+| an unreleased feature, removal, format, or UI change on `main` | **deferred to the next release** — update `docs/*.md` now and queue the storefront change for the release pass | the guide page for that job, [guide-limitations.md](guide-limitations.md) |
 | internal refactoring with no user-facing effect | **not required** — an untouched README is the correct outcome | the spoke that owns the mechanism |
 
-Two rules keep the table from becoming busywork: the README changes because a reader's answer moved, never to
-tick a box; and a fact is corrected at its owner first, with the README's sentence following it.
+Two rules keep the table from becoming busywork: the README changes because a shipped reader's answer moved,
+never to tick a box; and a fact is corrected at its owner in `docs/` first, with the storefront following it at release.
 
 To keep the README effective for both **human readers** and **search/AI discovery** (enforced by `DocsGuardTest`):
 - Keep an explicit one-line product summary directly under `# MobiXournal` naming the core category and platforms (`open-source`, `offline-first`, `PDF`, `Android`, `Windows 11`, `Xournal++` / `.xopp`).
 - Write `Why MobiXournal?` as **plain Markdown bullets** rather than HTML `<table>` text cells so mobile readers, crawlers, and LLM parsers extract capabilities cleanly; reserve HTML `<table>` for side-by-side image galleries (`See it in action`).
-- Mirror any README-worthy feature, platform, or release-version change into [`site/index.html`](../site/index.html) (the GitHub Pages landing page, including `"softwareVersion"` in its JSON-LD block, checked by `DocsGuardTest`).
+- Mirror any README-worthy feature, platform, or release-version change into [`site/index.html`](../site/index.html) at release time (its JSON-LD `"softwareVersion"` is synced by `scripts/todo.sh release --bump-gradle` and checked by `DocsGuardTest`).
 
 ## The change, in four steps
 
