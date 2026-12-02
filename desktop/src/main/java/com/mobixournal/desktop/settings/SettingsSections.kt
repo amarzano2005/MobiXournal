@@ -107,7 +107,7 @@ enum class DesktopSettingSection(
     SHORTCUTS(
         "Shortcuts",
         "The key table, remapped per command.",
-        "shortcuts keys keyboard binding remap conflict reset",
+        "shortcuts workspace keys keyboard binding remap conflict reset",
         SettingsGlyph.SHORTCUTS,
     ),
     AUDIO(
