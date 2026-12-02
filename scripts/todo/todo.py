@@ -613,6 +613,9 @@ def cmd_release(args):
     site_moved = release.sync_site_version(root, version) if args.bump_gradle else None
     if site_moved:
         print(f"  site/index.html: softwareVersion {site_moved[0]} -> {site_moved[1]}")
+    saves_moved = release.sync_desktop_saves_version(root, version) if args.bump_gradle else None
+    if saves_moved:
+        print(f"  DesktopSaves.APP_VERSION: {saves_moved[0]} -> {saves_moved[1]}")
     remaining = len(release.pending_tasks(store.load(fin_path)["tasks"]))
     print(f"  pending after this release: {remaining}")
     # Every file this command wrote, named: 2.3.0 was committed from this output and the one file the
@@ -623,6 +626,8 @@ def cmd_release(args):
         touched.append(os.path.relpath(release.gradle_path(root), root))
     if site_moved:
         touched.append(os.path.relpath(release.site_index_path(root), root))
+    if saves_moved:
+        touched.append(os.path.relpath(release.desktop_saves_path(root), root))
     if desktop_next:
         touched.append(os.path.relpath(release.desktop_gradle_path(root), root))
     if moved or desktop_next:
@@ -704,6 +709,7 @@ def _release_problems(root, version):
             "re-run the release with --bump-gradle"
         )
     problems += release.check_versions(root)
+    problems += release.changelog_problems(root, version)
     problems += _git_release_problems(root, version)
     return problems, done
 

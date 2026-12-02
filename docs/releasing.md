@@ -34,12 +34,15 @@ one-shot backfill for a release that predates the field. Implementation: `script
 regression check: `python3 scripts/todo/test_release.py`.
 
 1. **Run the release command** (above). `--bump-gradle` sets `versionName` and increments the monotonic
-   `versionCode` in `app/build.gradle.kts`; `--desktop-version` moves the window's own line, refusing one
-   older than the number already there. Either way `BuildVersions.DESKTOP` then follows `packageVersion`,
-   and the command names **every file it wrote**, since one is easy to leave out of the commit.
-2. **Curate `docs/releases/vX.Y.Z.md`.** The generated file is a *draft*: group the bullets,
-   reword them, add the highlights a raw list cannot show. The file name must match the tag
-   exactly.
+   `versionCode` in `app/build.gradle.kts`, and syncs `DesktopSaves.APP_VERSION` in `DesktopSaves.kt`;
+   `--desktop-version` moves the window's own line, refusing one older than the number already there.
+   Either way `BuildVersions.DESKTOP` then follows `packageVersion`, and the command names **every file
+   it wrote**, since one is easy to leave out of the commit.
+2. **Curate `docs/releases/vX.Y.Z.md`.** The generated file is a *draft*: condense it into a compact
+   curated note (**at most 55 lines**, grouped by theme like `v2.5.0.md` / `v2.6.0.md`, with a
+   `## Downloads` table and `**Full diff**:` link, and with the `<!-- Draft generated ... -->` comment
+   removed). `verify-release` and `DocsGuardTest` enforce this format from `2.6.0` onward. The file
+   name must match the tag exactly.
 3. **Revisit the pages that carry the version and the release storefront.** The status matrix in
    [`guide-limitations.md`](guide-limitations.md) opens by naming the builds it describes, so that line
    moves with the release, and a row whose evidence changed during it is re-checked rather than left

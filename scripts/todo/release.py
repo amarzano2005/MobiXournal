@@ -364,6 +364,49 @@ def sync_build_versions(root):
 
 _SITE_INDEX_RELATIVE = os.path.join("site", "index.html")
 _SITE_VERSION_RE = re.compile(r'("softwareVersion"\s*:\s*")([^"]*)(")')
+_DESKTOP_SAVES_RELATIVE = os.path.join(
+    "desktop", "src", "main", "java", "com", "mobixournal", "desktop", "io", "DesktopSaves.kt"
+)
+_DESKTOP_SAVES_APP_VERSION_RE = re.compile(r'^(\s*const\s+val\s+APP_VERSION\s*=\s*")([^"]*)("\s*)$', re.M)
+
+MAX_CURATED_CHANGELOG_LINES = 55
+_CURATED_MIN_VERSION = (2, 6, 0)
+_DRAFT_MARKER = "<!-- Draft generated from FINISHED.toml"
+
+
+def desktop_saves_path(root):
+    return os.path.join(root, _DESKTOP_SAVES_RELATIVE)
+
+
+def desktop_saves_app_version(root):
+    """``DesktopSaves.APP_VERSION`` — the app version the window writes into ``.mobix`` files."""
+    path = desktop_saves_path(root)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        match = _DESKTOP_SAVES_APP_VERSION_RE.search(fh.read())
+    return match.group(2) if match else None
+
+
+def sync_desktop_saves_version(root, version):
+    """Point ``DesktopSaves.APP_VERSION`` at *version* (``app/build.gradle.kts``'s ``versionName``)."""
+    path = desktop_saves_path(root)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    match = _DESKTOP_SAVES_APP_VERSION_RE.search(text)
+    if not match:
+        return None
+    old = match.group(2)
+    if old == version:
+        return None
+    text = _DESKTOP_SAVES_APP_VERSION_RE.sub(
+        lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1,
+    )
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    return old, version
 
 
 def site_index_path(root):
@@ -453,6 +496,44 @@ def check_versions(root):
         problems.append(
             f"BuildVersions.DESKTOP is {shown!r} while desktop packageVersion is {desktop!r}: "
             "the window would name the wrong build in its About row"
+        )
+    saves_ver = desktop_saves_app_version(root)
+    if saves_ver is not None and name is not None and saves_ver != name:
+        problems.append(
+            f"DesktopSaves.APP_VERSION is {saves_ver!r} while app versionName is {name!r}: "
+            "DesktopSaveTest will fail unless both agree"
+        )
+    return problems
+
+
+def changelog_problems(root, version):
+    """Enforce the compact curated release-note format for versions >= 2.6.0."""
+    if not is_version(version) or version_key(version) < _CURATED_MIN_VERSION:
+        return []
+    path = changelog_path(root, version)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    lines = text.splitlines()
+    problems = []
+    if _DRAFT_MARKER in text:
+        problems.append(
+            f"docs/releases/v{version}.md still contains the raw draft comment — "
+            "curate it into compact thematic sections and remove the draft marker"
+        )
+    if len(lines) > MAX_CURATED_CHANGELOG_LINES:
+        problems.append(
+            f"docs/releases/v{version}.md has {len(lines)} lines "
+            f"(max {MAX_CURATED_CHANGELOG_LINES}) — condense it into thematic highlights"
+        )
+    if "## Downloads" not in text:
+        problems.append(
+            f"docs/releases/v{version}.md is missing the `## Downloads` table"
+        )
+    if "**Full diff**:" not in text:
+        problems.append(
+            f"docs/releases/v{version}.md is missing the `**Full diff**:` compare link"
         )
     return problems
 

@@ -96,7 +96,13 @@ def repo(tmp):
         "mobix-core/src/main/java/com/mobixournal/design/BuildVersions.kt",
         f'package com.mobixournal.design\n\nobject BuildVersions {{\n    const val DESKTOP = "{DESKTOP}"\n}}\n',
     )
-    write(tmp, f"docs/releases/v{VERSION}.md", f"# MobiXournal v{VERSION}\n")
+    write(
+        tmp,
+        f"docs/releases/v{VERSION}.md",
+        f"# MobiXournal v{VERSION}\n\n## Highlights\n\n- Shipped.\n\n## Downloads\n\n"
+        f"| Platform | Asset | Version |\n|---|---|---|\n\n"
+        f"**Full diff**: [`v2.6.0...v{VERSION}`](https://example.com)\n",
+    )
     store.save_todo({"meta": {"title": "test"}, "tasks": []}, os.path.join(tmp, "TODO.toml"))
     store.save_finished(
         {"meta": {"title": "test", "latest_release": VERSION}, "tasks": [finished_task()]},

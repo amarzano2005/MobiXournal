@@ -369,6 +369,41 @@ def test_check_versions_rejects_a_stale_about_row():
               "an About row left behind by a bump is reported")
 
 
+def test_sync_desktop_saves_version_and_check():
+    with tempfile.TemporaryDirectory() as tmp:
+        _two_line_repo(tmp)
+        saves = release.desktop_saves_path(tmp)
+        os.makedirs(os.path.dirname(saves), exist_ok=True)
+        with open(saves, "w", encoding="utf-8") as fh:
+            fh.write('object DesktopSaves {\n    const val APP_VERSION = "1.0.0"\n}\n')
+        problems = release.check_versions(tmp)
+        check(any("DesktopSaves.APP_VERSION" in p for p in problems),
+              "stale DesktopSaves.APP_VERSION is reported")
+        moved = release.sync_desktop_saves_version(tmp, "1.1.0")
+        check(moved == ("1.0.0", "1.1.0"), f"sync_desktop_saves_version moves 1.0.0 -> 1.1.0: {moved}")
+        check(not any("DesktopSaves.APP_VERSION" in p for p in release.check_versions(tmp)),
+              "synced DesktopSaves.APP_VERSION passes check_versions")
+
+
+def test_changelog_problems_enforces_compact_curated_notes():
+    with tempfile.TemporaryDirectory() as tmp:
+        notes_dir = os.path.join(tmp, "docs", "releases")
+        os.makedirs(notes_dir, exist_ok=True)
+        path = os.path.join(notes_dir, "v2.7.0.md")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("# MobiXournal v2.7.0\n<!-- Draft generated from FINISHED.toml -->\n")
+        problems = release.changelog_problems(tmp, "2.7.0")
+        check(len(problems) >= 3, f"uncurated draft missing sections is rejected: {problems}")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "# MobiXournal v2.7.0\n\n## Highlights\n\n- Crisp.\n\n## Downloads\n\n"
+                "| Platform | Asset | Version |\n|---|---|---|\n\n"
+                "**Full diff**: [`v2.6.0...v2.7.0`](https://example.com)\n"
+            )
+        check(release.changelog_problems(tmp, "2.7.0") == [],
+              "compact curated changelog passes")
+
+
 def main():
     test_versions()
     test_latest_version()
@@ -389,6 +424,8 @@ def main():
     test_sync_build_versions_leaves_an_agreed_pair_alone()
     test_set_desktop_version()
     test_check_versions_rejects_a_stale_about_row()
+    test_sync_desktop_saves_version_and_check()
+    test_changelog_problems_enforces_compact_curated_notes()
     test_release_name()
     if _FAILURES:
         print(f"\n{len(_FAILURES)} check(s) failed")

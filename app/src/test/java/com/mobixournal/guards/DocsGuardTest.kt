@@ -350,6 +350,42 @@ class DocsGuardTest {
     }
 
     /**
+     * Release notes from v2.6.0 onward must be curated into compact thematic highlights (at most
+     * 55 lines, no raw draft comment, with a `## Downloads` table and `**Full diff**:` link).
+     */
+    @Test
+    fun modernReleaseNotesStayCompactAndCurated() {
+        val folder = File(docs, "releases")
+        val versionRegex = Regex("""^v(\d+)\.(\d+)\.(\d+)\.md$""")
+        val violations = mutableListOf<String>()
+        for (file in folder.listFiles { f: File -> f.isFile && f.extension == "md" }.orEmpty()) {
+            val match = versionRegex.matchEntire(file.name) ?: continue
+            val (maj, min, pat) = match.destructured
+            val key = maj.toInt() * 1_000_000 + min.toInt() * 1_000 + pat.toInt()
+            if (key < 2_006_000) continue
+            val text = file.readText()
+            val lines = text.lines()
+            if (lines.size > 55) {
+                violations += "${file.name} has ${lines.size} lines (max 55)"
+            }
+            if ("<!-- Draft generated from FINISHED.toml" in text) {
+                violations += "${file.name} still contains the raw draft comment"
+            }
+            if ("## Downloads" !in text) {
+                violations += "${file.name} is missing `## Downloads`"
+            }
+            if ("**Full diff**:" !in text) {
+                violations += "${file.name} is missing `**Full diff**:`"
+            }
+        }
+        assertTrue(
+            "curated release notes must stay compact (<=55 lines, no draft marker, Downloads + Full diff):\n" +
+                violations.joinToString("\n"),
+            violations.isEmpty(),
+        )
+    }
+
+    /**
      * The build names its modules, and two pages have to agree with it.
      *
      * A module is a fact the build owns: `settings.gradle.kts` includes it, its directory exists, and
