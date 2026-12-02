@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-unify-line-and-spline-slot"
+title = "Unify Line and Spline into one Desktop slot matching mobile"
+description = "Merged DesktopTool.LINE and DesktopTool.SPLINE into a single Line slot in DESKTOP_TOOL_GROUPS (desktop/tools/ToolGroups.kt) matching Android, and updated ToolGroupsTest.kt. Verified with ToolGroupsTest, ToolStripsTest, ToolSlotClickTest, DesktopSettingsTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "parity: Desktop Line slot now holds Line + Spline identically to Android's ToolGroups; material: uses existing ToolSlot picker in Desktop strips; tests: ToolGroupsTest, ToolStripsTest, ToolSlotClickTest, DesktopSettingsTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest all passed"
+
+[[task]]
 id = "remove-floating-surface-cast-shadow-bleed"
 title = "Remove cast shadow default on FloatingSurface in both themes"
 description = "Defaulted shadowElevation to 0.dp in FloatingSurface (FloatingGlass.kt) so hardware elevation shadow never bleeds through 0.88-alpha translucent glass capsules in light or dark theme, keeping floatingRim() as the crisp perimeter edge. Verified with ToolbarMenuGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, signed release APK, and :desktop:createDistributable."
