@@ -7,11 +7,13 @@ import com.mobixournal.desktop.io.DesktopPdfIndex
 import com.mobixournal.desktop.io.DesktopPdfTextHighlight
 import com.mobixournal.desktop.io.DesktopPdfTextSelect
 import com.mobixournal.desktop.io.DesktopPdfTextSelection
+import com.mobixournal.desktop.io.DesktopPdfTextSelectionEdit
 import com.mobixournal.desktop.io.DesktopPdfTextStrikethrough
 import com.mobixournal.desktop.io.DesktopPdfTextUnderline
 import com.mobixournal.desktop.io.pdfTextCopyUi
 import com.mobixournal.desktop.sheet.PageBackdrop
 import com.mobixournal.desktop.shell.DesktopTabs
+import com.mobixournal.render.PdfAnnotationKind
 
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Layer
@@ -250,6 +252,35 @@ class DesktopPdfTextSelectionTest {
             )
             assertTrue("active span resolved for focus word at index 3", ui.active != null)
             assertEquals(80.0, ui.active!!.top, 1e-6)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `combinable selection styles toggle off on second click and recolor in place`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+            // First tap turns Highlight ON.
+            assertTrue(DesktopPdfTextSelectionEdit.toggleStyle(tab, PdfAnnotationKind.HIGHLIGHT, 0xFFFFEB3B.toInt()))
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size)
+            // Combining Underline adds a second stroke without removing Highlight.
+            assertTrue(DesktopPdfTextSelectionEdit.toggleStyle(tab, PdfAnnotationKind.UNDERLINE, 0xFF000000.toInt()))
+            assertEquals(2, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size)
+            // Picking a new colour recolours Underline in place without stacking a 3rd stroke.
+            assertTrue(DesktopPdfTextSelectionEdit.applyOrRecolorStyle(tab, PdfAnnotationKind.UNDERLINE, 0xFF00AA00.toInt()))
+            val recolored = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals(2, recolored.size)
+            assertEquals(0xFF00AA00.toInt(), recolored.last().color)
+            // Re-clicking Highlight toggles it OFF, leaving only Underline.
+            assertFalse(DesktopPdfTextSelectionEdit.toggleStyle(tab, PdfAnnotationKind.HIGHLIGHT, 0xFFFFEB3B.toInt()))
+            val remaining = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals(1, remaining.size)
+            assertEquals(Tool.PEN, remaining.single().tool)
+            // Re-clicking Underline toggles it OFF too, leaving no strokes.
+            assertFalse(DesktopPdfTextSelectionEdit.toggleStyle(tab, PdfAnnotationKind.UNDERLINE, 0xFF00AA00.toInt()))
+            assertTrue(tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().isEmpty())
         } finally {
             tab.document.close()
         }

@@ -309,7 +309,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     fun notifyReadOnlyBlocked() {
         onReadOnlyBlocked?.invoke() ?: run {
             post {
-                android.widget.Toast.makeText(context, "Document is read-only", android.widget.Toast.LENGTH_SHORT).show()
+                pdfTextState.onToast?.invoke("Document is read-only")
             }
         }
     }

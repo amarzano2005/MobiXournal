@@ -1,8 +1,18 @@
 package com.mobixournal.render
 
 import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Stroke
 import java.io.File
 import java.util.concurrent.Executors
+
+/** Snapshot key identifying a PDF text selection range on a page. */
+internal data class PdfSelectionKey(
+    val page: Int,
+    val anchor: Int,
+    val focus: Int,
+    val anchorChar: Int,
+    val focusChar: Int,
+)
 
 /** Snapshot of a tapped existing PDF annotation exported from canvas to Compose chrome. */
 data class PdfAnnotationOverlay(
@@ -36,6 +46,10 @@ internal class CanvasPdfText {
 
     /** Quick-pick swatch colour ARGB override, or null to use the user's pen/highlighter colour. */
     var quickColor: Int? = null
+
+    /** Strokes applied per style during the current PDF text selection session for toggle/recolour. */
+    var appliedSelectionKey: PdfSelectionKey? = null
+    val appliedSelectionStrokes = LinkedHashMap<PdfAnnotationKind, List<Stroke>>()
 
     /** Callback used to show in-app glass toasts instead of system Toast popups. */
     var onToast: ((String) -> Unit)? = null
@@ -74,6 +88,8 @@ internal class CanvasPdfText {
         anchorChar = -1
         focusChar = -1
         quickColor = null
+        appliedSelectionKey = null
+        appliedSelectionStrokes.clear()
     }
 
     fun clearAnnotation() {

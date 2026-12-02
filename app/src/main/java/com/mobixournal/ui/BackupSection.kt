@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +41,7 @@ fun BackupSection(
     onChange: (AppSettings) -> Unit,
 ) {
     val context = LocalContext.current
+    val showToast = LocalShowToast.current
     var confirming by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -52,13 +52,9 @@ fun BackupSection(
                 context.contentResolver.openOutputStream(uri)?.use { os ->
                     os.write(AppSettingsBackup.toJson(settings).toByteArray(Charsets.UTF_8))
                 }
-                Toast.makeText(context, "Settings exported successfully", Toast.LENGTH_SHORT).show()
+                showToast("Settings exported successfully")
             } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Export failed: ${e.localizedMessage ?: "Unable to save backup file"}",
-                    Toast.LENGTH_LONG,
-                ).show()
+                showToast("Export failed: ${e.localizedMessage ?: "Unable to save backup file"}")
             }
         }
     }
@@ -75,17 +71,13 @@ fun BackupSection(
                 when (val check = AppSettingsBackup.validate(json)) {
                     is BackupCheck.Ok -> {
                         onChange(check.settings)
-                        Toast.makeText(context, "Settings imported successfully", Toast.LENGTH_SHORT).show()
+                        showToast("Settings imported successfully")
                     }
                     // Anything that isn't a compatible backup is refused outright, with the reason.
-                    else -> Toast.makeText(context, check.message, Toast.LENGTH_LONG).show()
+                    else -> showToast(check.message)
                 }
             } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Import failed: ${e.localizedMessage ?: "Unable to read backup file"}",
-                    Toast.LENGTH_LONG,
-                ).show()
+                showToast("Import failed: ${e.localizedMessage ?: "Unable to read backup file"}")
             }
         }
     }

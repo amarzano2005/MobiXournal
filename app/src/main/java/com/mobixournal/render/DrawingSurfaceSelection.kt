@@ -10,6 +10,7 @@ package com.mobixournal.render
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.view.MotionEvent
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
@@ -349,7 +350,10 @@ fun DrawingSurfaceView.copyTextSelection() {
     if (text.isEmpty()) return
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     manager.setPrimaryClip(ClipData.newPlainText("PDF text", text))
-    pdfTextState.onToast?.invoke("Copied to clipboard")
+    // Android 13+ (API 33+) shows its own system clipboard confirmation banner automatically.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        pdfTextState.onToast?.invoke("Copied to clipboard")
+    }
 }
 
 private fun DrawingSurfaceView.commitTextSelectionStrokes(build: (List<PdfWord>) -> List<Stroke>): Boolean {

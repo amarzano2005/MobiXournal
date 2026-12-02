@@ -174,14 +174,15 @@ internal fun pdfTextCopyUi(
         onStrikethrough = if (ro) null else ({ DesktopPdfTextStrikethrough.strikethrough(tab, palette.strikethroughColor, onEdited = onEdited) }),
         palette = palette,
         onSelectStyle = { kind -> tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind) },
+        onToggleStyle = if (ro) null else { kind, argb ->
+            tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
+            DesktopPdfTextSelectionEdit.toggleStyle(tab, kind, argb, onEdited)
+        },
         onApplyStyleColor = if (ro) null else { kind, argb ->
             tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
-            when (kind) {
-                PdfAnnotationKind.HIGHLIGHT -> DesktopPdfTextHighlight.highlight(tab, argb, onEdited)
-                PdfAnnotationKind.UNDERLINE -> DesktopPdfTextUnderline.underline(tab, argb, onEdited = onEdited)
-                PdfAnnotationKind.STRIKETHROUGH -> DesktopPdfTextStrikethrough.strikethrough(tab, argb, onEdited = onEdited)
-            }
+            DesktopPdfTextSelectionEdit.applyOrRecolorStyle(tab, kind, argb, onEdited)
         },
+        selectionKey = selection,
         onFind = if (!canFind) null else ({
             tab.searchQuery = selectedQuery
             tab.searchOpen = true
@@ -218,23 +219,9 @@ internal object DesktopPdfTextHighlight {
     fun highlight(tab: DesktopTab, colour: Int, onEdited: (Int) -> Unit = {}): Boolean {
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
-        if (words.isEmpty()) return false
-        val ink = if ((colour ushr 24) == 0xFF) colour.withAlpha(com.mobixournal.format.XoppColor.HIGHLIGHTER_ALPHA) else colour
-        val strokes = com.mobixournal.render.MagneticHighlighter.selectionStrokes(words, ink)
+        val strokes = DesktopPdfTextSelectionEdit.buildStrokes(PdfAnnotationKind.HIGHLIGHT, colour, words)
         if (strokes.isEmpty()) return false
-        val index = tab.page
-        val before = tab.document.snapshot()
-        val stamp = DesktopAudioSession.stamp(tab)
-        val edited = tab.document.editPage(index) { page ->
-            strokes.fold(page) { grown, stroke ->
-                val band = if (stamp != null) stroke.withAudio(stamp) else stroke
-                grown.withElement(band, tab.inkLayer(grown))
-            }
-        }
-        if (edited == null) return false
-        tab.record(before)
-        tab.warmInk()
-        onEdited(index)
+        if (DesktopPdfTextSelectionEdit.replaceStrokes(tab, emptyList(), strokes, onEdited) == null) return false
         DesktopPdfTextNotice.highlighted(words.size)
         return true
     }
@@ -244,28 +231,15 @@ internal object DesktopPdfTextUnderline {
 
     /** Write the selection's underline rules; false when there is nothing to write or the page took no edit. */
     fun underline(tab: DesktopTab, colour: Int, widthPt: Double? = null, onEdited: (Int) -> Unit = {}): Boolean {
-        if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
         val strokes = if (widthPt != null) {
             com.mobixournal.render.PdfTextUnderline.strokes(words, colour, widthPt)
         } else {
-            com.mobixournal.render.PdfTextUnderline.strokesAdaptive(words, colour)
+            DesktopPdfTextSelectionEdit.buildStrokes(PdfAnnotationKind.UNDERLINE, colour, words)
         }
         if (strokes.isEmpty()) return false
-        val page = tab.page
-        val before = tab.document.snapshot()
-        val stamp = DesktopAudioSession.stamp(tab)
-        val edited = tab.document.editPage(page) { editedPage ->
-            strokes.fold(editedPage) { grown, stroke ->
-                val rule = if (stamp != null) stroke.withAudio(stamp) else stroke
-                grown.withElement(rule, tab.inkLayer(grown))
-            }
-        }
-        if (edited == null) return false
-        tab.record(before)
-        tab.warmInk()
-        onEdited(page)
+        if (DesktopPdfTextSelectionEdit.replaceStrokes(tab, emptyList(), strokes, onEdited) == null) return false
         DesktopPdfTextNotice.underlined(words.size)
         return true
     }
@@ -275,28 +249,15 @@ internal object DesktopPdfTextStrikethrough {
 
     /** Write the selection's strikethrough rules; false when there is nothing to write or the page took no edit. */
     fun strikethrough(tab: DesktopTab, colour: Int, widthPt: Double? = null, onEdited: (Int) -> Unit = {}): Boolean {
-        if (tab.document.readOnly) return false
         val selection = tab.pdfTextSelection ?: return false
         val words = DesktopPdfTextSelect.boxes(tab, selection)
         val strokes = if (widthPt != null) {
             com.mobixournal.render.PdfTextStrikethrough.strokes(words, colour, widthPt)
         } else {
-            com.mobixournal.render.PdfTextStrikethrough.strokesAdaptive(words, colour)
+            DesktopPdfTextSelectionEdit.buildStrokes(PdfAnnotationKind.STRIKETHROUGH, colour, words)
         }
         if (strokes.isEmpty()) return false
-        val page = tab.page
-        val before = tab.document.snapshot()
-        val stamp = DesktopAudioSession.stamp(tab)
-        val edited = tab.document.editPage(page) { editedPage ->
-            strokes.fold(editedPage) { grown, stroke ->
-                val rule = if (stamp != null) stroke.withAudio(stamp) else stroke
-                grown.withElement(rule, tab.inkLayer(grown))
-            }
-        }
-        if (edited == null) return false
-        tab.record(before)
-        tab.warmInk()
-        onEdited(page)
+        if (DesktopPdfTextSelectionEdit.replaceStrokes(tab, emptyList(), strokes, onEdited) == null) return false
         DesktopPdfTextNotice.struckThrough(words.size)
         return true
     }

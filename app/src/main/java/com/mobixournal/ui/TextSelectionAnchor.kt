@@ -31,6 +31,8 @@ internal fun TextSelectionAnchor(
     onCopy: () -> Unit,
     onSelectStyle: (PdfAnnotationKind) -> Unit,
     onApplyStyleColor: (PdfAnnotationKind, Int) -> Unit,
+    onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
+    selectionKey: Any? = Unit,
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
     canEdit: Boolean = true,
@@ -47,6 +49,11 @@ internal fun TextSelectionAnchor(
     val avoid = rememberClosingArgument(
         if (activeNow) pane.textSelectionFocusHandle else null,
     )
+    // Keep the Find slot and active-style state intact throughout the spring closing animation.
+    val heldOnFind = remember { arrayOfNulls<(() -> Unit)?>(1) }
+    if (activeNow) heldOnFind[0] = onFind
+    val effectiveOnFind = heldOnFind[0]
+    val effectiveSelectionKey = rememberClosingArgument(if (activeNow) selectionKey else null) ?: Unit
     var preferAbove by remember { mutableStateOf(false) }
     Box(
         modifier = modifier.placeOverPdfSpans(
@@ -63,7 +70,9 @@ internal fun TextSelectionAnchor(
             onCopy = onCopy,
             onSelectStyle = onSelectStyle,
             onApplyStyleColor = onApplyStyleColor,
-            onFind = onFind,
+            onToggleStyle = onToggleStyle,
+            selectionKey = effectiveSelectionKey,
+            onFind = effectiveOnFind,
             onDeselect = onDeselect,
             canEdit = canEdit,
             modifier = Modifier.liquidGlassSpringAnimation(

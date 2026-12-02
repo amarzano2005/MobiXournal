@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-popup-toggle-copy-and-glass-toasts"
+title = "Fix PDF popup combinable toggles, exit animation, copy toast, and glass notices"
+description = "Implemented combinable PDF text style toggles with in-place recolour across Android and Desktop (CanvasPdfText.kt, PdfAnnotationActions.kt, PdfTextBars.kt, TextSelectionAnchor.kt, SelectionBars.kt, DesktopPdfTextSelectionEdit.kt, PdfTextCopyBar.kt), kept the Find slot and active states visible throughout popup exit animation, gated the app clipboard toast below API 33 in DrawingSurfaceSelection.kt, aligned GlassToastHost and PdfTextReadinessNotice with FloatingSurface + DialogPresence + liquidGlassSpringAnimation, and replaced all residual Toast.makeText calls (DrawingSurfaceView.kt, AboutSection.kt, BackupSection.kt) via LocalShowToast from MainActivity.kt. Verified with :mobix-core:test, DesktopPdfTextSelectionTest, PdfTextCopyBarTest, DesktopPdfTextHandlesTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, PdfLongPressTest, signed release APK, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: FloatingSurface at floatingPanelAlpha with floatingRim 20 dp corner and 6 dp lift on GlassToastHost and PdfTextReadinessNotice; tokens: rememberFloatingSurfaceColor and rememberChromeInk with zero literal overrides; states: combinable active/focused/inactive style toggles plus synchronized DialogPresence and liquidGlassSpringAnimation enter/exit without Find-icon vanish; parity: combinable toggle and in-place recolour shipped identically on Android and Desktop; tests: PdfTextCopyBarTest, DesktopPdfTextSelectionTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest all passed"
+
+[[task]]
 id = "polish-pdf-popup-size-glyph-and-retention"
 title = "Compact PDF popup to SelectionActionBar size, use highlighter tool glyph, remove pre-selection, and keep open until outside tap"
 description = "Polished PDF selection and Tap-to-Edit capsules across Android (PdfTextBars.kt, DrawingSurfaceSelection.kt) and Desktop (PdfTextCopyBar.kt, DesktopPdfTextSelection.kt), updated PdfTextCopyBarTest.kt, DesktopPdfTextSelectionTest.kt, and docs/pdf.md: (1) shrunk Android slots to 32dp (8dp corner, icon-only Copy, 18dp icons, 28dp quick-colour dots) matching SelectionActionBar proportions; (2) replaced ChromeGlyph.HIGHLIGHT with ToolGlyph.HIGHLIGHTER across Android and Desktop; (3) removed initial style pre-selection (chosenKind starts null; tapping Highlight/Underline/Strike applies immediately and selects that style); (4) stopped clearing the selection after Copy/Highlight/Underline/Strike so the popup stays open until clicking/tapping outside it or pressing Escape. Verified with DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ShapeFeedbackTest, TextSelectionBarAnchorTest, PdfTextCopyBarTest, DesktopPdfTextSelectionTest, DesktopThemeTest, signed release APK (MobiXournal-2.5.0.apk), and :desktop:createDistributable."

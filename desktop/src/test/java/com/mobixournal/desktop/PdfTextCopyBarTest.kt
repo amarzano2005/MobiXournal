@@ -442,4 +442,62 @@ class PdfTextCopyBarTest {
             assertEquals(1, deleted)
         }
     }
+
+    @Test
+    fun `re-clicking active style toggles it off and picking colour recolours focused style`() {
+        val active = linkedSetOf<PdfAnnotationKind>()
+        val events = mutableListOf<String>()
+        var palette by mutableStateOf(PdfAnnotationPalette())
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.size(600.dp, 400.dp)) {
+                    PdfTextCopyBar(
+                        ui = PdfTextCopyUi(
+                            bounds = Bounds(100.0, 100.0, 300.0, 140.0),
+                            palette = palette,
+                            onCopy = {},
+                            onSelectStyle = { kind -> palette = palette.withActive(kind) },
+                            onToggleStyle = { kind, _ ->
+                                val nowOn = if (kind in active) {
+                                    active.remove(kind)
+                                    false
+                                } else {
+                                    active.add(kind)
+                                    true
+                                }
+                                events += "${kind.name}:$nowOn"
+                                nowOn
+                            },
+                            onApplyStyleColor = { kind, argb ->
+                                palette = palette.withActive(kind).withColor(kind, argb)
+                                events += "RECOLOR:${kind.name}:$argb"
+                            },
+                        ),
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        canvas = canvas,
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Highlight").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Underline").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Colour: Blue").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Highlight").performMouseInput { click() }
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    "HIGHLIGHT:true",
+                    "UNDERLINE:true",
+                    "RECOLOR:UNDERLINE:${PenPalette.BLUE}",
+                    "HIGHLIGHT:false",
+                ),
+                events,
+            )
+            assertEquals(setOf(PdfAnnotationKind.UNDERLINE), active)
+        }
+    }
 }

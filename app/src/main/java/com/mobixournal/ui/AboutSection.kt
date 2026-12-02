@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +88,7 @@ object AboutLinks {
 @Composable
 fun AboutSection() {
     val context = LocalContext.current
+    val showToast = LocalShowToast.current
     val open: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
@@ -100,7 +100,7 @@ fun AboutSection() {
     var askedHere by remember { mutableStateOf(false) }
     LaunchedEffect(AppUpdates.phase) {
         if (askedHere && AppUpdates.phase == UpdatePhase.UP_TO_DATE) {
-            Toast.makeText(context, latestSentence(), Toast.LENGTH_SHORT).show()
+            showToast(latestSentence())
         }
         if (askedHere && AppUpdates.phase != UpdatePhase.CHECKING) askedHere = false
     }
@@ -141,7 +141,7 @@ fun AboutSection() {
         bottom = 0.dp,
     ) {
         OutlinedButton(
-            onClick = { copied = copyAppDetails(context) },
+            onClick = { copied = copyAppDetails(context, showToast) },
             shape = SettingsActionShape,
         ) {
             Icon(ChromeGlyph.COPY.imageVector(), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -202,10 +202,10 @@ private fun appDetails(): String = buildString {
  * the row turns to `Copied` itself, and a toast on top of that was the same answer twice, one of them
  * already on its way out.
  */
-private fun copyAppDetails(context: Context): Boolean {
+private fun copyAppDetails(context: Context, showToast: (String) -> Unit): Boolean {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     if (clipboard == null) {
-        Toast.makeText(context, "This device has no clipboard to copy to.", Toast.LENGTH_SHORT).show()
+        showToast("This device has no clipboard to copy to.")
         return false
     }
     clipboard.setPrimaryClip(ClipData.newPlainText("MobiXournal app details", appDetails()))

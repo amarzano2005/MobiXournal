@@ -251,6 +251,9 @@ class DesktopTab(
         com.mobixournal.render.PdfAnnotationPalette(),
     )
 
+    /** Strokes applied per style during the active PDF text selection for combinable toggle/recolour. */
+    internal val pdfAppliedSelection = com.mobixournal.desktop.io.DesktopPdfAppliedSelection()
+
     /** Tapped existing PDF annotation currently being edited inline, or null. */
     internal var activePdfAnnotation: com.mobixournal.render.PdfAnnotationMatch? by mutableStateOf(null)
 

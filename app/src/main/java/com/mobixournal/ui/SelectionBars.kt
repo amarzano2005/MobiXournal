@@ -6,12 +6,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.PdfAnnotationKind
+import com.mobixournal.render.applyOrRecolorTextSelectionStyle
 import com.mobixournal.render.clearTextSelection
 import com.mobixournal.render.copyTextSelection
-import com.mobixournal.render.highlightTextSelection
 import com.mobixournal.render.selectedPdfText
-import com.mobixournal.render.strikethroughTextSelection
-import com.mobixournal.render.underlineTextSelection
+import com.mobixournal.render.textSelectionIdentity
+import com.mobixournal.render.toggleTextSelectionStyle
 import com.mobixournal.ui.theme.DialogPresence
 
 /**
@@ -70,17 +70,18 @@ internal fun PaneSelectionBars(
             canvasSizePx = canvasSizePx,
             palette = pane.pdfAnnotationPalette,
             safeInsets = safeInsets,
+            selectionKey = pane.surface?.textSelectionIdentity(),
             onCopy = { pane.surface?.copyTextSelection() },
             onSelectStyle = { kind ->
                 pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind)
             },
+            onToggleStyle = { kind, color ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind).withColor(kind, color)
+                pane.surface?.toggleTextSelectionStyle(kind, color) == true
+            },
             onApplyStyleColor = { kind, color ->
                 pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(kind).withColor(kind, color)
-                when (kind) {
-                    PdfAnnotationKind.HIGHLIGHT -> pane.surface?.highlightTextSelection(color)
-                    PdfAnnotationKind.UNDERLINE -> pane.surface?.underlineTextSelection(color)
-                    PdfAnnotationKind.STRIKETHROUGH -> pane.surface?.strikethroughTextSelection(color)
-                }
+                pane.surface?.applyOrRecolorTextSelectionStyle(kind, color)
             },
             onFind = if (!canFind) null else ({
                 pane.searchQuery = selectedQuery
