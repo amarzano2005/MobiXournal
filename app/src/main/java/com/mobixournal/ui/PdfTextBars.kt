@@ -1,5 +1,12 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,20 +14,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -48,8 +52,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
@@ -65,7 +67,9 @@ import com.mobixournal.render.deleteActivePdfAnnotation
 import com.mobixournal.render.recolorActivePdfAnnotation
 import com.mobixournal.ui.theme.FloatingSurface
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
+import com.mobixournal.ui.theme.liquidGlassContentSize
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberClosingArgument
 import kotlin.math.roundToInt
 
@@ -73,12 +77,12 @@ private const val DESELECT_ACTION = "Deselect"
 private const val READ_ONLY_REASON = "Read-only document"
 private val BarTarget = DesignTokens.COMPACT_BUTTON_SIZE_DP.dp
 private val BarFaceHeight = DesignTokens.COMPACT_ACTION_HEIGHT_DP.dp
+private val SlotShape = RoundedCornerShape(12.dp)
 
 /**
- * Compact v2 two-row floating bar for selected PDF text:
- * - Row 1: `Copy`, style tabs (`Highlight`, `Underline`, `Strike`), and optional `Find`.
- * - Row 2: 5 centered quick-colour swatches tailored to the active style; swatches stay unselected until the
- *   text is actually marked via Tap-to-Edit.
+ * Unified single-row floating capsule for selected PDF text:
+ * `Copy` | `Highlight / Underline / Strike` (24-unit catalogue glyphs, steel active slot) |
+ * active circular colour dot expanding inline to the 5 quick colours (no `+` picker) | optional `Find`.
  */
 @Composable
 fun TextSelectionBar(
@@ -91,61 +95,54 @@ fun TextSelectionBar(
     canEdit: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    var paletteExpanded by remember { mutableStateOf(false) }
+    val activeColor = palette.colorFor(palette.active)
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
-        Column(
+        Row(
             modifier = Modifier
-                .width(IntrinsicSize.Max)
+                .liquidGlassContentSize()
+                .horizontalScroll(rememberScrollState())
                 .semantics {
                     customActions = listOf(CustomAccessibilityAction(DESELECT_ACTION) { onDeselect(); true })
                 }
-                .padding(horizontal = 4.dp, vertical = 3.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                PdfBarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = onCopy)
-                PdfHairlineDivider()
-                for (kind in PdfAnnotationKind.entries) {
-                    val active = palette.active == kind
-                    PdfStyleWord(
-                        kind = kind,
-                        selected = active,
-                        enabled = canEdit,
-                        onClick = {
-                            if (active) onApplyStyleColor(kind, palette.colorFor(kind))
-                            else onSelectStyle(kind)
-                        },
-                    )
-                }
-                if (onFind != null) {
-                    PdfHairlineDivider()
-                    PdfBarIcon(contentDescription = "Find in PDF", glyph = ChromeGlyph.SEARCH, onClick = onFind)
-                }
+            PdfBarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = onCopy)
+            PdfHairlineDivider()
+            for (kind in PdfAnnotationKind.entries) {
+                val active = palette.active == kind
+                PdfStyleSlot(
+                    kind = kind,
+                    selected = active,
+                    enabled = canEdit,
+                    onClick = {
+                        if (active) onApplyStyleColor(kind, palette.colorFor(kind))
+                        else onSelectStyle(kind)
+                    },
+                )
             }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            PdfHairlineDivider()
+            ActiveColorDotTrigger(
+                argb = activeColor,
+                expanded = paletteExpanded,
+                enabled = canEdit,
+                onClick = { paletteExpanded = !paletteExpanded },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                for (argb in PenPalette.PDF_QUICK_COLORS) {
-                    AdaptiveQuickSwatch(
-                        kind = palette.active,
-                        argb = argb,
-                        isSelected = false,
-                        enabled = canEdit,
-                        onClick = { onApplyStyleColor(palette.active, argb) },
-                    )
-                }
+            ExpandableQuickColorDrawer(
+                visible = paletteExpanded,
+                kind = palette.active,
+                selectedRgb = null,
+                enabled = canEdit,
+                onPickColor = { argb ->
+                    onApplyStyleColor(palette.active, argb)
+                    paletteExpanded = false
+                },
+            )
+            if (onFind != null) {
+                PdfHairlineDivider()
+                PdfBarIcon(contentDescription = "Find in PDF", glyph = ChromeGlyph.SEARCH, onClick = onFind)
             }
         }
     }
@@ -161,61 +158,43 @@ internal fun PdfAnnotationEditAnchor(
     safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
-    var barSize by remember { mutableStateOf(IntSize.Zero) }
-    val measured = barSize.width > 0 && barSize.height > 0
     val closing = LocalFloatingSurfaceClosing.current
     val live = if (!closing) pane.activePdfAnnotation else null
     val overlay = rememberClosingArgument(live) ?: return
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val gapPx = with(density) { 10.dp.roundToPx() }
-    val marginPx = with(density) { 8.dp.roundToPx() }
-    val safeLeftPx = with(density) { safeInsets.calculateStartPadding(layoutDirection).roundToPx() }.toFloat()
-    val safeRightPx = with(density) { safeInsets.calculateEndPadding(layoutDirection).roundToPx() }.toFloat()
-    val safeTopPx = with(density) { safeInsets.calculateTopPadding().roundToPx() }.toFloat()
-    val safeBottomPx = with(density) { safeInsets.calculateBottomPadding().roundToPx() }.toFloat()
-    val maxBarWidthDp = with(density) {
-        (canvasSizePx.width - safeLeftPx - safeRightPx - 2 * marginPx).coerceAtLeast(0f).toDp()
-    }
+    var preferAbove by remember { mutableStateOf(false) }
     val box = PdfBarBox(
         overlay.screenRect.left,
         overlay.screenRect.top,
         overlay.screenRect.right,
         overlay.screenRect.bottom,
     )
-    val placed = PdfTextBarPlacement.offset(
-        spans = listOf(box),
-        active = box,
-        barWidth = barSize.width.toFloat(),
-        barHeight = barSize.height.toFloat(),
-        canvasWidth = canvasSizePx.width.toFloat(),
-        canvasHeight = canvasSizePx.height.toFloat(),
-        gapPx = gapPx.toFloat(),
-        marginPx = marginPx.toFloat(),
-        safeLeftPx = safeLeftPx,
-        safeTopPx = safeTopPx,
-        safeRightPx = safeRightPx,
-        safeBottomPx = safeBottomPx,
-    ) ?: return
-    PdfAnnotationEditBar(
-        overlay = overlay,
-        canEdit = !pane.isReadOnly,
-        onRecolor = { argb ->
-            pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withColor(overlay.kind, argb)
-            pane.surface?.recolorActivePdfAnnotation(argb)
-        },
-        onConvertKind = { targetKind ->
-            pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(targetKind)
-            pane.surface?.convertActivePdfAnnotation(targetKind, overlay.colorArgb)
-        },
-        onDelete = { pane.surface?.deleteActivePdfAnnotation() },
-        modifier = modifier
-            .offset { IntOffset(placed.x.roundToInt(), placed.y.roundToInt()) }
-            .widthIn(max = maxBarWidthDp)
-            .graphicsLayer { if (!measured) alpha = 0f }
-            .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0f))
-            .onSizeChanged { barSize = it },
-    )
+    Box(
+        modifier = modifier.placeOverPdfSpans(
+            spans = listOf(box),
+            active = box,
+            avoid = null,
+            canvasSizePx = canvasSizePx,
+            safeInsets = safeInsets,
+            onDirection = { above -> if (preferAbove != above) preferAbove = above },
+        ),
+    ) {
+        PdfAnnotationEditBar(
+            overlay = overlay,
+            canEdit = !pane.isReadOnly,
+            onRecolor = { argb ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withColor(overlay.kind, argb)
+                pane.surface?.recolorActivePdfAnnotation(argb)
+            },
+            onConvertKind = { targetKind ->
+                pane.pdfAnnotationPalette = pane.pdfAnnotationPalette.withActive(targetKind)
+                pane.surface?.convertActivePdfAnnotation(targetKind, overlay.colorArgb)
+            },
+            onDelete = { pane.surface?.deleteActivePdfAnnotation() },
+            modifier = Modifier.liquidGlassSpringAnimation(
+                origin = TransformOrigin(0.5f, if (preferAbove) 1f else 0f),
+            ),
+        )
+    }
 }
 
 @Composable
@@ -227,75 +206,134 @@ internal fun PdfAnnotationEditBar(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var paletteExpanded by remember { mutableStateOf(false) }
     val activeRgb = overlay.colorArgb and 0x00FFFFFF
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
-        Column(
+        Row(
             modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .padding(horizontal = 4.dp, vertical = 3.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                .liquidGlassContentSize()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                for (kind in PdfAnnotationKind.entries) {
-                    PdfStyleWord(
-                        kind = kind,
-                        selected = overlay.kind == kind,
-                        enabled = canEdit,
-                        onClick = { onConvertKind(kind) },
-                    )
-                }
-                PdfHairlineDivider()
-                PdfBarIcon(
-                    contentDescription = "Delete annotation",
-                    glyph = ChromeGlyph.DELETE,
-                    tint = MaterialTheme.colorScheme.error,
+            for (kind in PdfAnnotationKind.entries) {
+                PdfStyleSlot(
+                    kind = kind,
+                    selected = overlay.kind == kind,
                     enabled = canEdit,
-                    onClick = onDelete,
+                    onClick = { onConvertKind(kind) },
                 )
             }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            PdfHairlineDivider()
+            ActiveColorDotTrigger(
+                argb = overlay.colorArgb,
+                expanded = paletteExpanded,
+                enabled = canEdit,
+                onClick = { paletteExpanded = !paletteExpanded },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                for (argb in PenPalette.PDF_QUICK_COLORS) {
-                    AdaptiveQuickSwatch(
-                        kind = overlay.kind,
-                        argb = argb,
-                        isSelected = (argb and 0x00FFFFFF) == activeRgb,
-                        enabled = canEdit,
-                        onClick = { onRecolor(argb) },
-                    )
+            ExpandableQuickColorDrawer(
+                visible = paletteExpanded,
+                kind = overlay.kind,
+                selectedRgb = activeRgb,
+                enabled = canEdit,
+                onPickColor = { argb ->
+                    onRecolor(argb)
+                    paletteExpanded = false
+                },
+            )
+            PdfHairlineDivider()
+            PdfBarIcon(
+                contentDescription = "Delete annotation",
+                glyph = ChromeGlyph.DELETE,
+                tint = MaterialTheme.colorScheme.error,
+                enabled = canEdit,
+                onClick = onDelete,
+            )
+        }
+    }
+}
+
+/**
+ * Measures and positions a floating PDF bar synchronously in the layout pass so frame 0 opens at its
+ * true coordinates with zero hidden-frame flicker or mid-spring jump.
+ */
+@Composable
+internal fun Modifier.placeOverPdfSpans(
+    spans: List<PdfBarBox>,
+    active: PdfBarBox?,
+    avoid: PdfBarBox?,
+    canvasSizePx: IntSize,
+    safeInsets: PaddingValues,
+    onDirection: (preferAbove: Boolean) -> Unit,
+): Modifier {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val gapPx = with(density) { 10.dp.roundToPx() }.toFloat()
+    val marginPx = with(density) { 8.dp.roundToPx() }.toFloat()
+    val safeLeftPx = with(density) { safeInsets.calculateStartPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeRightPx = with(density) { safeInsets.calculateEndPadding(layoutDirection).roundToPx() }.toFloat()
+    val safeTopPx = with(density) { safeInsets.calculateTopPadding().roundToPx() }.toFloat()
+    val safeBottomPx = with(density) { safeInsets.calculateBottomPadding().roundToPx() }.toFloat()
+    val maxBarWidthDp = with(density) {
+        (canvasSizePx.width - safeLeftPx - safeRightPx - 2f * marginPx).coerceAtLeast(0f).toDp()
+    }
+    return this
+        .widthIn(max = maxBarWidthDp)
+        .layout { measurable, constraints ->
+            val maxW = (canvasSizePx.width - safeLeftPx - safeRightPx - 2f * marginPx)
+                .roundToInt()
+                .coerceAtLeast(1)
+            val childConstraints = constraints.copy(
+                minWidth = 0,
+                minHeight = 0,
+                maxWidth = minOf(constraints.maxWidth, maxW),
+            )
+            val placeable = measurable.measure(childConstraints)
+            val placed = PdfTextBarPlacement.offset(
+                spans = spans,
+                active = active,
+                barWidth = placeable.width.toFloat(),
+                barHeight = placeable.height.toFloat(),
+                canvasWidth = canvasSizePx.width.toFloat(),
+                canvasHeight = canvasSizePx.height.toFloat(),
+                gapPx = gapPx,
+                marginPx = marginPx,
+                avoid = avoid,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                safeBottomPx = safeBottomPx,
+            )
+            if (placed == null) {
+                layout(0, 0) {}
+            } else {
+                val anchorTop = (active ?: spans.firstOrNull())?.top ?: placed.y
+                onDirection(placed.y + placeable.height <= anchorTop + 1f)
+                val px = placed.x.roundToInt()
+                val py = placed.y.roundToInt()
+                val w = if (constraints.hasBoundedWidth) constraints.maxWidth else px + placeable.width
+                val h = if (constraints.hasBoundedHeight) constraints.maxHeight else py + placeable.height
+                layout(w.coerceAtLeast(px + placeable.width), h.coerceAtLeast(py + placeable.height)) {
+                    placeable.placeRelative(px, py)
                 }
             }
         }
-    }
 }
 
 @Composable
 private fun PdfHairlineDivider() {
     Box(
         Modifier
-            .padding(horizontal = 2.dp)
+            .padding(horizontal = 3.dp)
             .width(1.dp)
             .height(18.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            .background(rememberChromeInk().copy(alpha = 0.18f)),
     )
 }
 
 @Composable
-private fun PdfStyleWord(
+private fun PdfStyleSlot(
     kind: PdfAnnotationKind,
     selected: Boolean,
     enabled: Boolean,
@@ -303,49 +341,206 @@ private fun PdfStyleWord(
 ) {
     var focused by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
+    val chromeInk = rememberChromeInk()
+    val bg by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.primaryContainer
+            focused -> scheme.primary.copy(alpha = 0.14f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(160),
+        label = "pdfStyleBg",
+    )
+    val tint by animateColorAsState(
+        targetValue = when {
+            !enabled -> chromeInk.copy(alpha = 0.40f)
+            selected -> scheme.primary
+            else -> chromeInk
+        },
+        animationSpec = tween(160),
+        label = "pdfStyleTint",
+    )
     Box(
         modifier = Modifier
-            .heightIn(min = BarTarget)
+            .size(BarTarget)
             .onFocusChanged { focused = enabled && it.hasFocus }
             .semantics {
+                contentDescription = kind.label
                 this.selected = selected
                 if (!enabled) {
                     disabled()
                     stateDescription = READ_ONLY_REASON
                 }
             }
+            .clip(SlotShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .heightIn(min = BarFaceHeight)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    when {
-                        selected -> scheme.primaryContainer
-                        focused -> scheme.primary.copy(alpha = 0.14f)
-                        else -> Color.Transparent
-                    },
-                )
+                .size(BarFaceHeight)
+                .clip(SlotShape)
+                .background(bg)
                 .border(
                     width = if (focused) 1.5.dp else 0.dp,
                     color = if (focused) scheme.primary else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp),
-                )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+                    shape = SlotShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = kind.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = when {
-                    !enabled -> scheme.onSurface.copy(alpha = 0.45f)
-                    selected -> scheme.onPrimaryContainer
-                    else -> scheme.onSurface
-                },
+            Icon(
+                imageVector = kind.chromeGlyph().imageVector(),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun ActiveColorDotTrigger(
+    argb: Int,
+    expanded: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val chromeInk = rememberChromeInk()
+    val ringColor by animateColorAsState(
+        targetValue = when {
+            focused || expanded -> scheme.primary
+            else -> chromeInk.copy(alpha = 0.28f)
+        },
+        animationSpec = tween(160),
+        label = "activeColorRing",
+    )
+    val dotColor by animateColorAsState(
+        targetValue = Color(argb).copy(alpha = if (enabled) 1f else 0.40f),
+        animationSpec = tween(160),
+        label = "activeColorDot",
+    )
+    Box(
+        modifier = Modifier
+            .size(BarTarget)
+            .onFocusChanged { focused = enabled && it.hasFocus }
+            .semantics {
+                contentDescription = "Choose colour"
+                this.selected = expanded
+                if (!enabled) {
+                    disabled()
+                    stateDescription = READ_ONLY_REASON
+                }
+            }
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+                .border(
+                    width = if (expanded || focused) 2.dp else 1.5.dp,
+                    color = ringColor,
+                    shape = CircleShape,
+                ),
+        )
+    }
+}
+
+@Composable
+private fun ExpandableQuickColorDrawer(
+    visible: Boolean,
+    kind: PdfAnnotationKind,
+    selectedRgb: Int?,
+    enabled: Boolean,
+    onPickColor: (Int) -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(150)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = tween(180)),
+        exit = fadeOut(tween(110)) + shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = tween(150)),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            for (argb in PenPalette.PDF_QUICK_COLORS) {
+                val isSelected = selectedRgb != null && (argb and 0x00FFFFFF) == selectedRgb
+                QuickColorDot(
+                    kind = kind,
+                    argb = argb,
+                    isSelected = isSelected,
+                    enabled = enabled,
+                    onClick = { onPickColor(argb) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickColorDot(
+    kind: PdfAnnotationKind,
+    argb: Int,
+    isSelected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val name = quickTextColorName(argb)
+    var focused by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val chromeInk = rememberChromeInk()
+    val ring by animateColorAsState(
+        targetValue = when {
+            focused || isSelected -> scheme.primary
+            else -> chromeInk.copy(alpha = 0.25f)
+        },
+        animationSpec = tween(150),
+        label = "quickDotRing",
+    )
+    val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .onFocusChanged { focused = enabled && it.hasFocus }
+            .semantics {
+                contentDescription = "Colour: $name"
+                this.selected = isSelected
+                if (!enabled) {
+                    disabled()
+                    stateDescription = READ_ONLY_REASON
+                }
+            }
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (kind == PdfAnnotationKind.HIGHLIGHT) ink else chromeInk.copy(alpha = 0.08f))
+                .border(width = if (isSelected || focused) 2.dp else 1.dp, color = ring, shape = CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (kind) {
+                PdfAnnotationKind.HIGHLIGHT -> Unit
+                PdfAnnotationKind.UNDERLINE -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(Modifier.width(10.dp).height(2.dp).clip(CircleShape).background(chromeInk.copy(alpha = 0.35f)))
+                    Box(Modifier.width(12.dp).height(2.5.dp).clip(CircleShape).background(ink))
+                }
+                PdfAnnotationKind.STRIKETHROUGH -> Box(
+                    Modifier.width(12.dp).height(2.5.dp).clip(CircleShape).background(ink),
+                )
+            }
         }
     }
 }
@@ -357,24 +552,27 @@ private fun PdfBarWord(
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val chromeInk = rememberChromeInk()
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .heightIn(min = BarTarget)
             .onFocusChanged { focused = it.hasFocus }
+            .clip(SlotShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
                 .heightIn(min = BarFaceHeight)
-                .clip(RoundedCornerShape(8.dp))
-                .background(if (focused) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
-                .padding(horizontal = 9.dp),
+                .clip(SlotShape)
+                .background(if (focused) scheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(glyph.imageVector(), contentDescription = null, modifier = Modifier.size(15.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+            Icon(glyph.imageVector(), contentDescription = null, tint = chromeInk, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = chromeInk)
         }
     }
 }
@@ -383,14 +581,16 @@ private fun PdfBarWord(
 private fun PdfBarIcon(
     contentDescription: String,
     glyph: ChromeGlyph,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    tint: Color = rememberChromeInk(),
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .size(BarTarget)
-            .clip(RoundedCornerShape(8.dp))
+            .onFocusChanged { focused = enabled && it.hasFocus }
             .semantics {
                 this.contentDescription = contentDescription
                 if (!enabled) {
@@ -398,72 +598,31 @@ private fun PdfBarIcon(
                     stateDescription = READ_ONLY_REASON
                 }
             }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            glyph.imageVector(),
-            contentDescription = null,
-            tint = if (enabled) tint else tint.copy(alpha = 0.4f),
-            modifier = Modifier.size(17.dp),
-        )
-    }
-}
-
-@Composable
-private fun AdaptiveQuickSwatch(
-    kind: PdfAnnotationKind,
-    argb: Int,
-    isSelected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val name = quickTextColorName(argb)
-    var focused by remember { mutableStateOf(false) }
-    val ring = when {
-        focused -> MaterialTheme.colorScheme.primary
-        isSelected -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-    }
-    Box(
-        modifier = Modifier
-            .size(width = 30.dp, height = 32.dp)
-            .onFocusChanged { focused = enabled && it.hasFocus }
-            .semantics {
-                contentDescription = "Colour: $name"
-                this.selected = isSelected
-                if (!enabled) {
-                    disabled()
-                    stateDescription = READ_ONLY_REASON
-                }
-            }
+            .clip(SlotShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(25.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                .border(width = if (isSelected || focused) 2.dp else 1.dp, color = ring, shape = RoundedCornerShape(7.dp)),
+                .size(BarFaceHeight)
+                .clip(SlotShape)
+                .background(if (focused) scheme.primary.copy(alpha = 0.14f) else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
-            val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.4f)
-            when (kind) {
-                PdfAnnotationKind.HIGHLIGHT -> Box(
-                    Modifier.size(width = 16.dp, height = 12.dp).clip(RoundedCornerShape(3.dp)).background(ink),
-                )
-                PdfAnnotationKind.UNDERLINE -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("A", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Box(Modifier.width(14.dp).height(2.5.dp).background(ink))
-                }
-                PdfAnnotationKind.STRIKETHROUGH -> Box(contentAlignment = Alignment.Center) {
-                    Text("S", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Box(Modifier.width(14.dp).height(2.dp).background(ink))
-                }
-            }
+            Icon(
+                glyph.imageVector(),
+                contentDescription = null,
+                tint = if (enabled) tint else tint.copy(alpha = 0.40f),
+                modifier = Modifier.size(17.dp),
+            )
         }
     }
+}
+
+private fun PdfAnnotationKind.chromeGlyph(): ChromeGlyph = when (this) {
+    PdfAnnotationKind.HIGHLIGHT -> ChromeGlyph.HIGHLIGHT
+    PdfAnnotationKind.UNDERLINE -> ChromeGlyph.UNDERLINE
+    PdfAnnotationKind.STRIKETHROUGH -> ChromeGlyph.STRIKETHROUGH
 }
 
 private fun quickTextColorName(argb: Int): String = when (argb) {

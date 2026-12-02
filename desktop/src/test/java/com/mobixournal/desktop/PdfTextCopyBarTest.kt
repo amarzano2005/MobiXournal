@@ -166,8 +166,8 @@ class PdfTextCopyBarTest {
     fun `the bar is compact and every action still sits on the shared target`() {
         val bar = measuredCapsule(fontScale = 1f, highlightable = true)
         assertTrue(
-            "the two-row v2 capsule stays compact within two control rows: ${bar.height}",
-            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP * 2 + 16,
+            "the unified single-row capsule stays compact within one control row: ${bar.height}",
+            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP + 16,
         )
         assertTrue(
             "and no action is smaller than the shared control: ${bar.height}",
@@ -360,13 +360,14 @@ class PdfTextCopyBarTest {
         }
         tapWithJitter(compose.onNodeWithText("Copy"))
         // Highlight is active initially -> tapping Highlight applies immediately in remembered Yellow.
-        tapWithJitter(compose.onNodeWithText("Highlight"))
-        // Underline is non-active -> first tap selects Underline, then 1-tap Green swatch applies Underline in Green.
-        tapWithJitter(compose.onNodeWithText("Underline"))
+        tapWithJitter(compose.onNodeWithContentDescription("Highlight"))
+        // Underline is non-active -> first tap selects Underline, then opening colour dot lets 1-tap Green apply it.
+        tapWithJitter(compose.onNodeWithContentDescription("Underline"))
+        tapWithJitter(compose.onNodeWithContentDescription("Choose colour"))
         tapWithJitter(compose.onNodeWithContentDescription("Colour: Green"))
         // Strike -> first tap selects Strike, second tap applies remembered Red.
-        tapWithJitter(compose.onNodeWithText("Strike"))
-        tapWithJitter(compose.onNodeWithText("Strike"))
+        tapWithJitter(compose.onNodeWithContentDescription("Strike"))
+        tapWithJitter(compose.onNodeWithContentDescription("Strike"))
         tapWithJitter(compose.onNodeWithContentDescription("Find in PDF"))
         compose.runOnIdle {
             assertEquals(1, copied)
@@ -431,8 +432,9 @@ class PdfTextCopyBarTest {
                 }
             }
         }
+        compose.onNodeWithContentDescription("Choose colour").performMouseInput { click() }
         compose.onNodeWithContentDescription("Colour: Blue").performMouseInput { click() }
-        compose.onNodeWithText("Underline").performMouseInput { click() }
+        compose.onNodeWithContentDescription("Underline").performMouseInput { click() }
         compose.onNodeWithContentDescription("Delete annotation").performMouseInput { click() }
         compose.runOnIdle {
             assertEquals(PenPalette.BLUE, recolored)
