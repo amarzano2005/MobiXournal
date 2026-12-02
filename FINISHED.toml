@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "restore-stroke-precision-as-ink-schematic-grid-in-android-input-settings"
+title = "Restore Stroke precision as Ink schematic grid in Android Input settings"
+description = "Added dedicated Ink SettingsGroup in PenInputSection.kt (placed after Pressure, before Hover) with 4-col/2-col SettingsAdaptiveGrid and SettingsSchematicTile cards for Economy/Balanced/High/Maximum using StrokePrecisionGlyph curve previews. Added stroke precision search keywords in SettingsScreen.kt and updated docs/chrome-settings.md. Verified via ColorContractGuardTest, SettingsSearchTest, AppSettingsBackupTest, DocsGuardTest, SourceStructureTest, signed release APK (scripts/release-apk.sh), and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: SettingsGroup and SettingsSchematicTile; tokens: MaterialTheme.colorScheme (primary, onSurface, onSurfaceVariant) verified by ColorContractGuardTest; glyph: custom StrokePrecisionGlyph Canvas curve preview; states: selected tile highlight + hover/click feedback; copy: English labels and captions aligned with chrome-settings.md"
+
+[[task]]
 id = "mobix-performance-hardening"
 title = "Epic: measured performance, hostile input, no regressions"
 description = "Closed completed container-hardening epic: all five audit/safety scopes (mobix-current-performance-baseline, mobix-archive-safety, mobix-compression-review, mobix-zip64-review, mobix-derived-index-review) shipped in v2.2.0 and the remaining STORED pre-compressed assets policy shipped in v2.6.0 as mobix-stored-precompressed-assets (commit 6067c512)."

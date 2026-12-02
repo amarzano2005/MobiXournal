@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +42,7 @@ import com.mobixournal.ui.theme.liquidGlassContentSize
 import kotlin.math.max
 
 /**
- * Unified **Input** section (`Pressure`, `Hover`, `Pen side button`, `Touch & gestures`)
+ * Unified **Input** section (`Pressure`, `Ink`, `Hover`, `Pen side button`, `Touch & gestures`)
  * with adaptive schematic grids on tablet widths and stacked tiles on narrow screens.
  */
 @Composable
@@ -51,6 +52,7 @@ fun PenInputSection(
     onOpenFocusMode: () -> Unit = {},
 ) {
     PressureGroup(settings, onChange)
+    InkPrecisionGroup(settings, onChange)
     SettingsGroup("Hover") {
         SwitchRow(
             title = "Hover preview",
@@ -61,6 +63,101 @@ fun PenInputSection(
     }
     PenSideButtonGroup(settings, onChange)
     TouchInputGroup(settings, onChange, onOpenFocusMode)
+}
+
+@Composable
+private fun InkPrecisionGroup(
+    settings: AppSettings,
+    onChange: (AppSettings) -> Unit,
+) {
+    SettingsGroup("Ink") {
+        ControlHeader(
+            title = "Stroke precision",
+            subtitle = "How much digitiser detail freehand strokes keep (fidelity vs. file size).",
+            modifier = Modifier.settingsBlockInset().padding(bottom = 8.dp),
+        )
+        val precisions = StrokePrecision.values().toList()
+        SettingsAdaptiveGrid(
+            itemCount = precisions.size,
+            tabletColumns = 4,
+            phoneColumns = 2,
+            minTabletWidth = 420.dp,
+            maxTileWidth = 148.dp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) { idx ->
+            val precision = precisions[idx]
+            val selected = settings.strokePrecision == precision
+            SettingsSchematicTile(
+                selected = selected,
+                onClick = { onChange(settings.copy(strokePrecision = precision)) },
+            ) {
+                Text(
+                    text = precision.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+                StrokePrecisionGlyph(precision = precision, selected = selected)
+                Text(
+                    text = precisionCaption(precision),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun precisionCaption(precision: StrokePrecision): String = when (precision) {
+    StrokePrecision.ECONOMY -> "Small files"
+    StrokePrecision.BALANCED -> "Default"
+    StrokePrecision.HIGH -> "Rounder curves"
+    StrokePrecision.MAXIMUM -> "Raw detail"
+}
+
+@Composable
+private fun StrokePrecisionGlyph(precision: StrokePrecision, selected: Boolean) {
+    val lineColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val dotColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    val sampleCount = when (precision) {
+        StrokePrecision.ECONOMY -> 4
+        StrokePrecision.BALANCED -> 7
+        StrokePrecision.HIGH -> 10
+        StrokePrecision.MAXIMUM -> 16
+    }
+    val dotRadiusDp = when (precision) {
+        StrokePrecision.ECONOMY -> 2.3.dp
+        StrokePrecision.BALANCED -> 1.9.dp
+        StrokePrecision.HIGH -> 1.5.dp
+        StrokePrecision.MAXIMUM -> 1.2.dp
+    }
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+    ) {
+        val path = Path()
+        val dotRadius = dotRadiusDp.toPx()
+        val centers = ArrayList<Offset>(sampleCount)
+        for (i in 0 until sampleCount) {
+            val t = i / (sampleCount - 1).toFloat()
+            val wave = kotlin.math.sin(t * kotlin.math.PI * 1.85).toFloat()
+            val x = t * size.width
+            val y = size.height * (0.5f - 0.38f * wave)
+            val pt = Offset(x, y)
+            centers.add(pt)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(
+            path = path,
+            color = lineColor,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        for (pt in centers) {
+            drawCircle(color = dotColor, radius = dotRadius, center = pt)
+        }
+    }
 }
 
 @Composable

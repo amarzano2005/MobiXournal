@@ -155,7 +155,7 @@ enum class SettingsSection(
         "Stylus",
         "Finger drawing, hover preview, pen side button, pressure feel.",
         "pressure multiplier minimum floor pen side button barrel button double tap hover preview palm rejection " +
-            "finger drawing touch eraser tip stylus pen presets diagnostics thickness",
+            "finger drawing touch eraser tip stylus pen presets diagnostics thickness stroke precision sampling",
         SettingsGlyph.STYLUS.imageVector(),
     ),
     /** Editor behaviour: default tool, snapping to grid or angles. */
