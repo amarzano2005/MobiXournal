@@ -32,6 +32,7 @@ internal fun TextSelectionAnchor(
     onSelectStyle: (PdfAnnotationKind) -> Unit,
     onApplyStyleColor: (PdfAnnotationKind, Int) -> Unit,
     onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
+    initialStyles: Map<PdfAnnotationKind, Int> = emptyMap(),
     selectionKey: Any? = Unit,
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
@@ -54,6 +55,7 @@ internal fun TextSelectionAnchor(
     if (activeNow) heldOnFind[0] = onFind
     val effectiveOnFind = heldOnFind[0]
     val effectiveSelectionKey = rememberClosingArgument(if (activeNow) selectionKey else null) ?: Unit
+    val effectiveInitialStyles = rememberClosingArgument(if (activeNow) initialStyles else null).orEmpty()
     var preferAbove by remember { mutableStateOf(false) }
     Box(
         modifier = modifier.placeOverPdfSpans(
@@ -71,6 +73,7 @@ internal fun TextSelectionAnchor(
             onSelectStyle = onSelectStyle,
             onApplyStyleColor = onApplyStyleColor,
             onToggleStyle = onToggleStyle,
+            initialStyles = effectiveInitialStyles,
             selectionKey = effectiveSelectionKey,
             onFind = effectiveOnFind,
             onDeselect = onDeselect,

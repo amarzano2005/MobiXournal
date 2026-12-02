@@ -89,6 +89,7 @@ fun TextSelectionBar(
     onSelectStyle: (PdfAnnotationKind) -> Unit,
     onApplyStyleColor: (PdfAnnotationKind, Int) -> Unit,
     onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
+    initialStyles: Map<PdfAnnotationKind, Int> = emptyMap(),
     selectionKey: Any? = Unit,
     onFind: (() -> Unit)? = null,
     onDeselect: () -> Unit,
@@ -96,10 +97,11 @@ fun TextSelectionBar(
     modifier: Modifier = Modifier,
 ) {
     var paletteExpanded by remember(selectionKey) { mutableStateOf(false) }
-    var activeKinds by remember(selectionKey) { mutableStateOf<Set<PdfAnnotationKind>>(emptySet()) }
-    var focusedKind by remember(selectionKey) { mutableStateOf<PdfAnnotationKind?>(null) }
+    var activeKinds by remember(selectionKey) { mutableStateOf(initialStyles.keys) }
+    var focusedKind by remember(selectionKey) { mutableStateOf(initialStyles.keys.lastOrNull()) }
+    var appliedColors by remember(selectionKey) { mutableStateOf(initialStyles) }
     val targetKind = focusedKind ?: activeKinds.lastOrNull() ?: palette.active
-    val activeColor = palette.colorFor(targetKind)
+    val activeColor = appliedColors[targetKind] ?: palette.colorFor(targetKind)
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier
@@ -120,24 +122,29 @@ fun TextSelectionBar(
                     selected = kind in activeKinds,
                     enabled = canEdit,
                     onClick = {
+                        val nextColor = palette.colorFor(kind)
                         if (onToggleStyle != null) {
-                            val nowActive = onToggleStyle(kind, palette.colorFor(kind))
+                            val nowActive = onToggleStyle(kind, nextColor)
                             if (nowActive) {
                                 activeKinds = activeKinds + kind
                                 focusedKind = kind
+                                appliedColors = appliedColors + (kind to nextColor)
                                 onSelectStyle(kind)
                             } else {
                                 activeKinds = activeKinds - kind
+                                appliedColors = appliedColors - kind
                                 if (focusedKind == kind) focusedKind = activeKinds.lastOrNull()
                             }
                         } else if (kind in activeKinds) {
                             activeKinds = activeKinds - kind
+                            appliedColors = appliedColors - kind
                             if (focusedKind == kind) focusedKind = activeKinds.lastOrNull()
                         } else {
                             activeKinds = activeKinds + kind
                             focusedKind = kind
+                            appliedColors = appliedColors + (kind to nextColor)
                             onSelectStyle(kind)
-                            onApplyStyleColor(kind, palette.colorFor(kind))
+                            onApplyStyleColor(kind, nextColor)
                         }
                     },
                 )
@@ -152,11 +159,12 @@ fun TextSelectionBar(
             ExpandableQuickColorDrawer(
                 visible = paletteExpanded,
                 kind = targetKind,
-                selectedRgb = null,
+                selectedRgb = activeColor and 0x00FFFFFF,
                 enabled = canEdit,
                 onPickColor = { argb ->
                     focusedKind = targetKind
                     activeKinds = activeKinds + targetKind
+                    appliedColors = appliedColors + (targetKind to argb)
                     onApplyStyleColor(targetKind, argb)
                     paletteExpanded = false
                 },

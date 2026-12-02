@@ -110,6 +110,29 @@ class ToolbarMenuGuardTest {
         assertTrue("however it is qualified", menuCall.containsMatchIn("androidx.compose.material3.DropdownMenu("))
     }
 
+    @Test
+    fun noSystemToastMakeTextInMainSources() {
+        val toastCall = Regex("""\bToast\.makeText\s*\(""")
+        val offenders = mainSources().filter { toastCall.containsMatchIn(it.readText()) }.map { it.path }
+        assertTrue(
+            "System Toast.makeText violates docs/interface-contract.md (use GlassToastHost / LocalShowToast): $offenders",
+            offenders.isEmpty(),
+        )
+    }
+
+    @Test
+    fun glassToastsAndNoticesUseFloatingSurfaceAndDialogPresence() {
+        for (name in listOf("GlassToast.kt", "PdfTextReadinessPill.kt")) {
+            val file = mainSources().first { it.name == name }
+            val text = file.readText()
+            assertTrue("$name must use FloatingSurface", text.contains("FloatingSurface("))
+            assertTrue("$name must use DialogPresence", text.contains("DialogPresence("))
+            assertTrue("$name must use liquidGlassSpringAnimation", text.contains("liquidGlassSpringAnimation("))
+            assertFalse("$name must not fall back to raw Material Surface(", Regex("""\bSurface\s*\(""").containsMatchIn(text))
+            assertFalse("$name must not use AnimatedVisibility(", text.contains("AnimatedVisibility("))
+        }
+    }
+
     /** Every Kotlin source file of the app's main source set. */
     private fun mainSources(): List<File> {
         val root = listOf(File("src/main/java"), File("app/src/main/java"))

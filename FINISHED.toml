@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "guard-glass-toasts-and-seed-reselected-pdf-styles"
+title = "Guard glass toasts and light up existing PDF styles on re-selection"
+description = "Added mechanical guard tests in ToolbarMenuGuardTest.kt forbidding Toast.makeText across app/src/main/java and enforcing FloatingSurface + DialogPresence + liquidGlassSpringAnimation on GlassToast.kt and PdfTextReadinessPill.kt. Added PdfAnnotationEdit.matchingSelection in PdfTextAnnotation.kt and wired initialStyles + active colour ring (selectedRgb) across Android (PdfAnnotationActions.kt, PdfTextBars.kt, TextSelectionAnchor.kt, SelectionBars.kt) and Desktop (DesktopPdfTextSelectionEdit.kt, DesktopPdfTextSelection.kt, PdfTextCopyBar.kt). Verified with :mobix-core:test, DesktopPdfTextSelectionTest, PdfTextCopyBarTest, ToolbarMenuGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, signed release APK, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: GlassToast.kt and PdfTextReadinessPill.kt mechanically guarded to keep FloatingSurface + DialogPresence; states: re-selected PDF annotations pre-light their style buttons and show the selected ring in the 5-colour quick drawer; parity: matchingSelection and initialStyles shipped on both Android and Desktop; tests: ToolbarMenuGuardTest, SourceStructureTest, PdfTextCopyBarTest, DesktopPdfTextSelectionTest all passed"
+
+[[task]]
 id = "fix-pdf-popup-toggle-copy-and-glass-toasts"
 title = "Fix PDF popup combinable toggles, exit animation, copy toast, and glass notices"
 description = "Implemented combinable PDF text style toggles with in-place recolour across Android and Desktop (CanvasPdfText.kt, PdfAnnotationActions.kt, PdfTextBars.kt, TextSelectionAnchor.kt, SelectionBars.kt, DesktopPdfTextSelectionEdit.kt, PdfTextCopyBar.kt), kept the Find slot and active states visible throughout popup exit animation, gated the app clipboard toast below API 33 in DrawingSurfaceSelection.kt, aligned GlassToastHost and PdfTextReadinessNotice with FloatingSurface + DialogPresence + liquidGlassSpringAnimation, and replaced all residual Toast.makeText calls (DrawingSurfaceView.kt, AboutSection.kt, BackupSection.kt) via LocalShowToast from MainActivity.kt. Verified with :mobix-core:test, DesktopPdfTextSelectionTest, PdfTextCopyBarTest, DesktopPdfTextHandlesTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, PdfLongPressTest, signed release APK, and :desktop:createDistributable."

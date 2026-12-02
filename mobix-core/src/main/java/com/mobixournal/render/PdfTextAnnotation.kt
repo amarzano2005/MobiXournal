@@ -206,6 +206,56 @@ object PdfAnnotationEdit {
         )
     }
 
+    /**
+     * Find all PDF text annotation strokes on [page] overlapping [selectedWords], grouped by
+     * [PdfAnnotationKind] so re-selecting annotated text lights up and toggles existing marks.
+     */
+    fun matchingSelection(
+        page: Page,
+        allWords: List<PdfWord>,
+        selectedWords: List<PdfWord>,
+        hiddenLayers: Set<Int> = emptySet(),
+    ): Map<PdfAnnotationKind, List<Stroke>> {
+        val spans = PdfSelectionSpans.of(selectedWords)
+        if (spans.isEmpty()) return emptyMap()
+        val found = LinkedHashMap<PdfAnnotationKind, MutableList<Stroke>>()
+        for (layerIdx in page.layers.indices) {
+            if (layerIdx in hiddenLayers) continue
+            for (el in page.layers[layerIdx].elements) {
+                val stroke = el as? Stroke ?: continue
+                if (stroke.points.size != 2 || !stroke.uniformWidth || stroke.lineStyle != LineStyle.PLAIN) continue
+                if (stroke.tool != Tool.HIGHLIGHTER && stroke.tool != Tool.PEN) continue
+                val p0 = stroke.points[0]
+                val p1 = stroke.points[1]
+                if (abs(p0.y - p1.y) > 1.0) continue
+                val left = minOf(p0.x, p1.x)
+                val right = maxOf(p0.x, p1.x)
+                if (right - left < 3.0) continue
+                val midY = (p0.y + p1.y) * 0.5
+                val w = p0.width.coerceAtLeast(0.5)
+                val overlapped = resolveLineWords(allWords, stroke.tool, left, right, midY, w)
+                if (stroke.tool == Tool.PEN && overlapped.isEmpty()) continue
+                val lineTop = overlapped.minOfOrNull { it.top } ?: (midY - w * 0.5)
+                val lineBottom = overlapped.maxOfOrNull { it.bottom } ?: (midY + w * 0.5)
+                val matchesSpan = spans.any { span ->
+                    if (minOf(right, span.right) - maxOf(left, span.left) <= 2.0) return@any false
+                    val bandTop = minOf(lineTop, midY - w * 0.5)
+                    val bandBottom = maxOf(lineBottom, midY + w * 0.5)
+                    minOf(bandBottom, span.bottom) - maxOf(bandTop, span.top) > 1.0
+                }
+                if (!matchesSpan) continue
+                val lineH = (lineBottom - lineTop).coerceAtLeast(4.0)
+                val kind = when {
+                    stroke.tool == Tool.HIGHLIGHTER -> PdfAnnotationKind.HIGHLIGHT
+                    midY >= lineTop + lineH * 0.78 -> PdfAnnotationKind.UNDERLINE
+                    else -> PdfAnnotationKind.STRIKETHROUGH
+                }
+                found.getOrPut(kind) { ArrayList() }.add(stroke)
+            }
+        }
+        return found
+    }
+
     private fun resolveLineWords(
         words: List<PdfWord>,
         tool: Tool,

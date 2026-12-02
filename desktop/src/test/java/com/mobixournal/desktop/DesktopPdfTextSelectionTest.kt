@@ -285,4 +285,36 @@ class DesktopPdfTextSelectionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun `re-selecting already annotated text seeds initialStyles and allows toggling off`() {
+        val tab = DesktopPdfFixture.tab(temp.root)
+        try {
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+            assertTrue(DesktopPdfTextHighlight.highlight(tab, 0xFF2196F3.toInt()))
+            assertTrue(DesktopPdfTextUnderline.underline(tab, 0xFFD32F2F.toInt()))
+
+            // Simulate deselecting and later re-selecting the same words.
+            tab.pdfTextSelection = null
+            tab.pdfAppliedSelection.clear()
+            tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
+
+            val ui = pdfTextCopyUi(
+                tab = tab,
+                highlightColour = 0xFFFFEB3B.toInt(),
+                pen = com.mobixournal.desktop.ink.DesktopInk(0xFF000000.toInt(), 1.5f),
+            )
+            assertEquals(setOf(PdfAnnotationKind.HIGHLIGHT, PdfAnnotationKind.UNDERLINE), ui.initialStyles.keys)
+            assertEquals(0xFF2196F3.toInt(), ui.initialStyles[PdfAnnotationKind.HIGHLIGHT])
+            assertEquals(0xFFD32F2F.toInt(), ui.initialStyles[PdfAnnotationKind.UNDERLINE])
+
+            // Re-clicking Highlight toggles off the pre-existing highlight stroke.
+            assertFalse(ui.onToggleStyle!!.invoke(PdfAnnotationKind.HIGHLIGHT, 0xFFFFEB3B.toInt()))
+            val remaining = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals(1, remaining.size)
+            assertEquals(Tool.PEN, remaining.single().tool)
+        } finally {
+            tab.document.close()
+        }
+    }
 }

@@ -166,6 +166,11 @@ internal fun pdfTextCopyUi(
     val selectedQuery = if (selection == null) "" else DesktopPdfTextSelect.text(tab, selection).trim()
     val canFind = selectedQuery.length in 1..60 && !selectedQuery.contains('\n')
     val ro = tab.document.readOnly
+    val initialStyles = if (selection != null && !tab.pdfTextSelecting) {
+        DesktopPdfTextSelectionEdit.seedAppliedStyles(tab, allWords, words)
+    } else {
+        emptyMap()
+    }
     return PdfTextCopyUi(
         bounds = pdfTextSelectionBounds(tab),
         onCopy = { copyPdfTextOf(tab) },
@@ -182,6 +187,7 @@ internal fun pdfTextCopyUi(
             tab.pdfAnnotationPalette = tab.pdfAnnotationPalette.withActive(kind).withColor(kind, argb)
             DesktopPdfTextSelectionEdit.applyOrRecolorStyle(tab, kind, argb, onEdited)
         },
+        initialStyles = initialStyles,
         selectionKey = selection,
         onFind = if (!canFind) null else ({
             tab.searchQuery = selectedQuery

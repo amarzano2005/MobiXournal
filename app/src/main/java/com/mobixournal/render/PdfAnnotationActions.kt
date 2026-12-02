@@ -149,6 +149,34 @@ internal fun DrawingSurfaceView.textSelectionIdentity(): PdfSelectionKey? =
     else PdfSelectionKey(textSelPage, textSelAnchor, textSelFocus, pdfTextState.anchorChar, pdfTextState.focusChar)
 
 /**
+ * Detect existing PDF annotations overlapping the current selection, seed [CanvasPdfText.appliedSelectionStrokes]
+ * so re-selecting annotated text lights up and toggles existing marks, and return each active kind's colour.
+ */
+internal fun DrawingSurfaceView.seedAppliedSelectionStyles(): Map<PdfAnnotationKind, Int> {
+    val index = pdfTextIndex ?: return emptyMap()
+    if (!hasTextSelection()) return emptyMap()
+    syncAppliedSelectionKey()
+    val page = pageAt(textSelPage) ?: return emptyMap()
+    val box = layout.boxes.getOrNull(textSelPage) ?: return emptyMap()
+    val sheet = textSelectionSheet() ?: return emptyMap()
+    val allWords = index.words(sheet.pageNo)
+    val selectedWords = PdfTextSelection.boxes(index, currentTextRange(sheet))
+    if (selectedWords.isEmpty()) return emptyMap()
+    val existing = PdfAnnotationEdit.matchingSelection(page, allWords, selectedWords, hiddenLayersFor(box))
+    for ((kind, strokes) in existing) {
+        if (pdfTextState.appliedSelectionStrokes[kind].isNullOrEmpty()) {
+            pdfTextState.appliedSelectionStrokes[kind] = strokes
+        }
+    }
+    val colors = LinkedHashMap<PdfAnnotationKind, Int>()
+    for ((kind, strokes) in pdfTextState.appliedSelectionStrokes) {
+        val last = strokes.lastOrNull() ?: continue
+        colors[kind] = last.color or (0xFF shl 24)
+    }
+    return colors
+}
+
+/**
  * Combinable toggle for a PDF text selection style ([kind]): applies strokes on first tap (returns
  * `true`) and removes them on re-tap (returns `false`) without stacking duplicate strokes.
  */

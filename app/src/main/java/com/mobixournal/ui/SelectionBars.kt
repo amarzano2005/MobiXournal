@@ -9,6 +9,7 @@ import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.applyOrRecolorTextSelectionStyle
 import com.mobixournal.render.clearTextSelection
 import com.mobixournal.render.copyTextSelection
+import com.mobixournal.render.seedAppliedSelectionStyles
 import com.mobixournal.render.selectedPdfText
 import com.mobixournal.render.textSelectionIdentity
 import com.mobixournal.render.toggleTextSelectionStyle
@@ -70,6 +71,7 @@ internal fun PaneSelectionBars(
             canvasSizePx = canvasSizePx,
             palette = pane.pdfAnnotationPalette,
             safeInsets = safeInsets,
+            initialStyles = pane.surface?.seedAppliedSelectionStyles().orEmpty(),
             selectionKey = pane.surface?.textSelectionIdentity(),
             onCopy = { pane.surface?.copyTextSelection() },
             onSelectStyle = { kind ->

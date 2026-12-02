@@ -7,6 +7,7 @@ import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.format.XoppColor.withAlpha
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.render.MagneticHighlighter
+import com.mobixournal.render.PdfAnnotationEdit
 import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.PdfTextStrikethrough
 import com.mobixournal.render.PdfTextUnderline
@@ -32,6 +33,25 @@ internal class DesktopPdfAppliedSelection {
 
 /** Combinable style toggles and in-place recolouring for desktop PDF text selections. */
 internal object DesktopPdfTextSelectionEdit {
+
+    fun seedAppliedStyles(tab: DesktopTab, allWords: List<PdfWord>, selectedWords: List<PdfWord>): Map<PdfAnnotationKind, Int> {
+        val selection = tab.pdfTextSelection ?: return emptyMap()
+        if (selectedWords.isEmpty()) return emptyMap()
+        tab.pdfAppliedSelection.sync(selection)
+        val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return emptyMap()
+        val existing = PdfAnnotationEdit.matchingSelection(page, allWords, selectedWords, tab.hiddenOn(tab.page))
+        for ((kind, strokes) in existing) {
+            if (tab.pdfAppliedSelection.strokesByKind[kind].isNullOrEmpty()) {
+                tab.pdfAppliedSelection.strokesByKind[kind] = strokes
+            }
+        }
+        val colors = LinkedHashMap<PdfAnnotationKind, Int>()
+        for ((kind, strokes) in tab.pdfAppliedSelection.strokesByKind) {
+            val last = strokes.lastOrNull() ?: continue
+            colors[kind] = last.color or (0xFF shl 24)
+        }
+        return colors
+    }
 
     fun buildStrokes(kind: PdfAnnotationKind, colour: Int, words: List<PdfWord>): List<Stroke> {
         if (words.isEmpty()) return emptyList()

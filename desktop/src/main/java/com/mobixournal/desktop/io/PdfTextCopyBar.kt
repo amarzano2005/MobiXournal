@@ -82,6 +82,7 @@ internal data class PdfTextCopyUi(
     val onSelectStyle: (PdfAnnotationKind) -> Unit = {},
     val onApplyStyleColor: ((PdfAnnotationKind, Int) -> Unit)? = null,
     val onToggleStyle: ((PdfAnnotationKind, Int) -> Boolean)? = null,
+    val initialStyles: Map<PdfAnnotationKind, Int> = emptyMap(),
     val selectionKey: Any? = Unit,
     val onFind: (() -> Unit)? = null,
     val editBlockedReason: String? = null,
@@ -275,10 +276,11 @@ private fun PdfTextCopyBarRow(
     val canEdit = ui.onToggleStyle != null || ui.onApplyStyleColor != null || ui.onHighlight != null ||
         ui.onUnderline != null || ui.onStrikethrough != null
     var paletteExpanded by remember(ui.selectionKey) { mutableStateOf(false) }
-    var activeKinds by remember(ui.selectionKey) { mutableStateOf<Set<PdfAnnotationKind>>(emptySet()) }
-    var focusedKind by remember(ui.selectionKey) { mutableStateOf<PdfAnnotationKind?>(null) }
+    var activeKinds by remember(ui.selectionKey) { mutableStateOf(ui.initialStyles.keys) }
+    var focusedKind by remember(ui.selectionKey) { mutableStateOf(ui.initialStyles.keys.lastOrNull()) }
+    var appliedColors by remember(ui.selectionKey) { mutableStateOf(ui.initialStyles) }
     val targetKind = focusedKind ?: activeKinds.lastOrNull() ?: ui.palette.active
-    val activeColor = ui.palette.colorFor(targetKind)
+    val activeColor = appliedColors[targetKind] ?: ui.palette.colorFor(targetKind)
     Row(
         modifier
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
@@ -307,25 +309,15 @@ private fun PdfTextCopyBarRow(
                 enabled = canEdit,
                 blockedReason = ui.editBlockedReason,
                 onClick = {
-                    val toggleCb = ui.onToggleStyle
-                    if (toggleCb != null) {
-                        val nowActive = toggleCb(kind, ui.palette.colorFor(kind))
-                        if (nowActive) {
-                            activeKinds = activeKinds + kind
-                            focusedKind = kind
-                            ui.onSelectStyle(kind)
-                        } else {
-                            activeKinds = activeKinds - kind
-                            if (focusedKind == kind) focusedKind = activeKinds.lastOrNull()
-                        }
-                    } else if (kind in activeKinds) {
-                        activeKinds = activeKinds - kind
-                        if (focusedKind == kind) focusedKind = activeKinds.lastOrNull()
-                    } else {
+                    val nowActive = toggleDesktopStyle(ui, kind, kind in activeKinds)
+                    if (nowActive) {
                         activeKinds = activeKinds + kind
                         focusedKind = kind
-                        ui.onSelectStyle(kind)
-                        invokeStyle(ui, kind, ui.palette.colorFor(kind))
+                        appliedColors = appliedColors + (kind to ui.palette.colorFor(kind))
+                    } else {
+                        activeKinds = activeKinds - kind
+                        appliedColors = appliedColors - kind
+                        if (focusedKind == kind) focusedKind = activeKinds.lastOrNull()
                     }
                 },
             )
@@ -341,12 +333,13 @@ private fun PdfTextCopyBarRow(
         ExpandableQuickColourDrawer(
             visible = paletteExpanded,
             kind = targetKind,
-            selectedRgb = null,
+            selectedRgb = activeColor and 0x00FFFFFF,
             enabled = canEdit,
             blockedReason = ui.editBlockedReason,
             onPickColour = { argb ->
                 focusedKind = targetKind
                 activeKinds = activeKinds + targetKind
+                appliedColors = appliedColors + (targetKind to argb)
                 invokeStyle(ui, targetKind, argb)
                 paletteExpanded = false
             },
@@ -362,6 +355,20 @@ private fun PdfTextCopyBarRow(
             )
         }
     }
+}
+
+private fun toggleDesktopStyle(ui: PdfTextCopyUi, kind: PdfAnnotationKind, wasActive: Boolean): Boolean {
+    val nextColor = ui.palette.colorFor(kind)
+    val toggleCb = ui.onToggleStyle
+    if (toggleCb != null) {
+        val nowActive = toggleCb(kind, nextColor)
+        if (nowActive) ui.onSelectStyle(kind)
+        return nowActive
+    }
+    if (wasActive) return false
+    ui.onSelectStyle(kind)
+    invokeStyle(ui, kind, nextColor)
+    return true
 }
 
 private fun invokeStyle(ui: PdfTextCopyUi, kind: PdfAnnotationKind, argb: Int) {
