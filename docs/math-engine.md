@@ -180,6 +180,5 @@ kept for display. Neither writes a result a reader can check, and neither is pro
 expression language: calculating `2*(3+4)` on a page is a **separate element** (`calculation`) with its
 own bounded evaluator, its own source language and a cached display that is always re-computable from
 the source alone. A cached value is never authoritative, and `NaN`/`Infinity` are never written as JSON
-numbers. The work is broken out as `stem-scalar-evaluator`, `stem-calculation-element`,
-`stem-calculation-renderer`, `stem-calculation-action` and `stem-calculation-interop`; until those land,
-nothing in this engine evaluates anything on the page.
+numbers. The work is tracked under `scope-stem-calculations`; until that lands, nothing in this
+engine evaluates anything on the page.

@@ -22,71 +22,6 @@ documentation_is_part_of_the_task = "Every task that writes code also writes its
 scope = "Only build features the .mobix or .xopp formats can represent on disk (per AGENTS.md and docs/mobix-format.md). If a capability cannot round-trip through either format, it is out of scope."
 
 [[task]]
-id = "mobix-performance-hardening"
-title = "Epic: measured performance, hostile input, no regressions"
-description = """
-Mission: keep the container fast and bounded. A measurable baseline, a threat model that the reader actually enforces, and optimisations only where a profile justifies them - with the audio and stylus experience never regressing.
-
-Completion means: a reproducible baseline on record; a hostile-archive corpus that fails cleanly within stated limits; compression and ZIP64 decisions taken from measurements; and no optimisation that trades away unknown-data preservation.
-
-Status: the five audit/safety scopes (`mobix-current-performance-baseline`, `mobix-archive-safety`, `mobix-compression-review`, `mobix-zip64-review`, `mobix-derived-index-review`) shipped in v2.2.0; the sole remaining active child is `mobix-stored-assets-policy`. Do not implement this epic directly."""
-status = "active"
-level = "epic"
-category = "refactor"
-urgency = "high"
-order = 10
-created = 2026-11-10
-tags = ["mobix", "performance", "security", "p0"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "add-and-remove-polygon-vertices-and-convert-living-shapes-to-strokes"
-title = "Add and remove polygon vertices and convert living shapes to strokes"
-description = "Add vertex insertion/removal on ParametricShapeElement (split edge at midpoint; remove vertex down to 3 corners) in ParametricShapes.kt, plus a Convert to ink action in ShapeEditorDialog.kt (Android) and ShapeInspector.kt (Desktop) that turns the living shape into a Stroke preserving color, width, and lineStyle. Update docs/mobix-living-entities.md and verify with ./gradlew :mobix-core:test --tests *ParametricShapesTest*."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 11
-created = 2026-11-24
-tags = []
-targets = ["mobix-core/src/main/java/com/mobixournal/render/ParametricShapes.kt", "app/src/main/java/com/mobixournal/ui/ShapeEditorDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/ShapeInspector.kt"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "optional-symmetry-constraint-lock-for-parametric-shape-vertex-drags"
-title = "Optional symmetry constraint lock for parametric shape vertex drags"
-description = "Add an optional lockedConstraints boolean (default false) to ParametricShapeElement and MobixShapeCodec so dragging a corner of a RECTANGLE, SQUARE, or regular POLYGON can optionally move coupled vertices to preserve right angles/symmetry instead of downgrading to a free POLYGON. Expose the toggle in ShapeEditorDialog.kt and ShapeInspector.kt, update spec/schema/elements/parametricShape.schema.json and docs/mobix-living-entities.md, and verify with ./gradlew :mobix-core:test --tests *ParametricShapesTest* --tests *MobixSchemaGuardTest*."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 12
-created = 2026-11-24
-tags = []
-targets = ["mobix-core/src/main/java/com/mobixournal/format/model/Living.kt", "mobix-core/src/main/java/com/mobixournal/render/ParametricShapes.kt", "app/src/main/java/com/mobixournal/ui/ShapeEditorDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/ShapeInspector.kt"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "promote-circles-and-ellipses-to-living-parametric-figures"
-title = "Promote circles and ellipses to living parametric figures"
-description = "Extend the living figure model to support circles and ellipses (centre + rx/ry + rotation) in mobix-core, updating MobixShapeCodec.kt and spec/schema/elements/parametricShape.schema.json, ElementHitTester.kt (oval interior/boundary hit-testing and closestPointOnOutline for rotate stem), oval selection outlines in SelectionHandlesPaint.kt and SelectionOverlay.kt, cardinal N/S/E/W resize grips in SelectionGestureController.kt and LivingGrips.kt, numerical radius/diameter fields in ShapeEditorDialog.kt and ShapeInspector.kt, and anchor pins in FigurePins.kt. Update docs/mobix-living-entities.md and docs/mobix-element-fields.md, and verify with ./gradlew :mobix-core:test :desktop:test :app:testDebugUnitTest."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 13
-created = 2026-11-24
-tags = []
-targets = ["mobix-core/src/main/java/com/mobixournal/format/model/Living.kt", "mobix-core/src/main/java/com/mobixournal/render/ParametricShapes.kt", "mobix-core/src/main/java/com/mobixournal/render/ShapeInk.kt", "mobix-core/src/main/java/com/mobixournal/render/ElementHitTester.kt", "mobix-core/src/main/java/com/mobixournal/format/mobix/MobixShapeCodec.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceFigures.kt", "app/src/main/java/com/mobixournal/render/SelectionHandlesPaint.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionOverlay.kt", "spec/schema/elements/parametricShape.schema.json"]
-reviewed = 2026-11-25
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "mobix-stem-semantic-core"
 title = "Epic: one semantic core for STEM objects, shared by both shells"
 description = """
@@ -94,12 +29,12 @@ Mission: introduce the shared, pure evaluation/geometry/interchange seams *once*
 
 Completion means: `ScientificSource`, `ScientificReference`, `ScientificResult` (with `OK`/`ERROR`/`UNRESOLVED`/`STALE`/`UNSUPPORTED`/`CANCELLED` and no `NaN` in JSON), `DerivedCache` with a documented key, `EvaluationBudget`, `ConversionReport` and capability-aware opening are each adopted by real consumers - never as one mega-superclass replacing `Element`.
 
-Active core tracks: F01/F02/F03 shared core (`stem-scalar-evaluator`, `stem-unit-table`, `stem-quantity-evaluator`, `stem-variable-definitions`, `stem-dependency-graph`), Numeric Reliability, Semantic Export, Code Blocks, Scientific Text, and Notebook Definitions (`stem-unicode-pdf-review` already shipped in v2.3.0). Do not implement this epic directly."""
+Active child scopes (expand Just-in-Time): `scope-stem-calculations` (F01), `scope-stem-units-and-quantities` (F02), `scope-stem-page-variables` (F03), `scope-stem-numeric-analysis` (F05a), `scope-stem-interchange-reports` (F06), `scope-stem-code-blocks` (F07), `scope-stem-notebook-definitions`, and `scope-stem-scientific-text` (F13) (`stem-unicode-pdf-review` already shipped in v2.3.0). Do not implement this epic directly."""
 status = "active"
 level = "epic"
 category = "feature"
 urgency = "high"
-order = 20
+order = 10
 created = 2026-11-10
 tags = ["stem", "architecture", "p1"]
 rebuild = false
@@ -113,12 +48,12 @@ Mission: from ink to a working scientific notebook - polar plots, contextual sel
 
 Completion means: acceptance scenarios S1 (physics homework with units and a live result) and S2 (CSV to statistics to regression plot) pass end to end on Android and Windows, with save/reopen and PDF/`.xopp` fallbacks.
 
-Active child tracks (in execution order): Polar plots (`stem-polar-*`, `verify-parametric-plot-on-the-emulator`), `selection-contextual-overflow-and-ownership`, F01 Calculations (`stem-calculation-*`), F02 Units (`stem-quantity-*`, `stem-unit-conversion-action`), F03 Variables (`stem-variable-*`), F04 Tables (`stem-table-*`), Plot Inspection (`stem-plot-*`), Dataset Lab (`stem-dataset-*`), Study Cards (`stem-study-card-*`). Do not implement this epic directly."""
+Active child scopes (in execution order, expand Just-in-Time): `scope-selection-contextual-overflow`, `scope-stem-polar-plots`, `scope-stem-scientific-tables` (F04), `scope-stem-plot-tracing` (F05b), `scope-stem-study-cards` (F14), and `scope-stem-datasets-and-regression` (F11). Do not implement this epic directly."""
 status = "active"
 level = "epic"
 category = "feature"
 urgency = "high"
-order = 30
+order = 20
 created = 2026-11-10
 tags = ["stem", "calculator", "p1"]
 rebuild = false
@@ -132,12 +67,12 @@ Mission: engineering content that stays true to itself - figures whose constrain
 
 Completion means: S3 (right angle held under a drag, over-constraint visible without corruption) and S4 (pins stay connected, ERC finds a floating pin, SPICE netlist matches a reference) pass end to end, with a documented visual fallback in PDF and `.xopp`.
 
-Active child tracks: Connectors (`stem-connector-*`) -> `stem-netlist-spice-review` (blocked scope), Calibrated Measurements (`stem-measurement-*`), Constrained Geometry (`stem-geometry-*`), Linear Algebra (`stem-linalg-*`). Connectors run ahead of `stem-netlist-spice-review`. Do not implement this epic directly."""
+Active child scopes (expand Just-in-Time): `scope-stem-measurements` (F09), `scope-stem-linear-algebra` (F12b), `scope-stem-connectors` (F08) -> `stem-netlist-spice-review` (blocked F12 scope), and `scope-stem-constrained-geometry` (F10). Do not implement this epic directly."""
 status = "active"
 level = "epic"
 category = "feature"
 urgency = "normal"
-order = 40
+order = 30
 created = 2026-11-10
 tags = ["stem", "geometry", "circuit", "p2"]
 rebuild = false
@@ -156,1196 +91,343 @@ status = "active"
 level = "epic"
 category = "feature"
 urgency = "low"
-order = 50
+order = 40
 created = 2026-11-10
 tags = ["stem", "research", "p3"]
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "mobix-stored-assets-policy"
-title = "Store already-compressed assets instead of deflating them again"
-description = """
-The container policy campaign (`docs/benchmarks.md`) measured on one run each that saving a 200-page notebook with 5.3 MB of incompressible media drops from 175 ms to 18 ms when `assets/` entries are STORED instead of DEFLATED (and the archive is 1 620 bytes smaller), while page JSON keeps DEFLATE (1.6x smaller). First re-measure in `mobix-core/src/test/java/com/mobixournal/format/mobix/MobixArchivePolicyBenchmarkTest.kt` with at least nine runs and report p50/p95.
-
-If the CPU saving holds, update `MobixContainer.kt`, `MobixZipRewrite.kt` (`MobixZip.Writer`: add a streaming `putStored(name, payload: MobixPayload)` overload beside `putDeflated`), and `MobixIncrementalSaver.kt` to choose STORED for already-compressed asset suffixes (`png`, `jpg`, `jpeg`, `webp`, `pdf`, `ogg`, `wav`, `m4a`) - never by compressing twice to compare - while keeping DEFLATE for page/chunk/envelope JSON and `mimetype` STORED first. Readers and `MobixZip.Index.rawEntry` must accept both methods and keep copying unmodified entries raw. Update `scripts/make-mobix-fixtures.py` if needed, update the normative compression rule in `docs/mobix-schema-spec.md` (which currently mandates DEFLATE for every non-mimetype entry) and `docs/mobix-format.md`, record the measured numbers in `docs/benchmarks.md`, and verify with a golden STORED-asset fixture round-trip and `:mobix-core:test`."""
+id = "scope-mobix-backup-and-migrations"
+title = "Scope: atomic save backup/restore, conservative compaction, and v1 migration goldens"
+description = "Wire AtomicPublish with sibling .bak backup on desktop and app-private recovery backup on Android SAF plus validated restore (MobixPublishValidation); add explicit conservative orphan-asset compaction (preserving unknown regions, refusing read-only); build a deterministic v1 golden migration corpus and identity-migration tests before any v2 format exists. Investigate current save and migration entrypoints and break into atomic child tasks when scheduled."
 status = "active"
-level = "task"
+level = "scope"
 category = "refactor"
 urgency = "high"
-order = 110
-created = 2026-11-10
-tags = ["mobix", "performance"]
-epic = "mobix-performance-hardening"
-reviewed = 2026-11-19
+order = 100
+created = 2026-12-02
+tags = []
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "mobix-migration-backup-restore"
-title = "Keep a recoverable copy before a replace, and a way back"
-description = """
-Wire `mobix-core/src/main/java/com/mobixournal/format/mobix/AtomicPublish.kt` (currently library-only) into `desktop/src/main/java/com/mobixournal/desktop/io/DesktopSaves.kt` and `mobix-core/src/main/java/com/mobixournal/portability/PortableCopy.kt`, and add pre-replace backup + validated restore across both shells. Before replacing an existing target on desktop (a `.mobix` save, or an explicit Export As overwriting a `.pmobix` — note in-place Save on an opened `.pmobix` stays refused and redirects to Save As `.mobix` per `docs/mobix-assets.md`), copy the prior bytes beside it as `<target>.bak` (e.g. `notes.mobix.bak`, replacing rather than accumulating on subsequent publishes) and keep it until the next successful publish or explicit user deletion.
-
-On Android (`app/src/main/java/com/mobixournal/MainActivitySaves.kt` and `app/src/main/java/com/mobixournal/io/UriStaging.kt`), a single-file SAF `content://` `Uri` truncates in place without creating a sibling file, so write one pre-overwrite backup into app-private recovery storage (`filesDir/recovery/<sha256(uri)>.mobix.bak`) before `stageOut`. Add a restore action on both shells that validates via `MobixPublishValidation.validate` before republishing so a truncated backup cannot overwrite a valid notebook.
-
-Docs & tests (in the same commit): update `docs/document-session.md` (splitting a new spoke linked from `docs/architecture.md` if approaching 300 lines) with the publish/backup/restore sequence and Android SAF non-atomic caveat, `docs/tools.md` with the backup file rule, and `app/src/test/java/com/mobixournal/guards/DocClaimsTest.kt` (add false `"a save never leaves a truncated notebook"` to `forbidden` alongside a positive check for opening-never-rewrites). Verify with `AtomicPublishTest`, `DesktopSavesTest`, `MainActivitySaves` / `UriStaging` unit tests, `DocsGuardTest`, and `DocClaimsTest`."""
+id = "scope-selection-contextual-overflow"
+title = "Scope: contextual selection overflow menu and Android PDF selection ownership fixes"
+description = "Fix Android PDF vs element selection one-owner-per-pane and BackHandler dismissal bugs; add a shared pure SelectionContext eligibility model in mobix-core; add an extensible contextual overflow (⋯) menu (hidden when empty) on Android and Desktop selection and PDF bars matching the current v2.6.0 capsule and flat surfaces. Audit current selection bars and break into atomic child tasks."
 status = "active"
-level = "task"
+level = "scope"
 category = "feature"
-urgency = "high"
-order = 120
-created = 2026-11-10
-tags = ["mobix", "migration"]
-reviewed = 2026-11-22
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "mobix-migration-golden-tests"
-title = "Pin migrations with golden files, and prove that no migration is a no-op"
-description = """
-Build the golden migration corpus before any real v1->v2 migration exists: add deterministic fixture generation next to `scripts/make-mobix-fixtures.py` (stdlib-only) producing a v1 fixture and its identity-migration output written by today's writer (`mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMigrations.kt` and `mobix-core/src/main/java/com/mobixournal/format/mobix/migration/MigrationRegistry.kt`), plus tests in `mobix-core/src/test/java/com/mobixournal/format/mobix/migration/` proving element-by-element equality (permitting only manifest timestamps and source record to differ) and proving that a document with no available migration saves byte-identical apart from those timestamps for `teximage`, plots, tables, circuits, unknown entries, and unknown JSON keys, plus a check that committed fixtures match the script.
-
-Docs (in the same commit): document the four operations (`format migration`, `writer upgrade`, `compaction`, `external conversion`) and the explicit criteria that require vs never require `formatVersion = 2` in `docs/mobix-format.md` (splitting a migrations spoke under `docs/` linked from `docs/architecture.md` if `docs/mobix-format.md` exceeds its 300-line budget), and verify with `:mobix-core:test` and `DocsGuardTest`."""
-status = "active"
-level = "task"
-category = "test"
-urgency = "high"
-order = 130
-created = 2026-11-10
-tags = ["mobix", "migration"]
-depends_on = ["mobix-stored-assets-policy"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "mobix-migration-compaction"
-title = "Drop only what nothing refers to, and say what was dropped"
-description = """
-Add an explicit, conservative compaction path (never automatic on save) in new `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixCompaction.kt` wired into `MobixDocument.kt` and reusing `mobix-core/src/main/java/com/mobixournal/portability/MobixAssetValidator.kt` to remove unreferenced `assets/` entries. The reference walk must traverse preserved and unknown regions (`extraAttrs`, `fn`, unknown JSON keys, unmodelled entries) so any doubtful or unresolved reference keeps its bytes; report dropped names, bytes reclaimed, and entries retained due to unresolved references, and refuse compaction when the document's capability gate is read-only.
-
-Document the explicit compaction command and conservative safety rule in `docs/mobix-format.md` (or the migrations spoke if split) and `docs/tools.md`. Verify with new `MobixCompactionTest` (`:mobix-core:test`): orphan asset dropped, asset referenced only via unknown key retained, unresolved reference keeps all assets and reports why, read-only document refused, and compacted archive reopens cleanly."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 140
-created = 2026-11-10
-tags = ["mobix", "migration"]
-depends_on = ["mobix-migration-backup-restore"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-polar-shared-variable-compile"
-title = "Compile a curve's parameter spelling once, for every consumer"
-description = """
-Only `PlotInk` (`mobix-core/src/main/java/com/mobixournal/render/PlotInk.kt`) knows a stored curve may spell its parameter `theta`, `θ` or `t`: private `PlotInk.compileFormula` renames them to the parser's `x` on word boundaries via `PARAMETER_VARIABLE`. Every other consumer compiles the raw source, so `2*cos(3*θ)` renders in `LivingInk` while `PlotCurve.isDrawable()` in `app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt` keeps Insert disabled and `MultiFunctionPlotter` drops or mis-compiles it.
-
-Change: promote the renaming compiler to public `PlotInk.compileSource(source, parameters = emptyMap()): Formula?` and route `PlotCurve.isDrawable()`, `MultiFunctionPlotter.compileCurves`, `MultiFunctionPlotter.detectAllCriticalPoints` (also explicitly filtering out non-Cartesian curves there so critical-point reports stay empty for parametric/polar curves), and `PlotInk`'s own `cartesianInk`/`sample` paths through it.
-
-Document in `docs/math-engine.md` that a curve parameter may be spelled `theta`, `θ`, or `t` (compiled as `x`) and that non-Cartesian curves omit critical-point analysis. Verify with new `mobix-core/src/test/java/com/mobixournal/render/PlotVariableSpellingTest.kt` (`2*cos(3*theta)`, `2*cos(3*θ)`, `2*cos(3*t)` and `2*cos(3*x)` agree at 0/1/2; `tan(x)`, `sqrt(t)` and `atan(θ)` keep function names; broken source returns null) plus an app assertion that `PlotCurve.isDrawable()` accepts a polar theta curve. Run `./gradlew :mobix-core:test --tests '*PlotVariableSpellingTest*' :app:testDebugUnitTest --tests '*ParametricPlotAuthoringTest*'`."""
-status = "active"
-level = "task"
-category = "refactor"
 urgency = "high"
 order = 200
-created = 2026-11-11
-tags = ["stem", "plot", "polar", "math"]
+created = 2026-12-02
+tags = []
 epic = "mobix-stem-interactive-notebook"
-reviewed = 2026-11-22
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-polar-dialog-tab"
-title = "Add the Polar r(theta) tab to the plot dialog and the inspector"
-description = """
-`PlotKind.POLAR` already exists in `mobix-core/src/main/java/com/mobixournal/format/model/Living.kt`, `MobixPlotCodec`, `PlotInk.sample`, and `PlotElementFactory.plotElementIn`/`applyPlotEdit`, but `app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt` only exposes `modeTab` 0 (Cartesian) and 1 (Parametric).
-
-Update `AdvancedFunctionGraphDialog.kt` (including `createInitialCurveList`), `PlotGraphDialogChrome.kt`, and `PlotInspectorAnchor.kt`: extend `modeTab` with `2` and `ModeSelectorPill` with a third pill `'Polar r(θ)'` (same `MaterialTheme.colorScheme.primary`/`onPrimary`, `PillTextInset` horizontal and 8.dp vertical padding); add `PolarInputs(paramR, onRChange)` with `OutlinedTextField` labelled `'r(θ)'`, `.plotInputEcho("r(θ)", paramR)`, and `isError` via `PlotInk.compileSource`; in `resolveActiveCurves` for `modeTab == 2` return `listOf(PlotCurve(source = paramR, color = PRESET_COLORS[0], lineStyle = LineStyle.PLAIN, label = "r(θ)", kind = PlotKind.POLAR))` (keeping modes 0 and 1 identical); update `RangeInputs` to take the mode (`'x min/x max'`, `'t min/t max'`, `'θ min/θ max'`); start on tab 2 when `initialCurves` holds `POLAR` with default `'2*cos(3*theta)'`, resetting Cartesian `-10..10` defaults to `0..6.283185307179586` on tab switch.
-
-English copy, tokens only, all five states, no new glyph. Update `docs/guide-stem-tools.md`, `docs/guide-limitations.md`, `docs/math-engine.md` (replace stale `'places Cartesian curves only'`), and `app/src/test/java/com/mobixournal/guards/DocClaimsTest.kt` (`thePlotPlacementBoundaryIsStated`). Verify with new `app/src/test/java/com/mobixournal/ui/PolarPlotAuthoringTest.kt` via `./gradlew :app:testDebugUnitTest --tests '*PolarPlotAuthoringTest*' --tests '*ParametricPlotAuthoringTest*' --tests '*DocClaimsTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 210
-created = 2026-11-11
-tags = ["stem", "plot", "polar"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-shared-variable-compile"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-polar-inspector-edit"
-title = "Keep a polar element polar when its inspector is opened and applied"
-description = """
-Opening a polar element's inspector currently falls back to tab 0 (`CARTESIAN`), and `PlotElementFactory.applyPlotEdit`/`plotElementIn` (`mobix-core/src/main/java/com/mobixournal/render/PlotElementFactory.kt`) unconditionally overwrite `thetaMin`/`thetaMax` from `xMin`/`xMax`.
-
-Update `app/src/main/java/com/mobixournal/ui/PlotInspectorAnchor.kt` (`rememberPlotInspectorState`), `AdvancedFunctionGraphDialog.kt` (`createInitialCurveList`), `EditorOverlays.kt` (forward stored sweep into the full-screen dialog), and `PlotElementFactory.kt`: detect `PlotKind.POLAR` and open on `modeTab = 2` prefilling `r(θ)` and stored `thetaMin`/`thetaMax`; when the `θ` range fields were not edited relative to their initial text, preserve the curve's stored `thetaMin`/`thetaMax` even when they differ from `xMin`/`xMax`.
-
-Verify with new `app/src/test/java/com/mobixournal/ui/PolarPlotInspectorEditTest.kt` (polar opens on tab 2 with its source; untouched sweep survives Apply; edited `θ` fields update `thetaMin`/`thetaMax`; Cartesian unaffected). Run `./gradlew :app:testDebugUnitTest --tests '*PolarPlotInspectorEditTest*' --tests '*PlotInspectorAnchorTest*'`."""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 220
-created = 2026-11-11
-tags = ["stem", "plot", "polar"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-dialog-tab"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-polar-desktop-kind"
-title = "Let the window place a polar graph and preserve one it edits"
-description = """
-Desktop placement (`desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt`, `plotIn`) hardcodes `PlotKind.CARTESIAN`, `desktop/src/main/java/com/mobixournal/desktop/sheet/LivingTarget.kt` (`plotWithEquation`) appends `PlotKind.CARTESIAN`, `InspectorPanel.kt` (`PlotBody`) only edits `xMin`/`xMax` while `PlotElementFactory.applyPlotEdit` (`mobix-core`) overwrites custom `thetaMin`/`thetaMax`, and `PlotPreview.kt` (`PlotQuestionPreview`) only recomposes on explicit `remember(...)` keys.
-
-Change: add `kind: PlotKind` to `PendingPlacement`, render a flat-workstation `ChoiceRow` / `DesktopTextAction` (4 dp `controlShape`, English copy, tokens only, five states — not a Material3 `FilterChip`) labelled `'Polar r(θ)'` beside the Cartesian mode in `InspectorPanel.kt` (`PlotQuestion`), add `pending.kind` to `PlotQuestionPreview`'s `remember(...)` keys in `PlotPreview.kt`, build `PlotKind.POLAR` in `plotIn` using `thetaMin`/`thetaMax` (`0..2π` default when entering Polar), and let `PlotBody`/`withFlags`/`LivingTarget` edit and preserve polar curves' `r(θ)` label and custom `thetaMin`/`thetaMax` sweep.
-
-Update `docs/desktop-editing.md`, `docs/guide-limitations.md`, and `docs/math-engine.md` (with `DocClaimsTest` if desktop still owned the last Cartesian-only claim). Verify in `desktop/src/test/java/com/mobixournal/desktop/` (beside `DesktopPlotColoursTest.kt` and `DesktopInspectorLaneTest.kt`) via `./gradlew :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 230
-created = 2026-11-11
-tags = ["stem", "plot", "polar", "desktop"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-inspector-edit"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-polar-export-coverage"
-title = "Pin a polar element's PDF, SVG and .xopp export"
-description = """
-Verify and pin non-ink exports for `PlotKind.POLAR`: a `PlotElement` with one POLAR curve (`r = 2*cos(3*θ)`, `thetaMin = 0.0`, `thetaMax = 6.283185307179586`, samples >= 400) compiles via `LivingInk` to strokes within the element box spanning both axes with >1 finite runs (the three rose lobes), and reaches `PdfPagePlan`, `PageSvgWriter` (one path per run in curve colour), and `XoppSynthesis` (strokes plus `mobix:meta` claim) with matching point counts.
-
-Add tests to `app/src/test/java/com/mobixournal/render/XoppSynthesisTest.kt` (existing polar cases live there, NOT in `mobix-core`), `mobix-core/src/test/java/com/mobixournal/render/PageSvgWriterTest.kt`, and new `mobix-core/src/test/java/com/mobixournal/render/PolarExportTest.kt` (PDF plan & LivingInk coverage). Verify `docs/mobix-living-entities.md` and `docs/math-engine.md` polar entries match. Run `./gradlew :mobix-core:test --tests '*PolarExportTest*' --tests '*PageSvgWriterTest*' :app:testDebugUnitTest --tests '*XoppSynthesisTest*'`."""
+id = "scope-stem-polar-plots"
+title = "Scope: polar r(θ) plots across both shells, export coverage, and emulator verification"
+description = "Unify parameter spelling compilation across consumers; add Polar r(θ) tab to Android plot dialog and inspector; fix polar inspector round-trip bug; add Desktop placement and edit preservation; pin PDF, SVG, and .xopp export coverage; run parametric and polar emulator verification passes. Investigate current plot UI and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "test"
-urgency = "high"
-order = 240
-created = 2026-11-11
-tags = ["stem", "plot", "polar", "export"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-shared-variable-compile"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "verify-parametric-plot-on-the-emulator"
-title = "Run the parametric plot pass on a device and record what it shows"
-description = "Device verification of `stem-parametric-authoring-verification` remains pending (with `PlotInk.compileSource` now landed by `stem-polar-shared-variable-compile`, `cos(t)`/`sin(t)` enables Insert). On the debug package (`com.mobixournal`, follow `docs/tools-emulator.md` and `docs/host-profiles.md`), open the plot tool, switch to Parametric `{x, y}`, type `cos(t)` and `sin(t)` over `0` to `6.28`, confirm the preview shows one closed loop, insert it, save `.mobix`, reopen it and confirm the loop and dialog reopen on Parametric with both expressions. Export to PDF and `.xopp`, confirm the loop is drawn in both, capture screenshots and clean logcat, record results in the archive entry, and update `docs/guide-limitations.md` if device behaviour differs from JVM tests."
-status = "active"
-level = "task"
-category = "test"
-urgency = "high"
-order = 250
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-shared-variable-compile"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-polar-emulator-pass"
-title = "Create a polar rose on the emulator and reopen it"
-description = "Device verification of the Polar `r(θ)` flow remains pending. Install the debug APK (`com.mobixournal`) using the host emulator setup in `docs/tools-emulator.md` and `docs/host-profiles.md`, open the plot tool, pick the `Polar r(θ)` tab, type `2*cos(3*theta)` over `0` to `6.283185307179586`, confirm the preview shows a three-petal rose, insert, save as `.mobix`, reopen the document, and open the plot inspector (must start on Polar with identical source and sweep). Export to PDF and `.xopp`, verify the rose in both, capture screenshots of preview, canvas rose, inspector tab, and PDF page, verify clean `adb logcat`, and record commands and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "high"
-order = 260
-created = 2026-11-11
-tags = ["stem", "plot", "polar", "device"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-inspector-edit", "stem-polar-export-coverage"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "selection-contextual-overflow-and-ownership"
-title = "Add contextual selection overflow on both shells and fix Android PDF selection ownership"
-description = """
-1. Fix two live Android PDF-selection ownership bugs: in `app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt` (`beginTextSelectAt`), call `clearSelection()` so an element selection and a PDF word range cannot coexist in one pane (enforcing `docs/pdf.md`'s one-owner-per-pane rule); in `app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt` (L47), call `surface?.clearTextSelection()` instead of `surface?.cancelTextEdit()` when `pane.hasTextSelection` is true, and handle `ui.editingPlot != null`.
-2. Add a pure shared selection eligibility model in new `mobix-core/src/main/java/com/mobixournal/render/SelectionContext.kt` (`SelectionOwnerKind`: `MODEL_ELEMENTS`, `PDF_TEXT_RANGE`, `FOCUSED_EDITOR`, `NONE`, plus `readOnly` gate) so future STEM contextual commands declare target eligibility once.
-3. Add an extensible contextual overflow (⋯) action menu (hidden when no overflow actions are registered, so current bars stay visually unchanged) to Android `SelectionActionBar` and `TextSelectionBar` (`app/src/main/java/com/mobixournal/ui/EditorActionBars.kt`, using `ToolbarMenu`) and desktop `SelectionBar` (`desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt`) and `PdfTextCopyBar` (`desktop/src/main/java/com/mobixournal/desktop/io/PdfTextCopyBar.kt`, using the flat 8 dp opaque popup surface and 4 dp `controlShape`). English copy, catalogue glyphs only, all five states.
-4. Update `docs/selection-actions.md` and `docs/pdf.md` (splitting a spoke linked from `docs/architecture.md` if `docs/pdf.md` exceeds its 300-line ceiling). Verify with new `mobix-core/src/test/java/com/mobixournal/render/SelectionContextTest.kt`, Android `DrawingSurfaceSelectionTest` / `EditorBackHandlerTest`, and `:desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 270
-created = 2026-11-19
-tags = ["selection", "pdf", "ui", "desktop", "android"]
-epic = "mobix-stem-interactive-notebook"
-reviewed = 2026-11-22
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-scalar-evaluator"
-title = "A bounded scalar evaluator with no globals and a hard operation budget"
-description = """
-Add a pure bounded scalar evaluator in new `mobix-core/src/main/java/com/mobixournal/math/ScalarEvaluator.kt`, `EvaluationBudget.kt`, and `ScientificResult.kt` (used by calculation and quantity evaluators). Grammar: decimal and scientific literals, `+ - * / ^`, unary minus, parentheses, whitelisted functions (`sqrt`, `abs`, `sin`, `cos`, `tan`, `ln`, `log`, `exp`, `min`, `max`, `round`, `floor`, `ceil`) and constants `pi` and `e`. No variables, assignments, or globals: unknown identifiers return an error.
-
-Enforce operation count, wall-clock, nesting depth, and source length budgets via `EvaluationBudget`. Results are typed outcomes in `ScientificResult` (`OK`, `ERROR`, `CANCELLED` — division by zero, domain error like `sqrt(-1)`/`ln(0)`, overflow — never `NaN` or `Infinity`), including normalised source, display rounding, and precision. Unit-test in new `mobix-core/src/test/java/com/mobixournal/math/ScalarEvaluatorTest.kt` (`2*(3+4)=14`, `1/0`, `0^0`, `(-8)^(1/3)`, and both budgets) via `./gradlew :mobix-core:test --tests '*ScalarEvaluatorTest*'`."""
-status = "active"
-level = "task"
+level = "scope"
 category = "feature"
 urgency = "high"
 order = 300
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-semantic-core"
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-interactive-notebook"
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-calculation-element"
-title = "A calculation element: source, result, mode and a derived cached display"
-description = """
-Add `CalculationElement` in `mobix-core/src/main/java/com/mobixournal/format/model/CalculationElement.kt` (source, `sourceLanguage`, frame, `inputRefs`, `mode` live/frozen, display precision options, derived `cachedDisplay`) and `MobixCalculationCodec.kt`, registered in `MobixElementCodec.kt` (`isLivingEntity` and exhaustive encode/decode with unknown-field preservation). An older reader without this type keeps it as `RawElement` verbatim.
-
-Never serialise `NaN` or `Infinity` (write non-finite outcomes as cause strings). Add a sample to `app/src/test/java/com/mobixournal/guards/XoppExportCoverageTest.kt` (incrementing `elementFamilies`), update `mobix-core/src/test/java/com/mobixournal/format/mobix/MobixSchemaGuardTest.kt`, add a golden fixture with live and frozen calculations, and document in `docs/mobix-schema-spec.md`, `docs/mobix-living-entities.md` (splitting a spoke linked from `docs/architecture.md` since it is at its 300-line ceiling) and `docs/mobix-element-fields.md`. Verify via `./gradlew :mobix-core:test --tests '*Calculation*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
+id = "scope-living-parametric-shapes"
+title = "Scope: polygon vertex add/remove, convert living shape to ink, and symmetry constraint lock"
+description = "Add polygon vertex insertion (edge midpoint split) and removal (down to 3 vertices), a Convert to ink action preserving color, width, and lineStyle on both shells, and an optional symmetry and right-angle constraint lock (lockedConstraints) when dragging a corner of a rectangle, square, or regular polygon. Audit current parametric shape model and inspectors and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 310
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-scalar-evaluator"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-calculation-renderer"
-title = "Render a calculation card as living ink, with an SVG, PDF and .xopp fallback"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/CalculationInk.kt` and wire it into `LivingInk.kt` so canvas, `PdfPagePlan.kt`, `PageSvgWriter.kt`, and `XoppSynthesis.kt` share one rendering of `CalculationElement`: a card displaying normalised source, rounded value (or cause string on `1/0`), and a frozen badge when `mode == FROZEN`, legible at the minimum text size.
-
-Memoise compiled ink keyed on source/display/input changes; export to SVG and PDF as text ops (never rasterised images) and to `.xopp` as text boxes plus `mobix:meta` claim following `MathBlockInk`. Verify with new `mobix-core/src/test/java/com/mobixournal/render/CalculationInkTest.kt` (text/geometry, frozen card stability when input changes, malformed source renders source text instead of blank box) via `./gradlew :mobix-core:test --tests '*CalculationInkTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 320
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-calculation-element"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-calculation-action"
-title = "Calculate from the selection on both shells, as one undo step"
-description = """
-Wire Calculate, Freeze toggle, and Recalculate onto both shells using `SelectionContext` and the contextual overflow added by `selection-contextual-overflow-and-ownership`: Android adds Calculate to the contextual overflow in `app/src/main/java/com/mobixournal/ui/EditorActionBars.kt` (`docs/selection-actions.md` owns English copy), and desktop adds it to `desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt` / `PdfTextCopyBar.kt` overflow plus `InspectorPanel.kt` (desktop has no menu-bar Edit menu).
-
-Both shells create one `CalculationElement` anchored to the selection bounds (or plain-text projection of a direct PDF text selection without mutating PDF background or requiring retired `TEXT_SELECT`), evaluate once, and commit as a single undo entry. Enforce source length limit, read-only refusal, and per-character parse error feedback; Freeze and Recalculate are single undoable edits. Verify identical JSON element construction on both shells, PDF range error/cancel preserving selection & history, and undo via `./gradlew :app:testDebugUnitTest --tests '*CalculationAction*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 330
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-calculation-renderer", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-calculation-interop"
-title = "A saved calculation re-evaluates from its source alone, on both shells and the CLI"
-description = """
-Verify round-trip interoperability of `CalculationElement` across Android (`app/`), Windows (`desktop/`), and `tools/mobix-cli` (pure `mobix-core` CLI with no UI): a document written in one shell opens and exports to PDF/SVG with identical source and value in the other, and `tools/mobix-cli` re-evaluates the element from `source` alone (ignoring `cachedDisplay`) and reports mismatches between `cachedDisplay` and fresh evaluation — explicitly flagging frozen cards whose inputs changed as stale rather than silently recomputing.
-
-Document the CLI command in `docs/tools.md` and the round-trip guarantee in `docs/mobix-format.md`. Verify with `mobix-core/src/test/java/com/mobixournal/format/mobix/CalculationInteropTest.kt` (stale frozen card, newer unknown keys, older `RawElement` fallback) via `./gradlew :mobix-core:test --tests '*CalculationInteropTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 340
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-calculation-action"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-unit-table"
-title = "A published SI unit table with dimensions, affine transforms and a conversion suite"
-description = """
-Create `mobix-core/src/main/java/com/mobixournal/math/UnitTable.kt` and `Dimension.kt`: integer exponent vector over the 7 SI base dimensions (`L, M, T, I, Θ, N, J`) serialised canonically as ASCII (`kg.m.s^-2`). Each unit has a locale-independent stable id (`metre`, `second`, `newton`, `kilogram_per_cubic_metre`), base scale factor, and optional affine offset. Include SI derived units (`N, J, W, Pa, Hz, V, ohm, C, F, T, H, S, Wb, lx, lm, Bq, Gy, Sv, kat`) and accepted non-SI units (`minute, hour, day, litre, tonne, degree Celsius, degree Fahrenheit, electronvolt, bar, angstrom, hectare`), rejecting ambiguous symbols rather than guessing (`m` = metre, `min` = minute).
-
-Publish the identifiers in `docs/mobix-schema-spec.md`. Verify with new `mobix-core/src/test/java/com/mobixournal/math/UnitTableTest.kt` (enumerate every entry, `10 m/s = 36 km/h`, `N == kg.m.s^-2`, `0 degC = 273.15 K`, temperature delta `1 degC == 1 K`) via `./gradlew :mobix-core:test --tests '*UnitTableTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 360
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-semantic-core"
-reviewed = 2026-11-19
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-quantity-evaluator"
-title = "Quantity arithmetic over the F01 scalar evaluator, with an explicit error taxonomy"
-description = """
-Build `mobix-core/src/main/java/com/mobixournal/math/QuantityEvaluator.kt` and `QuantityValue.kt` on top of `ScalarEvaluator` (reusing its expression grammar, `EvaluationBudget`, and `ScientificResult`, never a second parser): parse units from `UnitTable`, track dimensions through `*`/`/`/`+`/`-`/`^` (add/sub require equal dimensions, powers require dimensionless exponent), and enforce function dimension rules (`sin`/`cos`/`ln`/`exp` dimensionless, `sqrt` halves exponents). Unit-free expressions remain dimensionless.
-
-Errors use typed `ScientificResult` causes (`UNKNOWN_UNIT`, `INCOMPATIBLE_UNITS`, `AMBIGUOUS_SYMBOL`, non-finite) preserving source text. Verify with `mobix-core/src/test/java/com/mobixournal/math/QuantityEvaluatorTest.kt` (`5 kg * 3 m/s^2 = 15 N`, `3 m + 2 s` rejected, `sqrt(4 m^2) = 2 m`, dimensionless `sin`, overflow, budget) via `./gradlew :mobix-core:test --tests '*QuantityEvaluatorTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 370
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-scalar-evaluator", "stem-unit-table"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-quantity-codec"
-title = "Quantities in the model and the codec, with a golden fixture and an old-reader fallback"
-description = """
-Model persisted quantities as `{value, unitId, display}` (using stable `unitId` from `UnitTable`, never `java.util.Locale` or display symbols) in `mobix-core/src/main/java/com/mobixournal/format/model/CalculationElement.kt` (and table column unit declarations) and encode/decode via `MobixCalculationCodec.kt` / `MobixElementCodec.kt` with unknown-field preservation and `RawElement` fallback for older builds.
-
-Ship the exported unit table JSON as a resource fixture under `spec/`, add a golden `.mobix` fixture with a quantity calculation and unit column, and publish the schema in `docs/mobix-schema-spec.md`, `docs/mobix-living-entities.md` (spoke split if needed), and `docs/mobix-element-fields.md`. Verify via `./gradlew :mobix-core:test --tests '*QuantityCodec*'` checking JSON contains `unitId` rather than symbol strings."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 380
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-unit-table", "stem-calculation-element"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-quantity-formatting"
-title = "Print a quantity the same way on the card, in the PDF and in the SVG"
-description = """
-Create one shared locale-independent quantity formatter in `mobix-core/src/main/java/com/mobixournal/render/QuantityFormat.kt` used by `CalculationInk.kt`, `PdfPagePlan.kt`, `PageSvgWriter.kt`, and any future table CSV export. Render the unit symbol from `UnitTable` (or canonical dimension string when no display unit is chosen) at the element's precision/significant digits without ever reading or writing `Locale.getDefault()`.
-
-Verify with `mobix-core/src/test/java/com/mobixournal/render/QuantityFormatTest.kt` (PDF text extraction of `36 km/h`, SVG text equality with card, and identical output under two different JVM `Locale` defaults) via `./gradlew :mobix-core:test --tests '*QuantityFormatTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 390
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-quantity-codec", "stem-calculation-renderer"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-unit-conversion-action"
-title = "Convert a quantity on both shells, as one undoable edit"
-description = """
-Wire unit conversion onto both shells: selecting a `CalculationElement` holding a dimensioned quantity offers Convert unit in Android's `EditorActionBars.kt` contextual overflow and desktop's `InspectorPanel.kt` / `SelectionBar.kt` overflow, filtered strictly to units in `UnitTable` sharing the source's `Dimension` (disabled/omitted for dimensionless selections, read-only documents, or transient PDF text ranges per `SelectionContext`). Copy is English using unit symbols.
-
-Applying a target unit updates the existing element in place as one undo step. Verify identical JSON output on both shells plus switching from a quantity element to a PDF text range without mutating stale elements via `./gradlew :app:testDebugUnitTest --tests '*UnitConversionAction*' :desktop:test`."""
-status = "active"
-level = "task"
+level = "scope"
 category = "feature"
 urgency = "high"
 order = 400
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-quantity-evaluator", "stem-quantity-formatting", "selection-contextual-overflow-and-ownership", "stem-calculation-action"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-variable-definitions"
-title = "Page-scoped variable definitions, bound by a stable id rather than by name"
-description = """
-Add page-scoped `VariableElement` in `mobix-core/src/main/java/com/mobixournal/format/model/VariableElement.kt` (`variableId` minted like `ElementId`, display `name`, `source`, optional `unitId`, `frame`) and `MobixVariableCodec.kt` registered in `MobixElementCodec.kt` (unknown-field safe, `RawElement` fallback on older readers). Add a pure page index resolving `variableId -> VariableElement` and `name -> id` (reporting ambiguous duplicate names rather than silently picking one).
-
-Document page-only scope in `docs/mobix-living-entities.md` and `docs/mobix-element-fields.md` (linking notebook-wide definitions `stem-definitions-schema`), add a sample in `app/src/test/java/com/mobixournal/guards/XoppExportCoverageTest.kt` (raising `elementFamilies`), and verify via `./gradlew :mobix-core:test --tests '*Variable*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 420
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-quantity-codec"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-dependency-graph"
-title = "A dependency graph with cycle diagnostics, revisions and local invalidation"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/math/DependencyGraph.kt` over a page's `VariableElement`s and consumers: topological evaluation order, cycle detection diagnosing `a -> b -> a` without looping, per-definition revision counters, and local invalidation (editing `a` invalidates only nodes reachable from `a`; a chain `a -> b -> c` evaluates once per revision). Deleted definitions leave consumers in `UNRESOLVED` state preserving source and last cache; live slider drags throttle recomputation and commit one undo step per gesture.
-
-Verify with `mobix-core/src/test/java/com/mobixournal/math/DependencyGraphTest.kt` (3-node chain, cycle, deletion -> `UNRESOLVED`, rename, unchanged revision counter) via `./gradlew :mobix-core:test --tests '*DependencyGraphTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 430
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-variable-definitions"]
+created = 2026-12-02
+tags = []
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-variable-wiring"
-title = "Wire definitions into calculations and plots, and show live, frozen and dangling"
-description = """
-Wire `VariableElement` ids into `CalculationElement.inputRefs` (`format/model/CalculationElement.kt`, `CalculationInk.kt`) and `PlotElement.parameters` (`format/model/Living.kt`, `PlotInk.kt`) via `DependencyGraph` without altering `PlotElement.parameters` on documents without variables. Distinctly render `LIVE`, `FROZEN`, and `UNRESOLVED` (dangling) consumer states.
-
-Editing a definition refreshes every live consumer in one undo step per gesture. Verify with `mobix-core/src/test/java/com/mobixournal/math/VariableWiringTest.kt` (calculation + plot reading one variable, freeze surviving update, delete marking consumers `UNRESOLVED` without deleting them) via `./gradlew :mobix-core:test --tests '*VariableWiringTest*'`."""
+id = "scope-stem-calculations"
+title = "Scope (F01): bounded scalar evaluator and live calculation cards"
+description = "Design and deliver the bounded scalar evaluator in mobix-core (no globals, hard operation budget, no NaN in JSON), CalculationElement (source, mode, derived cached display), living ink rendering with SVG, PDF, and .xopp fallback, contextual Calculate action on both shells as one undo step, and source-only reopen and CLI interop. Investigate existing math and render seams and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 440
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dependency-graph", "stem-calculation-renderer"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-variable-ui"
-title = "Define and rename a variable from the page, on both shells"
-description = """
-Expose Define variable, Rename, and Delete on both shells (`app/src/main/java/com/mobixournal/ui/EditorActionBars.kt` contextual overflow + dialog/inspector, desktop `SelectionBar.kt` / `PdfTextCopyBar.kt` overflow + `InspectorPanel.kt` / `DesktopDialogFrame.kt`), using `SelectionContext` so a direct PDF range can prefill an allowed definition assigned to the visible notebook page (never a PDF word id).
-
-Rename updates only display `name` (keeping `variableId` and rejecting collisions by naming the colliding definition); Delete records one undo step and marks consumers `UNRESOLVED`. English copy, tokens only, all five states (`docs/interface-contract.md`, splitting a spoke if at 300 lines). Verify identical encoded JSON across shells plus PDF prefill/cancel/read-only cases via `./gradlew :app:testDebugUnitTest --tests '*VariableUi*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 450
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-variable-wiring", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-variable-roundtrip"
-title = "Reopen, merge and validate page variables, with a guard against binding by name"
-description = """
-Prove page variables round-trip and merge cleanly: add variable-id reconciliation to `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeEngine.kt` (reconcile by `variableId`, never by display `name`), add CLI dependency inspection to `tools/mobix-cli` (printing `variableId`, `name`, `revision`), add a build guard test failing if any model or codec binds by display name, and verify byte-identical preservation of unknown variable keys.
-
-Document the round-trip and merge-by-id rules in `docs/mobix-format.md`. Run `./gradlew :mobix-core:test --tests '*VariableRoundtrip*' --tests '*MobixMerge*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 460
-created = 2026-11-10
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-variable-wiring"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-table-cell-schema"
-title = "The cell schema and the stable row and column ids"
-description = """
-Extend `TableElement` and `TableCell` in `mobix-core/src/main/java/com/mobixournal/format/model/Living.kt` and `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixTableCodec.kt` (never a second element type): cells keep `text` as legacy truth and gain optional `formula` (`=...`), `value` (derived numeric cache), `error` (typed refusal), and per-cell `unknown` map; rows and columns gain stable minted IDs (`rowIds`, `colIds`) plus an explicit `scientific` mode marker absent from legacy documents so legacy tables decode and re-encode unchanged.
-
-Define row/column insert/delete/move ID policies, update `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`, and verify with `MobixLivingCodecTest` + new `MobixTableSchemaTest` via `./gradlew :mobix-core:test --tests '*MobixLivingCodecTest*' --tests '*MobixTableSchemaTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 480
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-quantity-codec"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-table-formula-parser"
-title = "A formula parser over cell references, with cycle and missing-reference diagnostics"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/math/TableFormulaEvaluator.kt` for table cells (`=B3/A3`, ranges `B2:B9`, `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, arithmetic, parentheses) bound to stable `rowIds`/`colIds` (so row/column moves preserve references). Emit typed errors (unknown cell/range, cycle `a -> b -> a`, divide by zero, non-finite, depth limit) and recompute incrementally by dependency + revision.
-
-Document out-of-scope features (dates, locale numbers, drag-fill) in class comments and `docs/math-engine.md`. Verify with new `mobix-core/src/test/java/com/mobixournal/math/TableFormulaEvaluatorTest.kt` (`=B2*C2`, range sum, cycle, missing ref, divide by zero, depth cap, unchanged revision counter) via `./gradlew :mobix-core:test --tests '*TableFormulaEvaluatorTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 490
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-table-cell-schema", "stem-scalar-evaluator"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-table-conversion-action"
-title = "Convert a table into a scientific one, explicitly and reversibly by copy"
-description = """
-Add explicit **Convert to scientific table** (and reversible **Convert to plain table**) in `TableElementFactory.kt` and expose it via `SelectionContext` in both shells' contextual overflow (`app/.../EditorActionBars.kt`, `desktop/.../sheet/SelectionBar.kt`) for actual selected `TableElement`s only (never for tabular-looking direct PDF text selections). Mint `rowIds`/`colIds` and keep every cell's `text` in one undo step; reverse strips IDs/caches and preserves `text`. Never implicitly convert legacy tables on open/save/edit.
-
-Verify identical JSON elements across both shells, untouched legacy table byte-stability, and switching from a selected table to direct PDF text without converting any stale table via `./gradlew :app:testDebugUnitTest --tests '*TableConversion*' :desktop:test`."""
-status = "active"
-level = "task"
+level = "scope"
 category = "feature"
 urgency = "high"
 order = 500
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-table-cell-schema", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-table-editor"
-title = "Let the existing cell editor edit a formula without rewriting it"
-description = """
-Adapt both shells' existing table editors for formulas without changing plain-table behavior: on Android, extend `TableCellEditorState` (`app/src/main/java/com/mobixournal/ui/TableCellEditorModel.kt`) and `TableCellEditorDialog.kt`; on desktop, extend `TableBody` / `SectionCard("Cells")` in `desktop/src/main/java/com/mobixournal/desktop/tools/InspectorPanel.kt` (desktop has no grid modal dialog and uses `ValueField` + `WindowKeys.focusField`). Show `formula` while editing, computed `value` in the grid, and `error` state visibly; commit as one undo step and preserve per-cell `unknown` keys.
-
-Ensure focused cell editors own caret, IME, and `Copy`/`Ctrl+C` ahead of any PDF background range, and verify via `./gradlew :app:testDebugUnitTest --tests '*TableCellEditor*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 510
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-table-formula-parser", "stem-table-conversion-action"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-table-export"
-title = "Draw a scientific table in the PDF, the SVG and the .xopp the way the grid says"
-description = """
-Update `mobix-core/src/main/java/com/mobixournal/render/TableInk.kt`, `PdfPagePlan.kt`, `PageSvgWriter.kt`, and `XoppSynthesis.kt` so scientific tables export their computed `value` (or `error` marker, never stale numbers or raw `=formula` strings, and never using JVM locale formatting). `.xopp` continues flattening tables into rules + text boxes displaying computed values.
-
-Verify with `mobix-core/src/test/java/com/mobixournal/render/PageSvgWriterTest.kt`, new `TableExportTest.kt`, and `app/src/test/java/com/mobixournal/render/XoppSynthesisTest.kt` via `./gradlew :mobix-core:test --tests '*TableExport*' --tests '*PageSvgWriterTest*' :app:testDebugUnitTest --tests '*XoppSynthesisTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 520
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-table-formula-parser"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-table-recompute-interop"
-title = "Save, reopen, undo and merge a sheet without losing what it computed"
-description = """
-Verify end-to-end scientific table persistence, undo, and merge: extend `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeEngine.kt` to reconcile table rows/columns by `rowIds`/`colIds` rather than index, recompute stale cached cell values on load from `formula`, add formula dependency inspection to `tools/mobix-cli`, and add a build guard test failing if any formula resolution relies on display position instead of cell ID.
-
-Verify in `mobix-core/src/test/java/com/mobixournal/format/mobix/MobixTableInteropTest.kt` via `./gradlew :mobix-core:test --tests '*MobixTableInteropTest*' --tests '*MobixMerge*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 530
-created = 2026-11-11
-tags = ["mobix"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-table-conversion-action", "stem-table-export"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-numeric-accuracy-corpus"
-title = "Measure the analysis before changing any of it"
-description = """
-Before changing any numerical scheme, add new `mobix-core/src/test/java/com/mobixournal/render/NumericAccuracyCorpus.kt` (preserving every case in `FunctionAnalysisCharacterizationTest.kt`): polynomials, `sin`/`exp`, `1/x`, `tan`, `x^3 - 2`, `sqrt`, `|x|`, piecewise, tangent root, and pole cases, each with closed-form derivative, roots, and integral plus tolerances.
-
-Change zero production code; print max derivative error, root residual `|f(x*)|`, and integral relative error, verify via `./gradlew :mobix-core:test --tests '*NumericAccuracy*'`, and record the baseline table in `docs/benchmarks.md`."""
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 600
-created = 2026-11-11
-tags = ["stem", "math", "test", "benchmark"]
+created = 2026-12-02
+tags = []
 epic = "mobix-stem-semantic-core"
+depends_on = ["scope-selection-contextual-overflow"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-numeric-result-contract"
-title = "One result type carrying value, error bound and method"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/NumericResult.kt` (value or null, error bound or null, method name, point/interval, converged flag) and expose it from new `FunctionAnalysis.kt` entry points while keeping legacy `Double` signatures as thin adapters. Update `MultiFunctionPlotter.kt` and `FunctionAnalysis.buildSummaryReport` to print error bounds when known (or mark as estimate when unknown) and retain `'not finite over this range'` on null (leaving pre-existing saved `PlotElement.summaryText` intact until edited).
-
-Document in `docs/math-engine.md` and `docs/function-plots.md`. Verify via `./gradlew :mobix-core:test --tests '*NumericResult*' :app:testDebugUnitTest --tests '*FunctionAnalysis*'`."""
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 610
-created = 2026-11-11
-tags = ["stem", "math", "numeric", "contract"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-numeric-accuracy-corpus"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-numeric-derivative-scheme"
-title = "A derivative with a step chosen for the point, and an error bound"
-description = """
-Replace fixed `H = 1e-5` in `mobix-core/src/main/java/com/mobixournal/render/FunctionAnalysis.kt` with a point-scaled symmetric step (`cbrt(eps) * max(1, |x|)`) returning `NumericResult`: fall back to a one-sided difference at non-finite edges (marking the estimate as one-sided) and return non-finite when a stencil straddles a pole (`1/x` at 0), keeping `findCriticalPoints` working.
-
-Validate and tune against `NumericAccuracyCorpus`, record before/after max errors and trade-offs in `docs/math-engine.md` section 1, and verify via `./gradlew :mobix-core:test --tests '*Numeric*' --tests '*FunctionAnalysisCharacterization*'`."""
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 620
-created = 2026-11-11
-tags = ["stem", "math", "numeric"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-numeric-result-contract"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-numeric-root-solver"
-title = "Stop missing tangent roots, and say when nothing was found"
-description = """
-Replace plain `bisectRoot` (24 iterations) in `mobix-core/src/main/java/com/mobixournal/render/FunctionAnalysis.kt` with bracketed Brent/safeguarded secant refinement plus explicit tangent-touch handling (minimise `|f|` inside small-value brackets and accept only below threshold with derivative sign change), returning `NumericResult` intervals/residuals and explicit `'no root found in the scanned interval'` when empty.
-
-Validate against `NumericAccuracyCorpus`, update `docs/math-engine.md` sections 2/3, and verify via `./gradlew :mobix-core:test --tests '*Numeric*' --tests '*FunctionAnalysisCharacterization*'`."""
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 630
-created = 2026-11-11
-tags = ["stem", "math", "numeric"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-numeric-result-contract"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-numeric-integrator"
-title = "Integrate with an estimate of the error, and refuse what it cannot integrate"
-description = """
-Upgrade `definiteIntegral` in `mobix-core/src/main/java/com/mobixournal/render/FunctionAnalysis.kt` from unbounded Simpson (`EPSILON = 1e-7`, `MAX_INTEGRATION_DEPTH = 24`) to an error-estimating Gauss-Kronrod / Simpson pair returning `NumericResult` with error bound, evaluation budget, and `converged = false` when exhausted, while continuing to refuse non-finite integrands (`1/x` across 0).
-
-Validate interactive budget and relative error against `NumericAccuracyCorpus`, update `docs/math-engine.md` section 4, and verify via `./gradlew :mobix-core:test --tests '*Numeric*' --tests '*FunctionAnalysisCharacterization*'`."""
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 640
-created = 2026-11-11
-tags = ["stem", "math", "numeric"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-numeric-result-contract"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-numeric-characterization-update"
-title = "Update the characterization tests deliberately, case by case"
-description = """
-Update `mobix-core/src/test/java/com/mobixournal/render/FunctionAnalysisCharacterizationTest.kt` deliberately case by case (never weakening assertions): replace 'missed, and nothing says so' cases (`(x-0.5005)^2`, `x*(x-0.03)`) with the found `NumericResult` + residual or explicit `'no root found'` reason, record old vs new tolerances in comments, align assertions with `NumericAccuracyCorpus`, and update `docs/benchmarks.md`.
-
-Verify via `./gradlew :mobix-core:test --tests '*FunctionAnalysisCharacterization*' --tests '*Numeric*'`."""
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 650
-created = 2026-11-11
-tags = ["stem", "math", "test"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-numeric-derivative-scheme", "stem-numeric-root-solver", "stem-numeric-integrator"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-trace-sampling-cache"
-title = "Give a drawn plot an inverse frame transform and a sample cache"
-description = """
-Add `toDataX`/`toDataY` inverses to `mobix-core/src/main/java/com/mobixournal/render/PlotFrame.kt` and add pure `mobix-core/src/main/java/com/mobixournal/render/PlotTrace.kt`: built once per plot (`curves`, `xMin`, `xMax`, `samples`, `frame`) reusing `PlotInk.compileSource` and cached sample lists with zero per-query allocation, returning nearest snapped `(x, y)` + curve within a page-pt radius (or plain data `x` outside).
-
-Verify with `mobix-core/src/test/java/com/mobixournal/render/PlotTraceTest.kt` (inverse round-trips, `y=x^2` snap, outside-radius miss, sample list identity reuse, `1/x` pole safety) via `./gradlew :mobix-core:test --tests '*PlotTraceTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 670
-created = 2026-11-11
-tags = ["stem", "plot", "trace"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-polar-shared-variable-compile"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-crosshair-readout"
-title = "Trace a live plot with a crosshair and read its values"
-description = """
-Add transient crosshair trace readout using `PlotTrace` (zero model/undo edits, cleared on tool change, deselect, panel close, or switch to PDF text selection). On Android, wire touch drag on a selected plot in `app/src/main/java/com/mobixournal/render/DrawingSurfaceInput.kt`, `CanvasGestureRouter.kt`, `SelectionGestureController.kt`, and `PdfLongPress.kt` (`pdfTextPressAllowed` yields foreground plot trace ahead of PDF long-press; never put gesture logic in `EditorRegions.kt`, already at its legacy ceiling), rendering overlay state via `EditorRegions.kt:EditorPaneView`. On desktop, wire hover/trace in `desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvas.kt` (`hoverTracking`), `PageCanvasPress.kt`, `SelectionGesture.kt`, and `PageCanvasOverlay.kt`.
-
-English copy, tokens only. Update `docs/guide-stem-tools.md` (and `docs/interface-contract.md` only by splitting if a new class enters). Verify reducer & PDF-overlap exclusion via `./gradlew :app:testDebugUnitTest --tests '*PlotCrosshair*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 680
-created = 2026-11-11
-tags = ["stem", "plot", "trace", "ui"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-trace-sampling-cache"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-tangent-tool"
-title = "Read a tangent's slope at a traced point, including where it does not exist"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/PlotTangent.kt` reading `FunctionAnalysis` / `NumericResult` to compute the tangent segment clipped to the element frame (using `FunctionAnalysis.markerColor`, or `'no tangent here'` with no line across a pole/non-finite point) and wire it into both shells' crosshair trace overlay.
-
-Verify with `mobix-core/src/test/java/com/mobixournal/render/PlotTangentTest.kt` (`x^2` at `x=2` reads 4, `1/x` at 0 has no line, `sin(x)` matches `cos(x)`, clipped endpoints inside box) via `./gradlew :mobix-core:test --tests '*PlotTangentTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 690
-created = 2026-11-11
-tags = ["stem", "plot", "trace"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-crosshair-readout", "stem-numeric-result-contract"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-integral-handles"
-title = "Drag a plot's integral bounds on the canvas"
-description = """
-Add two draggable integral-bound handles on a selected plot on both shells (`DrawingSurfaceInput.kt` / `PdfLongPress.kt` on Android; `PageCanvasPress.kt` / `SelectionGesture.kt` on desktop, owning drag ahead of background PDF word selection), reading `FunctionAnalysis.definiteIntegral` (`'not finite over this range'` on null) and committing one undoable `PlotElementFactory.applyPlotEdit` without altering curve formulas or dialog field defaults.
-
-Update `docs/guide-stem-tools.md` and verify handle clipping, PDF-overlap exclusion, and single-undo commit via `./gradlew :app:testDebugUnitTest --tests '*PlotIntegralHandle*' :mobix-core:test --tests '*FunctionAnalysis*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 700
-created = 2026-11-11
-tags = ["stem", "plot", "trace", "ui"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-crosshair-readout", "stem-numeric-integrator"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-annotation-persistence"
-title = "Decide whether a trace marker can be stored without a new element"
-description = "Investigate and decide whether trace markers should persist on `PlotElement` (e.g., `(curveIndex, dataX)` in `PlotElement` or `extraAttrs` preserving `MobixPlotCodec` unknown-key round-tripping and `MobixSchemaGuardTest` / `XoppExportCoverageTest`) or remain strictly transient. Record the decision in `docs/math-engine.md`, add concrete child codec/export tasks if persisting (or leave annotations transient), validate with `scripts/todo.sh validate`, and close this scope."
+id = "scope-stem-units-and-quantities"
+title = "Scope (F02): SI unit table, quantity arithmetic, and unit conversion"
+description = "Deliver a published SI unit table with dimensions and affine transforms, quantity arithmetic over the F01 evaluator with an explicit error taxonomy, quantity model and codec with golden fixture and old-reader fallback, consistent formatting across card, PDF, and SVG, and an undoable Convert Unit contextual action on both shells. Audit F01 codec and UI hooks and break into atomic child tasks."
 status = "active"
 level = "scope"
-category = "chore"
-urgency = "normal"
-order = 710
-created = 2026-11-11
-tags = ["stem", "plot", "trace", "schema"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-crosshair-readout"]
+category = "feature"
+urgency = "high"
+order = 600
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-stem-calculations"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-plot-trace-precision-tests"
-title = "Pin the trace's tolerance, precision, zoom and export claims"
-description = """
-Pin trace tolerance, precision, zoom, and export claims in new `mobix-core/src/test/java/com/mobixournal/render/PlotTracePrecisionTest.kt` plus app `PlotCrosshairTest`: tangent of `x^2` at `x=2` within `1e-4`, `1/x` pole safety, decimals scaling with `FunctionPlot.niceStep`/`decimalsFor`, two-frame inverse round-trip, identical exports before vs after tracing, and zero sample-list reallocation.
-
-Verify via `./gradlew :mobix-core:test --tests '*PlotTracePrecisionTest*' :app:testDebugUnitTest --tests '*PlotCrosshair*'`."""
+id = "scope-stem-page-variables"
+title = "Scope (F03): page-scoped variable definitions and reactive dependency graph"
+description = "Deliver page-scoped variable definitions bound by stable ID (never by name), a dependency graph with cycle diagnostics, revisions and local invalidation, wiring into calculations and plots showing live, frozen, and dangling state, define and rename UI on both shells, and reopen, merge, and validation round-trip guards. Investigate page model and merge seams and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 720
-created = 2026-11-11
-tags = ["stem", "plot", "trace", "test"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-tangent-tool", "stem-plot-integral-handles"]
+level = "scope"
+category = "feature"
+urgency = "high"
+order = 700
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-stem-units-and-quantities"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-plot-trace-emulator-pass"
-title = "Trace a plot on the emulator and check it keeps up"
-description = "Device verification of plot trace, tangent, and integral handles remains pending. Install the APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, trace `x^2` and `1/x` at two zoom levels, check `'no tangent here'` at the pole, drag both integral handles, capture screenshots and choreographer frame logs in `adb logcat`, fix any device-only jank or layout glitches, and record commands and findings in the archive entry."
+id = "scope-stem-scientific-tables"
+title = "Scope (F04): scientific tables with cell formulas, units, and recompute"
+description = "Deliver scientific table cell schema with stable row and column IDs, formula parser over cell references with cycle and missing-reference diagnostics, explicit reversible conversion from plain table by copy, formula editing in existing cell editors on both shells, faithful PDF, SVG, and .xopp export, and save, reopen, undo, and merge recompute interop. Audit existing table editors and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 730
-created = 2026-11-11
-tags = ["stem", "plot", "trace", "device"]
+level = "scope"
+category = "feature"
+urgency = "high"
+order = 800
+created = 2026-12-02
+tags = []
 epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-plot-trace-precision-tests"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-conversion-report-model"
-title = "One report of what a conversion preserved, lost or refused"
-description = """
-Add new `mobix-core/src/main/java/com/mobixournal/render/ConversionReport.kt` holding per-object (`elementId`, family, description) and per-target (`MOBIX`, `XOPP`, `PDF`, `SVG`, `PNG`, `CSV`, `JSON`) verdicts from `preserved | editable | displayed | partlyLost | unsupported` plus reasons. Map `XoppSynthesis.Uncompilable` into it without altering `.xopp` synthesis.
-
-Surface non-preserved losses on both shells: update `app/src/main/java/com/mobixournal/ui/ExportGapsDialog.kt`, and on desktop carry losses through `DesktopSaveWorker.Saved` (`desktop/src/main/java/com/mobixournal/desktop/shell/DesktopSaveWorker.kt`, which currently discards `staged.uncompiled`) and `DesktopSaves.kt` to display in `DesktopStatus.kt` (reusing the `DesktopExportNotice` status bar pattern). Update `docs/xopp-bridge.md` and `docs/guide-formats-and-conversion.md`; verify with new `ConversionReportTest.kt` via `./gradlew :mobix-core:test --tests '*ConversionReportTest*' :app:testDebugUnitTest :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 750
-created = 2026-11-11
-tags = ["stem", "export", "open-format"]
-epic = "mobix-stem-semantic-core"
-reviewed = 2026-11-22
-rebuild = true
+depends_on = ["scope-stem-units-and-quantities"]
+reviewed = 2026-12-02
+rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-formula-source-export"
-title = "Export a formula's source, not only the picture of it"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/SourceExport.kt` turning `MathBlockElement` into Markdown, verbatim LaTeX/Typst source (never silently translating Typst), and proven-subset MathML (reporting unsupported constructs via `ConversionReport`).
-
-Wire UTF-8 export entry points on Android (`app/src/main/java/com/mobixournal/MainActivitySaves.kt` / `EditorOverlays.kt` `ExportAsHost`, not `DocumentIo.encode`) and desktop (`DesktopExportCommands.kt` `ExportRequest` + `shell/ExportAsDialog.kt`). Update `docs/mobix-living-entities.md` and `docs/guide-formats-and-conversion.md`, and verify via `./gradlew :mobix-core:test --tests '*SourceExport*' :desktop:test`."""
+id = "scope-stem-numeric-analysis"
+title = "Scope (F05a): numerical accuracy corpus, result contract, and improved calculus routines"
+description = "Measure current plot analysis with an accuracy corpus first, introduce one NumericResult contract carrying value, error bound, and method, upgrade derivative step selection, tangent-aware root finding, and adaptive integration with honest refusal, and update characterization tests case by case. Investigate current analysis routines and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 760
-created = 2026-11-11
-tags = ["stem", "export", "latex"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-conversion-report-model"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-table-csv-export"
-title = "Export a table as CSV with a documented quoting rule"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/TableCsvExport.kt` exporting `TableElement` rows/columns (RFC-style minimal quoting, doubled quotes, empty string for empty cells, no BOM, plus formula + value columns when scientific cells carry formulas) and `ConversionReport` entries. Wire Android (`MainActivitySaves.kt` / `ExportAsHost`) and desktop (`DesktopExportCommands.kt` / `ExportAsDialog.kt`).
-
-Update `docs/mobix-living-entities.md` and `docs/guide-formats-and-conversion.md`; verify commas, quotes, embedded newlines, Unicode, empty and ragged rows via `./gradlew :mobix-core:test --tests '*TableCsv*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 770
-created = 2026-11-11
-tags = ["stem", "export", "csv"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-conversion-report-model", "stem-table-cell-schema"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-plot-samples-export"
-title = "Export a plot as sampled CSV plus its JSON definition"
-description = """
-Add sampled-CSV + JSON plot definition export in `mobix-core/src/main/java/com/mobixournal/render/PlotSamplesExport.kt` using `PlotInk.sample` across Cartesian/parametric/polar ranges (empty pair at poles) and emitting `PlotElement` JSON plus `ConversionReport` entries. Wire Android (`MainActivitySaves.kt` / `ExportAsHost`) and desktop (`DesktopExportCommands.kt` / `ExportAsDialog.kt`).
-
-Update `docs/function-plots.md` and `docs/guide-formats-and-conversion.md`; verify polar rose accuracy, pole breaks, and JSON round-trip via `./gradlew :mobix-core:test --tests '*PlotSamples*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 780
-created = 2026-11-11
-tags = ["stem", "export", "csv", "json"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-conversion-report-model", "stem-polar-export-coverage"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-interchange-delegation"
-title = "Give a format owner a seam instead of a fake exporter"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/InterchangeRegistry.kt`: a single static typed map mapping target names (`CSV`, `JSON`, `SOURCE`, `SVG`, `PDF`, `XOPP`, plus declared-unregistered `SPICE`) to exporter implementations or explicit `unsupported` `ConversionReport` diagnostics (no reflection/ServiceLoader). Drive Android and desktop export menus solely from `InterchangeRegistry.availableTargets()` so UI menus and reports never disagree.
-
-Document the registry in `docs/guide-formats-and-conversion.md` and verify via `./gradlew :mobix-core:test --tests '*Interchange*' :desktop:test` and `scripts/todo.sh validate`."""
-status = "active"
-level = "task"
-category = "chore"
-urgency = "normal"
-order = 790
-created = 2026-11-11
-tags = ["stem", "export", "open-format", "spice"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-formula-source-export", "stem-table-csv-export", "stem-plot-samples-export"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-code-block-model"
-title = "Model a code block and let it leave the native format"
-description = """
-Add `CodeBlockElement` in new `mobix-core/src/main/java/com/mobixournal/format/model/CodeBlockElement.kt` (UTF-8 `source`, open `language`, `tabSize`, `wrap`, `lineNumbers`, frame, font size, colour, unknown-key preservation) and `MobixCodeBlockCodec.kt` registered in `MobixElementCodec.kt` (`isLivingEntity`, `LivingInk` dispatch, `RawElement` fallback on older readers). Add a sample to `app/src/test/java/com/mobixournal/guards/XoppExportCoverageTest.kt` (incrementing `elementFamilies`) and check `MobixSchemaGuardTest.kt`.
-
-Document schema and no-execution rule in `docs/mobix-living-entities.md` (splitting a spoke linked from `docs/architecture.md` at the 300-line ceiling) and `docs/mobix-element-fields.md`. Verify via `./gradlew :mobix-core:test --tests '*MobixElementCodec*' --tests '*MobixSchemaGuardTest*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
+level = "scope"
+category = "refactor"
 urgency = "normal"
 order = 900
-created = 2026-11-11
-tags = ["stem", "code", "schema"]
+created = 2026-12-02
+tags = []
 epic = "mobix-stem-semantic-core"
-reviewed = 2026-11-19
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-code-block-ink"
-title = "Draw a code block monospaced and flatten it honestly into .xopp"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/CodeBlockInk.kt` (expanding tabs, monospace layout, optional line-number gutter, optional layout-only wrap without mutating `source`) and register its branch in `LivingInk.kt` (`LivingInk.compile`, keeping note that `compile` is private with an `else ->` fallback). PDF (`PdfPagePlan` `PdfFamily.MONO`), SVG (`PageSvgWriter.emitText` `monospace`), and `.xopp` (line text elements + `mobix:meta` claim) reuse the shared pipeline.
-
-Document the `.xopp` syntax-colour loss in `docs/xopp-bridge.md` and rendering in `docs/mobix-living-entities.md`; verify via `./gradlew :mobix-core:test --tests '*CodeBlockInk*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 910
-created = 2026-11-11
-tags = ["stem", "code", "render"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-code-block-model"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-code-block-editor"
-title = "Insert and edit a code block on both shells"
-description = """
-Wire Code Block insertion and editing onto both shells. Note placement differs by shell: add `CODE` to `mobix-core/.../LivingPlacement.kt` (`LivingSlot`, `defaultSize`) and wire all 5 desktop files (`PendingPlacement.kt`, `LivingSlots.kt`, `LivingGesture.kt`, `PlacementPick.kt`, `InspectorPanel.kt`); on Android add the slot to `EditorTool` / `PlaceKind` (`EditorScreen.kt`, `DrawingSurfaceStrokes.kt`, `EditorRegions.kt`, `EditorOverlays.kt`). On Android use a dialog with `PlotInputEcho`-style IME safety; on desktop use `InspectorPanel.kt` and update `DesktopTextField` (`DesktopInputs.kt`, which currently fixes `.height(30.dp)` even when `singleLine = false`) to expand vertically for multiline code.
-
-Respect `SelectionContext` focused-editor ownership over background PDF ranges. Update `docs/guide-stem-tools.md` and verify via `./gradlew :app:testDebugUnitTest --tests '*CodeBlockEditor*' :desktop:test`."""
+id = "scope-stem-plot-tracing"
+title = "Scope (F05b): interactive plot crosshair trace, tangent slope, and integral handles"
+description = "Add inverse plot frame transform and sample cache, interactive crosshair readout, tangent slope readout (including non-differentiable points), draggable integral bounds, decide whether trace markers can persist without a new element, and pin precision, zoom, and export tests plus emulator smoothness. Investigate plot canvas interaction and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 920
-created = 2026-11-11
-tags = ["stem", "code", "ui"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-code-block-ink", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-code-block-find-copy"
-title = "Make a code block findable and copyable as text"
-description = """
-Extend `mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt` and `DocumentSearch.kt` (which currently index `TextElement` and `MathBlockElement`) to index `CodeBlockElement` lines, and wire desktop search hits under `desktop/src/main/java/com/mobixournal/desktop/shell/search/`. For copying code blocks as exact plain text (tabs/newlines intact), extend Android `SelectionTransfer.kt` / `DrawingSurfaceSelection.kt` and add an explicit OS `text/plain` clipboard helper beside in-memory `DesktopClipboard` in `desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt`.
-
-Preserve `SelectionContext` ownership between native code copy and PDF background ranges. Update `docs/search.md` and `docs/mobix-living-entities.md`; verify via `./gradlew :mobix-core:test --tests '*DocumentSearch*' :app:testDebugUnitTest --tests '*CodeBlock*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 930
-created = 2026-11-11
-tags = ["stem", "code", "search"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-code-block-editor"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-code-block-highlight"
-title = "Colour code syntax as a derived view with a strict budget"
-description = """
-Add a derived, resource-bounded tokeniser in `mobix-core/src/main/java/com/mobixournal/render/CodeHighlight.kt` (no Tree-sitter dependency yet; fixed token-per-line, line-count, and byte budgets) consumed purely by `CodeBlockInk.kt` when optional highlighting is enabled (off by default; unknown/over-budget blocks cleanly use plain monochrome ink). Never write tokens into `MobixCodeBlockCodec` or `.xopp`.
-
-Document the derived-view rule and limits in `docs/mobix-living-entities.md` and `docs/guide-stem-tools.md`. Verify via `./gradlew :mobix-core:test --tests '*CodeHighlight*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 940
-created = 2026-11-11
-tags = ["stem", "code", "render"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-code-block-ink"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-code-block-emulator-pass"
-title = "Edit a code block on the emulator and read it in the PDF"
-description = "Device verification of code block editing, search, copy, and PDF export remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, insert a Python block with tabs and a Unicode identifier, toggle line numbers and highlighting, reopen, search, copy, export PDF (selectable monospace text), capture screenshots + clean `logcat`, and record commands and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 950
-created = 2026-11-11
-tags = ["stem", "code", "device"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-code-block-find-copy", "stem-code-block-highlight"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-connector-model"
-title = "Model a connector that ends on pins, and keep one truth for a net"
-description = """
-Add `ConnectorElement` in new `mobix-core/src/main/java/com/mobixournal/format/model/ConnectorElement.kt` (`PinRef(elementId, pinId)` endpoints with fallback coordinates for dangling ends, `routeMode`, `waypoints`, stroke colour/width, `label`, `id`, unknown-key preservation) and `MobixConnectorCodec.kt` in `MobixElementCodec.kt` (`isLivingEntity`, `LivingInk.kt`, sample in `XoppExportCoverageTest.kt` raising `elementFamilies`). Declare capability `org.mobixournal/stem.connector:1` per `docs/mobix-capabilities.md`.
-
-Connectivity rule: `ConnectorElement.PinRef` is the single source of truth for pin connectivity; `CircuitPin.connectedTo` in `Living.kt` remains a legacy/optional display label preserved verbatim by `MobixCircuitCodec` and is never written by connectors as a second truth. Document this in `docs/mobix-living-entities.md` (split spoke if at 300 lines) & `docs/mobix-element-fields.md`; verify with new `mobix-core/src/test/java/com/mobixournal/format/mobix/MobixConnectorCodecTest.kt` via `./gradlew :mobix-core:test --tests '*MobixConnectorCodecTest*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 970
-created = 2026-11-11
-tags = ["stem", "circuit", "schema", "connector"]
-epic = "mobix-stem-dynamic-engineering"
-reviewed = 2026-11-19
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-connector-router"
-title = "Route a connector orthogonally, bounded, with an explicit junction"
-description = """
-Add deterministic orthogonal router `mobix-core/src/main/java/com/mobixournal/render/ConnectorRouter.kt`: bounded bend limit, honours ordered waypoints, avoids component boxes when a bounded detour exists, treats crossings as non-junctions unless an explicit junction dot record exists, renders dangling `PinRef`s as open ends, and caches routes by `(endpoints, obstacleRevision)`.
-
-Document the routing and explicit-junction rules in `docs/mobix-living-entities.md`. Verify with `mobix-core/src/test/java/com/mobixournal/render/ConnectorRouterTest.kt` via `./gradlew :mobix-core:test --tests '*ConnectorRouter*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 980
-created = 2026-11-11
-tags = ["stem", "circuit", "render", "connector"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-model"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-connector-drag"
-title = "Drag a connector end onto a pin, and move a component without losing the wire"
-description = """
-Wire connector endpoint snapping and component-move re-routing on both shells using `mobix-core/src/main/java/com/mobixournal/render/CircuitSnapping.kt` (`collectTargets`, `collectPlacementTargets`, `pinAbsolutePosition`, `WIRE_END_PIN_ID`), a per-page pin-to-connector dependency index rebuilt on add/remove, and one batched undo entry per drag. Integrate with `app/src/main/java/com/mobixournal/render/DrawingSurfaceInput.kt` + `PdfLongPress.kt` and `desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvasPress.kt` + `CircuitGesture.kt` so foreground connector grips own pauses/drags ahead of PDF background selection.
-
-Verify reducer, PDF-overlap exclusion, and single-undo commit via `./gradlew :app:testDebugUnitTest --tests '*ConnectorDrag*' :mobix-core:test --tests '*Connector*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 990
-created = 2026-11-11
-tags = ["stem", "circuit", "ui", "connector"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-router"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-connector-export"
-title = "Export a connector as its drawn route, semantics documented as native-only"
-description = """
-Wire `ConnectorElement` in `LivingInk.kt` (`ConnectorRouter` points + explicit junction dots) so PDF, SVG, PNG, and `.xopp` render identically, and ensure `XoppExportCoverageTest.kt` passes cleanly. `.xopp` emits plain strokes plus the `mobix:meta` claim (reviving `PinRef`s on re-import unless externally edited).
-
-Document `.xopp` loss in `docs/xopp-bridge.md` and `docs/mobix-living-entities.md`. Verify via `./gradlew :mobix-core:test --tests '*Connector*' :app:testDebugUnitTest --tests '*XoppSynthesisTest*' --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
+level = "scope"
 category = "feature"
 urgency = "normal"
 order = 1000
-created = 2026-11-11
-tags = ["stem", "circuit", "export", "connector"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-router"]
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-interactive-notebook"
+depends_on = ["scope-stem-polar-plots", "scope-stem-numeric-analysis"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-connector-copy-merge"
-title = "Remap a connector's endpoints when it is copied or merged"
-description = """
-Add one shared pure `PinRef` id-remapping function in `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixConnectorCodec.kt` (or helper beside it) and wire it into copy/paste/duplicate (`app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt`, `SelectionTransfer.kt`, `desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt`) and `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeEngine.kt`: copied connectors follow co-selected copied components (or become dangling fallback coordinates if copied alone), and merge reports deleted endpoints rather than dropping wires silently.
-
-Verify via `./gradlew :mobix-core:test --tests '*Connector*' --tests '*Merge*' :app:testDebugUnitTest --tests '*Selection*' :desktop:test`."""
+id = "scope-stem-interchange-reports"
+title = "Scope (F06): unified conversion report and source/CSV/sample interchange exports"
+description = "Introduce one ConversionReport model stating what a conversion preserved, lost, or refused; add formula source export, table CSV export with documented quoting, plot sampled CSV plus JSON definition export, and a format-owner delegation seam instead of fake exporters. Audit export pipelines and break into atomic child tasks."
 status = "active"
-level = "task"
+level = "scope"
 category = "feature"
 urgency = "normal"
-order = 1010
-created = 2026-11-11
-tags = ["stem", "circuit", "schema", "merge"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-model"]
-rebuild = true
+order = 1100
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-stem-polar-plots", "scope-stem-scientific-tables"]
+reviewed = 2026-12-02
+rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "stem-connector-emulator-pass"
-title = "Wire two resistors on the emulator and move one"
-description = "Device verification of connector snapping, crossing vs explicit junction, and component move remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, wire two resistors and a source, drag a component, cross two wires without a junction dot, place one explicit junction, undo, save/reopen, export PDF, capture screenshots + clean `logcat`, and record commands and findings in the archive entry."
+id = "scope-stem-code-blocks"
+title = "Scope (F07): monospaced code blocks with find/copy and bounded syntax highlight"
+description = "Model a code block element with native persistence and honest .xopp and PDF flattening, render monospaced living ink, add insert and edit UX on both shells, make blocks findable and copyable as plain text, add budget-bounded syntax highlighting as a derived view, and verify on emulator and PDF. Investigate text and find seams and break into atomic child tasks."
 status = "active"
-level = "task"
-category = "test"
+level = "scope"
+category = "feature"
 urgency = "normal"
-order = 1020
-created = 2026-11-11
-tags = ["stem", "circuit", "device", "connector"]
+order = 1200
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-selection-contextual-overflow"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-study-cards"
+title = "Scope (F14): structured study cards with non-destructive reveal and dual export"
+description = "Model study cards with answer stored as structured data (not black ink), support reveal and reset without dirtying the document, create cards from an active selection, export questions-only or with-answers without guessing, decide where review progress lives and its visibility, and verify on emulator. Investigate selection and export seams and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1300
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-interactive-notebook"
+depends_on = ["scope-selection-contextual-overflow"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-measurements"
+title = "Scope (F09): calibrated scale measurements for distances, angles, areas, and slopes"
+description = "Model a measurement element with stored points, require an explicit scale declaration (refusing to invent one), measure angles, areas, and slopes over existing geometry, add place, adjust, and copy UX on both shells, export drawn dimensions with explicit loss reporting, and verify move and rescale on emulator. Investigate canvas geometry hooks and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1400
+created = 2026-12-02
+tags = []
 epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-drag", "stem-connector-export", "stem-connector-copy-merge"]
-rebuild = true
-emulator_debug = true
+depends_on = ["scope-stem-units-and-quantities"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-datasets-and-regression"
+title = "Scope (F11): streaming CSV datasets, statistics, and regression plots"
+description = "Stream CSV into rows without a second in-memory copy, reference datasets by content hash rather than embedding on the page, compute descriptive statistics with diagnostics, plot scatter data and regression fits without inventing a model, add re-export, validation, and both-shell UX, and verify a 10k-row benchmark does not freeze the baseline device. Investigate asset and plot seams and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1500
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-interactive-notebook"
+depends_on = ["scope-stem-units-and-quantities", "scope-stem-numeric-analysis", "scope-stem-interchange-reports"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-linear-algebra"
+title = "Scope (F12b): checked-dimension matrices, vectors, and linear system solver"
+description = "Model matrix and vector values with checked dimensions, implement add, multiply, transpose, norm, and determinant with no silent NaN, solve linear systems with conditioning and singularity diagnostics, add both-shell matrix editor UX, store source and operation (never pictures of numbers) with JSON, CSV, and PDF interop, and verify UI-thread responsiveness on emulator. Investigate evaluator and editor seams and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1600
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-dynamic-engineering"
+depends_on = ["scope-stem-calculations", "scope-stem-interchange-reports"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-connectors"
+title = "Scope (F08): pin-to-pin connectors with bounded orthogonal routing and net truth"
+description = "Model pin-to-pin connectors keeping one truth for a net, build a bounded orthogonal router with explicit junctions, drag endpoints onto pins and move components keeping wires attached, export drawn route (semantics documented native-only), remap endpoints on copy and merge, and verify wiring two resistors on emulator. Investigate existing pin and snapping seams and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1700
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-dynamic-engineering"
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-notebook-definitions"
+title = "Scope: notebook-wide shared definitions, lazy index, merge, and panel"
+description = "Decide where notebook-wide definitions live in the .mobix schema, build a lazy index resolving definitions without loading all pages, merge definitions by revision with rename remapping, add a document-level definitions panel on both shells, and prove bounded open time on a 200-page notebook. Investigate archive index and merge engine and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1800
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-stem-page-variables"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-scientific-text"
+title = "Scope (F13): scientific paragraphs mixing text and inline math on one baseline"
+description = "Model versioned text and inline math runs laid out on one baseline with existing LaTeX layout, evaluate and decide a pragmatic editing UX (source-with-live-preview vs multi-run IME editing to avoid Android IME traps), preserve searchable text and math export, add both-shell insert and edit UX, and verify on emulator. Investigate text and LaTeX rendering seams and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 1900
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-semantic-core"
+depends_on = ["scope-selection-contextual-overflow", "scope-stem-interchange-reports"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "scope-stem-constrained-geometry"
+title = "Scope (F10): constrained geometric constructions with bounded solver and DoF"
+description = "Model a construction of named points and constraints, build a bounded solver for coincidence, parallel, and perpendicular plus circles, tangency, and degree-of-freedom diagnostics, support dragging constrained points and suspending constraints with clear over-constraint state, export geometry only (semantics native-only), and verify on emulator. Investigate feasibility limits and break into atomic child tasks."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 2000
+created = 2026-12-02
+tags = []
+epic = "mobix-stem-dynamic-engineering"
+depends_on = ["scope-stem-units-and-quantities"]
+reviewed = 2026-12-02
+rebuild = false
+emulator_debug = false
 
 [[task]]
 id = "stem-netlist-spice-review"
@@ -1362,802 +444,11 @@ status = "blocked"
 level = "scope"
 category = "feature"
 urgency = "low"
-order = 1030
+order = 2100
 created = 2026-11-10
 tags = ["stem", "circuit", "p3"]
 epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-connector-emulator-pass"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-element"
-title = "Model a measurement as an object with stored points"
-description = """
-`MeasurementText` (`render/MeasurementText.kt`) and `FigureGeometry` primitives exist, but measurements lack a persisted model object. Add `MeasurementElement` (`DISTANCE` mode, `PointRef(elementId, relX, relY, absX, absY)` endpoints, precision, colour, width, label offset, unknown-key preservation) in new `mobix-core/src/main/java/com/mobixournal/format/model/MeasurementElement.kt` and `MobixMeasurementCodec.kt` in `MobixElementCodec.kt` (`LivingInk.kt` arm, sample in `XoppExportCoverageTest.kt`).
-
-Document in `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`. Verify with new `mobix-core/src/test/java/com/mobixournal/format/mobix/MeasurementElementTest.kt` via `./gradlew :mobix-core:test --tests '*MeasurementElementTest*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1050
-created = 2026-11-11
-tags = ["stem", "measurement", "schema"]
-epic = "mobix-stem-dynamic-engineering"
-reviewed = 2026-11-19
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-calibration"
-title = "Declare a scale and refuse to invent one"
-description = """
-Add `Calibration` (reference page points, declared value + `unitId` from `stem-unit-table`, source `PAGE`/`IMAGE`/`FIGURE`, validity flag) to `MeasurementElement` / page model so uncalibrated pages and `Background.Pdf` default to points and never invent metres; invalidate and display a visible stale badge when the calibrated image/figure/PDF is resized or replaced.
-
-Wire explicit two-point declaration on both shells (owning gesture input ahead of PDF background words in `PdfLongPress.kt` / `PageCanvasPress.kt`), document in `docs/guide-stem-tools.md` & `docs/mobix-living-entities.md`, and verify with new `CalibrationModelTest.kt` and `CalibrationGestureTest.kt` via `./gradlew :mobix-core:test --tests '*CalibrationModelTest*' :app:testDebugUnitTest --tests '*CalibrationGestureTest*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1060
-created = 2026-11-11
-tags = ["stem", "measurement", "units"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-measurement-element", "stem-unit-table"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-angles-areas"
-title = "Measure angles, areas and slopes with the geometry that exists"
-description = """
-Extend `MeasurementElement` (`mobix-core/src/main/java/com/mobixournal/format/model/MeasurementElement.kt`), `MobixMeasurementCodec.kt`, and `MeasurementInk` with `ANGLE` (reusing `ShapeInk.kt` / `ParametricShapes` angle geometry), `AREA` (shoelace formula), and `SLOPE` (reporting vertical segments undefined), keeping uncertainty `±` propagation out of scope and explicitly refusing degenerate collinear/zero-area inputs.
-
-Verify with new `mobix-core/src/test/java/com/mobixournal/render/MeasurementGeometryTest.kt` via `./gradlew :mobix-core:test --tests '*MeasurementGeometryTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1070
-created = 2026-11-11
-tags = ["stem", "measurement", "geometry"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-measurement-element"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-ux"
-title = "Place, adjust and copy a measurement on both shells"
-description = """
-Add measurement placement gesture, endpoint anchor grips (`PointRef`), clipboard unit copy, and single-undo drags on both shells (owning taps/drags over PDF background words via `PdfLongPress.kt` / `PageCanvasPress.kt`). Extract label-clearance placement (currently inline in `ShapeInk.kt`/`CircuitInk.kt` and tested by `LivingLabelClearanceTest.kt`) into a shared core helper.
-
-English copy, tokens only, all five states; update `docs/guide-stem-tools.md` and verify with new `MeasurementUxTest` via `./gradlew :app:testDebugUnitTest --tests '*MeasurementUxTest*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1080
-created = 2026-11-11
-tags = ["stem", "measurement", "ui"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-measurement-calibration", "stem-measurement-angles-areas"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-export"
-title = "Export the drawn dimension and say what the file cannot keep"
-description = """
-Ensure `LivingInk.kt` exports `MeasurementElement` dimensions, extensions, and derived labels consistently to PDF, SVG, PNG, and `.xopp` (stale calibrations export in `pt` with the stale marker, never false metres), with `XoppExportCoverageTest.kt` covering the family and `docs/xopp-bridge.md` recording native-only endpoints/calibration losses.
-
-Verify via `./gradlew :mobix-core:test --tests '*MeasurementExport*' :app:testDebugUnitTest --tests '*XoppSynthesisTest*' --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1090
-created = 2026-11-11
-tags = ["stem", "measurement", "export"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-measurement-calibration", "stem-measurement-angles-areas"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-measurement-emulator-pass"
-title = "Measure on the emulator, then move and rescale what was measured"
-description = "Device verification of measurement placement, calibration, anchor binding, stale rescale invalidation, and PDF export remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, record screenshots + clean `logcat`, and log commands and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1100
-created = 2026-11-11
-tags = ["stem", "measurement", "device"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-measurement-ux", "stem-measurement-export"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-geometry-construction"
-title = "Model a construction of named points and constraints"
-description = """
-Add `GeometryConstruction` in `mobix-core/src/main/java/com/mobixournal/format/model/GeometryConstruction.kt` (id-referenced points, segments, circles, and typed constraints with `UnitTable` units — kept completely separate from free-form `ParametricShapeElement`) plus `MobixGeometryCodec.kt` in `MobixElementCodec.kt`, `LivingInk.kt` arm, and sample in `XoppExportCoverageTest.kt`.
-
-Document in `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`; verify via `./gradlew :mobix-core:test --tests '*Geometry*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1120
-created = 2026-11-11
-tags = ["stem", "geometry", "schema"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-unit-table"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-geometry-solver"
-title = "Solve coincidence, parallel and perpendicular within a stated budget"
-description = """
-Add bounded deterministic constraint solver `mobix-core/src/main/java/com/mobixournal/render/GeometrySolver.kt` (coincident, parallel, perpendicular residuals via damped Gauss-Newton with recorded iteration/tolerance caps and DOF counting; solves on a copy and commits only `SATISFIED` or `UNDERCONSTRAINED`, reporting conflicting constraint ids on `OVERCONSTRAINED`/`UNSOLVED` without corrupting geometry).
-
-Verify with `mobix-core/src/test/java/com/mobixournal/render/GeometrySolverTest.kt` via `./gradlew :mobix-core:test --tests '*GeometrySolver*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1130
-created = 2026-11-11
-tags = ["stem", "geometry", "numeric"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-geometry-construction"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-geometry-drag-ui"
-title = "Drag a constrained point, suspend a constraint, see the state"
-description = """
-Wire constrained vertex drag (local affected-point subgraph per pointer move, single undo commit on release, owning foreground drag ahead of PDF background selection in `PdfLongPress.kt` / `PageCanvasPress.kt`), constraint suspend switches, and state/conflict badges onto both shells.
-
-English copy, tokens only, all five states; update `docs/guide-stem-tools.md` and verify via `./gradlew :app:testDebugUnitTest --tests '*Geometry*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1140
-created = 2026-11-11
-tags = ["stem", "geometry", "ui"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-geometry-solver"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-geometry-circles-tangency"
-title = "Circles, tangency and a degree-of-freedom answer"
-description = """
-Extend `GeometryConstruction.kt` and `GeometrySolver.kt` with circles, `pointOnCurve`, tangency, `equalLength`, exact DOF count readout, and distinct `UNSOLVED` vs `OVERCONSTRAINED` diagnostics.
-
-Update `docs/math-engine.md` and `docs/guide-stem-tools.md`; verify via `./gradlew :mobix-core:test --tests '*Geometry*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1150
-created = 2026-11-11
-tags = ["stem", "geometry", "numeric"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-geometry-solver"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-geometry-export"
-title = "Export a construction as geometry, semantics native-only"
-description = """
-Ensure `LivingInk.kt` exports `GeometryConstruction` segments, polyline circles, and last-committed geometry (never half-solved invalid states) cleanly through PDF, SVG, PNG, and `.xopp`, covered by `XoppExportCoverageTest.kt` and `app/src/test/java/com/mobixournal/render/XoppSynthesisTest.kt`.
-
-Document native-only constraints loss in `docs/xopp-bridge.md`; verify via `./gradlew :mobix-core:test --tests '*Geometry*' :app:testDebugUnitTest --tests '*XoppSynthesisTest*' --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1160
-created = 2026-11-11
-tags = ["stem", "geometry", "export"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-geometry-circles-tangency"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-geometry-emulator-pass"
-title = "Drag a constrained triangle on the emulator"
-description = "Device verification of constrained triangle drag, constraint suspension, `OVERCONSTRAINED` feedback, undo, and PDF export remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, capture screenshots + clean `logcat`, and record commands and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1170
-created = 2026-11-11
-tags = ["stem", "geometry", "device"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-geometry-drag-ui", "stem-geometry-export"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-dataset-csv-import"
-title = "Stream a CSV into rows without a second copy in memory"
-description = """
-Add streaming RFC 4180 CSV parser in new `mobix-core/src/main/java/com/mobixournal/format/csv/CsvReader.kt` (delimiter sniff, optional header detection, UTF-8 with optional BOM strip, row callback so memory stays O(row), recorded field/row caps, and explicit malformed-row policy: record line-numbered error, skip malformed row, increment skipped counter, continue until cap).
-
-Add fixtures under `mobix-core/src/test/resources` (incl. 10k-row CSV) and verify O(row) memory and counters via `./gradlew :mobix-core:test --tests '*CsvReader*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1190
-created = 2026-11-11
-tags = ["stem", "dataset", "csv"]
-epic = "mobix-stem-interactive-notebook"
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-element"
-title = "Reference a dataset by hash instead of storing it on the page"
-description = """
-Add `DatasetViewElement` (`format/model/DatasetViewElement.kt`) referencing content-addressed asset `assets/dat_<sha256>.csv` (hash, delimiter, encoding, header flag, column types/units from `UnitTable`, row count) without storing rows on the page. Add `AssetKind.DATASET("dat", "csv")` to `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixFormat.kt` (alongside `MobixAssets.kt`, `MobixDocument.kt`, `MobixPagedReader.kt`), `MobixDatasetCodec.kt` in `MobixElementCodec.kt`, bounded preview `LivingInk.kt` arm, and `XoppExportCoverageTest.kt` sample.
-
-Document `AssetKind.DATASET` and `DatasetViewElement` in `docs/mobix-assets.md`, `docs/mobix-schema-spec.md`, `docs/mobix-living-entities.md`, `docs/mobix-element-fields.md`, and `spec/`. Verify via `./gradlew :mobix-core:test --tests '*Dataset*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1200
-created = 2026-11-11
-tags = ["stem", "dataset", "schema"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-csv-import", "stem-unit-table"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-statistics"
-title = "Statistics with the diagnostics that make them honest"
-description = """
-Add streaming column statistics (count, median with bounded selection memory note, mean, sample variance, min, max) in `mobix-core/src/main/java/com/mobixournal/math/DatasetStatistics.kt`, reusing `NumericResult` with `(nUsed, nExcluded, unit)` diagnostics (missing/text cells excluded and counted; <2 numbers yields undefined variance). Cache derived statistics keyed by asset hash.
-
-Verify accuracy (`1e-12`) and 10k-row runtime recorded in `docs/benchmarks.md` via `./gradlew :mobix-core:test --tests '*DatasetStatistics*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1210
-created = 2026-11-11
-tags = ["stem", "dataset", "numeric"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-element", "stem-numeric-result-contract"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-regression-plot"
-title = "Plot the data and fit a line without inventing a model"
-description = """
-Add scatter + ordinary-least-squares linear regression (`slope`, `intercept`, `R²`, `n`) over two typed dataset columns using compatible `PlotKind.SCATTER_FIT` in `mobix-core/src/main/java/com/mobixournal/format/model/Living.kt`, `MobixPlotCodec.kt`, and `PlotInk.kt` (so older readers ignore an unknown `PlotKind` safely rather than misdrawing). Handle degenerate cases (<2 points, constant x, `R² = 1`, vertical relation) as explicit states, never `NaN`; propagate column units into axis labels.
-
-Document in `docs/function-plots.md` and `docs/mobix-living-entities.md`; verify via `./gradlew :mobix-core:test --tests '*Dataset*' --tests '*Regression*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1220
-created = 2026-11-11
-tags = ["stem", "dataset", "plot"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-statistics"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-export-validate"
-title = "Re-export the dataset and let a validator check it"
-description = """
-Wire dataset CSV re-export through `TableCsvExport` / `ConversionReport` (reporting data-only CSV export) and add public validator checks in `mobix-core/src/main/java/com/mobixournal/portability/MobixAssetValidator.kt` (verifying asset SHA-256, row count, and column header count against `DatasetViewElement`).
-
-Document portable asset requirements in `docs/mobix-living-entities.md` & `docs/guide-formats-and-conversion.md`; verify CSV round-trip and tampered/missing asset errors via `./gradlew :mobix-core:test --tests '*Dataset*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1230
-created = 2026-11-11
-tags = ["stem", "dataset", "export", "csv"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-element", "stem-table-csv-export"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-ux"
-title = "Import, inspect and plot from both shells"
-description = """
-Add dataset CSV import file picker, column inspector (inferred type, unit, missing counts, row count), statistics panel, scatter+regression creator, and async progress state for 10k-row files on both shells (desktop using `DesktopDialogFrame` / `InspectorPanel.kt`). Edits/re-imports bump asset hash and mark dependants stale.
-
-English copy, tokens only, all five states; update `docs/guide-stem-tools.md` and verify via `./gradlew :app:testDebugUnitTest --tests '*Dataset*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1240
-created = 2026-11-11
-tags = ["stem", "dataset", "ui"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-regression-plot", "stem-dataset-export-validate"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-dataset-benchmark-pass"
-title = "Prove a 10k-row dataset does not freeze the baseline device"
-description = "Device verification of 10k-row CSV import, page draw, inspector open, pan/zoom choreographer frame times, stale invalidation, re-plot, and export remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, record measurements in `docs/benchmarks.md` and screenshots/logcat in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1250
-created = 2026-11-11
-tags = ["stem", "dataset", "device", "benchmark"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-dataset-ux"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-linalg-value"
-title = "A matrix and a vector as values with checked dimensions"
-description = """
-Add `MatrixValue(rows, cols, values: DoubleArray)` and `VectorValue(size, values)` in `mobix-core/src/main/java/com/mobixournal/math/MatrixValue.kt` refusing ragged, empty, or over-ceiling dimensions with named errors, and extend the shared evaluator value/result contract (`ScientificResult.kt` / `ScalarEvaluator.kt`) with matrix/vector cases.
-
-Verify with `mobix-core/src/test/java/com/mobixournal/math/MatrixValueTest.kt` (shape checks, ceiling error, value equality, `JsonNode` round-trip) via `./gradlew :mobix-core:test --tests '*MatrixValue*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1270
-created = 2026-11-11
-tags = ["stem", "linalg", "schema"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-scalar-evaluator"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-operations"
-title = "Add, multiply, transpose, norm and determinant with no silent NaN"
-description = """
-Add pure Kotlin operations in `mobix-core/src/main/java/com/mobixournal/math/MatrixOperations.kt` (addition, dot product, matrix multiply, transpose, Frobenius/vector norms, partial-pivoting LU determinant up to recorded cap), returning typed errors (`DIMENSION_MISMATCH`, `TOO_LARGE`, `SINGULAR` — never `NaN`) with documented zero-pivot tolerances.
-
-Verify in `MatrixOperationsTest.kt` via `./gradlew :mobix-core:test --tests '*MatrixOperationsTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1280
-created = 2026-11-11
-tags = ["stem", "linalg", "numeric"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-value"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-solve"
-title = "Solve a linear system and say when it cannot be trusted"
-description = """
-Add pure Kotlin linear solver `mobix-core/src/main/java/com/mobixournal/math/LinearSolver.kt` (`Ax = b` via partial-pivoting elimination, residual `||Ax - b||` check, condition estimate, typed `SOLVED` / `SINGULAR` / `NEARLY_SINGULAR` outcomes, immutable inputs, safe off-UI execution).
-
-Verify with `LinearSolveTest.kt` (3x3 solve, singular system, Hilbert 4x4 `NEARLY_SINGULAR`, 1x1, input immutability) via `./gradlew :mobix-core:test --tests '*LinearSolve*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1290
-created = 2026-11-11
-tags = ["stem", "linalg", "numeric"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-operations"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-editor"
-title = "Type a matrix, pick an operation, read an error you can act on"
-description = """
-Add off-UI-thread matrix editor & operation panel on both shells (bounded row/col grid, delimited block paste, shape-filtered operations, `SINGULAR`/`NEARLY_SINGULAR`/`DIMENSION_MISMATCH` errors, LaTeX/CSV copy; desktop uses `InspectorPanel.kt` / `DesktopDialogFrame.kt`). English copy, tokens only, all five states, catalogue glyphs only.
-
-Update `docs/guide-stem-tools.md` and verify with new `MatrixEditorTest` via `./gradlew :app:testDebugUnitTest --tests '*MatrixEditorTest*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1300
-created = 2026-11-11
-tags = ["stem", "linalg", "ui"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-solve"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-persist-export"
-title = "Store the source and the operation, never a picture of the numbers"
-description = """
-Model persisted matrices as a dedicated element `MatrixElement` (`format/model/MatrixElement.kt` + `MobixMatrixCodec.kt` in `MobixElementCodec.kt`, storing input grid, operation, and recomputable cached result; `LivingInk.kt` arm, sample in `XoppExportCoverageTest.kt`, `RawElement` fallback on older builds). Wire LaTeX (`pmatrix`) and CSV exports with `ConversionReport` noting `.xopp` keeps drawing only.
-
-Document in `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`; verify via `./gradlew :mobix-core:test --tests '*Matrix*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1310
-created = 2026-11-11
-tags = ["stem", "linalg", "schema", "export"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-solve", "stem-conversion-report-model", "stem-table-csv-export"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-tests-interop"
-title = "Reference results, singular and ragged cases, and JSON/PDF interop"
-description = """
-Add reference matrix/solve fixture table (`mobix-core/src/test/resources`) and `MatrixInteropTest.kt` (exact reference solutions, singular/empty/ragged/ceiling/Hilbert cases, JSON round-trip, `LatexParser` re-parse of `pmatrix`, PDF numeric text extraction), recording tolerances in `docs/benchmarks.md`.
-
-Verify via `./gradlew :mobix-core:test --tests '*Matrix*' --tests '*LinearSolve*'` (plus a deliberate mutation check proving the fixture test fails when a reference number changes)."""
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1320
-created = 2026-11-11
-tags = ["stem", "linalg", "test"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-persist-export"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-linalg-ui-thread-pass"
-title = "Compute a matrix on the emulator without freezing the canvas"
-description = "Device verification of off-UI-thread matrix solve, pending state, responsive canvas drag during solve, `SINGULAR`/`NEARLY_SINGULAR` UI, clipboard copy, and PDF text remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, capture screenshots + clean `logcat`, and record measured times and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1330
-created = 2026-11-11
-tags = ["stem", "linalg", "device"]
-epic = "mobix-stem-dynamic-engineering"
-depends_on = ["stem-linalg-editor", "stem-linalg-tests-interop"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-sci-text-runs"
-title = "A paragraph of versioned text and math runs"
-description = """
-Add `ScientificTextBox` in new `mobix-core/src/main/java/com/mobixournal/format/model/ScientificTextBox.kt` (paragraphs of immutable versioned text runs and math runs holding `LATEX`/`TYPST` source without storing rendered formulas — e.g. `'the energy is E=mc²'`), plus `MobixScientificTextCodec.kt` in `MobixElementCodec.kt`, `isLivingEntity`, `LivingInk.kt`, and `XoppExportCoverageTest.kt` sample.
-
-Document in `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`; verify via `./gradlew :mobix-core:test --tests '*ScientificText*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1350
-created = 2026-11-11
-tags = ["stem", "text", "schema"]
-epic = "mobix-stem-semantic-core"
-reviewed = 2026-11-19
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-sci-text-layout"
-title = "Lay runs on one baseline with the existing LaTeX layout"
-description = """
-Add `mobix-core/src/main/java/com/mobixournal/render/ScientificTextLayout.kt` measuring text runs via shared `TextWidth` and math runs via `LatexParser.kt` + `LatexLayout.kt` on a shared baseline (`max ascent + max descent`, atomic unsplit run wrapping, marked fallback for Typst source), feeding `LivingInk.kt` so canvas/PDF/SVG/`.xopp` share one baseline (page-local only; no cross-page reflow or inline tables).
-
-Verify via `./gradlew :mobix-core:test --tests '*ScientificTextLayout*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1360
-created = 2026-11-11
-tags = ["stem", "text", "render"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-sci-text-runs"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-sci-text-editing"
-title = "Select, convert and type across runs without the keyboard covering the field"
-description = """
-Add rich run editor on both shells (coherent caret/selection across atomic math runs, inline LaTeX insert & lossless math<->source toggle, paragraph-grouped undo). Reuse `PlotInputEcho` on Android against IME occlusion; on desktop wire `InspectorPanel.kt` / `WindowKeys.focusField` and ensure multiline field height in `DesktopInputs.kt` supports multi-paragraph editing. Respect `SelectionContext` focused-editor ownership over background PDF words.
-
-Update `docs/guide-stem-tools.md` and verify via `./gradlew :app:testDebugUnitTest --tests '*ScientificText*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1370
-created = 2026-11-11
-tags = ["stem", "text", "ui"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-sci-text-layout", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-sci-text-export"
-title = "Export mixed text and maths honestly, and keep it searchable"
-description = """
-Export `ScientificTextBox` honestly and make it searchable/copyable: PDF uses `PdfPagePlan` (relying on shipped DejaVu subsetting + `GlyphSanitizer` `U+FFFD` substitution from `stem-unicode-pdf-review`, AND adding `ConversionReport` warnings whenever `GlyphSanitizer` substitutes `U+FFFD`); SVG emits text + rendered math (fix `PageSvgWriter.kt` skipping `TexImageElement` when `data == null`); `.xopp` emits text + `teximage` + `mobix:meta` claim (document paragraph-structure loss in `docs/xopp-bridge.md`).
-
-Index runs in `PageTextIndex.kt` & `DocumentSearch.kt` (wiring `desktop/.../shell/search/`), copy native plain text in order via Android `SelectionTransfer.kt` and desktop OS clipboard helper in `DesktopSelectionCommands.kt`, keeping `SelectionContext` PDF/native separation intact. Verify via `./gradlew :mobix-core:test --tests '*ScientificText*' --tests '*DocumentSearch*' :app:testDebugUnitTest :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1380
-created = 2026-11-11
-tags = ["stem", "text", "export", "pdf"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-sci-text-layout", "stem-conversion-report-model"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-sci-text-ux"
-title = "Insert and edit a mixed box from both shells"
-description = """
-Add STEM tool placement for `ScientificTextBox` (`EditorTool`/`PlaceKind` on Android, `LivingSlot` + `LivingPlacement` default size on desktop) and connect editor panel, undo, copy, and merge. English copy, tokens only, all five states, catalogue glyphs only.
-
-Update `docs/guide-stem-tools.md` and verify via `./gradlew :app:testDebugUnitTest --tests '*ScientificText*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1390
-created = 2026-11-11
-tags = ["stem", "text", "ui"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-sci-text-editing", "stem-sci-text-export"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-sci-text-emulator-pass"
-title = "Type a paragraph with an inline formula on the emulator"
-description = "Device verification of inline text+math editing, `PlotInputEcho` IME safety, source toggle, copy/paste, reopen, and PDF searchability remains pending. Install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, capture screenshots + clean `logcat`, and record commands and findings in the archive entry."
-status = "active"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1400
-created = 2026-11-11
-tags = ["stem", "text", "device"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-sci-text-ux"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-study-card-model"
-title = "Model a study card whose answer is data, not black ink"
-description = """
-Add `StudyCardElement` in new `mobix-core/src/main/java/com/mobixournal/format/model/StudyCardElement.kt` (front & answer as text run, `MathBlockElement` source/flavour, or `ElementId` ref; `revealPolicy`, `tags`, `id`, unknown-key preservation — storing answer explicitly in clear and documenting not-redaction; session reveal state lives strictly outside the document), `MobixStudyCardCodec.kt` in `MobixElementCodec.kt`, `LivingInk.kt` front-only arm, and `XoppExportCoverageTest.kt` sample.
-
-Document in `docs/mobix-living-entities.md` & `docs/mobix-element-fields.md`; verify via `./gradlew :mobix-core:test --tests '*StudyCard*' :app:testDebugUnitTest --tests '*XoppExportCoverageTest*'`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1420
-created = 2026-11-11
-tags = ["stem", "study", "schema"]
-epic = "mobix-stem-interactive-notebook"
-reviewed = 2026-11-19
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-study-card-reveal"
-title = "Reveal and reset without touching the document"
-description = """
-Implement ephemeral session reveal/reset reducer in `mobix-core/src/main/java/com/mobixournal/render/StudyCardSession.kt` (tap on Android, `Space` on desktop when not typing in a focused field per `WindowKeys.kt`, zero document/undo writes, cleared off-screen) wired into `LivingInk` UI rendering and owning foreground taps ahead of PDF background words (`PdfLongPress.kt`, `PageCanvasPress.kt`).
-
-Verify front-only default ink, session reducer, and PDF/editor focus ownership via `./gradlew :mobix-core:test --tests '*StudyCard*' :app:testDebugUnitTest --tests '*StudyCard*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1430
-created = 2026-11-11
-tags = ["stem", "study", "ui"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-study-card-model"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-study-card-from-selection"
-title = "Make a card out of what is already selected"
-description = """
-Add 'Card from selection' and 'Card from selection with answer' commands via `SelectionContext` and both shells' contextual overflow (`app/.../EditorActionBars.kt`, `desktop/.../sheet/SelectionBar.kt` / `PdfTextCopyBar.kt`, `DesktopDialogFrame.kt` for explicit PDF split choice): native elements keep `ElementId` refs while PDF ranges supply copied plain text (never inventing element refs), single undo entry, read-only refusal.
-
-Verify via `./gradlew :app:testDebugUnitTest --tests '*StudyCard*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1440
-created = 2026-11-11
-tags = ["stem", "study", "ui"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-study-card-model", "selection-contextual-overflow-and-ownership"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-study-card-export"
-title = "Export questions only or questions with answers - never a guess"
-description = """
-Require an explicit export mode (`QUESTIONS_ONLY` omitting answer data vs `QUESTIONS_AND_ANSWERS`) on PDF, SVG, and `.xopp` whenever a document contains `StudyCardElement`s, prompting via Android dialog and desktop `DesktopDialogFrame` + `DesktopExportCommands.kt` (refusing unset option rather than silently leaking answers).
-
-Document the not-redaction warning in `docs/guide-stem-tools.md` and `.xopp` behaviour in `docs/xopp-bridge.md`; verify via `./gradlew :mobix-core:test --tests '*StudyCard*' :app:testDebugUnitTest --tests '*StudyCard*' :desktop:test`."""
-status = "active"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1450
-created = 2026-11-11
-tags = ["stem", "study", "export"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-study-card-model"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-study-card-progress"
-title = "Decide where review progress lives, and say who can see it"
-description = "Investigate and decide whether study-card review progress lives in per-device personal local storage (outside `.mobix`, keyed by document identity + card id, resettable) or inside the document with explicit consent rules. Record the decision in `docs/guide-stem-tools.md`, add concrete storage/UI child tasks, retarget and unblock `stem-study-card-emulator-pass`, and close this scope."
-status = "active"
-level = "scope"
-category = "feature"
-urgency = "normal"
-order = 1460
-created = 2026-11-11
-tags = ["stem", "study", "privacy"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-study-card-export"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-study-card-emulator-pass"
-title = "Review a deck on the emulator and export questions only"
-description = "Blocked downstream of `stem-study-card-progress` scope and its child implementation task(s). Once unblocked, install the debug APK (`com.mobixournal`) via `docs/tools-emulator.md` and `docs/host-profiles.md`, test card creation, reveal/reset, reopen, questions-only vs answers PDF export, and progress persistence/reset; record screenshots, clean `logcat`, and commands in the archive entry."
-status = "blocked"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1470
-created = 2026-11-11
-tags = ["stem", "study", "device"]
-epic = "mobix-stem-interactive-notebook"
-depends_on = ["stem-study-card-reveal", "stem-study-card-from-selection", "stem-study-card-progress"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
-id = "stem-definitions-schema"
-title = "Decide where a notebook-wide definition lives"
-description = "Audit `MobixDocument.kt`, `MobixManifest.kt`, `MobixSafetyCaps.kt`, and `MobixFormat.kt` to decide and record the exact schema for `stem/definitions.json` (id namespace, value/expression/unit/revision/origin page, safety caps, raw preservation by older builds) in `docs/mobix-schema-spec.md` and `docs/mobix-format.md`. Break out the concrete manifest/codec implementation task, retarget and unblock `stem-definitions-index` through `stem-definitions-cost-test`, and close this scope."
-status = "active"
-level = "scope"
-category = "feature"
-urgency = "normal"
-order = 1490
-created = 2026-11-11
-tags = ["stem", "definitions", "schema"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-variable-roundtrip"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-definitions-index"
-title = "Resolve a definition without touching the notebook's pages"
-description = """
-Blocked downstream of `stem-definitions-schema` scope. Once unblocked, add `mobix-core/src/main/java/com/mobixournal/format/mobix/DefinitionsIndex.kt` loading `stem/definitions.json` via `MobixPagedReader.kt` in O(1) page reads (`pageSource.page` called zero times on open), invalidating on revision change and honouring page-variable precedence.
-
-Verify with a 200-page instrumented `MobixEntrySource` test via `./gradlew :mobix-core:test --tests '*DefinitionsIndex*'`."""
-status = "blocked"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1500
-created = 2026-11-11
-tags = ["stem", "definitions", "performance"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-definitions-schema"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-definitions-merge"
-title = "Merge definitions by revision, and remap renames"
-description = """
-Blocked downstream of `stem-definitions-schema` scope chain. Once unblocked, extend `mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeEngine.kt` with a `stem/definitions.json` merge pass keyed by definition id and revision (without materialising pages), reporting conflicts and preserving deleted definitions still referenced by pages.
-
-Verify zero page reads and all merge cases via `./gradlew :mobix-core:test --tests '*Merge*' --tests '*Definitions*'`."""
-status = "blocked"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1510
-created = 2026-11-11
-tags = ["stem", "definitions", "merge"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-definitions-index"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "stem-definitions-ui"
-title = "A document-level definitions panel on both shells"
-description = """
-Blocked downstream of `stem-definitions-schema` scope chain. Once unblocked, add a document-scoped Definitions panel/modal on both shells (desktop `DesktopDialogFrame` / `InspectorPanel.kt`) to add, rename, edit, and delete shared definitions, show 'used on' pages from `DefinitionsIndex`, and document page-vs-notebook precedence in `docs/guide-stem-tools.md`.
-
-English copy, tokens only, all five states; verify via `./gradlew :app:testDebugUnitTest --tests '*Definition*' :desktop:test`."""
-status = "blocked"
-level = "task"
-category = "feature"
-urgency = "normal"
-order = 1520
-created = 2026-11-11
-tags = ["stem", "definitions", "ui"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-definitions-index"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
-id = "stem-definitions-cost-test"
-title = "Prove a 200-page notebook opens a shared definition in bounded time"
-description = """
-Blocked downstream of `stem-definitions-schema` scope chain. Once unblocked, add a 200-page instrumented `MobixPagedReader` cost benchmark in `mobix-core/src/test/java/com/mobixournal/format/mobix/DefinitionsCostTest.kt` asserting zero page materialisations and bounded open/resolve/edit/merge times (recording hardware profile and budget in `docs/benchmarks.md`), plus a deliberate scan-failure mutation check.
-
-Verify via `./gradlew :mobix-core:test --tests '*DefinitionsCost*'`."""
-status = "blocked"
-level = "task"
-category = "test"
-urgency = "normal"
-order = 1530
-created = 2026-11-11
-tags = ["stem", "definitions", "performance"]
-epic = "mobix-stem-semantic-core"
-depends_on = ["stem-definitions-merge"]
+depends_on = ["scope-stem-connectors"]
+reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
