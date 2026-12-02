@@ -47,6 +47,7 @@ internal fun MainActivity.tabsUiState(p: EditorPane): TabsUiState {
     val index = panes.indexOf(p)
     return TabsUiState(
         titles = p.tabs.tabs.map { it.title },
+        formats = p.tabs.tabs.map { it.format },
         unsaved = p.tabs.tabs.map { it.unsavedEdits },
         canSave = p.tabs.active?.let { !it.isReadOnly && (it.uri == null || it.unsavedEdits) } == true,
         dotColors = p.tabs.tabs.map { dots[it.docKey] },

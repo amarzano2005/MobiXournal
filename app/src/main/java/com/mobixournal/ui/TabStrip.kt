@@ -69,6 +69,8 @@ import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 data class TabsUiState(
     /** Tab titles in strip order (the file name, or "Untitled"). */
     val titles: List<String> = emptyList(),
+    /** Sticky save format per tab, matching [titles] order. */
+    val formats: List<com.mobixournal.format.SaveFormat> = emptyList(),
     /**
      * Per-tab "the file does not hold the newest strokes" — the window's dirty readout, so the same accent
      * dot sits beside the label on both shells.

@@ -602,3 +602,25 @@ private fun SheetTabPill(
         )
     }
 }
+
+/** Format pill shown in the overflow menu's document hero card, derived from the tab's sticky [format]. */
+internal fun documentFormatBadge(
+    title: String,
+    format: com.mobixournal.format.SaveFormat,
+    isReadOnly: Boolean,
+    hasPdfBackground: Boolean,
+    embedPdf: Boolean,
+): String {
+    val base = when {
+        isReadOnly -> "Read-only"
+        format == com.mobixournal.format.SaveFormat.ORIGINAL ||
+            format == com.mobixournal.format.SaveFormat.ZIPPED -> ".xopp"
+        title.endsWith(".pdf", ignoreCase = true) -> ".pdf"
+        else -> ".mobix"
+    }
+    return if (hasPdfBackground && !isReadOnly) {
+        "$base · ${if (embedPdf) "PDF embedded" else "PDF linked"}"
+    } else {
+        base
+    }
+}

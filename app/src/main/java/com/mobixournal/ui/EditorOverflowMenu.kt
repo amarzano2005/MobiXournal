@@ -150,7 +150,7 @@ internal fun EditorOverflowMenu(
     OverflowMenu(
         isReadOnly = pane.isReadOnly,
         canSave = stripTabs.canSave,
-        documentTitle = stripTabs.titles.getOrNull(stripTabs.activeIndex) ?: "Untitled",
+        documentTitle = stripTabs.titles.getOrNull(stripTabs.activeIndex) ?: "Untitled", documentFormat = stripTabs.formats.getOrNull(stripTabs.activeIndex) ?: SaveFormat.MOBIX,
         pageLabel = "Page ${pane.currentPage + 1} of ${pane.pageCount}",
         hasUnsavedChanges = stripTabs.unsaved.getOrNull(stripTabs.activeIndex) == true,
         hasPdfBackground = pane.surface?.hasPdfBackground() == true,
@@ -220,7 +220,7 @@ internal fun EditorOverflowMenu(
 internal fun OverflowMenu(
     isReadOnly: Boolean = false,
     canSave: Boolean = true,
-    documentTitle: String = "Untitled",
+    documentTitle: String = "Untitled", documentFormat: SaveFormat = SaveFormat.MOBIX,
     pageLabel: String = "",
     hasUnsavedChanges: Boolean = false,
     fullPage: Boolean = false,
@@ -280,7 +280,7 @@ internal fun OverflowMenu(
             OverflowSheetBody(
                 isCompact = isCompact,
                 isReadOnly = isReadOnly,
-                documentTitle = documentTitle,
+                documentTitle = documentTitle, documentFormat = documentFormat,
                 pageLabel = pageLabel,
                 hasUnsavedChanges = hasUnsavedChanges,
                 fullPage = fullPage,
@@ -340,7 +340,7 @@ private fun OverflowTriggerButton(
 private fun OverflowSheetBody(
     isCompact: Boolean,
     isReadOnly: Boolean,
-    documentTitle: String,
+    documentTitle: String, documentFormat: SaveFormat,
     pageLabel: String,
     hasUnsavedChanges: Boolean,
     fullPage: Boolean,
@@ -390,7 +390,7 @@ private fun OverflowSheetBody(
             }
         }
         DocumentHeroCard(
-            title = documentTitle,
+            title = documentTitle, format = documentFormat,
             pageLabel = pageLabel,
             hasUnsavedChanges = hasUnsavedChanges,
             isReadOnly = isReadOnly,
@@ -584,7 +584,7 @@ private fun OverflowSheetRootView(
 
 @Composable
 private fun DocumentHeroCard(
-    title: String,
+    title: String, format: SaveFormat,
     pageLabel: String,
     hasUnsavedChanges: Boolean,
     isReadOnly: Boolean,
@@ -594,18 +594,8 @@ private fun DocumentHeroCard(
 ) {
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
-    val formatBadge = remember(title, isReadOnly, hasPdfBackground, embedPdf) {
-        val base = when {
-            isReadOnly -> "Read-only"
-            title.endsWith(".xopp", ignoreCase = true) -> ".xopp"
-            title.endsWith(".pdf", ignoreCase = true) -> ".pdf"
-            else -> ".mobix"
-        }
-        if (hasPdfBackground && !isReadOnly) {
-            "$base · ${if (embedPdf) "PDF embedded" else "PDF linked"}"
-        } else {
-            base
-        }
+    val formatBadge = remember(title, format, isReadOnly, hasPdfBackground, embedPdf) {
+        documentFormatBadge(title, format, isReadOnly, hasPdfBackground, embedPdf)
     }
     Row(
         modifier = Modifier

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-overflow-menu-format-badge"
+title = "Show sticky SaveFormat in overflow menu document hero card"
+description = "Added formats to TabsUiState in TabStrip.kt and MainActivityTabs.kt, extracted documentFormatBadge in EditorOverflowViews.kt reading SaveFormat instead of filename suffix, wired it through EditorOverflowMenu.kt, added unit tests in NewDocumentFormatTest.kt, verified with NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "none: Bug fix to existing overflow menu format badge using sticky SaveFormat with no new UI controls or copy"
+
+[[task]]
 id = "fix-xopp-new-doc-format-and-shape-recognition"
 title = "Sync New documents format on untitled tabs and Desktop stylus shape recognition"
 description = "Added retargetUntitledFormat in TabSessions.kt and syncUntitledTabsFormat/applySettingsUpdate in MainActivityTabs.kt (called from MainActivity.commitSettings) so open unsaved Untitled tabs adopt New documents format changes immediately while opened/saved/read-only tabs keep their format. Fixed PenPacketStrokes.kt and PageSheet.kt on Desktop to forward recognitionSensitivity and defaultFigureAspectLock and key remember() on them. Added unit tests in NewDocumentFormatTest.kt and XoppShapeRecognitionTest.kt plus instrumented test in ShapeVertexInputTest.kt; verified with targeted app/desktop unit tests, DocsGuardTest, SourceStructureTest, compileDebugAndroidTestKotlin, :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."
