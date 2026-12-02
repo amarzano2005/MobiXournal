@@ -101,12 +101,9 @@ object PdfAnnotationEdit {
         if (xPt < left - tolerancePt || xPt > right + tolerancePt) return null
         if (yPt < midY - hitHalfY || yPt > midY + hitHalfY) return null
 
-        val overlapped = words.filter { word ->
-            word.right > left && word.left < right &&
-                midY >= word.top - 4.0 && midY <= word.bottom + 4.0
-        }
-        if (stroke.tool == Tool.PEN && overlapped.isEmpty()) return null
         if (stroke.tool != Tool.HIGHLIGHTER && stroke.tool != Tool.PEN) return null
+        val overlapped = resolveLineWords(words, stroke.tool, left, right, midY, w)
+        if (stroke.tool == Tool.PEN && overlapped.isEmpty()) return null
 
         val lineTop = overlapped.minOfOrNull { it.top } ?: (midY - w * 0.5)
         val lineBottom = overlapped.maxOfOrNull { it.bottom } ?: (midY + w * 0.5)
@@ -207,5 +204,50 @@ object PdfAnnotationEdit {
             kind = newKind,
             bounds = Bounds(match.bounds.left, boxTop, match.bounds.right, boxBottom),
         )
+    }
+
+    private fun resolveLineWords(
+        words: List<PdfWord>,
+        tool: Tool,
+        left: Double,
+        right: Double,
+        midY: Double,
+        strokeWidth: Double,
+    ): List<PdfWord> {
+        val horiz = words.filter { it.right > left && it.left < right }
+        if (horiz.isEmpty()) return emptyList()
+        if (tool == Tool.HIGHLIGHTER) {
+            val bandTop = midY - strokeWidth * 0.5
+            val bandBottom = midY + strokeWidth * 0.5
+            val inBand = horiz.filter { it.centerY in bandTop..bandBottom }.ifEmpty {
+                horiz.filter { word ->
+                    val wordH = (word.bottom - word.top).coerceAtLeast(1.0)
+                    val overlap = minOf(word.bottom, bandBottom) - maxOf(word.top, bandTop)
+                    overlap >= PdfSelectionSpans.LINE_OVERLAP_RATIO * wordH
+                }
+            }
+            val anchor = inBand.minByOrNull { abs(it.centerY - midY) } ?: return emptyList()
+            return wordsOnLine(inBand, anchor)
+        }
+        val strikeCandidates = horiz.filter { midY in it.top..it.bottom }
+        if (strikeCandidates.isNotEmpty()) {
+            val anchor = strikeCandidates.minByOrNull { abs(it.centerY - midY) }!!
+            return wordsOnLine(strikeCandidates, anchor)
+        }
+        val underCandidates = horiz.filter { word ->
+            val wordH = (word.bottom - word.top).coerceAtLeast(1.0)
+            val distBelow = midY - word.bottom
+            word.centerY < midY && distBelow in -1.5..maxOf(4.0, wordH * 0.45)
+        }
+        val anchor = underCandidates.maxByOrNull { it.bottom } ?: return emptyList()
+        return wordsOnLine(underCandidates, anchor)
+    }
+
+    private fun wordsOnLine(candidates: List<PdfWord>, anchor: PdfWord): List<PdfWord> {
+        val anchorH = (anchor.bottom - anchor.top).coerceAtLeast(1.0)
+        return candidates.filter { word ->
+            val wordH = (word.bottom - word.top).coerceAtLeast(1.0)
+            abs(word.centerY - anchor.centerY) <= 0.4 * minOf(anchorH, wordH)
+        }
     }
 }

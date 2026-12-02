@@ -38,6 +38,9 @@ object PdfSelectionSpans {
     /** A horizontal gap up to this fraction of the line's height reads as an ordinary space. */
     const val SPACE_GAP_RATIO = 1.0
 
+    /** Vertical center shift (fraction of shorter height) that splits horizontally overlapping stacked words. */
+    private const val STACKED_LINE_SHIFT_RATIO = 0.3
+
     /** The bands covering [words] (in reading order), one per line segment. */
     fun of(words: List<PdfWord>): List<PdfSelectionSpan> {
         if (words.isEmpty()) return emptyList()
@@ -61,11 +64,16 @@ object PdfSelectionSpans {
     private fun sharesLine(anchor: PdfWord, word: PdfWord): Boolean {
         val anchorHeight = (anchor.bottom - anchor.top).coerceAtLeast(1.0)
         val wordHeight = (word.bottom - word.top).coerceAtLeast(1.0)
+        val minHeight = minOf(anchorHeight, wordHeight)
+        val verticalShift = kotlin.math.abs(word.centerY - anchor.centerY)
+        if (word.left < anchor.right && verticalShift > STACKED_LINE_SHIFT_RATIO * minHeight) {
+            return false
+        }
         val overlap = minOf(anchor.bottom, word.bottom) - maxOf(anchor.top, word.top)
-        return overlap >= LINE_OVERLAP_RATIO * minOf(anchorHeight, wordHeight)
+        return overlap >= LINE_OVERLAP_RATIO * minHeight
     }
 
-    /** One line's words as bands: the line's union height, split only where the gap is wider than a space. */
+    /** One line's words as bands: the line's union height, split on wide gaps or backward wraps. */
     private fun lineSpans(words: List<PdfWord>): List<PdfSelectionSpan> {
         val top = words.minOf { it.top }
         val bottom = words.maxOf { it.bottom }
@@ -75,11 +83,13 @@ object PdfSelectionSpans {
         var right = words.first().right
         for (i in 1 until words.size) {
             val word = words[i]
-            if (word.left - right > SPACE_GAP_RATIO * height) {
+            if (word.left - right > SPACE_GAP_RATIO * height || word.right <= words[i - 1].left) {
                 spans += PdfSelectionSpan(left, top, right, bottom)
                 left = word.left
+                right = word.right
+            } else {
+                right = maxOf(right, word.right)
             }
-            right = maxOf(right, word.right)
         }
         spans += PdfSelectionSpan(left, top, right, bottom)
         return spans

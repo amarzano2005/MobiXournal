@@ -102,6 +102,10 @@ object PdfWordGrouper {
     private const val GAP_RATIO = 0.35
     /** A vertical shift larger than this fraction of the glyph height is a new line (word break). */
     private const val LINE_RATIO = 0.6
+    /** A horizontally overlapping glyph shifted vertically by this fraction belongs to a stacked line. */
+    private const val STACKED_VERTICAL_RATIO = 0.35
+    /** A backward line-wrap with vertical shift above this fraction starts a new stacked line. */
+    private const val WRAP_VERTICAL_RATIO = 0.2
 
     fun group(chars: List<CharBox>): List<PdfWord> {
         val words = ArrayList<PdfWord>()
@@ -121,10 +125,13 @@ object PdfWordGrouper {
     }
 
     private fun breaksWord(p: CharBox, c: CharBox): Boolean {
-        val h = (p.bottom - p.top).coerceAtLeast(1.0)
+        val h = minOf(p.bottom - p.top, c.bottom - c.top).coerceAtLeast(1.0)
         val gap = c.left - p.right
         val verticalShift = kotlin.math.abs(c.top - p.top)
-        return gap > GAP_RATIO * h || verticalShift > LINE_RATIO * h
+        return gap > GAP_RATIO * h ||
+            verticalShift > LINE_RATIO * h ||
+            (c.right <= p.left && (verticalShift > WRAP_VERTICAL_RATIO * h || p.left - c.right > GAP_RATIO * h)) ||
+            (c.left < p.right && verticalShift > STACKED_VERTICAL_RATIO * h)
     }
 
     private fun union(glyphs: List<CharBox>): PdfWord = PdfWord(
@@ -151,6 +158,9 @@ class PdfTextIndex private constructor(
     constructor(pages: List<List<PdfWord>>) : this(pages.size, pages, null)
 
     companion object {
+        private const val ANCHOR_LINE_TIE_PT = 0.5
+        private const val EPS = 1e-6
+
         /** Create an index populated on-demand per page via [loader] (and/or incremental [setPageWords]). */
         fun lazy(pageCount: Int, loader: ((Int) -> List<PdfWord>)? = null): PdfTextIndex =
             PdfTextIndex(pageCount.coerceAtLeast(0), null, loader)
@@ -205,44 +215,30 @@ class PdfTextIndex private constructor(
         }
 
     /**
-     * Index of the word to anchor a selection at [x],[y] (page-local pt): the word under the point,
-     * else the nearest word by centre distance. Null only when the page has no text.
+     * Index of the word to anchor a selection at [x],[y] (page-local pt): the word under the point
+     * (preferring closest vertical centre when boxes overlap), else the nearest word preferring tight
+     * vertical line alignment before horizontal distance. Null only when the page has no text.
      */
     fun anchorWord(page: Int, x: Double, y: Double): Int? {
         val ws = words(page)
         if (ws.isEmpty()) return null
-        ws.indexOfFirst { it.contains(x, y) }.let { if (it >= 0) return it }
-        var bestSameLine = -1
-        var bestSameLineDist = Double.MAX_VALUE
+        bestContaining(ws, x, y, preferSmallerArea = false)?.let { return it }
+        val minDy = ws.minOf { it.dyBox(y) }
         var best = 0
-        var bestScore = Double.MAX_VALUE
+        var bestDx = Double.MAX_VALUE
+        var bestCy = Double.MAX_VALUE
+        var bestCx = Double.MAX_VALUE
         for (i in ws.indices) {
             val w = ws[i]
-            val h = (w.bottom - w.top).coerceAtLeast(1.0)
-            val dx = when {
-                x < w.left -> w.left - x
-                x > w.right -> x - w.right
-                else -> 0.0
-            }
-            val dy = when {
-                y < w.top -> w.top - y
-                y > w.bottom -> y - w.bottom
-                else -> 0.0
-            }
-            if (y >= w.top - 0.35 * h && y <= w.bottom + 0.35 * h) {
-                val score = dx * dx + 0.25 * kotlin.math.abs(w.centerY - y)
-                if (score < bestSameLineDist) {
-                    bestSameLineDist = score
-                    bestSameLine = i
-                }
-            }
-            val score = 16.0 * dy * dy + dx * dx
-            if (score < bestScore) {
-                bestScore = score
-                best = i
+            if (w.dyBox(y) > minDy + ANCHOR_LINE_TIE_PT) continue
+            val dx = w.dxBox(x)
+            val cy = kotlin.math.abs(w.centerY - y)
+            val cx = kotlin.math.abs(w.centerX - x)
+            if (isCloser(dx, cy, cx, bestDx, bestCy, bestCx)) {
+                best = i; bestDx = dx; bestCy = cy; bestCx = cx
             }
         }
-        return if (bestSameLine >= 0) bestSameLine else best
+        return best
     }
 
     /** Nearest character index inside [wordIndex] at page-local [x], or null when glyph boxes are absent. */
@@ -298,45 +294,80 @@ class PdfTextIndex private constructor(
     }
 
     /**
-     * Strict hit: the index of the word under ([x], [y]) — exact containment (preferring smallest word)
-     * first, else closest box edge within [tolerancePt] (or null on whitespace).
+     * Strict hit: the index of the word under ([x], [y]) — exact containment (preferring closest
+     * vertical centre, then smaller area) first, else closest box edge within [tolerancePt] (or
+     * null on whitespace).
      */
     fun hitWord(page: Int, x: Double, y: Double, tolerancePt: Double = 0.0): Int? {
         val ws = words(page)
         if (ws.isEmpty()) return null
-        var contained = -1
-        var containedArea = Double.MAX_VALUE
-        for (i in ws.indices) {
-            val w = ws[i]
-            if (w.contains(x, y)) {
-                val area = (w.right - w.left).coerceAtLeast(1.0) * (w.bottom - w.top).coerceAtLeast(1.0)
-                if (area < containedArea) { containedArea = area; contained = i }
-            }
-        }
-        if (contained >= 0) return contained
+        bestContaining(ws, x, y, preferSmallerArea = true)?.let { return it }
         val slack = tolerancePt.coerceIn(0.0, PdfHitTolerance.MAX_PT)
         if (slack <= 0.0) return null
         var best = -1
-        var bestD = Double.MAX_VALUE
+        var bestDist2 = Double.MAX_VALUE
+        var bestCy = Double.MAX_VALUE
+        var bestCx = Double.MAX_VALUE
         for (i in ws.indices) {
             val w = ws[i]
             val h = (w.bottom - w.top).coerceAtLeast(1.0)
             val t = slack.coerceAtMost(maxOf(PdfHitTolerance.MIN_WORD_SLACK_PT, PdfHitTolerance.WORD_HEIGHT_RATIO * h))
-            val dx = when {
-                x < w.left -> w.left - x
-                x > w.right -> x - w.right
-                else -> 0.0
-            }
-            val dy = when {
-                y < w.top -> w.top - y
-                y > w.bottom -> y - w.bottom
-                else -> 0.0
-            }
+            val dx = w.dxBox(x)
+            val dy = w.dyBox(y)
             if (dx > t || dy > t) continue
-            val d = dx * dx + dy * dy
-            if (d < bestD) { bestD = d; best = i }
+            val dist2 = dx * dx + dy * dy
+            val cy = kotlin.math.abs(w.centerY - y)
+            val cx = kotlin.math.abs(w.centerX - x)
+            if (isCloser(dist2, cy, cx, bestDist2, bestCy, bestCx)) {
+                best = i; bestDist2 = dist2; bestCy = cy; bestCx = cx
+            }
         }
         return if (best >= 0) best else null
+    }
+
+    private fun bestContaining(ws: List<PdfWord>, x: Double, y: Double, preferSmallerArea: Boolean): Int? {
+        var best = -1
+        var bestCy = Double.MAX_VALUE
+        var bestArea = Double.MAX_VALUE
+        var bestCx = Double.MAX_VALUE
+        for (i in ws.indices) {
+            val w = ws[i]
+            if (!w.contains(x, y)) continue
+            val cy = kotlin.math.abs(w.centerY - y)
+            val area = if (preferSmallerArea) {
+                (w.right - w.left).coerceAtLeast(1.0) * (w.bottom - w.top).coerceAtLeast(1.0)
+            } else {
+                0.0
+            }
+            val cx = kotlin.math.abs(w.centerX - x)
+            if (isCloser(cy, area, cx, bestCy, bestArea, bestCx)) {
+                best = i; bestCy = cy; bestArea = area; bestCx = cx
+            }
+        }
+        return if (best >= 0) best else null
+    }
+
+    private fun isCloser(
+        a0: Double, a1: Double, a2: Double,
+        b0: Double, b1: Double, b2: Double,
+    ): Boolean {
+        if (a0 < b0 - EPS) return true
+        if (a0 > b0 + EPS) return false
+        if (a1 < b1 - EPS) return true
+        if (a1 > b1 + EPS) return false
+        return a2 < b2
+    }
+
+    private fun PdfWord.dxBox(x: Double): Double = when {
+        x < left -> left - x
+        x > right -> x - right
+        else -> 0.0
+    }
+
+    private fun PdfWord.dyBox(y: Double): Double = when {
+        y < top -> top - y
+        y > bottom -> y - bottom
+        else -> 0.0
     }
 
     /** The words in the inclusive reading-order range [a]..[b] (either order), optionally sliced at endpoints. */

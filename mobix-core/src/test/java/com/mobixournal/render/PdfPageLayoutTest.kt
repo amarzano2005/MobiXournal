@@ -207,4 +207,16 @@ class PdfPageLayoutTest {
             assertEquals(PdfTextHandle.END, grab!!.handle)
         }
     }
+
+    @Test
+    fun closelyStackedLinesDoNotCascadeIntoASingleWordOrLine() {
+        // 5 stacked lines with overlapping ascenders/descenders (7pt pitch on 12pt tall glyphs).
+        val chars = buildList {
+            for (row in 0 until 5) {
+                addAll(fakeWord("Row$row", left = 40.0, top = 100.0 + row * 7.0, charW = 8.0, h = 12.0))
+            }
+        }
+        val words = PdfPageLayout.buildWords(chars)
+        assertEquals(listOf("Row0", "Row1", "Row2", "Row3", "Row4"), words.map { it.text })
+    }
 }

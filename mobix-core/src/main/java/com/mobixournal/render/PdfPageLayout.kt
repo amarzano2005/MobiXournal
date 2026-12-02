@@ -280,6 +280,7 @@ object PdfPageLayout {
         val lineTops = ArrayList<Double>()
         val lineBottoms = ArrayList<Double>()
         val lineBaselines = ArrayList<Double>()
+        val lineRefHeights = ArrayList<Double>()
 
         for (c in sorted) {
             var matched = -1
@@ -289,20 +290,30 @@ object PdfPageLayout {
                 val lTop = lineTops[i]
                 val lBottom = lineBottoms[i]
                 val lH = (lBottom - lTop).coerceAtLeast(1.0)
+                if (c.top - lBottom > max(lH, cH) * 2.0) break
+                val refH = lineRefHeights[i]
+                val minH = min(refH, cH)
+                val maxH = max(refH, cH)
                 val overlap = min(lBottom, c.bottom) - max(lTop, c.top)
                 val baseDelta = abs(lineBaselines[i] - c.baseline)
-                val shares = overlap >= LINE_Y_OVERLAP_RATIO * min(lH, cH) || baseDelta <= 0.35 * min(lH, cH)
-                if (shares && baseDelta < bestDelta) {
+                val shares = baseDelta <= 0.35 * minH || (overlap >= LINE_Y_OVERLAP_RATIO * minH && baseDelta <= 0.45 * maxH)
+                if (!shares) continue
+                val overlapsStacked = lines[i].any { g ->
+                    val gH = (g.bottom - g.top).coerceAtLeast(1.0)
+                    c.left < g.right - 0.1 * cH &&
+                        c.right > g.left + 0.1 * cH &&
+                        abs(g.baseline - c.baseline) > 0.25 * min(gH, cH)
+                }
+                if (overlapsStacked) continue
+                if (baseDelta < bestDelta) {
                     bestDelta = baseDelta
                     matched = i
                 }
-                if (c.top - lBottom > max(lH, cH) * 2.0) break
             }
             if (matched >= 0) {
                 lines[matched] += c
                 lineTops[matched] = min(lineTops[matched], c.top)
                 lineBottoms[matched] = max(lineBottoms[matched], c.bottom)
-                // Keep running average baseline weighted simply
                 val n = lines[matched].size
                 lineBaselines[matched] = lineBaselines[matched] + (c.baseline - lineBaselines[matched]) / n
             } else {
@@ -310,6 +321,7 @@ object PdfPageLayout {
                 lineTops += c.top
                 lineBottoms += c.bottom
                 lineBaselines += c.baseline
+                lineRefHeights += cH
             }
         }
         for (line in lines) line.sortBy { it.left }

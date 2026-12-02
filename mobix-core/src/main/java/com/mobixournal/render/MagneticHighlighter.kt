@@ -75,24 +75,16 @@ object MagneticHighlighter {
         }
         if (claimed.isEmpty()) return emptyList()
 
-        val lines = linesOf(claimed)
-        if (lines.size > MAX_LINES) return emptyList()
-        return lines.mapNotNull(::bandOf)
+        val spans = PdfSelectionSpans.of(claimed)
+        if (spans.size > MAX_LINES) return emptyList()
+        return spans.mapNotNull(::bandOf)
     }
 
     /**
      * The bands a list of **already selected** words forms: one per line segment, respecting column
      * gutters via [PdfSelectionSpans.of], and matching the height/padding of a magnetic drag.
      */
-    fun bandsOf(words: List<PdfWord>): List<Band> = PdfSelectionSpans.of(words).mapNotNull { span ->
-        val padY = minOf(BAND_PAD_PT, span.height * 0.08)
-        Band(
-            left = span.left - BAND_PAD_X_PT,
-            top = span.top - padY,
-            right = span.right + BAND_PAD_X_PT,
-            bottom = span.bottom + padY,
-        ).takeIf { it.width >= 4.0 }
-    }
+    fun bandsOf(words: List<PdfWord>): List<Band> = PdfSelectionSpans.of(words).mapNotNull(::bandOf)
 
     /**
      * [bandsOf] as the strokes to commit: one constant-width, two-point stroke per line, the width the
@@ -104,29 +96,14 @@ object MagneticHighlighter {
         tool: Tool = Tool.HIGHLIGHTER,
     ): List<Stroke> = bandsOf(words).map { strokeFor(it, color, tool) }
 
-    /** Words clustered into the lines of text they sit on, each cluster in reading order. */
-    private fun linesOf(words: List<PdfWord>): List<MutableList<PdfWord>> {
-        val lines = mutableListOf<MutableList<PdfWord>>()
-        for (word in words.sortedBy { it.top }) {
-            val line = lines.firstOrNull { group ->
-                abs(group.map { it.centerY }.average() - word.centerY) <=
-                    maxOf(6.0, (word.bottom - word.top) * 0.75)
-            }
-            if (line != null) line += word else lines += mutableListOf(word)
-        }
-        return lines
-    }
-
-    /** One line's band, or null when it is too short to be a highlight. */
-    private fun bandOf(group: List<PdfWord>): Band? {
-        val top = group.minOf { it.top }
-        val bottom = group.maxOf { it.bottom }
-        val padY = minOf(BAND_PAD_PT, (bottom - top) * 0.08)
+    /** One line segment's band, or null when it is too short to be a highlight. */
+    private fun bandOf(span: PdfSelectionSpan): Band? {
+        val padY = minOf(BAND_PAD_PT, span.height * 0.08)
         return Band(
-            left = group.minOf { it.left } - BAND_PAD_X_PT,
-            top = top - padY,
-            right = group.maxOf { it.right } + BAND_PAD_X_PT,
-            bottom = bottom + padY,
+            left = span.left - BAND_PAD_X_PT,
+            top = span.top - padY,
+            right = span.right + BAND_PAD_X_PT,
+            bottom = span.bottom + padY,
         ).takeIf { it.width >= 4.0 }
     }
 

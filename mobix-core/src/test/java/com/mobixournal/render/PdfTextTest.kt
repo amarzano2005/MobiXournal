@@ -39,6 +39,18 @@ class PdfTextTest {
         assertEquals(listOf("a"), PdfWordGrouper.group(chars).map { it.text })
     }
 
+    @Test fun groupBreaksOnCloselyStackedLinesWrappingLeftOrOverlapping() {
+        val line1 = listOf(CharBox('a', 0.0, 0.0, 10.0, 12.0), CharBox('b', 10.0, 0.0, 20.0, 12.0))
+        val line2Wrap = listOf(CharBox('c', 0.0, 6.0, 10.0, 18.0), CharBox('d', 10.0, 6.0, 20.0, 18.0))
+        assertEquals(listOf("ab", "cd"), PdfWordGrouper.group(line1 + line2Wrap).map { it.text })
+
+        val stackedSameX = listOf(CharBox('x', 5.0, 0.0, 15.0, 12.0), CharBox('y', 5.0, 6.0, 15.0, 18.0))
+        assertEquals(listOf("x", "y"), PdfWordGrouper.group(stackedSameX).map { it.text })
+
+        val kerned = listOf(CharBox('V', 0.0, 0.0, 10.0, 12.0), CharBox('A', 8.0, 0.0, 18.0, 12.0))
+        assertEquals(listOf("VA"), PdfWordGrouper.group(kerned).map { it.text })
+    }
+
     private fun word(text: String, left: Double) = PdfWord(text, left, 0.0, left + 20, 12.0)
 
     private val index = PdfTextIndex(
@@ -169,5 +181,40 @@ class PdfTextTest {
         assertEquals("hi\nyo", PdfTextSelection.text(multi, full))
         val sliced = PdfTextRange(sheet, 0, 1, anchorChar = 1, focusChar = 0)
         assertEquals("i\ny", PdfTextSelection.text(multi, sliced))
+    }
+
+    @Test fun hitWordAndAnchorWordPickTouchedLineInCloselyStackedPile() {
+        // Overlapping stacked word: wide top word (0..100, 0..12) and tiny bottom word (80..90, 11..23).
+        val overlapping = PdfTextIndex(
+            listOf(
+                listOf(
+                    PdfWord("wide_top_word", 0.0, 0.0, 100.0, 12.0),
+                    PdfWord("tiny", 80.0, 11.0, 90.0, 23.0),
+                ),
+            ),
+        )
+        assertEquals(0, overlapping.hitWord(0, 85.0, 6.0, tolerancePt = 6.0))
+        assertEquals(0, overlapping.hitWord(0, 85.0, 11.1, tolerancePt = 6.0))
+        assertEquals(1, overlapping.hitWord(0, 85.0, 11.9, tolerancePt = 6.0))
+
+        // Three closely stacked lines (13pt pitch, 12pt height): horizontal drag along mid line stays on mid line.
+        val stacked = PdfTextIndex(
+            listOf(
+                listOf(
+                    PdfWord("top1", 0.0, 0.0, 40.0, 12.0),
+                    PdfWord("top2", 50.0, 0.0, 90.0, 12.0),
+                    PdfWord("mid1", 0.0, 13.0, 40.0, 25.0),
+                    PdfWord("mid2", 50.0, 13.0, 90.0, 25.0),
+                    PdfWord("bot1", 0.0, 26.0, 40.0, 38.0),
+                    PdfWord("bot2", 50.0, 26.0, 90.0, 38.0),
+                ),
+            ),
+        )
+        val begun = PdfTextSelection.begin(stacked, sheet, 10.0, 19.0, tolerancePt = 4.0)!!
+        assertEquals("mid1", PdfTextSelection.text(stacked, begun))
+        val extended = PdfTextSelection.extend(stacked, begun, sheet, 60.0, 19.0)
+        assertEquals("mid1 mid2", PdfTextSelection.text(stacked, extended))
+        val inGap = PdfTextSelection.extend(stacked, begun, sheet, 46.0, 19.0)
+        assertEquals("mid1 mid2", PdfTextSelection.text(stacked, inGap))
     }
 }

@@ -162,4 +162,50 @@ class PdfTextAnnotationTest {
         assertEquals(initial.bounds.left, finalMatch.bounds.left, 1e-6)
         assertEquals(initial.bounds.right, finalMatch.bounds.right, 1e-6)
     }
+
+    @Test
+    fun tapToEditUnderlineAndStyleConversionStayStrictlyOnSingleLineInStackedText() {
+        val line1 = listOf(PdfWord("FirstLine", 20.0, 100.0, 90.0, 112.0))
+        val line2 = listOf(PdfWord("SecondLine", 20.0, 114.0, 95.0, 126.0))
+        val allWords = line1 + line2
+
+        // Tapping an existing underline on line1 must NOT include line2 even though line2 is only 2pt below.
+        val underStroke = PdfTextUnderline.strokesAdaptive(line1, PenPalette.RED).single()
+        val page = Page(
+            width = 595.0,
+            height = 842.0,
+            background = Background.Solid(-1, "plain"),
+            layers = listOf(Layer(listOf(underStroke))),
+        )
+        val underMatch = PdfAnnotationEdit.findAt(page, allWords, xPt = 50.0, yPt = underStroke.points[0].y)!!
+        assertEquals(PdfAnnotationKind.UNDERLINE, underMatch.kind)
+        assertEquals(100.0, underMatch.lineTop, 1e-6)
+        assertEquals(112.0, underMatch.lineBottom, 1e-6)
+        assertTrue(underMatch.bounds.bottom < 114.0)
+
+        // Converting Underline -> Highlight -> Underline -> Strikethrough -> Highlight must stay on line1.
+        val hlStroke = PdfAnnotationEdit.convertKind(underMatch, PdfAnnotationKind.HIGHLIGHT, PenPalette.YELLOW)
+        val hlMatch = PdfAnnotationEdit.withUpdatedStroke(underMatch, hlStroke, PdfAnnotationKind.HIGHLIGHT)
+        assertEquals(100.0, hlMatch.lineTop, 1e-6)
+        assertEquals(112.0, hlMatch.lineBottom, 1e-6)
+        assertTrue(hlMatch.bounds.bottom <= 112.5 + 1e-6)
+
+        val backUnder = PdfAnnotationEdit.convertKind(hlMatch, PdfAnnotationKind.UNDERLINE, PenPalette.RED)
+        val backUnderMatch = PdfAnnotationEdit.withUpdatedStroke(hlMatch, backUnder, PdfAnnotationKind.UNDERLINE)
+        assertEquals(100.0, backUnderMatch.lineTop, 1e-6)
+        assertEquals(112.0, backUnderMatch.lineBottom, 1e-6)
+        assertTrue(backUnderMatch.bounds.bottom < 114.0)
+
+        val strike = PdfAnnotationEdit.convertKind(backUnderMatch, PdfAnnotationKind.STRIKETHROUGH, PenPalette.BLUE)
+        val strikeMatch = PdfAnnotationEdit.withUpdatedStroke(backUnderMatch, strike, PdfAnnotationKind.STRIKETHROUGH)
+        assertEquals(100.0, strikeMatch.lineTop, 1e-6)
+        assertEquals(112.0, strikeMatch.lineBottom, 1e-6)
+        assertEquals(112.0, strikeMatch.bounds.bottom, 1e-6)
+
+        val finalHl = PdfAnnotationEdit.convertKind(strikeMatch, PdfAnnotationKind.HIGHLIGHT, PenPalette.YELLOW)
+        val finalHlMatch = PdfAnnotationEdit.withUpdatedStroke(strikeMatch, finalHl, PdfAnnotationKind.HIGHLIGHT)
+        assertEquals(100.0, finalHlMatch.lineTop, 1e-6)
+        assertEquals(112.0, finalHlMatch.lineBottom, 1e-6)
+        assertTrue(finalHlMatch.bounds.bottom <= 112.5 + 1e-6)
+    }
 }

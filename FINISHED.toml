@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-text-selection-stacking-and-tool-box"
+title = "Fix PDF text selection closely stacked lines and Tap-to-Edit box widening"
+description = "Fixed PDF text selection on closely stacked lines and Tap-to-Edit selection box widening across mobix-core (shared by Android and Windows desktop): (1) PdfPageLayout.clusterLines tracks initial line reference height and rejects glyphs that horizontally overlap an existing line glyph with a distinct baseline so stacked text never cascades into one merged line/word; (2) PdfWordGrouper.breaksWord breaks on backward line-wraps and vertically shifted overlapping glyphs, PdfTextIndex.hitWord resolves overlapping containment by closest centerY before area, and PdfTextIndex.anchorWord uses tight vertical box distance (minDy + 0.5pt) so horizontal drags stay on the touched line; (3) PdfSelectionSpans.sharesLine and lineSpans keep closely stacked wrapping or overlapping lines separate, and MagneticHighlighter.bands shares PdfSelectionSpans grouping with bandsOf; (4) PdfAnnotationEdit.matchStroke resolves a single visual line per tool (Highlight by band/centerY, Strikethrough by inside-box line, Underline strictly from the line immediately above without catching lines below) so converting Highlight <-> Underline <-> Strikethrough keeps tight single-line bounds. Added unit tests in PdfPageLayoutTest, PdfTextTest, PdfSelectionSpansTest, and PdfTextAnnotationTest. Verified with full :mobix-core:test, DocsGuardTest, SourceStructureTest, PdfTextExtractorTest, TextSelectionBarAnchorTest, DesktopPdfTextSelectionTest, DesktopPdfTextHandlesTest, PdfWordPressTest, signed release APK (MobiXournal-2.5.0.apk), and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "none: pure geometry and hit-testing fix in mobix-core with unchanged UI surfaces"
+
+[[task]]
 id = "defer-readme-and-site-updates-to-release"
 title = "Separate docs per-commit updates from release-time README and site storefront"
 description = "Updated docs/doc-governance.md and docs/releasing.md to separate per-commit docs/*.md updates from release-time README.md and site/index.html storefront updates; added sync_site_version to scripts/todo/release.py and wired it into scripts/todo/todo.py release --bump-gradle; set +x on .githooks/pre-commit; verified via test_release.py, test-check-doc-sync.py, DocsGuardTest, DocClaimsTest, SourceStructureTest, and :desktop:createDistributable."

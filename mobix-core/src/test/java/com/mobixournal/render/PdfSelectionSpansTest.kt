@@ -58,6 +58,21 @@ class PdfSelectionSpansTest {
         assertEquals(54.0, spans[1].bottom, 1e-9)
     }
 
+    @Test fun closelyStackedLinesWrappingLeftStaySeparateBandsEvenWithHalfOverlap() {
+        val spans = PdfSelectionSpans.of(
+            listOf(
+                word("first", 20.0, 70.0, top = 20.0, bottom = 34.0),
+                word("line", 76.0, 110.0, top = 20.0, bottom = 34.0),
+                word("second", 20.0, 80.0, top = 27.0, bottom = 41.0),
+            ),
+        )
+        assertEquals(2, spans.size)
+        assertEquals(20.0, spans[0].top, 1e-9)
+        assertEquals(34.0, spans[0].bottom, 1e-9)
+        assertEquals(27.0, spans[1].top, 1e-9)
+        assertEquals(41.0, spans[1].bottom, 1e-9)
+    }
+
     @Test fun aLineWearsOneHeightWhateverItsWordsWeigh() {
         // A taller capital and a superscript on one baseline: one band, at the line's union height.
         val spans = PdfSelectionSpans.of(
