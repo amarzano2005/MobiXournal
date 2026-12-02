@@ -59,7 +59,7 @@ read the host profile for the Python and Bash stub traps rather than assuming PA
 The active task's `rebuild` and `emulator_debug` are binding, not hints:
 
 - `rebuild = false` skips a fresh Android APK; `true` builds the **signed release** APK via
-  `scripts/release-apk.sh` (never `assembleDebug`, and never bare `:app:assembleRelease` alone).
+  `scripts/release-apk.sh` (never `assembleDebug` or `:app:assembleRelease` alone) and auto-uploads to Google Drive per [docs/tools.md](docs/tools.md).
 - `emulator_debug = false` skips booting, installing and driving the emulator entirely.
 - `emulator_debug = true` requires installing and exercising the app, screenshots, error logs and
   simulated input; compilation alone does not meet it.

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "auto-upload-signed-release-apk-to-google-drive-after-build"
+title = "Auto-upload signed release APK to Google Drive after build"
+description = "Updated AGENTS.md, docs/tools.md, and .agents/skills/close-task/SKILL.md so Antigravity automatically uploads/updates signed release APKs built via scripts/release-apk.sh to Google Drive via the gdrive plugin and reports the Drive link. Verified via DocsGuardTest and SourceStructureTest."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "none: agent workflow and documentation rule only, no UI surface changed"
+
+[[task]]
 id = "add-animated-inline-detail-size-metrics-to-stroke-precision-tile"
 title = "Add animated inline Detail/Size metrics to Stroke precision tile"
 description = "Replaced static precision caption in PenInputSection.kt with AnimatedVisibility(expandVertically + scaleIn + fadeIn) showing real StrokeSimplifier tolerance (0.70 px to 0.09 px) and relative point density (~0.5x to ~2.5x pts) with 4-segment bars inside the selected tile. Updated docs/chrome-settings.md. Verified via ColorContractGuardTest, SettingsSearchTest, AppSettingsBackupTest, DocsGuardTest, SourceStructureTest, signed release APK (scripts/release-apk.sh), and :desktop:createDistributable."

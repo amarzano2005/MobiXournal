@@ -80,6 +80,12 @@ upgrades in place, and back), writing `app/build/outputs/apk/release/MobiXournal
 release asset's name too, with the version read out of `app/build.gradle.kts` rather than copied into
 the script, so a bump moves both.
 
+Whenever an Antigravity agent builds a signed release APK via `scripts/release-apk.sh` and the
+`gdrive` plugin is available, automatically upload it to Google Drive without waiting for an
+explicit request: search by filename (`gdrive readonly search --name-contains "<apk-name>"`),
+update in place with `gdrive mutate update <id> <apk-path>` if an exact match exists (otherwise
+`gdrive mutate upload <apk-path>`), and report the Drive link.
+
 For published Android tags, CI sets `MOBIX_REQUIRE_RELEASE_SIGNING=1`. Configure repository secrets
 `MOBIX_ANDROID_KEYSTORE_BASE64` (base64 of the existing signing keystore), `MOBIX_ANDROID_KEY_ALIAS`,
 `MOBIX_ANDROID_STORE_PASSWORD`, `MOBIX_ANDROID_KEY_PASSWORD`, and repository variable
