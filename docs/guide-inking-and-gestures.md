@@ -5,7 +5,7 @@
 
 _A guide page for Android and Windows: the pen, the gestures around it, and the undo they share. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.5.0** and desktop **1.5.0**.
+This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 ![Live STEM editing and ink canvas demo on Android](assets/demo.gif)
 

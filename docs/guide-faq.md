@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: twelve answers and a pointer each. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.5.0** and desktop **1.5.0**.
+This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 - **Can I open my notebook in Xournal++?** Yes, if saved as `.xopp`. Saving as `.mobix` preserves living STEM objects, which Xournal++ cannot read ([Migration guide](guide-xournalpp-migration.md)).
 - **Can I sync between devices?** No built-in sync exists. If a cloud folder creates a conflict copy, MobiXournal runs a silent three-way merge when opening ([Capabilities & Limitations](guide-limitations.md)).
@@ -17,7 +17,7 @@ This page is true for Android **2.5.0** and desktop **1.5.0**.
 - **What is a "living" element?** A plot, table, shape, circuit, or formula stored as editable data rather than flattened ink ([STEM tools](guide-stem-tools.md)).
 - **What is the difference between `.xopp` and `.mobix`?** `.xopp` is Xournal++'s format; `.mobix` adds living objects, telemetry, and bundled assets. Files keep their format until **Save As** ([Formats & Conversion](guide-formats-and-conversion.md)).
 - **Where are my files?** Wherever you saved them with **Save As**. Open-tab snapshots are only a local restart cache ([Your first notebook](guide-first-notebook.md)).
-- **Why are Android and Windows versions numbered differently?** Both shells release independently (e.g. Android **2.5.0** and Windows **1.5.0**; [Release history](releases/index.md)).
+- **Why are Android and Windows versions numbered differently?** Both shells release independently (e.g. Android **2.6.0** and Windows **1.6.0**; [Release history](releases/index.md)).
 
 ## How it works
 

@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: what a query reaches, and the page furniture that keeps a long document navigable. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.5.0** and desktop **1.5.0**.
+This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 ## Search across your notebook
 

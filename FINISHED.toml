@@ -17,7 +17,7 @@ kind = "finished"
 purpose = "The archive of completed work for this project."
 documentation_map = "AGENTS.md"
 order = "newest first"
-latest_release = "2.5.0"
+latest_release = "2.6.0"
 
 [meta.rules]
 finish_work = "Tasks arrive here via `todo.py done <id> --shipped`, which replaces the plan with what actually shipped; newest first, append-only."
@@ -33,6 +33,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "parity: Android secondary toolbar factory order and dividers now match Desktop's line/arrow | shapes | stem | circuits | guides layout; tests: TopBarItemsTest, CompactTopBarGroupingTest, ToolbarDragTest, DocsGuardTest, SourceStructureTest all passed"
 
@@ -45,6 +46,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: Desktop strip dividers keep the existing 1 dp hairline between the 7 StripFamily groups; tests: StripItemsTest, ToolGroupsTest, ToolStripsTest, ToolSlotClickTest, DesktopSettingsTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest all passed"
 
@@ -57,6 +59,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "parity: Desktop Line slot now holds Line + Spline identically to Android's ToolGroups; material: uses existing ToolSlot picker in Desktop strips; tests: ToolGroupsTest, ToolStripsTest, ToolSlotClickTest, DesktopSettingsTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest all passed"
 
@@ -69,6 +72,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface keeps floatingPanelAlpha and floatingRim without cast elevation bleed in light or dark theme; tests: ColorContractGuardTest, ChromeGeometryGuardTest, ToolbarMenuGuardTest, SourceStructureTest, DocsGuardTest all passed"
 
@@ -81,6 +85,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface keeps floatingPanelAlpha and floatingRim without light-mode elevation bleed; tests: ColorContractGuardTest, ChromeGeometryGuardTest, ToolbarMenuGuardTest, SourceStructureTest, DocsGuardTest all passed"
 
@@ -93,6 +98,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: GlassToast.kt and PdfTextReadinessPill.kt mechanically guarded to keep FloatingSurface + DialogPresence; states: re-selected PDF annotations pre-light their style buttons and show the selected ring in the 5-colour quick drawer; parity: matchingSelection and initialStyles shipped on both Android and Desktop; tests: ToolbarMenuGuardTest, SourceStructureTest, PdfTextCopyBarTest, DesktopPdfTextSelectionTest all passed"
 
@@ -105,6 +111,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface at floatingPanelAlpha with floatingRim 20 dp corner and 6 dp lift on GlassToastHost and PdfTextReadinessNotice; tokens: rememberFloatingSurfaceColor and rememberChromeInk with zero literal overrides; states: combinable active/focused/inactive style toggles plus synchronized DialogPresence and liquidGlassSpringAnimation enter/exit without Find-icon vanish; parity: combinable toggle and in-place recolour shipped identically on Android and Desktop; tests: PdfTextCopyBarTest, DesktopPdfTextSelectionTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest all passed"
 
@@ -117,6 +124,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface 20dp rim on Android and glassSurface 8dp hairline on Desktop; tokens: 32dp SelectionBarButton target, steel active slot, accent ink, rememberChromeInk, zero hex literals outside ui/theme; glyph: ToolGlyph.HIGHLIGHTER and ChromeGlyph COPY/UNDERLINE/STRIKETHROUGH/SEARCH/DELETE; states: no pre-selected style on open, stay-open after Copy/mark until outside dismissal, clip before clickable; copy: English contentDescriptions; parity: ToolGlyph.HIGHLIGHTER, no pre-selection, and stay-open dismissal across both shells; docs: updated docs/pdf.md; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ShapeFeedbackTest, TextSelectionBarAnchorTest, PdfTextCopyBarTest, DesktopPdfTextSelectionTest, DesktopThemeTest"
 
@@ -129,6 +137,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface 20dp glass rim on Android and glassSurface 8dp hairline on Desktop; tokens: steel active slot (primaryContainer/DesktopTheme.activeSlot), accent ink, rememberChromeInk, and PenPalette.PDF_QUICK_COLORS with zero hex literals outside ui/theme; glyph: 24-unit ChromeGlyph COPY/HIGHLIGHT/UNDERLINE/STRIKETHROUGH/SEARCH/DELETE; states: default/hover/selected/disabled/focus with shape-before-clickable clipping and animateColorAsState plus synchronous placeOverPdfSpans and dynamic TransformOrigin spring; copy: English labels and contentDescriptions; parity: unified single-row capsule and 5-colour inline drawer across Android and Desktop; docs: updated docs/pdf.md; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ShapeFeedbackTest, InteractionContractGuardTest, TextSelectionBarAnchorTest, PdfTextCopyBarTest, DesktopPdfTextSelectionTest, DesktopThemeTest, DesktopShapeFeedbackTest, DesktopTextFeedbackContractTest"
 
@@ -141,6 +150,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "none: pure geometry and hit-testing fix in mobix-core with unchanged UI surfaces"
 
@@ -153,6 +163,7 @@ level = "task"
 category = "docs"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "none: documentation governance, release tooling, and git hook permissions only (no app UI surface changed)"
 
@@ -165,6 +176,7 @@ level = "task"
 category = "docs"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "none: documentation, landing page copy, and unit-test guardrails only (no app UI surface changed)"
 
@@ -177,6 +189,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.6.0"
 tags = []
 design = "material: preserved FloatingSurface and glassSurface; tokens: reused MaterialTheme.colorScheme and DesktopTheme tokens with zero hex literals; glyph: ChromeGlyph COPY/SEARCH/DELETE with style-adaptive swatches; states: resting/focused/selected/disabled/hover, unselected swatches until marked, horizontalScroll overflow guard, non-consuming canvas pointer block; copy: English UI copy; parity: shared PdfTextBarPlacement safe insets and v2 2-row layout across Android and Desktop; docs: updated docs/pdf.md; tests: :mobix-core:test, PdfTextCopyBarTest, DesktopPdfTextSelectionTest, and full :app:testDebugUnitTest pass."
 
@@ -189,6 +202,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = ["pdf"]
 design = "material: preserved FloatingSurface and glassSurface; tokens: used PenPalette.PDF_QUICK_COLORS and theme colour tokens with zero hardcoded hex literals outside themes; glyph: reused ChromeGlyph COPY/SEARCH/DELETE with style-adaptive swatches; states: resting/focused/selected/disabled/hover, live per-style remembered colour bar, non-blocking Main pass; copy: English UI strings; parity: shared PdfAnnotationPalette/PdfAnnotationEdit geometry across Android and Desktop (plus Android 2x Loupe); docs: updated docs/pdf.md; tests: PdfTextAnnotationTest, MagneticHighlighterTest, PdfTextCopyBarTest, PdfLongPressTest, and full guard suites pass."
 
@@ -201,6 +215,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = ["pdf"]
 design = "material: preserved FloatingSurface and glassSurface chrome; tokens: updated DesignTokens.TEXT_SELECTION_HANDLE_TOUCH_DP to 40.0 without new colour literals; glyph: unchanged Copy/Highlight/Underline/Strikethrough ChromeGlyphs; states: fixed pointer Main/Final pass so all buttons and quick swatches receive clicks while blocking pass-through to canvas; copy: English labels/docs; parity: Android TextSelectionBar and Desktop PdfTextCopyBar plus shared PdfTextHandles; docs: docs/pdf.md updated; tests: :mobix-core:test, Desktop PDF/theme tests, and full :app:testDebugUnitTest passed."
 
@@ -213,6 +228,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface / opaque desktop popupSurface without exit jump or clipping; tokens: DesignTokens handles/targets; states: frozen exit motion and touch-swallowing prevent fall-through; copy: N/A; parity: Android and Desktop teardrop handles and floating bars stay aligned and clickable; tests: mobix-core, desktop PDF/UI guards, and app testDebugUnitTest passing."
 
@@ -225,6 +241,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: opaque desktop popupSurface + Android FloatingSurface; tokens: DesignTokens wash/handle/40dp targets, zero Color(0x...) literals outside theme; glyph: shared ChromeGlyph COPY/HIGHLIGHT/UNDERLINE/STRIKETHROUGH; states: resting/hover/focus/selected/disabled with read-only reasons; copy: English labels/toasts/errors; keyboard: Tab/Esc/Ctrl+C/arrow handle nudging; parity: Android and Windows both provide Copy/Highlight/Underline/Strikethrough plus 5 PenPalette quick swatches with no toolbar Select-text button; docs: pdf.md, pdf-backgrounds.md, guide-pdf.md; tests: mobix-core, desktop PDF/UI guards, and full app testDebugUnitTest passing."
 
@@ -237,6 +254,7 @@ level = "task"
 category = "test"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: added site/index.html sync rule to doc-governance.md; tests: added theGitHubPagesSiteMatchesTheBuiltVersion in DocsGuardTest and passed verify.cmd --ui-guards"
 
@@ -249,6 +267,7 @@ level = "task"
 category = "docs"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: added Google Search Console verification HTML file; tests: verify.cmd --ui-guards passed"
 
@@ -261,6 +280,7 @@ level = "task"
 category = "docs"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: added static GitHub Pages landing site and SEO metadata; tests: verify.cmd --ui-guards passed"
 
@@ -273,6 +293,7 @@ level = "task"
 category = "test"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: documented README human/SEO rules in doc-governance.md; tests: added readmeBalancesHumanReadabilityAndSearchDiscovery in DocsGuardTest and passed verify.cmd --ui-guards"
 
@@ -285,6 +306,7 @@ level = "task"
 category = "docs"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: converted Why MobiXournal HTML table to Markdown bullets; tests: DocsGuardTest and DocClaimsTest passed"
 
@@ -297,6 +319,7 @@ level = "task"
 category = "docs"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "docs: updated README.md intro and feature cards; tests: DocsGuardTest and DocClaimsTest passed via verify.cmd --ui-guards"
 
@@ -309,6 +332,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingSurface TextSelectionBar; tokens: DesignTokens TEXT_SELECTION_HANDLE_DP; glyph: unchanged; states: handle drag char-precision, selection clears on Copy/Highlight/Underline; copy: Copied to clipboard toast; parity: mobix-core + Android"
 
@@ -321,6 +345,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingPopup; tokens: ModernTheme onSurface; glyph: ChevronLeft aligned CenterStart; states: popup stays open on all internal taps; copy: English UI copy; parity: Android ToolbarPagesPopup"
 
@@ -333,6 +358,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingDialog unified surface with drawBehind divider; tokens: ModernTheme outlineVariant; glyph: unchanged; states: Add keeps Pages popup open; copy: English UI copy; parity: Android PageSetupDialog + ToolbarPagesPopup"
 
@@ -345,6 +371,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingDialog unified surface with hairline dividers; tokens: ModernTheme outlineVariant and primary selection; glyph: custom Canvas mini-glyphs; states: live template draft selection without auto-close; copy: English UI copy; parity: Android PageSetupDialog + ToolbarPagesPopup"
 
@@ -357,6 +384,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingDialog wide horizontal on tablets with tonal left studio card; tokens: ModernTheme surfaceContainerLow/hairlineBorder/primary; glyph: custom Canvas mini-glyphs; states: separated W/H custom inputs, disabled-when-default header pills; copy: English UI copy; parity: Android PageSetupDialog + ToolbarPagesPopup"
 
@@ -369,6 +397,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: FloatingDialog with tonal header pills and outline tiles; tokens: ModernTheme surface/primary/outlineVariant tokens; glyph: custom Canvas mini-glyphs for templates; states: disabled-when-default alpha/enabled on Use defaults and Save as default, focused W/H underline; copy: English UI copy; parity: Android PageSetupDialog + PageSettingsWidgets"
 
@@ -381,6 +410,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "tokens: reused Material 3 surfaceContainerLow, primary, hairlineBorder, and TabularFiguresStyle; states: hero click opens unified PageSetupDialog, PDF/image pages disable ruling while preserving format and Cornell notes, inline Reset next to Format; docs: updated docs/chrome.md and docs/chrome-settings.md; tests: PageBackgroundSettingsTest, PageSizePresetsTest, PageBackgroundLabelsTest, AppSettingsBackupTest, and scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -393,6 +423,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "tokens: used Material 3 surfaceContainerLow, primary, outlineVariant, and hairlineBorder tokens with zero raw Color(0x...) literals; states: single-pass expand/collapse transitions, italic dashed Custom… pills, underline focus states, and SettingsResetFooter; docs: updated docs/chrome-settings.md; tests: PageBackgroundSettingsTest, AppSettingsBackupTest, and scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -405,6 +436,7 @@ level = "task"
 category = "feature"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "tokens: used Material 3 surfaceContainerLow, primary, hairlineBorder, and SettingsCardShape without raw theme literals; states: added selected, unselected, dashed Custom…, animated drawer, and reset states across size, ruling, tint, and step controls; docs: updated docs/chrome-settings.md schematic blocks section; tests: PageBackgroundSettingsTest, AppSettingsBackupTest, AppSettingsFactoryDefaultsTest, and scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -417,6 +449,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "keyboard: kept ImeAction.Done and immediate clearFocus/hide without artificial delay; states: immediate dialog dismissal lets Android close the IME natively while ToolbarLayersPopup resumes cleanly; tests: scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -429,6 +462,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "keyboard: RenameDialog waits for dialog-window IME exit before DialogPresence teardown; states: preserves immediate confirm/dismiss when IME is already hidden; tests: scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -441,6 +475,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "keyboard: added ImeAction.Done and explicit focus/IME dismissal in RenameDialog; states: cleared retainedPlacement after suspend resume so popup size and anchor position adapt to renamed or added layers; tests: scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -453,6 +488,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "tokens: replaced unshipped FontWeight.SemiBold with shipped FontWeight.Medium across Settings UI sections; copy: aligned SettingsSection.TOOLBAR title to 'Toolbars' across Android and Desktop; docs: updated chrome.md, desktop-settings.md, and pdf.md to match live symbols and counts; tests: scripts/verify.cmd --ui-guards --build-apk passed"
 
@@ -465,6 +501,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "tokens: preserved glass surface and primary border tokens in TabChip; states: preserved tap select, long-press pane menu, close button, and horizontal scroll pass-through; tests: verified ChromeGeometryGuardTest, ColorContractGuardTest, and SourceStructureTest"
 
@@ -477,6 +514,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "copy: surviving layer labels stay fixed across deletions and merges; parity: shared behavior for Android and Windows; tests: LayerOpsTest, StyleFillLayerNameRoundTripTest and DesktopLayersTest"
 
@@ -489,6 +527,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "material: retained popup surface and original placement; states: suspend during modal rename and resume without replaying entry; tests: ToolbarMenuGuardTest"
 
@@ -501,6 +540,7 @@ level = "task"
 category = "bug"
 created = 2026-12-01
 completed = 2026-12-01
+release = "2.6.0"
 tags = []
 design = "copy: Layers heading without ordering annotation; glyph: aligned leading column; states: last action feedback follows lower popup corners; parity: aligned heading and glyphs on both shells; tests: DesktopLayersTest and ToolbarMenuGuardTest"
 
@@ -513,6 +553,7 @@ level = "task"
 category = "feature"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing Layers popup fill and rim follow the size spring; states: shared content resize motion for changing rows and selection actions; tests: ToolbarMenuGuardTest and repository guards"
 
@@ -525,6 +566,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "glyph: catalogue drag grips stay visible through the exit; states: drag and accessibility actions are unavailable during exit; tests: ToolbarMenuGuardTest and repository guards"
 
@@ -537,6 +579,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "states: landing rule and release agree and committed rows keep their names; parity: nearest-slot landing and persisted labels; tests: LayerOpsTest, ToolbarDragTest, DesktopLayersTest and StyleFillLayerNameRoundTripTest"
 
@@ -549,6 +592,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: retained existing Layers popup and rename card; states: internal action keeps the menu open and outside click dismisses; parity: same click behavior in both shells; tests: DesktopLayersTest and DesktopPopupFocusTest"
 
@@ -561,6 +605,7 @@ level = "task"
 category = "feature"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing Layers popups and lifted rows; glyph: shared drag handle; states: held row lifts while neighbouring rows glide and the accent marks the destination; parity: reorder on release and scroll near the list edge in both shells; tests: DesktopLayersTest, ToolbarDragTest, DocsGuardTest, SourceStructureTest"
 
@@ -573,6 +618,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing layer popups; states: enabled reorder arrows match visual direction and Windows menu commands target the current active row; parity: layer state and erasers follow the same rules; docs: drawing-tools.md; tests: DesktopLayersTest, DesktopEditingTest, LayerOpsTest, PageEraserTest"
 
@@ -585,6 +631,7 @@ level = "task"
 category = "chore"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "copy: short English titles with descriptive subtitles; parity: Shortcuts has the same title on both shells; tests: Android destination search and Windows settings suites"
 
@@ -597,6 +644,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: shared floating glass, panel radius and rim; states: listens while open, consumes assignment once and uses shared exit motion; copy: one instruction and a Cancel action; keyboard: existing shortcut decoding plus Escape and Back; tests: targeted Android JVM and material guards, visual device check pending"
 
@@ -609,6 +657,7 @@ level = "task"
 category = "chore"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "copy: English titles describe the actual controls on both platforms; parity: shared keyboard shortcut wording and platform-specific pen and toolbar titles; tests: Android destination search and Windows settings suites"
 
@@ -621,6 +670,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing Settings card and tool row surfaces; states: translated rows keep their full visible bounds within the card; copy: restored Toggle labels and removed the Double-click caption; tests: targeted Android JVM and source guards, device visual verification pending"
 
@@ -633,6 +683,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing Settings schematic tile and segmented control; states: vertical expansion and collapse use the same animation for both action families, with selection and focus supplied by shared controls; copy: English tool actions and variants; tests: targeted Android JVM and source guards"
 
@@ -645,6 +696,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "states: the loop can wrap tightly around a figure; parity: Android and Windows use the same geometry; tests: tight triangle and concave notch selection cases"
 
@@ -657,6 +709,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "states: current sensitivity applies in both recognition modes; parity: shared recognition pipeline for Android and Windows; tests: strict and forgiving samples for every newly wired recognizer"
 
@@ -669,6 +722,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "copy: English options use the same labels across the three gesture pickers; glyph: existing selected eraser and selection tool icons; states: temporary override follows the held button; tests: option, feedback mapping and backup tests"
 
@@ -681,6 +735,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "states: selected highlight accepts body drag and handles keep priority; parity: Android and Windows follow the outline each paints; tests: geometry, desktop scenes and Android input test compilation"
 
@@ -693,6 +748,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "tokens: existing compact button size for the grip; states: lifted row, cancelled drop and independent visibility switch; tests: drag calculations and visible compact entries verified on JVM, device gestures pending"
 
@@ -705,6 +761,7 @@ level = "task"
 category = "feature"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: existing settings tiles and one segmented strip; tokens: active theme ink, surface and accent; glyph: original pen and fingertip diagrams; states: gesture motion contained in visible artwork; copy: existing English controls; docs: Android settings and settings guide; tests: timing and repository guards passed with on-device review pending"
 
@@ -717,6 +774,7 @@ level = "task"
 category = "bug"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: shared Android floating dialog and Windows dialog frame; tokens: settings and danger palette; states: immediate local reset with visible disabled defaults and modal cancel; keyboard: Windows Cancel focus and Escape dismissal; parity: backup ordering and scoped reset across both shells; docs: settings guides and interface contract; tests: settings and reorder regressions passed with Android runtime validation pending"
 
@@ -729,6 +787,7 @@ level = "task"
 category = "feature"
 created = 2026-11-30
 completed = 2026-11-30
+release = "2.6.0"
 tags = []
 design = "material: shell-native settings command and confirmation surfaces; tokens: shared danger tokens with outlined trigger and filled confirmation; glyph: labeled text controls; states: hover press focus and disabled feedback via shell controls; copy: English scope-specific confirmation; keyboard: desktop Cancel focus and existing keyboard buttons; parity: shared Settings footer convention; docs: interface contract and settings guide; tests: pressure scope and desktop confirmation regression"
 
@@ -741,6 +800,7 @@ level = "task"
 category = "bug"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: unchanged FloatingSurface selection bar; tokens: DesignTokens.GlassMotion POPOVER spring/fade in place, no new colour or shape; states: frozen paste/capability payload during exit, live payload only while a selection exists and no editor is open; copy: unchanged English labels; parity: desktop SelectionBar keeps its own presence animation; docs: none, no interface contract change; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest"
 
@@ -753,6 +813,7 @@ level = "task"
 category = "bug"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: preserved FloatingSurface (Android) and glassSurface (Desktop) with DesignTokens.GlassMotion spring/fade; parity: both shells animate selection bar and paste pill independently in place; tests: SelectionActionAnchorTest, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest, DesktopSelectionBarTest"
 
@@ -765,6 +826,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: angle chips inside the existing figure card, no new surface class; tokens: surfaceContainerLow, labelMedium, onSurface/onSurfaceVariant, font weights 400/500/700 only; glyph: Edit pencil on the Customize action; states: scalene-only row, chips wrap one reading at a time, action always enabled; copy: English labels (Customize, A/B/C, Left/Right); parity: desktop keeps its per-angle sliders and Customize… button; docs: docs/chrome-settings.md; tests: TypeContractGuardTest, signed release APK build and apksigner/zipalign verification"
 
@@ -777,6 +839,7 @@ level = "task"
 category = "bug"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: outlineVariant; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, SettingsRowFullBleedTest, SettingsCardSurfaceTest, SettingsRhythmTest"
 
@@ -789,6 +852,7 @@ level = "task"
 category = "bug"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: SettingsCardShape; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest, SettingsRowFullBleedTest, SettingsCardSurfaceTest"
 
@@ -801,6 +865,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -813,6 +878,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme.primary; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -825,6 +891,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme.onSurface; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -837,6 +904,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -849,6 +917,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -861,6 +930,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: none; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -873,6 +943,7 @@ level = "task"
 category = "refactor"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme (onSurfaceVariant, error); glyph: Material Icons Outlined (Tune, Group, Gavel); copy: English labels; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -885,6 +956,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "tokens: MaterialTheme.colorScheme (surfaceContainerLow, primary, outlineVariant, error); glyph: Material Icons Outlined (PictureAsPdf, Save, Mic, TableChart, FileDownload, FileUpload, RestartAlt); copy: English labels; docs: docs/chrome-settings.md; tests: ColorContractGuardTest, DocsGuardTest, SourceStructureTest, ShortcutCatalogTest, AppSettingsBackupTest"
 
@@ -897,6 +969,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: SettingsGroup and SettingsSchematicTile; tokens: MaterialTheme.colorScheme verified by ColorContractGuardTest; states: inline toggle mode dropdowns and adaptive grids; copy: English sentence case aligned with chrome-settings.md"
 
@@ -909,6 +982,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: SettingsSchematicTile using surfaceContainerLow, SettingsCardShape (12dp), and hairline/primary border; tokens: MaterialTheme.colorScheme only (verified by ColorContractGuardTest); states: shape-clipped clickable tiles and selected states; copy: English sentence case without Xournal++ reference"
 
@@ -921,6 +995,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: Android AnimatedVisibility Slider in FiguresSection and Desktop SettingsSlider in FiguresSettings; states: visible only when Snap when != Off, tabular multiplier readout; parity: shared mobix-core sensitivity clamping and scaling"
 
@@ -933,6 +1008,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: Android SettingsGroup with SettingsSegmentedControl and Desktop ShortcutRow; states: active selection and key-capture states preserved; parity: Toggle eraser/hand/selection names and Partial/Whole stroke + Marquee/Lasso options aligned across shells"
 
@@ -945,6 +1021,7 @@ level = "task"
 category = "feature"
 created = 2026-11-29
 completed = 2026-11-29
+release = "2.6.0"
 tags = []
 design = "material: Android SettingsGroup and SettingsSegmentedControl; states: AnimatedVisibility conditional Eraser mode when BarrelAction.ERASE is selected; copy: English sentence case aligned with desktop-settings"
 
@@ -957,6 +1034,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: documentation readability, README developer quick start, and DocsGuardTest line guard"
 
@@ -969,6 +1047,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: FAQ and troubleshooting accuracy fixes"
 
@@ -981,6 +1060,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: guide conciseness, accuracy fixes, and stricter DocsGuardTest thresholds"
 
@@ -993,6 +1073,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: user guide conciseness and Android signing warning"
 
@@ -1005,6 +1086,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: documentation structure and DocsGuardTest conciseness guard"
 
@@ -1017,6 +1099,7 @@ level = "task"
 category = "docs"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "none: documentation overhaul and DocsGuardTest .md owner filter"
 
@@ -1029,6 +1112,7 @@ level = "task"
 category = "bug"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "material: SheetActionRow unchanged; tokens: unchanged; copy: removed PMOBIX from Export subtitle; parity: matches Android ExportFormatGrid and Desktop ExportAsDialog; docs: none needed; tests: DocsGuardTest, SourceStructureTest, and signed release APK via scripts/release-apk.sh passed."
 
@@ -1041,6 +1125,7 @@ level = "task"
 category = "bug"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "material: DesktopDialogFrame modal unchanged; tokens: DesktopTheme tokens untouched; states: PNG and SVG ExportAnswerRow actions intact; copy: removed .pmobix option from Export As; parity: matches Android ExportFormatGrid which already removed .pmobix export; docs: updated README, pdf-backgrounds, releases/index, guide-install-windows, guide-limitations, AGENTS.md; tests: DocsGuardTest, SourceStructureTest, :desktop:test, and :desktop:createDistributable passed."
 
@@ -1053,6 +1138,7 @@ level = "task"
 category = "bug"
 created = 2026-11-28
 completed = 2026-11-28
+release = "2.6.0"
 tags = []
 design = "material: Existing Command Sheet floating glass rows and header band tokens unchanged; glyph: Reused ViewList and ChromeGlyph.BOOKMARK matching NavigationCapsule; states: SheetActionRow preserves tap/enabled states in DocumentTabView; docs: Updated docs/chrome.md; tests: WindowChromePolicyTest, CompactTopBarGroupingTest, ChromeGeometryGuardTest, ToolbarMenuGuardTest, DocsGuardTest, SourceStructureTest"
 

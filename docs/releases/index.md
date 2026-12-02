@@ -7,14 +7,16 @@
 
 ## What is current
 
-- **Android:** MobiXournal **2.5.0**, released 2026-11-27.
-- **Windows:** MobiXournal Desktop **1.5.0**, released 2026-11-27.
+- **Android:** MobiXournal **2.6.0**, released 2026-12-02.
+- **Windows:** MobiXournal Desktop **1.6.0**, released 2026-12-02.
 
 The two shells are built and released separately and therefore number separately. A note names the shell
 it belongs to, and a release note for one shell does not describe the other.
 
 | Version | Shell | Released | What it was | The note |
 |---|---|---|---|---|
+| **2.6.0** | Android | 2026-12-02 | PDF text selection & Tap-to-Edit unified capsule, Open Sheet Studio, unified glass notices, and toolbar parity | [v2.6.0.md](v2.6.0.md) |
+| **1.6.0** | Windows | 2026-12-02 | PDF text selection & Tap-to-Edit unified capsule, Line+Spline slot, toolbar family dividers, and layer drag | [v2.6.0.md](v2.6.0.md) |
 | **2.5.0** | Android | 2026-11-27 | Hybrid Splines, Focus mode floating bar, anchored inspectors, handwriting search cache, and 144 Hz chrome | [v2.5.0.md](v2.5.0.md) |
 | **1.5.0** | Windows | 2026-11-27 | Hybrid Splines, Plot shade integral, Line width popup, synchronized element ink, and toolbar dividers | [v2.5.0.md](v2.5.0.md) |
 | **2.4.0** | Android | 2026-11-22 | Command Sheet, Share Sheet, redesigned Settings & About, crisp role-based glass motion | [v2.4.0.md](v2.4.0.md) |

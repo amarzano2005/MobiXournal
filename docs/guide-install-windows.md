@@ -14,7 +14,7 @@ _A guide page for Windows 11: installing the desktop window, and knowing what it
 
 ## Install from the MSI
 
-1. Download `MobiXournal-<version>.msi` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases). The current desktop build is **1.5.0**.
+1. Download `MobiXournal-<version>.msi` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases). The current desktop build is **1.6.0**.
 2. Run the installer (per-user install under `%LOCALAPPDATA%` — no administrator prompt needed).
 3. During setup, choose whether to:
    - associate `.mobix`, `.pmobix` (legacy portable copy), and `.xopp` files with MobiXournal;
