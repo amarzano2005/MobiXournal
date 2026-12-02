@@ -187,8 +187,9 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     // it was the same act twice (`docs/audio.md`).
     // Every figure is a slot of its own, as the tablet's rail draws them: one click picks a figure,
     // never a picker. The strip scrolls, so the seven slots cost no reachability.
-    // Line and Spline share one slot, matching mobile's unified Line slot.
+    // Line/Spline and Arrow/Double-Arrow share the stroke-figure family before closed shapes.
     ToolGroup(listOf(DesktopTool.LINE, DesktopTool.SPLINE)),
+    ToolGroup(listOf(DesktopTool.ARROW, DesktopTool.DOUBLE_ARROW)),
     ToolGroup(listOf(DesktopTool.RECTANGLE)),
     ToolGroup(listOf(DesktopTool.ELLIPSE)),
     // The tablet's STEM figures, **one slot each** as the tablet's rail draws them: a triangle and a
@@ -198,14 +199,9 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     ToolGroup(listOf(DesktopTool.TRIANGLE)),
     ToolGroup(listOf(DesktopTool.TRAPEZOID)),
     ToolGroup(listOf(DesktopTool.POLYGON)),
-    // The two arrowheads share one slot, as the erasers do: a variant of the same figure re-faces the
-    // button the reader already has, instead of a second button for the one-headed twin.
-    ToolGroup(listOf(DesktopTool.ARROW, DesktopTool.DOUBLE_ARROW)),
-    // The STEM slots: each places a **living element** (a re-editable recipe), not ink, so each keeps a
-    // slot of its own rather than sharing a picker — a plot, a table and a component are three tools, the
-    // same way the pen and the highlighter are.
-    ToolGroup(listOf(DesktopTool.PLOT)),
+    // The STEM slots: Axes, Plot, and Table, followed by the three circuit palettes.
     ToolGroup(listOf(DesktopTool.AXES)),
+    ToolGroup(listOf(DesktopTool.PLOT)),
     ToolGroup(listOf(DesktopTool.TABLE)),
     // The tablet's three circuit palettes, one slot each (`CircuitFamily`): a merged slot would hide
     // which family a part belongs to, which is how the tablet's secondary toolbar draws them.

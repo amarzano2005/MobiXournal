@@ -49,7 +49,7 @@ internal sealed interface StripItem {
  * [ToolGroup] because a group is a *slot* (the two erasers share one) while a family is a **run** of
  * slots — and a reader who rearranges the toolbar expects the rule to follow the tools, not a position.
  */
-internal enum class StripFamily { INK, SELECT, FIGURES, STEM, GUIDES }
+internal enum class StripFamily { INK, SELECT, LINES, FIGURES, STEM, CIRCUITS, GUIDES }
 
 /** Which family a tool's slot belongs to; the strips' rules fall between two of them. */
 internal val DesktopTool.stripFamily: StripFamily
@@ -64,13 +64,17 @@ internal val DesktopTool.stripFamily: StripFamily
         -> StripFamily.SELECT
 
         DesktopTool.LINE, DesktopTool.SPLINE, DesktopTool.ARROW, DesktopTool.DOUBLE_ARROW,
+        -> StripFamily.LINES
+
         DesktopTool.RECTANGLE, DesktopTool.ELLIPSE,
         DesktopTool.TRIANGLE, DesktopTool.TRAPEZOID, DesktopTool.POLYGON,
         -> StripFamily.FIGURES
 
-        DesktopTool.PLOT, DesktopTool.AXES, DesktopTool.TABLE,
-        DesktopTool.CIRCUIT, DesktopTool.CIRCUIT_ACTIVE, DesktopTool.CIRCUIT_LOGIC,
+        DesktopTool.AXES, DesktopTool.PLOT, DesktopTool.TABLE,
         -> StripFamily.STEM
+
+        DesktopTool.CIRCUIT, DesktopTool.CIRCUIT_ACTIVE, DesktopTool.CIRCUIT_LOGIC,
+        -> StripFamily.CIRCUITS
 
         DesktopTool.SETSQUARE, DesktopTool.COMPASS -> StripFamily.GUIDES
     }

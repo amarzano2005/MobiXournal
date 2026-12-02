@@ -51,7 +51,7 @@ class StripItemsTest {
     @Test
     fun `the rules fall between the tool families`() {
         val items = stripItems(DESKTOP_TOOL_GROUPS)
-        assertEquals("four rules separate five families", 4, items.count { it is StripItem.Divider })
+        assertEquals("six rules separate seven families", 6, items.count { it is StripItem.Divider })
         for (index in items.indices) {
             if (items[index] !is StripItem.Divider) continue
             val before = items.take(index).filterIsInstance<StripItem.Tools>().last().group.face.stripFamily

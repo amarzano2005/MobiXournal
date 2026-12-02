@@ -220,10 +220,10 @@ class ToolGroupsTest {
     fun `every figure is a slot of its own, in the order the rail draws them`() {
         val figures = listOf(
             DesktopTool.LINE,
-            DesktopTool.RECTANGLE,
-            DesktopTool.ELLIPSE,
             // The two arrowheads are one slot: the second member of the arrow's, as the erasers are.
             DesktopTool.ARROW,
+            DesktopTool.RECTANGLE,
+            DesktopTool.ELLIPSE,
             DesktopTool.AXES,
         )
         for (figure in figures - setOf(DesktopTool.LINE, DesktopTool.ARROW)) {
