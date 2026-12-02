@@ -470,6 +470,80 @@ class DocClaimsTest {
         )
     }
 
+    /**
+     * Keeps unimplemented roadmap features out of front doors (`README.md`, `site/index.html`) and
+     * user guides (`docs/guide-*.md`): a capability is only advertised once its model exists in
+     * `mobix-core/format/model`, and `Typst` stays out of headline feature lists while
+     * `docs/guide-limitations.md` still records it as having no typesetter.
+     */
+    @Test
+    fun unimplementedFeaturesStayOutOfFrontDoorsAndGuides() {
+        val root = repoRoot()
+        val modelText = File(root, "mobix-core/src/main/java/com/mobixournal/format/model")
+            .listFiles { f -> f.isFile && f.extension == "kt" }
+            .orEmpty()
+            .joinToString("\n") { it.readText() }
+
+        val gatedClaims = buildList {
+            if ("MatrixElement" !in modelText) add("matrices" to "MatrixElement")
+            if ("GeometryConstruction" !in modelText && "ConstrainedGeometry" !in modelText) {
+                add("constrained geometry" to "GeometryConstruction")
+            }
+            if ("CodeBlockElement" !in modelText) {
+                add("code block" to "CodeBlockElement")
+                add("code blocks" to "CodeBlockElement")
+            }
+            if ("StudyCard" !in modelText) {
+                add("flashcard" to "StudyCardElement")
+                add("flashcards" to "StudyCardElement")
+                add("study card" to "StudyCardElement")
+                add("study cards" to "StudyCardElement")
+                add("study deck" to "StudyCardElement")
+                add("study decks" to "StudyCardElement")
+            }
+        }
+
+        val guideFiles = File(root, "docs")
+            .listFiles { f -> f.isFile && f.name.startsWith("guide-") && f.extension == "md" }
+            .orEmpty()
+            .sortedBy { it.name }
+        val frontDoors = listOf(File(root, "README.md"), File(root, "site/index.html")).filter { it.isFile }
+        val violations = mutableListOf<String>()
+
+        for (file in frontDoors + guideFiles) {
+            val content = file.readText()
+            for ((phrase, modelClass) in gatedClaims) {
+                if (Regex("""\b${Regex.escape(phrase)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(content)) {
+                    violations += "${file.name} advertises '$phrase' before $modelClass exists in mobix-core"
+                }
+            }
+        }
+
+        if ("MeasurementElement" !in modelText) {
+            val measurementTargets = frontDoors + listOf(File(root, "docs/guide-stem-tools.md")).filter { it.isFile }
+            for (file in measurementTargets) {
+                if (Regex("""\bmeasurements\b""", RegexOption.IGNORE_CASE).containsMatchIn(file.readText())) {
+                    violations += "${file.name} advertises 'measurements' before MeasurementElement exists in mobix-core"
+                }
+            }
+        }
+
+        val limitations = File(root, "docs/guide-limitations.md").readText()
+        if ("no Typst typesetter" in limitations) {
+            for (file in frontDoors) {
+                if (Regex("""\bTypst\b""", RegexOption.IGNORE_CASE).containsMatchIn(file.readText())) {
+                    violations += "${file.name} advertises 'Typst' while docs/guide-limitations.md records no Typst typesetter"
+                }
+            }
+        }
+
+        assertTrue(
+            "unimplemented features advertised in front doors or user guides:\n  " +
+                violations.joinToString("\n  "),
+            violations.isEmpty(),
+        )
+    }
+
     /** The docs under the claim rules: every `.md` in `docs/` (releases frozen), plus the front doors. */
     private fun prose(): List<File> {
         val docs = File(repoRoot(), "docs").listFiles { f: File -> f.isFile && f.extension == "md" }!!

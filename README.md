@@ -28,10 +28,10 @@
 
 ## Why MobiXournal?
 
-> Most note-taking apps flatten diagrams into dead pixels. **MobiXournal** keeps your strokes, PDFs, function plots, circuits, matrices, and study cards editable — on **Android** and **Windows 11**.
+> Most note-taking apps flatten diagrams into dead pixels. **MobiXournal** keeps your strokes, PDFs, function plots, tables, circuits, geometric shapes, and LaTeX formulas editable — on **Android** and **Windows 11**.
 
 - **Real Stylus Ink** — Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom, palm rejection, stylus hover, and split view out of the box.
-- **Living STEM Elements** — Interactive function plots, parametric curves, circuit schematics, matrices, constrained geometry, scientific text (Typst & LaTeX), code blocks, measurements, and study flashcards.
+- **Living STEM Elements** — Interactive function plots (`y = f(x)` and parametric curves), editable tables, circuit schematics & logic gates, geometric shapes & Bézier splines, and live LaTeX formulas.
 - **PDFs, Bookmarks & Audio** — Annotate multi-page PDFs with embedded or linked backgrounds, keep table-of-contents bookmarks, record time-synced voice notes, and export to PDF, PNG, or SVG.
 - **Offline Search & Two Native Shells** — No account or cloud lock-in. Full-text search across typed notes, LaTeX, and handwriting (offline pure-Kotlin engine, plus a downloadable ML Kit model on Android) on Jetpack Compose (Android) and Compose Desktop (Windows 11).
 
@@ -66,7 +66,7 @@
 
 | Format | Best for | Compatibility |
 |---|---|---|
-| **`.mobix`** *(native)* | Full MobiXournal notebooks, living STEM elements, study decks, and optional embedded PDFs & audio | Native ZIP container with readable JSON + assets |
+| **`.mobix`** *(native)* | Full MobiXournal notebooks, living STEM elements, and optional embedded PDFs & audio | Native ZIP container with readable JSON + assets |
 | **`.xopp`** *(Xournal++)* | Sharing notebooks with desktop Xournal++ users | Lossless bidirectional `.xopp` open and save |
 
 - **Embed PDF backgrounds**: toggle in Settings, Import PDF, or Save As to pack PDFs inside `.mobix` for self-contained sharing, or keep them linked (on Windows, the window refuses to rewrite a packaged `.xopp` whose background lives only inside that archive).

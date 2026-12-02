@@ -1057,7 +1057,7 @@ class DocsGuardTest {
             }
         }
 
-        val discoveryTerms = listOf("stylus", "LaTeX", "Typst", "split view", "PNG", "SVG")
+        val discoveryTerms = listOf("stylus", "LaTeX", "circuits", "tables", "split view", "PNG", "SVG")
         for (term in discoveryTerms) {
             if (!text.contains(term, ignoreCase = true)) {
                 violations += "README.md is missing key capability/search term '$term'"

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-readme-site-unimplemented-features-and-guards"
+title = "Remove unimplemented STEM claims from README and site and guard front doors"
+description = "Removed unimplemented roadmap feature claims (matrices, constrained geometry, code blocks, measurements, study flashcards/decks, and Typst rendering) from README.md and site/index.html; updated DocsGuardTest.kt discoveryTerms to require circuits and tables instead of Typst; added unimplementedFeaturesStayOutOfFrontDoorsAndGuides in DocClaimsTest.kt gating front doors and guide-*.md against mobix-core model classes and guide-limitations.md; audited docs/ confirming no other user-facing docs advertise these unimplemented features; verified via DocsGuardTest, DocClaimsTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "none: documentation, landing page copy, and unit-test guardrails only (no app UI surface changed)"
+
+[[task]]
 id = "pdf-popup-v2-safe-area-and-tap-edit-fix"
 title = "Redesign PDF popup v2, safe-area clamping, and Tap-to-Edit in-place bounds"
 description = "Added PdfAnnotationEdit.withUpdatedStroke in PdfTextAnnotation.kt and wired in-place Tap-to-Edit updates preserving annotation slot, colour, and line bounds across PdfAnnotationActions.kt, PdfTextBars.kt, and DesktopPdfTextSelection.kt; extended PdfTextBarPlacement.offset in PdfTextActionBar.kt with safeLeftPx/safeTopPx/safeRightPx/safeBottomPx and passed insetPadding via EditorRegions.kt, SelectionBars.kt, TextSelectionAnchor.kt, and PdfAnnotationEditAnchor (plus maxWidth clamping and horizontalScroll fallback in both TextSelectionBar/PdfAnnotationEditBar and Desktop PdfTextCopyBar); redesigned both PDF popups to v2 two-row centered swatches without the 1-tap label and with unselected swatches until marked; added tests in PdfTextAnnotationTest and PdfTextActionBarTest; updated PdfTextCopyBarTest and docs/pdf.md; verified :mobix-core:test, Desktop PdfTextCopyBarTest + DesktopPdfTextSelectionTest, full :app:testDebugUnitTest, signed APK build, and Google Drive upload (note: :desktop:createDistributable deferred because user has running MobiXournal.exe instances open)."
