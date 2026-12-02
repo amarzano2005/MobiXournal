@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "remove-floating-surface-cast-shadow-bleed"
+title = "Remove cast shadow default on FloatingSurface in both themes"
+description = "Defaulted shadowElevation to 0.dp in FloatingSurface (FloatingGlass.kt) so hardware elevation shadow never bleeds through 0.88-alpha translucent glass capsules in light or dark theme, keeping floatingRim() as the crisp perimeter edge. Verified with ToolbarMenuGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, signed release APK, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-02
+completed = 2026-12-02
+tags = []
+design = "material: FloatingSurface keeps floatingPanelAlpha and floatingRim without cast elevation bleed in light or dark theme; tests: ColorContractGuardTest, ChromeGeometryGuardTest, ToolbarMenuGuardTest, SourceStructureTest, DocsGuardTest all passed"
+
+[[task]]
 id = "fix-floating-surface-light-shadow-wash"
 title = "Skip cast shadow on FloatingSurface in light mode"
 description = "Skipped cast shadowElevation in light mode inside FloatingSurface (FloatingGlass.kt), matching AudioMiniCapsule, while keeping floatingRim() intact. Verified with ToolbarMenuGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, signed release APK, and :desktop:createDistributable."

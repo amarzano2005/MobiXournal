@@ -251,15 +251,12 @@ fun Modifier.liquidGlassSpringAnimation(
 fun FloatingSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(ModernTheme.panelCornerRadiusDp),
-    shadowElevation: Dp = 6.dp,
+    shadowElevation: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
-    // Skip cast elevation in light mode: behind 0.88-alpha white glass over a white page, Android's
-    // hardware drop shadow bleeds through as a grey wash inside the capsule (`AudioMiniCapsule` uses the same rule).
-    val effectiveShadow = if (chromeIsDark()) shadowElevation else 0.dp
     Box(
         modifier = modifier
-            .then(if (effectiveShadow > 0.dp) Modifier.shadow(effectiveShadow, shape, clip = false) else Modifier)
+            .then(if (shadowElevation > 0.dp) Modifier.shadow(shadowElevation, shape, clip = false) else Modifier)
             .clip(shape)
             .background(rememberFloatingSurfaceColor())
             .floatingRim()
