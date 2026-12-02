@@ -21,6 +21,7 @@ import com.mobixournal.format.model.Tool
 import com.mobixournal.render.PdfWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -210,12 +211,12 @@ class DesktopPdfTextSelectionTest {
     }
 
     @Test
-    fun `Strikethrough writes a centered rule as one undo step and clears the selection`() {
+    fun `Strikethrough writes a centered rule as one undo step and keeps selection until dismissed`() {
         val tab = DesktopPdfFixture.tab(temp.root)
         try {
             tab.pdfTextSelection = DesktopPdfTextSelection(page = 0, anchor = 0, focus = 1)
             assertTrue(DesktopPdfTextStrikethrough.strikethrough(tab, 0xFFD32F2F.toInt(), 1.2))
-            assertNull("committing clears selection", tab.pdfTextSelection)
+            assertNotNull("committing keeps selection open until outside click", tab.pdfTextSelection)
             val rules = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
             assertEquals(1, rules.size)
             val rule = rules.single()

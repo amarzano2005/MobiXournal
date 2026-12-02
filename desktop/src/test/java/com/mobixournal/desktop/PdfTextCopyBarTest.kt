@@ -359,14 +359,13 @@ class PdfTextCopyBarTest {
             }
         }
         tapWithJitter(compose.onNodeWithText("Copy"))
-        // Highlight is active initially -> tapping Highlight applies immediately in remembered Yellow.
+        // No style is pre-selected; tapping Highlight applies immediately in remembered Yellow.
         tapWithJitter(compose.onNodeWithContentDescription("Highlight"))
-        // Underline is non-active -> first tap selects Underline, then opening colour dot lets 1-tap Green apply it.
+        // Tapping Underline applies immediately in remembered Red, and choosing Green re-applies in Green.
         tapWithJitter(compose.onNodeWithContentDescription("Underline"))
         tapWithJitter(compose.onNodeWithContentDescription("Choose colour"))
         tapWithJitter(compose.onNodeWithContentDescription("Colour: Green"))
-        // Strike -> first tap selects Strike, second tap applies remembered Red.
-        tapWithJitter(compose.onNodeWithContentDescription("Strike"))
+        // Single-tapping Strike applies immediately in remembered Red.
         tapWithJitter(compose.onNodeWithContentDescription("Strike"))
         tapWithJitter(compose.onNodeWithContentDescription("Find in PDF"))
         compose.runOnIdle {
@@ -375,6 +374,7 @@ class PdfTextCopyBarTest {
             assertEquals(
                 listOf(
                     PdfAnnotationKind.HIGHLIGHT to PenPalette.YELLOW,
+                    PdfAnnotationKind.UNDERLINE to PenPalette.RED,
                     PdfAnnotationKind.UNDERLINE to PenPalette.GREEN,
                     PdfAnnotationKind.STRIKETHROUGH to PenPalette.RED,
                 ),

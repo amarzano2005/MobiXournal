@@ -340,7 +340,7 @@ internal fun DrawingSurfaceView.textSelectionSheet(): PdfSheetRef? =
 /** True while a PDF-text selection is active (drives the Copy affordance). */
 fun DrawingSurfaceView.hasTextSelection(): Boolean = textSelPage >= 0 && textSelAnchor >= 0
 
-/** Copy the selected PDF text to the Android system clipboard and clear the selection. */
+/** Copy the selected PDF text to the Android system clipboard. */
 fun DrawingSurfaceView.copyTextSelection() {
     val index = pdfTextIndex ?: return
     if (!hasTextSelection()) return
@@ -349,7 +349,6 @@ fun DrawingSurfaceView.copyTextSelection() {
     if (text.isEmpty()) return
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     manager.setPrimaryClip(ClipData.newPlainText("PDF text", text))
-    clearTextSelection()
     pdfTextState.onToast?.invoke("Copied to clipboard")
 }
 
@@ -366,7 +365,7 @@ private fun DrawingSurfaceView.commitTextSelectionStrokes(build: (List<PdfWord>)
     history.record(before)
     relayout()
     notifyHistory()
-    clearTextSelection()
+    render()
     return true
 }
 

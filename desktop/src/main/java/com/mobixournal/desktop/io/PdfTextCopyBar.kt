@@ -3,6 +3,7 @@ import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.settings.drawToolGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.animation.AnimatedVisibility
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.PenPalette
+import com.mobixournal.design.ToolGlyph
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.PdfAnnotationMatch
@@ -171,7 +173,7 @@ internal fun PdfAnnotationEditBar(
                 .blockPassThrough()
                 .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 420f))
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -271,7 +273,8 @@ private fun PdfTextCopyBarRow(
     val canEdit = ui.onApplyStyleColor != null || ui.onHighlight != null ||
         ui.onUnderline != null || ui.onStrikethrough != null
     var paletteExpanded by remember { mutableStateOf(false) }
-    val activeColor = ui.palette.colorFor(ui.palette.active)
+    var chosenKind by remember { mutableStateOf<PdfAnnotationKind?>(null) }
+    val activeColor = ui.palette.colorFor(chosenKind ?: ui.palette.active)
     Row(
         modifier
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
@@ -287,25 +290,22 @@ private fun PdfTextCopyBarRow(
                 )
             }
             .onFocusChanged { onFocusChanged(it.isFocused) }
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         BarWord(label = "Copy", glyph = ChromeGlyph.COPY, onClick = ui.onCopy)
         DividerBar()
         for (kind in PdfAnnotationKind.entries) {
-            val active = ui.palette.active == kind
             StyleSlot(
                 kind = kind,
-                selected = active,
+                selected = chosenKind == kind,
                 enabled = canEdit,
                 blockedReason = ui.editBlockedReason,
                 onClick = {
-                    if (active) {
-                        invokeStyle(ui, kind, ui.palette.colorFor(kind))
-                    } else {
-                        ui.onSelectStyle(kind)
-                    }
+                    chosenKind = kind
+                    ui.onSelectStyle(kind)
+                    invokeStyle(ui, kind, ui.palette.colorFor(kind))
                 },
             )
         }
@@ -319,12 +319,14 @@ private fun PdfTextCopyBarRow(
         )
         ExpandableQuickColourDrawer(
             visible = paletteExpanded,
-            kind = ui.palette.active,
+            kind = chosenKind ?: ui.palette.active,
             selectedRgb = null,
             enabled = canEdit,
             blockedReason = ui.editBlockedReason,
             onPickColour = { argb ->
-                invokeStyle(ui, ui.palette.active, argb)
+                val target = chosenKind ?: ui.palette.active
+                chosenKind = target
+                invokeStyle(ui, target, argb)
                 paletteExpanded = false
             },
         )
@@ -418,7 +420,8 @@ private fun StyleSlot(
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(16.dp)) {
-                drawChromeGlyph(kind.chromeGlyph(), tint)
+                if (kind == PdfAnnotationKind.HIGHLIGHT) drawToolGlyph(ToolGlyph.HIGHLIGHTER, tint)
+                else drawChromeGlyph(kind.chromeGlyph(), tint)
             }
         }
     }

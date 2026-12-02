@@ -67,12 +67,13 @@ rows still hang under it, and is dropped when nothing does — a bookmark never 
   draws vertical stems with teardrop knobs (`DesignTokens.TEXT_SELECTION_HANDLE_DP` /
   `TEXT_SELECTION_HANDLE_TOUCH_DP = 40.0`) and Android renders a 2× **Loupe** magnifier above the dragged
   handle (`PdfTextSelectionHandles.drawTextSelectionLoupe`). Both `TextSelectionBar` (`PdfTextBars.kt`) and
-  `PdfTextCopyBar` use a unified single-row capsule (`FloatingSurface` / `glassSurface`, 24-unit `ChromeGlyph`
-  slots with steel active state and accent ink, clamped inside safe canvas insets `safeLeftPx`/`safeTopPx`/
-  `safeRightPx`/`safeBottomPx` with pane-width cap and horizontal scroll fallback so the bar stays on-screen
-  even on 360 dp phones): **Copy**, **Highlight**, **Underline**, **Strike**, an active circular colour dot
-  that expands inline to the 5 quick colours (`PenPalette.PDF_QUICK_COLORS`, with no `+` colour picker), and
-  optional **Find**. Android measures and places the capsule synchronously (`placeOverPdfSpans`) with dynamic
+  `PdfTextCopyBar` use a unified single-row capsule (`FloatingSurface` / `glassSurface`, `SelectionActionBar`-sized
+  slots using `ToolGlyph.HIGHLIGHTER` and `ChromeGlyph` icons with steel active state and accent ink, clamped
+  inside safe canvas insets `safeLeftPx`/`safeTopPx`/`safeRightPx`/`safeBottomPx` with pane-width cap and
+  horizontal scroll fallback so the bar stays on-screen even on 360 dp phones): **Copy**, **Highlight**,
+  **Underline**, **Strike** (with no style pre-selected until tapped, and staying open after applying Copy or
+  a style until dismissed by tapping outside), an active circular colour dot that expands inline to the 5 quick
+  colours (`PenPalette.PDF_QUICK_COLORS`, with no `+` colour picker), and optional **Find**. Android measures and places the capsule synchronously (`placeOverPdfSpans`) with dynamic
   above/below `TransformOrigin` on `liquidGlassSpringAnimation`.
 - **Proportionate geometry & Tap-to-Edit:** Highlights use tight proportional padding
   (`BAND_PAD_PT = 0.5`) and `capStyle = "butt"`, while Underline and Strikethrough (`strokesAdaptive`)

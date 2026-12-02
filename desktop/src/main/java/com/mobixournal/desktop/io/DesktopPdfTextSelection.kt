@@ -234,7 +234,6 @@ internal object DesktopPdfTextHighlight {
         if (edited == null) return false
         tab.record(before)
         tab.warmInk()
-        tab.pdfTextSelection = null
         onEdited(index)
         DesktopPdfTextNotice.highlighted(words.size)
         return true
@@ -266,7 +265,6 @@ internal object DesktopPdfTextUnderline {
         if (edited == null) return false
         tab.record(before)
         tab.warmInk()
-        tab.pdfTextSelection = null
         onEdited(page)
         DesktopPdfTextNotice.underlined(words.size)
         return true
@@ -298,7 +296,6 @@ internal object DesktopPdfTextStrikethrough {
         if (edited == null) return false
         tab.record(before)
         tab.warmInk()
-        tab.pdfTextSelection = null
         onEdited(page)
         DesktopPdfTextNotice.struckThrough(words.size)
         return true
