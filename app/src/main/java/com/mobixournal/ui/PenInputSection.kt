@@ -1,6 +1,11 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +36,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,7 +81,7 @@ private fun InkPrecisionGroup(
     SettingsGroup("Ink") {
         ControlHeader(
             title = "Stroke precision",
-            subtitle = "How much digitiser detail freehand strokes keep (fidelity vs. file size).",
+            subtitle = "How much digitiser detail freehand strokes keep.",
             modifier = Modifier.settingsBlockInset().padding(bottom = 8.dp),
         )
         val precisions = StrokePrecision.values().toList()
@@ -98,21 +106,100 @@ private fun InkPrecisionGroup(
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 StrokePrecisionGlyph(precision = precision, selected = selected)
-                Text(
-                    text = precisionCaption(precision),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = expandVertically(expandFrom = Alignment.Top) +
+                        scaleIn(initialScale = 0.92f, transformOrigin = TransformOrigin(0.5f, 0f)) +
+                        fadeIn(),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                ) {
+                    StrokePrecisionMetrics(precision = precision)
+                }
             }
         }
     }
 }
 
-private fun precisionCaption(precision: StrokePrecision): String = when (precision) {
-    StrokePrecision.ECONOMY -> "Small files"
-    StrokePrecision.BALANCED -> "Default"
-    StrokePrecision.HIGH -> "Rounder curves"
-    StrokePrecision.MAXIMUM -> "Raw detail"
+private data class PrecisionMetrics(
+    val detailLevel: Int,
+    val detailLabel: String,
+    val sizeLevel: Int,
+    val sizeLabel: String,
+)
+
+private fun metricsFor(precision: StrokePrecision): PrecisionMetrics = when (precision) {
+    StrokePrecision.ECONOMY -> PrecisionMetrics(1, "0.70 px", 1, "~0.5× pts")
+    StrokePrecision.BALANCED -> PrecisionMetrics(2, "0.35 px", 2, "1.0× pts")
+    StrokePrecision.HIGH -> PrecisionMetrics(3, "0.18 px", 3, "~1.7× pts")
+    StrokePrecision.MAXIMUM -> PrecisionMetrics(4, "0.09 px", 4, "~2.5× pts")
+}
+
+@Composable
+private fun StrokePrecisionMetrics(precision: StrokePrecision) {
+    val metrics = metricsFor(precision)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        MetricBarRow(
+            label = "Detail",
+            value = metrics.detailLabel,
+            level = metrics.detailLevel,
+            fillColor = MaterialTheme.colorScheme.primary,
+        )
+        MetricBarRow(
+            label = "Size",
+            value = metrics.sizeLabel,
+            level = metrics.sizeLevel,
+            fillColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun MetricBarRow(
+    label: String,
+    value: String,
+    level: Int,
+    fillColor: androidx.compose.ui.graphics.Color,
+) {
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            for (i in 1..4) {
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (i <= level) fillColor else trackColor),
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -25,7 +25,7 @@ buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
-**Ink** (4-column/2-column schematic `Stroke precision` tiles with curve sampling previews for `Economy`,
+**Ink** (4-column/2-column schematic `Stroke precision` tiles with curve sampling previews and animated inline detail/size bars on the selected tile for `Economy`,
 `Balanced`, `High`, and `Maximum`), **Hover** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
 (segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
