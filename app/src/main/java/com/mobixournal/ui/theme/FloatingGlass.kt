@@ -254,9 +254,12 @@ fun FloatingSurface(
     shadowElevation: Dp = 6.dp,
     content: @Composable () -> Unit,
 ) {
+    // Skip cast elevation in light mode: behind 0.88-alpha white glass over a white page, Android's
+    // hardware drop shadow bleeds through as a grey wash inside the capsule (`AudioMiniCapsule` uses the same rule).
+    val effectiveShadow = if (chromeIsDark()) shadowElevation else 0.dp
     Box(
         modifier = modifier
-            .shadow(shadowElevation, shape, clip = false)
+            .then(if (effectiveShadow > 0.dp) Modifier.shadow(effectiveShadow, shape, clip = false) else Modifier)
             .clip(shape)
             .background(rememberFloatingSurfaceColor())
             .floatingRim()
