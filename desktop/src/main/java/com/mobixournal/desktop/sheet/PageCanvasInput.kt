@@ -3,7 +3,6 @@ import com.mobixournal.desktop.ink.activeTool
 import com.mobixournal.desktop.ink.shapeKind
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.InkSample
-import com.mobixournal.desktop.ink.MIN_SHAPE_DRAG_PT
 import com.mobixournal.desktop.ink.PenContactStream
 import com.mobixournal.desktop.ink.PenPacketPan
 import com.mobixournal.desktop.ink.PenPacketStroke
@@ -24,6 +23,7 @@ import com.mobixournal.desktop.tools.PointerOwnership
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -40,16 +40,19 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.runtime.MutableState
 import com.mobixournal.render.ActiveTool
+import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkEvent
 import com.mobixournal.render.InkPointer
 import com.mobixournal.render.InkPointerPhase
 import com.mobixournal.render.InkPointerRouter
 import com.mobixournal.render.MagneticHighlighter
+import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.PageEraser
 import com.mobixournal.render.PointerKind
 import com.mobixournal.render.SelectionRegion
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.VerticalSpaceOps
+import com.mobixournal.render.Vec2
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.render.eraserRadiusPt
@@ -405,7 +408,7 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     targets: PagePressTargets = PagePressTargets(),
 ): Boolean {
     if (selectionPress(
-            down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps,
+            down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid,
         )
     ) {
         return true
@@ -421,8 +424,7 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
  *
  * The preview is the **same draft list** the sheet already paints, rebuilt from the drag on every move
  * (`shapeFromDrag`), so what is previewed and what the lift writes are the same points from the same
- * function. A press off the sheet starts nothing (the desk is not paper), a drag shorter than
- * [MIN_SHAPE_DRAG_PT] draws nothing, and `Esc` cancels through the shell — which is why the gesture
+ * function. A press off the sheet starts nothing (the desk is not paper), a stationary press draws nothing, and `Esc` cancels through the shell — which is why the gesture
  * hands its cancel to [onLiveDrag] while it runs.
  *
  * A figure that reaches the canvas's border **scrolls the view** and keeps opening toward the pointer
@@ -454,51 +456,45 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
     var lastX = start.position.x
     var lastY = start.position.y
     var lastChange = start
+    var visiblePoints = emptyList<StrokePoint>()
     var cancelled = false
     val cancel = {
         cancelled = true
-        draft.clear()
+        view.endDrag()
+        clearShapeDraft(draft, tab)
     }
     onLiveDrag(cancel)
 
-    /**
-     * The figure from ([x0], [y0]) to the pointer at ([px], [py]), previewed in the sheet's own draft.
-     *
-     * A **wire** is magnetised here as well as at the lift (`snapWireEnds`): the preview has to show the
-     * line jumping onto the pin, or the commit would appear to move the stroke after it was drawn.
-     */
-    // The wire's two holds, for the whole drag: the preview keeps the pin it caught while the hand stays on
-    // the edge of the reach, and so does the lift that writes those same points.
-    val magnet = com.mobixournal.render.EndsMagnet()
+    val placement = FigurePlacementDrag(
+        kind, page, Vec2(anchorX, anchorY), view.current().zoom * density, tab.hiddenOn(tab.page), figures.snapToGrid,
+    )
+    tab.draftPinSpan = placement.initialSpan.guided(tab)
+    tab.magnetTargets = placement.caught
 
-    val scale = view.current().zoom * density
-    // A figure being inserted lands its ends on the pins the sheet marks for it (`FigureDragMagnet`).
-    val (x0, y0) = figureDragAnchor(kind, page, anchorX, anchorY, scale, magnet)
-
-    fun preview(px: Float, py: Float): List<StrokePoint> {
-        val (pointerX, pointerY) = pagePointOf(px, py, density, view.current())
-        val (x1, y1) = figureDragCorner(kind, page, pointerX, pointerY, scale, magnet)
-        val constrained = currentEvent.keyboardModifiers.isShiftPressed
-        val guide = tab.guide
-        val points = snapWireEnds(
-            kind,
-            shapeFromDrag(kind, x0, y0, x1, y1, ink.width, constrained, figures = figures),
-            page,
-            view.current().zoom * density,
-            magnet = magnet,
-        ).map { point ->
-            // A placed guide rules the figure last, so it wins over the hand *and* over the pin magnet —
-            // the order the tablet applies it in (`guided()` after the grid snap). Projecting here rather
-            // than at the commit is what keeps the preview the same points the lift writes.
-            val (gx, gy) = guide.project(tab.page, point.x, point.y)
-            point.copy(x = gx, y = gy)
+    fun preview(px: Float, py: Float) {
+        if (cancelled || !px.isFinite() || !py.isFinite()) return
+        val viewport = view.current()
+        val (pointerX, pointerY) = pagePointOf(px, py, density, viewport)
+        // Measure travel on the page so edge scrolling counts even when the pointer stays still.
+        val pixel = 1.0 / (viewport.zoom * density)
+        if (visiblePoints.isEmpty() && kind != ShapeKind.LINE &&
+            kotlin.math.abs(pointerX - anchorX) <= pixel && kotlin.math.abs(pointerY - anchorY) <= pixel) return
+        val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
+        val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
+        val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, ink.width, constrained, figures)
+        val points = if (com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind)) {
+            FigurePins.snapEnds(outline, kind, placement.targets, CircuitSnapping.thresholdFor(view.current().zoom * density))
+        } else outline
+        if (points.size < 2 || points.none { it.x != points.first().x || it.y != points.first().y }) return
+        val pointer = samplePointer(lastChange)
+        val samples = points.map { point -> InkSample(point.x, point.y, 1f, pointer) }
+        Snapshot.withMutableSnapshot {
+            draft.clear()
+            draft.addAll(samples)
+            tab.magnetTargets = placement.caught
+            tab.draftPinSpan = span
         }
-        // The pins the wire's two ends have caught, lit while the hand is still down (the tablet paints the
-        // same ring from the same hold) — the lift therefore joins a pin the user has already seen.
-        tab.magnetTargets = magnet.caught.filterNotNull()
-        draft.clear()
-        draft.addAll(points.map { point -> InkSample(point.x, point.y, 1f, samplePointer(lastChange)) })
-        return points
+        visiblePoints = points
     }
 
     // At the border the figure keeps opening while the sheet slides under the still pointer: the canvas's
@@ -506,23 +502,32 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
     view.beginDrag(lastX, lastY) { px, py -> preview(px, py) }
     try {
         while (!cancelled) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == start.id } ?: continue
+            if (cancelled) break
             lastX = change.position.x
             lastY = change.position.y
+            val lifting = change.changedToUpIgnoreConsumed() || !change.pressed
             lastChange = change
             view.moved(lastX, lastY)
-            val points = preview(lastX, lastY)
-            if (change.changedToUpIgnoreConsumed() || !change.pressed) {
-                draft.clear()
-                if (!cancelled) commitShape(points, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock)
+            preview(lastX, lastY)
+            if (lifting) {
+                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock)
                 break
             }
             change.consume()
         }
     } finally {
         view.endDrag()
-        tab.magnetTargets = emptyList()
+        clearShapeDraft(draft, tab)
         onLiveDrag(null)
+    }
+}
+
+private fun clearShapeDraft(draft: SnapshotStateList<InkSample>, tab: DesktopTab) {
+    Snapshot.withMutableSnapshot {
+        draft.clear()
+        tab.magnetTargets = emptyList()
+        tab.draftPinSpan = null
     }
 }
 

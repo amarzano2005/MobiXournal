@@ -10,7 +10,6 @@ import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.TableElement
-import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.LivingSlot
@@ -18,7 +17,6 @@ import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.SelectionTester
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
-import kotlin.math.hypot
 
 /**
  * What a press with a **placement slot** — a figure, a table, a circuit part, a plot, a formula — does with
@@ -104,31 +102,3 @@ internal fun placementPick(
 private fun figurePick(page: Page, kind: ShapeKind, xPt: Double, yPt: Double): ElementRef? =
     if (ShapeBuilder.isMultiStroke(kind)) null
     else SelectionTester.pickTopmost(page, xPt, yPt) { com.mobixournal.render.ElementHitTester.matchesFigureTool(it, kind) }
-
-/**
- * The kind whose pins this placement's gesture anchors to, or null when there is nothing to aim at.
- *
- * A figure aims with its own kind and a circuit part with the part in hand; a table, a plot and a formula
- * carry no pins, so their press is never a pin press.
- */
-internal fun Placement.pinKind(circuitKind: ShapeKind): ShapeKind? = when (this) {
-    is Placement.Figure -> kind
-    is Placement.Living -> if (slot == LivingSlot.CIRCUIT) circuitKind else null
-}
-
-/**
- * The **pin** a press at ([xPt], [yPt]) is aimed at, or null: the first of the targets [kind]'s gesture would
- * be anchored to ([CircuitSnapping.draftTargets], the very list the drag's magnet snaps to) within [reachPt].
- *
- * A pin is a **terminal**, not a piece of the object it belongs to: asking this before the pick is what lets a
- * press on a mark start the stroke *on* the pin — a wire leaves the terminal, a figure begins on a wire's end
- * — instead of selecting the object the mark sits on.
- */
-internal fun pinUnderPress(
-    page: Page,
-    kind: ShapeKind,
-    xPt: Double,
-    yPt: Double,
-    reachPt: Double,
-): CircuitSnapping.PinTarget? = CircuitSnapping.draftTargets(kind, page)
-    .firstOrNull { hypot(it.absX - xPt, it.absY - yPt) <= reachPt }

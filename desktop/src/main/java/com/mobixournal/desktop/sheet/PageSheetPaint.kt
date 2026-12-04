@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.InkSample
+import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.StrokePathCache
 import com.mobixournal.desktop.io.DesktopKaraoke
 import com.mobixournal.desktop.shell.DesktopTab
@@ -13,6 +14,7 @@ import com.mobixournal.desktop.shell.DesktopDiagnostics
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.ShapeKind
+import com.mobixournal.render.Vec2
 
 /**
  * This canvas's sheet, painted: the values `SheetCanvas` already holds, gathered into [paintSheet]'s call.
@@ -44,6 +46,7 @@ internal fun DrawScope.paintSheetOf(
     karaoke: DesktopKaraoke?,
     paintProbe: ((List<List<InkSample>>, Long) -> Unit)?,
 ) {
+    val connectorKind = markKindFor(tool, circuitKind)
     // Diagnose-only: **two drafts alive at once** while the pen owns the contact. The mouse's copy of a
     // stroke and the driver's own samples are two different tracks — one unfiltered, one low-passed — and a
     // frame that paints both shows the line doubled and offset, which reads as the stroke warping and then
@@ -60,7 +63,7 @@ internal fun DrawScope.paintSheetOf(
         // Every slot that places something with pins marks what it can join — a connector's targets while the
         // gesture runs, and an **armed** slot's marks before the hand goes down; a **selected** element's marks
         // are the selection's own (`FigurePins.selectionMarks`), drawn beside them.
-        connectorKind = markKindFor(tool, circuitKind),
+        connectorKind = connectorKind,
         measurer = measurer,
         backdrop = tab.document.backdrop,
         hiddenLayers = tab.hiddenOn(tab.page),
@@ -74,6 +77,12 @@ internal fun DrawScope.paintSheetOf(
         guideAim = pointer.guideAim.value?.takeIf { it.pose.page == tab.page },
         selection = tab.selection,
         magnetTargets = tab.magnetTargets,
+        hoverPinPoint = connectorKind?.let { pointer.hover.value }?.let { at ->
+            val (x, y) = pagePointOf(at.x, at.y, density, sheet.viewport)
+            Vec2(x, y).takeIf { x in 0.0..page.width && y in 0.0..page.height }
+        },
+        selectionPinPointer = tab.selectionPinPointer,
+        draftPinSpan = tab.draftPinSpan,
         previewRegion = pointer.previewRegion.value,
         previewLiving = pointer.previewLiving.value,
         pdfBands = pointer.pdfBands.value,

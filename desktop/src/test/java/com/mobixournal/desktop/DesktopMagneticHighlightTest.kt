@@ -128,7 +128,7 @@ class DesktopMagneticHighlightTest {
         try {
             drag(fixture, 100f to 40f, 110f to 160f)
             val stroke = strokes(fixture.tab).single()
-            assertTrue("a vertical mark is not a highlight", stroke.points.size > 2)
+            assertEquals("a vertical mark keeps its drawn end", 160.0, stroke.points.last().y, 1e-5)
             assertTrue("the preview never showed a band", fixture.bands.value.isEmpty())
         } finally {
             fixture.tab.document.close()
@@ -140,7 +140,7 @@ class DesktopMagneticHighlightTest {
         val fixture = fixture()
         try {
             drag(fixture, 45f to 400f, 185f to 402f)
-            assertTrue(strokes(fixture.tab).single().points.size > 2)
+            assertEquals(402.0, strokes(fixture.tab).single().points.last().y, 1e-5)
         } finally {
             fixture.tab.document.close()
         }
@@ -152,7 +152,7 @@ class DesktopMagneticHighlightTest {
         try {
             drag(fixture, 45f to 106f, 185f to 106f)
             val stroke = strokes(fixture.tab).single()
-            assertTrue("no index, no snapping", stroke.points.size > 2)
+            assertEquals("no index, no snapping", 185.0, stroke.points.last().x, 1e-5)
             assertFalse(fixture.tab.pdfIndex != null)
         } finally {
             fixture.tab.document.close()

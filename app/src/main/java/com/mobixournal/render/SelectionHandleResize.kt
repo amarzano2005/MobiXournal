@@ -19,7 +19,6 @@ internal data class ResizeStart(
     val anchorY: Double,
     val startPtX: Double,
     val startPtY: Double,
-    val startDist: Double,
 )
 
 /**
@@ -57,8 +56,7 @@ internal fun handleResizeStart(
     fun start(axis: ResizeAxis, anchorX: Double, anchorY: Double): ResizeStart {
         val startPtX = box.toPtX(event.x, viewport.scrollX)
         val startPtY = box.toPtY(event.y, viewport.scrollY)
-        val dist = hypot(startPtX - anchorX, startPtY - anchorY).coerceAtLeast(1e-3)
-        return ResizeStart(axis, anchorX, anchorY, startPtX, startPtY, dist)
+        return ResizeStart(axis, anchorX, anchorY, startPtX, startPtY)
     }
 
     // A single spline never uses box resize handles; a single parametric shape uses vertex handles
@@ -142,8 +140,7 @@ internal fun shaftResizeStart(
     }
     val startPtX = box.toPtX(event.x, viewport.scrollX)
     val startPtY = box.toPtY(event.y, viewport.scrollY)
-    val dist = hypot(startPtX - anchor.first, startPtY - anchor.second).coerceAtLeast(1e-3)
-    return ResizeStart(ResizeAxis.SHAFT, anchor.first, anchor.second, startPtX, startPtY, dist)
+    return ResizeStart(ResizeAxis.SHAFT, anchor.first, anchor.second, startPtX, startPtY)
 }
 
 /** A turn knob the press caught: the pivot a turn uses and where the knob sits, in view px. */

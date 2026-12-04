@@ -214,7 +214,10 @@ class DesktopCircuitPreviewTest {
         placeResistor(tab, 500.0, 200.0)
         val scene = marqueeScene(tab)
         try {
-            // The second part's right-hand pin is at (540, 200); six points further out is bare paper.
+            pen(scene, PointerEventType.Press, 500f, 200f, 200L, tool = DesktopTool.MARQUEE)
+            pen(scene, PointerEventType.Release, 500f, 200f, 232L, pressed = false, tool = DesktopTool.MARQUEE)
+            org.junit.Assert.assertNotNull(tab.selection)
+            // A second gesture can now carry this selected part from beside its terminal.
             pen(scene, PointerEventType.Press, 546f, 200f, 1_000L, tool = DesktopTool.MARQUEE)
             pen(scene, PointerEventType.Move, 326f, 200f, 1_016L, tool = DesktopTool.MARQUEE)
             pen(scene, PointerEventType.Release, 326f, 200f, 1_032L, pressed = false, tool = DesktopTool.MARQUEE)

@@ -113,6 +113,7 @@ data class SelectionBarUi(
     val splineCanRemoveNode: Boolean = false,
     val splineCanToggleClosed: Boolean = false,
     val splineClosed: Boolean = false,
+    val aspectLocked: Boolean? = null,
     val onAction: (SelectionAction) -> Unit = {},
 ) {
     /** The truth of one control, in the one place a test can read it. */
@@ -126,6 +127,7 @@ data class SelectionBarUi(
         -> canAlign
         SelectionAction.DISTRIBUTE_H, SelectionAction.DISTRIBUTE_V -> canDistribute
         SelectionAction.EDIT -> canEdit
+        SelectionAction.TOGGLE_PROPORTIONS -> aspectLocked != null
         SelectionAction.SPLINE_ADD_NODE, SelectionAction.SPLINE_TOGGLE_SMOOTH -> splineSelected
         SelectionAction.SPLINE_REMOVE_NODE -> splineSelected && splineCanRemoveNode
         SelectionAction.SPLINE_TOGGLE_CLOSED -> splineSelected && splineCanToggleClosed
@@ -184,7 +186,8 @@ internal fun SelectionBarHost(
             2 + (if (frozenBar.splineCanRemoveNode) 1 else 0) + (if (frozenBar.splineCanToggleClosed) 1 else 0)
         } else 0
         val extraDividers = if (frozenBar.splineSelected) 1 else 0
-        val box = Size(barWidth(BAR_BUTTONS + extraButtons, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val proportionButton = if (frozenBar.aspectLocked != null) 1 else 0
+        val box = Size(barWidth(BAR_BUTTONS + extraButtons + proportionButton, BAR_DIVIDERS + extraDividers, density), barHeight(density))
         val at = selectionBarOffset(
             bounds = bounds,
             pxPerPt = zoom * density,
@@ -372,6 +375,11 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
         onWidth()
     }
     BarDivider()
+    ui.aspectLocked?.let { locked ->
+        val glyph = if (locked) ChromeGlyph.ASPECT_LOCK else ChromeGlyph.ASPECT_UNLOCK
+        val label = if (locked) "Unlock proportions" else "Lock proportions"
+        BarButton(glyph, true, label, "", active = locked) { ui.onAction(SelectionAction.TOGGLE_PROPORTIONS) }
+    }
     BarButton(ChromeGlyph.EDIT, ui.enabled(SelectionAction.EDIT), ui.editLabel.ifEmpty { "Edit" }, "") {
         ui.onAction(SelectionAction.EDIT)
     }
@@ -501,11 +509,16 @@ internal fun selectionBarUi(
     val selection = tab?.selection
     val refs = selection?.refs.orEmpty()
     val target = tab?.let { livingTargetOf(it) }
+    // The lock can change without changing the selection references.
+    tab?.document?.edits
     val page = tab?.let { runCatching { it.document.page(it.page) }.getOrNull() }
     val element = target?.let { ref ->
         page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
     val spline = element as? com.mobixournal.format.model.SplineElement
+    val aspectLocked = refs.singleOrNull()?.let { ref ->
+        page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex).desktopAspectLocked()
+    }
     return SelectionBarUi(
         hasSelection = !refs.isEmpty(),
         hasClipboard = !clipboard.isEmpty || clipboard.hasSystemImage(),
@@ -518,6 +531,7 @@ internal fun selectionBarUi(
         splineCanRemoveNode = (spline?.nodes?.size ?: 0) > 2,
         splineCanToggleClosed = spline?.let { it.nodes.size >= 3 || it.closed } == true,
         splineClosed = spline?.closed == true,
+        aspectLocked = aspectLocked,
         palette = palette,
         onPickColour = onPickColour,
         widthSlots = widthSlots,

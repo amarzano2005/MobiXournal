@@ -67,9 +67,9 @@ equal width before the filter sees it.
 
 ## Stroke smoothing
 
-**Stroke smoothing** sits between the raw `MotionEvent` samples and those page points, in
-`StrokeSmoother.kt`, and is what makes Android handwriting look like the desktop's rather than a
-ragged polyline. Two pure pieces:
+**Stroke smoothing** filters the samples before shape recognition on Android and Windows. Windows Ink and
+Wintab still provide their own samples. The **Stroke precision** setting uses the same four levels on both
+platforms. Two shared filters determine how much detail the app keeps:
 
 - `StrokeSmoother` — per-stroke streaming filter over the view-pixel samples, reset in
   `startStrokeFrom` and fed by `extendStrokeFrom`, one call per sample the router passes on. It

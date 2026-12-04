@@ -13,6 +13,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Canvas
@@ -388,6 +391,8 @@ internal fun SettingsSlider(
     onValue: (Float) -> Unit,
     /** The track's length — [SLIDER_WIDTH] on a page, shorter in a 320 dp menu. */
     width: Dp = SLIDER_WIDTH,
+    snapToStep: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val set = rememberUpdatedState(onValue)
     var trackPx by remember { mutableStateOf(1f) }
@@ -396,7 +401,7 @@ internal fun SettingsSlider(
     fun pickAt(px: Float) {
         val t = (px / trackPx).coerceIn(0f, 1f)
         val raw = range.start + (range.endInclusive - range.start) * t
-        val snapped = range.start + ((raw - range.start) / step).roundToInt() * step
+        val snapped = if (snapToStep) range.start + ((raw - range.start) / step).roundToInt() * step else raw
         set.value(snapped.coerceIn(range.start, range.endInclusive))
     }
     fun nudge(direction: Int) {
@@ -405,7 +410,7 @@ internal fun SettingsSlider(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             format(value),
-            color = DesktopTheme.ink,
+            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkSecondary,
             style = DesktopTheme.numeric,
             maxLines = 1,
             // A tabular floor: 5 % and 200 % are the same width, so the track beside the number never
@@ -418,11 +423,11 @@ internal fun SettingsSlider(
                 .width(width)
                 .height(SettingsMetrics.CONTROL_HEIGHT)
                 .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
-                .hoverFill(PropertyControlShape)
-                .focusable()
+                .then(if (enabled) Modifier.hoverFill(PropertyControlShape) else Modifier.alpha(0.5f).semantics { disabled() })
+                .focusable(enabled)
                 .onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
                         Key.DirectionRight, Key.DirectionUp -> {
                             nudge(1); true
@@ -439,7 +444,8 @@ internal fun SettingsSlider(
                         else -> false
                     }
                 }
-                .pointerInput(range, step) {
+                .pointerInput(range, step, snapToStep, enabled) {
+                    if (!enabled) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragStart = {
                             pressed = true
@@ -449,7 +455,9 @@ internal fun SettingsSlider(
                         onDragCancel = { pressed = false },
                     ) { change, _ -> pickAt(change.position.x) }
                 }
-                .pointerInput(range, step) { detectTapGestures { pickAt(it.x) } },
+                .pointerInput(range, step, snapToStep, enabled) {
+                    if (enabled) detectTapGestures { pickAt(it.x) }
+                },
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawSliderTrack(

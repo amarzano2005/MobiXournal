@@ -113,7 +113,6 @@ internal class SelectionGestureController(
         private set
     private var resizeAnchorX = 0.0
     private var resizeAnchorY = 0.0
-    private var resizeStartDist = 1.0
     private var resizeAxis = ResizeAxis.BOTH
     var defaultAspectLocked: Boolean = true
     var aspectLocked: Boolean = true
@@ -294,7 +293,6 @@ internal class SelectionGestureController(
         resizeAnchorY = start.anchorY
         resizeStartPtX = start.startPtX
         resizeStartPtY = start.startPtY
-        resizeStartDist = start.startDist
     }
 
     /**
@@ -553,26 +551,11 @@ internal class SelectionGestureController(
                 box.scale, endMagnet,
             )
         } else {
-            val (sx, sy) = resizeFactors(box, event)
-            SelectionOps.scaleXY(start.pages, sel.pageIndex, sel.refs, sx, sy, resizeAnchorX, resizeAnchorY)
-        }
-    }
-
-    /** The live per-axis factors for a pointer position: see [ResizeAxis] and [axisScaleFactor]. */
-    private fun resizeFactors(box: PageBox, event: MotionEvent): Pair<Double, Double> {
-        val x = box.toPtX(event.x, viewport.scrollX)
-        val y = box.toPtY(event.y, viewport.scrollY)
-        return when (resizeAxis) {
-            ResizeAxis.BOTH -> SelectionResizeMath.proportionalDistanceScale(
-                resizeAnchorX, resizeAnchorY, x, y, resizeStartDist,
+            val (sx, sy) = SelectionResizeMath.dragScaleFactors(
+                resizeAxis, resizeAnchorX, resizeAnchorY, resizeStartPtX, resizeStartPtY, livePointerPtX, livePointerPtY,
                 DrawingSurfaceDefaults.MIN_RESIZE, DrawingSurfaceDefaults.MAX_RESIZE,
-            ).let { it to it }
-            ResizeAxis.FREE -> axisScaleFactor(resizeStartPtX, x, resizeAnchorX) to
-                axisScaleFactor(resizeStartPtY, y, resizeAnchorY)
-            // A shaft's drag is a similarity, not two factors: `resizeSelect` reads it from `shaftDrag`.
-            ResizeAxis.SHAFT -> 1.0 to 1.0
-            ResizeAxis.X -> axisScaleFactor(resizeStartPtX, x, resizeAnchorX) to 1.0
-            ResizeAxis.Y -> 1.0 to axisScaleFactor(resizeStartPtY, y, resizeAnchorY)
+            )
+            SelectionOps.scaleXY(start.pages, sel.pageIndex, sel.refs, sx, sy, resizeAnchorX, resizeAnchorY)
         }
     }
 
@@ -666,31 +649,9 @@ internal class SelectionGestureController(
         val box = layout().boxes.getOrNull(bandPage) ?: return
         val page = pageAt(bandPage) ?: return
         val layer = activeLayerOf(page)
-        // Measure the drag on screen (pt × scale = view px): a marquee that never grew past a tap's
-        // slop is a tap, whether or not the auto-scroll nudged the page under it in the meantime. A
-        // lasso is measured by the extent of the traced path — it is usually closed back onto its own
-        // start, which leaves the start-to-end gap at zero (see [lassoExtentPx]).
-        val dragPx = if (tracingLasso) {
-            lassoExtentPx(lassoPoly, box.scale)
-        } else {
-            hypot(
-                (bandEnd.x - bandStart.x).toFloat() * box.scale,
-                (bandEnd.y - bandStart.y).toFloat() * box.scale,
-            )
-        }
-        val refs: Set<ElementRef> = when {
-            dragPx <= DrawingSurfaceDefaults.TAP_SLOP_PX ->
-                SelectionTester.pickTopmost(page, bandStart.x, bandStart.y)?.let { setOf(it) } ?: emptySet()
-            tracingLasso -> SelectionTester.inPolygon(page, lassoPoly, layer)
-            else -> SelectionTester.inRect(
-                page,
-                Bounds(
-                    min(bandStart.x, bandEnd.x), min(bandStart.y, bandEnd.y),
-                    max(bandStart.x, bandEnd.x), max(bandStart.y, bandEnd.y),
-                ),
-                layer,
-            )
-        }
+        val region = if (tracingLasso) SelectionRegion.Polygon(lassoPoly)
+            else rectRegion(bandStart.x, bandStart.y, bandEnd.x, bandEnd.y)
+        val refs = region.pickedAtLift(page, bandStart, box.scale, layer)
         selection = if (refs.isEmpty()) null else ActiveSelection(bandPage, refs)
         onSelectionChanged(selection != null)
         render()

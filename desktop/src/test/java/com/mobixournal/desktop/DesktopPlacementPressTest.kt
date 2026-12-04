@@ -3,10 +3,15 @@ package com.mobixournal.desktop
 import com.mobixournal.desktop.ink.shapeStroke
 import com.mobixournal.desktop.io.DesktopDocuments
 import com.mobixournal.desktop.io.DesktopRecovery
+import com.mobixournal.desktop.io.DesktopSaves
+import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.Viewport
+import com.mobixournal.desktop.sheet.cornerLocksAspect
+import com.mobixournal.desktop.sheet.toggleSelectionProportions
+import com.mobixournal.desktop.sheet.usesFigureGrips
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.confirmPlacement
@@ -25,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
 import com.mobixournal.format.model.Element
+import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.PlotElement
@@ -32,12 +38,14 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.LivingSlot
+import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.rectRegion
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -106,14 +114,124 @@ class DesktopPlacementPressTest {
     }
 
     @Test
+    fun `the Line tool edits a selected endpoint before placing another line`() {
+        val tab = tab(emptyList())
+        val scene = scene(tab, DesktopTool.LINE)
+        try {
+            pointer(scene, PointerEventType.Press, 100f, 160f, 1_000L)
+            pointer(scene, PointerEventType.Move, 220f, 160f, 1_016L)
+            pointer(scene, PointerEventType.Release, 220f, 160f, 1_032L, pressed = false)
+
+            pointer(scene, PointerEventType.Press, 220f, 160f, 2_000L)
+            pointer(scene, PointerEventType.Move, 220f, 280f, 2_016L)
+            pointer(scene, PointerEventType.Release, 220f, 280f, 2_032L, pressed = false)
+            val resized = tab.document.page(0).layers.flatMap { it.elements }.single() as Stroke
+            assertEquals(220.0, resized.points.last().x, 0.01)
+            assertEquals(280.0, resized.points.last().y, 0.01)
+
+            pointer(scene, PointerEventType.Press, 340f, 340f, 3_000L)
+            pointer(scene, PointerEventType.Move, 460f, 340f, 3_016L)
+            pointer(scene, PointerEventType.Release, 460f, 340f, 3_032L, pressed = false)
+            assertNull(tab.selection)
+            assertEquals(1, tab.document.page(0).layers.sumOf { it.elements.size })
+
+            pointer(scene, PointerEventType.Press, 340f, 340f, 4_000L)
+            pointer(scene, PointerEventType.Move, 460f, 340f, 4_016L)
+            pointer(scene, PointerEventType.Release, 460f, 340f, 4_032L, pressed = false)
+
+            val strokes = tab.document.page(0).layers.flatMap { it.elements }
+            assertEquals(2, strokes.size)
+            assertEquals(resized, strokes.first())
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `the selected figure's proportion lock controls its handles and survives save and reopen`() {
+        val points = ShapeBuilder.build(ShapeKind.RECTANGLE, 100.0, 100.0, 220.0, 180.0, 2.0)
+        val shape = requireNotNull(ParametricShapes.elementForShapeTool(ShapeKind.RECTANGLE, points, -1, 2.0))
+        val tab = tab(listOf(shape), selectLast = true)
+        try {
+            assertFalse(shape.usesFigureGrips())
+            assertTrue(cornerLocksAspect(shape, shift = false))
+            assertTrue(toggleSelectionProportions(tab) {})
+            for (format in SaveFormat.entries) {
+                val extension = if (format == SaveFormat.MOBIX) "mobix" else "xopp"
+                val target = File(temp.root, "proportions-${format.name}.$extension")
+                DesktopSaves.save(tab.document, target, format)
+                DocumentLoader.load(target).use { reopened ->
+                    val saved = reopened.page(0).layers.flatMap { it.elements }.single()
+                    assertTrue("the unlocked figure has its grips after reopening $format", saved.usesFigureGrips())
+                    assertFalse(cornerLocksAspect(saved, shift = false))
+                }
+            }
+            assertTrue(tab.undo())
+            assertEquals(shape, tab.document.page(0).layers.flatMap { it.elements }.single())
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `a locked corner uses the press distance and restores the figure when dragged back`() {
+        val points = ShapeBuilder.build(ShapeKind.RECTANGLE, 100.0, 100.0, 220.0, 180.0, 2.0)
+        val shape = requireNotNull(ParametricShapes.elementForShapeTool(ShapeKind.RECTANGLE, points, -1, 2.0))
+        val tab = tab(listOf(shape), selectLast = true)
+        tab.selection = PageSelection(rectRegion(100.0, 100.0, 220.0, 180.0), setOf(ElementRef(0, 0)))
+        val scene = scene(tab, DesktopTool.MARQUEE)
+        try {
+            pointer(scene, PointerEventType.Press, 225f, 182f, 1_000L)
+            pointer(scene, PointerEventType.Move, 250f, 205f, 1_016L)
+            val resized = tab.document.page(0).layers.flatMap { it.elements }.single()
+            val scale = kotlin.math.hypot(150.0, 105.0) / kotlin.math.hypot(125.0, 82.0)
+            assertEquals(100.0 + 120.0 * scale, com.mobixournal.render.ElementBounds.of(resized).right, 1.0)
+
+            pointer(scene, PointerEventType.Move, 225f, 182f, 1_032L)
+            pointer(scene, PointerEventType.Release, 225f, 182f, 1_048L, pressed = false)
+            assertEquals(shape, tab.document.page(0).layers.flatMap { it.elements }.single())
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `outside a selection the first drag dismisses it and the next places a rectangle`() {
+        val first = figure()
+        val tab = tab(listOf(first), selectLast = true)
+        val scene = scene(tab, DesktopTool.RECTANGLE)
+        try {
+            pointer(scene, PointerEventType.Press, 250f, 260f, 1_000L)
+            pointer(scene, PointerEventType.Move, 340f, 325f, 1_016L)
+            pointer(scene, PointerEventType.Release, 340f, 325f, 1_032L, pressed = false)
+            assertNull(tab.selection)
+            assertEquals(1, tab.document.page(0).layers.sumOf { it.elements.size })
+
+            pointer(scene, PointerEventType.Press, 250f, 260f, 2_000L)
+            pointer(scene, PointerEventType.Move, 340f, 325f, 2_016L)
+            pointer(scene, PointerEventType.Release, 340f, 325f, 2_032L, pressed = false)
+
+            val elements = tab.document.page(0).layers.flatMap { it.elements }
+            assertEquals(2, elements.size)
+            assertEquals(first, elements.first())
+            assertEquals(setOf(ElementRef(0, 1)), tab.selection?.refs)
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
     fun `a press on a rectangle picks it instead of drawing a second one`() {
         val tab = tab(listOf(figure()), selectLast = true)
         val scene = scene(tab, DesktopTool.RECTANGLE)
         try {
-            pointer(scene, PointerEventType.Press, 130f, 100f, 1_000L)
-            pointer(scene, PointerEventType.Move, 150f, 120f, 1_016L)
-            pointer(scene, PointerEventType.Move, 170f, 140f, 1_032L)
-            pointer(scene, PointerEventType.Release, 170f, 140f, 1_048L, pressed = false)
+            pointer(scene, PointerEventType.Press, 160f, 140f, 1_000L)
+            pointer(scene, PointerEventType.Move, 180f, 160f, 1_016L)
+            pointer(scene, PointerEventType.Move, 200f, 180f, 1_032L)
+            pointer(scene, PointerEventType.Release, 200f, 180f, 1_048L, pressed = false)
 
             val page = tab.document.page(0)
             assertEquals("no second figure was written", 1, page.layers.sumOf { it.elements.size })

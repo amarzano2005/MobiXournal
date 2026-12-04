@@ -496,12 +496,7 @@ private fun DrawingSurfaceView.snappedShapePoint(
     val grid: (Double, Double) -> Pair<Double, Double> = { gx, gy ->
         if (snapToGrid) Snapping.lattice(box.page.background, box.page.width).snap(gx, gy) else gx to gy
     }
-    val reach = CircuitSnapping.thresholdFor(box.scale)
-    return if (start) {
-        shapeDraft.magnet.snapStart(x, y, targets, reach, grid)
-    } else {
-        shapeDraft.magnet.snapEnd(x, y, targets, reach, grid)
-    }
+    return shapeDraft.magnet.draftPoint(x, y, start, targets, box.scale, grid)
 }
 
 private fun DrawingSurfaceView.magnetised(pts: List<StrokePoint>, shaping: Boolean): List<StrokePoint> {

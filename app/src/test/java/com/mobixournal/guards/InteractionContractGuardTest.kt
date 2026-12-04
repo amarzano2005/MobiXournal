@@ -65,14 +65,14 @@ class InteractionContractGuardTest {
     @Test
     fun `both shells delegate single-element body move grabs to ElementInteraction hitsMoveBody`() {
         val androidHit = read("app/src/main/java/com/mobixournal/render/SelectionHit.kt")
-        val desktopHit = read("desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelection.kt")
+        val desktopHit = read("desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionGesture.kt")
         assertTrue(
             "Android selection hit must pass the highlighted area to ElementInteraction",
-            androidHit.contains("ElementInteraction.hitsMoveBody(element, xPt, yPt, pad, highlighted)"),
+            androidHit.contains("ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft)"),
         )
         assertTrue(
             "Desktop selection hit must pass the highlighted area to ElementInteraction",
-            desktopHit.contains("ElementInteraction.hitsMoveBody(element, x, y, pad, highlighted)"),
+            desktopHit.contains("ElementInteraction.selectedBody(element, selection.bounds, x, y,"),
         )
     }
 

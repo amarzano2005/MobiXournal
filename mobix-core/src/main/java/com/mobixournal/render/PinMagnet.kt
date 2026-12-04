@@ -17,6 +17,7 @@ import com.mobixournal.format.model.Page
 class PinMagnet(
     private val releaseRatio: Double = CircuitSnapping.SNAP_RELEASE_RATIO,
 ) {
+    private var source: Vec2? = null
 
     /** The target the last [translation] landed on, or null while the magnet is holding nothing. */
     var caught: CircuitSnapping.PinTarget? = null
@@ -25,6 +26,7 @@ class PinMagnet(
     /** Let go of whatever was caught — a new gesture starts with nothing held. */
     fun reset() {
         caught = null
+        source = null
     }
 
     /**
@@ -40,6 +42,7 @@ class PinMagnet(
         thresholdPt: Double,
         /** Where the drag went down, in page pt — the pin in hand, which is asked before the nearest pair. */
         grab: Pair<Double, Double>? = null,
+        hiddenLayers: Set<Int> = emptySet(),
     ): Pair<Double, Double> {
         val snap = CircuitSnapping.snapTranslationTo(
             page = page,
@@ -50,8 +53,11 @@ class PinMagnet(
             caught = caught,
             releaseRatio = releaseRatio,
             grab = grab,
+            heldSource = source,
+            hiddenLayers = hiddenLayers,
         )
         caught = snap.target
+        source = snap.source
         return snap.dx to snap.dy
     }
 }
@@ -87,7 +93,7 @@ class PointMagnet(
         thresholdPt: Double,
         grid: ((Double, Double) -> Pair<Double, Double>)? = null,
     ): Pair<Double, Double> {
-        val snap = CircuitSnapping.snapPointTo(x, y, targets, thresholdPt, caught, releaseRatio)
+        val snap = CircuitSnapping.snapPointTo(x, y, targets, thresholdPt, caught?.takeIf { it in targets }, releaseRatio)
         caught = snap.target
         if (snap.target == null && grid != null) return grid(x, y)
         return snap.x to snap.y
@@ -114,6 +120,19 @@ class EndsMagnet(
     fun reset() {
         first.reset()
         second.reset()
+    }
+
+    /** The endpoint of a shape being drafted in either editor. */
+    fun draftPoint(
+        x: Double,
+        y: Double,
+        start: Boolean,
+        targets: List<CircuitSnapping.PinTarget>,
+        scale: Float,
+        grid: ((Double, Double) -> Pair<Double, Double>)? = null,
+    ): Pair<Double, Double> {
+        val magnet = if (start) first else second
+        return magnet.snap(x, y, targets, CircuitSnapping.thresholdFor(scale), grid)
     }
 
     /** The start of the gesture, held across its frames. */

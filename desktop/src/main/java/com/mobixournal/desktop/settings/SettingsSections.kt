@@ -273,6 +273,14 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(policy.pressureEnabled)
         }
+        SettingsSelect(
+            label = "Stroke precision",
+            note = "Choose how much detail freehand strokes keep.",
+            options = com.mobixournal.render.StrokePrecision.entries,
+            picked = policy.strokePrecision,
+            optionLabel = { it.label },
+            onPick = policy::chooseStrokePrecision,
+        )
     }
     SettingsGroup("Pressure curve") {
         StylusPresetCarousel(policy)
@@ -284,18 +292,22 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
                 value = policy.minimumPressure,
                 range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
                 step = 0.01f,
-                format = { String.format(Locale.ROOT, "%.2f", it) },
+                snapToStep = false,
+                enabled = policy.pressureEnabled,
+                format = { String.format(Locale.ROOT, "%.2f×", it) },
                 onValue = policy::chooseMinimumPressure,
             )
         }
         SettingsRow(
-            label = "Multiplier",
-            note = "Pressure sensitivity curve multiplier for light and medium strokes.",
+            label = "Pressure multiplier",
+            note = "Scales pressure before it changes the line width.",
         ) {
             SettingsSlider(
                 value = policy.pressureMultiplier,
                 range = PressureCurve.MULTIPLIER_MIN..PressureCurve.MULTIPLIER_MAX,
-                step = 0.05f,
+                step = 0.01f,
+                snapToStep = false,
+                enabled = policy.pressureEnabled,
                 format = { String.format(Locale.ROOT, "%.2f×", it) },
                 onValue = policy::choosePressureMultiplier,
             )

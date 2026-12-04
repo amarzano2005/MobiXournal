@@ -50,6 +50,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         PressureFeel.enabled = store.pressureEnabled
         PressureFeel.multiplier = store.pressureMultiplier
         PressureFeel.minimum = store.minimumPressure
+        PressureFeel.strokePrecision = store.strokePrecision
     }
 
     /** The Audio page's choices, in force for the first take (`DesktopAudioSettings`). */
@@ -130,15 +131,16 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         private set
     var pressureMultiplier by mutableStateOf(store.pressureMultiplier)
         private set
+    var strokePrecision by mutableStateOf(store.strokePrecision)
+        private set
 
-    /**
-     * The pen's named pressure presets ([PenPresetState]).
-     *
-     * One list, read by **both** doors — the menu's Pen block and the Stylus page — together with the live
-     * one and the name being typed. The draft lives there rather than in either surface because one field
-     * cannot be in two places: a name typed in the menu is the name the settings page shows when it comes
-     * up, and closing either one cancels the same draft.
-     */
+    fun chooseStrokePrecision(value: com.mobixournal.render.StrokePrecision) {
+        strokePrecision = value
+        PressureFeel.strokePrecision = value
+        store.strokePrecision = value
+    }
+
+    /** Presets shared by Settings and the pen menu. */
     private val presetState = PenPresetState(store)
     val penPresets: List<DesktopPenPreset> get() = presetState.presets
     val selectedPenPresetId: String get() = presetState.selectedId
@@ -519,12 +521,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         presetState.rewriteLive { it.copy(pressureMultiplier = scaled) }
     }
 
-    /**
-     * Put the live preset's two numbers back on the factory pair — the tablet's *Reset* in its pen dialog.
-     *
-     * It resets the **numbers of the preset in use**, not the list: the slider setters rewrite the live entry,
-     * so the chip and the pen stay the same pen, and the other presets are untouched.
-     */
+    /** Reset the two values in the active preset. */
     fun resetPressureToDefaults() {
         val factory = DesktopPenPreset.factoryDefault()
         chooseMinimumPressure(factory.minimumPressure)
@@ -598,6 +595,8 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         PressureFeel.enabled = pressureEnabled
         PressureFeel.multiplier = pressureMultiplier
         PressureFeel.minimum = minimumPressure
+        strokePrecision = store.strokePrecision
+        PressureFeel.strokePrecision = strokePrecision
         activeArea = store.activeArea
         areaWidthPercent = store.areaWidthPercent
         areaHeightPercent = store.areaHeightPercent

@@ -1,5 +1,7 @@
 package com.mobixournal.desktop.io
 
+import com.mobixournal.format.mobix.reviveFromBridge
+
 import com.mobixournal.format.mobix.MobixOpenOutcome
 import com.mobixournal.format.mobix.MobixOpenVerdict
 import com.mobixournal.desktop.ink.of
@@ -367,7 +369,7 @@ object DocumentLoader {
             FileKind.GZIP, FileKind.XML -> {
                 val document = opened.inputStream().buffered().use { input ->
                     if (kind == FileKind.XML) Xopp.parseXml(input.reader(Charsets.UTF_8)) else Xopp.open(input)
-                }
+                }.reviveFromBridge()
                 DesktopDocument(
                     file = opened,
                     source = PageSource.of(document),
@@ -566,10 +568,11 @@ object DocumentLoader {
             },
             imageFile = { Files.createTempFile("mobixournal-desktop-img", ".bin").toFile().also { it.deleteOnExit() } },
         ) }
+        val document = loaded.doc.reviveFromBridge()
         return DesktopDocument(
             file = file,
-            source = PageSource.of(loaded.doc),
-            model = loaded.doc,
+            source = PageSource.of(document),
+            model = document,
             container = DesktopContainer.XOPP_ZIP,
             // A packaged `.xopp` names its entries, and the codec has just extracted them for us.
             backdrop = PageBackdrop(

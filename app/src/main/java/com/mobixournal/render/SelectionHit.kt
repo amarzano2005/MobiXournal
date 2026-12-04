@@ -47,14 +47,4 @@ internal fun hitsAndroidSelectionBody(
     yPt: Double,
     aspectLocked: Boolean,
     showsShaft: Boolean,
-): Boolean {
-    val pad = DrawingSurfaceDefaults.MOVE_GRAB_PAD
-    if (element == null) return bounds.expand(pad).contains(xPt, yPt)
-    val highlighted = when {
-        element is SplineElement || showsShaft -> false
-        element is ParametricShapeElement && !aspectLocked ->
-            ElementInteraction.insideShapeHighlight(element, xPt, yPt)
-        else -> bounds.contains(xPt, yPt)
-    }
-    return ElementInteraction.hitsMoveBody(element, xPt, yPt, pad, highlighted)
-}
+): Boolean = ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft)

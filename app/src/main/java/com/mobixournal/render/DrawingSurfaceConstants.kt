@@ -60,7 +60,7 @@ internal object DrawingSurfaceDefaults {
     /** Below this two-finger span (view px) the pinch ratio is too noisy to zoom by, so it's ignored. */
     const val PINCH_MIN_SPAN_PX = 40f
 
-    const val TAP_SLOP_PX = 16f
+    const val TAP_SLOP_PX = ElementInteraction.SELECTION_TAP_PX
     /**
      * How far outside the selected elements' ink box the marquee is drawn. **Zero**: the outline sits
      * exactly on the ink, so a selection reads as the element and nothing else — a padded box looks
@@ -69,9 +69,9 @@ internal object DrawingSurfaceDefaults {
      * not from drawing the box bigger than the thing it claims to hold.
      */
     const val SELECT_PAD_PX = 0f
-    const val MOVE_GRAB_PAD = 8.0
-    const val HANDLE_HIT_PX = 30f      // touch radius for grabbing a resize/rotate handle
-    const val ROTATE_ARM_PX = 40f      // gap from the right edge out to the rotate knob
+    const val MOVE_GRAB_PAD = ElementInteraction.MOVE_GRAB_PAD
+    const val HANDLE_HIT_PX = ElementInteraction.HANDLE_HIT_PX      // touch radius for grabbing a resize/rotate handle
+    const val ROTATE_ARM_PX = ElementInteraction.ROTATE_ARM_PX      // gap from the right edge out to the rotate knob
 
     /**
      * How far **inside** the selection's ink box a resize handle still answers a press (view px), before
@@ -83,7 +83,7 @@ internal object DrawingSurfaceDefaults {
      * element — every touch meant as a drag grabbed an edge and resized it instead. `handleInside` caps
      * the band at a third of a small axis, so a tiny selection keeps a middle to be carried by.
      */
-    const val HANDLE_INSIDE_PX = 12f
+    const val HANDLE_INSIDE_PX = ElementInteraction.HANDLE_INSIDE_PX
 
     /** The inward half of a handle's grab band on an axis [extentPx] across: never more than a third. */
     fun handleInside(extentPx: Float): Float =

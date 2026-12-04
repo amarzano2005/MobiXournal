@@ -323,8 +323,8 @@ class DesktopGeometryTest {
 
     @Test
     fun `a click with a shape tool draws nothing`() {
-        assertTrue(shapeFromDrag(ShapeKind.LINE, 10.0, 10.0, 11.0, 11.0, 2f, false).isEmpty())
-        assertTrue(shapeFromDrag(ShapeKind.RECTANGLE, 10.0, 10.0, 12.0, 10.0, 2f, false).isEmpty())
+        assertEquals(2, shapeFromDrag(ShapeKind.LINE, 10.0, 10.0, 11.0, 11.0, 2f, false).size)
+        assertTrue(shapeFromDrag(ShapeKind.RECTANGLE, 10.0, 10.0, 10.0, 10.0, 2f, false).isEmpty())
     }
 
     @Test

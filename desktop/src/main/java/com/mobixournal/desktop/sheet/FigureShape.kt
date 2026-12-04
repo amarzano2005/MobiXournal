@@ -36,6 +36,7 @@ data class FigureShape(
     val polygonSides: Int = ShapeBuilder.DEFAULT_POLYGON_SIDES,
     /** Whether newly inserted figures start with proportion lock enabled. */
     val defaultAspectLock: Boolean = true,
+    val snapToGrid: Boolean = false,
 ) {
 
     /** This shape with [sides] as the polygon's count, clamped to the builder's own range. */

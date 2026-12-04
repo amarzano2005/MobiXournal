@@ -120,27 +120,6 @@ internal class PenPacketStroke(
     private val pending = ArrayDeque<InkPointer>()
 
     /**
-     * The point the stroke is being drawn at, low-passed.
-     *
-     * The system context maps the pen onto **whole screen pixels**, so a slow stroke at 400 packets a
-     * second repeats a position for two or three samples and then jumps one — a staircase the eye reads
-     * as a trembling line. A one-pole filter over the packets turns those steps into a smooth path, and
-     * because it lags by less than a packet it is invisible in use. Reset at the start of every stroke so
-     * a new line never inherits the last one's position.
-     */
-    private var smoothedAt: Offset? = null
-
-    /**
-     * The pressure the stroke is being drawn at, low-passed.
-     *
-     * The driver reports 14 bits 400 times a second, and the raw reading wobbles by a few hundred counts
-     * between neighbouring packets — which is a visible zigzag in the width, not detail. [SMOOTHING] is
-     * the same one-pole filter `StrokeSmoother` applies on the tablet, so both shells store a width that
-     * moves with the hand rather than with the sensor.
-     */
-    private var smoothedPressure: Float? = null
-
-    /**
      * One packet.
      *
      * A tip-down on the sheet starts the stroke, every tip-down packet is a sample (the router itself
@@ -184,19 +163,13 @@ internal class PenPacketStroke(
      * called by the canvas's ticker.
      */
     private fun ingest(packet: PenPacket) {
-        val raw = Offset(packet.x - origin().x, packet.y - origin().y)
-        val local = smoothedAt?.let { previous ->
-            Offset(
-                previous.x + (raw.x - previous.x) * POSITION_SMOOTHING,
-                previous.y + (raw.y - previous.y) * POSITION_SMOOTHING,
-            )
-        } ?: raw
+        val local = Offset(packet.x - origin().x, packet.y - origin().y)
         val inside = local.x >= 0f && local.y >= 0f && local.x <= size().width && local.y <= size().height
         // Every reading moves the ring, tip or not: a hovering pen is exactly what a ring is for. The raw
         // position is used — a ring is tens of pixels wide, so the whole-pixel staircase is not visible
         // on it, and the stroke's own smoothing must not be disturbed by a pass of hovering.
         newestAtNanos = packet.atNanos
-        newestAt = if (inside && packet.near) raw else null
+        newestAt = if (inside && packet.near) local else null
         // The ring lies over the sheet, so while it is up it is the only surface the pen can act on: a
         // tip-down answers it (a face commits, the air between faces does nothing) and **never** inks the
         // page beneath. One press is one answer, held until the tip lifts.
@@ -237,12 +210,9 @@ internal class PenPacketStroke(
         if (!drawing) {
             if (!inside) return
             drawing = true
-            // The first sample of a stroke is the hand's own reading, not a filtered one.
-            smoothedAt = raw
             onOwnership(true)
-            gesture.down(pointer(packet, raw))
+            gesture.down(pointer(packet, local))
         } else {
-            smoothedAt = local
             pending.addLast(pointer(packet, local))
         }
         lastPacketNanos = packet.atNanos
@@ -268,7 +238,10 @@ internal class PenPacketStroke(
 
     /** The stroke's samples buffered for this frame, in arrival order — one `move` each. */
     private fun drainPending() {
-        while (pending.isNotEmpty()) gesture.move(pending.removeFirst())
+        while (pending.isNotEmpty()) {
+            val sample = pending.removeFirst()
+            gesture.move(sample, force = pending.isEmpty())
+        }
     }
 
     /**
@@ -328,17 +301,7 @@ internal class PenPacketStroke(
     private fun release() {
         drawing = false
         pending.clear()
-        smoothedPressure = null
-        smoothedAt = null
         onOwnership(false)
-    }
-
-    /** One step of the one-pole filter; the first sample of a stroke is taken as it is. */
-    private fun smooth(raw: Float): Float {
-        val previous = smoothedPressure
-        val next = if (previous == null) raw else previous + (raw - previous) * PRESSURE_SMOOTHING
-        smoothedPressure = next
-        return next
     }
 
     /** The packet in the router's vocabulary, positioned by the canvas's own corner. */
@@ -348,9 +311,7 @@ internal class PenPacketStroke(
         id = PEN_ID,
         x = local.x,
         y = local.y,
-        // No pressure axis means the tool's width, the same rule the mouse follows. Shaped after the
-        // smoothing and before the model's pressure filter — the one place this path applies the curve.
-        pressure = PressureFeel.factor(smooth(packet.pressure ?: 1f)),
+        pressure = packet.pressure ?: 1f,
         timeMs = packet.atNanos / 1_000_000L,
         tool = if (packet.eraser) PointerKind.ERASER_TIP else PointerKind.STYLUS,
         phase = if (packet.tip) InkPointerPhase.MOVE else InkPointerPhase.UP,
@@ -375,17 +336,6 @@ internal class PenPacketStroke(
 
         /** [STALE_MS] in nanoseconds, the unit a packet carries. */
         const val STALE_NANOS = STALE_MS * 1_000_000L
-
-        /**
-         * One-pole coefficient for the pressure: 400 packets a second smoothed to a hand's motion.
-         *
-         * The pressure is the noisier of the two readings, so it is filtered harder; the position is
-         * filtered lightly, because a lag the eye can see is worse than the staircase it removes.
-         */
-        const val PRESSURE_SMOOTHING = 0.25f
-
-        /** One-pole coefficient for the position: enough to erase the whole-pixel staircase. */
-        const val POSITION_SMOOTHING = 0.6f
 
         /**
          * How long the driver's reading outranks the mouse after the last packet.

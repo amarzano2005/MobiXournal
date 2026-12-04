@@ -64,6 +64,9 @@ Lifting while the preview is showing commits the figure. A closed triangle or re
 editable shape rather than ink, so its corners can be moved later. Hold-to-snap and the on-lift recogniser
 share one switch, and the same pen-only tool filter.
 
+Short straight lines can snap in either mode. The recogniser measures size on the page, so the
+minimum visible length depends on zoom. See the [shape recognition thresholds](shape-perfection-engine.md#the-trigger).
+
 ## Moving content, and making room
 
 Drag a selection's handles to resize it; the geometry stretches and the stroke width stays as drawn. To

@@ -490,18 +490,15 @@ internal fun DrawScope.paintSheet(
      * separate previews because they are separate strokes until one of them is committed.
      */
     drafts: List<List<InkSample>>,
-    /** The vertical-space tool's grab line, in page points, or null when no such drag is live. */
     grabLineY: Double? = null,
-    /** The live vertical-space drag's offset, or null — the block below [grabLineY] is then replayed, not
-     * rebuilt (`ShiftPictures`). */
     liveShift: LiveShift? = null,
-    /** The instrument standing on this page, or null — view state, so it is chrome above the sheet. */
     guide: DesktopGuidePose? = null,
-    /** The instrument a pose drag is holding right now, for the snap tick; null when nothing is posed. */
     guideAim: GuideAim? = null,
-    /** The live selection of the page being drawn, if any. */
     selection: PageSelection? = null,
     magnetTargets: List<com.mobixournal.render.CircuitSnapping.PinTarget> = emptyList(),
+    hoverPinPoint: com.mobixournal.render.Vec2? = null,
+    selectionPinPointer: com.mobixournal.render.Vec2? = null,
+    draftPinSpan: CircuitSpan? = null,
     /** The region a selection drag is tracing right now, if any. */
     previewRegion: SelectionRegion? = null,
     /** The living element a placement drag is drawing right now, if any — a component being pulled out. */
@@ -515,8 +512,6 @@ internal fun DrawScope.paintSheet(
     /** The karaoke driver: when it holds a clip, the sheet is painted directly rather than replayed. */
     karaoke: DesktopKaraoke? = null, selectedSplineNodeIndex: Int = 0,
 ) {
-    // Resolved before the transform: inside it the receiver is a DrawTransform, which has no display
-    // density of its own.
     val startedAt = System.nanoTime()
     val pxPerPt = zoom * density
     paintRecordedSheet(
@@ -544,6 +539,10 @@ internal fun DrawScope.paintSheet(
             pdfBands = pdfBands,
             selection = selection,
             magnetTargets = magnetTargets,
+            hoverPinPoint = hoverPinPoint,
+            selectionPinPointer = selectionPinPointer,
+            draftPinSpan = draftPinSpan,
+            hiddenLayers = hiddenLayers,
             previewRegion = previewRegion,
             grabLineY = grabLineY,
             guide = guide,

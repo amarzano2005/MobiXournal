@@ -25,6 +25,54 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "preserve-figures-near-pins"
+title = "Preserve figure drafts when snapping to nearby pins"
+description = "Preserved figure drafts when snapping near pins in PageCanvasInput.kt and CircuitGesture.kt, shared selection-at-lift, selected-body interior grab, capped shaft grips, and endpoint guide projection; updated docs/desktop-editing.md; verified with :mobix-core:test, :desktop:test, DocsGuardTest, SourceStructureTest, and signed release APK MobiXournal-2.6.0.apk (canonical :desktop:createDistributable blocked by running MobiXournal.exe lock)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-04
+completed = 2026-12-04
+tags = []
+design = "states: verified proximity-only diamond pin visibility and selection outline feedback; tests: verified via DesktopSelectionPinsTest, CircuitGestureTest, and DocsGuardTest"
+
+[[task]]
+id = "match-windows-resize-and-pin-gestures"
+title = "Match Windows corner drags and figure pins with Android"
+description = "Matched Windows press-relative and proportional corner resize math in SelectionGesture.kt and DesktopSelection.kt, right-side rotate stem, living figure pin snapping in CircuitSnapping.kt, and single-snap draft endpoints; updated docs/selection.md; verified with :mobix-core:test, :desktop:test, InteractionContractGuardTest, DocsGuardTest, SourceStructureTest, and signed release APK MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-04
+completed = 2026-12-04
+tags = []
+design = "parity: matched handle vocabulary, press-relative resize, and pin snapping across shells; tests: verified via DesktopSelectionTest, SelectionResizeMathTest, and InteractionContractGuardTest"
+
+[[task]]
+id = "align-windows-inking-and-figures"
+title = "Align Windows inking and figure interaction with Android"
+description = "Aligned Windows continuous placement press handling, proximity pin reveal, sticky endpoint snapping, saved proportion locks, and shared freehand smoothing/pressure settings across PageInkGesture.kt, DesktopPen.kt, PenPacketStroke.kt, PressureFeel.kt, and docs/selection.md & docs/gestures.md; verified with :mobix-core:test, :desktop:test, DocsGuardTest, SourceStructureTest, InteractionContractGuardTest, and signed release APK MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-04
+completed = 2026-12-04
+tags = []
+design = "parity: aligned Windows inking, figure placement, and proximity pin rules with Android; tests: verified via DesktopPlacementPressTest, DesktopSelectionPinsTest, and InteractionContractGuardTest"
+
+[[task]]
+id = "recognize-short-straight-lines"
+title = "Recognize shorter straight strokes"
+description = "Recognize straight strokes down to 20 pt bounding-box span while keeping 40 pt minimum for other figures in ShapeRecognizer.kt; updated docs/shape-perfection-engine.md; verified with :mobix-core:test, :desktop:test, DocsGuardTest, SourceStructureTest, and signed release APK MobiXournal-2.6.0.apk (uploaded to Google Drive)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-04
+completed = 2026-12-04
+tags = []
+design = "none: pure stroke-recognition threshold change in mobix-core with no UI chrome changes."
+
+[[task]]
 id = "fix-overflow-menu-format-badge"
 title = "Show sticky SaveFormat in overflow menu document hero card"
 description = "Added formats to TabsUiState in TabStrip.kt and MainActivityTabs.kt, extracted documentFormatBadge in EditorOverflowViews.kt reading SaveFormat instead of filename suffix, wired it through EditorOverflowMenu.kt, added unit tests in NewDocumentFormatTest.kt, verified with NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."

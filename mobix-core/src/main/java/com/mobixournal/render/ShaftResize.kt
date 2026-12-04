@@ -42,6 +42,7 @@ fun shaftResizeToPin(
     /** The resize limits the caller owns (`DrawingSurfaceDefaults.MIN_RESIZE`…`MAX_RESIZE`). */
     minFactor: Double,
     maxFactor: Double,
+    hiddenLayers: Set<Int> = emptySet(),
 ): List<Page> {
     val page = pages.getOrNull(pageIndex) ?: return pages
     val shaft = shaftOf(page, refs) ?: return pages
@@ -53,7 +54,7 @@ fun shaftResizeToPin(
     val (aimX, aimY) = magnet.snap(
         targetX,
         targetY,
-        CircuitSnapping.collectMoveTargets(page, refs),
+        CircuitSnapping.collectMoveTargets(page, refs, hiddenLayers = hiddenLayers),
         CircuitSnapping.thresholdFor(scale),
     )
     val drag = shaftDrag(endX, endY, aimX, aimY, anchorX, anchorY)

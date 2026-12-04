@@ -74,15 +74,10 @@ paper inside** the outline does **not** let go: the box encloses air, and that a
 reader picked, so the press holds what is selected (`SelectionGestureController.beginMove`) whether or not it
 landed on the ink. **Only a press outside the outline** clears it — the marquee clears before it starts
 tracing (`beginBand`) — which is the same rule the window follows, where the selection is the region it draws
-and a click inside it keeps what is picked. Every **placement slot** — a figure, a table, a circuit
-part — lets go on paper that holds nothing of its kind (`PlacementPick.letGoOfSelection`), so the tool left
-in hand no longer keeps an object selected by drawing another one. A press that stays a **tap** there is *only*
-the letting go: the gesture began because the slot is armed, and the release drops it (`ShapeDraft.onlyLetGo`,
-read by `DrawingSurfaceStrokes.commitCurrent`) — a figure tool's tap would otherwise write a degenerate figure and
-select it straight back, and a part slot would place a default-sized part on the press that meant to get out. A
-**drag** is still the drawing it was, so a second object can be laid down without picking the slot again. The
-window's slot does the same (`placementPress` → `letGoForSlot`, then its own drag), so a click there is the way
-out of a selection on both shells.
+and a click inside it keeps what is picked. With a figure, table or circuit tool active, a press outside the current selection dismisses it.
+That gesture ends there on both shells. The next press starts placement. A selected line or arrow can be
+carried by its ink and resized from its endpoints. Empty paper inside the bounds of a diagonal shaft
+is available to dismiss it or start a marquee.
 
 What makes that reachable is that a selection survives the **next press**: the pane pushes the live tool onto
 its canvas on every touch (`applyLiveStyle`) and `selectMode` used to clear the selection on being set to
@@ -109,12 +104,14 @@ on both shells. A corner of a **single figure** scales each axis by its own rati
 its proportions are the figure's to change — while a **picture**'s and a **mixed** selection's keep them
 (`ResizeAxis.BOTH`, one ratio for both axes); the one handle an image gives up is the turn,
 because its model carries no rotation. Both shells share this rule and the corner/edge scale math through
-`render/SelectionResizeMath.kt`: holding `Shift` on Desktop or toggling **Lock proportions**
-(`ChromeGlyph.ASPECT_LOCK` / `ChromeGlyph.ASPECT_UNLOCK`) on Android's `SelectionActionBar` forces
+`render/SelectionResizeMath.kt`. **Lock proportions** in the selection bar on either platform forces
 `ResizeAxis.BOTH` (`sx == sy`) on any corner drag, including a single `ParametricShapeElement` (switching
 its vertex grips to the eight box handles while locked, so corners scale proportionally and edge-midpoint
-handles continue to stretch X and Y separately). Both shells cap a handle's reach **per axis**, at a third of that axis's own
+handles continue to stretch X and Y separately). The selected figure or stroke remembers the lock.
+Windows also accepts `Shift` on a corner handle for a proportional drag. Both shells cap a handle's reach **per axis**, at a third of that axis's own
 extent, so a small element keeps a middle to be moved by.
+Resize starts at the actual press position. A locked corner uses its changing distance to the opposite
+corner to set the scale. An unlocked vertex follows the pointer directly.
 
 A **line** and an **arrow** are not figures with a box to stretch: they are a **shaft**, with the two freedoms
 one grip can read — its length and its inclination (`SelectionShaft`, answered by `shaftOf`). Neither shell
@@ -161,22 +158,10 @@ latched in `beginMove`) and asks the **pin nearest that press** first, falling b
 only when that pin has nothing in reach; the window passes the same point from its own gesture.
 `PinMagnetTest` pins both halves, and `FigurePinsTest` the marks a handle owns.
 
-A **press** on a marked pin is that join taken literally, under the **select** tool. With one element selected, a
-press on a compatible mark — the filled dot or the square, within the magnet's own reach
-(`CircuitSnapping.thresholdFor`) — moves the element onto that pin in **one undoable edit** and leaves it
-selected: the press was aimed at the mark, not at an object, so the part the pin belongs to is never picked,
-which is exactly what a press there used to do. With a **drawing** tool in hand the same press is the drawing's,
-and it starts the stroke **on** the pin (`PlacementPick.pinUnderPress`: the pins the draft's magnet would catch,
-within the stroke's own reach), so a wire leaves the terminal and a part is never picked out from under a mark —
-the pin used to be the most specific *pick*, now it is the most specific *anchor*.
-The own pin **nearest the target** travels, so the element takes the shorter way, and a mark that is already a
-joint (a compatible pin sitting on one of the element's own pins) is not a target at all:
-`FigurePins.SelectionMarks.joinable` is the one list the overlay paints and the press joins, so nothing on screen is unpressable and nothing pressable is invisible. The press is asked **before** the select tool's own
-press, because a mark is the more specific target than the ink under it. This is the tablet's rule (`render/SelectionPinConnect.kt`, the pure half `FigurePins.pressJoin`, pinned by
-`FigurePinsTest`) — and the window now answers the same press (`joinSelectionToPin` in
-`DesktopSelectionCommands.kt`, before its grips and its pick): a press on a compatible mark moves the
-selected element onto it there too, one undo step, outline carried along. A press on one of the element's
-**own** pins is still the window's grab, which is what moves a part by its terminal. The end a shaft drag moves is
+With a drawing tool in hand, a press within magnet reach starts the stroke on a compatible pin.
+During selection drags the overlay shows nearby compatible targets and highlights the one the magnet
+has caught. The magnet keeps both pins in the joint until that pair moves outside a larger release radius.
+This makes dragging a line or arrow endpoint stable near the edge of a pin's reach. The end a shaft drag moves is
 the **ink's own end**, never the point the press landed on: a hand goes down within a fingertip of it, so a
 ratio read from the press scaled the shaft by `length / pressDistance` and the tip came out short of the pin
 the sheet had lit (`shaftResizeToPin`, `ShaftResizeTest`). A joint is one joint whichever
@@ -278,7 +263,7 @@ change (the `backgroundSelectMode` setter), on Back, and on `load`.
 `mobix-core`'s `ElementInteraction` defines one exhaustive `ElementInteractionProfile` per `Element` subtype (`HitMode`, `ChromeMode`, `supportsAspectLock`, `PinRole`, `rotatable`), shared by both Android and Desktop:
 
 - **Picking and moving a figure:** a hollow figure is first picked from its outline or with the lasso. Once selected, the painted highlight is draggable from its interior, including when aspect-lock shows the bounding box on Android. Handles still take precedence. With no active highlight, nested objects remain individually pickable.
-- **Pure creation tools (Model 1):** while a creation/placement tool is active and a selection exists, presses interact with that selection's grips/handles/body; tapping outside **deselects without immediately creating a new object**. When no selection is active, creation tools always draw/place rather than picking existing objects underneath — selecting existing elements is the Select/Lasso tool's job.
+- **Creation tools:** a press can act on the current selection. With Windows **Line**, each drag draws a new segment, including a drag that starts at the selected line's endpoint. Use **Select** to move or resize an existing line.
 - **Handle visual vocabulary:** corner handles draw as rounded squares, X/Y edge-midpoint handles draw as oriented pills and hide automatically on axes shorter than `MIN_EDGE_HANDLE_SPAN_PX` (48 px), vertex/spline nodes draw as circles, and magnetic pins draw as diamonds.
 - **Proximity-only pins (no tap-to-teleport):** magnetic pins (including circuit terminals) stay hidden at rest and reveal only within `PIN_REVEAL_RADIUS_PX` (84 px) of the live pointer during drawing, selection drags, or stylus hover. Snapping occurs exclusively via dragging/drawing; tapping another element or its pin never teleports the current selection.
 

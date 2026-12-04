@@ -167,7 +167,7 @@ reads — because the hand decides how hard it presses while the device decides 
   one, and the status bar keeps naming the stream actually open — a preference this host cannot honour
   says so instead of looking applied.
 - **Pressure → Pressure sensitivity** (`tablet.pressureEnabled`, on by default), then **Minimum pressure**
-  (`tablet.minimumPressure`) and **Multiplier** (`tablet.pressureMultiplier`): the tablet's Stylus rows, and
+  (`tablet.minimumPressure`) and **Pressure multiplier** (`tablet.pressureMultiplier`): the tablet's Stylus rows, and
   the two numbers of desktop Xournal++'s own filter (`docs/stylus.md`). The floor is the thinnest line a
   light press can draw, the multiplier how far above 1.00 a light writer reaches the full width; both belong
   to the **preset in use** and are read by the same shared filter the phone and the desktop vector painter
@@ -175,8 +175,8 @@ reads — because the hand decides how hard it presses while the device decides 
   build is **ignored**: the row is gone and so is the shaping, because a knob no surface shows is a
   difference nobody can see between the phone's widths and the window's. With sensitivity **off** every
   stroke is drawn at its
-  set width, and the two numbers stay on screen because that is the state they are remembered in. The
-  surface's hamburger menu carries the same drawing rows in the same order (`MenuPenBlock`), at the
+  set width and the sliders show their stored values. The surface's hamburger menu carries the drawing
+  rows in the same order (`MenuPenBlock`), at the
   menu's smaller line, because they are reached mid-drawing — the stream itself is the page's row only,
   since which driver is open is not a fact about the stroke being made.
 - **Pressure → Presets** — the tablet's named pairs, as the window's one **chip**: 28 dp, the 4 dp corner, a
@@ -184,7 +184,7 @@ reads — because the hand decides how hard it presses while the device decides 
   One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`); a **red ×** removes a pair, a **`+`**
   opens the name field (the window's own `DesktopTextField`, so it has an edge on the dark theme), and the
   chip, its marks and the field are one 28 dp row. Moving a slider edits the active preset's values.
-- **Pressure curve → Restore to defaults** restores the factory floor and multiplier (0.05 and 1.00×).
+- **Stroke precision** uses the [same four levels as Android](gestures.md#stroke-smoothing). **Restore to defaults** in **Pressure curve** restores the floor and multiplier (0.05 and 1.00×).
 - **Active area → Mapped surface** (`tablet.activeArea`): *Full* is the driver's own **system context**, the
   surface every other program on the machine sees, and it is what the window has always read. *Tablet* maps
   a **centred rectangle** of that surface onto the window's client area instead, so a small movement of the
@@ -243,7 +243,7 @@ Under **Figures**: the **preset** (the tablet's three S/M/L slots, `PenPalette.D
 **slider** for anything between them (`figures.width`). A figure has no pressure — it is drawn at its full
 width — so this value is what a rectangle, an arrow, a circuit or a placed element is stroked with, and it
 is why a figure can match a light pen stroke instead of the pen's widest slot. The pen's own widths stay in
-the strip's colour capsule, per tool.
+the strip's colour capsule, per tool. **Snap to grid** aligns the endpoints of new figures and circuit parts to the page ruling. Pins take priority.
 
 The page also carries the two figures whose shape a drag does not fully say: a **triangle**'s kind
 (equilateral, right-angled, isosceles, scalene) and a **trapezoid**'s (isosceles, right-angled, scalene),

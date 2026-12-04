@@ -39,22 +39,16 @@ class SelectionResizeMathTest {
     }
 
     @Test
-    fun cornerScaleFactorsLockAspectUniformly() {
-        val bounds = Bounds(0.0, 0.0, 100.0, 100.0)
-        val (sx, sy) = SelectionResizeMath.cornerScaleFactors(
-            bounds = bounds,
-            handleIsLeft = false,
-            handleIsTop = false,
-            currentX = 200.0,
-            currentY = 120.0,
-            anchorX = 0.0,
-            anchorY = 0.0,
-            lockAspect = true,
-            flatX = false,
-            flatY = false,
+    fun cornerScaleUsesTheActualPressForBothAxes() {
+        val (sx, sy) = SelectionResizeMath.dragScaleFactors(
+            ResizeAxis.BOTH, 0.0, 0.0, 90.0, 120.0, 120.0, 160.0,
         )
-        assertEquals(2.0, sx, 1e-6)
-        assertEquals(2.0, sy, 1e-6)
+        assertEquals(200.0 / 150.0, sx, 1e-6)
+        assertEquals(sx, sy, 1e-6)
+        assertEquals(
+            1.0 to 1.0,
+            SelectionResizeMath.dragScaleFactors(ResizeAxis.FREE, 0.0, 0.0, 90.0, 120.0, 90.0, 120.0),
+        )
     }
 
     @Test

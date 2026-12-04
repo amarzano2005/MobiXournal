@@ -33,11 +33,7 @@ internal fun DrawingSurfaceView.drawCircuitPins(canvas: Canvas) {
     if (drawingKind != null) {
         val page = pageAt(ink.currentPage) ?: return
         val box = layout.boxes.getOrNull(ink.currentPage) ?: return
-        val targets = if (CircuitElementFactory.isConnectorKind(drawingKind)) {
-            CircuitSnapping.gestureTargets(drawingKind, page).orEmpty()
-        } else {
-            FigurePins.joinedBy(page, drawingKind)
-        }
+        val targets = CircuitSnapping.draftPinHints(drawingKind, page, drawing = true)
         val nearEnd = ElementInteraction.filterTargetsByProximity(
             targets, shapeDraft.endX, shapeDraft.endY, box.scale,
         )
@@ -62,11 +58,7 @@ internal fun DrawingSurfaceView.drawCircuitPins(canvas: Canvas) {
     val hoverPage = pageAt(hoverBox.index) ?: return
     val curXPt = hoverBox.toPtX(hoverX, scrollX)
     val curYPt = hoverBox.toPtY(hoverY, scrollY)
-    val allTargets = if (FigurePins.aimFamily(armed) != null) {
-        CircuitSnapping.gestureTargets(armed, hoverPage).orEmpty()
-    } else {
-        FigurePins.joinedBy(hoverPage, armed)
-    }
+    val allTargets = CircuitSnapping.draftPinHints(armed, hoverPage, drawing = false)
     val nearHover = ElementInteraction.filterTargetsByProximity(allTargets, curXPt, curYPt, hoverBox.scale)
     drawPinTargets(canvas, hoverBox.index, nearHover, highlightCaught = false)
 }

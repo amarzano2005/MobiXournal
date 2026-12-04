@@ -22,6 +22,15 @@ internal fun FiguresSettings(policy: DesktopSettingsState) {
     FigureRecognitionSettings(policy)
     FigureWidthSettings(policy)
     FigureLockSettings(policy)
+    SettingsGroup("Placement") {
+        val shape = policy.figures.shape
+        SettingsRow(
+            label = "Snap to grid",
+            note = "Align figure and circuit endpoints to the page grid.",
+            checked = shape.snapToGrid,
+            onClick = { policy.figures.chooseShape(shape.copy(snapToGrid = !shape.snapToGrid)) },
+        ) { SettingsSwitch(shape.snapToGrid) }
+    }
     TriangleSettings(policy, onCustomize = { policy.figures.openDialog(DesktopTool.TRIANGLE) })
     TrapezoidSettings(policy, onCustomize = { policy.figures.openDialog(DesktopTool.TRAPEZOID) })
 }
@@ -30,7 +39,7 @@ internal fun FiguresSettings(policy: DesktopSettingsState) {
 private fun FigureLockSettings(policy: DesktopSettingsState) {
     SettingsGroup("Proportions") {
         SettingsSelect(
-            label = "Default lock",
+            label = "Default proportion lock",
             note = "Initial proportion lock state for newly inserted figures.",
             options = listOf(true, false),
             picked = policy.figures.defaultAspectLock,
@@ -55,7 +64,7 @@ private fun FigureRecognitionSettings(policy: DesktopSettingsState) {
         )
         if (policy.figures.recognition != ShapeRecognition.OFF) {
             SettingsRow(
-                label = "Sensitivity",
+                label = "Recognition sensitivity",
                 note = "Lower is stricter against false positives; 1.0× is balanced.",
             ) {
                 SettingsSlider(

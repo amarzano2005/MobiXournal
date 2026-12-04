@@ -2,8 +2,6 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.shapeStroke
 import com.mobixournal.desktop.sheet.Placement
-import com.mobixournal.desktop.sheet.pinKind
-import com.mobixournal.desktop.sheet.pinUnderPress
 import com.mobixournal.desktop.sheet.placementOf
 import com.mobixournal.desktop.sheet.placementPick
 import com.mobixournal.desktop.tools.DesktopTool
@@ -206,49 +204,6 @@ class PlacementPickTest {
         assertEquals(Placement.Figure(ShapeKind.RECTANGLE), placementOf(DesktopTool.RECTANGLE))
         assertEquals(Placement.Figure(ShapeKind.LINE), placementOf(DesktopTool.LINE))
         assertNull("the pen places no object", placementOf(DesktopTool.PEN))
-    }
-
-    /** A plot, a table and a formula carry no pins, so their press is never a pin press. */
-    @Test
-    fun `only a figure and a part aim at a pin`() {
-        assertEquals(ShapeKind.RECTANGLE, Placement.Figure(ShapeKind.RECTANGLE).pinKind(ShapeKind.RESISTOR))
-        assertEquals(
-            "a circuit slot aims with the part in hand",
-            ShapeKind.RESISTOR,
-            Placement.Living(LivingSlot.CIRCUIT).pinKind(ShapeKind.RESISTOR),
-        )
-        assertNull(Placement.Living(LivingSlot.TABLE).pinKind(ShapeKind.RESISTOR))
-        assertNull(Placement.Living(LivingSlot.PLOT).pinKind(ShapeKind.RESISTOR))
-        assertNull(Placement.Living(LivingSlot.MATH).pinKind(ShapeKind.RESISTOR))
-    }
-
-    /** A wire from (100, 100) to (200, 100): a figure whose two ends are pins a connector may join. */
-    private fun wire(): Stroke = figure(ShapeKind.LINE, 100.0, 100.0, 200.0, 100.0)
-
-    /**
-     * A press **on a pin** is the gesture's, not the pick's: the stroke starts on the terminal, so a wire
-     * leaves the end instead of selecting the wire the end belongs to.
-     */
-    @Test
-    fun `a press on a wires end is the gestures not the picks`() {
-        val page = pageOf(wire())
-        assertEquals("the wire's start", 100.0, pinUnderPress(page, ShapeKind.LINE, 101.0, 100.5, 12.0)?.absX)
-        assertEquals("and its far end", 200.0, pinUnderPress(page, ShapeKind.LINE, 199.0, 100.0, 12.0)?.absX)
-        assertNull(
-            "44 pt away is outside the reach",
-            pinUnderPress(page, ShapeKind.LINE, 144.0, 140.0, 12.0),
-        )
-    }
-
-    /** An armed **figure** slot is offered the ends it may be paired with, so it starts there too. */
-    @Test
-    fun `an armed figure starts on a wires end`() {
-        val page = pageOf(wire())
-        assertEquals(
-            "a rectangle begins on the wire's end",
-            200.0,
-            pinUnderPress(page, ShapeKind.RECTANGLE, 200.5, 100.5, 12.0)?.absX,
-        )
     }
 
     /** The claim a committed figure carries is the kind, not just "a tool drew me". */

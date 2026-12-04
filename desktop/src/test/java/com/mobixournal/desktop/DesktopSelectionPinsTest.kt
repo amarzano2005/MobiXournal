@@ -1,9 +1,13 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.ink.InkSample
 import com.mobixournal.desktop.ink.shapeStroke
 import com.mobixournal.desktop.io.DesktopDocuments
+import com.mobixournal.desktop.io.DesktopSaves
+import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.sheet.DesktopGuidePose
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.Viewport
@@ -22,9 +26,15 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
+import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.render.DrawingGuide
 import com.mobixournal.render.ElementRef
+import com.mobixournal.render.FigurePins
 import com.mobixournal.render.PageSelection
+import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.rectRegion
@@ -93,9 +103,13 @@ class DesktopSelectionPinsTest {
         return tab
     }
 
-    private fun scene(tab: DesktopTab, tool: DesktopTool): ImageComposeScene =
+    private fun scene(
+        tab: DesktopTab,
+        tool: DesktopTool,
+        paintProbe: ((List<List<InkSample>>, Long) -> Unit)? = null,
+    ): ImageComposeScene =
         ImageComposeScene(width, height, Density(1f)) {
-            PageCanvas(tab = tab, panMode = false, tool = tool, onViewport = {}, onFit = {})
+            PageCanvas(tab = tab, panMode = false, tool = tool, onViewport = {}, onFit = {}, paintProbe = paintProbe)
         }
 
     private fun pixels(scene: ImageComposeScene): IntArray {
@@ -142,6 +156,170 @@ class DesktopSelectionPinsTest {
             (-6..6).count { dx -> isPin(pixels[(450 + dy) * width + (320 + dx)]) }
         }
         assertTrue("$when_: the end at 320 is a solid mark ($solid pin px)", solid >= 60)
+    }
+
+    @Test
+    fun `a rectangle keeps the last usable preview when its moving endpoint returns to the start pin`() {
+        val tab = tab(withRectangle = false)
+        val originalWire = tab.document.page(0).layers.flatMap { it.elements }.single()
+        var preview = emptyList<InkSample>()
+        val scene = scene(tab, DesktopTool.RECTANGLE) { drafts, _ -> preview = drafts.first().toList() }
+        try {
+            pixels(scene)
+            pointer(scene, PointerEventType.Press, 320f, 450f, 1_000L)
+            pointer(scene, PointerEventType.Move, 344f, 475f, 1_016L)
+            pixels(scene)
+            pointer(scene, PointerEventType.Move, 327f, 456f, 1_024L)
+            pixels(scene)
+            assertEquals(listOf(320.0, 344.0), preview.map { it.x }.distinct().sorted())
+            assertEquals(listOf(450.0, 475.0), preview.map { it.y }.distinct().sorted())
+            pointer(scene, PointerEventType.Release, 327f, 456f, 1_032L, pressed = false)
+
+            val elements = tab.document.page(0).layers.flatMap { it.elements }
+            assertEquals(2, elements.size)
+            assertEquals(originalWire, elements.first())
+            val rectangle = elements.filterIsInstance<com.mobixournal.format.model.ParametricShapeElement>().single()
+            assertEquals(listOf(320.0, 344.0), rectangle.vertices.map { it.x }.distinct().sorted())
+            assertEquals(listOf(450.0, 475.0), rectangle.vertices.map { it.y }.distinct().sorted())
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `a line and rectangle keep the last visible geometry when the drag briefly returns to its start`() {
+        for (tool in listOf(DesktopTool.LINE, DesktopTool.RECTANGLE)) {
+            val tab = tab(withRectangle = false, withWire = tool == DesktopTool.RECTANGLE)
+            val original = tab.document.page(0).layers.flatMap { it.elements }
+            var preview = emptyList<InkSample>()
+            val scene = scene(tab, tool) { drafts, _ -> preview = drafts.first().toList() }
+            try {
+                val type = if (tool == DesktopTool.LINE) PointerType.Mouse else PointerType.Stylus
+                pixels(scene)
+                pointer(scene, PointerEventType.Press, 320f, 450f, 1_000L, pointerType = type)
+                pointer(scene, PointerEventType.Move, 344f, 475f, 1_016L, pointerType = type)
+                pixels(scene)
+                assertTrue("$tool draws a preview", preview.size >= 2)
+                val first = preview
+
+                pointer(scene, PointerEventType.Move, 320f, 450f, 1_032L, pointerType = type)
+                pixels(scene)
+                assertEquals("$tool keeps its last visible extent at the anchor", first, preview)
+
+                pointer(scene, PointerEventType.Move, 360f, 490f, 1_048L, pointerType = type)
+                pixels(scene)
+                val shown = preview.map { it.x to it.y }.toSet()
+                assertEquals(360.0, shown.maxOf { it.first }, 0.01)
+
+                pointer(scene, PointerEventType.Release, 320f, 450f, 1_064L, pressed = false, pointerType = type)
+                pixels(scene)
+                assertTrue(preview.isEmpty())
+                val elements = tab.document.page(0).layers.flatMap { it.elements }
+                assertEquals(original, elements.dropLast(1))
+                val saved = when (val element = elements.last()) {
+                    is ParametricShapeElement -> element.vertices.map { it.x to it.y }
+                    is Stroke -> element.points.map { it.x to it.y }
+                    else -> error("Unexpected $tool element $element")
+                }
+                assertEquals("$tool saves what was visible before release", shown, saved.toSet())
+            } finally {
+                scene.close()
+                tab.document.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a radial line is kept when the compass would project both ends to one point`() {
+        val tab = tab(withRectangle = false, withWire = false)
+        tab.guide = DesktopGuidePose(0, DrawingGuide.Compass(250.0, 250.0, 100.0))
+        val scene = scene(tab, DesktopTool.LINE)
+        try {
+            pixels(scene)
+            pointer(scene, PointerEventType.Press, 250f, 150f, 1_000L)
+            pointer(scene, PointerEventType.Move, 250f, 142f, 1_016L)
+            pointer(scene, PointerEventType.Release, 250f, 142f, 1_032L, pressed = false)
+            val line = tab.document.page(0).layers.flatMap { it.elements }.single() as Stroke
+            assertEquals(listOf(150.0, 142.0), line.points.map { it.y })
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `line rectangle and polygon drafts hold the same endpoint pin as Android`() {
+        for (tool in listOf(DesktopTool.LINE, DesktopTool.RECTANGLE, DesktopTool.POLYGON)) {
+            val tab = tab(withRectangle = false)
+            val scene = scene(tab, tool)
+            try {
+                pixels(scene)
+                pointer(scene, PointerEventType.Press, 248f, 380f, 1_000L)
+                pointer(scene, PointerEventType.Move, 326f, 453f, 1_016L)
+                assertEquals(320.0, tab.draftPinSpan!!.endX, 0.01)
+                assertEquals(450.0, tab.draftPinSpan!!.endY, 0.01)
+                assertNearWireEndMarked(pixels(scene), tool.name)
+                pointer(scene, PointerEventType.Move, 335f, 450f, 1_032L)
+                assertEquals(320.0, tab.draftPinSpan!!.endX, 0.01)
+                pointer(scene, PointerEventType.Release, 335f, 450f, 1_048L, pressed = false)
+                val page = tab.document.page(0)
+                assertEquals(2, page.layers.sumOf { it.elements.size })
+                assertTrue(tab.magnetTargets.isEmpty())
+            } finally {
+                scene.close()
+                tab.document.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a selected polygon moves from its body and holds the wire endpoint`() {
+        val tab = tab(withRectangle = false)
+        val polygon = requireNotNull(ParametricShapes.elementForShapeTool(
+            ShapeKind.POLYGON, ShapeBuilder.build(ShapeKind.POLYGON, 184.0, 410.0, 264.0, 490.0, 2.0),
+            0xFF000000.toInt(), 2.0, aspectLocked = false,
+        ))
+        tab.document.editPage(0) { page -> page.copy(layers = listOf(Layer(listOf(wire(), polygon)))) }
+        tab.selection = PageSelection(rectRegion(184.0, 410.0, 264.0, 490.0), setOf(ElementRef(0, 1)))
+        val scene = scene(tab, DesktopTool.POLYGON)
+        try {
+            pixels(scene)
+            pointer(scene, PointerEventType.Press, 224f, 450f, 1_000L)
+            pointer(scene, PointerEventType.Move, 272f, 451f, 1_016L)
+            assertEquals(320.0, tab.magnetTargets.single().absX, 0.01)
+            pointer(scene, PointerEventType.Move, 267f, 450f, 1_032L)
+            assertEquals(320.0, tab.magnetTargets.single().absX, 0.01)
+            pointer(scene, PointerEventType.Release, 267f, 450f, 1_048L, pressed = false)
+            val saved = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().single()
+            assertEquals(polygon.vertices.map { it.copy(x = it.x + 56.0) }, saved.vertices)
+            for (format in listOf(SaveFormat.MOBIX, SaveFormat.ORIGINAL)) {
+                val extension = if (format == SaveFormat.MOBIX) "mobix" else "xopp"
+                val target = File(temp.root, "joined-polygon.$extension")
+                DesktopSaves.save(tab.document, target, format)
+                DocumentLoader.load(target).use { reopened ->
+                    val reopenedPolygon = reopened.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().single()
+                    assertTrue(FigurePins.pinsOf(reopenedPolygon).any { (x, y) -> abs(x - 320.0) < 0.01 && abs(y - 450.0) < 0.01 })
+                }
+            }
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun `hover reveals only the compatible wire end in reach`() {
+        val tab = tab(withRectangle = false)
+        val scene = scene(tab, DesktopTool.RECTANGLE)
+        try {
+            pixels(scene)
+            pointer(scene, PointerEventType.Move, 298f, 450f, 1_000L, pressed = false)
+            assertNearWireEndMarked(pixels(scene), "hover")
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
     }
 
     @Test
@@ -263,6 +441,7 @@ class DesktopSelectionPinsTest {
         y: Float,
         time: Long,
         pressed: Boolean = true,
+        pointerType: PointerType = PointerType.Mouse,
     ) {
         scene.sendPointerEvent(
             eventType = type,
@@ -271,7 +450,7 @@ class DesktopSelectionPinsTest {
                     id = PointerId(1),
                     position = Offset(x, y),
                     pressed = pressed,
-                    type = PointerType.Mouse,
+                    type = pointerType,
                     pressure = 1f,
                 ),
             ),

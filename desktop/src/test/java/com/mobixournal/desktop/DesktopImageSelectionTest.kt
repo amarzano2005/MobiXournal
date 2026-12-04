@@ -92,13 +92,10 @@ class DesktopImageSelectionTest {
 
     @Test
     fun `scaleFactors preserves aspect ratio when locked on corner drag`() {
-        // Dragging BOTTOM_RIGHT outward: from (300, 200) to (500, 250)
-        // dx = 400 - 100 = 300 (anchor is 100, 100; spanX = 200) -> sx = 300 / 200 = 1.5
-        // dy = 300 - 100 = 200 (spanY = 100) -> sy = 200 / 100 = 2.0
-        // Dominant is sy (abs(2.0 - 1.0) = 1.0 > abs(1.5 - 1.0) = 0.5)
+        // A locked corner uses the ratio of the two pointer distances from the anchor.
         val (sx, sy) = scaleFactors(imageBox, SelectionHandle.BOTTOM_RIGHT, x = 400.0, y = 300.0, lockAspect = true)
         assertEquals("both scale factors must be equal when locked", sx, sy, 1e-6)
-        assertEquals(2.0, sx, 1e-6)
+        assertEquals(kotlin.math.hypot(300.0, 200.0) / kotlin.math.hypot(200.0, 100.0), sx, 1e-6)
 
         // Without lock: independent scaling
         val (freeSx, freeSy) = scaleFactors(imageBox, SelectionHandle.BOTTOM_RIGHT, x = 400.0, y = 300.0, lockAspect = false)

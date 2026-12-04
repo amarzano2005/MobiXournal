@@ -181,7 +181,8 @@ class DesktopDwellTest {
                 elements(tab).filterIsInstance<ParametricShapeElement>().isEmpty(),
             )
             val stroke = elements(tab).filterIsInstance<Stroke>().last()
-            assertEquals("every sample is on the page, wobble included", drawn + 1, stroke.points.size)
+            assertTrue("the original path remains after simplification", stroke.points.size > 5)
+            assertEquals(320.0, stroke.points.last().y, 1e-5)
         } finally {
             tab.document.close()
         }

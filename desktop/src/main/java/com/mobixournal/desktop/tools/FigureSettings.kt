@@ -21,6 +21,7 @@ internal object FigureSettings {
     const val MIN_ANGLE = 5.0
     const val MAX_ANGLE = 175.0
 
+    private const val SNAP_TO_GRID = "figure.snapToGrid"
     private const val TRIANGLE_KIND = "figure.triangleKind"
     private const val SCALENE_A = "figure.scaleneAngleA"
     private const val SCALENE_B = "figure.scaleneAngleB"
@@ -46,10 +47,12 @@ internal object FigureSettings {
         trapezoidAngleA = angle(properties, TRAPEZOID_A, 75.0),
         trapezoidAngleB = angle(properties, TRAPEZOID_B, 60.0),
         polygonSides = polygonSides(properties),
+        snapToGrid = properties.getProperty(SNAP_TO_GRID).toBoolean(),
     )
 
     /** Write every answer; none is rounded away, so a reopened window draws what the last one drew. */
     fun write(properties: Properties, shape: FigureShape) {
+        properties.setProperty(SNAP_TO_GRID, shape.snapToGrid.toString())
         properties.setProperty(TRIANGLE_KIND, shape.triangleKind.name)
         properties.setProperty(SCALENE_A, shape.scaleneAngleA.toString())
         properties.setProperty(SCALENE_B, shape.scaleneAngleB.toString())

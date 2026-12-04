@@ -268,10 +268,18 @@ class PenPacketStrokeTest {
 
             nanos += 2_500_000L
             path.send(packet(240f, 100f, pressure = 1f, atNanos = nanos))
+            val first = draft.first()
+            val last = draft.last()
             path.send(packet(240f, 100f, pressure = 0f, tip = false, atNanos = nanos + 2_500_000L))
             // `send` is a packet plus the frame that consumes it, which is what the canvas's ticker does.
             assertEquals("the lift flushes the tail and commits one stroke", before + 1, strokes(tab).size)
-            assertEquals("with every sample the hand drew", 10, strokes(tab).last().points.size)
+            val stored = strokes(tab).last().points
+            assertTrue("storage simplifies the live samples", stored.size in 3..9)
+            assertEquals(first.x, stored.first().x, 1e-6)
+            assertEquals("the final contact is kept at its reported position", 240.0, stored.last().x, 1e-6)
+            assertEquals(100.0, stored.last().y, 1e-6)
+            assertEquals(first.factor.toDouble() * 4.0, stored.first().width, 1e-6)
+            assertEquals(last.factor.toDouble() * 4.0, stored.last().width, 1e-6)
             assertTrue("one stroke is one undo step", tab.canUndo)
         } finally {
             tab.document.close()

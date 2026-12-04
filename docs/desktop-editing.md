@@ -27,13 +27,17 @@ Four more gestures beside the ink, all built on `mobix-core` so the window has n
 - **Six geometry slots draw figures.** Line, Arrow (its double-headed twin in the slot's menu), Axes (the shared
   `ShapeKind.COORDINATE_AXIS`), Rectangle, Ellipse and Polygon each turn one drag into an ordinary
   constant-width stroke through `ShapeBuilder` — the tablet's own builder — so a figure made here
-  round-trips through `.xopp` as ink. The preview is the **same draft list** the sheet already paints, and
-  the outline cached for it is keyed by the **box the draft covers**, not by its last vertex: a closed
-  figure's last vertex is the corner the press landed on, so a key of that handed back one frame's outline
-  for the whole drag (`StrokePathCacheTest`).
-  `Shift` snaps the drag's direction to 45°, a drag shorter than 4 pt draws nothing, and `Esc` cancels
-  through `DesktopShellState.liveDrag`. With a geometry slot picked the tablet's **packets stand
+  round-trips through `.xopp` as ink. The preview uses the same geometry the app writes on release.
+  The shape tools use Android's endpoint magnet and proximity hints. During placement, the press
+  fixes the first endpoint and the drag aims the second. Moving a selected object and stretching the
+  end of a line or arrow use the same snap rules as on Android.
+  The first 4 pt distinguish a drag from a click. Once an outline is visible, a momentary return to
+  the press or a position with no drawable extent keeps the last usable outline, including on release.
+  `Shift` snaps the drag's direction to 45°, and `Esc` cancels the draft through
+  `DesktopShellState.liveDrag`. With a geometry slot picked the tablet's **packets stand
   aside**: a pen contact must not ink under a figure being dragged.
+  While a figure is selected, a press on its body or handles edits that figure. Press outside to clear
+  the selection before drawing the next one.
 - **The eraser's two members are two slots.** `Eraser` (`E`) cuts the disc's path out of the stroke it
   crosses; `Eraser (whole)` (`Shift+E`) removes every stroke the disc touches. They differ by
   `DesktopTool.eraserMode()` (`EraserMode.STANDARD` / `WHOLE_STROKE`), which `PageInkGesture` passes to
@@ -92,24 +96,25 @@ family's default size, then the lift **asks first** in this lane — the graph d
 grid — before committing **one** element as **one undo step**; a cancelled question leaves nothing behind. A
 **circuit component** is asked nothing: its drag's two **ends** are the part — rotated to the hand and snapped
 onto the pins in reach — drawn **live** along the pen where it will land
-(`DesktopCircuitPreviewTest`). The placement hands the window to the **marquee** (`S`), as the tablet does, so
-the next drag moves what was just made; the **pencil**, or a **double-click** on the element, reopens the same
+(`DesktopCircuitPreviewTest`). The placement leaves its tool active and selects the new component, so
+the next drag on its body can join it to another part; the **pencil**, or a **double-click** on the element, reopens the same
 lane on it ([selection.md](selection.md) owns the grips). Geometry, builders and the family palettes
 (`CircuitFamily`: passive `K`, active `Shift+K`, logic `Alt+K`) are shared with the tablet, and a slot's
 submenu stays its **second** click, a circuit palette included (`ToolSlotClickTest` drives the scene).
+
+In **Settings → Figures**, **Snap to grid** aligns the endpoints of new figures and circuit parts to
+the page ruling. A compatible pin within reach takes priority. The setting is off by default.
 
 ## Selecting, moving, resizing and turning
 
 The window's selection is the tablet's, cut along the seam the core already had. **Marquee** (`S`) and
 **Lasso** (`V`) share one slot, so the strip still shows one "pick things" tool: a **drag** traces a region
 (the straight box, or the freehand loop) which is painted as it is drawn, and the **lift** selects every
-element wholly inside it; a **press inside the live outline** acts on the selection instead of starting a
-new one — the body moves it, a **corner handle** scales it about the opposite corner, and the **handle above
-it** turns it about its centre (`Shift` snaps the turn to 15°). A **line** and an **arrow** wear no outline at all: two
+element wholly inside it on the active layer. A tap picks the topmost element at the press. A **press inside the live outline** acts on the selection instead of starting a
+new one — the body moves it, a **corner handle** scales it about the opposite corner, and the **handle to its right** turns it about its centre (`Shift` snaps the turn to 15°). A **line** and an **arrow** wear no outline at all: two
 squares on the ink's own ends and the turn ring are their whole selection, and dragging either square
 lengthens or re-aims it, the grabbed end following the pointer and the far end staying — a free resize with the
-pen's width locked, its ring hanging off the shaft's middle instead of floating over the box; a press on the band above or below the ink
-carries it. Both paths recompute from the page **as it
+pen's width locked, its ring hanging off the shaft's middle instead of floating over the box; a press within the grab distance of the shaft carries it. Empty space beside a diagonal line stays available for selection. Both paths recompute from the page **as it
 was at grab time**, so dragging back and forth cannot compound, and one drag is one edit and **one undo
 step**. `Delete` (or `Backspace`) removes what is caught, also as one step; `Esc` drops the outline before it
 means anything else. A selection belongs to the page it was drawn on: turning the page lets it go, because

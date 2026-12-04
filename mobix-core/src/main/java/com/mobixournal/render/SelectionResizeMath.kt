@@ -111,38 +111,26 @@ object SelectionResizeMath {
         return ((currentPt - anchorPt) / start).coerceIn(minScale, maxScale)
     }
 
-    /**
-     * Horizontal and vertical scale factors for a corner handle drag about ([anchorX], [anchorY]).
-     *
-     * When [lockAspect] is true (and neither axis is flat), both axes use the dominant scale
-     * factor (`sx == sy`). Flat axes always keep a factor of `1.0`.
-     */
-    fun cornerScaleFactors(
-        bounds: Bounds,
-        handleIsLeft: Boolean,
-        handleIsTop: Boolean,
-        currentX: Double,
-        currentY: Double,
+    /** Scale about a fixed anchor from the actual press, including presses off the handle centre. */
+    fun dragScaleFactors(
+        axis: ResizeAxis,
         anchorX: Double,
         anchorY: Double,
-        lockAspect: Boolean,
-        flatX: Boolean,
-        flatY: Boolean,
+        startX: Double,
+        startY: Double,
+        currentX: Double,
+        currentY: Double,
         minScale: Double = MIN_SCALE,
         maxScale: Double = MAX_SCALE,
-    ): Pair<Double, Double> {
-        val startX = if (handleIsLeft) bounds.left else bounds.right
-        val startY = if (handleIsTop) bounds.top else bounds.bottom
-        val spanX = startX - anchorX
-        val spanY = startY - anchorY
-        var sx = if (flatX || spanX == 0.0) 1.0 else (currentX - anchorX) / spanX
-        var sy = if (flatY || spanY == 0.0) 1.0 else (currentY - anchorY) / spanY
-        if (lockAspect && !flatX && !flatY) {
-            val s = if (abs(sx - 1.0) >= abs(sy - 1.0)) sx else sy
-            sx = s
-            sy = s
-        }
-        return sx.coerceIn(minScale, maxScale) to sy.coerceIn(minScale, maxScale)
+    ): Pair<Double, Double> = when (axis) {
+        ResizeAxis.BOTH -> proportionalDistanceScale(
+            anchorX, anchorY, currentX, currentY, hypot(startX - anchorX, startY - anchorY), minScale, maxScale,
+        ).let { it to it }
+        ResizeAxis.FREE -> axisScaleFactor(startX, currentX, anchorX, minScale, maxScale) to
+            axisScaleFactor(startY, currentY, anchorY, minScale, maxScale)
+        ResizeAxis.X -> axisScaleFactor(startX, currentX, anchorX, minScale, maxScale) to 1.0
+        ResizeAxis.Y -> 1.0 to axisScaleFactor(startY, currentY, anchorY, minScale, maxScale)
+        ResizeAxis.SHAFT -> 1.0 to 1.0
     }
 
     /**

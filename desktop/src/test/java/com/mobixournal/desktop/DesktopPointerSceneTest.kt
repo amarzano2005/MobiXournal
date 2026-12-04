@@ -103,7 +103,10 @@ class DesktopPointerSceneTest {
             // max(minimumPressure, pressure × multiplier) × the tool's width — desktop Xournal++'s
             // filter, the one `PressureCurve` implements for both shells.
             assertEquals("a light press draws light", 4.0 * 0.2f, drawn.points[0].width, 1e-5)
-            assertEquals("and a full press draws at the tool's width", 4.0, drawn.points[2].width, 1e-5)
+            val alpha = com.mobixournal.render.StrokeSmoother.PRESSURE_ALPHA
+            val middle = 0.2f + alpha * (0.5f - 0.2f)
+            val last = middle + alpha * (1f - middle)
+            assertEquals("the last width follows the shared pressure smoother", (4f * last).toDouble(), drawn.points[2].width, 1e-5)
             assertFalse("the widths differ, so the stroke is a taper", drawn.uniformWidth)
             assertEquals(Tool.PEN, drawn.tool)
             assertTrue("the lift recorded one undo step", tab.canUndo)

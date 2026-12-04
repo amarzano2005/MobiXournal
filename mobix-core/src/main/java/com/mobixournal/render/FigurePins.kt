@@ -268,12 +268,13 @@ object FigurePins {
         page: Page,
         element: Element?,
         exclude: Set<ElementRef> = emptySet(),
+        hiddenLayers: Set<Int> = emptySet(),
     ): SelectionMarks {
         val family = element?.let(::pinFamilyOf) ?: return SelectionMarks(emptyList(), emptyList())
         val compatible = if (family == PinFamily.FIGURE) {
-            joiningPins(page, family, exclude)
+            joiningPins(page, family, exclude, hiddenLayers)
         } else {
-            targets(page, family, exclude = exclude)
+            targets(page, family, exclude = exclude, hiddenLayers = hiddenLayers)
         }
         if (compatible.isEmpty()) return SelectionMarks(emptyList(), emptyList())
         return SelectionMarks(pinsOf(element), compatible)
@@ -409,21 +410,21 @@ object FigurePins {
         page: Page,
         kind: ShapeKind,
         exclude: Set<ElementRef> = emptySet(),
-    ): List<PinTarget> = familyOf(kind)?.let { joiningPins(page, it, exclude) }.orEmpty()
+        hiddenLayers: Set<Int> = emptySet(),
+    ): List<PinTarget> = familyOf(kind)?.let { joiningPins(page, it, exclude, hiddenLayers) }.orEmpty()
 
-    /**
-     * The pins of the elements that could join a family — the mirror of [aimsAt], for the one family that is
-     * only ever joined: a drawn figure. Empty for a connector, whose marks are its own targets.
-     */
+    /** Pins of elements that can attach to this figure family. */
     private fun joiningPins(
         page: Page,
         family: PinFamily,
         exclude: Set<ElementRef>,
+        hiddenLayers: Set<Int>,
     ): List<PinTarget> {
         if (family != PinFamily.FIGURE) return emptyList()
         val actors = PinFamily.entries.filter { aimsAt(it, PinFamily.FIGURE) }.toSet()
         val out = mutableListOf<PinTarget>()
         page.layers.forEachIndexed { layerIndex, layer ->
+            if (layerIndex in hiddenLayers) return@forEachIndexed
             layer.elements.forEachIndexed { elementIndex, other ->
                 if (ElementRef(layerIndex, elementIndex) in exclude) return@forEachIndexed
                 val family = pinFamilyOf(other) ?: return@forEachIndexed
@@ -545,9 +546,11 @@ object FigurePins {
         actor: PinFamily,
         exclude: Set<ElementRef> = emptySet(),
         near: Bounds? = null,
+        hiddenLayers: Set<Int> = emptySet(),
     ): List<PinTarget> {
         val out = mutableListOf<PinTarget>()
         page.layers.forEachIndexed { layerIndex, layer ->
+            if (layerIndex in hiddenLayers) return@forEachIndexed
             layer.elements.forEachIndexed { elementIndex, element ->
                 if (ElementRef(layerIndex, elementIndex) in exclude) return@forEachIndexed
                 val family = pinFamilyOf(element) ?: return@forEachIndexed

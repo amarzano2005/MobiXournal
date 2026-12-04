@@ -132,9 +132,6 @@ fun DesktopTool.shapeKind(): ShapeKind? = when (this) {
     else -> null
 }
 
-/** A click with a shape tool is not a figure: a drag shorter than this draws nothing. */
-const val MIN_SHAPE_DRAG_PT = 4.0
-
 /**
  * The vertices of the shape a drag describes, in page points — the one decision a shape tool makes.
  *
@@ -159,7 +156,7 @@ fun shapeFromDrag(
     val dx = x1 - x0
     val dy = y1 - y0
     val length = hypot(dx, dy)
-    if (length < MIN_SHAPE_DRAG_PT) return emptyList()
+    if (length == 0.0) return emptyList()
     val (ex, ey) = if (constrained) {
         val step = PI / 4.0
         val angle = round(atan2(dy, dx) / step) * step

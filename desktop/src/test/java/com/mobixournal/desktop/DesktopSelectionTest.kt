@@ -122,10 +122,10 @@ class DesktopSelectionTest {
     }
 
     @Test
-    fun `the turn handle sits above the outline and is grabbed first`() {
-        assertEquals(SelectionHandle.ROTATE, selectionHandleAt(selection, 150.0, 100.0 - 26.0, tolPt = 4.0))
+    fun `the turn handle sits to the right of the outline and is grabbed first`() {
+        assertEquals(SelectionHandle.ROTATE, selectionHandleAt(selection, 226.0, 130.0, tolPt = 4.0))
         // A press that lands between the ring and the edge is still the ring's: nothing else is up there.
-        assertEquals(SelectionHandle.ROTATE, selectionHandleAt(selection, 150.0, 100.0 - 24.0, tolPt = 4.0))
+        assertEquals(SelectionHandle.ROTATE, selectionHandleAt(selection, 224.0, 130.0, tolPt = 4.0))
     }
 
     @Test
@@ -158,14 +158,12 @@ class DesktopSelectionTest {
     fun `a line wears two end handles and stretches only along its length`() {
         // 64 pt long and 4 pt of box: a line drawn at its pen's own width.
         val line = PageSelection(rectRegion(100.0, 100.0, 164.0, 104.0), setOf(ElementRef(0, 0)))
-        assertEquals("the left end", SelectionHandle.LEFT, selectionHandleAt(line, 100.0, 102.0, tolPt = 9.0))
-        assertEquals("the right end", SelectionHandle.RIGHT, selectionHandleAt(line, 164.0, 102.0, tolPt = 9.0))
-        // The corner collapses into the end handle: a press there lengthens the line, it does not scale it.
-        assertEquals(SelectionHandle.RIGHT, selectionHandleAt(line, 164.0, 104.0, tolPt = 9.0))
-        // The band above and below the line carries it — where the edge handle that could only multiply by
-        // one used to sit and leave the drag looking dead.
-        assertEquals("the middle", SelectionHandle.BODY, selectionHandleAt(line, 132.0, 102.0, tolPt = 9.0))
-        assertEquals("the band above it", SelectionHandle.BODY, selectionHandleAt(line, 132.0, 96.0, tolPt = 9.0))
+        val shaft = SelectionShaft(100.0, 102.0, 164.0, 102.0)
+        fun hit(x: Double, y: Double) = selectionHandleAt(line, x, y, tolPt = 9.0, shaft = shaft)
+        assertEquals(SelectionHandle.SHAFT_TAIL, hit(100.0, 102.0))
+        assertEquals(SelectionHandle.SHAFT_TIP, hit(164.0, 104.0))
+        assertEquals(SelectionHandle.BODY, hit(132.0, 102.0))
+        assertEquals(SelectionHandle.BODY, hit(132.0, 96.0))
 
         val (sx, sy) = scaleFactors(line.bounds, SelectionHandle.RIGHT, x = 228.0, y = 102.0)
         assertEquals("the drag's own ratio about the far end", 2.0, sx, 1e-6)
@@ -237,6 +235,12 @@ class DesktopSelectionTest {
             scene.render()
             Snapshot.sendApplyNotifications()
 
+            val initial = tab.document.page(0)
+            // Starting on unselected ink traces a new region without moving the bar.
+            drag(scene, 130f, 100f, 220f, 160f)
+            assertNull(tab.selection)
+            assertEquals(initial, tab.document.page(0))
+
             // A marquee around the first bar only.
             drag(scene, 80f, 80f, 200f, 140f)
             val selection = tab.selection
@@ -251,7 +255,7 @@ class DesktopSelectionTest {
             )
 
             // A drag from inside it moves the ink by the drag's own travel.
-            drag(scene, 120f, 100f, 150f, 130f)
+            drag(scene, 130f, 100f, 160f, 130f)
             val moved = tab.document.page(0).layers[caught.layerIndex].elements[caught.elementIndex]
             assertEquals(128.0, ElementBounds.of(moved).left, 1e-6)
             assertEquals(128.0, ElementBounds.of(moved).top, 1e-6)
@@ -556,7 +560,7 @@ class DesktopSelectionTest {
             selectionHandleAt(line, 200.0, 100.0, tolPt = 4.0, shaft = shaft),
         )
         assertEquals(
-            SelectionHandle.BODY,
+            SelectionHandle.NONE,
             selectionHandleAt(line, 200.0, 100.0, tolPt = 4.0, shaft = shaft),
         )
         // The turn is still offered, and its ring hangs off the **middle of the ink**: rotating a line does not

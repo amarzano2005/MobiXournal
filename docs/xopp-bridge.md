@@ -143,6 +143,8 @@ app's policy ([mobix-schema-spec.md](mobix-schema-spec.md), rule 4).
      living elements, each with a digest of the ink it became, so the export can be *re-imported* with
      its semantics instead of only as the drawing — the block, the escaping a comment forces and the
      verification rule are all specified [below](#the-bridge-metadata-block-and-its-two-hazards).
+     Android and Windows check these claims when opening either `.xopp` container, so a valid claim
+     restores the figure and its saved proportion lock.
    - **The synthesized `.xopp` is a real document, not a rendering**: it opens, prints and edits in
      desktop Xournal++ like any other file, because every element is emitted as ordinary strokes and
      text — the metadata is additive.

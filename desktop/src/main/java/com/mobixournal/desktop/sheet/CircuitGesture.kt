@@ -14,70 +14,42 @@ import com.mobixournal.format.model.Page
 import com.mobixournal.render.CircuitElementFactory
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.EndsMagnet
-import com.mobixournal.render.FigurePins
 import com.mobixournal.render.LivingPlacement
 import com.mobixournal.render.ShapeKind
+import com.mobixournal.render.Vec2
+import kotlin.math.hypot
 
-/**
- * A **circuit drag**: the two page points a component is pulled out between, and the part that span
- * places.
- *
- * The tablet has always authored a component from the drag's own line — a part drawn at 45° is rotated
- * to lie along the hand — and aims both ends at the page's pins through `CircuitSnapping`. The window
- * used to take the drag's *bounding box* instead, so a drag up or down laid the component out
- * horizontally across the box's width and a part could not be turned at all; and its lift never asked
- * the magnet, so a wire or a component drawn onto a pin stayed a few points off it and nothing was ever
- * joined.
- *
- * Both ends are snapped **before** the element is built, by the same reach the tablet previews with
- * (`CircuitSnapping.thresholdFor`), so what the drag shows is exactly what the lift writes — and a wire
- * (the Line tool) is snapped by the same rule in `shapeDrag`.
- */
-/**
- * A **figure being inserted**, with its two ends pulled onto the lines it may be paired with.
- *
- * The sheet marks the ends of the lines a figure can join while the figure is being drawn, so the corner under
- * the hand has to be able to land on one: the anchor lands on the end it was put on, the corner on the one it
- * is aimed at (`CircuitSnapping.draftTargets`, the same targets the marks come from — the tablet applies the
- * identical rule in its `snappedShapePoint`). Without it the pairing only existed after the lift, and a
- * rectangle drawn onto a line's end was written a few points short of the pin it had just been shown.
- *
- * A kind that is not a figure gets its points back untouched: a connector's own ends are snapped by
- * `snapWireEnds`, and a table or a bond carries no pins at all.
- */
-internal fun figureDragAnchor(
+/** Fixed snapped origin and moving endpoint, as in the Android shape draft. */
+internal class FigurePlacementDrag(
     kind: ShapeKind,
     page: Page?,
-    x: Double,
-    y: Double,
-    scale: Float,
-    magnet: EndsMagnet,
-): Pair<Double, Double> = snapDragPin(kind, page, x, y, scale, magnet, start = true)
+    press: Vec2,
+    private val scale: Float,
+    hiddenLayers: Set<Int> = emptySet(),
+    snapToGrid: Boolean = false,
+) {
+    private val magnet = EndsMagnet()
+    private val grid = page?.takeIf { snapToGrid }?.let {
+        com.mobixournal.render.Snapping.lattice(it.background, it.width)::snap
+    }
+    val targets = page?.let { CircuitSnapping.draftTargets(kind, it, hiddenLayers) }.orEmpty()
+    private val anchor = magnet.draftPoint(press.x, press.y, true, targets, scale, grid)
+    val endCaught: Boolean get() = magnet.caught.lastOrNull() != null
+    val caught: List<CircuitSnapping.PinTarget> get() = magnet.caught.filterNotNull()
+    val initialSpan = CircuitSpan(anchor.first, anchor.second, anchor.first, anchor.second)
 
-/** The corner that follows the hand: [figureDragAnchor]'s other end. */
-internal fun figureDragCorner(
-    kind: ShapeKind,
-    page: Page?,
-    x: Double,
-    y: Double,
-    scale: Float,
-    magnet: EndsMagnet,
-): Pair<Double, Double> = snapDragPin(kind, page, x, y, scale, magnet, start = false)
+    fun spanAt(pointer: Vec2): CircuitSpan {
+        val (x, y) = magnet.draftPoint(pointer.x, pointer.y, false, targets, scale, grid)
+        return CircuitSpan(anchor.first, anchor.second, x, y)
+    }
+}
 
-/** Nothing to aim at — or a kind with no pins — leaves the hand's own point where it is. */
-private fun snapDragPin(
-    kind: ShapeKind,
-    page: Page?,
-    x: Double,
-    y: Double,
-    scale: Float,
-    magnet: EndsMagnet,
-    start: Boolean,
-): Pair<Double, Double> {
-    val targets = page?.let { CircuitSnapping.draftTargets(kind, it) }.orEmpty()
-    if (targets.isEmpty()) return x to y
-    val reach = CircuitSnapping.thresholdFor(scale)
-    return if (start) magnet.snapStart(x, y, targets, reach) else magnet.snapEnd(x, y, targets, reach)
+internal fun CircuitSpan.guided(tab: DesktopTab): CircuitSpan {
+    val guide = tab.guide ?: return this
+    val (sx, sy) = guide.project(tab.page, startX, startY)
+    val (ex, ey) = guide.project(tab.page, endX, endY)
+    if (sx == ex && sy == ey && (startX != endX || startY != endY)) return this
+    return CircuitSpan(sx, sy, ex, ey)
 }
 
 internal data class CircuitSpan(
@@ -104,12 +76,12 @@ internal fun circuitSpan(
     scale: Float,
     /** The live drag's hold, one per end; null judges each frame on its own (a test, a click). */
     magnet: EndsMagnet? = null,
+    hiddenLayers: Set<Int> = emptySet(),
 ): CircuitSpan {
-    val targets = CircuitSnapping.gestureTargets(kind, page).orEmpty()
-    val reach = CircuitSnapping.thresholdFor(scale)
-    val (sx, sy) = magnet?.snapStart(startX, startY, targets, reach)
+    val targets = CircuitSnapping.draftTargets(kind, page, hiddenLayers)
+    val (sx, sy) = magnet?.draftPoint(startX, startY, true, targets, scale)
         ?: CircuitSnapping.snapPoint(page, startX, startY, false, true, scale, targets)
-    val (ex, ey) = magnet?.snapEnd(endX, endY, targets, reach)
+    val (ex, ey) = magnet?.draftPoint(endX, endY, false, targets, scale)
         ?: CircuitSnapping.snapPoint(page, endX, endY, false, true, scale, targets)
     return CircuitSpan(sx, sy, ex, ey)
 }
@@ -122,26 +94,15 @@ internal fun circuitSpan(
  * is the family's canonical length, a drag spans its two ends. Nothing here decides geometry.
  */
 internal fun circuitPreview(kind: ShapeKind, span: CircuitSpan, ink: DesktopInk): Element? {
-    val dx = span.endX - span.startX
-    val dy = span.endY - span.startY
-    val rawLen = kotlin.math.hypot(dx, dy)
-    if (rawLen < 2.0) return null
-    val cx = (span.startX + span.endX) / 2.0
-    val cy = (span.startY + span.endY) / 2.0
-    val deg = Math.toDegrees(kotlin.math.atan2(dy, dx))
-    val normDeg = if (deg < 0.0) deg + 360.0 else deg
-    val symbol = kind.name
-    val pins = CircuitElementFactory.defaultPinsFor(symbol, rawLen)
-    return com.mobixournal.format.model.CircuitElement(
-        symbol = symbol,
-        positionX = cx,
-        positionY = cy,
-        rotation = normDeg,
+    if (hypot(span.endX - span.startX, span.endY - span.startY) < 2.0) return null
+    return CircuitElementFactory.placedElementFor(
+        symbol = kind.name,
+        startX = span.startX,
+        startY = span.startY,
+        endX = span.endX,
+        endY = span.endY,
         strokeColor = ink.colour,
         strokeWidth = ink.width.toDouble(),
-        value = null,
-        pins = pins,
-        id = null,
     )
 }
 
@@ -180,6 +141,7 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
     ink: DesktopInk,
     view: DragView,
     previewLiving: MutableState<Element?>?,
+    snapToGrid: Boolean,
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onPlace: (ShapeKind, CircuitSpan) -> Unit,
 ) {
@@ -199,33 +161,37 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
 
     // One hold per end, for the whole drag: the part does not flicker between a pin and the hand while the
     // pen rests on the edge of the reach.
-    val magnet = EndsMagnet()
+    val placement = FigurePlacementDrag(kind, page, Vec2(x0, y0), view.current().zoom * density, tab.hiddenOn(tab.page), snapToGrid)
 
     /** The span from the press to the pointer at ([px], [py]), magnet and preview in one place. */
     fun spanAt(px: Float, py: Float): CircuitSpan {
         val (x1, y1) = pagePointOf(px, py, density, view.current())
-        return circuitSpan(kind, page, x0, y0, x1, y1, view.current().zoom * density, magnet)
+        return placement.spanAt(Vec2(x1, y1)).guided(tab)
     }
 
     fun preview(px: Float, py: Float) {
         val span = spanAt(px, py)
         // The pins the two ends have caught, lit while the hand is still down: the part lands on a pin the
         // user has already seen, not on one that only appears at the lift.
-        tab.magnetTargets = magnet.caught.filterNotNull()
+        tab.magnetTargets = placement.caught
+        tab.draftPinSpan = span
         previewLiving?.value = circuitPreview(kind, span, ink)
     }
 
+    tab.draftPinSpan = placement.initialSpan.guided(tab)
+    tab.magnetTargets = placement.caught
     // The preview begins only once the hand pulls the part out, avoiding any natural-size flash on down.
     view.beginDrag(lastX, lastY) { px, py -> preview(px, py) }
     try {
         while (!cancelled) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == start.id } ?: continue
+            if (cancelled) break
             lastX = change.position.x
             lastY = change.position.y
             view.moved(lastX, lastY)
             preview(lastX, lastY)
             if (change.changedToUpIgnoreConsumed() || !change.pressed) {
-                val span = spanAt(lastX, lastY)
+                val span = tab.draftPinSpan ?: break
                 previewLiving?.value = null
                 if (!cancelled) onPlace(kind, span)
                 break
@@ -236,6 +202,7 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
         view.endDrag()
         previewLiving?.value = null
         tab.magnetTargets = emptyList()
+        tab.draftPinSpan = null
         onLiveDrag(null)
     }
 }
@@ -266,6 +233,7 @@ internal suspend fun AwaitPointerEventScope.circuitPress(
         ink = ink,
         view = view,
         previewLiving = targets.livingPreview,
+        snapToGrid = targets.figures.snapToGrid,
         onLiveDrag = targets.onLiveDrag,
         onPlace = targets.onPlaceCircuit ?: { kind, span ->
             circuitElementForSpan(kind, span, ink)?.let { element -> placeLivingElement(tab, element, onEdited) }
@@ -273,28 +241,4 @@ internal suspend fun AwaitPointerEventScope.circuitPress(
         },
     )
     return true
-}
-
-/**
- * The **wire** magnet: a drawn stroke's two ends pulled onto the page's pins, when [kind] is a
- * connector (the Line tool, or a circuit symbol drawn as ink).
- *
- * Every other figure is the user's own geometry and is returned untouched — a rectangle near a pin must
- * not be pulled off the hand — and a page with no components has nothing to pull toward, so the answer
- * is the stroke itself.
- */
-internal fun snapWireEnds(
-    kind: ShapeKind,
-    points: List<com.mobixournal.format.model.StrokePoint>,
-    page: Page?,
-    scale: Float,
-    /** The live drag's hold, one per end; null judges the stroke once (the lift, a test). */
-    magnet: EndsMagnet? = null,
-): List<com.mobixournal.format.model.StrokePoint> {
-    if (page == null || points.size < 2 || !CircuitElementFactory.isConnectorKind(kind)) return points
-    // The targets are the ones the kind's own marks show (`FigurePins`): a wire joins parts and wires, an
-    // arrow joins every figure — and the ends moved are the figure's own pins, not its first and last
-    // vertex (a head repeats its tip).
-    val targets = CircuitSnapping.gestureTargets(kind, page).orEmpty()
-    return FigurePins.snapEnds(points, kind, targets, CircuitSnapping.thresholdFor(scale), magnet)
 }

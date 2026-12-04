@@ -3,33 +3,28 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
-import com.mobixournal.desktop.tools.desktopPickPadPt
-import com.mobixournal.desktop.tools.pickForDrag
-import com.mobixournal.desktop.tools.pressesOwnPin
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import com.mobixournal.format.model.Element
-import com.mobixournal.format.model.ImageElement
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.ParametricShapeElement
-import com.mobixournal.format.model.isLivingEntity
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.PinMagnet
-import com.mobixournal.render.SelectionTester
+import com.mobixournal.render.PointMagnet
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.PageSelection
-import com.mobixournal.render.shaftDrag
 import com.mobixournal.render.shaftOf
 import com.mobixournal.render.shaftTurn
 import com.mobixournal.render.rectRegion
 import com.mobixournal.render.SelectionEdit
 import com.mobixournal.render.SelectionRegion
-import com.mobixournal.render.ShapeKind
+import com.mobixournal.render.pickedAtLift
 import com.mobixournal.render.Vec2
 import kotlin.math.hypot
 
@@ -75,6 +70,7 @@ internal suspend fun AwaitPointerEventScope.selectionPress(
     onEditLiving: (() -> Unit)? = null,
     /** The presses so far, so the second one can be told apart from two separate clicks. */
     taps: TapTracker = TapTracker(),
+    snapVertices: Boolean = false,
 ): Boolean {
     val selection = selectionToolOf(tool) ?: return false
     selectionDrag(
@@ -87,7 +83,7 @@ internal suspend fun AwaitPointerEventScope.selectionPress(
         onLiveDrag = onLiveDrag,
         onEdited = onEdited,
         onEditLiving = onEditLiving,
-        taps = taps,
+        taps = taps, snapVertices = snapVertices,
     )
     return true
 }
@@ -124,12 +120,7 @@ internal class TapTracker(
 }
 
 /**
- * A press on the page, resolved before anything is edited: what it grabbed, and what follows from that.
- *
- * **The pins.** A pin sits on the box's own edge, inside the corner handles' reach, and the corner is asked
- * first — so a press on the terminal, the grab a person uses to join two parts, **scaled** the symbol instead
- * of moving it, and a scale never magnetises (`pressesOwnPin`). On its own pin a part is moved; its corners
- * still scale it when the press is off the terminal.
+ * Resolve a press against the selected object before starting a new selection trace.
  */
 internal suspend fun AwaitPointerEventScope.selectionDrag(
     start: PointerInputChange,
@@ -143,134 +134,45 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     onEdited: (Int) -> Unit,
     onEditLiving: (() -> Unit)? = null,
     taps: TapTracker = TapTracker(),
+    snapVertices: Boolean = false,
 ) {
     val viewport = view.current()
     val (x0, y0) = pagePointOf(start.position.x, start.position.y, density, viewport)
     if (x0 !in 0.0..view.pageW.toDouble() || y0 !in 0.0..view.pageH.toDouble()) return
-    // The grab radius is ten screen pixels whatever the zoom, so a handle stays as easy to hit at 30 % as at
-    // 300 %.
+    // Convert the shared screen reach to page points for the current viewport.
     val pxPerPt = viewport.zoom * density
     val tol = (HANDLE_PX / pxPerPt).toDouble()
-    val gap = (ROTATE_GAP_PX / pxPerPt).toDouble()
-    val live = tab.selection; val page = runCatching { tab.document.page(tab.page) }.getOrNull()
+    val live = tab.selection
+    val page = runCatching { tab.document.page(tab.page) }.getOrNull()
     // A **grip** on the selected element — a figure's corner, a table's divider — is found here and acted on
     // below the double-click: it is the finer control the tablet puts first, and a press a hair off the ink
     // should bend the figure rather than carry the whole selection.
-    val living = live?.takeIf { it.refs.size == 1 }?.let { selectedLivingElement(tab) }; val grip = living?.let { gripAt(it, x0, y0, tol) }
-    val singleEl = live?.let { sel -> page?.let { singleElementOf(it, sel) } }
-    val isLiveImage = singleEl is ImageElement
-    // The eight handles of the tablet, and the turn is an image's to lose (its model carries no rotation).
-    // A line or an arrow is a shaft, not a figure: its two ends are its only handles (`SelectionShaft`).
-    val shaft = shaftOf(singleEl)
-    val handle = if (live == null) SelectionHandle.NONE else selectionHandleAt(
-        live, x0, y0, tol, rotateGapPt = gap, includeRotate = !isLiveImage, shaft = shaft,
-        includeBoxResize = living !is ParametricShapeElement && living !is com.mobixournal.format.model.SplineElement,
-        bodyHit = singleEl?.let { el -> { hitsHighlightedSelection(el, live, x0, y0, tol) } },
-        singleElement = singleEl,
-    )
-    // The ink's picker first, then the **pins**: a part is grabbed by its end as readily as by its middle,
-    // which is where the hand aims when two parts have to be joined (`PinPress`).
-    val picked = page?.let { pickForDrag(it, x0, y0, tol, desktopPickPadPt(pxPerPt)) }
-    val grabbed = when {
-        handle == SelectionHandle.NONE || handle == SelectionHandle.ROTATE -> handle
-        else -> {
-            val own = live?.takeIf { it.refs.size == 1 }?.let { one ->
-                val ref = one.refs.first()
-                page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
-            }
-            if (pressesOwnPin(own, x0, y0, tol)) SelectionHandle.BODY else handle
-        }
-    }
-    // A **double-click** anywhere on an element picks it, and if it is a living recipe opens its editor —
-    // the tablet's double-tap. The question is settled on the **lift**, not on the press: a placed part is
-    // clicked into being and dragged into place a moment later, and a press that treats the second click
-    // as a double-click made that drag open the editor instead of moving the part (which is how a pin
-    // "stopped attaching" right after the part was inserted). A pair of presses is a double-click only
-    // when the second one travels nowhere.
-    val second = taps.isSecond(System.currentTimeMillis(), (x0 * pxPerPt), (y0 * pxPerPt))
-    if (
-        second &&
-        doubleClickPress(live, grabbed, picked, page, x0, y0, tab, view, density, onLiveDrag, onEdited, onEditLiving)
-    ) {
-        return
-    }
-    // The grip beats the selection's handles and the pick under the pointer — a vertex is caught even a hair
-    // outside the outline — while the double-click above still wins, so the same corner is also a way into the
-    // element's editor.
+    val living = live?.takeIf { it.refs.size == 1 }?.let { selectedLivingElement(tab) }
+    val grip = living?.takeUnless { it is com.mobixournal.format.model.ParametricShapeElement && it.aspectLocked }
+        ?.let { gripAt(it, x0, y0, tol) }
+    val grabbed = if (live != null && page != null) activeHandle(page, live, x0, y0, pxPerPt) else SelectionHandle.NONE
+    val second = taps.isSecond(start.uptimeMillis, (x0 * pxPerPt), (y0 * pxPerPt))
     if (living != null && grip != null) {
-        dragLivingGrip(living, grip, x0, y0, tab, view, density, onLiveDrag, onEdited)
+        val editsBefore = tab.document.edits
+        dragLivingGrip(start.id, living, grip, x0, y0, tab, view, density, onLiveDrag, onEdited, snapVertices)
+        if (second && tab.document.edits == editsBefore) onEditLiving?.invoke()
         return
     }
     if (grabbed.startsRegion()) {
-        // A **click on an element** selects it, and the drag that follows carries it: the marquee used to
-        // trace a zero-size region and drop the selection, so picking one thing up meant boxing it.
-        if (page != null && picked != null) {
-            tab.selection = selectionOf(page, picked)
-            transformSelection(
-                tab.selection ?: return, SelectionHandle.BODY, x0, y0, tab, view, density, onLiveDrag, onEdited,
-            )
-            return
-        }
         val area = region ?: return
-        traceRegion(tool, x0, y0, tab, view, density, area, onLiveDrag)
+        tab.selection = null
+        traceRegion(start.id, tool, x0, y0, tab, view, density, area, onLiveDrag)
         return
     }
-    val selection = requireNotNull(live) { "a traced region was handled above" }
-    transformSelection(selection, grabbed, x0, y0, tab, view, density, onLiveDrag, onEdited)
-}
-
-/**
- * A **double-click**, settled on the press (a pair of presses is one only when the second travels nowhere).
- *
- * Two rules, in order:
- *
- *  - **Inside the live outline** the click belongs to the selection, never to what lies under the pointer —
- *    drilling into a marquee's contents (replacing a group with the one element the second click happened
- *    to land on) is the opposite of what selecting them together was for, and on a page of dense ink it made
- *    the outline seem to pick itself apart. The press still transforms the selection, so a quick
- *    click-and-drag on a fresh part works as it always did; the editor opens only when the selection is
- *    **one** living element, which is the tablet's double-tap and the pencil's command.
- *  - **Anywhere else** the click picks the element under it, selects it and opens its editor if it is
- *    living — the placed-part case this path was written for.
- *
- * True when the press was this gesture's; false leaves it to the ink router.
- */
-private suspend fun AwaitPointerEventScope.doubleClickPress(
-    live: PageSelection?,
-    grabbed: SelectionHandle,
-    picked: ElementRef?,
-    page: Page?,
-    x0: Double,
-    y0: Double,
-    tab: DesktopTab,
-    view: DragView,
-    density: Float,
-    onLiveDrag: ((() -> Unit)?) -> Unit,
-    onEdited: (Int) -> Unit,
-    onEditLiving: (() -> Unit)?,
-): Boolean {
-    if (live != null && grabbed != SelectionHandle.NONE) {
-        tab.selection = live
-        val editsBefore = tab.document.edits
-        transformSelection(live, grabbed, x0, y0, tab, view, density, onLiveDrag, onEdited)
-        if (live.refs.size == 1 && tab.document.edits == editsBefore && selectedLivingElement(tab) != null) {
-            onEditLiving?.invoke()
-        }
-        return true
-    }
-    if (picked == null || page == null) return false
-    val one = selectionOf(page, picked) ?: return false
-    tab.selection = one
-    val element = elementAt(page, picked)
-    val living = element != null && element.isLivingEntity
+    val selection = requireNotNull(live)
     val editsBefore = tab.document.edits
-    transformSelection(one, SelectionHandle.BODY, x0, y0, tab, view, density, onLiveDrag, onEdited)
-    if (living && tab.document.edits == editsBefore) onEditLiving?.invoke()
-    return true
+    transformSelection(selection, grabbed, x0, y0, tab, view, density, onLiveDrag, onEdited)
+    if (second && living != null && tab.document.edits == editsBefore) onEditLiving?.invoke()
 }
 
 /** The trace half: collect the drag into a rectangle or a loop, and hand it to the page on lift. */
 private suspend fun AwaitPointerEventScope.traceRegion(
+    pointerId: androidx.compose.ui.input.pointer.PointerId,
     tool: SelectionTool,
     x0: Double,
     y0: Double,
@@ -284,8 +186,8 @@ private suspend fun AwaitPointerEventScope.traceRegion(
     // Where the pointer is on screen, kept across ticks: the edge scroll needs a position to read even
     // when no event has moved it.
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
-    var lastX = press.first
-    var lastY = press.second
+    var lastX = press.first * density
+    var lastY = press.second * density
     var cancelled = false
     val cancel = {
         cancelled = true
@@ -307,7 +209,7 @@ private suspend fun AwaitPointerEventScope.traceRegion(
     view.beginDrag(lastX, lastY) { px, py -> trace(px, py) }
     try {
         while (!cancelled) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: continue
             lastX = change.position.x
             lastY = change.position.y
             view.moved(lastX, lastY)
@@ -316,7 +218,9 @@ private suspend fun AwaitPointerEventScope.traceRegion(
                 val traced = region.value
                 region.value = null
                 if (!cancelled && traced != null) {
-                    val page = tab.document.page(tab.page); tab.selection = finishedSelection(traced, traced.catches(page), page)
+                    val page = tab.document.page(tab.page)
+                    val refs = traced.pickedAtLift(page, Vec2(x0, y0), view.current().zoom * density, tab.inkLayer(page))
+                    tab.selection = finishedSelection(traced, refs, page)
                 }
                 break
             }
@@ -346,6 +250,8 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onEdited: (Int) -> Unit,
 ) {
+    val pointerId = (currentEvent.changes.firstOrNull { it.changedToDownIgnoreConsumed() }
+        ?: currentEvent.changes.firstOrNull { it.pressed })?.id ?: return
     val index = tab.page
     // The page at grab time: every move is applied to this, never to the result of the last move, so a
     // round trip returns the ink exactly where it started.
@@ -354,6 +260,8 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     // The magnet of **this** drag: it holds the pin a frame caught, so a hand resting on the edge of the
     // reach does not make the part twitch, and it is what the sheet lights below.
     val magnet = PinMagnet()
+    val endMagnet = PointMagnet()
+    var lastPage = original
     var recorded = false
     var cancelled = false
     val cancel = {
@@ -364,12 +272,16 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     }
     onLiveDrag(cancel)
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
-    var lastX = press.first
-    var lastY = press.second
+    var lastX = press.first * density
+    var lastY = press.second * density
 
     /** Move, scale or turn the selection so it answers the pointer at ([px], [py]). */
     fun apply(px: Float, py: Float) {
+        if (cancelled || !px.isFinite() || !py.isFinite()) return
         val (x1, y1) = pagePointOf(px, py, density, view.current())
+        if (handle == SelectionHandle.BODY || handle == SelectionHandle.SHAFT_TAIL || handle == SelectionHandle.SHAFT_TIP) {
+            tab.selectionPinPointer = Vec2(x1, y1)
+        }
         val (edited, next) = transformPageSelection(
             original = original,
             selection = selection,
@@ -381,17 +293,20 @@ private suspend fun AwaitPointerEventScope.transformSelection(
             isShiftPressed = currentEvent.keyboardModifiers.isShiftPressed,
             scale = view.current().zoom * density,
             magnet = magnet,
+            endMagnet = endMagnet,
+            hiddenLayers = tab.hiddenOn(index),
         )
-        if (edited !== original) {
+        if (edited != lastPage) {
             if (!recorded) {
                 tab.record(before)
                 recorded = true
             }
             tab.document.editPage(index) { edited }
+            lastPage = edited
             tab.selection = next
-            tab.magnetTargets = listOfNotNull(magnet.caught)
             onEdited(index)
         }
+        tab.magnetTargets = listOfNotNull(magnet.caught, endMagnet.caught)
     }
 
     // The canvas's ticker re-applies the transform while the sheet scrolls at the border, so the element
@@ -399,7 +314,7 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     view.beginDrag(lastX, lastY) { px, py -> apply(px, py) }
     try {
         while (!cancelled) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: continue
             lastX = change.position.x
             lastY = change.position.y
             view.moved(lastX, lastY)
@@ -410,51 +325,9 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     } finally {
         view.endDrag()
         tab.magnetTargets = emptyList()
+        tab.selectionPinPointer = null
         onLiveDrag(null)
     }
-}
-
-/**
- * The one transform a **line or an arrow** has: a length change about the end the drag leaves still.
- *
- * The factor is uniform, so the shaft keeps its direction and the glyph its shape — a longer arrow is the
- * same arrow drawn longer, and a line keeps the width of its pen (`SelectionOps.scaleXY`). A selection that
- * is no longer a single connector (the page changed under the drag) is handed back untouched.
- */
-internal fun shaftStretch(
-    original: Page,
-    selection: PageSelection,
-    handle: SelectionHandle,
-    x0: Double,
-    y0: Double,
-    x1: Double,
-    y1: Double,
-    scale: Float = 1f,
-): Pair<Page, PageSelection> {
-    val shaft = shaftOf(singleElementOf(original, selection)) ?: return original to selection
-    // The dragged end follows the pointer, so the far one is the anchor: the tail is dragged, the tip stays.
-    val anchorX = if (handle == SelectionHandle.SHAFT_TAIL) shaft.tipX else shaft.tailX
-    val anchorY = if (handle == SelectionHandle.SHAFT_TAIL) shaft.tipY else shaft.tailY
-    // The end **is** what the drag moves, so it travels with the hand's own travel from where it was: the
-    // press lands within a mouse's reach of the ink, and a ratio read from it scaled the shaft by
-    // `length / pressDistance`, which left the tip short of the pin the sheet had shown (the tablet reads the
-    // same rule, `shaftResizeToPin`).
-    val (startX, startY) = shaft.draggedEnd(anchorX, anchorY)
-    // The dragged end is a **pin**: it lands on the pin it is aimed at, the same rule a moved part's ends
-    // follow (`collectMoveTargets`, `findSnapTarget`), so a line pulled onto a figure's border really joins
-    // it instead of stopping a few points short of the mark the sheet had just shown.
-    val snapped = CircuitSnapping.findSnapTarget(
-        startX + (x1 - x0), startY + (y1 - y0),
-        CircuitSnapping.collectMoveTargets(original, selection.refs),
-        CircuitSnapping.thresholdFor(scale),
-    )
-    val endX = snapped?.absX ?: (startX + (x1 - x0))
-    val endY = snapped?.absY ?: (startY + (y1 - y0))
-    // A **free** resize: the hand sets both the length and the inclination, and the pen's width is the
-    // one thing the drag never changes (`SelectionEdit.similarity`).
-    val drag = shaftDrag(startX, startY, endX, endY, anchorX, anchorY)
-    val factor = drag.factor.coerceIn(MIN_SELECTION_SCALE, MAX_SELECTION_SCALE)
-    return SelectionEdit.similarity(original, selection, factor, drag.angle, anchorX, anchorY)
 }
 
 /** Compute the modified page and selection for a move, rotate or scale transform. */
@@ -470,12 +343,17 @@ private fun transformPageSelection(
     scale: Float,
     /** The live drag's magnet; null for a path with no drag behind it (a test, a click). */
     magnet: PinMagnet? = null,
+    endMagnet: PointMagnet = PointMagnet(),
+    hiddenLayers: Set<Int> = emptySet(),
 ): Pair<Page, PageSelection> = when (handle) {
     SelectionHandle.BODY -> {
         // The magnet's reach is **screen** pixels at every zoom, and the one this drag caught holds across
         // frames (`PinMagnet`). `snapSelectionMove` is the same rule without a hold, kept for the paths
         // that have no drag to remember anything.
-        val (dx, dy) = magnet?.translation(
+        val (dx, dy) = if (x1 == x0 && y1 == y0) {
+            magnet?.reset()
+            0.0 to 0.0
+        } else magnet?.translation(
             original,
             selection.refs,
             x1 - x0,
@@ -483,6 +361,7 @@ private fun transformPageSelection(
             CircuitSnapping.thresholdFor(scale),
             // The pin in hand, asked before the nearest pair: the join lands where the hand aimed.
             grab = x0 to y0,
+            hiddenLayers = hiddenLayers,
         ) ?: snapSelectionMove(original, selection, x1 - x0, y1 - y0, scale = scale, grab = x0 to y0)
         SelectionEdit.move(original, selection, dx, dy)
     }
@@ -503,7 +382,7 @@ private fun transformPageSelection(
         }
     }
     SelectionHandle.SHAFT_TAIL, SelectionHandle.SHAFT_TIP ->
-        shaftStretch(original, selection, handle, x0, y0, x1, y1, scale)
+        shaftStretch(original, selection, handle, x0, y0, x1, y1, scale, endMagnet, hiddenLayers)
     else -> {
         val isCorner = handle in setOf(
             SelectionHandle.TOP_LEFT,
@@ -517,15 +396,15 @@ private fun transformPageSelection(
         val own = selection.refs.singleOrNull()?.let { ref ->
             original.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
         }
-        val lockAspect = isCorner && cornerLocksAspect(own, isShiftPressed)
-        val (sx, sy) = scaleFactors(selection.bounds, handle, x1, y1, lockAspect = lockAspect)
+        val lockAspect = isCorner && cornerLocksAspect(own, isShiftPressed || selection.refs.size > 1)
+        val (sx, sy) = scaleFactors(selection.bounds, handle, x1, y1, lockAspect, grab = Vec2(x0, y0))
         val (anchorX, anchorY) = anchorOf(selection.bounds, handle)
         SelectionEdit.scale(original, selection, sx, sy, anchorX, anchorY)
     }
 }
 
 /** The grab radius of a handle, in screen pixels. */
-internal const val HANDLE_PX = 9f
+internal const val HANDLE_PX = com.mobixournal.render.ElementInteraction.HANDLE_HIT_PX
 
 /** How long a first click stays a candidate for a double-click, in milliseconds. */
 internal const val DOUBLE_TAP_MS = 400L
@@ -541,6 +420,7 @@ internal const val DOUBLE_TAP_SLOP_PX = 8.0
  * records nothing, so a click that brushed a grip leaves the page and its history alone.
  */
 private suspend fun AwaitPointerEventScope.dragLivingGrip(
+    pointerId: androidx.compose.ui.input.pointer.PointerId,
     element: Element,
     grip: LivingGrip,
     x0: Double,
@@ -550,12 +430,17 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     density: Float,
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onEdited: (Int) -> Unit,
+    snapVertices: Boolean,
 ) {
     val index = tab.page
     val original = runCatching { tab.document.page(index) }.getOrNull() ?: return
     val ref = livingTargetOf(tab) ?: return
+    val pointGrip = if (grip is LivingGrip.Vertex || grip.splineNodeIndex() != null) {
+        livingGripsOf(element).firstOrNull { it.grip == grip }
+    } else null
     grip.splineNodeIndex()?.let { tab.selectedSplineNodeIndex = it }
     val before = tab.document.snapshot()
+    var lastElement = element
     var recorded = false
     var cancelled = false
     val cancel = {
@@ -566,27 +451,28 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     }
     onLiveDrag(cancel)
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
-    var lastX = press.first
-    var lastY = press.second
+    var lastX = press.first * density
+    var lastY = press.second * density
 
     /** Bend the element so [grip] answers the pointer at ([px], [py]). */
     fun apply(px: Float, py: Float) {
         val (x1, y1) = pagePointOf(px, py, density, view.current())
-        val edited = dragGrip(
+        val edited = if (x1 == x0 && y1 == y0) element else dragGrip(
             element = element,
             grip = grip,
-            dx = x1 - x0,
-            dy = y1 - y0,
+            dx = x1 - (pointGrip?.x ?: x0),
+            dy = y1 - (pointGrip?.y ?: y0),
             // Free by default: Shift is the one way to ask for a side pulled onto a guided direction.
-            snap = currentEvent.keyboardModifiers.isShiftPressed,
+            snap = snapVertices || currentEvent.keyboardModifiers.isShiftPressed,
         )
-        if (edited === element) return
+        if (edited == lastElement) return
         if (!recorded) {
             tab.record(before)
             recorded = true
         }
         val page = withElement(original, ref, edited) ?: return
         tab.document.editPage(index) { page }
+        lastElement = edited
         tab.selection = selectionOf(edited, ref)
         onEdited(index)
     }
@@ -596,7 +482,7 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     view.beginDrag(lastX, lastY) { px, py -> apply(px, py) }
     try {
         while (!cancelled) {
-            val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: continue
             lastX = change.position.x
             lastY = change.position.y
             view.moved(lastX, lastY)
@@ -610,22 +496,7 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     }
 }
 
-/**
- * A press with a **placement slot** on the object that slot makes: the object is selected, and the same press
- * drags it (`placementPick`), so an element inserted with its own slot is sized or carried in one gesture —
- * a figure, a table, a circuit part, a plot or a formula.
- *
- * The press is the slot's before it is the sheet's. On **paper that holds none of the kind** it lets go of
- * the selection and answers false (`letGoForSlot`): a click then writes nothing, a drag still places the next
- * object — the tablet's rule, where tapping empty paper is how a slot is put down. A press **on a pin** is not
- * a pick either: it is where the drawing starts, so a wire leaves the terminal it is aimed at.
- *
- * False means the press is not this rule's, and the caller's own gesture (the slot's drag, or the ink) keeps
- * it exactly as it did before.
- *
- * [taps] is the **canvas's** tracker and [onEditLiving] the canvas's editor, so double-clicking a placed
- * living element opens its editor even while its slot is in hand.
- */
+/** Whether a press lands on the selection's handles or body. */
 internal fun hitsActiveSelection(
     tab: DesktopTab,
     x0: Double,
@@ -638,19 +509,26 @@ internal fun hitsActiveSelection(
     val viewport = view.current()
     val pxPerPt = viewport.zoom * density
     val tol = (HANDLE_PX / pxPerPt).toDouble()
-    val gap = (ROTATE_GAP_PX / pxPerPt).toDouble()
     val living = live.takeIf { it.refs.size == 1 }?.let { selectedLivingElement(tab) }
-    if (living?.let { gripAt(it, x0, y0, tol) } != null) return true
-    val singleEl = singleElementOf(page, live)
-    val handle = selectionHandleAt(
-        live, x0, y0, tol, rotateGapPt = gap, includeRotate = singleEl !is ImageElement, shaft = shaftOf(singleEl),
-        includeBoxResize = living !is ParametricShapeElement && living !is com.mobixournal.format.model.SplineElement,
-        bodyHit = singleEl?.let { el -> { hitsHighlightedSelection(el, live, x0, y0, tol) } },
-        singleElement = singleEl,
-    )
-    return handle != SelectionHandle.NONE
+    val gripElement = living?.takeUnless { it is com.mobixournal.format.model.ParametricShapeElement && it.aspectLocked }
+    if (gripElement?.let { gripAt(it, x0, y0, tol) } != null) return true
+    return activeHandle(page, live, x0, y0, pxPerPt) != SelectionHandle.NONE
 }
 
+private fun activeHandle(page: Page, selection: PageSelection, x: Double, y: Double, scale: Float): SelectionHandle {
+    val element = singleElementOf(page, selection)
+    val shaft = shaftOf(element)
+    return selectionHandleAt(
+        selection, x, y, (HANDLE_PX / scale).toDouble(), rotateGapPt = (ROTATE_GAP_PX / scale).toDouble(),
+        includeRotate = canRotateSelection(page, selection), shaft = shaft,
+        includeBoxResize = !element.usesFigureGrips() && element !is com.mobixournal.format.model.SplineElement,
+        bodyHit = { com.mobixournal.render.ElementInteraction.selectedBody(element, selection.bounds, x, y,
+            (element as? ParametricShapeElement)?.aspectLocked == true, shaft != null) },
+        singleElement = element,
+    )
+}
+
+/** An active selection owns the press, as on Android. A press outside only dismisses it. */
 internal suspend fun AwaitPointerEventScope.placementPress(
     down: PointerInputChange,
     tool: DesktopTool,
@@ -662,7 +540,7 @@ internal suspend fun AwaitPointerEventScope.placementPress(
     /** What a double-click on the picked object means: open its editor (the tablet's double-tap). */
     onEditLiving: (() -> Unit)?,
     taps: TapTracker,
-    circuitKind: ShapeKind,
+    snapVertices: Boolean = false,
 ): Boolean {
     if (placementOf(tool) == null) return false
     if (tab.selection == null) return false
@@ -671,11 +549,10 @@ internal suspend fun AwaitPointerEventScope.placementPress(
     if (hitsActiveSelection(tab, x0, y0, view, density)) {
         selectionDrag(
             start = down, tool = SelectionTool.MARQUEE, tab = tab, view = view, density = density,
-            onLiveDrag = onLiveDrag, onEdited = onEdited, onEditLiving = onEditLiving, taps = taps,
+            onLiveDrag = onLiveDrag, onEdited = onEdited, onEditLiving = onEditLiving, taps = taps, snapVertices = snapVertices,
         )
         return true
     }
-    // Model 1: clicking outside the active selection deselects it without immediately creating a new object.
     tab.selection = null
     return true
 }
@@ -685,13 +562,3 @@ private fun selectionOf(element: Element, ref: ElementRef): PageSelection {
     val bounds = ElementBounds.of(element)
     return PageSelection(rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom), setOf(ref))
 }
-
-/** The selection of one element on [page] — what a click on it means. Null if the ref has gone stale. */
-private fun selectionOf(page: Page, ref: ElementRef): PageSelection? {
-    val element = elementAt(page, ref) ?: return null
-    return selectionOf(element, ref)
-}
-
-/** The element [ref] names on [page], or null when the page has moved on. */
-private fun elementAt(page: Page, ref: ElementRef): Element? =
-    page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)

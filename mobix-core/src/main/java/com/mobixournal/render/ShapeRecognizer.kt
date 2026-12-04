@@ -96,11 +96,13 @@ object ShapeRecognizer {
     private const val TRIANGLE_LINEAR_TOLERANCE = 0.3
 
     /**
-     * Shortest stroke (pt) that will be recognised at all, measured across its bounding box's
-     * diagonal — upstream's `strokeRecognizerMinSize` default. Below it the user was jotting a tick
-     * or a dot, and snapping would be destructive.
+     * Minimum bounding-box diagonal for figures other than lines, in page points. This follows
+     * upstream's `strokeRecognizerMinSize` default.
      */
-    private const val MIN_STROKE_SIZE_PT = 40.0
+    private const val MIN_OTHER_FIGURE_SIZE_PT = 40.0
+
+    /** A short straight stroke can snap while smaller marks stay as ink. */
+    private const val MIN_LINE_SIZE_PT = 20.0
 
     // ---------------------------------------------------------------- polygon agreement
     //
@@ -157,7 +159,8 @@ object ShapeRecognizer {
         sensitivity: Float = DEFAULT_SENSITIVITY,
     ): RecognisedFigure? {
         if (points.size < 3) return null
-        if (!largeEnough(points)) return null
+        val span = diagonal(points)
+        if (span < MIN_LINE_SIZE_PT) return null
         val scale = clampSensitivity(sensitivity).toDouble()
         // Jitter out, corners kept: every test below reads this copy, and nothing but the recogniser
         // ever sees it.
@@ -167,14 +170,16 @@ object ShapeRecognizer {
         val fits = MutableList(MAX_POLYGON_SIDES) { Inertia() }
 
         val count = findPolygonal(filtered, 0, filtered.size - 1, MAX_POLYGON_SIDES, breaks, fits, 0, scale)
+        if (count == 1 && fits[0].det < LINE_MAX_DET * scale) {
+            val segment = segmentsOf(filtered, breaks, count).single()
+            return RecognisedFigure(FigureKind.LINE, line(segment, filtered, widthPt))
+        }
+        if (span < MIN_OTHER_FIGURE_SIZE_PT) return null
+
         if (count > 0) {
             optimizePolygonal(filtered, count, breaks, fits)
 
             val segments = segmentsOf(filtered, breaks, count)
-            // A single straight piece is a line — never a polygon, whatever it closes with.
-            if (count == 1 && fits[0].det < LINE_MAX_DET * scale) {
-                return RecognisedFigure(FigureKind.LINE, line(segments[0], filtered, widthPt))
-            }
             // Both polygon classes are asked, and the one that agrees with the ink best wins. See
             // `POLYGON_MEAN_STRAY`: emitting the first topological match is how a rectangle becomes
             // a triangle.
@@ -290,13 +295,13 @@ object ShapeRecognizer {
         return best
     }
 
-    /** [closed]'s bounding-box diagonal, the unit every tolerance here is relative to. */
-    private fun diagonal(closed: List<StrokePoint>): Double {
+    /** Bounding-box diagonal in page points. */
+    private fun diagonal(points: List<StrokePoint>): Double {
         var minX = Double.MAX_VALUE
         var maxX = -Double.MAX_VALUE
         var minY = Double.MAX_VALUE
         var maxY = -Double.MAX_VALUE
-        for (p in closed) {
+        for (p in points) {
             if (p.x < minX) minX = p.x
             if (p.x > maxX) maxX = p.x
             if (p.y < minY) minY = p.y
@@ -311,21 +316,6 @@ object ShapeRecognizer {
         val b = kotlin.math.atan2(to.y - vertex.y, to.x - vertex.x)
         val degrees = Math.toDegrees(abs(a - b))
         return if (degrees > 180.0) 360.0 - degrees else degrees
-    }
-
-    /** True when the stroke spans enough of the page to be worth snapping. */
-    private fun largeEnough(points: List<StrokePoint>): Boolean {
-        var minX = points[0].x
-        var maxX = minX
-        var minY = points[0].y
-        var maxY = minY
-        for (p in points) {
-            if (p.x < minX) minX = p.x
-            if (p.x > maxX) maxX = p.x
-            if (p.y < minY) minY = p.y
-            if (p.y > maxY) maxY = p.y
-        }
-        return hypot(maxX - minX, maxY - minY) >= MIN_STROKE_SIZE_PT
     }
 
     // ---------------------------------------------------------------- polygon fitting

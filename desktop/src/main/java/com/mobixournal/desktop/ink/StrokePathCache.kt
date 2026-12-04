@@ -81,6 +81,7 @@ internal object StrokePathCache {
         val right: Float,
         val bottom: Float,
         val smooth: Boolean = true,
+        val figurePoints: List<StrokePoint>? = null,
     )
 
     /** A stroke is a figure when explicitly marked or when it has constant width and zero telemetry dtMs. */
@@ -153,7 +154,11 @@ internal object StrokePathCache {
         // caller that asked with a stale count (a draft list read once for its points and once for its
         // size, while the pen appended between the two) got a key describing a stroke it did not store,
         // and one frame painted a deformed draft before the next repaired it.
-        val key = DraftKey(points.size, scale, tool, lineStyle, left, top, right, bottom, smooth)
+        val key = DraftKey(
+            points.size, scale, tool, lineStyle, left, top, right, bottom, smooth,
+            // A straight figure can change direction while retaining the same extent and point count.
+            figurePoints = points.takeUnless { smooth },
+        )
         val perDraft = byDraft[identity].orEmpty()
         perDraft[key]?.let { return it.shapes }
         val sampled = if (smooth) (smoothing[identity] ?: IncrementalSmoothing()).also {

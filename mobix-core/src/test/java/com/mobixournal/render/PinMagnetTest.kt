@@ -67,6 +67,36 @@ class PinMagnetTest {
     }
 
     @Test
+    fun aLivingRectangleKeepsTheSameSourcePinWhileMoving() {
+        val points = ShapeBuilder.build(ShapeKind.RECTANGLE, 100.0, 100.0, 120.0, 120.0, 2.0)
+        val rectangle = requireNotNull(ParametricShapes.elementForShapeTool(ShapeKind.RECTANGLE, points, -1, 2.0))
+        val page = pageOf(rectangle, wire(30.0, 100.0, 99.0, 100.0))
+        val magnet = PinMagnet()
+        val refs = setOf(ElementRef(0, 0))
+
+        assertEquals(-1.0 to 0.0, magnet.translation(page, refs, 0.0, 0.0, reach, grab = 100.0 to 100.0))
+        assertEquals(99.0, magnet.caught?.absX)
+        assertEquals(-1.0 to 0.0, magnet.translation(page, refs, -14.0, 0.0, reach))
+        assertEquals(-21.0 to 0.0, magnet.translation(page, refs, -35.0, 0.0, reach))
+    }
+
+    @Test
+    fun aPolygonGrabbedByOnePinDoesNotJumpToAnotherOrHoldAHiddenWire() {
+        val points = ShapeBuilder.build(ShapeKind.POLYGON, 80.0, 80.0, 120.0, 120.0, 2.0)
+        val polygon = requireNotNull(ParametricShapes.elementForShapeTool(ShapeKind.POLYGON, points, -1, 2.0))
+        val page = pageOf(polygon).copy(layers = listOf(Layer(listOf(polygon)), Layer(listOf(wire(140.0, 100.0, 250.0, 100.0)))))
+        val refs = setOf(ElementRef(0, 0))
+        val magnet = PinMagnet()
+        val top = 100.0 to 80.0
+        val right = 120.0 to 100.0
+        assertEquals(18.0 to 0.0, magnet.translation(page, refs, 18.0, 0.0, 12.0, grab = top))
+        assertNull(magnet.caught)
+        assertEquals(20.0 to 0.0, magnet.translation(page, refs, 18.0, 0.0, 12.0, grab = right))
+        assertEquals(18.0 to 0.0, magnet.translation(page, refs, 18.0, 0.0, 12.0, grab = right, hiddenLayers = setOf(1)))
+        assertNull(magnet.caught)
+    }
+
+    @Test
     fun aTargetIsLetGoPastTheHoldAndTheHandKeepsItsOwnMove() {
         val magnet = PinMagnet()
         val refs = setOf(ElementRef(0, 1))
@@ -96,6 +126,15 @@ class PinMagnetTest {
      * The magnet on a **shape gesture**: a wire's end (or a part's end being placed) holds the pin it caught
      * across the frames of the drag, exactly as a dragged selection does, and lets go past the hold.
      */
+    @Test
+    fun aPointMagnetDropsATargetThatIsNoLongerEligible() {
+        val magnet = PointMagnet()
+        val pin = CircuitSnapping.PinTarget(null, "pin", 200.0, 200.0, null)
+        assertEquals(200.0 to 200.0, magnet.snap(201.0, 200.0, listOf(pin), reach))
+        assertEquals(201.0 to 200.0, magnet.snap(201.0, 200.0, emptyList(), reach))
+        assertNull(magnet.caught)
+    }
+
     @Test
     fun aShapeEndHoldsItsPinAcrossFrames() {
         val magnet = EndsMagnet()

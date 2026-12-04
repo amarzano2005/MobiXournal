@@ -40,6 +40,7 @@ class StrokePathCacheTest {
         lineStyle = LineStyle.PLAIN,
         points = points,
         scale = 1f,
+        smooth = false,
     )
 
     private fun rectangle(toX: Double, toY: Double): List<StrokePoint> =
@@ -71,6 +72,13 @@ class StrokePathCacheTest {
     fun `an open figure follows its far end`() {
         val first = shapes(ShapeBuilder.build(ShapeKind.LINE, 10.0, 10.0, 100.0, 10.0, widthPt = 2.0))
         val second = shapes(ShapeBuilder.build(ShapeKind.LINE, 10.0, 10.0, 260.0, 10.0, widthPt = 2.0))
+        assertNotSame(first, second)
+    }
+
+    @Test
+    fun `opposite diagonals with the same bounds draw different previews`() {
+        val first = shapes(ShapeBuilder.build(ShapeKind.LINE, 10.0, 10.0, 100.0, 80.0, widthPt = 2.0))
+        val second = shapes(ShapeBuilder.build(ShapeKind.LINE, 10.0, 80.0, 100.0, 10.0, widthPt = 2.0))
         assertNotSame(first, second)
     }
 

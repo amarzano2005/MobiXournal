@@ -7,6 +7,12 @@ import com.mobixournal.format.model.ImageElement
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.SplineElement
+import com.mobixournal.render.PointMagnet
+import com.mobixournal.render.ResizeAxis
+import com.mobixournal.render.SelectionResizeMath
+import com.mobixournal.render.Vec2
+import com.mobixournal.render.CircuitSnapping
+import com.mobixournal.render.shaftResizeToPin
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.SelectionShaft
 import com.mobixournal.render.shaftOf
@@ -69,6 +75,12 @@ fun singleElementOf(page: Page, selection: PageSelection): Element? =
         page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
 
+internal fun canRotateSelection(page: Page, selection: PageSelection): Boolean =
+    selection.refs.isNotEmpty() && selection.refs.all { ref ->
+        page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+            ?.let { ElementInteraction.profileOf(it).rotatable } == true
+    }
+
 /** How far above the outline's top edge the rotate handle sits, in page points at 100 %. */
 const val ROTATE_HANDLE_GAP_PT = 26.0
 
@@ -101,7 +113,7 @@ val Bounds.isFlatY: Boolean get() = height <= FLAT_PT
 
 /** Where the rotate handle's centre is, in page points. */
 fun rotateHandleOf(bounds: Bounds, gapPt: Double = ROTATE_HANDLE_GAP_PT): Pair<Double, Double> =
-    ((bounds.left + bounds.right) / 2.0) to (bounds.top - gapPt)
+    (bounds.right + gapPt) to ((bounds.top + bounds.bottom) / 2.0)
 
 /**
  * Whether a **corner** drag keeps the selection's proportions.
@@ -110,7 +122,7 @@ fun rotateHandleOf(bounds: Bounds, gapPt: Double = ROTATE_HANDLE_GAP_PT): Pair<D
  * can still be scaled proportionally by hand.
  */
 fun cornerLocksAspect(element: Element?, shift: Boolean): Boolean =
-    com.mobixournal.render.SelectionResizeMath.cornerLocksAspect(element, shift, lockMixed = false)
+    com.mobixournal.render.SelectionResizeMath.cornerLocksAspect(element, shift || element.desktopAspectLocked() == true, lockMixed = false)
 
 fun selectionHandleAt(
     selection: PageSelection,
@@ -135,26 +147,28 @@ fun selectionHandleAt(
     // wear two end grips and a turn ring hung on the ink itself (`shaftTurn`) — no corners, no sides, and
     // no box, because a rectangle round a shaft promises eight handles the ink does not have.
     if (shaft != null) {
-        if (includeRotate) {
-            val turn = shaftTurn(shaft, rotateGapPt)
-            if (near(x, y, turn.ringX, turn.ringY, tolPt, tolPt)) return SelectionHandle.ROTATE
-        }
-        if (near(x, y, shaft.tailX, shaft.tailY, tolPt, tolPt)) return SelectionHandle.SHAFT_TAIL
-        if (near(x, y, shaft.tipX, shaft.tipY, tolPt, tolPt)) return SelectionHandle.SHAFT_TIP
-        if (selection.region.inside(x, y)) return SelectionHandle.BODY
-        // The band along the shaft carries it, so a press a hair off the ink moves it instead of nothing.
-        if (x >= box.left - reachX && x <= box.right + reachX &&
-            y >= box.top - reachY && y <= box.bottom + reachY
-        ) {
-            return SelectionHandle.BODY
-        }
+        val endReach = minOf(tolPt, shaft.length / 3.0).coerceAtLeast(tolPt / ElementInteraction.HANDLE_HIT_PX)
+        if (near(x, y, shaft.tailX, shaft.tailY, endReach, endReach)) return SelectionHandle.SHAFT_TAIL
+        if (near(x, y, shaft.tipX, shaft.tipY, endReach, endReach)) return SelectionHandle.SHAFT_TIP
+        val turn = shaftTurn(shaft, rotateGapPt)
+        if (includeRotate && kotlin.math.hypot(x - turn.ringX, y - turn.ringY) <= tolPt) return SelectionHandle.ROTATE
+        val onInk = bodyHit?.invoke() ?: (com.mobixournal.render.StrokeHitTester.pointSegmentDistance(
+            x, y, shaft.tailX, shaft.tailY, shaft.tipX, shaft.tipY,
+        ) <= ElementInteraction.MOVE_GRAB_PAD)
+        if (onInk) return SelectionHandle.BODY
         return SelectionHandle.NONE
     }
     if (includeRotate) {
-        val stem = com.mobixournal.render.ElementHitTester.rotateStemTop(singleElement, box, rotateGapPt)
-        if (near(x, y, stem.knobX, stem.knobY, reachX, reachY)) return SelectionHandle.ROTATE
+        val stem = com.mobixournal.render.ElementHitTester.rotateStemRight(singleElement, box, rotateGapPt)
+        if (kotlin.math.hypot(x - stem.knobX, y - stem.knobY) <= tolPt) return SelectionHandle.ROTATE
     }
-    if (includeBoxResize && !box.isFlatX && !box.isFlatY) {
+    val scale = ElementInteraction.HANDLE_HIT_PX / tolPt
+    val insetX = minOf(ElementInteraction.HANDLE_INSIDE_PX / scale, box.width / 3)
+    val insetY = minOf(ElementInteraction.HANDLE_INSIDE_PX / scale, box.height / 3)
+    val interior = !box.isFlatX && !box.isFlatY && x > box.left + insetX && x < box.right - insetX &&
+        y > box.top + insetY && y < box.bottom - insetY
+    if (interior && (bodyHit?.invoke() ?: selection.region.inside(x, y))) return SelectionHandle.BODY
+    if (includeBoxResize && !interior && !box.isFlatX && !box.isFlatY) {
         val corners = listOf(
             SelectionHandle.TOP_LEFT to (box.left to box.top),
             SelectionHandle.TOP_RIGHT to (box.right to box.top),
@@ -165,7 +179,7 @@ fun selectionHandleAt(
             if (near(x, y, at.first, at.second, reachX, reachY)) return handle
         }
     }
-    if (includeBoxResize && includeEdges) {
+    if (includeBoxResize && !interior && includeEdges) {
         val midX = (box.left + box.right) / 2.0
         val midY = (box.top + box.bottom) / 2.0
         val edges = listOf(
@@ -176,13 +190,16 @@ fun selectionHandleAt(
         )
         for ((handle, at) in edges) {
             if (handle.stretchesFlatAxis(box)) continue
+            val vertical = handle == SelectionHandle.TOP || handle == SelectionHandle.BOTTOM
+            val span = if (vertical) box.width else box.height
+            if (!ElementInteraction.showEdgeHandlesForSpan((span * scale).toFloat(), span <= FLAT_PT)) continue
             if (near(x, y, at.first, at.second, reachX, reachY)) return handle
         }
     }
     if (bodyHit?.invoke() ?: selection.region.inside(x, y)) return SelectionHandle.BODY
     // A flat box's own band is its body: a press just above or below a line is still the line being held, and
     // that is exactly where the edge handle that could only multiply by one used to sit and do nothing.
-    if ((box.isFlatX || box.isFlatY) &&
+    if (bodyHit == null && (box.isFlatX || box.isFlatY) &&
         x >= box.left - reachX && x <= box.right + reachX &&
         y >= box.top - reachY && y <= box.bottom + reachY
     ) {
@@ -239,39 +256,26 @@ fun scaleFactors(
     x: Double,
     y: Double,
     lockAspect: Boolean = false,
+    grab: Vec2? = null,
 ): Pair<Double, Double> {
     val (anchorX, anchorY) = anchorOf(bounds, handle)
-    val flatX = bounds.isFlatX
-    val flatY = bounds.isFlatY
-    val math = com.mobixournal.render.SelectionResizeMath
-    return when (handle) {
-        SelectionHandle.LEFT ->
-            (if (flatX) 1.0 else math.axisScaleFactor(bounds.left, x, anchorX, MIN_SELECTION_SCALE, MAX_SELECTION_SCALE)) to 1.0
-        SelectionHandle.RIGHT ->
-            (if (flatX) 1.0 else math.axisScaleFactor(bounds.right, x, anchorX, MIN_SELECTION_SCALE, MAX_SELECTION_SCALE)) to 1.0
-        SelectionHandle.TOP ->
-            1.0 to (if (flatY) 1.0 else math.axisScaleFactor(bounds.top, y, anchorY, MIN_SELECTION_SCALE, MAX_SELECTION_SCALE))
-        SelectionHandle.BOTTOM ->
-            1.0 to (if (flatY) 1.0 else math.axisScaleFactor(bounds.bottom, y, anchorY, MIN_SELECTION_SCALE, MAX_SELECTION_SCALE))
-        SelectionHandle.TOP_LEFT,
-        SelectionHandle.TOP_RIGHT,
-        SelectionHandle.BOTTOM_LEFT,
-        SelectionHandle.BOTTOM_RIGHT -> math.cornerScaleFactors(
-            bounds = bounds,
-            handleIsLeft = handle == SelectionHandle.TOP_LEFT || handle == SelectionHandle.BOTTOM_LEFT,
-            handleIsTop = handle == SelectionHandle.TOP_LEFT || handle == SelectionHandle.TOP_RIGHT,
-            currentX = x,
-            currentY = y,
-            anchorX = anchorX,
-            anchorY = anchorY,
-            lockAspect = lockAspect,
-            flatX = flatX,
-            flatY = flatY,
-            minScale = MIN_SELECTION_SCALE,
-            maxScale = MAX_SELECTION_SCALE,
-        )
-        else -> 1.0 to 1.0
+    val left = handle == SelectionHandle.LEFT || handle == SelectionHandle.TOP_LEFT || handle == SelectionHandle.BOTTOM_LEFT
+    val top = handle == SelectionHandle.TOP || handle == SelectionHandle.TOP_LEFT || handle == SelectionHandle.TOP_RIGHT
+    val axis = when (handle) {
+        SelectionHandle.LEFT, SelectionHandle.RIGHT -> if (bounds.isFlatX) ResizeAxis.SHAFT else ResizeAxis.X
+        SelectionHandle.TOP, SelectionHandle.BOTTOM -> if (bounds.isFlatY) ResizeAxis.SHAFT else ResizeAxis.Y
+        SelectionHandle.TOP_LEFT, SelectionHandle.TOP_RIGHT, SelectionHandle.BOTTOM_LEFT, SelectionHandle.BOTTOM_RIGHT -> when {
+            bounds.isFlatX && bounds.isFlatY -> ResizeAxis.SHAFT
+            bounds.isFlatX -> ResizeAxis.Y
+            bounds.isFlatY -> ResizeAxis.X
+            lockAspect -> ResizeAxis.BOTH
+            else -> ResizeAxis.FREE
+        }
+        else -> ResizeAxis.SHAFT
     }
+    val startX = grab?.x ?: if (left) bounds.left else bounds.right
+    val startY = grab?.y ?: if (top) bounds.top else bounds.bottom
+    return SelectionResizeMath.dragScaleFactors(axis, anchorX, anchorY, startX, startY, x, y)
 }
 
 /**
@@ -331,18 +335,33 @@ fun finishedSelection(region: SelectionRegion, caught: Set<ElementRef>, page: Pa
     return PageSelection(fitted, caught)
 }
 
-internal fun hitsHighlightedSelection(
-    element: Element,
+/**
+ * The one transform a **line or an arrow** has: a length change about the end the drag leaves still.
+ *
+ * The factor is uniform, so the shaft keeps its direction and the glyph its shape — a longer arrow is the
+ * same arrow drawn longer, and a line keeps the width of its pen (`SelectionOps.scaleXY`). A selection that
+ * is no longer a single connector (the page changed under the drag) is handed back untouched.
+ */
+internal fun shaftStretch(
+    original: Page,
     selection: PageSelection,
-    x: Double,
-    y: Double,
-    pad: Double,
-): Boolean {
-    val highlighted = when {
-        element is ParametricShapeElement && element.vertices.size >= 3 ->
-            ElementInteraction.insideShapeHighlight(element, x, y)
-        element is SplineElement || shaftOf(element) != null -> false
-        else -> selection.region.inside(x, y)
-    }
-    return ElementInteraction.hitsMoveBody(element, x, y, pad, highlighted)
+    handle: SelectionHandle,
+    x0: Double,
+    y0: Double,
+    x1: Double,
+    y1: Double,
+    scale: Float = 1f,
+    magnet: PointMagnet = PointMagnet(),
+    hiddenLayers: Set<Int> = emptySet(),
+): Pair<Page, PageSelection> {
+    val shaft = shaftOf(singleElementOf(original, selection)) ?: return original to selection
+    // The dragged end follows the pointer, so the far one is the anchor: the tail is dragged, the tip stays.
+    val anchorX = if (handle == SelectionHandle.SHAFT_TAIL) shaft.tipX else shaft.tailX
+    val anchorY = if (handle == SelectionHandle.SHAFT_TAIL) shaft.tipY else shaft.tailY
+    val edited = shaftResizeToPin(
+        listOf(original), 0, selection.refs, anchorX, anchorY, x0, y0, x1, y1, scale, magnet,
+        MIN_SELECTION_SCALE, MAX_SELECTION_SCALE, hiddenLayers,
+    ).single()
+    val bounds = SelectionTester.boundsOf(edited, selection.refs) ?: return edited to selection
+    return edited to selection.copy(region = rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom))
 }

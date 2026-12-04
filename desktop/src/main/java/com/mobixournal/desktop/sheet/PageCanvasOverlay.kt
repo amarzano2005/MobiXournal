@@ -4,32 +4,25 @@ import com.mobixournal.desktop.ink.shapeKind
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.InkSample
 import com.mobixournal.desktop.ink.StrokePathCache
-import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.ink.DraftStrokeCache
 import com.mobixournal.desktop.ink.previewTool
-import com.mobixournal.desktop.ink.shapeFromDrag
 import com.mobixournal.desktop.ink.strokeOf
 import com.mobixournal.desktop.io.drawPdfPreviewBands
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopTool
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
-import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
-import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.FigurePins
-import com.mobixournal.render.PinFamily
+import com.mobixournal.render.ElementInteraction
+import com.mobixournal.render.Vec2
 import com.mobixournal.render.MagneticHighlighter
-import com.mobixournal.render.ElementRef
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionRegion
 import com.mobixournal.render.ShapeKind
@@ -73,6 +66,10 @@ internal fun DrawScope.paintLiveOverlay(
      * part being placed — the targets the release will join.
      */
     magnetTargets: List<CircuitSnapping.PinTarget> = emptyList(),
+    hoverPinPoint: Vec2? = null,
+    selectionPinPointer: Vec2? = null,
+    draftPinSpan: CircuitSpan? = null,
+    hiddenLayers: Set<Int> = emptySet(),
     previewRegion: SelectionRegion?,
     grabLineY: Double?,
     /**
@@ -94,7 +91,7 @@ internal fun DrawScope.paintLiveOverlay(
     // A geometry slot's preview is the figure's own points; a snapping highlighter's preview is its bands,
     // not the hand's path underneath them.
     val magnetic = pdfBands.isNotEmpty() && tool.inkTool() == com.mobixournal.format.model.Tool.HIGHLIGHTER
-    paintDraftPreviews(page, tool, ink, shapeInk, drafts, magnetic = magnetic, pxPerPt = pxPerPt)
+    paintDraftPreviews(tool, ink, shapeInk, drafts, magnetic = magnetic, pxPerPt = pxPerPt)
     // The snapped bands, at the highlighter's own translucency: a preview of the ink, not chrome.
     drawPdfPreviewBands(pdfBands, ink.colour, pxPerPt)
     // The element a placement drag has drawn so far, in the same painter the page uses: a component is
@@ -106,34 +103,18 @@ internal fun DrawScope.paintLiveOverlay(
         val ref = picked.refs.first()
         page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
-    // The component pins a connector would join, as the tablet draws them: chrome, not ink, so they are
-    // painted after the sheet and never written to the document. The pins of a component being pulled out
-    // are filled, because they are the targets it is about to mint. A part that was placed, then picked
-    // up by the selection, keeps its pins marked: that is the moment the user drags it onto another pin,
-    // and without the dots the magnet worked invisibly (the slot that placed it is gone).
-    // A **move** owns the marks it shows: with no stroke being drawn and no part being pulled out, whatever
-    // the selection arms marks its own pins — which are the actor's, never a target — so on a page with
-    // nothing else to join it marks nothing (`FigurePins.hasCompany`), the insertion gesture's own rule.
-    val actorRefs = if (drafts.all { it.isEmpty() } && previewLiving == null) {
-        selection?.refs.orEmpty()
-    } else {
-        emptySet()
-    }
-    // An **armed** slot shows the pins its object could join **before** the hand goes down: the slot is picked
-    // for a place on the sheet, and what it can attach to is part of picking it. While something is in flight
-    // the marks arrive with that gesture, and a single selected element already wears its own pairing.
-    val armed = drafts.all { it.isEmpty() } && previewLiving == null &&
-        (selection == null || selection.refs.size != 1)
-    // The kind is the **caller's** answer, because it is the caller that knows which slot is in hand.
-    paintConnectionMarks(
-        page, connectorKind, previewLiving, selection, livingElement, actorRefs, pxPerPt, armed = armed,
+    val visiblePins = visibleConnectionPins(
+        page, connectorKind, draftPinSpan, selection, livingElement, hoverPinPoint, selectionPinPointer, pxPerPt, hiddenLayers,
     )
+    for (target in visiblePins) {
+        if (magnetTargets.none { it.absX == target.absX && it.absY == target.absY }) drawPinTarget(target, pxPerPt)
+    }
     // The selection's marching outline and its handles, above the ink: what is caught stays visible.
     // A single living element also wears its own grips (a figure's corners, a table's dividers).
-    selection?.let { drawSelection(it, pxPerPt, living = livingElement, selectedSplineNodeIndex = selectedSplineNodeIndex) }
+    selection?.let { drawSelection(it, pxPerPt, living = livingElement, selectedSplineNodeIndex = selectedSplineNodeIndex, canRotate = canRotateSelection(page, it)) }
     // Above the outline: *what* the move will join, while the hand is still down. The tablet paints the
     // same ring from the same target (`drawMagnetTarget`), so the two shells answer one question.
-    magnetTargets.forEach { drawMagnetTarget(it, pxPerPt) }
+    magnetTargets.distinctBy { it.absX to it.absY }.forEach { drawMagnetTarget(it, pxPerPt) }
     previewRegion?.let { drawSelectionPreview(it, pxPerPt) }
     // Above the ink, as the tablet draws it: the line the vertical-space drag would move the page at.
     grabLineY?.let { y ->
@@ -153,79 +134,48 @@ internal fun DrawScope.paintLiveOverlay(
  */
 private fun DrawScope.drawMagnetTarget(target: CircuitSnapping.PinTarget, pxPerPt: Float) {
     val at = Offset((target.absX * pxPerPt).toFloat(), (target.absY * pxPerPt).toFloat())
-    val dot = MAGNET_DOT_PX / pxPerPt
-    drawCircle(DesktopTheme.accent, radius = dot, center = at)
+    drawPinTarget(target, pxPerPt, radiusPx = MAGNET_DOT_PX)
     drawCircle(
-        color = DesktopTheme.accent,
-        radius = dot * 1.7f,
+        color = DesktopTheme.pin,
+        radius = (MAGNET_DOT_PX + 4f) / pxPerPt,
         center = at,
         style = Stroke(width = 2.dp.toPx()),
     )
 }
 
 /** The magnet dot's radius in screen pixels — wider than a pin, since it is what the join will land on. */
-private const val MAGNET_DOT_PX = 7f
+private const val MAGNET_DOT_PX = 9.5f
 
-/**
- * Every pin the sheet wears for a **connection**, in one call: the marks of a connector in hand, of a part
- * being pulled out, and of a **selected** element — which wears its own pins *and* the compatible ones it can
- * be paired with, so a joint can be read end to end without arming a tool (`FigurePins.selectionMarks`).
- */
-private fun DrawScope.paintConnectionMarks(
+/** Compatible targets within reach of the drawing or selection gesture, in page coordinates. */
+internal fun visibleConnectionPins(
     page: Page,
-    markedKind: ShapeKind?,
-    previewLiving: Element?,
+    kind: ShapeKind?,
+    draftSpan: CircuitSpan?,
     selection: PageSelection?,
     selected: Element?,
-    actorRefs: Set<ElementRef>,
+    hover: Vec2?,
+    selectionPointer: Vec2?,
     pxPerPt: Float,
-    /** True when nothing is in flight: proximity-only policy keeps the sheet bare at rest. */
-    armed: Boolean = false,
-) {
-    if (armed) return
-    if (previewLiving != null) {
-        drawConnectionPins(page, markedKind, previewLiving, pxPerPt, actorRefs)
+    hiddenLayers: Set<Int> = emptySet(),
+): List<CircuitSnapping.PinTarget> {
+    if (draftSpan == null && selectionPointer != null && selection != null) {
+        if (selection.refs.size != 1) return emptyList()
+        val marks = FigurePins.selectionMarks(page, selected, exclude = selection.refs, hiddenLayers = hiddenLayers)
+        val radius = ElementInteraction.PIN_REVEAL_RADIUS_PX / pxPerPt
+        return marks.joinable.filter { target ->
+            hypot(selectionPointer.x - target.absX, selectionPointer.y - target.absY) <= radius ||
+                marks.own.any { (x, y) -> hypot(x - target.absX, y - target.absY) <= radius }
+        }.distinctBy { it.absX to it.absY }
     }
-}
-
-/**
- * The pins an **armed** slot's object could be paired with, painted before the hand goes down.
- *
- * A connector's marks are its own targets (`drawConnectionPins`, `CircuitSnapping.gestureTargets`); a drawn
- * figure is only ever joined, so what it marks is the other half — the ends of the wires and the arrows' tips
- * already on the page (`FigurePins.joinedBy`). Without them the sheet read as one with no pins at all until
- * the press had been made, and the answer came too late to aim with.
- */
-private fun DrawScope.drawArmedMarks(page: Page, markedKind: ShapeKind?, pxPerPt: Float) {
-    val kind = markedKind ?: return
-    if (FigurePins.aimFamily(kind) != null) return
-    for (target in FigurePins.joinedBy(page, kind)) drawPinTarget(target, pxPerPt)
-}
-
-/**
- * The pins a **selected** element wears, painted on the sheet — chrome, never ink.
- *
- * Both ends of the pairing, which is the point of selecting a figure: its **own** pins (filled, the thing
- * being joined) and the **compatible** ones it may be paired with (a wire's end, an arrow's tip). Without
- * the second half a reader saw only where a joint could land, never what it could land on. A selection on a
- * page that holds nothing to pair with stays bare (`FigurePins.selectionMarks`).
- */
-private fun DrawScope.drawSelectionPins(
-    page: Page,
-    selection: PageSelection?,
-    element: Element?,
-    pxPerPt: Float,
-) {
-    if (selection == null || selection.refs.size != 1) return
-    val marks = FigurePins.selectionMarks(page, element, exclude = selection.refs)
-    for ((x, y) in marks.own) drawPinDot(x, y, pxPerPt)
-    // A compatible mark that sits **on** one of the figure's own pins is the same joint, not a second one:
-    // drawing both put a square and a dot at one point, which reads as a mark that missed its pin. A joined
-    // pair therefore wears one mark, exactly where the two ends meet.
-    for (target in marks.compatible) {
-        if (marks.own.any { (x, y) -> hypot(x - target.absX, y - target.absY) <= JOIN_PT }) continue
-        drawPinTarget(target, pxPerPt)
-    }
+    kind ?: return emptyList()
+    val points = if (draftSpan != null) {
+        listOf(Vec2(draftSpan.startX, draftSpan.startY), Vec2(draftSpan.endX, draftSpan.endY))
+    } else listOfNotNull(hover)
+    if (points.isEmpty()) return emptyList()
+    val targets = CircuitSnapping.draftPinHints(kind, page, drawing = draftSpan != null, hiddenLayers = hiddenLayers)
+    return points.flatMap { (x, y) ->
+        ElementInteraction.filterTargetsByProximity(targets, x, y, pxPerPt)
+    }.distinctBy { it.absX to it.absY }
 }
 
 /**
@@ -235,7 +185,6 @@ private fun DrawScope.drawSelectionPins(
  * list per frame would miss on every paint.
  */
 private fun DrawScope.paintDraftPreviews(
-    page: Page,
     tool: DesktopTool,
     ink: DesktopInk,
     shapeInk: DesktopInk,
@@ -244,10 +193,6 @@ private fun DrawScope.paintDraftPreviews(
     magnetic: Boolean,
     pxPerPt: Float,
 ) {
-    // A **figure being drawn** wears its own pins while the stylus is still down — its corners and the
-    // middle of each side, the tablet's `drawPendingPins` — so the border a connector will attach to is
-    // visible as it is laid down. The marks follow the gesture, never the armed tool.
-    drawFigureDraftPins(page, tool, drafts, pxPerPt)
     val previewTool = tool.previewTool() ?: return
     if (magnetic) return
     val previewInk = if (tool.shapeKind() != null) shapeInk else ink
@@ -289,91 +234,6 @@ private fun DrawScope.paintDraftPreviews(
     }
 }
 
-/**
- * The pins a connection could join, the joins the page already holds, and the pins of the part being pulled
- * out — the tablet's own marks, in the page's coordinates.
- *
- * Chrome, never ink: nothing here is in the document. The dots are drawn for a **connector** ([markedKind]) and
- * for a **selected** part, which is when a pin can be aimed at after the part was placed.
- */
-internal fun DrawScope.drawConnectionPins(
-    page: Page,
-    markedKind: ShapeKind?,
-    previewLiving: Element?,
-    pxPerPt: Float,
-    /** The elements the gesture is moving: their own pins are not marks of their own move. */
-    actorRefs: Set<ElementRef> = emptySet(),
-) {
-    if (markedKind == null) return
-    val targets = CircuitSnapping.gestureTargets(markedKind, page, exclude = actorRefs).orEmpty()
-    // The part being pulled out marks its own pins below: a target one of them is already standing on is
-    // the join itself, and drawing both would stack a square and a dot on one point.
-    val carried = (previewLiving as? CircuitElement)
-        ?.let { CircuitSnapping.collectTargets(listOf(it)) }
-        .orEmpty()
-    for (target in targets) {
-        if (carried.any { hypot(it.absX - target.absX, it.absY - target.absY) <= JOIN_PT }) continue
-        drawPinTarget(target, pxPerPt)
-    }
-
-    // A **join** the page already holds: two pins in one place are drawn as a ring, so a connection that was
-    // made is visible on the sheet instead of being an invisible agreement between two overlapping dots.
-    for ((index, a) in targets.withIndex()) {
-        for (b in targets.drop(index + 1)) {
-            if (hypot(a.absX - b.absX, a.absY - b.absY) <= JOIN_PT) {
-                drawCircle(
-                    color = DesktopTheme.pin,
-                    radius = JOIN_PX / pxPerPt,
-                    center = Offset((a.absX * pxPerPt).toFloat(), (a.absY * pxPerPt).toFloat()),
-                    style = Stroke(width = 1.5.dp.toPx()),
-                )
-            }
-        }
-    }
-    // Nothing on this page to join: the part's own pins would be marks on empty paper (`hasCompany`).
-    if (targets.isEmpty() || carried.isEmpty()) return
-    for (pin in carried) {
-        // The pin the magnet has caught this frame — the drag shows *that it will join* before the pen is
-        // lifted, which is the only moment the person can still aim.
-        val caught = targets.any { hypot(it.absX - pin.absX, it.absY - pin.absY) <= JOIN_PT }
-        // Caught: the dot is filled and grown (`PIN_CAUGHT_PX`), as the tablet draws its caught pin. A 2 dp
-        // outline around a small dot was the mark that went unnoticed over a ruled sheet.
-        drawPinDot(pin.absX, pin.absY, pxPerPt, if (caught) PIN_CAUGHT_PX else PIN_PENDING_PX)
-    }
-}
-
-/** The pins of a **figure in flight**, painted where its draft is being laid down. */
-private fun DrawScope.drawFigureDraftPins(
-    page: Page,
-    tool: DesktopTool,
-    drafts: List<List<InkSample>>,
-    pxPerPt: Float,
-) {
-    val kind = tool.shapeKind() ?: return
-    // A component's in-flight pins come from its own preview (`drawConnectionPins`), not from the draft.
-    if (FigurePins.familyOf(kind) == PinFamily.CIRCUIT) return
-    // The marks are worth showing only when the page holds something the drawing could join — the same rule
-    // the tablet applies (`FigurePins.hasCompany`): on a page with no company the draft is bare.
-    if (!FigurePins.hasCompany(page, kind)) return
-    val allTargets = if (FigurePins.aimFamily(kind) != null) {
-        CircuitSnapping.gestureTargets(kind, page).orEmpty()
-    } else {
-        FigurePins.joinedBy(page, kind)
-    }
-    for (draft in drafts) {
-        if (draft.size < 2) continue
-        val last = draft.last()
-        val first = draft.first()
-        val mid = draft[draft.size / 2]
-        val near = listOf(first, mid, last).flatMap { pt ->
-            com.mobixournal.render.ElementInteraction.filterTargetsByProximity(allTargets, pt.x, pt.y, pxPerPt)
-        }
-        for (target in near.distinctBy { it.absX to it.absY }) {
-            drawPinTarget(target, pxPerPt)
-        }
-    }
-}
-
 private fun DrawScope.drawPinTarget(
     target: CircuitSnapping.PinTarget,
     pxPerPt: Float,
@@ -383,7 +243,7 @@ private fun DrawScope.drawPinTarget(
 }
 
 /** Draw a magnetic pin as a distinct diamond with a desk-coloured halo. */
-private fun DrawScope.drawPinDot(x: Double, y: Double, pxPerPt: Float, radiusPx: Float = PIN_PENDING_PX) {
+private fun DrawScope.drawPinDot(x: Double, y: Double, pxPerPt: Float, radiusPx: Float) {
     val cx = (x * pxPerPt).toFloat()
     val cy = (y * pxPerPt).toFloat()
     val r = radiusPx / pxPerPt
@@ -401,29 +261,8 @@ private fun diamondPath(cx: Float, cy: Float, r: Float): androidx.compose.ui.gra
         close()
     }
 
-/**
- * A connection point's dot, in screen pixels.
- *
- * Big on purpose: the window is drawn at density 1 on a wide monitor, where a pin the size of the tablet's
- * (3.5 px) is a speck over a ruled page — the marks were on the sheet and still not seen. 7.5 px is a dot a
- * reader can aim at from a normal reading distance, which is the whole point of drawing them.
- */
+/** Half-diagonal of a proximity marker in screen pixels. */
 private const val PIN_DOT_PX = 9f
 
-/** The dot a component being placed would mint, in screen pixels. */
-private const val PIN_PENDING_PX = 9.5f
-
-/** Half the side of the square that marks an **existing figure's end**, in screen pixels (`WIRE_END_PX`). */
-private const val WIRE_END_PX = 8f
-
-/** The dot a pin the magnet has **caught** wears, in screen pixels: filled and larger, so the catch reads. */
-private const val PIN_CAUGHT_PX = 12f
-
-/** The desk-coloured edge every mark wears, in screen pixels — the pointer's own hairline, around a pin. */
+/** Padding around a pin marker in screen pixels. */
 private const val PIN_HALO_PX = 2.5f
-
-/** How close two pins must be to count as one join, in page points — a little over a pixel. */
-private const val JOIN_PT = 0.75
-
-/** The ring a **joined** pair wears, in screen pixels: bigger than a pin's dot, so the join reads. */
-private const val JOIN_PX = 9f

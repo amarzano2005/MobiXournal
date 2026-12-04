@@ -223,8 +223,9 @@ class DesktopFigureMenuTest {
     @Test
     fun `the answers survive a restart, and a hand-edited count is clamped`() {
         val properties = Properties()
-        FigureSettings.write(properties, FigureShape(polygonSides = 9))
+        FigureSettings.write(properties, FigureShape(polygonSides = 9, snapToGrid = true))
         val reopened = FigureSettings.read(properties)
+        assertEquals(true, reopened.snapToGrid)
         assertEquals("the polygon reopens at the count it was left on", 9, reopened.polygonSides)
 
         properties.setProperty("figure.polygonSides", "40")

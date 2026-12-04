@@ -190,9 +190,10 @@ object CircuitSnapping {
         refs: Set<ElementRef>,
         /** The box the moved pins are sweeping, as in [collectAllTargets] — far elements are skipped. */
         near: Bounds? = null,
+        hiddenLayers: Set<Int> = emptySet(),
     ): List<PinTarget> {
         val actor = FigurePins.moveActor(page, refs) ?: return emptyList()
-        return FigurePins.targets(page, actor, exclude = refs, near = near)
+        return FigurePins.targets(page, actor, exclude = refs, near = near, hiddenLayers = hiddenLayers)
     }
 
     /**
@@ -226,10 +227,14 @@ object CircuitSnapping {
      * it may be paired with, so the corner under the hand lands on the pin the sheet already marks for it — the
      * pairing made while the figure is still being inserted, not only after the lift.
      */
-    fun draftTargets(kind: ShapeKind, page: Page): List<PinTarget> = if (FigurePins.familyOf(kind) == PinFamily.FIGURE) {
-        FigurePins.targets(page, PinFamily.FIGURE)
-    } else {
-        gestureTargets(kind, page).orEmpty()
+    fun draftTargets(kind: ShapeKind, page: Page, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> {
+        val actor = FigurePins.familyOf(kind)?.takeIf { it == PinFamily.FIGURE } ?: FigurePins.aimFamily(kind)
+        return actor?.let { FigurePins.targets(page, it, hiddenLayers = hiddenLayers) }.orEmpty()
+    }
+
+    fun draftPinHints(kind: ShapeKind, page: Page, drawing: Boolean, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> {
+        val aims = if (drawing) CircuitElementFactory.isConnectorKind(kind) else FigurePins.aimFamily(kind) != null
+        return if (aims) draftTargets(kind, page, hiddenLayers) else FigurePins.joinedBy(page, kind, hiddenLayers = hiddenLayers)
     }
 
     fun gestureTargets(
@@ -391,7 +396,7 @@ object CircuitSnapping {
      * Where a snapped move landed, and the target that caught it — the pin a shell lights while the hand
      * is still down, and the one [PinMagnet] holds from one frame to the next.
      */
-    data class TranslationSnap(val dx: Double, val dy: Double, val target: PinTarget?)
+    data class TranslationSnap(val dx: Double, val dy: Double, val target: PinTarget?, val source: Vec2? = null)
 
     /**
      * [snapTranslation], plus the magnet's **hold**: [caught] is the target the previous frame landed on,
@@ -421,6 +426,8 @@ object CircuitSnapping {
          * when that pin has nothing in reach.
          */
         grab: Pair<Double, Double>? = null,
+        heldSource: Vec2? = null,
+        hiddenLayers: Set<Int> = emptySet(),
     ): TranslationSnap {
         if (page == null || refs.isEmpty()) return TranslationSnap(rawDx, rawDy, null)
         val moving = movingEnds(page, refs)
@@ -430,59 +437,44 @@ object CircuitSnapping {
         // releaseRatio × the reach away, so both the spatial filter and the search use that wider box —
         // and the ordinary search is the narrower one, inside the same list.
         val hold = thresholdPt * releaseRatio.coerceAtLeast(1.0)
-        val targets = collectMoveTargets(page, refs, near = windowOf(moving, rawDx, rawDy, hold))
+        val targets = collectMoveTargets(page, refs, near = windowOf(moving, rawDx, rawDy, hold), hiddenLayers = hiddenLayers)
         if (targets.isEmpty()) return TranslationSnap(rawDx, rawDy, null)
 
-        if (caught != null) {
-            val held = nearestAlignment(moving, listOf(caught), rawDx, rawDy, hold)
-            if (held != null) return TranslationSnap(held.dx, held.dy, caught)
+        if (caught != null && caught in targets) {
+            val held = nearestAlignment(moving.filter { heldSource == null || it == heldSource }, listOf(caught), rawDx, rawDy, hold)
+            if (held != null) return held.snap()
         }
         // The pin the hand grabbed wins before the nearest pair does (see [grab]).
         if (grab != null) {
             val anchor = moving.minByOrNull { hypot(it.x - grab.first, it.y - grab.second) }
             if (anchor != null && hypot(anchor.x - grab.first, anchor.y - grab.second) <= thresholdPt) {
                 val inHand = nearestAlignment(listOf(anchor), targets, rawDx, rawDy, thresholdPt)
-                if (inHand != null) return TranslationSnap(inHand.dx, inHand.dy, inHand.target)
+                if (inHand != null) return inHand.snap()
+                // A figure grabbed by a pin must not be pulled away by another corner or edge midpoint.
+                if (FigurePins.moveActor(page, refs) == PinFamily.FIGURE) return TranslationSnap(rawDx, rawDy, null)
             }
         }
         val best = nearestAlignment(moving, targets, rawDx, rawDy, thresholdPt)
             ?: return TranslationSnap(rawDx, rawDy, null)
-        return TranslationSnap(best.dx, best.dy, best.target)
+        return best.snap()
     }
 
-    /** One end of the moved selection, at the position it had when the drag began. */
-    private class MovingEnd(val x: Double, val y: Double)
-
     /** A moved end put on a target: the translation that does it, and the target it joined. */
-    private class Alignment(val dx: Double, val dy: Double, val target: PinTarget)
+    private class Alignment(val dx: Double, val dy: Double, val target: PinTarget, val source: Vec2) {
+        fun snap() = TranslationSnap(dx, dy, target, source)
+    }
 
     /** The ends of what [refs] holds that the magnet can move — a component's pins, a wire's two ends. */
-    private fun movingEnds(page: Page, refs: Set<ElementRef>): List<MovingEnd> {
-        val out = ArrayList<MovingEnd>()
-        for (ref in refs) {
-            when (val element = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)) {
-                is CircuitElement -> for (pin in element.pins) {
-                    val (x, y) = pinAbsolutePosition(element, pin)
-                    out += MovingEnd(x, y)
-                }
-                // A wire joints by its two ends, an arrow by its tip, and a **drawn figure** by every pin on
-                // its border: the pairing is made from either side, so a rectangle dragged onto a line's end
-                // lands on it just as the line does when it is drawn onto the rectangle.
-                is Stroke -> when (val family = FigurePins.pinFamilyOf(element)) {
-                    PinFamily.WIRE -> for ((x, y) in FigurePins.ends(element.points)) out += MovingEnd(x, y)
-                    PinFamily.ARROW -> FigurePins.tip(element.points)?.let { out += MovingEnd(it.first, it.second) }
-                    PinFamily.FIGURE -> for ((x, y) in FigurePins.pinsOf(element)) out += MovingEnd(x, y)
-                    else -> Unit
-                }
-                else -> Unit
-            }
+    private fun movingEnds(page: Page, refs: Set<ElementRef>): List<Vec2> {
+        return refs.flatMap { ref ->
+            val element = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+            element?.let(FigurePins::pinsOf).orEmpty().map { (x, y) -> Vec2(x, y) }
         }
-        return out
     }
 
     /** The nearest end/target pair within [limit], or null — the magnet's one rule of choice. */
     private fun nearestAlignment(
-        moving: List<MovingEnd>,
+        moving: List<Vec2>,
         targets: List<PinTarget>,
         rawDx: Double,
         rawDy: Double,
@@ -497,7 +489,7 @@ object CircuitSnapping {
                 val dist = hypot(candX - target.absX, candY - target.absY)
                 if (dist <= bestDist) {
                     bestDist = dist
-                    best = Alignment(target.absX - end.x, target.absY - end.y, target)
+                    best = Alignment(target.absX - end.x, target.absY - end.y, target, end)
                 }
             }
         }
@@ -505,7 +497,7 @@ object CircuitSnapping {
     }
 
     /** The box the moved ends sweep, grown by [pad]: every target that can win lies inside it. */
-    private fun windowOf(moving: List<MovingEnd>, rawDx: Double, rawDy: Double, pad: Double): Bounds {
+    private fun windowOf(moving: List<Vec2>, rawDx: Double, rawDy: Double, pad: Double): Bounds {
         var left = Double.POSITIVE_INFINITY
         var top = Double.POSITIVE_INFINITY
         var right = Double.NEGATIVE_INFINITY

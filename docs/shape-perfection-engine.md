@@ -1,6 +1,7 @@
 # Shape perfection engine — when a stroke snaps, and to what
 
 > Read when you change the dwell trigger, the tremor filter, a recognised class or one of its thresholds.
+> For the task: [Inking and gestures](guide-inking-and-gestures.md).
 
 **The question this answers:** a freehand stroke has just been drawn (or the stylus is resting on the
 glass) — is it a primitive, which one, and by what test? This spoke owns the shape recogniser: the
@@ -17,7 +18,7 @@ dwell, on the pen and the highlighter alike.
 |---|---|
 | Hold before snapping | `SHAPE_DWELL_MS` = **300 ms** of stillness |
 | "Still" means | the tip travels **under 3 pt** (page space) between samples |
-| Shortest stroke ever snapped | **40 pt** across the stroke's bounding diagonal |
+| Minimum stroke size | **20 pt** for a straight line and **40 pt** for other figures. Measured across the stroke's bounding diagonal in page space. |
 | Row | Settings → Figures → **Shape recognition**: **Off**, **Automatic** (`recognizeShapes`, at the lift) or **On hold** (`recognizeOnHold`) |
 
 The timer is re-armed by every movement past the slop, so a hand that keeps writing never snaps
@@ -105,7 +106,7 @@ the tail — the whole reading would come off the wrong vertex.
 
 ## Deliberate rejections
 
-- A stroke under 40 pt is a tick or a dot, never a shape.
+- Marks below the minimum size stay as ink at every sensitivity.
 - A closed loop is never an arc and an open sweep is never an ellipse — closure is a class boundary,
   not a hint.
 - An **oval is not a circle**: `CircleRecognizer` refuses non-round strokes on purpose rather than

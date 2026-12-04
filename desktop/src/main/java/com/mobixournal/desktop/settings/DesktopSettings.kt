@@ -123,12 +123,15 @@ class DesktopSettings(val file: File = defaultFile()) {
             save()
         }
 
-    /**
-     * Whether the pen's pressure is honoured at all (`tablet.pressureEnabled`).
-     *
-     * Off draws every sample at the tool's set width — the tablet's *Pressure sensitivity* switch, and the
-     * way a pen stroke and a figure are made to match exactly.
-     */
+    var strokePrecision: com.mobixournal.render.StrokePrecision
+        get() = com.mobixournal.render.StrokePrecision.entries.firstOrNull {
+            it.name == properties.getProperty(KEY_STROKE_PRECISION)
+        } ?: com.mobixournal.render.StrokePrecision.DEFAULT
+        set(value) {
+            properties.setProperty(KEY_STROKE_PRECISION, value.name)
+            save()
+        }
+
     var pressureEnabled: Boolean
         get() = properties.getProperty(KEY_PRESSURE_ENABLED)?.trim()?.toBooleanStrictOrNull() ?: true
         set(value) {
@@ -136,12 +139,7 @@ class DesktopSettings(val file: File = defaultFile()) {
             save()
         }
 
-    /**
-     * The floor under a filtered pressure (`tablet.minimumPressure`), clamped to the range the row offers.
-     *
-     * It is desktop Xournal++'s own `minimumPressure`, so a document written here keeps the widths the
-     * desktop app would have stored.
-     */
+    /** The lightest width as a fraction of the tool width. */
     var minimumPressure: Float
         get() = properties.getProperty(KEY_MINIMUM_PRESSURE)?.toFloatOrNull()
             ?.takeIf { it.isFinite() }
@@ -633,6 +631,7 @@ class DesktopSettings(val file: File = defaultFile()) {
 
         /** Whether the pen's pressure is honoured, and the two numbers of Xournal++'s filter. */
         const val KEY_PRESSURE_ENABLED = "tablet.pressureEnabled"
+        const val KEY_STROKE_PRECISION = "tablet.strokePrecision"
         const val KEY_MINIMUM_PRESSURE = "tablet.minimumPressure"
         const val KEY_PRESSURE_MULTIPLIER = "tablet.pressureMultiplier"
 

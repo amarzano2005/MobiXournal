@@ -4,9 +4,10 @@ import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.CircuitSpan
 import com.mobixournal.desktop.sheet.circuitElementForSpan
+import com.mobixournal.desktop.sheet.circuitPreview
 import com.mobixournal.desktop.sheet.circuitSpan
 import com.mobixournal.desktop.sheet.snapSelectionMove
-import com.mobixournal.desktop.sheet.snapWireEnds
+import com.mobixournal.desktop.sheet.FigurePlacementDrag
 
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.CircuitElement
@@ -17,6 +18,7 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.Bounds
+import com.mobixournal.render.Vec2
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionRegion
@@ -80,6 +82,15 @@ class CircuitGestureTest {
     }
 
     @Test
+    fun `a pin takes precedence over the page grid during placement`() {
+        val page = pageWithResistor().copy(background = Background.Solid(color = -1, style = "graph"))
+        val grid = com.mobixournal.render.Snapping.lattice(page.background, page.width)
+        val drag = FigurePlacementDrag(ShapeKind.LINE, page, Vec2(163.0, 202.0), 1f, snapToGrid = true)
+        val (ex, ey) = grid.snap(403.1, 307.2)
+        assertEquals(CircuitSpan(160.0, 200.0, ex, ey), drag.spanAt(Vec2(403.1, 307.2)))
+    }
+
+    @Test
     fun `a component drawn diagonally is rotated along the hand`() {
         val span = CircuitSpan(100.0, 100.0, 200.0, 200.0)
         val part = circuitElementForSpan(ShapeKind.RESISTOR, span, ink) as? CircuitElement
@@ -99,6 +110,16 @@ class CircuitGestureTest {
         assertEquals("a press that never travelled is horizontal", 0.0, part!!.rotation, 1e-6)
     }
 
+    @Test
+    fun `circuit preview and release use the same terminals on either side of the tap limit`() {
+        for (length in listOf(3.0, 7.0, 80.0)) {
+            val span = CircuitSpan(100.0, 100.0, 100.0 + length, 100.0)
+            val preview = circuitPreview(ShapeKind.RESISTOR, span, ink)
+            val committed = circuitElementForSpan(ShapeKind.RESISTOR, span, ink) as CircuitElement
+            assertEquals(committed.copy(id = null), preview)
+        }
+    }
+
     /**
      * The wire's magnet **holds**: an end that caught a pin keeps it while the hand jitters on the edge of
      * the reach, and only lets go past 1.5 × it — the same hold a dragged selection has.
@@ -106,45 +127,33 @@ class CircuitGestureTest {
     @Test
     fun `a drawn wire holds the pin it caught across the drag`() {
         val page = pageWithResistor()
-        val magnet = com.mobixournal.render.EndsMagnet()
-        val wire = listOf(StrokePoint(161.0, 201.0, 1.0), StrokePoint(300.0, 300.0, 1.0))
-
-        val caught = snapWireEnds(ShapeKind.LINE, wire, page, scale = 1f, magnet = magnet)
-        assertEquals("p1 is caught", 160.0, caught.first().x, 1e-6)
-        assertEquals(200.0, caught.first().y, 1e-6)
-
-        // 15 pt off p1 at 100 %: outside the 12 pt reach, inside the 18 pt hold.
-        val jitter = listOf(StrokePoint(145.0, 200.0, 1.0), StrokePoint(300.0, 300.0, 1.0))
-        val held = snapWireEnds(ShapeKind.LINE, jitter, page, scale = 1f, magnet = magnet)
-        assertEquals("the end stays on the pin it caught", 160.0, held.first().x, 1e-6)
-
-        // 25 pt off: the hold lets go and the hand's own end is written.
-        val gone = listOf(StrokePoint(135.0, 200.0, 1.0), StrokePoint(300.0, 300.0, 1.0))
-        val free = snapWireEnds(ShapeKind.LINE, gone, page, scale = 1f, magnet = magnet)
-        assertEquals(135.0, free.first().x, 1e-6)
+        val drag = FigurePlacementDrag(ShapeKind.LINE, page, Vec2(300.0, 300.0), 1f)
+        assertEquals(CircuitSpan(300.0, 300.0, 160.0, 200.0), drag.spanAt(Vec2(161.0, 201.0)))
+        assertEquals(CircuitSpan(300.0, 300.0, 160.0, 200.0), drag.spanAt(Vec2(145.0, 200.0)))
+        assertEquals(CircuitSpan(300.0, 300.0, 135.0, 200.0), drag.spanAt(Vec2(135.0, 200.0)))
     }
 
     @Test
-    fun `a wire's ends are pulled onto the pins, and nothing else is`() {
-        val page = pageWithResistor()
-        val wire = listOf(StrokePoint(162.0, 201.0, 1.0), StrokePoint(238.0, 199.0, 1.0))
-        val snapped = snapWireEnds(ShapeKind.LINE, wire, page, scale = 1f)
-        assertEquals(160.0, snapped.first().x, 1e-6)
-        assertEquals(200.0, snapped.first().y, 1e-6)
-        assertEquals(240.0, snapped.last().x, 1e-6)
-        assertEquals(200.0, snapped.last().y, 1e-6)
+    fun `a rectangle keeps its initial pin while the moving endpoint changes`() {
+        val wire = com.mobixournal.desktop.ink.shapeStroke(
+            listOf(StrokePoint(100.0, 200.0, 2.0), StrokePoint(240.0, 200.0, 2.0)),
+            -1, 2f, kind = ShapeKind.LINE,
+        )!!
+        val drag = FigurePlacementDrag(ShapeKind.RECTANGLE, page(listOf(wire)), Vec2(235.0, 192.0), 1f)
+        assertEquals(CircuitSpan(240.0, 200.0, 100.0, 200.0), drag.spanAt(Vec2(100.0, 200.0)))
+        assertEquals(CircuitSpan(240.0, 200.0, 105.0, 225.0), drag.spanAt(Vec2(105.0, 225.0)))
+    }
 
-        val rectangle = listOf(StrokePoint(162.0, 201.0, 1.0), StrokePoint(238.0, 199.0, 1.0))
-        assertEquals(
-            "a rectangle is the user's own geometry",
-            rectangle,
-            snapWireEnds(ShapeKind.RECTANGLE, rectangle, page, scale = 1f),
-        )
-        assertEquals(
-            "and a page with no components has nothing to pull toward",
-            wire,
-            snapWireEnds(ShapeKind.LINE, wire, page(emptyList()), scale = 1f),
-        )
+    @Test
+    fun `line and arrow drafts snap the same endpoints as Android`() {
+        val page = pageWithResistor()
+        val press = Vec2(162.0, 201.0)
+        val pointer = Vec2(238.0, 199.0)
+        val wire = FigurePlacementDrag(ShapeKind.LINE, page, press, 1f)
+        assertEquals(CircuitSpan(160.0, 200.0, 240.0, 200.0), wire.spanAt(pointer))
+
+        val arrow = FigurePlacementDrag(ShapeKind.ARROW, page, press, 1f)
+        assertEquals(CircuitSpan(160.0, 200.0, 240.0, 200.0), arrow.spanAt(pointer))
     }
 
     /** The distance between the part's two pins — the length the drag asked for. */

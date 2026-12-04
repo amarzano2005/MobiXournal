@@ -37,12 +37,14 @@ internal fun DrawScope.drawSelection(
     pxPerPt: Float,
     living: Element? = null,
     selectedSplineNodeIndex: Int = 0,
+    canRotate: Boolean = living?.let { com.mobixournal.render.ElementInteraction.profileOf(it).rotatable } ?: true,
 ) {
     val shaft = shaftOf(living)
     val singleShape = living as? ParametricShapeElement
     val singleSpline = living as? com.mobixournal.format.model.SplineElement
     // Lines/arrows and splines show no box; a single parametric figure hugs its curve or vertices instead of a rectangle.
-    if (singleShape != null && singleShape.vertices.size >= 3) {
+    val figureGrips = singleShape.usesFigureGrips()
+    if (singleShape != null && figureGrips && singleShape.vertices.size >= 3) {
         val outline = if (com.mobixournal.render.ParametricShapes.isConic(singleShape)) {
             com.mobixournal.render.ParametricShapes.conicOutlinePoints(singleShape)
         } else {
@@ -59,14 +61,14 @@ internal fun DrawScope.drawSelection(
     drawHandles(
         selection,
         pxPerPt,
-        isImage = living is ImageElement,
+        isImage = !canRotate,
         shaft = shaft,
-        includeBoxResize = singleShape == null && singleSpline == null,
+        includeBoxResize = !figureGrips && singleSpline == null,
         living = living,
     )
     // The element's own grips, inside the box: a figure's corners and a table's dividers. They are round
     // where the box's handles are square, so the two never read as the same thing.
-    if (living != null) drawGrips(living, pxPerPt, selectedSplineNodeIndex)
+    if (living != null && (singleShape == null || figureGrips)) drawGrips(living, pxPerPt, selectedSplineNodeIndex)
 }
 
 /** A living element's grips — a hollow ring per grip, the same size at every zoom. */
@@ -243,7 +245,7 @@ private fun DrawScope.drawHandles(
         drawCircle(color = Color.Black.copy(alpha = 0.35f), radius = HANDLE_SIZE * 0.28f, center = ring)
     } else if (!isImage) {
         // The stem anchors to the figure's top outline so it never floats in empty space.
-        val stem = com.mobixournal.render.ElementHitTester.rotateStemTop(living, box, gapPt)
+        val stem = com.mobixournal.render.ElementHitTester.rotateStemRight(living, box, gapPt)
         val rotate = off(stem.knobX, stem.knobY)
         drawLine(DesktopTheme.accent, off(stem.footX, stem.footY), rotate, strokeWidth = 1f)
         drawCircle(color = DesktopTheme.accent, radius = HANDLE_SIZE * 0.55f, center = rotate)
@@ -258,4 +260,4 @@ internal const val HANDLE_SIZE = 7f
 internal const val GRIP_SIZE = 7f
 
 /** How far above the outline the turn handle floats, in screen pixels. */
-internal const val ROTATE_GAP_PX = 22f
+internal const val ROTATE_GAP_PX = com.mobixournal.render.ElementInteraction.ROTATE_ARM_PX

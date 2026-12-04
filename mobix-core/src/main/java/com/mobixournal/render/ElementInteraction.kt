@@ -71,6 +71,22 @@ data class ElementInteractionProfile(
  * Shared selection, handle-visibility, and proximity-pin rules for both Android and Desktop.
  */
 object ElementInteraction {
+    const val SELECTION_TAP_PX = 16f
+    const val HANDLE_HIT_PX = 30f
+    const val ROTATE_ARM_PX = 40f
+    const val HANDLE_INSIDE_PX = 12f
+    const val MOVE_GRAB_PAD = 8.0
+
+    fun selectedBody(element: Element?, bounds: Bounds, x: Double, y: Double, locked: Boolean, shaft: Boolean): Boolean {
+        if (element == null) return bounds.expand(MOVE_GRAB_PAD).contains(x, y)
+        val highlighted = when {
+            element is SplineElement || shaft -> false
+            element is ParametricShapeElement && !locked -> insideShapeHighlight(element, x, y)
+            else -> bounds.contains(x, y)
+        }
+        return hitsMoveBody(element, x, y, MOVE_GRAB_PAD, highlighted)
+    }
+
 
     /** Radius around the active pointer (in screen px) within which magnetic pins reveal. */
     const val PIN_REVEAL_RADIUS_PX = 84f

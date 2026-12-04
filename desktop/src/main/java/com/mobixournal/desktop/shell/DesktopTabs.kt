@@ -133,6 +133,8 @@ class DesktopTab(
      * part jumped onto a pin the user never saw, which is the half of the magnet's feel that was missing.
      */
     var magnetTargets: List<CircuitSnapping.PinTarget> by mutableStateOf(emptyList())
+    internal var draftPinSpan: com.mobixournal.desktop.sheet.CircuitSpan? by mutableStateOf(null)
+    var selectionPinPointer: com.mobixournal.render.Vec2? by mutableStateOf(null)
 
     /**
      * The **drawing guide** standing on this tab's page, or null when none is.

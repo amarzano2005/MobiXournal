@@ -43,6 +43,8 @@ import com.mobixournal.render.rectRegion
 import com.mobixournal.render.RecognisedFigure
 import com.mobixournal.render.ShapeDwell
 import com.mobixournal.render.ShapeRecognizer
+import com.mobixournal.render.StrokeSmoother
+import com.mobixournal.render.StrokeSimplifier
 import kotlin.math.hypot
 import com.mobixournal.render.eraserRadiusPt
 
@@ -94,9 +96,9 @@ internal class PageInkGesture(
 ) {
     private val pageWidth = pageW.toDouble()
     private val pageHeight = pageH.toDouble()
-    // The pressure filter is read per sample in `PressureFeel` (sensitivity, floor, multiplier and the
-    // curve), so this router hands the reading straight through: a factor floored or multiplied here as
-    // well would apply the same setting twice.
+    private val smoother = StrokeSmoother()
+    private var precision = PressureFeel.strokePrecision
+    // Both input adapters pass raw readings. Filtering happens once after smoothing.
     private val router = InkPointerRouter(
         activeTool = { tool.activeTool() },
         startOnDown = startOnDown,
@@ -136,6 +138,7 @@ internal class PageInkGesture(
     private var lastSampleNanos = 0L
     private var anchorX = 0.0
     private var anchorY = 0.0
+    private var lastTip: Pair<Double, Double>? = null
 
     /** The bites gathered for this frame: one page edit per frame, not one per pointer move. */
     private val eraser = EraseBatch()
@@ -170,7 +173,8 @@ internal class PageInkGesture(
         handle(router.onPointer(pointer.copy(phase = InkPointerPhase.DOWN)))
     }
 
-    fun move(pointer: InkPointer) = handle(router.onPointer(pointer.copy(phase = InkPointerPhase.MOVE)))
+    fun move(pointer: InkPointer, force: Boolean = true) =
+        handle(router.onPointer(pointer.copy(phase = InkPointerPhase.MOVE)), force)
 
     fun up(pointer: InkPointer) {
         // A hand that rested and then lifted may send no further sample, so the dwell is offered here
@@ -265,9 +269,7 @@ internal class PageInkGesture(
             id = change.id.value.toInt(),
             x = change.position.x,
             y = change.position.y,
-            // The reading is filtered once, here, by the one rule both shells share (`PressureFeel`), so
-            // the model downstream never applies a second floor or multiplier.
-            pressure = PressureFeel.factor(contact?.pressure ?: change.pressure),
+            pressure = contact?.pressure ?: change.pressure,
             timeMs = change.uptimeMillis,
             tool = if (contact?.eraser == true) PointerKind.ERASER_TIP else change.pointerKind(),
             phase = phase,
@@ -277,15 +279,11 @@ internal class PageInkGesture(
         )
     }
 
-    private fun handle(events: List<InkEvent>) {
+    private fun handle(events: List<InkEvent>, force: Boolean = true) {
         for (event in events) {
             when (event) {
                 is InkEvent.StrokeStart -> start(event)
-                is InkEvent.StrokeSample -> if (drawing) {
-                    val sample = event.sample
-                    val (x, y) = pagePointOf(sample.x, sample.y, density, view())
-                    addSample(x, y, event.widthFactor, sample)
-                }
+                is InkEvent.StrokeSample -> if (drawing) addSample(event.sample, force)
                 is InkEvent.StrokeEnd -> {
                     if (drawing) commit()
                     cancel()
@@ -316,7 +314,10 @@ internal class PageInkGesture(
         drawnSamples = emptyList()
         anchorX = 0.0
         anchorY = 0.0
-        if (drawing) addSample(x, y, event.widthFactor, start)
+        lastTip = null
+        precision = PressureFeel.strokePrecision
+        smoother.reset(precision.stepPxFor(view().zoom * density))
+        if (drawing) addSample(start, force = true)
     }
 
     /**
@@ -325,7 +326,14 @@ internal class PageInkGesture(
      * A sample arriving while a figure is previewed means the stroke **grew**: the figure was a preview
      * of a stroke that no longer exists, so the hand's own ink comes back and the dwell starts over.
      */
-    private fun addSample(x0: Double, y0: Double, factor: Float, pointer: InkPointer) {
+    private fun addSample(pointer: InkPointer, force: Boolean) {
+        val viewport = view()
+        val (rawX, rawY) = pagePointOf(pointer.x, pointer.y, density, viewport)
+        val (tipX, tipY) = tab.guide.project(tab.page, rawX, rawY)
+        val moved = lastTip == null || hypot(tipX - anchorX, tipY - anchorY) >= ShapeDwell.SLOP_PT
+        lastTip = tipX to tipY
+        val sample = smoother.accept(pointer.x, pointer.y, pointer.pressure, force) ?: return
+        val (x0, y0) = pagePointOf(sample.x, sample.y, density, viewport)
         // The placed **guide** rules the ink: every drawn vertex within reach of an edge comes onto it, the
         // tablet's own rule (`DrawingGuide.project`) and the whole point of laying one down. A window with
         // no guide, or one pinned to another page, answers the point unchanged, so this is the identity
@@ -333,7 +341,6 @@ internal class PageInkGesture(
         // the dwell's figure and the committed `Stroke` are one set of points — and the stroke that lands
         // on the page is ordinary ink that round-trips through either format.
         val (x, y) = tab.guide.project(tab.page, x0, y0)
-        val moved = draft.isEmpty() || hypot(x - anchorX, y - anchorY) >= ShapeDwell.SLOP_PT
         if (dwellFigure != null) {
             // A driver repeating a resting pen must not undo the preview: the hand has not moved.
             if (!moved) return
@@ -343,11 +350,11 @@ internal class PageInkGesture(
             drawnSamples = emptyList()
         }
         if (moved) {
-            anchorX = x
-            anchorY = y
+            anchorX = tipX
+            anchorY = tipY
             lastSampleNanos = System.nanoTime()
         }
-        draft.add(InkSample(x, y, factor, pointer))
+        draft.add(InkSample(x, y, PressureFeel.factor(sample.pressure), pointer.copy(pressure = sample.pressure)))
         updateBands()
     }
 
@@ -381,12 +388,17 @@ internal class PageInkGesture(
      */
     private fun commit() {
         val drawnTool = tool.inkTool() ?: return
+        // A sparse Windows pointer stream can leave the position filter behind the last contact.
+        // Keep the actual endpoint on lift, without using the zero-pressure release reading.
+        if (dwellFigure == null && draft.isNotEmpty()) {
+            lastTip?.let { (x, y) -> draft[draft.lastIndex] = draft.last().copy(x = x, y = y) }
+        }
         val samples = draft.toList()
         val onLiftFigure = if (dwellFigure == null && recognition == ShapeRecognition.ON_LIFT && samples.size >= 3 &&
             (drawnTool == Tool.PEN || drawnTool == Tool.HIGHLIGHTER)
         ) {
             val width = ink.width.toDouble()
-            val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
+            val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
             val average = points.map { it.width }.average()
             ShapeRecognizer.classify(points, average, recognitionSensitivity)
         } else {
@@ -434,11 +446,15 @@ internal class PageInkGesture(
             }
             val stroke = strokeOf(drawnTool, ink.colour, ink.width, committedSamples, ink.lineStyle)
                 ?: return
+            val finished = if (activeFigure == null) {
+                val tolerance = StrokeSimplifier.toleranceFor(view().zoom * density, precision)
+                stroke.copy(points = StrokeSimplifier.simplify(stroke.points, tolerance))
+            } else stroke
             // A stroke drawn while a take runs carries its `fn`/`ts` from the **one funnel** every
             // committed stroke passes through — not per tool, so a highlighter and a pen cannot stamp
             // differently. A paused take stamps nothing, and neither does a take running in **another
             // tab** (`DesktopAudioSession.stamp`, which asks the shared `ownsRecording` rule).
-            val stamped = DesktopAudioSession.stamp(tab)?.let { stroke.withAudio(it) } ?: stroke
+            val stamped = DesktopAudioSession.stamp(tab)?.let { finished.withAudio(it) } ?: finished
             tab.document.editPage(index) { page -> page.withElement(stamped, tab.inkLayer(page)) } != null
         }
         if (!wrote) return

@@ -294,10 +294,24 @@ class ShapeRecognizerTest {
     }
 
     @Test
-    fun `a stroke too small to be a shape is never snapped`() {
-        // Under upstream's 40 pt minimum-size budget: a tick, not a shape.
-        val tick = loop(listOf(0.0 to 0.0, 25.0 to 0.0, 25.0 to 25.0, 0.0 to 25.0), perEdge = 12)
-        assertNull(ShapeRecognizer.recognize(tick, w))
+    fun `a straight stroke can snap at the 20 pt minimum on lift or hold`() {
+        val stroke = pts(0.0, 0.0, 10.0, 0.0, 20.0, 0.0)
+        val figure = ShapeRecognizer.classify(stroke, w)
+        assertEquals(FigureKind.LINE, figure?.kind)
+        assertEquals(2, figure?.points?.size)
+        assertEquals(figure, ShapeDwell.figureFor(stroke, w))
+    }
+
+    @Test
+    fun `a straight mark below 20 pt stays ink at maximum sensitivity`() {
+        val mark = pts(0.0, 0.0, 10.0, 0.0, 19.9, 0.0)
+        assertNull(ShapeRecognizer.classify(mark, w, ShapeRecognizer.MAX_SENSITIVITY))
+    }
+
+    @Test
+    fun `a square below 40 pt of diagonal stays ink`() {
+        val square = loop(listOf(0.0 to 0.0, 25.0 to 0.0, 25.0 to 25.0, 0.0 to 25.0), perEdge = 12)
+        assertNull(ShapeRecognizer.classify(square, w, ShapeRecognizer.MAX_SENSITIVITY))
     }
 
     @Test

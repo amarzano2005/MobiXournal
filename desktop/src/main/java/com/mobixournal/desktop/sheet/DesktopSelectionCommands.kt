@@ -6,6 +6,8 @@ import com.mobixournal.desktop.shell.DesktopTab
 
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.Stroke
 import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.DataFlavor
@@ -17,6 +19,9 @@ import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionEdit
 import com.mobixournal.render.SelectionOps
 import com.mobixournal.render.rectRegion
+import com.mobixournal.render.shaftOf
+import com.mobixournal.render.storedAspectLocked
+import com.mobixournal.render.withAspectLocked
 
 /**
  * The window's **selection commands**: what the bar under the outline offers, and the two keys a
@@ -85,7 +90,7 @@ enum class SelectionAction {
     DISTRIBUTE_H, DISTRIBUTE_V,
 
     /** Open the selected living entity's editor — never an edit by itself, so the shell answers it. */
-    EDIT,
+    EDIT, TOGGLE_PROPORTIONS,
 
     /** Direct spline knot & loop operations on the floating selection bar. */
     SPLINE_ADD_NODE,
@@ -399,6 +404,7 @@ internal fun performSelection(
     SelectionAction.SPLINE_REMOVE_NODE -> splineRemoveSelectedNode(tab, onEdited)
     SelectionAction.SPLINE_TOGGLE_CLOSED -> splineToggleClosed(tab, onEdited)
     SelectionAction.EDIT -> false
+    SelectionAction.TOGGLE_PROPORTIONS -> toggleSelectionProportions(tab, onEdited)
 }
 
 private fun editSelectedSpline(
@@ -452,3 +458,36 @@ internal fun splineToggleClosed(tab: DesktopTab, onEdited: (Int) -> Unit = {}): 
         if (!spline.closed && spline.nodes.size < 3) return@editSelectedSpline null
         spline.copy(closed = !spline.closed) to idx
     }
+
+/** Null for selections whose handles do not offer a proportion lock. */
+internal fun Element?.desktopAspectLocked(): Boolean? = when (this) {
+    is ParametricShapeElement -> aspectLocked
+    is Stroke -> if (shaftOf(this) == null) storedAspectLocked() ?: true else null
+    else -> null
+}
+
+internal fun Element?.usesFigureGrips(): Boolean = this is ParametricShapeElement && !aspectLocked
+
+internal fun toggleSelectionProportions(tab: DesktopTab, onEdited: (Int) -> Unit): Boolean {
+    val ref = tab.selection?.refs?.singleOrNull() ?: return false
+    val index = tab.page
+    val before = tab.document.snapshot()
+    var changed = false
+    tab.document.editPage(index) { page ->
+        val layer = page.layers.getOrNull(ref.layerIndex) ?: return@editPage page
+        val element = layer.elements.getOrNull(ref.elementIndex) ?: return@editPage page
+        val locked = element.desktopAspectLocked() ?: return@editPage page
+        val replacement = when (element) {
+            is ParametricShapeElement -> element.copy(aspectLocked = !locked)
+            is Stroke -> element.withAspectLocked(!locked)
+            else -> return@editPage page
+        }
+        changed = true
+        val elements = layer.elements.toMutableList().apply { set(ref.elementIndex, replacement) }
+        page.copy(layers = page.layers.toMutableList().apply { set(ref.layerIndex, layer.copy(elements = elements)) })
+    } ?: return false
+    if (!changed) return false
+    tab.record(before)
+    onEdited(index)
+    return true
+}

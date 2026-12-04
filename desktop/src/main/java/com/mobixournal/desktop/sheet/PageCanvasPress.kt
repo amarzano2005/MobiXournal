@@ -84,8 +84,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     // and a plot or a formula must still open its editor on a double click.
     if (
         placementPress(
-            down, tool, tab, dragView, density, targets.onLiveDrag, onEdited, targets.onEditLiving, taps,
-            targets.circuitKind,
+            down, tool, tab, dragView, density, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid,
         )
     ) return
     // A **circuit** slot pulls the part out along the pen, from the press to the pointer, aimed at the

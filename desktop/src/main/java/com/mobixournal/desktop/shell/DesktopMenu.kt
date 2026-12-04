@@ -333,21 +333,21 @@ private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
             label = "Minimum pressure",
             value = policy.minimumPressure,
             range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
-            step = 0.01f,
-            format = { String.format(Locale.ROOT, "%.2f", it) },
+            enabled = policy.pressureEnabled,
+            format = { String.format(Locale.ROOT, "%.2f×", it) },
             onValue = policy::chooseMinimumPressure,
         )
         MenuSliderRow(
-            label = "Multiplier",
+            label = "Pressure multiplier",
             value = policy.pressureMultiplier,
             range = PressureCurve.MULTIPLIER_MIN..PressureCurve.MULTIPLIER_MAX,
-            step = 0.05f,
+            enabled = policy.pressureEnabled,
             format = { String.format(Locale.ROOT, "%.2f×", it) },
             onValue = policy::choosePressureMultiplier,
         )
         Spacer(Modifier.height(4.dp))
         DesktopButton(
-            label = "Reset to defaults",
+            label = "Restore to defaults",
             onClick = policy::resetPressureToDefaults,
             variant = DesktopButtonVariant.Ghost,
             minHeight = 28.dp,
@@ -362,7 +362,7 @@ private fun MenuSliderRow(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    step: Float,
+    enabled: Boolean,
     format: (Float) -> String,
     onValue: (Float) -> Unit,
 ) {
@@ -374,7 +374,9 @@ private fun MenuSliderRow(
         SettingsSlider(
             value = value,
             range = range,
-            step = step,
+            step = 0.01f,
+            snapToStep = false,
+            enabled = enabled,
             format = format,
             onValue = onValue,
             width = MenuMetrics.sliderWidth,
