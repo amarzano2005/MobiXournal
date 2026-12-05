@@ -40,7 +40,7 @@ internal fun OnboardingStepDocumentFormat(
         )
 
         DocumentFormatChoices(selected, onSelect, allowSideBySide = true)
-        EmbedPdfBackgroundsCard(embedPdf, onEmbedPdf)
+        EmbedPdfBackgroundsSubOption(embedPdf, onEmbedPdf)
 
         Text(
             text = "Change this anytime under New documents in Settings.",

@@ -32,8 +32,7 @@ an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and
 (segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
 settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
 dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
-**Snapping & recognition** (`Snap to grid` / `Snap rotation`, the `Snap when` menu and a sensitivity
-slider shown when recognition is active), **Figures** (default proportion lock menu plus side-by-side
+**Snapping & recognition** (`Snap to grid` / `Snap rotation`, plus an inline row pairing `Snap when` underline tabs with the `Recognition sensitivity` slider), **Figures** (a `Default proportion lock` underline-tab selector with a live `Locked` / `Unlocked` vertex-editing schematic plus side-by-side
 compact `Triangle` and `Trapezoid` variant rows. A scalene
 figure reads its angles as one chip per angle — `A 40°`, `Left 24°` — beside a compact `Customize` action,
 never as a wrapped sentence), **Table**
@@ -47,12 +46,13 @@ beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Expo
 
 Android's first launch, **New documents**, and **Save As** use the same format descriptions and marks.
 The native choice wears MobiXournal's mark and the compatible choice wears the credited Xournal++ mark.
-The circled info button at the upper right of the native card opens **About .mobix** from first launch
-and **New documents**, and both format cards share a bottom-right circular selection badge. The two marks
-use uniform scaling to match their visible sheet dimensions without stretching. The info dialog fits its
-benefit list, uses accent headings and scrolls the list when needed. Both screens present **Embed PDF
-backgrounds** in a matching card directly beneath the format cards (with no divider rule between them).
-Save As offers its background option when the notebook contains an imported PDF.
+The discreet info button at the upper right of the native tile opens **About .mobix** from first launch
+and **New documents**. Both format tiles use `Theme`-style compact cards (`168.dp` max width, no
+checkmark badge) with uniform un-stretched marks. The info dialog fits its benefit list, uses accent
+headings and scrolls the list when needed. Both screens present **Embed PDF backgrounds** directly
+beneath the format tiles as an indented sub-option with a vertical guide line (with no divider rule
+between the tiles and the sub-option). Save As offers its background option when the notebook contains
+an imported PDF.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations

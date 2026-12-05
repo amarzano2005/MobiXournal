@@ -5,9 +5,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,14 +75,11 @@ import kotlin.math.roundToInt
 @Composable
 fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Figures") {
-        OptionGroup(
-            title = "Default proportion lock",
-            subtitle = "Initial proportion lock state for newly inserted figures.",
-            options = listOf(true, false),
-            selected = settings.defaultFigureAspectLock,
-            label = { if (it) "Locked (closed)" else "Unlocked (open)" },
+        FigureProportionLockControl(
+            locked = settings.defaultFigureAspectLock,
             onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
+        Spacer(Modifier.height(8.dp))
         SettingsDivider()
         SettingsAdaptiveGrid(
             itemCount = 2,
@@ -112,24 +112,62 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
 @Composable
 internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    Column(Modifier.liquidGlassContentSize()) {
-        OptionGroup(
-            title = "Snap when",
-            subtitle = "A freehand stroke is snapped to the shape it resembles.",
-            options = ShapeRecognition.entries.toList(),
-            selected = settings.shapeRecognition,
-            label = { it.label },
-            onSelect = { onChange(settings.withShapeRecognition(it)) },
-        )
-        AnimatedVisibility(visible = settings.shapeRecognition != ShapeRecognition.OFF) {
-            Column {
-                SettingsDivider()
+    val enabled = settings.shapeRecognition != ShapeRecognition.OFF
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        if (maxWidth >= 460.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                SnapWhenSelector(
+                    selected = settings.shapeRecognition,
+                    onSelect = { onChange(settings.withShapeRecognition(it)) },
+                    modifier = Modifier.width(IntrinsicSize.Max),
+                )
                 ShapeSensitivitySlider(
                     value = settings.shapeRecognitionSensitivity,
+                    enabled = enabled,
                     onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SnapWhenSelector(
+                    selected = settings.shapeRecognition,
+                    onSelect = { onChange(settings.withShapeRecognition(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ShapeSensitivitySlider(
+                    value = settings.shapeRecognitionSensitivity,
+                    enabled = enabled,
+                    onChange = { onChange(settings.copy(shapeRecognitionSensitivity = it)) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SnapWhenSelector(
+    selected: ShapeRecognition,
+    onSelect: (ShapeRecognition) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = "Snap when",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        SettingsSegmentedControl(
+            options = ShapeRecognition.entries.toList(),
+            selected = selected,
+            label = { it.label },
+            onSelect = onSelect,
+        )
     }
 }
 
@@ -475,28 +513,41 @@ private fun AngleChip(label: String, degrees: String) {
 }
 
 @Composable
-private fun ShapeSensitivitySlider(value: Float, onChange: (Float) -> Unit) {
+private fun ShapeSensitivitySlider(
+    value: Float,
+    enabled: Boolean,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val clamped = ShapeRecognizer.clampSensitivity(value)
-    ControlHeader(
-        title = "Recognition sensitivity",
-        subtitle = "Lower is stricter against false positives; 1.0× is balanced.",
-        modifier = Modifier.settingsBlockInset().padding(top = 8.dp),
-    )
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = modifier.alpha(if (enabled) 1f else 0.4f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Recognition sensitivity",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = String.format(Locale.ROOT, "%.1f×", clamped),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Slider(
             value = clamped,
             onValueChange = { raw ->
                 val snapped = (raw * 10f).roundToInt() / 10f
                 onChange(ShapeRecognizer.clampSensitivity(snapped))
             },
+            enabled = enabled,
             valueRange = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = String.format(Locale.ROOT, "%.1f×", clamped),
-            modifier = Modifier.width(52.dp),
-            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

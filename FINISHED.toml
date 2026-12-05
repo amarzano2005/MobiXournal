@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-format-tiles-and-canvas-lock-controls"
+title = "Compact format tiles, indented PDF embed, Canvas lock schematic and inline snap"
+description = "Compact Theme-style .mobix/.xopp tiles (168 dp max, uniform un-stretched marks, no tick, discreet top-right info button) and indented Embed PDF backgrounds sub-option in DocumentFormatPresentation.kt, FilesDataSection.kt, OnboardingDocumentFormat.kt; visual Locked/Unlocked vertex-editing schematic (FigureLockSettingsControl.kt) and inline Snap when + Recognition sensitivity row in FiguresSection.kt; updated docs/chrome-settings.md. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built signed release APK MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: Theme-style onSurface 4% / primary 12% tonal tiles and surfaceContainerLow schematic card with hairline borders; tokens: MaterialTheme.colorScheme and ModernTheme.hairlineBorder without raw hex literals; glyph: uniform DocumentFormatMark, ChromeGlyph.INFO, Outlined.PictureAsPdf, Outlined.Lock, Outlined.LockOpen; states: clip-before-selectable/toggleable/clickable and 40% disabled alpha on sensitivity slider when Snap when is Off; copy: existing English labels preserved; parity: Android Files and Onboarding share DocumentFormatChoices + EmbedPdfBackgroundsSubOption; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
+
+[[task]]
 id = "fix-document-format-cards-and-pdf-embed-layout"
 title = "Align format card marks, tick, info button, and PDF embed card"
 description = "Updated DocumentFormatMark to use uniform scaling (1.702x .mobix, 0.957x .xopp) matching both white sheets to 28 dp without stretching; unified DocumentFormatCard with top-right AboutMobixButton (40 dp target, 10 dp inset) and bottom-right 22 dp FormatSelectionBadge; replaced stray SettingsDivider and bare SwitchRow with EmbedPdfBackgroundsCard in FilesDataSection and OnboardingStepDocumentFormat. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built signed release APK MobiXournal-2.6.0.apk."

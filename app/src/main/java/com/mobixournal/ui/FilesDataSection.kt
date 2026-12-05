@@ -20,12 +20,13 @@ fun FilesDataSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             onSelect = { onChange(settings.copy(newDocumentFormat = it)) },
             allowSideBySide = true,
         )
-        Spacer(Modifier.height(10.dp))
-        EmbedPdfBackgroundsCard(
+        Spacer(Modifier.height(8.dp))
+        EmbedPdfBackgroundsSubOption(
             checked = settings.embedPdfBackgrounds,
             onCheckedChange = { onChange(settings.copy(embedPdfBackgrounds = it)) },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
+        SettingsDivider()
         SwitchRow(
             title = "Save automatically",
             subtitle = "Writes the document a few seconds after you stop writing (only for named files).",
