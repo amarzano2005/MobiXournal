@@ -490,7 +490,7 @@ private fun StripSide.surfaceOffset(slotPx: Int, gapPx: Int): IntOffset = when (
 
 /**
  * The slot's face: its glyph, its background and the three gestures it answers — a click that picks (or
- * asks which member), a chevron with a 16 dp tap target of its own, and the focus ring.
+ * asks which member), a chevron that reacts within its glyph bounds, and the focus ring.
  *
  * Split from [ToolSlot] so the slot itself is placement and the surfaces it opens, and the 36 dp frame
  * with its five states is one component both strips share: resting on the band, hovered with the 4 dp
@@ -575,23 +575,21 @@ private fun SlotFace(
             }
         }
         if (opensSurface) {
-            // The marker, at the end the strip's own side leaves free, in a 16 dp target so a chevron
-            // click never doubles as a pick of the face.
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .size(SlotChevronTarget)
-                    .pointerInput(group) { detectTapGestures { onOpenPicker() } },
+                    .padding(end = 3.dp, bottom = 3.dp)
+                    .size(SlotChevronFrame),
                 contentAlignment = Alignment.Center,
             ) {
-                SlotChevron(active = active)
+                SlotChevron(active = active, onClick = onOpenPicker)
             }
         }
     }
 }
 
-/** The chevron's tap target: 16 dp inside a 36 dp slot, with the 7 dp mark centred in it. */
-private val SlotChevronTarget = 16.dp
+/** Positions the chevron while leaving the surrounding area part of the slot face. */
+private val SlotChevronFrame = 10.dp
 
 /** The subtle pill: the tool's name in the chrome's ink, its accelerator in the accent. */
 @Composable

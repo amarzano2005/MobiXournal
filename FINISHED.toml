@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-chevron-hit-area"
+title = "Limit desktop tool chevron clicks to the glyph"
+description = "Windows rail and ribbon menus now open immediately from the chevron glyph bounds. A nearby click selects the tool and a subsequent click opens its menu. ToolStripsTest and ToolGroupsTest passed, DocsGuardTest passed, the Windows app image includes the tested JAR, and desktop-workstation.md documents the gesture. The full check reported existing settings and source-length failures outside the changed files. The Android release script was blocked when Git Bash started."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: existing toolbar band; glyph: same chevron with its own mouse input; states: existing resting, hovered, pressed, selected and focused appearance; keyboard: existing picker shortcut; parity: Windows rail and ribbon share the slot face; docs: desktop-workstation.md; tests: mouse clicks beside and on the chevron and a second click on the selected slot"
+
+[[task]]
 id = "preserve-figures-near-pins"
 title = "Preserve figure drafts when snapping to nearby pins"
 description = "Preserved figure drafts when snapping near pins in PageCanvasInput.kt and CircuitGesture.kt, shared selection-at-lift, selected-body interior grab, capped shaft grips, and endpoint guide projection; updated docs/desktop-editing.md; verified with :mobix-core:test, :desktop:test, DocsGuardTest, SourceStructureTest, and signed release APK MobiXournal-2.6.0.apk (canonical :desktop:createDistributable blocked by running MobiXournal.exe lock)."

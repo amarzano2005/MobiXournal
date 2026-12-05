@@ -170,6 +170,11 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     if (second && living != null && tab.document.edits == editsBefore) onEditLiving?.invoke()
 }
 
+/** Selection gestures can continue while a snapshot is written to the same file. */
+internal class CancelSelectionDrag(private val cancel: () -> Unit) : () -> Unit {
+    override fun invoke() = cancel()
+}
+
 /** The trace half: collect the drag into a rectangle or a loop, and hand it to the page on lift. */
 private suspend fun AwaitPointerEventScope.traceRegion(
     pointerId: androidx.compose.ui.input.pointer.PointerId,
@@ -189,7 +194,7 @@ private suspend fun AwaitPointerEventScope.traceRegion(
     var lastX = press.first * density
     var lastY = press.second * density
     var cancelled = false
-    val cancel = {
+    val cancel = CancelSelectionDrag {
         cancelled = true
         region.value = null
     }
@@ -264,11 +269,14 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     var lastPage = original
     var recorded = false
     var cancelled = false
-    val cancel = {
+    val cancel = CancelSelectionDrag {
         cancelled = true
-        tab.document.restore(before)
+        if (recorded) {
+            tab.document.restore(before)
+            tab.noteSelectionFrame()
+            onEdited(index)
+        }
         tab.selection = selection
-        onEdited(index)
     }
     onLiveDrag(cancel)
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
@@ -302,9 +310,9 @@ private suspend fun AwaitPointerEventScope.transformSelection(
                 recorded = true
             }
             tab.document.editPage(index) { edited }
+            tab.noteSelectionFrame()
             lastPage = edited
             tab.selection = next
-            onEdited(index)
         }
         tab.magnetTargets = listOfNotNull(magnet.caught, endMagnet.caught)
     }
@@ -327,6 +335,7 @@ private suspend fun AwaitPointerEventScope.transformSelection(
         tab.magnetTargets = emptyList()
         tab.selectionPinPointer = null
         onLiveDrag(null)
+        if (recorded && !cancelled) onEdited(index)
     }
 }
 
@@ -443,11 +452,14 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     var lastElement = element
     var recorded = false
     var cancelled = false
-    val cancel = {
+    val cancel = CancelSelectionDrag {
         cancelled = true
-        tab.document.restore(before)
+        if (recorded) {
+            tab.document.restore(before)
+            tab.noteSelectionFrame()
+            onEdited(index)
+        }
         tab.selection = selectionOf(element, ref)
-        onEdited(index)
     }
     onLiveDrag(cancel)
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
@@ -472,9 +484,9 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
         }
         val page = withElement(original, ref, edited) ?: return
         tab.document.editPage(index) { page }
+        tab.noteSelectionFrame()
         lastElement = edited
         tab.selection = selectionOf(edited, ref)
-        onEdited(index)
     }
 
     // The edge scroll's ticker re-applies the drag while the sheet travels, so a corner keeps following
@@ -493,6 +505,7 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     } finally {
         view.endDrag()
         onLiveDrag(null)
+        if (recorded && !cancelled) onEdited(index)
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.io.*
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.sheet.CancelSelectionDrag
 import com.mobixournal.format.SaveFormat
 import com.mobixournal.io.DocumentEncoder
 import kotlinx.coroutines.CoroutineDispatcher
@@ -102,9 +103,13 @@ internal fun DesktopShellState.requestSave(target: File? = null, format: SaveFor
     completed: () -> Unit = {}, origin: DesktopTab? = active) {
     if (isSaving) return
     val tab = origin ?: return
-    liveDrag?.invoke()
-    liveDrag = null
     val file = target ?: tab.file
+    val sameFile = DesktopTabs.keyOf(file) == tab.key
+    val cancelDrag = liveDrag
+    if (cancelDrag != null && (!sameFile || cancelDrag !is CancelSelectionDrag)) {
+        cancelDrag()
+        liveDrag = null
+    }
     val chosen = format ?: if (target == null) DesktopSaves.formatOf(tab.document.container)
         else DesktopSaves.formatFor(file.name, tab.document.container)
     saveState.request = SaveRequest(tab, file, chosen, completed)
@@ -216,8 +221,9 @@ internal fun commitSaveRequest(request: SaveRequest, staged: DesktopSaves.Staged
                         request.tab.adoptSaved(result.document, result.failure != null)
                     }
                     result.failure == null && result.kept -> {
-                        if (!result.stillDirty) state.noteSaved(request.tab)
-                        request.tab.notePublished(dirty = result.stillDirty)
+                        val dirty = result.stillDirty || request.document.edits != request.revision
+                        if (!dirty) state.noteSaved(request.tab)
+                        request.tab.notePublished(dirty = dirty)
                     }
                 }
             } else {

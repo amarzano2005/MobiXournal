@@ -29,6 +29,7 @@ import com.mobixournal.desktop.tools.ToolStripState
 import com.mobixournal.desktop.tools.stripItems
 import com.mobixournal.desktop.tools.toolForShortcut
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -194,6 +195,49 @@ class ToolStripsTest {
         state.selectTool(DesktopTool.PEN)
         state.toggleToolPicker()
         assertNull("the pen has nothing to pick from", state.openGroup)
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun `only the chevron opens an unselected slot menu on the first click`() {
+        val erasers = DESKTOP_TOOL_GROUPS.single { it.face == DesktopTool.ERASER }
+        val selection = mutableStateOf(ToolSelection())
+        val opened = mutableListOf<Int?>()
+        val scene = ImageComposeScene(180, 44, Density(1f)) {
+            ToolRibbon(
+                state = ToolStripState(
+                    selection = selection.value,
+                    groups = listOf(erasers),
+                    onOpenGroup = { opened.add(it) },
+                ),
+                onSelect = { selection.value = ToolSelection(it) },
+            )
+        }
+        try {
+            scene.render()
+            val left = ToolStripMetrics.ribbonSlotLeft.value
+            val top = ToolStripMetrics.ribbonSlotTop.value
+            fun click(x: Float, y: Float, time: Long) {
+                pointer(scene, PointerEventType.Press, left + x, top + y, true, time)
+                pointer(scene, PointerEventType.Release, left + x, top + y, false, time + 10)
+            }
+
+            click(24f, 29f, 100)
+            assertEquals(DesktopTool.ERASER, selection.value.current)
+            assertTrue("the margin beside the chevron selects the tool", opened.isEmpty())
+
+            click(18f, 18f, 500)
+            assertEquals(listOf(0), opened)
+
+            selection.value = ToolSelection()
+            Snapshot.sendApplyNotifications()
+            scene.render()
+            click(28f, 29f, 900)
+            assertEquals(DesktopTool.PEN, selection.value.current)
+            assertEquals(listOf(0, 0), opened)
+        } finally {
+            scene.close()
+        }
     }
 
     /**

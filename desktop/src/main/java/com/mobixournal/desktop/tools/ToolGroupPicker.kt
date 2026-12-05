@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -136,8 +137,13 @@ private fun PickerRow(tool: DesktopTool, picked: Boolean, onPick: () -> Unit) {
  * the chrome ink, at the slot's end, so a slot with a picker cannot be mistaken for a lone tool.
  */
 @Composable
-internal fun SlotChevron(active: Boolean) {
-    Canvas(Modifier.size(CHEVRON_SIZE)) {
+internal fun SlotChevron(active: Boolean, onClick: () -> Unit) {
+    val click = rememberUpdatedState(onClick)
+    Canvas(
+        Modifier.size(CHEVRON_SIZE).pointerInput(Unit) {
+            detectTapGestures { click.value() }
+        },
+    ) {
         val colour = if (active) DesktopTheme.accent else DesktopTheme.chromeInk
         val stroke = size.height * 0.16f
         // A shallow V: a downward caret reads as "a list opens here" at six dp, where an arrow would not.

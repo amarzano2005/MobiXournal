@@ -208,6 +208,8 @@ owns the file waits for it, and a write that was refused leaves the tab dirty, s
 publishes. One shot either way is how auto save came to stop for the rest of a session, and turning the switch
 **on** over an already-dirty document now starts the same wait instead of waiting for the next stroke. The
 asking is bounded — a full disk must not become a save every four seconds.
+On Android and Windows, drawing a selection outline or transforming selected elements can continue during
+an in-place save. The write uses the document snapshot taken when it starts. Later edits remain pending.
 
 The window's rule is the one a document editor needs, and it has no lock in it: **capture an immutable
 snapshot on the thread that owns the document, hand it to one writer, let the writer own the file.** The

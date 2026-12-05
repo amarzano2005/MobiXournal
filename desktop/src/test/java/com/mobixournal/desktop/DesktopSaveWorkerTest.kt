@@ -2,6 +2,7 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.io.*
 import com.mobixournal.desktop.settings.DesktopSettings
+import com.mobixournal.desktop.sheet.CancelSelectionDrag
 import com.mobixournal.desktop.shell.*
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.SaveFormat
@@ -105,6 +106,48 @@ class DesktopSaveWorkerTest {
             state.autoSaveNow()
             assertNull("and the follow-up auto-save succeeds", state.failure)
             assertFalse("so the tab is clean again", tab.isDirty)
+        } finally { state.tabs.closeAll() }
+    }
+
+    @Test fun autoSaveKeepsSelectionDragLiveAndLaterFramesDirty() {
+        val file = temp.newFile("gesture.mobix")
+        SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
+        val state = DesktopShellState(
+            settings = DesktopSettings(temp.newFile("gesture.properties")),
+            recovery = DesktopRecovery(temp.newFolder()),
+        )
+        try {
+            state.tabs.open(DocumentLoader.load(file))
+            val tab = state.active!!
+            tab.record(tab.document.snapshot())
+            state.prefs.pickAutoSave(true)
+            state.saveState.uiBound = true
+            val cancelGesture: () -> Unit = { fail("Autosave cancelled the gesture") }
+            state.liveDrag = cancelGesture
+
+            state.autoSaveNow()
+            assertSame(cancelGesture, state.liveDrag)
+            assertNull(state.saveState.request)
+
+            val cancelSelection = CancelSelectionDrag { fail("Autosave cancelled the selection drag") }
+            state.liveDrag = cancelSelection
+            state.autoSaveNow()
+            val request = requireNotNull(state.saveState.request)
+            assertSame(cancelSelection, state.liveDrag)
+
+            val saved = commitSaveRequest(request, stageSaveRequest(request))
+            assertNull(saved.failure)
+            assertFalse(saved.stillDirty)
+            tab.notePublished(dirty = saved.stillDirty)
+            assertFalse(tab.isDirty)
+
+            val oldWidth = tab.document.page(0).width
+            tab.document.editPage(0) { it.copy(width = oldWidth + 10) }
+            tab.noteSelectionFrame()
+            assertTrue(tab.isDirty)
+            assertTrue(tab.undo())
+            assertEquals(oldWidth, tab.document.page(0).width, 0.0)
+            assertFalse(tab.canUndo)
         } finally { state.tabs.closeAll() }
     }
 

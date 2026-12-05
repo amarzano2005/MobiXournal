@@ -359,6 +359,13 @@ class DesktopTab(
         syncHistory()
     }
 
+    /** A later frame can change the history entry an in-place save already published. */
+    internal fun noteSelectionFrame() {
+        if (savePoint != history.stateId) return
+        savePoint = NO_SAVE_POINT
+        syncHistory()
+    }
+
     /** Undo the last command of **this tab**, restoring the page window with it. False when empty. */
     fun undo(): Boolean {
         val previous = history.undo(document.snapshot()) ?: return false
@@ -490,8 +497,8 @@ class DesktopTab(
      */
     internal fun notePublished(dirty: Boolean) {
         if (dirty) {
-            // An edit landed after the snapshot: the file does not hold it. The save point stays where it was,
-            // so the tab reads dirty for the right reason, and no step is lost.
+            // The file now holds an older snapshot, which may have been taken between history entries.
+            savePoint = NO_SAVE_POINT
             syncHistory()
             return
         }

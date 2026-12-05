@@ -98,8 +98,10 @@ internal fun AutoSave(state: DesktopShellState) {
         // cadence, and stops when the document is published, the switch goes off, or a write keeps failing
         // (bounded: a full disk must not become a save every four seconds).
         repeat(AUTO_SAVE_ATTEMPTS) {
-            delay(AutoSavePolicy.QUIET_MS)
-            if (!state.autoSaveWanted()) return@LaunchedEffect
+            do {
+                delay(AutoSavePolicy.QUIET_MS)
+                if (!state.autoSaveWanted()) return@LaunchedEffect
+            } while (state.hasProvisionalDrag())
             // The lane is busy with a write the reader asked for, or with the crash snapshot: wait for it.
             if (state.isSaving) return@repeat
             state.autoSaveNow()
@@ -116,6 +118,7 @@ internal fun AutoSave(state: DesktopShellState) {
  */
 internal fun DesktopShellState.autoSaveNow() {
     if (!autoSaveWanted()) return
+    if (hasProvisionalDrag()) return
     // A save already in flight owns the file: a quiet moment that lands inside a write would stage the same
     // notebook a second time, and the second stage is pure cost.
     if (saveState.request != null) return
@@ -126,6 +129,10 @@ internal fun DesktopShellState.autoSaveNow() {
     // to (the JVM tests), the same choice `saveOrPick` makes for the header's Save.
     if (saveState.uiBound) requestSave() else save()
 }
+
+/** Selection drags can continue during an in-place save. */
+private fun DesktopShellState.hasProvisionalDrag(): Boolean =
+    liveDrag?.let { it !is com.mobixournal.desktop.sheet.CancelSelectionDrag } == true
 
 /**
  * Whether an automatic write is still **owed**: the switch is on, the showing tab holds edits the file does
