@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "onboarding-format-prompt-colon"
+title = "Use trailing colon on onboarding document format prompt"
+description = "Updated 'Choose a format for new documents.' to 'Choose a format for new documents:' in OnboardingDocumentFormat.kt; verified XoppExportCoverageTest, NewDocumentFormatTest, DocsGuardTest, and built/uploaded MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "copy: updated onboarding format prompt punctuation to trailing colon; parity: Android onboarding copy updated."
+
+[[task]]
 id = "align-settings-spacing-typography-proportions"
 title = "Align spacing, bodyLarge typography, and proportions across Files, Onboarding, and Canvas"
 description = "Aligned spacing, padding (14 dp format tiles up to 188 dp max, 16 dp FigureLockSettingsControl block, 12 dp vertical rhythm), bodyLarge typography (ControlHeader in EmbedPdfBackgroundsSubOption, Snap when, Recognition sensitivity, FigureLockExplanation), 48 dp slider vertical alignment, and 180x108 dp schematic margins across DocumentFormatPresentation.kt, FilesDataSection.kt, OnboardingDocumentFormat.kt, FiguresSection.kt, FigureLockSettingsControl.kt, and docs/chrome-settings.md. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built/uploaded MobiXournal-2.6.0.apk."

@@ -34,7 +34,7 @@ internal fun OnboardingStepDocumentFormat(
         )
 
         Text(
-            text = "Choose a format for new documents.",
+            text = "Choose a format for new documents:",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
