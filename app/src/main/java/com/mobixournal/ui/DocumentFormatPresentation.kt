@@ -19,11 +19,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -68,18 +76,19 @@ internal fun DocumentFormatMark(format: NewDocumentFormat, modifier: Modifier = 
         NewDocumentFormat.MOBIX -> R.drawable.ic_splash_logo
         NewDocumentFormat.XOPP -> R.drawable.ic_document_format_xournalpp
     }
-    val isNative = format == NewDocumentFormat.MOBIX
-    Image(
-        painterResource(resource),
-        contentDescription = null,
-        modifier = modifier.size(36.dp).graphicsLayer {
-            // Fit and center the visible artwork in a 30 dp square using measured alpha bounds.
-            scaleX = if (isNative) 1.622f else 0.992f
-            scaleY = if (isNative) 1.570f else 1.026f
-            translationX = (if (isNative) -1.68.dp else -0.49.dp).toPx()
-            translationY = if (isNative) 2.06.dp.toPx() else 0f
-        },
-    )
+    // Uniform scale (scaleX == scaleY) so neither mark is stretched, matching the white sheet
+    // inside both assets to 28 dp at the center of the 36 dp slot.
+    val uniformScale = if (format == NewDocumentFormat.MOBIX) 1.702f else 0.957f
+    Box(modifier = modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Image(
+            painterResource(resource),
+            contentDescription = null,
+            modifier = Modifier.size(36.dp).graphicsLayer {
+                scaleX = uniformScale
+                scaleY = uniformScale
+            },
+        )
+    }
 }
 
 @Composable
@@ -118,17 +127,19 @@ private fun DocumentFormatCard(
     val colors = MaterialTheme.colorScheme
     val hasInfo = format == NewDocumentFormat.MOBIX
     Box(
-        modifier = modifier.fillMaxWidth().clip(SettingsCardShape)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(SettingsCardShape)
             .background(if (selected) colors.primary.copy(alpha = 0.12f) else colors.surfaceContainerLow)
-            .border(1.dp, if (selected) colors.primary else colors.outlineVariant, SettingsCardShape),
+            .border(1.dp, if (selected) colors.primary else colors.outlineVariant, SettingsCardShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
                 .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
-                .selectable(selected, role = Role.RadioButton, onClick = onClick)
-                .then(if (hasInfo) Modifier.padding(end = 48.dp) else Modifier)
-                .padding(start = 12.dp, end = if (hasInfo) 0.dp else 12.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = 12.dp, end = 40.dp, top = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DocumentFormatMark(format)
@@ -140,25 +151,100 @@ private fun DocumentFormatCard(
                 )
                 Text(format.userDescription, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
+        }
+        if (hasInfo) {
+            AboutMobixButton(Modifier.align(Alignment.TopEnd))
+        }
+        FormatSelectionBadge(
+            selected = selected,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun FormatSelectionBadge(selected: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (selected) colors.primary else Color.Transparent)
+            .border(
+                width = 1.5.dp,
+                color = if (selected) colors.primary else colors.outlineVariant,
+                shape = CircleShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
             Icon(
                 ChromeGlyph.CHECK.imageVector(),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp).alpha(if (selected) 1f else 0f),
-                tint = colors.primary,
+                modifier = Modifier.size(13.dp),
+                tint = colors.onPrimary,
             )
         }
-        if (hasInfo) AboutMobixButton(Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+internal fun EmbedPdfBackgroundsCard(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(SettingsCardShape)
+            .background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outlineVariant, SettingsCardShape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Outlined.PictureAsPdf,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "Embed PDF backgrounds",
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+            )
+            Text(
+                text = "Store imported PDFs inside .mobix and .xopp files so notebooks keep their background when moved or shared.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
 @Composable
 private fun AboutMobixButton(modifier: Modifier = Modifier) {
     var show by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { show = true }, modifier = modifier.size(48.dp)) {
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = { show = true }),
+        contentAlignment = Alignment.TopEnd,
+    ) {
         Icon(
             ChromeGlyph.INFO.imageVector(),
             contentDescription = "About .mobix",
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.padding(top = 10.dp, end = 10.dp).size(18.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
     }

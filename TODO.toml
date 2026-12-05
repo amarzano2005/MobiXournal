@@ -516,3 +516,17 @@ depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
+
+[[task]]
+id = "android-settings-selection-bounds"
+title = "Restore canvas controls and align Android settings selection feedback"
+description = "Restore the original Canvas menus and conditional sensitivity slider. Keep the underline, hit area and press effect on the same stable tab bounds across settings. Verify shared settings guards and release build."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "normal"
+order = 2160
+created = 2026-12-05
+tags = []
+rebuild = true
+emulator_debug = false

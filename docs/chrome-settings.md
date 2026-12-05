@@ -48,10 +48,11 @@ beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Expo
 Android's first launch, **New documents**, and **Save As** use the same format descriptions and marks.
 The native choice wears MobiXournal's mark and the compatible choice wears the credited Xournal++ mark.
 The circled info button at the upper right of the native card opens **About .mobix** from first launch
-and **New documents**. The two marks use the same visible dimensions. The info dialog fits its benefit
-list, uses accent headings and scrolls the list when needed. Both screens use the same
-**Embed PDF backgrounds** row. Save As offers its
-background option when the notebook contains an imported PDF.
+and **New documents**, and both format cards share a bottom-right circular selection badge. The two marks
+use uniform scaling to match their visible sheet dimensions without stretching. The info dialog fits its
+benefit list, uses accent headings and scrolls the list when needed. Both screens present **Embed PDF
+backgrounds** in a matching card directly beneath the format cards (with no divider rule between them).
+Save As offers its background option when the notebook contains an imported PDF.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations

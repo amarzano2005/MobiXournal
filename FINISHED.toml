@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-document-format-cards-and-pdf-embed-layout"
+title = "Align format card marks, tick, info button, and PDF embed card"
+description = "Updated DocumentFormatMark to use uniform scaling (1.702x .mobix, 0.957x .xopp) matching both white sheets to 28 dp without stretching; unified DocumentFormatCard with top-right AboutMobixButton (40 dp target, 10 dp inset) and bottom-right 22 dp FormatSelectionBadge; replaced stray SettingsDivider and bare SwitchRow with EmbedPdfBackgroundsCard in FilesDataSection and OnboardingStepDocumentFormat. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built signed release APK MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: surfaceContainerLow cards with SettingsCardShape and 1 dp outlineVariant/primary border; tokens: MaterialTheme.colorScheme primary/onPrimary/outlineVariant/surfaceContainerLow; glyph: ChromeGlyph.INFO and ChromeGlyph.CHECK plus Outlined.PictureAsPdf; states: clip-before-selectable/toggleable on cards and clip-before-clickable on info button; copy: existing English labels preserved; parity: Android Settings and Onboarding aligned (desktop already uses DesktopDialogFrame and SettingsToggle)."
+
+[[task]]
 id = "android-mobix-info-layout"
 title = "Size Android format marks equally and compact the native format info dialog"
 description = "Matched both visible marks, shortened native copy, removed the redundant Files note, and sized the native format info dialog to its benefit list with accent headings."
