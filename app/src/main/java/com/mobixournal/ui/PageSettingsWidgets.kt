@@ -190,7 +190,7 @@ internal fun FloatingSheetPreview(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 2.dp,
             border = BorderStroke(1.dp, ModernTheme.hairlineBorder(dark)),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRotate),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRotate),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Refresh, contentDescription = "Rotate orientation", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
@@ -230,18 +230,25 @@ internal fun StageDimensionsRow(
 
 @Composable
 internal fun StageTintDots(selectedColor: Int, dark: Boolean, onSelect: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         for (t in DEFAULT_PAGE_TINTS) {
             val active = selectedColor == t.argb
             Box(
                 modifier = Modifier
-                    .size(if (active) 24.dp else 22.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(t.argb))
-                    .border(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark), CircleShape)
                     .semantics { contentDescription = "Paper tint ${t.label}" }
                     .clickable(role = Role.Button) { onSelect(t.argb) },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(if (active) 24.dp else 22.dp)
+                        .clip(CircleShape)
+                        .background(Color(t.argb))
+                        .border(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark), CircleShape),
+                )
+            }
         }
     }
 }
@@ -291,9 +298,9 @@ private fun FormatControl(
                 fontWeight = FontWeight.Medium,
                 color = if (canReset) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(enabled = canReset, role = Role.Button, onClick = onReset)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -364,7 +371,7 @@ private fun CustomFormatInputs(
             onClick = {
                 onChange(settings.copy(defaultPageWidthPt = settings.defaultPageHeightPt, defaultPageHeightPt = settings.defaultPageWidthPt))
             },
-            modifier = Modifier.align(Alignment.CenterVertically).size(32.dp),
+            modifier = Modifier.align(Alignment.CenterVertically).size(40.dp),
         ) {
             Icon(Icons.Outlined.SwapHoriz, contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

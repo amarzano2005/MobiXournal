@@ -491,6 +491,7 @@ internal fun <T> SettingsSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -503,7 +504,7 @@ internal fun <T> SettingsSegmentedControl(
                         .widthIn(min = SettingsSegmentMinWidth)
                         .width(IntrinsicSize.Max)
                         .heightIn(min = 48.dp)
-                        .clip(androidx.compose.ui.graphics.RectangleShape)
+                        .clip(tabShape)
                         .selectable(selected = active, role = Role.Tab) { onSelect(option) },
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -511,7 +512,7 @@ internal fun <T> SettingsSegmentedControl(
                     val ink = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Text(
                         text = label(option),
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 13.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         color = ink,

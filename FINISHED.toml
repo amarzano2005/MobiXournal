@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-settings-underline-tabs-and-small-targets-feedback"
+title = "Fix underline tab ripple shape/centering and small Settings touch targets"
+description = "Updated SettingsSegmentedControl and LockTabsRow to clip ripples to RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) with centered 10/13 dp padding inside 48 dp targets; wrapped StageTintDots and raised rotate/swap/Reset touch targets to 40 dp in PageSettingsWidgets.kt; updated docs/chrome-settings.md. Verified ShapeFeedbackTest, ColorContractGuardTest, DocsGuardTest, SettingsOverviewTest, and built/uploaded MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) on underline tabs and CircleShape 40 dp targets on page dots/controls; tokens: MaterialTheme.colorScheme and ModernTheme.hairlineBorder; glyph: Outlined.Refresh, Outlined.SwapHoriz, Outlined.Lock, Outlined.LockOpen; states: clip-before-selectable/clickable on all updated controls with 48 dp / 40 dp touch targets; copy: unchanged; parity: Android Settings feedback; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
+
+[[task]]
 id = "onboarding-format-prompt-colon"
 title = "Use trailing colon on onboarding document format prompt"
 description = "Updated 'Choose a format for new documents.' to 'Choose a format for new documents:' in OnboardingDocumentFormat.kt; verified XoppExportCoverageTest, NewDocumentFormatTest, DocsGuardTest, and built/uploaded MobiXournal-2.6.0.apk."

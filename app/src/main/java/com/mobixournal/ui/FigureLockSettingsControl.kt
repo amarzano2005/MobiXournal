@@ -38,7 +38,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -105,6 +104,7 @@ private fun LockTabsRow(
     onSelect: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val tabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -118,13 +118,13 @@ private fun LockTabsRow(
                         .widthIn(min = 48.dp)
                         .width(IntrinsicSize.Max)
                         .heightIn(min = 48.dp)
-                        .clip(RectangleShape)
+                        .clip(tabShape)
                         .selectable(selected = active, role = Role.Tab) { onSelect(option) },
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

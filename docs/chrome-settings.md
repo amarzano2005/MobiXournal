@@ -21,8 +21,8 @@ card boxes or capsule pills), while tappable door cards and rich visual studios 
 the live pressure curve + tapered stroke preview, `RailSideDiagram`, and `.mobix` / `.xopp` format cards)
 use a subtle `12.dp` tonal `MaterialTheme.colorScheme.surfaceContainerLow` panel with a `1.dp` hairline border.
 Binary and ternary selectors (`SettingsSegmentedControl`) use underline tabs. Each tab's underline
-spans its own touch feedback, including when a long label makes the tab wider. Action buttons use
-`SettingsActionShape` (`8.dp`).
+spans its own touch feedback (clipped to an `8.dp` rounded top above the indicator), including when
+a long label makes the tab wider. Action buttons use `SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
