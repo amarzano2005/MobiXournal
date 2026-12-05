@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "align-settings-spacing-typography-proportions"
+title = "Align spacing, bodyLarge typography, and proportions across Files, Onboarding, and Canvas"
+description = "Aligned spacing, padding (14 dp format tiles up to 188 dp max, 16 dp FigureLockSettingsControl block, 12 dp vertical rhythm), bodyLarge typography (ControlHeader in EmbedPdfBackgroundsSubOption, Snap when, Recognition sensitivity, FigureLockExplanation), 48 dp slider vertical alignment, and 180x108 dp schematic margins across DocumentFormatPresentation.kt, FilesDataSection.kt, OnboardingDocumentFormat.kt, FiguresSection.kt, FigureLockSettingsControl.kt, and docs/chrome-settings.md. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built/uploaded MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: SettingsCardShape tiles and surfaceContainerLow schematic block matching SettingsAccentBlock 16 dp padding; tokens: MaterialTheme.typography.bodyLarge and ModernTheme.hairlineBorder; glyph: DocumentFormatMark, ChromeGlyph.INFO, Outlined.PictureAsPdf, Outlined.Lock, Outlined.LockOpen; states: 48 dp touch alignment on tabs and slider plus 40% disabled alpha; copy: existing English labels unchanged; parity: Files and Onboarding share spacing/typography fixes; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
+
+[[task]]
 id = "redesign-format-tiles-and-canvas-lock-controls"
 title = "Compact format tiles, indented PDF embed, Canvas lock schematic and inline snap"
 description = "Compact Theme-style .mobix/.xopp tiles (168 dp max, uniform un-stretched marks, no tick, discreet top-right info button) and indented Embed PDF backgrounds sub-option in DocumentFormatPresentation.kt, FilesDataSection.kt, OnboardingDocumentFormat.kt; visual Locked/Unlocked vertex-editing schematic (FigureLockSettingsControl.kt) and inline Snap when + Recognition sensitivity row in FiguresSection.kt; updated docs/chrome-settings.md. Verified DocsGuardTest, ColorContractGuardTest, NewDocumentFormatTest, SettingsOverviewTest, ShapeFeedbackTest, and built signed release APK MobiXournal-2.6.0.apk."

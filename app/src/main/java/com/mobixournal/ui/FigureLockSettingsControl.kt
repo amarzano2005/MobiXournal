@@ -63,33 +63,33 @@ internal fun FigureProportionLockControl(
     val colors = MaterialTheme.colorScheme
     val hairline = ModernTheme.hairlineBorder(chromeIsDark())
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp)) {
         ControlHeader(
             title = "Default proportion lock",
             subtitle = "Initial lock state for newly inserted figures.",
             modifier = Modifier.settingsBlockInset(),
         )
         LockTabsRow(locked = locked, hairline = hairline, onSelect = onSelect)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(SettingsCardShape)
                 .background(colors.surfaceContainerLow)
                 .border(1.dp, hairline, SettingsCardShape)
-                .padding(12.dp),
+                .padding(16.dp),
         ) {
             if (maxWidth >= 380.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     FigureLockSchematic(locked = locked)
                     FigureLockExplanation(locked = locked, modifier = Modifier.weight(1f))
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FigureLockSchematic(locked = locked)
                     FigureLockExplanation(locked = locked, modifier = Modifier.fillMaxWidth())
                 }
@@ -162,7 +162,7 @@ private fun FigureLockExplanation(locked: Boolean, modifier: Modifier = Modifier
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = if (locked) "Uniform scaling — vertices stay fixed" else "Unlocked — drag any vertex freely",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyLarge,
             color = colors.onSurface,
         )
         Text(
@@ -185,7 +185,7 @@ private fun FigureLockSchematic(locked: Boolean) {
 
     Box(
         modifier = Modifier
-            .size(width = 168.dp, height = 98.dp)
+            .size(width = 180.dp, height = 108.dp)
             .clip(frameShape)
             .background(colors.surface)
             .border(1.dp, hairline, frameShape),
@@ -226,9 +226,9 @@ private fun DrawScope.drawFigureLockDiagram(
 ) {
     val w = size.width
     val h = size.height
-    val left = Offset(w * 0.24f, h * 0.80f)
-    val right = Offset(w * 0.76f, h * 0.80f)
-    val apex = if (locked) Offset(w * 0.50f, h * 0.20f) else Offset(w * 0.61f, h * 0.22f)
+    val left = Offset(w * 0.27f, h * 0.76f)
+    val right = Offset(w * 0.73f, h * 0.76f)
+    val apex = if (locked) Offset(w * 0.50f, h * 0.24f) else Offset(w * 0.61f, h * 0.25f)
 
     val poly = Path().apply {
         moveTo(apex.x, apex.y)
@@ -240,10 +240,10 @@ private fun DrawScope.drawFigureLockDiagram(
     drawPath(poly, color = primary, style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round))
 
     if (locked) {
-        val boxLeft = w * 0.21f
-        val boxTop = h * 0.16f
-        val boxRight = w * 0.79f
-        val boxBottom = h * 0.84f
+        val boxLeft = w * 0.24f
+        val boxTop = h * 0.20f
+        val boxRight = w * 0.76f
+        val boxBottom = h * 0.80f
         drawRoundRect(
             color = primary.copy(alpha = 0.45f),
             topLeft = Offset(boxLeft, boxTop),
@@ -292,7 +292,7 @@ private fun DrawScope.drawCornerScaleArrows(
     boxBottom: Float,
     color: Color,
 ) {
-    val reach = 10.dp.toPx()
+    val reach = 8.dp.toPx()
     val head = 5.dp.toPx()
     val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     val trStart = Offset(boxRight + 2.dp.toPx(), boxTop - 2.dp.toPx())

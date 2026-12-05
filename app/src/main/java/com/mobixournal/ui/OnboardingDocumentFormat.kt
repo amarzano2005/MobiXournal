@@ -25,7 +25,7 @@ internal fun OnboardingStepDocumentFormat(
     embedPdf: Boolean = true,
     onEmbedPdf: (Boolean) -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = "Default document format",
             style = MaterialTheme.typography.titleLarge,

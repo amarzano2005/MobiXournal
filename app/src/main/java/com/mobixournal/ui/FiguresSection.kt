@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,7 +80,7 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             locked = settings.defaultFigureAspectLock,
             onSelect = { onChange(settings.copy(defaultFigureAspectLock = it)) },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         SettingsDivider()
         SettingsAdaptiveGrid(
             itemCount = 2,
@@ -113,11 +114,11 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 @Composable
 internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val enabled = settings.shapeRecognition != ShapeRecognition.OFF
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         if (maxWidth >= 460.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 SnapWhenSelector(
@@ -133,7 +134,7 @@ internal fun ShapeRecognitionControls(settings: AppSettings, onChange: (AppSetti
                 )
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 SnapWhenSelector(
                     selected = settings.shapeRecognition,
                     onSelect = { onChange(settings.withShapeRecognition(it)) },
@@ -156,10 +157,10 @@ private fun SnapWhenSelector(
     onSelect: (ShapeRecognition) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "Snap when",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         SettingsSegmentedControl(
@@ -528,7 +529,7 @@ private fun ShapeSensitivitySlider(
         ) {
             Text(
                 text = "Recognition sensitivity",
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -539,15 +540,20 @@ private fun ShapeSensitivitySlider(
             )
         }
         Spacer(Modifier.height(4.dp))
-        Slider(
-            value = clamped,
-            onValueChange = { raw ->
-                val snapped = (raw * 10f).roundToInt() / 10f
-                onChange(ShapeRecognizer.clampSensitivity(snapped))
-            },
-            enabled = enabled,
-            valueRange = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Slider(
+                value = clamped,
+                onValueChange = { raw ->
+                    val snapped = (raw * 10f).roundToInt() / 10f
+                    onChange(ShapeRecognizer.clampSensitivity(snapped))
+                },
+                enabled = enabled,
+                valueRange = ShapeRecognizer.MIN_SENSITIVITY..ShapeRecognizer.MAX_SENSITIVITY,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

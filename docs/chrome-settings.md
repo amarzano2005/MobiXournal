@@ -47,7 +47,7 @@ beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Expo
 Android's first launch, **New documents**, and **Save As** use the same format descriptions and marks.
 The native choice wears MobiXournal's mark and the compatible choice wears the credited Xournal++ mark.
 The discreet info button at the upper right of the native tile opens **About .mobix** from first launch
-and **New documents**. Both format tiles use `Theme`-style compact cards (`168.dp` max width, no
+and **New documents**. Both format tiles use `Theme`-style compact cards (`188.dp` max width, no
 checkmark badge) with uniform un-stretched marks. The info dialog fits its benefit list, uses accent
 headings and scrolls the list when needed. Both screens present **Embed PDF backgrounds** directly
 beneath the format tiles as an indented sub-option with a vertical guide line (with no divider rule

@@ -98,18 +98,23 @@ internal fun DocumentFormatChoices(
     onSelect: (NewDocumentFormat) -> Unit,
     allowSideBySide: Boolean = false,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 4.dp)
+            .selectableGroup(),
+    ) {
         if (allowSideBySide && maxWidth >= 320.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 NewDocumentFormat.entries.forEach { format ->
                     DocumentFormatCard(
                         format = format,
                         selected = selected == format,
                         onClick = { onSelect(format) },
-                        modifier = Modifier.weight(1f, fill = false).widthIn(max = 168.dp).fillMaxHeight(),
+                        modifier = Modifier.weight(1f, fill = false).widthIn(max = 188.dp).fillMaxHeight(),
                         fillHeight = true,
                     )
                 }
@@ -150,14 +155,14 @@ private fun DocumentFormatCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             DocumentFormatMark(format)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = format.extension,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) colors.primary else colors.onSurface,
                 )
@@ -193,13 +198,13 @@ internal fun EmbedPdfBackgroundsSubOption(
                 .fillMaxHeight()
                 .background(ModernTheme.hairlineBorder(chromeIsDark())),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Row(
             modifier = Modifier
                 .weight(1f)
                 .clip(SettingsCardShape)
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -209,19 +214,12 @@ internal fun EmbedPdfBackgroundsSubOption(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "Embed PDF backgrounds",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = "Store imported PDFs inside .mobix and .xopp files so notebooks keep their background when moved or shared.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            ControlHeader(
+                title = "Embed PDF backgrounds",
+                subtitle = "Store imported PDFs inside .mobix and .xopp files so notebooks keep their background when moved or shared.",
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(16.dp))
             Switch(checked = checked, onCheckedChange = null)
         }
     }
@@ -241,7 +239,7 @@ private fun AboutMobixButton(selected: Boolean, modifier: Modifier = Modifier) {
         Icon(
             ChromeGlyph.INFO.imageVector(),
             contentDescription = "About .mobix",
-            modifier = Modifier.padding(top = 8.dp, end = 8.dp).size(16.dp),
+            modifier = Modifier.padding(top = 10.dp, end = 10.dp).size(16.dp),
             tint = if (selected) colors.primary else colors.onSurfaceVariant,
         )
     }
