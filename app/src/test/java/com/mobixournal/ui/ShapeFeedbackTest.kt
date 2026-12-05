@@ -61,6 +61,12 @@ class ShapeFeedbackTest {
             ".clip(CircleShape)",
             ".clickable(onClick = onClick)",
         ),
+        Control(
+            "PageSettingsWidgets.kt",
+            "internal fun PaperPatternRow(",
+            ".clip(SettingsActionShape)",
+            ".selectable(selected = selected",
+        ),
     )
 
     @Test
@@ -88,6 +94,18 @@ class ShapeFeedbackTest {
             "a rounded control's feedback must be its own shape:\n  " + offenders.joinToString("\n  "),
             offenders.isEmpty(),
         )
+    }
+
+    @Test
+    fun `settings tabs measure the press and underline from the same label width`() {
+        val source = File(uiRoot(), "SettingsWidgets.kt").readText()
+        val tabs = body(source, "internal fun <T> SettingsSegmentedControl(")
+        assertTrue(tabs.contains(".width(IntrinsicSize.Max)"))
+        assertTrue(tabs.substringAfter(".heightIn(min = 48.dp)").trimStart().startsWith(".clip("))
+        assertTrue(tabs.substringBefore(".selectable(selected = active").contains(".clip("))
+        assertTrue(!tabs.contains("if (active) FontWeight"))
+        assertTrue(tabs.contains(".selectable(selected = active, role = Role.Tab)"))
+        assertTrue(tabs.substringAfter(".height(SettingsSegmentIndicatorHeight)", "").trimStart().startsWith(".fillMaxWidth()"))
     }
 
     /** A top-level declaration's body: from its signature to the next `}` in the first column. */

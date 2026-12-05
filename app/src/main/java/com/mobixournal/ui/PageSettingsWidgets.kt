@@ -14,6 +14,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -397,6 +399,7 @@ internal fun PaperPatternRow(
         phoneColumns = 3,
         horizontalSpacing = 10.dp,
         verticalSpacing = 10.dp,
+        modifier = Modifier.selectableGroup(),
     ) { idx ->
         val (styleValue, label) = BACKGROUND_STYLES[idx]
         val selected = enabled && selectedStyle == styleValue
@@ -405,21 +408,18 @@ internal fun PaperPatternRow(
             verticalArrangement = Arrangement.spacedBy(5.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(enabled = enabled, role = Role.Button) { onSelect(styleValue) }
-                .padding(vertical = 2.dp),
+                .clip(SettingsActionShape)
+                .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, SettingsActionShape) else Modifier)
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onSelect(styleValue) }
+                .padding(SettingsCellAir),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SettingsActionShape)
                     .background(Color(tint.argb).copy(alpha = if (enabled) 1f else 0.45f))
-                    .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark),
-                        shape = RoundedCornerShape(8.dp),
-                    ),
+                    .border(1.dp, ModernTheme.hairlineBorder(dark), SettingsActionShape),
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawRulingPattern(styleValue, Color(tint.lineArgb).copy(alpha = if (enabled) 1f else 0.45f), 4.0, size.width, size.height)

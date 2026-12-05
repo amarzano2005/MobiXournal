@@ -20,8 +20,9 @@ directly on the backdrop with full-width rows, uppercase muted headers, and inse
 card boxes or capsule pills), while tappable door cards and rich visual studios (`SettingsAccentBlock` for
 the live pressure curve + tapered stroke preview, `RailSideDiagram`, and `.mobix` / `.xopp` format cards)
 use a subtle `12.dp` tonal `MaterialTheme.colorScheme.surfaceContainerLow` panel with a `1.dp` hairline border.
-Binary and ternary selectors (`SettingsSegmentedControl`) use underline tabs without capsules, and action
-buttons use `SettingsActionShape` (`8.dp`).
+Binary and ternary selectors (`SettingsSegmentedControl`) use underline tabs. Each tab's underline
+spans its own touch feedback, including when a long label makes the tab wider. Action buttons use
+`SettingsActionShape` (`8.dp`).
 
 Each destination adapts its controls to the active subsection: `PenInputSection` orders its groups as
 **Pressure** (collapsible live `PressureCurvePreview` + sliders when `pressureEnabled` is active),
@@ -31,8 +32,9 @@ an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and
 (segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
 settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
 dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
-**Snapping & recognition** (`Snap to grid` / `Snap rotation`, `Snap when` and `Sensitivity`), **Figures**
-(default proportion lock plus side-by-side compact `Triangle` and `Trapezoid` variant rows; a scalene
+**Snapping & recognition** (`Snap to grid` / `Snap rotation`, the `Snap when` menu and a sensitivity
+slider shown when recognition is active), **Figures** (default proportion lock menu plus side-by-side
+compact `Triangle` and `Trapezoid` variant rows. A scalene
 figure reads its angles as one chip per angle — `A 40°`, `Left 24°` — beside a compact `Customize` action,
 never as a wrapped sentence), **Table**
 (live `TablePreviewDiagram`, compact `Rows`/`Cols` steppers, and `Header row` toggle), and **Navigation &
@@ -42,6 +44,14 @@ momentum** (`Panning sensitivity`, `Momentum`, and 4 visual deceleration curves)
 toolbar-button accordion; `FilesDataSection` places icon-prefixed **Audio** and **New documents** switches
 beneath visual .mobix / .xopp cards and finishes with **Backup & reset**. **Export**, **Import** and
 **Reset all settings…** use equal-sized tiles that stack when the detail pane is narrow.
+
+Android's first launch, **New documents**, and **Save As** use the same format descriptions and marks.
+The native choice wears MobiXournal's mark and the compatible choice wears the credited Xournal++ mark.
+The circled info button at the upper right of the native card opens **About .mobix** from first launch
+and **New documents**. The two marks use the same visible dimensions. The info dialog fits its benefit
+list, uses accent headings and scrolls the list when needed. Both screens use the same
+**Embed PDF backgrounds** row. Save As offers its
+background option when the notebook contains an imported PDF.
 
 On screens at least `SETTINGS_TWO_PANE_MIN_WIDTH` (600dp) wide (`TwoPaneSettings`), `SettingsSidebar`
 (`SettingsSidebar.kt`) stays visible on the left with `SettingsSearchField` and the seven destinations
@@ -75,6 +85,9 @@ simultaneous touches in **2-finger tap** and **3-finger tap**. The diagrams take
 the active theme and play when visible. The double-tap tile labels its three canvas zones in one
 segmented strip below the illustration, aligned with the tile content.
 
+The **Page** pattern picker uses one selectable tile per pattern. Its selected outline and press feedback
+follow the same rounded outer edge around the preview and its label.
+
 Settings reset controls follow the [shared placement and confirmation rule](interface-contract.md#settings-reset-actions).
 The pressure reset restores the active preset's floor and multiplier, and the navigation reset
 restores panning and momentum. The toolbar reset sits below both button lists within the expanded customizer. Hold the drag handle and move the row through tools or dividers. The visibility switch has its own touch target. The settings page scrolls near its edges while you drag. Releasing saves the order. Cancelling keeps the previous order. On narrow screens each compact
@@ -89,7 +102,8 @@ only paint inside its own node, so a row laid out in that padded content lit a s
 shape: a box inside a box. `SettingsCard` (`SettingsLayout.kt`) pads by that inset *and* publishes it as
 `LocalSettingsCardInset`; a row (`SwitchRow`, `<T> OptionGroup`, `SectionRow`, `RailItemRow`, `LinkRow`)
 opens with `fullBleedRow(reach)`, which lays it out into the padding while keeping its content inset, and
-carries no `clip` of its own — the card's rounded clip is the row's shape. The card pads **horizontally
+carries no `clip` of its own. The card's rounded clip supplies the outer corners. Disclosure rows read
+the inset inside their settings group so their press feedback reaches both edges. The card pads **horizontally
 only**: a vertical inset left the first and last rows' highlight a rectangle that stopped short of the
 card's rounded ends, so every row now reaches the top and bottom edges and the clip supplies the corners.
 The air **between two cells** is the rows' own (`SettingsCellAir`): a divider carries no margin, because a

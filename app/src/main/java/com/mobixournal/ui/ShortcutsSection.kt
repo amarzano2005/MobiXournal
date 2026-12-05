@@ -305,8 +305,8 @@ private fun CollapsibleCircuitsGroup(
     onChange: (AppSettings) -> Unit,
 ) {
     val boundInFamily = tools.count { !settings.toolShortcutKeys[it].isNullOrBlank() }
-    val reach = LocalSettingsCardInset.current
     SettingsGroup("Circuits & logic") {
+        val reach = LocalSettingsCardInset.current
         Column(Modifier.liquidGlassContentSize()) {
             Row(
                 modifier = Modifier

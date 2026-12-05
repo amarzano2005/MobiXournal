@@ -58,6 +58,11 @@ column now carries the wiring word alone, and the support grade is stated in the
 
 Everything in the *Native* column is what the format is designed to hold, not a claim that it runs.
 
+Android's **About .mobix** panel reads the `MobixBenefit` list. When a new persisted element or
+manifest capability ships, classify it in `XoppExportCoverageTest`: give it a benefit, group it under
+one already shown, or record that it adds no user-facing native advantage. Review the same list
+when a container feature changes the experience of saving or reopening a notebook.
+
 Its three structural advantages, all of which follow from the container being a ZIP of small parts
 rather than one XML document (layout in [mobix-schema-spec.md](mobix-schema-spec.md)). Whether each
 *runs* today is the capability table's **Where it runs today** column above, not a claim here:

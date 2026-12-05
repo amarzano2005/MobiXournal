@@ -302,19 +302,13 @@ internal fun SaveAsDrilldownView(
             }
         }
         SaveAsFormatRow(
-            badge = ".mobix",
-            title = "MobiXournal",
-            subtitle = if (hasPdfBackground && embedPdf) "Native format · PDF embedded" else "Native format · Everything stays editable",
-            accent = accent,
+            format = NewDocumentFormat.MOBIX,
             ink = ink,
             enabled = !isReadOnly,
             onClick = { onPickFormat(SaveFormat.MOBIX, embedPdf) },
         )
         SaveAsFormatRow(
-            badge = ".xopp",
-            title = "Xournal++",
-            subtitle = if (hasPdfBackground && embedPdf) "Self-contained · PDF embedded" else "Standard gzip · PDF stays linked",
-            accent = accent,
+            format = NewDocumentFormat.XOPP,
             ink = ink,
             enabled = !isReadOnly,
             onClick = { onPickFormat(if (embedPdf) SaveFormat.ZIPPED else SaveFormat.ORIGINAL, embedPdf) },
@@ -324,10 +318,7 @@ internal fun SaveAsDrilldownView(
 
 @Composable
 private fun SaveAsFormatRow(
-    badge: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
+    format: NewDocumentFormat,
     ink: Color,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -341,31 +332,20 @@ private fun SaveAsFormatRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = badge,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (enabled) accent else ink.copy(alpha = 0.35f),
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background((if (enabled) accent else ink).copy(alpha = 0.14f))
-                .padding(horizontal = 7.dp, vertical = 3.dp),
-        )
+        DocumentFormatMark(format)
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = format.extension,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (enabled) ink else ink.copy(alpha = 0.38f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = subtitle,
+                text = format.userDescription,
                 style = MaterialTheme.typography.labelSmall,
                 color = ink.copy(alpha = if (enabled) 0.55f else 0.3f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

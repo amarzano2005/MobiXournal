@@ -65,6 +65,8 @@ object AboutLinks {
     const val LICENSE = "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"
     /** The desktop project this app is built for and based on. */
     const val XOURNALPP = "https://github.com/xournalpp/xournalpp"
+    const val XOURNALPP_ICON = "https://github.com/xournalpp/xournalpp/blob/master/ui/pixmaps/com.github.xournalpp.xournalpp.png"
+    const val CC_BY_SA_4 = "https://creativecommons.org/licenses/by-sa/4.0/"
     /** The Android `.xopp` editor this codebase continues. */
     const val NEXOPP = "https://github.com/bamonroe/NeXopp"
 }
@@ -165,6 +167,9 @@ fun AboutSection() {
                     "Unofficial; not affiliated with or endorsed by Xournal++ authors.",
             )
             LinkRow("Xournal++ desktop app") { open(AboutLinks.XOURNALPP) }
+            SettingsNote("Xournal++ format icon © 2020 Luya Tshimbalanga, licensed under CC BY-SA 4.0.")
+            LinkRow("Original Xournal++ icon") { open(AboutLinks.XOURNALPP_ICON) }
+            LinkRow("Read the CC BY-SA 4.0 license") { open(AboutLinks.CC_BY_SA_4) }
         }
         SettingsDivider()
         DisclosureRow("License", icon = Icons.Outlined.Gavel) {

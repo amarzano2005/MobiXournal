@@ -82,9 +82,8 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         .count { it.id !in settings.railHidden }
     val visibleTopCount = visibleTopBarItems(settings.topBarOrder, settings.topBarHidden, settings.shapeHidden)
         .count { !isDividerId(it.id) }
-    val reach = LocalSettingsCardInset.current
-
     SettingsGroup("Toolbars") {
+        val reach = LocalSettingsCardInset.current
         Column(Modifier.liquidGlassContentSize()) {
             ControlHeader(
                 title = "Main rail side",

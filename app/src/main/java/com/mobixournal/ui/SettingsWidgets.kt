@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -476,7 +479,10 @@ fun PressureMultiplierSlider(
  /** Why a pressure-filter control is inert while **Pressure sensitivity** is off: it says what to do. */
      const val PRESSURE_FILTER_OFF_HINT: String = "Inactive: turn on Pressure sensitivity to change this."
 
-/** Clean underline tab selector for binary or ternary choices (zero capsules, zero boxes). */
+private val SettingsSegmentMinWidth = 48.dp
+private val SettingsSegmentIndicatorHeight = 2.dp
+
+/** Text determines the tab width above the minimum, shared by the press and the underline. */
 @Composable
 internal fun <T> SettingsSegmentedControl(
     options: List<T>,
@@ -487,30 +493,35 @@ internal fun <T> SettingsSegmentedControl(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             options.forEach { option ->
                 val active = option == selected
                 Column(
                     modifier = Modifier
-                        .clickable { onSelect(option) }
-                        .padding(top = 6.dp),
+                        .widthIn(min = SettingsSegmentMinWidth)
+                        .width(IntrinsicSize.Max)
+                        .heightIn(min = 48.dp)
+                        .clip(androidx.compose.ui.graphics.RectangleShape)
+                        .selectable(selected = active, role = Role.Tab) { onSelect(option) },
+                    verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    val ink = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Text(
                         text = label(option),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 8.dp),
                     )
                     Box(
                         modifier = Modifier
-                            .height(2.dp)
-                            .width(48.dp)
+                            .height(SettingsSegmentIndicatorHeight)
+                            .fillMaxWidth()
                             .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent),
                     )
                 }

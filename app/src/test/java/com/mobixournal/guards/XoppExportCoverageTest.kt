@@ -1,6 +1,8 @@
 package com.mobixournal.guards
 
 import com.mobixournal.format.Xopp
+import com.mobixournal.format.mobix.MobixCapability
+import com.mobixournal.format.mobix.MobixFormat
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.CircuitPin
@@ -16,6 +18,7 @@ import com.mobixournal.format.model.PlotElement
 import com.mobixournal.format.model.PlotKind
 import com.mobixournal.format.model.RawElement
 import com.mobixournal.format.model.ShapeVertex
+import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableCell
@@ -26,6 +29,7 @@ import com.mobixournal.format.model.Tool
 import com.mobixournal.format.model.isLivingEntity
 import com.mobixournal.render.LivingInk
 import com.mobixournal.render.XoppSynthesis
+import com.mobixournal.ui.MobixBenefit
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
@@ -161,6 +165,27 @@ class XoppExportCoverageTest {
         mathBlock(),
         spline(),
     )
+
+    @Test
+    fun nativeFormatBenefitsCoverNewElementsAndDeclaredCapabilities() {
+        val capabilityBenefits = mapOf<MobixCapability, MobixBenefit?>()
+        assertEquals(
+            "Give every declared capability an About .mobix benefit or an explicit null disposition",
+            MobixFormat.declaredCapabilities,
+            capabilityBenefits.keys,
+        )
+        val containerBenefits = setOf(MobixBenefit.AUDIO_AND_REPLAY, MobixBenefit.LARGE_NOTEBOOKS)
+        val accountedFor = samples().mapNotNull(::nativeBenefit).toSet() +
+            containerBenefits + capabilityBenefits.values.filterNotNull()
+        assertEquals(MobixBenefit.entries.toSet(), accountedFor)
+    }
+
+    private fun nativeBenefit(element: Element): MobixBenefit? = when (element) {
+        is Stroke -> MobixBenefit.PEN_DATA
+        is TableElement, is PlotElement, is ParametricShapeElement, is CircuitElement,
+        is MathBlockElement, is SplineElement -> MobixBenefit.EDITABLE_OBJECTS
+        is TextElement, is ImageElement, is TexImageElement, is RawElement -> null
+    }
 
     /**
      * The family of an element. **This is the ratchet**: `Element` is sealed, so a new subtype stops this

@@ -112,6 +112,9 @@ enum class ChromeGlyph {
     /** The checked state of a property checkbox, using Material's shared check silhouette. */
     CHECK,
 
+    /** Opens information about the current choice. */
+    INFO,
+
     /** Find: the header's search field, and the results it lists. */
     SEARCH,
 
@@ -442,6 +445,10 @@ object ChromeGlyphCatalogue {
                 "M16.7 18.7H7.3V11.3H16.7V18.7Z" +
                 "M12 16.5C12.83 16.5 13.5 15.83 13.5 15C13.5 14.17 12.83 13.5 12 13.5" +
                 "C11.17 13.5 10.5 14.17 10.5 15C10.5 15.83 11.17 16.5 12 16.5Z"
+        ChromeGlyph.INFO ->
+            "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z" +
+                "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4Z" +
+                "M11 7H13V9H11ZM11 11H13V17H11Z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +

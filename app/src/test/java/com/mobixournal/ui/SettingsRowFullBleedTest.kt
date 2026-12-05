@@ -66,10 +66,25 @@ class SettingsRowFullBleedTest {
     }
 
     @Test
-    fun `toolbar rows can draw past their original slot during reorder`() {
+    fun `rows leave all clipping to their card including during reorder`() {
         val ui = File(repoRoot(), "app/src/main/java/com/mobixournal/ui")
         val row = body(File(ui, "ToolbarReorderList.kt").readText(), "private fun RailItemRow(")
-        assertTrue(row.contains("fullBleedRow(reach, clipToRow = false)"))
+        val layout = File(ui, "SettingsLayout.kt").readText()
+        val fullBleedRow = body(layout, "internal fun Modifier.fullBleedRow(")
+        assertTrue(row.contains("fullBleedRow(reach)"))
+        assertFalse(fullBleedRow.contains(".clip("))
+        assertFalse(layout.substringAfter(fullBleedRow).trimStart().lineSequence().first().contains(".clip("))
+    }
+
+    @Test
+    fun `disclosure rows read the inset inside their group`() {
+        val ui = File(repoRoot(), "app/src/main/java/com/mobixournal/ui")
+        val groups = mapOf("WorkspaceSection.kt" to "Toolbars", "ShortcutsSection.kt" to "Circuits & logic")
+        for ((file, group) in groups) {
+            val source = File(ui, file).readText()
+            val groupBody = source.substringAfter("SettingsGroup(\"$group\") {", "").trimStart()
+            assertTrue(file, groupBody.startsWith("val reach = LocalSettingsCardInset.current"))
+        }
     }
 
     /** The card is the thing that publishes the inset; without it every row above is a no-op. */

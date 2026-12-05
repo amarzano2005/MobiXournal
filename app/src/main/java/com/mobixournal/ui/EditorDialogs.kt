@@ -104,20 +104,23 @@ fun SaveAsDialog(
                 FormatOption(
                     selected = picked == SaveFormat.MOBIX,
                     title = "MobiXournal (.mobix)",
-                    subtitle = "This app's own format: tables, plots and components stay editable.",
+                    subtitle = NewDocumentFormat.MOBIX.userDescription,
                     onClick = { picked = SaveFormat.MOBIX },
+                    documentFormat = NewDocumentFormat.MOBIX,
                 )
                 FormatOption(
                     selected = picked == SaveFormat.ORIGINAL,
                     title = "Xournal++ (.xopp)",
-                    subtitle = "Standard gzip file; any PDF background stays linked by location.",
+                    subtitle = "${NewDocumentFormat.XOPP.userDescription} PDF backgrounds stay linked.",
                     onClick = { picked = SaveFormat.ORIGINAL },
+                    documentFormat = NewDocumentFormat.XOPP,
                 )
                 FormatOption(
                     selected = picked == SaveFormat.ZIPPED,
                     title = "Xournal++ package",
-                    subtitle = "PDF embedded inside",
+                    subtitle = "${NewDocumentFormat.XOPP.userDescription} PDF backgrounds are embedded.",
                     onClick = { picked = SaveFormat.ZIPPED },
+                    documentFormat = NewDocumentFormat.XOPP,
                 )
             }
         },

@@ -150,8 +150,11 @@ own Android UI, build scripts and documentation. Files in this repository have b
 and extended relative to upstream Xournal++. This notice records that the work is modified, as
 required by the GNU GPL.
 
-This project is **not** affiliated with, endorsed by, or maintained by the Xournal++ authors, and
-it uses no upstream logo or trademark: the launcher icon is this project's own artwork.
+This project is **not** affiliated with, endorsed by, or maintained by the Xournal++ authors.
+MobiXournal's launcher icon is its own artwork. The Android format chooser shows the original
+Xournal++ icon to identify Xournal++ compatibility. Xournal++ icon © 2020 Luya Tshimbalanga,
+licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Source: https://github.com/xournalpp/xournalpp/blob/master/ui/pixmaps/com.github.xournalpp.xournalpp.png
 
 ===============================================================================
 THE SPECIFICATION ARTEFACTS — CC0-1.0

@@ -172,10 +172,10 @@ internal fun SettingsCard(
  * reads as a box inside a box. Reaching out by the inset is what makes the row *be* the box; the card
  * clips the overflow at its rounded edge, exactly as the desktop window's rows do.
  *
- * [reach] is [LocalSettingsCardInset]. Reorderable rows use the card's clip alone so they can be
- * drawn outside their original slots as they move.
+ * [reach] is [LocalSettingsCardInset]. The card supplies the only rounded clip, including while
+ * reorderable rows pass beyond their original slots.
  */
-internal fun Modifier.fullBleedRow(reach: Dp, clipToRow: Boolean = true): Modifier = layout { measurable, constraints ->
+internal fun Modifier.fullBleedRow(reach: Dp): Modifier = layout { measurable, constraints ->
     val bounds = if (constraints.hasBoundedWidth) {
         fullBleedBounds(constraints.maxWidth, reach.roundToPx())
     } else {
@@ -188,7 +188,7 @@ internal fun Modifier.fullBleedRow(reach: Dp, clipToRow: Boolean = true): Modifi
     layout(bounds?.reportedWidth ?: placeable.width, placeable.height) {
         placeable.place(bounds?.contentX ?: 0, 0)
     }
-}.then(if (clipToRow) Modifier.clip(SettingsCardShape) else Modifier)
+}
 
 /**
  * The bounds [fullBleedRow] gives a row, in pixels: what the row reports to its parent, the width its

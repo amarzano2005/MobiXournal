@@ -48,6 +48,7 @@ fun FormatOption(
     subtitle: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    documentFormat: NewDocumentFormat? = null,
 ) {
     // The **whole row** is the target, not only the radio: a title and an explanation are what a user
     // reads, and a choice that only answers to a 48dp circle beside them is a choice that gets missed
@@ -89,6 +90,7 @@ fun FormatOption(
         // Inert on purpose: the row above owns the click (and reports the selection), so the button
         // must not be a second, smaller target competing with it.
         RadioButton(selected = selected, onClick = null, enabled = enabled)
+        if (documentFormat != null) DocumentFormatMark(documentFormat, Modifier.padding(end = 4.dp))
         // A disabled option stays visible (so the choice is explained) but reads as unavailable.
         val alpha = if (enabled) 1f else 0.38f
         Column(modifier = Modifier.alpha(alpha)) {

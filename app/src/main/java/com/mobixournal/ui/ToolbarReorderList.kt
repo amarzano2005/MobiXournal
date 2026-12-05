@@ -144,7 +144,7 @@ private fun RailItemRow(
     val reach = LocalSettingsCardInset.current
     Box(
         // The card clips the list. A row must be able to draw beyond its original slot while moving.
-        Modifier.fullBleedRow(reach, clipToRow = false).fillMaxWidth()
+        Modifier.fullBleedRow(reach).fillMaxWidth()
             .zIndex(if (dragging) 1f else 0f)
             .onSizeChanged { onHeight(it.height) },
     ) {

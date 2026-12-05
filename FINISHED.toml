@@ -25,6 +25,54 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-mobix-info-layout"
+title = "Size Android format marks equally and compact the native format info dialog"
+description = "Matched both visible marks, shortened native copy, removed the redundant Files note, and sized the native format info dialog to its benefit list with accent headings."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: shared floating dialog surface; glyph: catalogue info in the card corner; copy: native description and Files note verified in APK; tests: signed release and lint passed, two pre-existing Android guards failed, device visual check pending"
+
+[[task]]
+id = "android-format-card-info"
+title = "Align Android format cards and PDF option"
+description = "Unified Android format cards and PDF embedding in Files and onboarding. Matched visible mark heights and placed the native info action on its card."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: existing settings cards and switch row; glyph: catalogue info and original format marks; states: separate info and radio targets; copy: shared English labels; parity: Files and onboarding share Android controls; docs: chrome settings; tests: release lint passed, two existing Android guards failed, visual check pending"
+
+[[task]]
+id = "android-format-and-canvas-settings"
+title = "Clarify Android format choices and canvas controls"
+description = "Android first launch, New documents, and Save As share concise format descriptions and icons, including the credited Xournal++ asset. About .mobix lists native benefits and the export coverage guard checks both model families and manifest capabilities. Snap when uses visible underline tabs beside recognition sensitivity on wide panes, with a disabled slider for Off. Figures shows one animated resize preview controlled by the lock choice. The native format, resize, Android docs, core, and desktop tests passed. Two existing Android guards still fail. The Android release APK passed lint and signature verification and the Windows package was refreshed. Visual device verification was not run."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: settings tonal cards and a floating information dialog; tokens: theme colors and existing settings shapes; glyph: shared info check and aspect lock marks with a credited original Xournal++ asset; states: checked format and mode disabled slider for Off and an interactive resize handle; copy: English format labels and descriptions; docs: chrome-settings.md and mobix-format.md; tests: FigureLockSettingsTest XoppExportCoverageTest DocsGuardTest and ChromeGlyphsTest"
+
+[[task]]
+id = "android-settings-selection-feedback"
+title = "Align Android settings selection with control bounds"
+description = "Android Settings tabs share a measured width between underline and press feedback. Settings cards clip full-width rows and the toolbar and circuit disclosures read their group inset. Paper pattern outlines enclose the entire selectable tile. The settings feedback and documentation tests passed, the Android instrumentation sources compiled, and the Windows app image was refreshed. The full Android suite reported the existing SettingsWriteGuardTest and DesktopTabs source-length failures. Git Bash access prevented the signed APK build and the changes were not verified on-device."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-05
+completed = 2026-12-05
+tags = []
+design = "material: settings rows and flat underlined tabs follow their existing surface geometry; tokens: paper pattern tiles use the settings action shape and cell inset; states: tabs and paper patterns expose single-choice selection and share bounds with their press feedback; parity: Android rows use the card-owned clip contract; docs: chrome-settings.md; tests: SettingsRowFullBleedTest and ShapeFeedbackTest"
+
+[[task]]
 id = "desktop-chevron-hit-area"
 title = "Limit desktop tool chevron clicks to the glyph"
 description = "Windows rail and ribbon menus now open immediately from the chevron glyph bounds. A nearby click selects the tool and a subsequent click opens its menu. ToolStripsTest and ToolGroupsTest passed, DocsGuardTest passed, the Windows app image includes the tested JAR, and desktop-workstation.md documents the gesture. The full check reported existing settings and source-length failures outside the changed files. The Android release script was blocked when Git Bash started."
