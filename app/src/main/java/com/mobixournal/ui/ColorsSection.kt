@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -32,7 +33,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -226,7 +226,7 @@ private fun PenPaletteRows(
                 dragging = index == drag.from,
                 landing = drag.from >= 0 && landing == index && landing != drag.from,
                 landingAfter = landing > drag.from,
-                dragOffset = if (index == drag.from) drag.offset else 0f,
+                dragOffset = if (index == drag.from) drag.visualOffset(scrollPx) else 0f,
                 neighborShift = shift,
                 onHeight = { height -> drag.rowHeightPx = height.toFloat() },
                 onDragStart = { drag.start(index, (viewport?.state?.value ?: 0).toFloat()) },
@@ -273,21 +273,25 @@ private fun PaletteRow(
     )
     val scale = if (activeDrag) animScale else 1f
     val elevation = if (activeDrag) animElevation else 0f
+    val rowShape = RoundedCornerShape(10.dp)
     val rim = if (dragging) {
-        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
+        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), rowShape)
     } else Modifier
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 4.dp)
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer {
                 translationY = if (dragging) dragOffset else glide
-                scaleX = scale
                 scaleY = scale
                 shadowElevation = elevation.dp.toPx()
+                shape = rowShape
+                clip = false
             }
             .background(
                 if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
+                rowShape,
             )
             .then(rim)
             .drawBehind {

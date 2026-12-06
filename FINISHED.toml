@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-drag-reorder-regressions"
+title = "Fix drag-to-reorder bugs in Tabs, Settings, Pages/PDFs, and Bookmarks"
+description = "Added OutlineDragOrder.insertionAnchor (+ OutlineDragOrderTest) in mobix-core; fixed Desktop TabStrip stale pointerInput closures & currentLanding(); fixed Android TabStrip ReorderListState lifetime & updated-state drag closures; fixed Android ToolbarReorderList/ColorsSection/LayerDragList/Desktop ReorderRows highlight clipping and palette scroll compensation; added Desktop floating page ghost and list-owned gesture in PageSidebarRows/PageReorder; fixed Android PageListPanel/PageListDragLayer multi-page dimming & ghost; fixed Android BookmarkDragList/PdfContentsDialog and Desktop ContentsDragList insertion lines and floating bookmark ghost; verified with ReorderMathTest, OutlineDragOrderTest, Android/Desktop unit & guard tests, :desktop:createDistributable, and signed release APK uploaded to Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "tokens: consistent rounded highlight without horizontal clipping; parity: floating drag ghosts and exact subtree insertion anchors across Android and Desktop Pages, Bookmarks, and TabStrip; tests: ReorderMathTest, OutlineDragOrderTest, PageSidebarDragTest, DesktopTabsTest, DesktopBookmarkNavigationTest, SourceStructureTest, DocsGuardTest"
+
+[[task]]
 id = "fix-reorder-drop-bounce"
 title = "Eliminate end-of-drag bounce across Android and Desktop"
 description = "Set ReorderTokens.SPRING_DAMPING_RATIO = 1.0f (critically damped) in mobix-core and added rememberReorderGlide / rememberDesktopReorderGlide using Animatable(0f) with synchronous snapTo(0f) on drop across Android (ReorderKit, ToolbarReorderList, ColorsSection, LayerDragList, FocusModeSection, PageListPanel, TabStrip) and Desktop (ReorderRows, PageSidebarRows, TabStrip); updated docs/interface-contract.md and docs/ui-modernization.md; verified with ReorderMathTest, Android/Desktop reorder tests, SourceStructureTest, DocsGuardTest, :desktop:createDistributable, and signed release APK uploaded to Google Drive."

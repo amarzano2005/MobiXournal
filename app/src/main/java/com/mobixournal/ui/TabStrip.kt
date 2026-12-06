@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -172,7 +173,8 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
         if (state.paneCount > 1) {
             PaneBadge(number = state.paneIndex + 1, focused = state.focused, onClick = state.onFocus)
         }
-        val reorder = remember(state.titles.size) { ReorderListState() }
+        val reorder = remember { ReorderListState() }
+        LaunchedEffect(state.titles.size) { reorder.cancel() }
         Row(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -304,6 +306,11 @@ private fun TabChip(
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val latestCanReorder by rememberUpdatedState(canReorder)
+    val latestDragStart by rememberUpdatedState(onDragStart)
+    val latestDrag by rememberUpdatedState(onDrag)
+    val latestDragEnd by rememberUpdatedState(onDragEnd)
+    val latestDragCancel by rememberUpdatedState(onDragCancel)
     Row(
         modifier = Modifier
             .padding(horizontal = 4.dp, vertical = TAB_CHIP_VERTICAL_PADDING)
@@ -312,7 +319,7 @@ private fun TabChip(
                 if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat())
             }
             .tabChipInteractions(selected, onSelect)
-            .pointerInput(canReorder, title) {
+            .pointerInput(Unit) {
                 var moved = false
                 var accumX = 0f
                 detectDragGesturesAfterLongPress(
@@ -320,23 +327,23 @@ private fun TabChip(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         moved = false
                         accumX = 0f
-                        if (canReorder) onDragStart() else menuOpen = true
+                        if (latestCanReorder) latestDragStart() else menuOpen = true
                     },
                     onDrag = { change, amount ->
-                        if (!canReorder) return@detectDragGesturesAfterLongPress
+                        if (!latestCanReorder) return@detectDragGesturesAfterLongPress
                         change.consume()
                         accumX += amount.x
                         if (kotlin.math.abs(accumX) > viewConfiguration.touchSlop) moved = true
-                        onDrag(amount.x)
+                        latestDrag(amount.x)
                     },
                     onDragEnd = {
-                        if (!canReorder) return@detectDragGesturesAfterLongPress
-                        if (moved) onDragEnd() else {
-                            onDragCancel()
+                        if (!latestCanReorder) return@detectDragGesturesAfterLongPress
+                        if (moved) latestDragEnd() else {
+                            latestDragCancel()
                             menuOpen = true
                         }
                     },
-                    onDragCancel = { if (canReorder) onDragCancel() },
+                    onDragCancel = { if (latestCanReorder) latestDragCancel() },
                 )
             }
             .padding(start = 12.dp),

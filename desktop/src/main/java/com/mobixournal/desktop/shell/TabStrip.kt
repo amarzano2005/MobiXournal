@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,15 +94,19 @@ fun TabStrip(
     var renamingKey by remember { mutableStateOf<String?>(null) }
     var dragFrom by remember { mutableStateOf(-1) }
     var dragX by remember { mutableStateOf(0f) }
-    val sizeList = tabs.all.map { (widths[it.key] ?: TAB_FALLBACK_PX).roundToInt() }
-    val landing = if (dragFrom >= 0) {
-        ReorderMath.dropTarget(dragFrom, dragX, sizeList, TAB_FALLBACK_PX.roundToInt(), tabs.all.size)
-    } else -1
-    val carriedWidth = if (dragFrom in sizeList.indices) sizeList[dragFrom].toFloat() else TAB_FALLBACK_PX
+    fun currentLanding(): Int {
+        if (dragFrom < 0) return -1
+        val sizes = tabs.all.map { (widths[it.key] ?: TAB_FALLBACK_PX).roundToInt() }
+        return ReorderMath.dropTarget(dragFrom, dragX, sizes, TAB_FALLBACK_PX.roundToInt(), tabs.all.size)
+    }
+    val landing = currentLanding()
+    val carriedWidth = if (dragFrom in tabs.all.indices) {
+        widths[tabs.all[dragFrom].key] ?: TAB_FALLBACK_PX
+    } else TAB_FALLBACK_PX
     Row(modifier.height(TAB_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         // `fill = false`, so a strip of one tab keeps the `+` beside it instead of at the band's far end.
         Row(
-            Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
+            Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState(), enabled = dragFrom < 0),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.all.forEachIndexed { index, tab ->
@@ -127,7 +132,8 @@ fun TabStrip(
                     onDragStart = { dragFrom = index; dragX = 0f },
                     onDrag = { dragX += it },
                     onDragEnd = {
-                        if (dragFrom >= 0 && landing != dragFrom) onMove(dragFrom, landing)
+                        val to = currentLanding()
+                        if (dragFrom >= 0 && to != dragFrom) onMove(dragFrom, to)
                         dragFrom = -1
                         dragX = 0f
                     },
@@ -261,6 +267,12 @@ private fun Modifier.tabItemReorderModifier(
     val animElevation by animateFloatAsState(if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f, springSpec, label = "desktopTabElevation")
     val liftScale = if (activeDrag) animScale else 1f
     val liftElevation = if (activeDrag) animElevation else 0f
+    val latestActivate by rememberUpdatedState(onActivate)
+    val latestRename by rememberUpdatedState(onRename)
+    val latestDragStart by rememberUpdatedState(onDragStart)
+    val latestDrag by rememberUpdatedState(onDrag)
+    val latestDragEnd by rememberUpdatedState(onDragEnd)
+    val latestDragCancel by rememberUpdatedState(onDragCancel)
     return this
         .zIndex(if (dragging) 1f else 0f)
         .graphicsLayer {
@@ -290,9 +302,13 @@ private fun Modifier.tabItemReorderModifier(
             drawRect(DesktopTheme.accent, Offset(x, 0f), Size(linePx, size.height))
         }
         .hoverable(pointer)
-        .pointerInput(tabKey) { detectTapGestures(onPress = { onActivate() }, onDoubleTap = { onRename() }) }
+        .pointerInput(tabKey) { detectTapGestures(onPress = { latestActivate() }, onDoubleTap = { latestRename() }) }
         .pointerInput(tabKey) {
-            detectDragGestures(onDragStart = { onDragStart() }, onDragEnd = onDragEnd, onDragCancel = onDragCancel) { _, drag -> onDrag(drag.x) }
+            detectDragGestures(
+                onDragStart = { latestDragStart() },
+                onDragEnd = { latestDragEnd() },
+                onDragCancel = { latestDragCancel() },
+            ) { _, drag -> latestDrag(drag.x) }
         }
 }
 

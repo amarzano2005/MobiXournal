@@ -63,23 +63,35 @@ internal class PageDragHandle(private val list: LazyListState) {
         private set
 
     /** Where the pointer is, in the list viewport's pixels. */
-    private var y by mutableStateOf(0f)
+    private var pointerY by mutableStateOf(0f)
+
+    /** Distance from the carried row's top edge to the grab point, in pixels. */
+    private var grabOffset by mutableStateOf(0f)
+
+    /** Measured height of the carried row when lifted, in pixels. */
+    var carriedHeightPx by mutableStateOf(0f)
+        private set
 
     val active: Boolean get() = from >= 0
+
+    /** Top coordinate of the floating ghost inside the list viewport. */
+    val carriedTop: Float get() = pointerY - grabOffset
 
     /** Lift page [index]; [offsetInRow] is where the press landed inside its row. */
     fun start(index: Int, offsetInRow: Float) {
         val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
         from = index
         target = index
-        y = row.offset + offsetInRow
+        pointerY = row.offset + offsetInRow
+        grabOffset = offsetInRow
+        carriedHeightPx = row.size.toFloat()
     }
 
     /** Follow the pointer by [dy] pixels, and answer which row that is now. */
     fun moveBy(dy: Float) {
         if (!active) return
-        y += dy
-        target = PageReorder.target(rows(), y, from)
+        pointerY += dy
+        target = PageReorder.target(rows(), pointerY, from)
     }
 
     /** The move to commit, or null when the drag landed where it started; either way the drag ends. */
@@ -92,13 +104,15 @@ internal class PageDragHandle(private val list: LazyListState) {
     fun cancel() {
         from = -1
         target = -1
-        y = 0f
+        pointerY = 0f
+        grabOffset = 0f
+        carriedHeightPx = 0f
     }
 
     /** How far the list should scroll this frame while the pointer rests in an edge band. */
     fun autoScroll(edge: Float, maxStep: Float): Float {
         if (!active) return 0f
-        return PageReorder.scrollStep(y, list.layoutInfo.viewportSize.height.toFloat(), edge, maxStep)
+        return PageReorder.scrollStep(pointerY, list.layoutInfo.viewportSize.height.toFloat(), edge, maxStep)
     }
 
     private fun rows(): List<PageReorder.Row> = list.layoutInfo.visibleItemsInfo.map { info ->

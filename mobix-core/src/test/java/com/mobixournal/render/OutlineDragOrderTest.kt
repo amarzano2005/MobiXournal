@@ -27,4 +27,21 @@ class OutlineDragOrderTest {
         assertNull(order.move("b1", "a1"))
         assertNull(order.move("missing", "a"))
     }
+
+    @Test fun insertionAnchorMarksTopForUpwardMoveAndSubtreeBottomForDownwardMove() {
+        val up = order.move("c", "a11")!!
+        assertEquals(OutlineDragOrder.InsertionAnchor("a", after = false), order.insertionAnchor(rows, up))
+
+        val downExpanded = order.move("a", "b1")!!
+        assertEquals(OutlineDragOrder.InsertionAnchor("b1", after = true), order.insertionAnchor(rows, downExpanded))
+
+        val flat = listOf(
+            OutlineRow("bkm_1", "One", 0, 0),
+            OutlineRow("bkm_2", "Two", 0, 1),
+            OutlineRow("bkm_3", "Three", 0, 2),
+        )
+        val flatOrder = OutlineDragOrder(flat)
+        val downFlat = flatOrder.move("bkm_1", "bkm_2")!!
+        assertEquals(OutlineDragOrder.InsertionAnchor("bkm_2", after = true), flatOrder.insertionAnchor(flat, downFlat))
+    }
 }

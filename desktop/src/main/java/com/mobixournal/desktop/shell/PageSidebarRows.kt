@@ -10,14 +10,13 @@ import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,8 +24,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,25 +44,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
-import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
 import com.mobixournal.format.model.Layer
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
  * The **rows of the page sidebar** — the page thumbnails, the row that adds one, and the current page's
@@ -93,45 +96,165 @@ internal fun ColumnScope.PageThumbnailList(
     onMovePages: (Set<Int>, Int) -> Unit,
     onInsertPage: (Int) -> Unit,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(count = tab.pageCount) { index ->
-            PageRow(
+    val latestCount by rememberUpdatedState(tab.pageCount)
+    val latestSelection by rememberUpdatedState(selection)
+    val latestMovePage by rememberUpdatedState(onMovePage)
+    val latestMovePages by rememberUpdatedState(onMovePages)
+    val carriedSet = if (drag.active) PageSelectionRules.dragging(selection, drag.from) else emptySet()
+
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = !drag.active,
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(listState, drag) {
+                    desktopPageListGesture(
+                        listState = listState,
+                        drag = drag,
+                        pageCount = { latestCount },
+                        onDrop = { from, to ->
+                            val carried = PageSelectionRules.dragging(latestSelection, from)
+                            if (carried.size <= 1) latestMovePage(from, to) else latestMovePages(carried, to)
+                        },
+                    )
+                }
+                .drawWithContent {
+                    drawContent()
+                    if (!drag.active || drag.target == drag.from) return@drawWithContent
+                    val targetInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == drag.target }
+                        ?: return@drawWithContent
+                    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                    val y = if (drag.target > drag.from) {
+                        (targetInfo.offset + targetInfo.size).toFloat()
+                    } else {
+                        targetInfo.offset.toFloat()
+                    }
+                    drawLine(DesktopTheme.accent, Offset(12.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), linePx)
+                },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(count = tab.pageCount) { index ->
+                PageRow(
+                    tab = tab,
+                    index = index,
+                    current = current,
+                    picked = index in selection.pages,
+                    dimmed = index in carriedSet,
+                    revision = revision,
+                    cache = cache,
+                    onPick = { ctrl, shift ->
+                        tab.pickedPages = PageSelectionRules.click(selection, index, ctrl, shift, tab.pageCount)
+                        onSelectPage(index)
+                    },
+                    onRemovePage = onRemovePage,
+                )
+            }
+            // The list's own `+`: a blank sheet where the pages end (`docs/desktop-workstation.md`).
+            item { AddPageRow(onAdd = { onInsertPage(tab.pageCount) }) }
+        }
+        if (drag.active) {
+            DesktopPageDragGhost(
                 tab = tab,
-                index = index,
-                current = current,
-                picked = index in selection.pages,
+                drag = drag,
                 revision = revision,
                 cache = cache,
-                drag = drag,
-                onPick = { ctrl, shift ->
-                    tab.pickedPages = PageSelectionRules.click(selection, index, ctrl, shift, tab.pageCount)
-                    onSelectPage(index)
-                },
-                onRemovePage = onRemovePage,
-                onMovePage = { from, to ->
-                    val carried = PageSelectionRules.dragging(selection, from)
-                    if (carried.size <= 1) onMovePage(from, to) else onMovePages(carried, to)
-                },
+                carriedCount = carriedSet.size,
             )
         }
-        // The list's own `+`: a blank sheet where the pages end (`docs/desktop-workstation.md`).
-        item { AddPageRow(onAdd = { onInsertPage(tab.pageCount) }) }
+    }
+}
+
+private suspend fun PointerInputScope.desktopPageListGesture(
+    listState: LazyListState,
+    drag: PageDragHandle,
+    pageCount: () -> Int,
+    onDrop: (Int, Int) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull {
+            down.position.y >= it.offset && down.position.y < it.offset + it.size
+        } ?: return@awaitEachGesture
+        val index = item.index
+        if (index !in 0 until pageCount()) return@awaitEachGesture
+        try {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                    .firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    if (drag.active) {
+                        val released = !change.isConsumed
+                        change.consume()
+                        if (released) drag.drop()?.let { (from, to) -> onDrop(from, to) }
+                    }
+                    break
+                }
+                if (!drag.active && kotlin.math.abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
+                    drag.start(index, down.position.y - item.offset)
+                    drag.moveBy(change.position.y - down.position.y)
+                } else if (drag.active) {
+                    drag.moveBy(change.positionChange().y)
+                }
+                if (drag.active) change.consume()
+            }
+        } finally {
+            drag.cancel()
+        }
+    }
+}
+
+@Composable
+private fun DesktopPageDragGhost(
+    tab: DesktopTab,
+    drag: PageDragHandle,
+    revision: Int,
+    cache: MutableMap<Int, ImageBitmap>,
+    carriedCount: Int,
+) {
+    val from = drag.from
+    if (from !in 0 until tab.pageCount) return
+    val preview = rememberThumbnail(tab, from, tab.hiddenOn(from), revision, cache)
+    val label = if (carriedCount > 1) "$carriedCount pages" else "${from + 1}"
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .offset { IntOffset(0, drag.carriedTop.roundToInt()) }
+            .graphicsLayer {
+                scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
+                shadowElevation = ReorderTokens.LIFT_ELEVATION_DP.dp.toPx()
+                shape = DesktopTheme.controlShape
+                clip = false
+            }
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.popupSurface, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), DesktopTheme.controlShape)
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = DesktopTheme.accent,
+            style = DesktopTheme.numeric,
+            modifier = Modifier.width(if (carriedCount > 1) 56.dp else 22.dp),
+        )
+        if (preview == null) {
+            Box(Modifier.width(THUMB_WIDTH).height(72.dp).background(DesktopTheme.activeSlot))
+        } else {
+            val aspect = preview.height.toFloat() / preview.width.toFloat()
+            Image(
+                bitmap = preview,
+                contentDescription = null,
+                modifier = Modifier.width(THUMB_WIDTH).height((THUMB_WIDTH.value * aspect).dp),
+            )
+        }
     }
 }
 
 /**
  * One row of the page list: its number, the page itself, and its own delete.
- *
- * The thumbnail is asked for with the row's hidden layers as part of its key: switching a layer off
- * repaints this page's thumbnail rather than leaving a preview that disagrees with the sheet beside it.
- * So is the shell's **deferred** revision, and deliberately not the document's edit count — an edit drops
- * the page's cached bitmap, and the next quiet moment re-renders that one page here (the other rows hit
- * the cache) instead of re-rendering it in the middle of a stroke.
  */
 @Composable
 private fun PageRow(
@@ -139,17 +262,16 @@ private fun PageRow(
     index: Int,
     current: Int,
     picked: Boolean,
+    dimmed: Boolean,
     revision: Int,
     cache: MutableMap<Int, ImageBitmap>,
-    drag: PageDragHandle,
     onPick: (Boolean, Boolean) -> Unit,
     onRemovePage: (Int) -> Unit,
-    onMovePage: (Int, Int) -> Unit,
 ) {
     val preview = rememberThumbnail(tab, index, tab.hiddenOn(index), revision, cache)
     Row(
         Modifier
-            .then(pageRowSurface(tab, index, current, picked, drag, onMovePage))
+            .then(pageRowSurface(index, current, picked, dimmed))
             // The row is the target, padding included: a click on its air still picks the page, and the
             // keyboard decides whether it also extends the selection.
             .then(rememberSelectionTap(onPick))
@@ -169,94 +291,31 @@ private fun PageRow(
 }
 
 /**
- * The row's own surface: its fill for each state, the landing line a drag draws, the pointer's step and the
- * rim of a picked page — kept out of [PageRow] so that function stays the row's content.
- *
- * Every corner here is the **control's** 4 dp ([DesktopTheme.controlShape]): a page row is a control in a
- * flat band, not a card of its own. The drag handler is remembered against the row's own callbacks through a
- * holder, because a pointer handler outlives the composition that built it.
+ * The row's own surface: its fill for each state and the rim of a picked page — kept out of [PageRow]
+ * so that function stays the row's content.
  */
 @Composable
 private fun pageRowSurface(
-    tab: DesktopTab,
     index: Int,
     current: Int,
     picked: Boolean,
-    drag: PageDragHandle,
-    onMovePage: (Int, Int) -> Unit,
+    dimmed: Boolean,
 ): Modifier {
-    val lifted = drag.from == index
-    val move = rememberUpdatedState(onMovePage)
-    val landing = drag.active && drag.target == index && drag.target != drag.from
-    var rowHeightPx by remember { mutableStateOf(0f) }
-    val springSpec = spring<Float>(
-        dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
-        stiffness = ReorderTokens.SPRING_STIFFNESS,
-    )
-    val targetShift = if (drag.active && drag.target >= 0 && rowHeightPx > 0f) {
-        ReorderMath.neighborShift(index, drag.from, drag.target, rowHeightPx)
-    } else 0f
-    val glide = rememberDesktopReorderGlide(drag.active, lifted, targetShift)
-    val animScale by animateFloatAsState(
-        targetValue = if (lifted) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
-        animationSpec = springSpec,
-        label = "desktopPageRowScale",
-    )
-    val animElevation by animateFloatAsState(
-        targetValue = if (lifted) ReorderTokens.LIFT_ELEVATION_DP else 0f,
-        animationSpec = springSpec,
-        label = "desktopPageRowElevation",
-    )
-    val liftScale = if (drag.active) animScale else 1f
-    val liftElevation = if (drag.active) animElevation else 0f
     return Modifier
         .fillMaxWidth()
-        .zIndex(if (lifted) 1f else 0f)
-        .onSizeChanged { rowHeightPx = it.height.toFloat() }
-        .graphicsLayer {
-            translationY = glide
-            scaleX = liftScale
-            scaleY = liftScale
-            shadowElevation = liftElevation.dp.toPx()
-        }
-        // A drag on the thumbnail reorders; a wheel scroll still scrolls the list, which is how this
-        // window is read on a PC.
-        .pointerInput(index, tab.pageCount) {
-            detectDragGestures(
-                onDragStart = { offset -> drag.start(index, offset.y) },
-                onDragEnd = { drag.drop()?.let { (from, to) -> move.value(from, to) } },
-                onDragCancel = { drag.cancel() },
-            ) { change, amount ->
-                change.consume()
-                drag.moveBy(amount.y)
-            }
-        }
+        .graphicsLayer { alpha = if (dimmed) 0.28f else 1f }
         .background(
             when {
-                lifted -> DesktopTheme.activeSlot
                 picked -> DesktopTheme.accent.copy(alpha = 0.18f)
                 index == current -> DesktopTheme.accent.copy(alpha = 0.10f)
                 else -> Color.Transparent
             },
             DesktopTheme.controlShape,
         )
-        .drawBehind {
-            if (landing) {
-                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-                val y = if (drag.target > drag.from) size.height - linePx else 0f
-                drawLine(
-                    color = DesktopTheme.accent,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = linePx,
-                )
-            }
-        }
         .hoverFill(DesktopTheme.controlShape, active = index == current || picked)
         .border(
             1.dp,
             when {
-                lifted -> DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)
                 picked -> DesktopTheme.accent
                 index == current -> DesktopTheme.accent.copy(alpha = 0.55f)
                 else -> Color.Transparent

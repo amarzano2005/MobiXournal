@@ -76,6 +76,9 @@ internal class PaletteDragState {
     /** The carried row's top in **viewport** px — the finger's travel, not the page's. */
     fun liftedTop(index: Int): Float = paletteTopPx - startScroll + index * rowHeightPx + offset
 
+    /** Visual Y translation in content px so the carried row stays pinned to the finger while scrolling. */
+    fun visualOffset(scrollPx: Float): Float = offset + scrollPx - startScroll
+
     /** The row the swatch would land on right now, with the scroll's travel counted in. */
     fun landing(scrollPx: Float, count: Int): Int =
         paletteDropTarget(from, offset + scrollPx - startScroll, rowHeightPx.roundToInt(), count)

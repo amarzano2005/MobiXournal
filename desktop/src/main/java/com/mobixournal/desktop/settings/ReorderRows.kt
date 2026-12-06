@@ -225,7 +225,6 @@ internal fun ReorderRow(
             .zIndex(if (carried) 1f else 0f)
             .graphicsLayer {
                 translationY = if (carried) state.offset else glide
-                scaleX = scale
                 scaleY = scale
                 shadowElevation = elevation.dp.toPx()
             }

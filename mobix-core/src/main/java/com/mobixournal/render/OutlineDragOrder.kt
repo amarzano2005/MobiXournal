@@ -18,11 +18,27 @@ class OutlineDragOrder(rows: List<OutlineRow>) {
 
     data class Move(val id: String, val targetId: String, val delta: Int)
 
+    /** Visual anchor in [shown] where the insertion line should appear (`after = false` top, `true` bottom). */
+    data class InsertionAnchor(val rowId: String, val after: Boolean)
+
     fun move(from: String, over: String): Move? {
         val group = siblings[from] ?: return null
         val position = positions[over] ?: return null
         val target = group.indexOfLast { positions.getValue(it) <= position }.coerceAtLeast(0)
         val delta = target - group.indexOf(from)
         return if (delta == 0) null else Move(from, group[target], delta)
+    }
+
+    /** Resolves which visible row edge (`after = false` top vs `after = true` bottom) shows the drop line. */
+    fun insertionAnchor(shown: List<OutlineRow>, move: Move): InsertionAnchor {
+        if (move.delta < 0) return InsertionAnchor(move.targetId, after = false)
+        val targetIdx = shown.indexOfFirst { it.id == move.targetId }
+        if (targetIdx < 0) return InsertionAnchor(move.targetId, after = true)
+        val targetDepth = shown[targetIdx].depth
+        var endIdx = targetIdx
+        while (endIdx + 1 < shown.size && shown[endIdx + 1].depth > targetDepth) {
+            endIdx++
+        }
+        return InsertionAnchor(shown[endIdx].id, after = true)
     }
 }

@@ -6,12 +6,14 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
@@ -31,7 +33,7 @@ import kotlin.math.roundToInt
 internal fun BookmarkDragList(
     all: List<OutlineRow>, shown: List<OutlineRow>, list: LazyListState,
     enabled: Boolean, onMove: (String, Int) -> Unit,
-    content: @Composable (Modifier, Boolean) -> Unit,
+    content: @Composable (Modifier, Boolean, String?) -> Unit,
 ) {
     val order = remember(all) { OutlineDragOrder(all) }
     var carried by remember { mutableStateOf<OutlineRow?>(null) }
@@ -46,6 +48,7 @@ internal fun BookmarkDragList(
         return carried?.let { from -> order.move(from.id, over?.key as? String ?: return null) }
     }
     val landing = target()
+    val anchor = landing?.let { order.insertionAnchor(shown, it) }
     BookmarkAutoScroll(carried?.id, list, { y - grab }, { height })
     Box(Modifier.fillMaxSize()) {
         val accent = MaterialTheme.colorScheme.primary
@@ -76,20 +79,26 @@ internal fun BookmarkDragList(
             }
         }.drawWithContent {
             drawContent()
-            val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == landing?.targetId }
-            if (at != null) drawLine(accent, Offset(0f, at.offset.toFloat()),
-                Offset(size.width, at.offset.toFloat()), ReorderTokens.LANDING_LINE_DP.dp.toPx())
-        }, carried != null)
+            val currentAnchor = anchor
+            val at = currentAnchor?.let { a -> list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == a.rowId } }
+            if (at != null && currentAnchor != null) {
+                val lineY = if (currentAnchor.after) (at.offset + at.size).toFloat() else at.offset.toFloat()
+                drawLine(accent, Offset(0f, lineY), Offset(size.width, lineY), ReorderTokens.LANDING_LINE_DP.dp.toPx())
+            }
+        }, carried != null, carried?.id)
         carried?.let { row ->
-            Row(Modifier.fillMaxWidth().height(with(density) { height.toDp() })
+            val ghostShape = RoundedCornerShape(8.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(with(density) { height.toDp() })
                 .offset { IntOffset(0, (y - grab).roundToInt()) }
                 .graphicsLayer {
-                    scaleX = ReorderTokens.VERTICAL_LIFT_SCALE
                     scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
                     shadowElevation = DRAG_GHOST_SHADOW.toPx()
+                    shape = ghostShape
+                    clip = false
                 }
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .94f))
-                .border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA))
+                .clip(ghostShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .94f), ghostShape)
+                .border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), ghostShape)
                 .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.title, modifier = Modifier.weight(1f), maxLines = 2,
                     style = MaterialTheme.typography.bodyMedium)

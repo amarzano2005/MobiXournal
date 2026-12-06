@@ -230,7 +230,10 @@ private fun PageListScrolling(
         while (drag.active) {
             withFrameNanos { }
             val step = drag.autoScroll(edgePx, maxStepPx)
-            if (step != 0f) listState.scrollBy(step)
+            if (step != 0f) {
+                listState.scrollBy(step)
+                drag.moveBy(0f)
+            }
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,7 +70,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
@@ -328,6 +326,7 @@ private fun ColumnScope.PageListRows(
     Box(Modifier.weight(1f)) {
         LazyColumn(
             state = listState,
+            userScrollEnabled = drag.from == null,
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewportPx = it.height }
@@ -353,20 +352,17 @@ private fun ColumnScope.PageListRows(
         ) {
             items(pageCount) { index ->
                 val dragFrom = drag.from
-                val shift = if (dragFrom != null && landing != null) {
-                    ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
-                } else 0f
+                val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
+                val isCarried = dragFrom == index || (carryingMulti && index in acting)
                 PageListRow(
                     index = index,
                     page = pages.getOrNull(index),
                     surface = surface,
                     inView = index == currentPage,
                     acting = index in acting,
-                    activeDrag = dragFrom != null,
-                    carried = dragFrom == index,
+                    carried = isCarried,
                     landing = landing == index && landing != dragFrom,
                     landingAfter = dragFrom != null && landing != null && landing > dragFrom,
-                    neighborShift = shift,
                     onGoTo = { onGoToPage(index) },
                     onToggle = { onToggle(index) },
                 )
@@ -476,16 +472,13 @@ private fun PageListRow(
     surface: DrawingSurfaceView?,
     inView: Boolean,
     acting: Boolean,
-    activeDrag: Boolean,
     carried: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
-    neighborShift: Float,
     onGoTo: () -> Unit,
     onToggle: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val glide = rememberReorderGlide(activeDrag, carried, neighborShift)
     val rowFill = when {
         inView -> MaterialTheme.colorScheme.primaryContainer
         acting -> MaterialTheme.colorScheme.secondaryContainer
@@ -495,10 +488,7 @@ private fun PageListRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(PAGE_ROW_HEIGHT)
-            .graphicsLayer {
-                translationY = glide
-                alpha = if (carried) 0.25f else 1f
-            }
+            .graphicsLayer { alpha = if (carried) 0.28f else 1f }
             .background(rowFill)
             .drawBehind {
                 if (!landing) return@drawBehind

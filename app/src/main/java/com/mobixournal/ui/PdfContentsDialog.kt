@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -193,7 +194,7 @@ private fun ContentsRowsBlock(
                 val result = onMove(id, delta)
                 if (result is OutlineEdits.Result.Ok) session.revealId = id
                 editing.submit(result)
-            }) { listModifier, dragging ->
+            }) { listModifier, dragging, carriedId ->
             LazyColumn(state = session.list, modifier = listModifier, userScrollEnabled = !dragging) {
                 if (adding) {
                     item(key = "add-draft") {
@@ -217,7 +218,8 @@ private fun ContentsRowsBlock(
                 }
                 items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
                     val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
-                    ContentsRow(
+                    Box(Modifier.graphicsLayer { alpha = if (carriedId == row.id) 0.28f else 1f }) {
+                        ContentsRow(
                         row = row,
                         rowWidthDp = widthDp,
                         largestPageNumber = widest,
@@ -242,6 +244,7 @@ private fun ContentsRowsBlock(
                         onSaveDraft = { editing.submit(onRename(row.id, editing.title)) },
                         onCancelDraft = editing::cancel,
                     )
+                    }
                 }
             }
         }

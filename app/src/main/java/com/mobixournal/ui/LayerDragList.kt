@@ -1,14 +1,16 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -103,21 +104,19 @@ internal fun LayerDragList(
                 val lift = if (carried && active != null) {
                     active.offset(scroll.value).coerceIn(-index * pitch.toFloat(), (rows.lastIndex - index) * pitch.toFloat())
                 } else 0f
-                val rim = if (carried) {
-                    Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
-                } else Modifier
+                val rowShape = RoundedCornerShape(8.dp)
                 Surface(
                     modifier = Modifier.fillMaxWidth().height(LayerRowHeight)
+                        .padding(horizontal = 4.dp)
                         .zIndex(if (carried) 1f else 0f)
                         .graphicsLayer {
                             translationY = if (carried) lift else glide
-                            scaleX = scale
                             scaleY = scale
-                        }
-                        .then(rim),
+                        },
                     color = if (carried) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-                    shape = RectangleShape,
-                    tonalElevation = elevation.dp,
+                    shape = rowShape,
+                    border = if (carried) BorderStroke(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)) else null,
+                    tonalElevation = 0.dp,
                     shadowElevation = elevation.dp,
                 ) {
                     row(info) {

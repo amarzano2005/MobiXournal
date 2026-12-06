@@ -1,7 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.HorizontalDivider
@@ -33,7 +34,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -187,7 +187,9 @@ private fun RailItemRow(
     val scale = if (activeDrag) animScale else 1f
     val elevation = if (activeDrag) animElevation else 0f
     val accent = MaterialTheme.colorScheme.primary
-    val rim = if (dragging) Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape) else Modifier
+    val highlightShape = RoundedCornerShape(10.dp)
+    val outerInset = if (reach > 0.dp) 4.dp else 0.dp
+    val innerInset = (reach - outerInset).coerceAtLeast(0.dp)
 
     Box(
         Modifier.fullBleedRow(reach).fillMaxWidth()
@@ -196,16 +198,16 @@ private fun RailItemRow(
     ) {
         Surface(
             color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-            shape = RectangleShape,
-            tonalElevation = elevation.dp,
+            shape = highlightShape,
+            tonalElevation = 0.dp,
             shadowElevation = elevation.dp,
+            border = if (dragging) BorderStroke(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)) else null,
             modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = outerInset)
                 .graphicsLayer {
                     translationY = if (dragging) carriedOffset else glide
-                    scaleX = scale
                     scaleY = scale
                 }
-                .then(rim)
                 .drawBehind {
                     if (!landing) return@drawBehind
                     val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
@@ -214,7 +216,7 @@ private fun RailItemRow(
                 },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = reach, vertical = settingsCellInset(reach)),
+                modifier = Modifier.padding(horizontal = innerInset, vertical = settingsCellInset(reach)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
