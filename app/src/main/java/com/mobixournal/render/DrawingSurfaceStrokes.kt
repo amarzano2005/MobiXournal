@@ -385,11 +385,17 @@ internal fun DrawingSurfaceView.commitCurrent() {
     val finalPts = magnetised(pts, wasShaping)
     if (!wasShaping && tool == Tool.HIGHLIGHTER && commitMagneticHighlighter(finalPts)) return
     if (finalPts.size >= 2) {
-        if (!wasShaping && tool == Tool.PEN && !snapped && (recognizeShapes || holdSnap.enabled) &&
-            tryCommitMultiStrokeArrow(ink.currentPage, raw)
-        ) {
-            render()
-            return
+        if (!wasShaping && tool == Tool.PEN && (recognizeShapes || holdSnap.enabled)) {
+            if ((figure == null || figure.kind == FigureKind.LINE) &&
+                tryCommitMultiStrokePolygon(ink.currentPage, raw)
+            ) {
+                render()
+                return
+            }
+            if (!snapped && tryCommitMultiStrokeArrow(ink.currentPage, raw)) {
+                render()
+                return
+            }
         }
         // Highlighter and geometric shapes are constant-width → store a single width; the freehand
         // pen keeps its per-vertex pressure. The live line-style is baked in so it round-trips.

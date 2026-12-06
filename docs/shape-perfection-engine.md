@@ -159,10 +159,12 @@ timer, from the packet path's flush, and once before a lift.
 
 - **Live**: dwell (300 ms) and lift-off recognition, all eight classes including general 4..6-gons,
   uniform arc-length resampling, zoom-aware thresholds (`RecognitionContext`), interactive post-snap
-  drag adjustment (`ShapeAdjuster`), two-stroke arrow composition (`MultiStrokeRecognizer`), the tremor
-  filter, the switch, the pen/highlighter filter, and living `ParametricShapeElement` commits for closed
-  polygons (including `POLYGON`). In the window the dwell is live too: the figure replaces the preview
-  on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.
+  drag adjustment (`ShapeAdjuster`), two-stroke arrow and multi-stroke closed polygon composition
+  (`MultiStrokeRecognizer` / `MultiStrokePolygon`, 2..8 strokes across 3..8-sided polygons), the
+  tremor filter, the switch, the pen/highlighter filter, and living `ParametricShapeElement` commits
+  for closed polygons (including `POLYGON`). In the window the dwell is live too: the figure
+  replaces the preview on the sheet while the pen rests, dragging adjusts the figure live, and the
+  lift writes it.
 - **Not built**: the kinds whose angles are authored rather than recognised — a scaled-angle triangle
   or trapezoid re-fitting its vertices on every drag. Those arrive with the shape-library kinds that
   carry an angle set; a circle or an ellipse has no corners to drag and stays ink, as does every other

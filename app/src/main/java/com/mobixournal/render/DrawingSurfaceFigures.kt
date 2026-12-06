@@ -90,6 +90,51 @@ internal fun DrawingSurfaceView.commitRecognisedFigure(
 }
 
 /**
+ * Compose [raw] with immediately preceding matching pen strokes into a single living polygon
+ * when it closes a 3..8-sided figure (`MultiStrokeRecognizer.tryPolygon`).
+ */
+internal fun DrawingSurfaceView.tryCommitMultiStrokePolygon(
+    pageIndex: Int,
+    raw: List<StrokePoint>,
+): Boolean {
+    if (raw.size < 2) return false
+    val page = pageAt(pageIndex) ?: return false
+    val layer = page.layers.getOrNull(resolvedActiveLayer(page)) ?: return false
+    val average = raw.map { it.width }.average()
+    val colour = strokeColor()
+    val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
+    val match = MultiStrokeRecognizer.tryPolygon(
+        previousElements = layer.elements,
+        current = raw,
+        widthPt = average,
+        color = colour,
+        lineStyle = currentLineStyle,
+        context = context,
+    ) ?: return false
+    val shape = ParametricShapes.elementFor(
+        figure = match.figure,
+        strokeColor = colour,
+        strokeWidth = average,
+        lineStyle = currentLineStyle,
+        aspectLocked = gestures.defaultAspectLocked,
+    ) ?: return false
+    var replaced = false
+    windowEditPage(pageIndex) { p ->
+        val idx = resolvedActiveLayer(p)
+        val l = p.layers.getOrNull(idx) ?: return@windowEditPage p
+        if (l.elements.size < match.consumedPreviousCount) return@windowEditPage p
+        val updated = p.layers.toMutableList().also {
+            it[idx] = l.copy(elements = l.elements.dropLast(match.consumedPreviousCount) + shape)
+        }
+        replaced = true
+        p.copy(layers = updated)
+    } ?: return false
+    if (!replaced) return false
+    relayout()
+    return true
+}
+
+/**
  * Commit an explicit closed-polygon tool drag (`RECTANGLE`, `SQUARE`, `TRIANGLE`, `TRAPEZOID`, `POLYGON`)
  * as a living [ParametricShapeElement] and leave it selected; returns false for strokes such as lines,
  * arrows, axes, and ellipses.

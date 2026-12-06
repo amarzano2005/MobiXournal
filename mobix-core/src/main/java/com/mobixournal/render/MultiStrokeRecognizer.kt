@@ -1,5 +1,7 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import kotlin.math.PI
@@ -10,9 +12,9 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * Multi-stroke primitive composition: turns a consecutive stroke pair into a single clean figure
- * when the second stroke completes a recognised multi-stroke pattern (currently a two-stroke arrow:
- * straight shaft followed by a V/chevron arrowhead at either end).
+ * Multi-stroke primitive composition: turns consecutive strokes into a single clean figure
+ * when the latest stroke completes a recognised multi-stroke pattern (two-stroke arrows or
+ * multi-stroke closed polygons of 3..8 sides).
  */
 object MultiStrokeRecognizer {
 
@@ -72,6 +74,26 @@ object MultiStrokeRecognizer {
         )
         return RecognisedFigure(FigureKind.ARROW, listOf(tailPt, tipPt, barbA, tipPt, barbB))
     }
+
+    /**
+     * Checks whether [current] closes a polygon with 1..7 immediately preceding matching strokes
+     * in [previousElements]. Returns the consumed stroke count and unified closed polygon figure.
+     */
+    fun tryPolygon(
+        previousElements: List<Element>,
+        current: List<StrokePoint>,
+        widthPt: Double,
+        color: Int,
+        lineStyle: LineStyle,
+        context: RecognitionContext = RecognitionContext(),
+    ): MultiStrokePolygonMatch? = MultiStrokePolygon.tryPolygon(
+        previousElements = previousElements,
+        current = current,
+        widthPt = widthPt,
+        color = color,
+        lineStyle = lineStyle,
+        context = context,
+    )
 
     private fun validChevronHead(
         head: List<StrokePoint>,

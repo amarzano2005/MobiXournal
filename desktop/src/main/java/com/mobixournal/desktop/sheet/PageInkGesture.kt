@@ -27,6 +27,7 @@ import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
+import com.mobixournal.render.FigureKind
 import com.mobixournal.render.InkEvent
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.MultiStrokeRecognizer
@@ -448,10 +449,15 @@ internal class PageInkGesture(
                 aspectLocked = defaultFigureAspectLock,
             )
         }
-        if (drawnTool == Tool.PEN && activeFigure == null && recognition != ShapeRecognition.OFF &&
-            tryCommitMultiStrokeArrow(index, before, samples)
-        ) {
-            return
+        if (drawnTool == Tool.PEN && recognition != ShapeRecognition.OFF) {
+            if ((activeFigure == null || activeFigure.kind == FigureKind.LINE) &&
+                tryCommitMultiStrokePolygon(index, before, samples)
+            ) {
+                return
+            }
+            if (activeFigure == null && tryCommitMultiStrokeArrow(index, before, samples)) {
+                return
+            }
         }
         val wrote = if (shape != null) {
             // New ink lands on the tab's **active layer**, the tablet's rule: a layer picked in the Layers
@@ -485,6 +491,38 @@ internal class PageInkGesture(
         onEdited(index)
         // The line just written is read while the hand moves on, not when a query asks for it (`InkReading`).
         tab.warmInk()
+    }
+
+    private fun tryCommitMultiStrokePolygon(
+        index: Int,
+        before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
+        samples: List<InkSample>,
+    ): Boolean {
+        if (samples.size < 2) return false
+        val width = ink.width.toDouble()
+        val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
+        val average = points.map { it.width }.average()
+        val context = RecognitionContext(recognitionSensitivity, view().zoom)
+        var replaced = false
+        val edited = tab.document.editPage(index) { page ->
+            val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+            val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+            val match = MultiStrokeRecognizer.tryPolygon(layer.elements, points, average, ink.colour, ink.lineStyle, context)
+                ?: return@editPage page
+            val shape = ParametricShapes.elementFor(
+                match.figure, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
+            ) ?: return@editPage page
+            val updatedLayers = page.layers.toMutableList().also {
+                it[layerIdx] = layer.copy(elements = layer.elements.dropLast(match.consumedPreviousCount) + shape)
+            }
+            replaced = true
+            page.copy(layers = updatedLayers)
+        }
+        if (!replaced || edited == null) return false
+        tab.record(before)
+        onEdited(index)
+        tab.warmInk()
+        return true
     }
 
     private fun tryCommitMultiStrokeArrow(

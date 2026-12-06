@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "multi-stroke-polygon-recognition"
+title = "Recognise multi-stroke hand-drawn polygons"
+description = "Implemented MultiStrokePolygon and MultiStrokeRecognizer.tryPolygon in mobix-core to chain 2..8 consecutive matching pen strokes into TRIANGLE, squared RECTANGLE, or 4..8-sided POLYGON living shapes, wired into Android (DrawingSurfaceFigures/DrawingSurfaceStrokes) and Desktop (PageInkGesture), added MultiStrokePolygonTest, and documented live status in docs/shape-perfection-engine.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared MultiStrokePolygon and MultiStrokeRecognizer.tryPolygon in mobix-core consumed identically by Android and Desktop ink commits; docs: updated docs/shape-perfection-engine.md; tests: MultiStrokePolygonTest, ShapePerfectionRulesTest, ShapeRecognizerTest, DesktopShapeRecognitionTest, HoldSnapTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "polygon-hand-drawn-closure-fix"
 title = "Fix hand-drawn polygon closure and wobble tolerance"
 description = "Raised PolygonCorners closure threshold to 22% of bounding-box diagonal scaled by sensitivity, added a 3.2% RDP wobble-tolerance retry pass when corners exceed 7, and lowered ShapeRecognizer.generalPolygon 4-gon non-right deviation guard from 22 deg to 18 deg (at scale >= 0.85)."
