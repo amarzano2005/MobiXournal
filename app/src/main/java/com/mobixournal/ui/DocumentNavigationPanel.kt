@@ -423,6 +423,10 @@ private fun NavigationPages(ui: EditorUiState, pane: PaneState, onGoToPage: (Int
                 pane.documentVersion++
             }
         },
+        onMoveTo = { picked, target ->
+            pane.surface?.pageCommands?.movePages(picked, target)
+            pane.documentVersion++
+        },
         onReorder = { from, to ->
             pane.surface?.pageCommands?.movePages(setOf(from), to)
             pane.documentVersion++

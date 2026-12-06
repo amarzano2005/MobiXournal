@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DocumentNavigationLayout
+import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.DrawingSurfaceView
@@ -74,7 +75,7 @@ internal fun pageDropSettle(
     val isMulti = from in acting && acting.size > 1
     val landedIndex = if (isMulti) {
         val run = acting.filter { it in 0 until pageCount }.sorted()
-        val target = pickedMoveTarget(acting, to - from, pageCount) ?: from
+        val target = ReorderMath.groupDragTarget(acting, from, to, pageCount) ?: from
         (target + run.indexOf(from).coerceAtLeast(0)).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     } else {
         to

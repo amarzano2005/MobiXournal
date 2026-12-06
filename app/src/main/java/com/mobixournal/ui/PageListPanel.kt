@@ -234,6 +234,11 @@ internal fun PageListPanel(
     onGoToPage: (Int) -> Unit,
     /** Move [picked] by [delta] positions, as one step. */
     onMove: (picked: Set<Int>, delta: Int) -> Unit,
+    /** Move [picked] so its first page lands at [target], as one step. */
+    onMoveTo: (picked: Set<Int>, target: Int) -> Unit = { picked, target ->
+        val first = picked.filter { it in 0 until pageCount }.minOrNull()
+        if (first != null) onMove(picked, target - first)
+    },
     /** Carry the page at [from] to [to] — the drag's drop, as one step. */
     onReorder: (from: Int, to: Int) -> Unit,
     onDelete: (picked: Set<Int>) -> Unit,
@@ -247,6 +252,9 @@ internal fun PageListPanel(
     // place, so the sheet in front of you is the page you just stepped — and the page the next tap acts on.
     val carry: (Set<Int>, Int) -> Unit = { pages, delta ->
         carryPages(pages, delta, pageCount, onMove, onSelection, onGoToPage)
+    }
+    val carryTo: (Set<Int>, Int) -> Unit = { pages, target ->
+        carryPagesTo(pages, target, pageCount, onMoveTo, onSelection, onGoToPage)
     }
     val removeRun: (Set<Int>) -> Unit = { pages ->
         removePages(pages, pageCount, onDelete, onSelection, onGoToPage)
@@ -277,7 +285,7 @@ internal fun PageListPanel(
                 currentPage = currentPage,
                 acting = acting,
                 onToggle = toggle,
-                carry = carry,
+                carryTo = carryTo,
                 onReorder = onReorder,
                 onSelection = onSelection,
                 onGoToPage = onGoToPage,
@@ -314,7 +322,7 @@ private fun ColumnScope.PageListRows(
      * while nothing is picked, and the box at every row's end has to say the same thing the footer does.
      */
     acting: Set<Int>,
-    carry: (Set<Int>, Int) -> Unit,
+    carryTo: (Set<Int>, Int) -> Unit,
     onReorder: (from: Int, to: Int) -> Unit,
     onSelection: (Set<Int>) -> Unit,
     onGoToPage: (Int) -> Unit,
@@ -329,7 +337,7 @@ private fun ColumnScope.PageListRows(
     val latestCount by rememberUpdatedState(pageCount)
     val latestActing by rememberUpdatedState(acting)
     val latestPages by rememberUpdatedState(pages)
-    val latestCarry by rememberUpdatedState(carry)
+    val latestCarryTo by rememberUpdatedState(carryTo)
     val latestReorder by rememberUpdatedState(onReorder)
     val latestSelect by rememberUpdatedState(onSelection)
     val latestGoTo by rememberUpdatedState(onGoToPage)
@@ -357,8 +365,12 @@ private fun ColumnScope.PageListRows(
                         onDragStart = { settling = null },
                         onDrop = { from, to ->
                             settling = pageDropSettle(drag, listState, rowHeightPx, from, to, latestPages, latestActing, latestCount, ++settleToken)
-                            if (from in latestActing && latestActing.size > 1) latestCarry(latestActing, to - from)
-                            else if (to != from) { latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to) }
+                            if (from in latestActing && latestActing.size > 1) {
+                                val target = ReorderMath.groupDragTarget(latestActing, from, to, latestCount)
+                                if (target != null) latestCarryTo(latestActing, target)
+                            } else if (to != from) {
+                                latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to)
+                            }
                         },
                         onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )
@@ -371,7 +383,7 @@ private fun ColumnScope.PageListRows(
                 val shift = when {
                     dragFrom == null || landing < 0 -> 0f
                     carryingMulti -> {
-                        val target = pickedMoveTarget(acting, landing - dragFrom, pageCount) ?: dragFrom
+                        val target = ReorderMath.groupDragTarget(acting, dragFrom, landing, pageCount) ?: dragFrom
                         ReorderMath.groupNeighborShift(index, acting, target, pageCount, rowHeightPx)
                     }
                     else -> ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
@@ -416,6 +428,26 @@ internal fun carryPages(
     // this command just moved, so the run's follow-up is the last word on the selection.
     onGoToPage(target)
     onSelection(run.mapIndexed { i, _ -> target + i }.toSet())
+}
+
+/**
+ * Carry [pages] so their first page lands at [target] (used by multi-page drag-and-drop), then
+ * follow the moved block with both the viewport and selection.
+ */
+internal fun carryPagesTo(
+    pages: Set<Int>,
+    target: Int,
+    pageCount: Int,
+    onMoveTo: (pages: Set<Int>, target: Int) -> Unit,
+    onSelection: (Set<Int>) -> Unit,
+    onGoToPage: (Int) -> Unit,
+) {
+    val run = pages.filter { it in 0 until pageCount }.sorted()
+    if (run.isEmpty()) return
+    val clamped = target.coerceIn(0, (pageCount - run.size).coerceAtLeast(0))
+    onMoveTo(pages, clamped)
+    onGoToPage(clamped)
+    onSelection(run.mapIndexed { i, _ -> clamped + i }.toSet())
 }
 
 /**

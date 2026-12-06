@@ -86,6 +86,18 @@ object ReorderMath {
     }
 
     /**
+     * Target index for the first item of [picked] when dragging [from] to [landing], keeping the
+     * grabbed item ([from]) aligned with [landing] wherever [count] has room for the block.
+     */
+    fun groupDragTarget(picked: Set<Int>, from: Int, landing: Int, count: Int): Int? {
+        val run = picked.filter { it in 0 until count }.sorted()
+        if (run.isEmpty()) return null
+        val runIndex = run.indexOf(from).takeIf { it >= 0 } ?: return null
+        val room = (count - run.size).coerceAtLeast(0)
+        return (landing - runIndex).coerceIn(0, room)
+    }
+
+    /**
      * How far stationary item [index] should shift (in px) to open a [picked.size]-row gap at
      * [target] while [picked] items (each of size [rowSizePx]) are being carried together.
      * Matches the stationary permutation of [moveGroup].

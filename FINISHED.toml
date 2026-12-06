@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-nonconsecutive-multipage-drag"
+title = "Align non-consecutive multi-page drag gap with grabbed row"
+description = "Added ReorderMath.groupDragTarget and wired carryPagesTo / pageDropSettle in PageListPanel, PageListDragLayer, and DocumentNavigationPanel; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: non-consecutive multi-page drag opens the gap aligned with the pointer landing row; docs: updated docs/ui-modernization.md; tests: ReorderMathTest, DocsGuardTest, SourceStructureTest passed"
+
+[[task]]
 id = "fix-multipage-ghost-badge"
 title = "Render multi-page drag count as pill badge on PageOverlayGhost"
 description = "Moved 'N pages' count to a single-line pill badge on PageOverlayGhostRow preview in PageListDragLayer.kt while keeping page number in PAGE_NUMBER_WIDTH."

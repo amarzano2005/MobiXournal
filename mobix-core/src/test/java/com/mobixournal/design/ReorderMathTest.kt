@@ -123,6 +123,19 @@ class ReorderMathTest {
     }
 
     @Test
+    fun `groupDragTarget aligns grabbed item with landing for non-consecutive selections`() {
+        val picked = setOf(1, 5)
+        // Grabbing 5 (index 1 in picked) and dragging to row 6 -> block lands at [5, 6]
+        assertEquals(5, ReorderMath.groupDragTarget(picked, from = 5, landing = 6, count = 10))
+        // Grabbing 5 and dragging to row 0 -> clamped to 0 ([0, 1])
+        assertEquals(0, ReorderMath.groupDragTarget(picked, from = 5, landing = 0, count = 10))
+        // Grabbing 1 (index 0 in picked) and dragging to row 9 -> clamped to 8 ([8, 9])
+        assertEquals(8, ReorderMath.groupDragTarget(picked, from = 1, landing = 9, count = 10))
+        // Grabbing 1 and dropping at row 1 -> target 1 (gathers {1, 5} to [1, 2])
+        assertEquals(1, ReorderMath.groupDragTarget(picked, from = 1, landing = 1, count = 10))
+    }
+
+    @Test
     fun `reorder tokens stay within valid design bounds`() {
         assertEquals(380f, ReorderTokens.SPRING_STIFFNESS, 0.001f)
         assertEquals(1.0f, ReorderTokens.SPRING_DAMPING_RATIO, 0.001f)
