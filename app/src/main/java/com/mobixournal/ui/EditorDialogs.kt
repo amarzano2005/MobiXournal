@@ -548,13 +548,13 @@ fun PenParametersDialog(
     var mult by remember { mutableStateOf(pressureMultiplier) }
 
     val glassSurface = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = AlertDialogDefaults.shape,
             color = glassSurface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
             modifier = Modifier
-                .fillMaxWidth(0.92f)
                 .widthIn(max = 380.dp)
                 .liquidGlassSpringAnimation(!LocalFloatingSurfaceClosing.current, TransformOrigin(0.5f, 0.5f), com.mobixournal.design.DesignTokens.GlassMotion.SurfaceRole.DIALOG)
                 .floatingRim(),

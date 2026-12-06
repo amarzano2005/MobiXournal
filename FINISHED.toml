@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pentuning-dialog-width-color"
+title = "Restore PenParametersDialog width and theme contentColor"
+description = "Restored 380dp max width and MaterialTheme.colorScheme.onSurface contentColor on PenParametersDialog in EditorDialogs.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: PenParametersDialog uses theme onSurface text and 380dp max width; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "fix-drop-refresh-pentuning-gap-toolbar-shadow"
 title = "Eliminate 1-frame drop refresh, Pen Tuning gap, and Toolbar settle box"
 description = "Switched post-drop scrollToItem to SideEffect in PageListPanel.kt and BookmarkDragList.kt; compacted PenParametersDialog in EditorDialogs.kt; removed translucent shadowElevation in ToolbarReorderList.kt; updated docs/ui-modernization.md."
