@@ -192,6 +192,7 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
                     shape = RoundedCornerShape(TAB_CHIP_CORNER),
                     liftedColor = Color.Transparent,
                     restingColor = Color.Transparent,
+                    showLiftRim = false,
                 ) {
                     TabChip(
                         title = title,

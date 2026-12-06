@@ -102,7 +102,6 @@ class SourceStructureTest {
         "ui/EditorRegions.kt#EditorPaneView",
         "ui/EditorRegions.kt#bindEditorActions",
         "ui/EditorScreen.kt#EditorScreen",
-        "ui/PenPresetsWidgets.kt#PenPresetsRow",
         "ui/EditorOverlays.kt#EditorOverlays",
         "ui/EditorDialogs.kt#ScaleneAnglesDialog",
         "ui/EditorDialogs.kt#PenParametersDialog",

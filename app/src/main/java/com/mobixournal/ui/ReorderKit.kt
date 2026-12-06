@@ -223,6 +223,7 @@ internal fun ReorderableItemContainer(
     liftedColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     restingColor: Color = Color.Transparent,
     showLandingLine: Boolean = true,
+    showLiftRim: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val activeDrag = state.from >= 0
@@ -246,7 +247,7 @@ internal fun ReorderableItemContainer(
     val scale = 1f + (liftScale - 1f) * lift
     val elevation = ReorderTokens.LIFT_ELEVATION_DP * lift
     val accent = MaterialTheme.colorScheme.primary
-    val rimModifier = if (lift > 0.001f) {
+    val rimModifier = if (showLiftRim && lift > 0.001f) {
         Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA * lift), shape)
     } else {
         Modifier

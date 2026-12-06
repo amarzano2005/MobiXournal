@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-tabstrip-and-pen-presets"
+title = "Remove TabStrip outer blue rim and redesign PenPresetsRow with drag reorder"
+description = "Added showLiftRim flag on ReorderableItemContainer (ReorderKit) and passed false in TabStrip to remove double outer blue rim; redesigned PenPresetsWidgets with inline edit/delete on chips, trailing + button, horizontal long-press drag-to-reorder with CLOCK_TICK haptics, and cleared Edit preset input without Order/Delete buttons; dropped PenPresetsRow from SourceStructureTest longFunctions; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: single pill hairline/primary border on TabStrip and PenPresetChip matching SettingsActionShape; tokens: ReorderTokens horizontal drag spring and ModernTheme hairlineBorder; states: tap selects, long-press drags horizontally, inline edit clears field with placeholder; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, SettingsRowFullBleedTest passed"
+
+[[task]]
 id = "fix-mobile-pdf-page-thumbnails"
 title = "Render uncached Android PDF page thumbnails synchronously instead of caching blank sheets"
 description = "Switched PageListPreview in PageListPanel to render uncached PDF page thumbnails synchronously on Dispatchers.IO via PdfPageCache.requestCachedOnly ?: render and only store into thumbCache when PDF sheet is non-null; updated docs/ui-modernization.md."
