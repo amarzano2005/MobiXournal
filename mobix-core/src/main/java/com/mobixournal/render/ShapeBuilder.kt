@@ -275,29 +275,46 @@ object ShapeBuilder {
 
         return when (kind) {
             TriangleKind.EQUILATERAL -> {
-                // Height of an equilateral triangle with side s is s * sqrt(3) / 2
-                val s = minOf(width, height * 2.0 / kotlin.math.sqrt(3.0))
-                val h = s * kotlin.math.sqrt(3.0) / 2.0
-                val cx = (l + r) / 2.0
-                val yTop = top + (height - h) / 2.0
-                val yBot = yTop + h
-                listOf(p(cx, yTop, w), p(cx + s / 2.0, yBot, w), p(cx - s / 2.0, yBot, w), p(cx, yTop, w))
+                val hBase = kotlin.math.sqrt(3.0) / 2.0
+                if (sy <= ey) {
+                    val s = minOf(width, height / hBase)
+                    val h = s * hBase
+                    val dir = if (ex >= sx) 1.0 else -1.0
+                    val bx1 = ex
+                    val bx2 = ex - dir * s
+                    val cx = (bx1 + bx2) / 2.0
+                    val yTop = ey - h
+                    listOf(p(cx, yTop, w), p(maxOf(bx1, bx2), ey, w), p(minOf(bx1, bx2), ey, w), p(cx, yTop, w))
+                } else {
+                    val h = sy - ey
+                    val s = h / hBase
+                    listOf(p(ex, ey, w), p(ex + s / 2.0, sy, w), p(ex - s / 2.0, sy, w), p(ex, ey, w))
+                }
             }
             TriangleKind.RIGHT -> {
-                listOf(p(sx, top, w), p(sx, bot, w), p(ex, bot, w), p(sx, top, w))
+                if (sy <= ey) {
+                    listOf(p(sx, sy, w), p(sx, ey, w), p(ex, ey, w), p(sx, sy, w))
+                } else {
+                    listOf(p(ex, ey, w), p(ex, sy, w), p(sx, sy, w), p(ex, ey, w))
+                }
             }
             TriangleKind.ISOSCELES -> {
-                val cx = (l + r) / 2.0
-                listOf(p(cx, top, w), p(r, bot, w), p(l, bot, w), p(cx, top, w))
+                if (sy <= ey) {
+                    val cx = (l + r) / 2.0
+                    listOf(p(cx, top, w), p(r, bot, w), p(l, bot, w), p(cx, top, w))
+                } else {
+                    val otherX = 2.0 * ex - sx
+                    listOf(p(ex, ey, w), p(maxOf(sx, otherX), sy, w), p(minOf(sx, otherX), sy, w), p(ex, ey, w))
+                }
             }
             TriangleKind.SCALENE -> {
-                scaleneTriangle(l, top, r, bot, w, angleA, angleB, angleC)
+                scaleneTriangle(sx, sy, ex, ey, w, angleA, angleB, angleC)
             }
         }
     }
 
     private fun scaleneTriangle(
-        l: Double, top: Double, r: Double, bot: Double,
+        sx: Double, sy: Double, ex: Double, ey: Double,
         w: Double,
         aA: Double, aB: Double, aC: Double,
     ): List<StrokePoint> {
@@ -328,20 +345,28 @@ object ShapeBuilder {
         val normW = xMax - xMin
         val normH = cy
 
+        val l = minOf(sx, ex); val r = maxOf(sx, ex)
+        val top = minOf(sy, ey); val bot = maxOf(sy, ey)
         val boxW = r - l
         val boxH = bot - top
         if (normW <= 1e-9 || normH <= 1e-9) return listOf(p(l, top, w), p(r, bot, w))
 
         val scale = minOf(boxW / normW, boxH / normH)
-        val scaledW = normW * scale
-        val scaledH = normH * scale
-
-        val xOff = l + (boxW - scaledW) / 2.0 - xMin * scale
-        val yOff = top + (boxH - scaledH) / 2.0 + scaledH
-        val ptA = p(xOff, yOff, w)
-        val ptB = p(xOff + c * scale, yOff, w)
-        val ptC = p(xOff + cx * scale, yOff - cy * scale, w)
-        return listOf(ptC, ptB, ptA, ptC)
+        return if (sy <= ey) {
+            val xOff = if (ex >= sx) ex - c * scale else ex
+            val yOff = ey
+            val ptA = p(xOff, yOff, w)
+            val ptB = p(xOff + c * scale, yOff, w)
+            val ptC = p(xOff + cx * scale, yOff - cy * scale, w)
+            listOf(ptC, ptB, ptA, ptC)
+        } else {
+            val xOff = ex - cx * scale
+            val yOff = ey + cy * scale
+            val ptA = p(xOff, yOff, w)
+            val ptB = p(xOff + c * scale, yOff, w)
+            val ptC = p(ex, ey, w)
+            listOf(ptC, ptB, ptA, ptC)
+        }
     }
 
     /**
@@ -475,26 +500,31 @@ object ShapeBuilder {
     }
 
     /**
-     * A regular [sides]-gon inscribed in the drag's box, first vertex at the top. The box may be a
-     * non-square rectangle (a stretched figure), matching how [ellipse] fills its box.
+     * A regular [sides]-gon centred on the drag midpoint whose first vertex lands directly under the
+     * pen at ([ex], [ey]) — and whose opposite vertex lands at ([sx], [sy]) for even side counts.
      */
     private fun regularPolygon(
         sx: Double, sy: Double, ex: Double, ey: Double, w: Double, sides: Int,
     ): List<StrokePoint> {
         val cx = (sx + ex) / 2.0; val cy = (sy + ey) / 2.0
-        val rx = kotlin.math.abs(ex - sx) / 2.0; val ry = kotlin.math.abs(ey - sy) / 2.0
+        val r = hypot(ex - sx, ey - sy) / 2.0
+        if (r < 1e-9) return line(sx, sy, ex, ey, w)
+        val startAngle = kotlin.math.atan2(ey - cy, ex - cx)
         return (0..sides).map { i ->
-            val a = -PI / 2.0 + 2.0 * PI * i / sides
-            p(cx + rx * cos(a), cy + ry * sin(a), w)
+            val a = startAngle + 2.0 * PI * i / sides
+            p(cx + r * cos(a), cy + r * sin(a), w)
         }
     }
 
-    /** An axis-aligned ellipse inscribed in the drag's bounding box, sampled to a closed polyline. */
+    /**
+     * An axis-aligned ellipse circumscribed around the drag's diagonal corners ([sx], [sy]) and
+     * ([ex], [ey]), so the curve passes directly beneath the pen tip instead of shrinking inside a box.
+     */
     private fun ellipse(sx: Double, sy: Double, ex: Double, ey: Double, w: Double): List<StrokePoint> {
         val cx = (sx + ex) / 2.0
         val cy = (sy + ey) / 2.0
-        val rx = kotlin.math.abs(ex - sx) / 2.0
-        val ry = kotlin.math.abs(ey - sy) / 2.0
+        val rx = kotlin.math.abs(ex - sx) * kotlin.math.sqrt(2.0) / 2.0
+        val ry = kotlin.math.abs(ey - sy) * kotlin.math.sqrt(2.0) / 2.0
         val perimeter = 2.0 * PI * maxOf(rx, ry)
         val segments = (perimeter / 8.0).toInt().coerceIn(ELLIPSE_MIN_SEGMENTS, ELLIPSE_MAX_SEGMENTS)
         val out = ArrayList<StrokePoint>(segments + 1)

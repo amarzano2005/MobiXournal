@@ -549,12 +549,16 @@ class FigurePinsTest {
         )
 
         val ellipse = ShapeBuilder.build(ShapeKind.ELLIPSE, 160.0, 105.0, 240.0, 185.0, 1.5)
-        val ellipseSnapped = FigurePinSnap.snapOutline(ellipse, ShapeKind.ELLIPSE, targets, thresholdPt = 12.0)
+        val ellipsePin = FigurePins.pinsOf(ShapeKind.ELLIPSE, ellipse).first()
+        val ellipseTargets = listOf(
+            CircuitSnapping.PinTarget(null, CircuitSnapping.WIRE_END_PIN_ID, ellipsePin.first + 3.0, ellipsePin.second - 2.0, null),
+        )
+        val ellipseSnapped = FigurePinSnap.snapOutline(ellipse, ShapeKind.ELLIPSE, ellipseTargets, thresholdPt = 12.0)
         assertNotNull("ellipse outline pin near target must snap onto it", ellipseSnapped.caught)
         val ellipsePins = FigurePins.pinsOf(ShapeKind.ELLIPSE, ellipseSnapped.points)
         assertTrue(
             "a real ellipse pin sits exactly on target",
-            ellipsePins.any { (x, y) -> kotlin.math.hypot(x - 204.0, y - 103.0) < 1e-6 },
+            ellipsePins.any { (x, y) -> kotlin.math.hypot(x - (ellipsePin.first + 3.0), y - (ellipsePin.second - 2.0)) < 1e-6 },
         )
     }
 

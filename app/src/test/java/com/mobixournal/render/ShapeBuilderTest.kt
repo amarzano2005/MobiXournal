@@ -41,17 +41,21 @@ class ShapeBuilderTest {
         assertTrue(pts[4].x < 10.0)
     }
 
-    @Test fun ellipseIsClosedAndInscribedInTheBox() {
+    @Test fun ellipseIsClosedAndCircumscribedAroundDragCorners() {
         val pts = ShapeBuilder.build(ShapeKind.ELLIPSE, 0.0, 0.0, 20.0, 10.0, widthPt = 1.0)
         assertTrue(pts.size >= 24)
         assertEquals(pts.first().x, pts.last().x, 1e-9) // closed
         assertEquals(pts.first().y, pts.last().y, 1e-9)
-        // Every vertex lies on the ellipse: ((x-cx)/rx)^2 + ((y-cy)/ry)^2 == 1.
-        val cx = 10.0; val cy = 5.0; val rx = 10.0; val ry = 5.0
+        // Every vertex lies on the circumscribed ellipse: ((x-cx)/rx)^2 + ((y-cy)/ry)^2 == 1.
+        val cx = 10.0; val cy = 5.0
+        val rx = 10.0 * kotlin.math.sqrt(2.0); val ry = 5.0 * kotlin.math.sqrt(2.0)
         for (p in pts) {
             val v = hypot((p.x - cx) / rx, (p.y - cy) / ry)
             assertEquals(1.0, v, 1e-6)
         }
+        // Both drag corners (0,0) and (20,10) lie directly on the rim.
+        assertEquals(1.0, hypot((0.0 - cx) / rx, (0.0 - cy) / ry), 1e-9)
+        assertEquals(1.0, hypot((20.0 - cx) / rx, (10.0 - cy) / ry), 1e-9)
     }
 
     @Test fun doubleArrowHasAHeadAtBothEnds() {
@@ -94,10 +98,10 @@ class ShapeBuilderTest {
     }
 
     @Test fun theInscribedFiguresStayInsideTheirBox() {
-        // Every stem figure except the square is inscribed in the drag box; the square squares off
-        // the drag's longer side (see [squareSquaresOffTheLongerSide]), so it may exceed the box.
+        // Box-fitted stem figures stay inside their downward drag box; polygons rotate around the
+        // drag midpoint to put vertex 0 directly under the pen tip.
         for (kind in listOf(
-            ShapeKind.TRIANGLE, ShapeKind.TRAPEZOID, ShapeKind.POLYGON,
+            ShapeKind.TRIANGLE, ShapeKind.TRAPEZOID,
         )) {
             val pts = ShapeBuilder.build(kind, 0.0, 0.0, 20.0, 10.0, widthPt = 1.5)
             assertTrue(
@@ -138,20 +142,48 @@ class ShapeBuilderTest {
     }
 
     @Test fun thePolygonIsCentredOnItsDrag() {
-        // The first vertex sits at the top of the drag box and the figure is centred in it, so the
-        // polygon reads the same however many sides it is given.
+        // Regular polygons centre on the drag midpoint and anchor vertex 0 directly under (endX, endY).
         val hexagon = ShapeBuilder.build(ShapeKind.POLYGON, 4.0, 6.0, 24.0, 26.0, 1.0, polygonSides = 6)
-        assertEquals("a vertex at the top of the box", 6.0, hexagon.first().y, 1e-9)
-        assertEquals("horizontally centred", 14.0, hexagon.first().x, 1e-9)
-        val xs = hexagon.map { it.x }
-        val ys = hexagon.map { it.y }
-        // A hexagon's flat sides fall short of the box's full width (2r·sin 60°), so the claim is that
-        // it stays inside it — the circle it is inscribed in is what the drag sizes.
-        assertTrue("inside the drag's width", xs.max() - xs.min() <= 20.0 + 1e-9)
-        assertEquals("inscribed in the drag's height", 20.0, ys.max() - ys.min(), 1e-9)
-        // Four sides put a vertex at 0°, 90°, 180° and 270°, so that one touches all four edges.
-        val square = ShapeBuilder.build(ShapeKind.POLYGON, 4.0, 6.0, 24.0, 26.0, 1.0, polygonSides = 4)
-        assertEquals("a square touches the box's sides", 20.0, square.map { it.x }.max() - square.map { it.x }.min(), 1e-9)
+        assertEquals("vertex 0 sits on endX", 24.0, hexagon.first().x, 1e-9)
+        assertEquals("vertex 0 sits on endY", 26.0, hexagon.first().y, 1e-9)
+        assertEquals("opposite vertex sits on startX for even sides", 4.0, hexagon[3].x, 1e-9)
+        assertEquals("opposite vertex sits on startY for even sides", 6.0, hexagon[3].y, 1e-9)
+        val unique = hexagon.dropLast(1)
+        assertEquals("horizontally centred", 14.0, unique.sumOf { it.x } / unique.size, 1e-6)
+        assertEquals("vertically centred", 16.0, unique.sumOf { it.y } / unique.size, 1e-6)
+    }
+
+    @Test fun nonRectangleFiguresTouchTheDragEndpointUnderPen() {
+        // ELLIPSE circumscribed around drag diagonal touches (ex, ey) on its rim.
+        val ellipse = ShapeBuilder.build(ShapeKind.ELLIPSE, 10.0, 20.0, 110.0, 100.0, widthPt = 1.5)
+        val cx = 60.0; val cy = 60.0
+        val rx = 100.0 * kotlin.math.sqrt(2.0) / 2.0
+        val ry = 80.0 * kotlin.math.sqrt(2.0) / 2.0
+        val rimVal = ((110.0 - cx) / rx) * ((110.0 - cx) / rx) + ((100.0 - cy) / ry) * ((100.0 - cy) / ry)
+        assertEquals("ellipse curve must pass through drag endpoint", 1.0, rimVal, 1e-9)
+
+        // Regular POLYGON puts vertex 0 directly on (ex, ey) for every side count.
+        for (sides in ShapeBuilder.MIN_POLYGON_SIDES..ShapeBuilder.MAX_POLYGON_SIDES) {
+            val poly = ShapeBuilder.build(ShapeKind.POLYGON, 20.0, 30.0, 140.0, 110.0, widthPt = 1.5, polygonSides = sides)
+            assertTrue(
+                "polygon ($sides sides) must place a vertex on drag endpoint",
+                poly.any { hypot(it.x - 140.0, it.y - 110.0) < 1e-6 },
+            )
+        }
+
+        // Every TriangleKind touches (ex, ey) both when dragging downward and when dragging upward.
+        for (kind in TriangleKind.entries) {
+            val down = ShapeBuilder.build(ShapeKind.TRIANGLE, 10.0, 20.0, 110.0, 100.0, widthPt = 1.5, triangleKind = kind)
+            assertTrue(
+                "$kind downward drag must put a vertex on (endX, endY)",
+                down.any { hypot(it.x - 110.0, it.y - 100.0) < 1e-6 },
+            )
+            val up = ShapeBuilder.build(ShapeKind.TRIANGLE, 10.0, 100.0, 110.0, 20.0, widthPt = 1.5, triangleKind = kind)
+            assertTrue(
+                "$kind upward drag must put a vertex on (endX, endY)",
+                up.any { hypot(it.x - 110.0, it.y - 20.0) < 1e-6 },
+            )
+        }
     }
 
     @Test fun tableStaysInsideBoundingBoxAndMaintainsConstantWidth() {
