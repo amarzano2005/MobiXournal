@@ -103,8 +103,18 @@ internal fun DrawScope.paintLiveOverlay(
         val ref = picked.refs.first()
         page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
+    val draftOutlinePins = if (draftPinSpan != null && connectorKind != null &&
+        com.mobixournal.render.FigurePinSnap.usesOutlineSnap(connectorKind)
+    ) {
+        runCatching { drafts.firstOrNull()?.toList() }.getOrNull()?.takeIf { it.size >= 2 }?.let { samples ->
+            FigurePins.pinsOf(
+                connectorKind,
+                samples.map { com.mobixournal.format.model.StrokePoint(it.x, it.y, 1.0) },
+            ).map { (x, y) -> Vec2(x, y) }
+        }.orEmpty()
+    } else emptyList()
     val visiblePins = visibleConnectionPins(
-        page, connectorKind, draftPinSpan, selection, livingElement, hoverPinPoint, selectionPinPointer, pxPerPt, hiddenLayers,
+        page, connectorKind, draftPinSpan, selection, livingElement, hoverPinPoint, selectionPinPointer, pxPerPt, hiddenLayers, draftOutlinePins,
     )
     for (target in visiblePins) {
         if (magnetTargets.none { it.absX == target.absX && it.absY == target.absY }) drawPinTarget(target, pxPerPt)
@@ -157,6 +167,7 @@ internal fun visibleConnectionPins(
     selectionPointer: Vec2?,
     pxPerPt: Float,
     hiddenLayers: Set<Int> = emptySet(),
+    draftOutlinePins: List<Vec2> = emptyList(),
 ): List<CircuitSnapping.PinTarget> {
     if (draftSpan == null && selectionPointer != null && selection != null) {
         if (selection.refs.size != 1) return emptyList()
@@ -169,7 +180,7 @@ internal fun visibleConnectionPins(
     }
     kind ?: return emptyList()
     val points = if (draftSpan != null) {
-        listOf(Vec2(draftSpan.startX, draftSpan.startY), Vec2(draftSpan.endX, draftSpan.endY))
+        draftOutlinePins.ifEmpty { listOf(Vec2(draftSpan.startX, draftSpan.startY), Vec2(draftSpan.endX, draftSpan.endY)) }
     } else listOfNotNull(hover)
     if (points.isEmpty()) return emptyList()
     val targets = CircuitSnapping.draftPinHints(kind, page, drawing = draftSpan != null, hiddenLayers = hiddenLayers)

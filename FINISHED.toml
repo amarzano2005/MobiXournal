@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "generalise-figure-outline-pin-snap"
+title = "Generalise real-pin outline snapping to all non-box figures"
+description = "Generalised FigurePinSnap.usesOutlineSnap to apply real border-pin snapping to every PinFamily.FIGURE kind except RECTANGLE and SQUARE (including POLYGON and any future figure kind), updated Desktop PageCanvasOverlay to probe real outline pins during drafts, added an all-ShapeKind guard test in FigurePinsTest and DesktopSelectionPinsTest coverage, and updated docs/selection.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared FigurePinSnap.usesOutlineSnap family rule and outline probing used identically on Android and Desktop; docs: updated docs/selection.md; tests: FigurePinsTest, CircuitSnappingTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "pin-snapping-and-triangle-orientation-fix"
 title = "Unify figure pin snapping and keep upward-dragged triangles upright"
 description = "Fixed upward triangle orientation in ShapeBuilder.triangle; aligned draftPinHints with draftTargets in CircuitSnapping; updated FigurePins aimsAt/DOUBLE_ARROW/conic envelopeOf; added shared FigurePinSnap.snapOutline and usesOutlineSnap across Android and Desktop; marked Desktop freehand recognised strokes with FIGURE_ATTRS; added guard tests in FigurePinsTest and ShapeBuilderTest."

@@ -249,8 +249,8 @@ class DesktopSelectionPinsTest {
     }
 
     @Test
-    fun `line rectangle and polygon drafts hold the same endpoint pin as Android`() {
-        for (tool in listOf(DesktopTool.LINE, DesktopTool.RECTANGLE, DesktopTool.POLYGON)) {
+    fun `line and rectangle drafts hold the same endpoint pin as Android`() {
+        for (tool in listOf(DesktopTool.LINE, DesktopTool.RECTANGLE)) {
             val tab = tab(withRectangle = false)
             val scene = scene(tab, tool)
             try {
@@ -270,6 +270,33 @@ class DesktopSelectionPinsTest {
                 scene.close()
                 tab.document.close()
             }
+        }
+    }
+
+    @Test
+    fun `polygon draft snaps its real vertex onto the wire endpoint`() {
+        val tab = tab(withRectangle = false)
+        val scene = scene(tab, DesktopTool.POLYGON)
+        try {
+            pixels(scene)
+            pointer(scene, PointerEventType.Press, 276f, 370f, 1_000L)
+            pointer(scene, PointerEventType.Move, 356f, 452f, 1_016L)
+            assertEquals(1, tab.magnetTargets.size)
+            assertEquals(320.0, tab.magnetTargets.single().absX, 0.01)
+            assertEquals(450.0, tab.magnetTargets.single().absY, 0.01)
+            assertNearWireEndMarked(pixels(scene), "POLYGON")
+            pointer(scene, PointerEventType.Release, 356f, 452f, 1_032L, pressed = false)
+            val page = tab.document.page(0)
+            assertEquals(2, page.layers.sumOf { it.elements.size })
+            val polygon = page.layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().single()
+            assertTrue(
+                "polygon commits with a real vertex directly on the wire endpoint",
+                polygon.vertices.any { kotlin.math.hypot(it.x - 320.0, it.y - 450.0) < 0.01 },
+            )
+            assertTrue(tab.magnetTargets.isEmpty())
+        } finally {
+            scene.close()
+            tab.document.close()
         }
     }
 

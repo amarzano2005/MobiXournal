@@ -593,4 +593,37 @@ class FigurePinsTest {
             found.any { kotlin.math.hypot(it.absX - nearTopRight.first, it.absY - nearTopRight.second) < 1e-6 },
         )
     }
+
+    @Test
+    fun everyClosedFigureEitherSnapsByRealOutlinePinsOrHasVerticesOnDragCorners() {
+        for (kind in ShapeKind.entries) {
+            if (FigurePins.familyOf(kind) != PinFamily.FIGURE) continue
+            val pts = ShapeBuilder.build(kind, 100.0, 100.0, 220.0, 200.0, 1.5)
+            if (pts.size < 3) continue
+            if (!FigurePinSnap.usesOutlineSnap(kind)) {
+                assertTrue(
+                    "$kind must keep its start corner as a real vertex when not using outline snap",
+                    pts.any { kotlin.math.hypot(it.x - 100.0, it.y - 100.0) < 1e-6 },
+                )
+                continue
+            }
+            val pins = FigurePins.pinsOf(kind, pts)
+            assertTrue("$kind must expose outline pins", pins.isNotEmpty())
+            val firstPin = pins.first()
+            val target = CircuitSnapping.PinTarget(
+                null,
+                CircuitSnapping.WIRE_END_PIN_ID,
+                firstPin.first + 4.0,
+                firstPin.second - 3.0,
+                null,
+            )
+            val snapped = FigurePinSnap.snapOutline(pts, kind, listOf(target), thresholdPt = 12.0)
+            assertNotNull("$kind must snap its real border pin onto a nearby target", snapped.caught)
+            val snappedPins = FigurePins.pinsOf(kind, snapped.points)
+            assertTrue(
+                "$kind must place a real pin directly on target after snapping",
+                snappedPins.any { (x, y) -> kotlin.math.hypot(x - target.absX, y - target.absY) < 1e-6 },
+            )
+        }
+    }
 }

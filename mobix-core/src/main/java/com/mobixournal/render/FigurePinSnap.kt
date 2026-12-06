@@ -15,10 +15,17 @@ data class FigureSnapResult(
  */
 object FigurePinSnap {
 
-    /** True for figures whose drag corners do not lie on the figure outline, so real outline pins snap instead. */
+    /**
+     * True when [kind] snaps its drafted outline by its real border pins ([FigurePins.pinsOf])
+     * rather than raw drag-box corners.
+     *
+     * Every closed figure ([PinFamily.FIGURE]) — including any future figure added to `FigurePins` —
+     * uses real-pin outline snapping by default, except axis-aligned box figures (`RECTANGLE`,
+     * `SQUARE`) whose drag corners `(start, end)` are literally two of their own vertices.
+     */
     fun usesOutlineSnap(kind: ShapeKind): Boolean =
-        kind == ShapeKind.TRIANGLE || kind == ShapeKind.TRAPEZOID ||
-            kind == ShapeKind.ELLIPSE || kind == ShapeKind.CHEM_BENZENE
+        FigurePins.familyOf(kind) == PinFamily.FIGURE &&
+            kind != ShapeKind.RECTANGLE && kind != ShapeKind.SQUARE
 
     fun snapOutline(
         points: List<StrokePoint>,
