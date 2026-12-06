@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-mobile-pages-drag-ghost-flash"
+title = "Eliminate flash during Android Pages drag with GPU-layer unified ghost"
+description = "Replaced PageDragGhost and PageSettlingGhost with continuously-mounted GPU-translated PageOverlayGhost using graphicsLayer, drawWithContent border rim, and matching PickBox spacer in PageListDragLayer; switched Android Pages thumbnail cache to ConcurrentHashMap of ImageBitmap in PageListPanel."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: continuous surfaceContainerHighest ghost fading shadow and primary rim smoothly on drop; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380) and DRAG_GHOST_SHADOW 8 dp; states: zero unmount flash, zero sideways thumbnail jump between PageListRow and overlay; tests: SourceStructureTest, DocsGuardTest, PageListMoveTest passed"
+
+[[task]]
 id = "fix-mobile-pages-bookmarks-settle-and-figures-gap"
 title = "Widen Triangle/Trapezoid spacing and smooth Android Pages/Bookmarks drop-settle"
 description = "Widened horizontal/vertical spacing between Triangle and Trapezoid in FiguresSection (28 dp / 20 dp); added BookmarkSettle/BookmarkSettlingGhost and stable pointerInput key in BookmarkDragList so carried row stays dimmed across background refresh until settled; added PageDropSettle/PageSettlingGhost in PageListDragLayer, DocumentNavigationPanel documentVersion cache key, and destination-row dimming during glide in PageListPanel; updated docs/ui-modernization.md."

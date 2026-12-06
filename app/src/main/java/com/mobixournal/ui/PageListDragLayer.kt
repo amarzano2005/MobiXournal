@@ -2,16 +2,16 @@ package com.mobixournal.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,17 +27,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DocumentNavigationLayout
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.DrawingSurfaceView
-import kotlin.math.roundToInt
 
 /** How far the carried page reads as lifted off the list. */
 internal val DRAG_GHOST_SHADOW = 8.dp
@@ -138,108 +143,117 @@ internal suspend fun PointerInputScope.pageListDragGesture(
 }
 
 /**
- * The page being carried, drawn **over** the list at the finger's height ([PageListDrag.liftedTop]).
- * Uses an opaque [Surface] and reads [PageListDrag.liftedTop] inside `.offset {}` so pointer travel
- * never recomposes the list or flashes the thumbnail.
+ * Continuously mounted GPU-translated drag + drop-settle ghost over the Pages list.
+ * Reads drag/settle progress inside [graphicsLayer] and [drawWithContent] so pointer travel and
+ * drop landing cause zero layout passes, zero unmount flicker, and zero preview shift.
  */
 @Composable
-internal fun PageDragGhost(
+internal fun PageOverlayGhost(
     drag: PageListDrag,
+    settling: PageDropSettle?,
     listState: LazyListState,
     rowHeightPx: Float,
     pages: List<Page>,
     surface: DrawingSurfaceView?,
-    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>,
+    thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>,
     picked: Set<Int>,
+    onSettleDone: (Int) -> Unit,
 ) {
-    val from = drag.from ?: return
-    val carrying = if (from in picked && picked.size > 1) "${picked.size} pages" else "${from + 1}"
-    PageGhostSurface(
-        page = pages.getOrNull(from),
-        carrying = carrying,
-        surface = surface,
-        thumbCache = thumbCache,
-        elevationDp = DRAG_GHOST_SHADOW,
-        rimAlpha = ReorderTokens.LIFT_RIM_ALPHA,
-        topPx = { drag.liftedTop(from, scrollPxOf(listState, rowHeightPx)) },
-    )
-}
+    val from = drag.from
+    val activeSettle = if (from == null) settling else null
+    if (from == null && activeSettle == null) return
 
-@Composable
-internal fun PageSettlingGhost(
-    settle: PageDropSettle,
-    surface: DrawingSurfaceView?,
-    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>,
-    onDone: (Int) -> Unit,
-) {
-    val progress = remember(settle.token) { Animatable(0f) }
-    val latestOnDone by rememberUpdatedState(onDone)
-    LaunchedEffect(settle.token) {
-        progress.animateTo(
-            1f,
-            spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f),
-        )
-        latestOnDone(settle.token)
+    val activePage = if (from != null) pages.getOrNull(from) else activeSettle?.page
+    val activeLabel = when {
+        from != null && from in picked && picked.size > 1 -> "${picked.size} pages"
+        from != null -> "${from + 1}"
+        else -> activeSettle?.carryingLabel.orEmpty()
     }
-    val p = progress.value
-    val top = settle.startTopPx + (settle.targetTopPx - settle.startTopPx) * p
-    PageGhostSurface(
-        page = settle.page,
-        carrying = settle.carryingLabel,
-        surface = surface,
-        thumbCache = thumbCache,
-        elevationDp = (DRAG_GHOST_SHADOW.value * (1f - p)).dp,
-        rimAlpha = ReorderTokens.LIFT_RIM_ALPHA * (1f - p),
-        topPx = { top },
-    )
-}
-
-@Composable
-private fun PageGhostSurface(
-    page: Page?,
-    carrying: String,
-    surface: DrawingSurfaceView?,
-    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>,
-    elevationDp: Dp,
-    rimAlpha: Float,
-    topPx: () -> Float,
-) {
+    val settleProgress = remember(activeSettle?.token) { Animatable(0f) }
+    val latestOnDone by rememberUpdatedState(onSettleDone)
+    LaunchedEffect(activeSettle?.token, from) {
+        if (from == null && activeSettle != null) {
+            settleProgress.animateTo(
+                1f,
+                spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f),
+            )
+            latestOnDone(activeSettle.token)
+        }
+    }
+    val density = LocalDensity.current
+    val shadowPx = with(density) { DRAG_GHOST_SHADOW.toPx() }
+    val cornerRadiusPx = with(density) { 8.dp.toPx() }
+    val rimStrokePx = with(density) { 1.dp.toPx() }
+    val ghostShape = remember { RoundedCornerShape(8.dp) }
     val accent = MaterialTheme.colorScheme.primary
-    val ghostShape = RoundedCornerShape(8.dp)
-    Surface(
-        shape = ghostShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 0.dp,
-        shadowElevation = elevationDp,
-        border = if (rimAlpha > 0.001f) BorderStroke(1.dp, accent.copy(alpha = rimAlpha)) else null,
+    val bg = MaterialTheme.colorScheme.surfaceContainerHighest
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
             .height(PAGE_ROW_HEIGHT)
-            .offset { IntOffset(0, topPx().roundToInt()) },
+            .graphicsLayer {
+                translationY = if (from != null) {
+                    drag.liftedTop(from, scrollPxOf(listState, rowHeightPx))
+                } else {
+                    val s = activeSettle!!
+                    s.startTopPx + (s.targetTopPx - s.startTopPx) * settleProgress.value
+                }
+                shadowElevation = if (from != null) shadowPx else shadowPx * (1f - settleProgress.value)
+                shape = ghostShape
+                clip = true
+            }
+            .background(bg, ghostShape)
+            .drawWithContent {
+                drawContent()
+                val rimAlpha = if (from != null) {
+                    ReorderTokens.LIFT_RIM_ALPHA
+                } else {
+                    ReorderTokens.LIFT_RIM_ALPHA * (1f - settleProgress.value)
+                }
+                if (rimAlpha > 0.001f) {
+                    val inset = rimStrokePx / 2f
+                    drawRoundRect(
+                        color = accent.copy(alpha = rimAlpha),
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - rimStrokePx, size.height - rimStrokePx),
+                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                        style = Stroke(width = rimStrokePx),
+                    )
+                }
+            },
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.width(PAGE_NUMBER_WIDTH).fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    carrying,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                PageListPreview(page = page, surface = surface, onGoTo = {}, thumbCache = thumbCache)
-            }
-            Box(Modifier.width(DRAG_HANDLE_SIZE).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Icon(
-                    ChromeGlyph.DRAG_HANDLE.imageVector(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+        PageOverlayGhostRow(activeLabel, activePage, surface, thumbCache, accent)
+    }
+}
+
+@Composable
+private fun PageOverlayGhostRow(
+    label: String,
+    page: Page?,
+    surface: DrawingSurfaceView?,
+    thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>,
+    accent: androidx.compose.ui.graphics.Color,
+) {
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.width(PAGE_NUMBER_WIDTH).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = accent)
+        }
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            PageListPreview(page = page, surface = surface, onGoTo = {}, thumbCache = thumbCache)
+        }
+        Spacer(Modifier.width(DocumentNavigationLayout.PAGE_CONTROL_DP.dp))
+        Box(Modifier.width(DRAG_HANDLE_SIZE).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Icon(
+                ChromeGlyph.DRAG_HANDLE.imageVector(),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

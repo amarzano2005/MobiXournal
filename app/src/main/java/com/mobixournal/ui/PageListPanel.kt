@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
@@ -85,6 +86,7 @@ import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.rememberChromeColor
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /** The lane's width: a page number, its preview, a pick box and a drag handle — the window's strip. */
@@ -316,7 +318,7 @@ private fun ColumnScope.PageListRows(
     val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.toPx() }
     val drag = remember(rowHeightPx) { PageListDrag(rowHeightPx) }
     val listState = rememberLazyListState()
-    val thumbCache = remember(surface) { mutableMapOf<Pair<Page, Int>, android.graphics.Bitmap>() }
+    val thumbCache = remember(surface) { ConcurrentHashMap<Pair<Page, Int>, ImageBitmap>() }
     var viewportPx by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
@@ -324,9 +326,9 @@ private fun ColumnScope.PageListRows(
     val latestActing by rememberUpdatedState(acting)
     val latestPages by rememberUpdatedState(pages)
     val latestCarry by rememberUpdatedState(carry)
-    val latestOnReorder by rememberUpdatedState(onReorder)
-    val latestOnSelection by rememberUpdatedState(onSelection)
-    val latestOnGoToPage by rememberUpdatedState(onGoToPage)
+    val latestReorder by rememberUpdatedState(onReorder)
+    val latestSelect by rememberUpdatedState(onSelection)
+    val latestGoTo by rememberUpdatedState(onGoToPage)
     PageListAutoScroll(drag = drag, listState = listState, rowHeightPx = rowHeightPx, viewportPx = viewportPx)
     val accent = MaterialTheme.colorScheme.primary
     Box(Modifier.weight(1f).clipToBounds()) {
@@ -344,24 +346,11 @@ private fun ColumnScope.PageListRows(
                         pageCount = { latestCount },
                         onDragStart = { settling = null },
                         onDrop = { from, to ->
-                            settling = pageDropSettle(
-                                drag, listState, rowHeightPx, from, to,
-                                latestPages, latestActing, latestCount, ++settleToken,
-                            )
-                            if (from in latestActing && latestActing.size > 1) {
-                                latestCarry(latestActing, to - from)
-                            } else if (to != from) {
-                                latestOnReorder(from, to)
-                                latestOnSelection(setOf(to))
-                                latestOnGoToPage(to)
-                            }
+                            settling = pageDropSettle(drag, listState, rowHeightPx, from, to, latestPages, latestActing, latestCount, ++settleToken)
+                            if (from in latestActing && latestActing.size > 1) latestCarry(latestActing, to - from)
+                            else if (to != from) { latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to) }
                         },
-                        onCancel = { from ->
-                            settling = pageDropSettle(
-                                drag, listState, rowHeightPx, from, from,
-                                latestPages, emptySet(), latestCount, ++settleToken,
-                            )
-                        },
+                        onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )
                 }
                 .pageListLandingLine(drag, listState, rowHeightPx, pageCount, accent),
@@ -369,37 +358,19 @@ private fun ColumnScope.PageListRows(
             items(pageCount) { index ->
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
-                val isCarried = dragFrom == index || (carryingMulti && index in acting) ||
-                    (dragFrom == null && settling?.settledIndex == index)
+                val isCarried = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)
                 PageListRow(
-                    index = index,
-                    page = pages.getOrNull(index),
-                    surface = surface,
-                    thumbCache = thumbCache,
-                    inView = index == currentPage,
-                    acting = index in acting,
-                    carried = isCarried,
-                    onGoTo = { onGoToPage(index) },
-                    onToggle = { onToggle(index) },
+                    index = index, page = pages.getOrNull(index), surface = surface, thumbCache = thumbCache,
+                    inView = index == currentPage, acting = index in acting, carried = isCarried,
+                    onGoTo = { onGoToPage(index) }, onToggle = { onToggle(index) },
                 )
             }
         }
-        PageDragGhost(
-            drag = drag,
-            listState = listState,
-            rowHeightPx = rowHeightPx,
-            pages = pages,
-            surface = surface,
-            thumbCache = thumbCache,
-            picked = acting,
+        PageOverlayGhost(
+            drag = drag, settling = settling, listState = listState, rowHeightPx = rowHeightPx,
+            pages = pages, surface = surface, thumbCache = thumbCache, picked = acting,
+            onSettleDone = { done -> if (settling?.token == done) settling = null },
         )
-        if (drag.from == null) {
-            settling?.let { activeSettle ->
-                PageSettlingGhost(activeSettle, surface, thumbCache) { done ->
-                    if (settling?.token == done) settling = null
-                }
-            }
-        }
     }
 }
 
@@ -519,7 +490,7 @@ private fun PageListRow(
     index: Int,
     page: Page?,
     surface: DrawingSurfaceView?,
-    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>,
+    thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>,
     inView: Boolean,
     acting: Boolean,
     carried: Boolean,
@@ -577,7 +548,7 @@ internal fun PageListPreview(
     page: Page?,
     surface: DrawingSurfaceView?,
     onGoTo: () -> Unit,
-    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>? = null,
+    thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>? = null,
 ) {
     val dimensions = DocumentNavigationLayout.previewSize(page?.width, page?.height)
     val width = dimensions.width.dp
@@ -586,7 +557,7 @@ internal fun PageListPreview(
     val rasterPx = (widthPx * 2).coerceIn(MIN_RASTER_PX, MAX_RASTER_PX)
     val cacheKey = page?.let { it to rasterPx }
     val cached = cacheKey?.let { thumbCache?.get(it) }
-    val preview by produceState<android.graphics.Bitmap?>(cached, page, surface, rasterPx) {
+    val preview by produceState<ImageBitmap?>(cached, page, surface, rasterPx) {
         if (cached != null) {
             value = cached
             return@produceState
@@ -597,7 +568,7 @@ internal fun PageListPreview(
             page?.let { p ->
                 runCatching {
                     val sheet = (p.background as? Background.Pdf)?.let { source?.request(it.pageNo, rasterPx) }
-                    PageThumbnail.render(p, rasterPx, sheet)
+                    PageThumbnail.render(p, rasterPx, sheet)?.asImageBitmap()
                 }.getOrNull()
             }
         }
@@ -617,7 +588,7 @@ internal fun PageListPreview(
         val bitmap = cached ?: preview
         if (bitmap != null) {
             Image(
-                bitmap = bitmap.asImageBitmap(),
+                bitmap = bitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),

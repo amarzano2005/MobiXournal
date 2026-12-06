@@ -85,77 +85,61 @@ internal fun ReorderableRowList(
     val offset = drag?.let(::clampedOffset) ?: 0f
     val from = drag?.index ?: -1
     val target = drag?.target(heights, scroll()) ?: -1
-    SettingsDragAutoScroll(viewport, drag != null) {
-        val active = drag ?: return@SettingsDragAutoScroll null
-        val currentTarget = active.target(latestHeights, scroll())
-        val top = viewport?.topPx ?: return@SettingsDragAutoScroll null
-        val bottom = viewport.bottomPx
-        val center = (top + bottom) / 2f
-        when {
-            currentTarget == 0 && active.pointerY < center -> null
-            currentTarget == ids.lastIndex && active.pointerY > center -> null
-            else -> active.pointerY to 0f
-        }
-    }
+    SettingsDragAutoScroll(viewport, drag != null) { toolbarAutoScrollTarget(drag, latestHeights, ids.lastIndex, scroll(), viewport) }
 
     items.forEachIndexed { index, item ->
         key(item.id) {
             val haptics = LocalHapticFeedback.current
             val carriedHeight = heights.getOrElse(from) { 0 }.toFloat()
             val shift = if (from >= 0) ReorderMath.neighborShift(index, from, target, carriedHeight) else 0f
-            val isLanding = from >= 0 && index != from && target == index
             val settling = drag == null && settlingId == item.id
             RailItemRow(
-                item = item,
-                shown = item.id !in hidden,
-                activeDrag = from >= 0,
-                dragging = index == from,
-                settling = settling,
-                settleResidual = settleResidual,
-                settleToken = settleToken,
-                landing = isLanding,
-                landingAfter = target > from,
-                carriedOffset = if (index == from) offset else 0f,
-                neighborShift = shift,
+                item = item, shown = item.id !in hidden, activeDrag = from >= 0, dragging = index == from,
+                settling = settling, settleResidual = settleResidual, settleToken = settleToken,
+                landing = from >= 0 && index != from && target == index, landingAfter = target > from,
+                carriedOffset = if (index == from) offset else 0f, neighborShift = shift,
                 onSettleDone = { if (settlingId == item.id) settlingId = null },
                 onShown = { shown -> onHidden(if (shown) hidden - item.id else hidden + item.id) },
                 onDelete = if (onDelete != null && isDividerId(item.id)) ({ onDelete(item.id) }) else null,
                 onHeight = { heightsById[item.id] = it },
                 dragHandle = Modifier.toolbarDragHandle(
-                    item = item,
-                    index = index,
-                    ids = ids,
-                    viewport = viewport,
+                    item = item, index = index, ids = ids, viewport = viewport,
                     onMoveStep = { delta -> latestOnOrder(moveId(ids, index, delta)) },
-                    onDragStart = { y ->
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        settlingId = null
-                        drag = ToolbarDrag(index, y, y, scroll())
-                    },
+                    onDragStart = { y -> haptics.performHapticFeedback(HapticFeedbackType.LongPress); settlingId = null; drag = ToolbarDrag(index, y, y, scroll()) },
                     onDrag = { y -> drag = drag?.copy(pointerY = y) },
                     onDragEnd = {
-                        val finished = drag
-                        if (finished != null) {
-                            val release = clampedOffset(finished)
+                        drag?.let { finished ->
                             val to = finished.target(latestHeights, scroll())
-                            settleResidual = ReorderMath.settleResidual(finished.index, to, release, latestHeights)
-                            settlingId = item.id
-                            settleToken++
-                            drag = null
+                            settleResidual = ReorderMath.settleResidual(finished.index, to, clampedOffset(finished), latestHeights)
+                            settlingId = item.id; settleToken++; drag = null
                             if (to != finished.index) latestOnOrder(moveId(ids, finished.index, to - finished.index))
                         }
                     },
                     onDragCancel = {
-                        drag?.let { active ->
-                            settleResidual = clampedOffset(active)
-                            settlingId = item.id
-                            settleToken++
-                        }
+                        drag?.let { active -> settleResidual = clampedOffset(active); settlingId = item.id; settleToken++ }
                         drag = null
                     },
                 ),
             )
         }
+    }
+}
+
+private fun toolbarAutoScrollTarget(
+    drag: ToolbarDrag?,
+    heights: List<Int>,
+    lastIndex: Int,
+    scrollPx: Int,
+    viewport: SettingsScrollViewport?,
+): Pair<Float, Float>? {
+    val active = drag ?: return null
+    val top = viewport?.topPx ?: return null
+    val currentTarget = active.target(heights, scrollPx)
+    val center = (top + viewport.bottomPx) / 2f
+    return when {
+        currentTarget == 0 && active.pointerY < center -> null
+        currentTarget == lastIndex && active.pointerY > center -> null
+        else -> active.pointerY to 0f
     }
 }
 
@@ -281,35 +265,48 @@ private fun RailItemRow(
                     drawRect(accent, Offset(0f, y), Size(size.width, linePx))
                 },
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = innerInset, vertical = settingsCellInset(reach)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier.size(ModernTheme.compactButtonSizeDp).then(dragHandle),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        ChromeGlyph.DRAG_HANDLE.imageVector(),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                if (isDividerId(item.id)) {
-                    HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Divider", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    if (onDelete != null) {
-                        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Remove divider", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                } else {
-                    Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = shown, onCheckedChange = onShown)
+            RailItemContent(item, shown, innerInset, reach, onShown, onDelete, dragHandle)
+        }
+    }
+}
+
+@Composable
+private fun RailItemContent(
+    item: RailItem,
+    shown: Boolean,
+    innerInset: androidx.compose.ui.unit.Dp,
+    reach: androidx.compose.ui.unit.Dp,
+    onShown: (Boolean) -> Unit,
+    onDelete: (() -> Unit)?,
+    dragHandle: Modifier,
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = innerInset, vertical = settingsCellInset(reach)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(ModernTheme.compactButtonSizeDp).then(dragHandle),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                ChromeGlyph.DRAG_HANDLE.imageVector(),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        if (isDividerId(item.id)) {
+            HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.width(10.dp))
+            Text("Divider", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            if (onDelete != null) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Outlined.Close, contentDescription = "Remove divider", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
+        } else {
+            Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Switch(checked = shown, onCheckedChange = onShown)
         }
     }
 }
