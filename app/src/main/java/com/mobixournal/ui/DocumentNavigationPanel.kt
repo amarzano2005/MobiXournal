@@ -412,9 +412,10 @@ private fun NavigationPages(ui: EditorUiState, pane: PaneState, onGoToPage: (Int
     LaunchedEffect(pane.currentPage) {
         if (pane.currentPage !in ui.pageSelection) ui.pageSelection = setOf(pane.currentPage)
     }
+    val pages = remember(pane.surface, pane.documentVersion) { pane.surface?.pageCommands?.pages().orEmpty() }
     PageListPanel(
         pageCount = pane.pageCount, currentPage = pane.currentPage, selection = ui.pageSelection,
-        pages = pane.surface?.pageCommands?.pages().orEmpty(), surface = pane.surface,
+        pages = pages, surface = pane.surface,
         onSelection = { ui.pageSelection = it }, onGoToPage = onGoToPage,
         onMove = { picked, delta -> pickedMoveTarget(picked, delta, pane.pageCount)
             ?.let { pane.surface?.pageCommands?.movePages(picked, it) } },

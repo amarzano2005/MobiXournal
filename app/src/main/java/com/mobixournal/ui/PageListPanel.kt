@@ -318,14 +318,17 @@ private fun ColumnScope.PageListRows(
     val listState = rememberLazyListState()
     val thumbCache = remember(surface) { mutableMapOf<Pair<Page, Int>, android.graphics.Bitmap>() }
     var viewportPx by remember { mutableIntStateOf(0) }
-    // The list walks under the page while it sits in either end strip, so a page can be carried across a
-    // long document without lifting the finger.
+    var settling by remember { mutableStateOf<PageDropSettle?>(null) }
+    var settleToken by remember { mutableIntStateOf(0) }
+    val latestCount by rememberUpdatedState(pageCount)
+    val latestActing by rememberUpdatedState(acting)
+    val latestPages by rememberUpdatedState(pages)
+    val latestCarry by rememberUpdatedState(carry)
+    val latestOnReorder by rememberUpdatedState(onReorder)
+    val latestOnSelection by rememberUpdatedState(onSelection)
+    val latestOnGoToPage by rememberUpdatedState(onGoToPage)
     PageListAutoScroll(drag = drag, listState = listState, rowHeightPx = rowHeightPx, viewportPx = viewportPx)
     val accent = MaterialTheme.colorScheme.primary
-    // The rows sit in a box because the carried page is drawn **over** them ([PageDragGhost]), and the
-    // gesture lives on the list's own node ([pageListDragGesture]) rather than on a row's handle: the list
-    // recycles the row that begins a drag as soon as that row scrolls out, and a recycled row takes its
-    // pointer handler with it — which is why the auto-scroll used to stop a third of a second in.
     Box(Modifier.weight(1f).clipToBounds()) {
         LazyColumn(
             state = listState,
@@ -333,22 +336,31 @@ private fun ColumnScope.PageListRows(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { viewportPx = it.height }
-                .pointerInput(listState, rowHeightPx, pageCount, acting) {
+                .pointerInput(listState, rowHeightPx) {
                     pageListDragGesture(
                         drag = drag,
                         listState = listState,
                         rowHeightPx = rowHeightPx,
-                        pageCount = pageCount,
+                        pageCount = { latestCount },
+                        onDragStart = { settling = null },
                         onDrop = { from, to ->
-                            if (from in acting && acting.size > 1) {
-                                // A handle on a picked row carries the whole pick; on any other row it
-                                // carries that page alone. Either way the view stays on it.
-                                carry(acting, to - from)
+                            settling = pageDropSettle(
+                                drag, listState, rowHeightPx, from, to,
+                                latestPages, latestActing, latestCount, ++settleToken,
+                            )
+                            if (from in latestActing && latestActing.size > 1) {
+                                latestCarry(latestActing, to - from)
                             } else if (to != from) {
-                                onReorder(from, to)
-                                onSelection(setOf(to))
-                                onGoToPage(to)
+                                latestOnReorder(from, to)
+                                latestOnSelection(setOf(to))
+                                latestOnGoToPage(to)
                             }
+                        },
+                        onCancel = { from ->
+                            settling = pageDropSettle(
+                                drag, listState, rowHeightPx, from, from,
+                                latestPages, emptySet(), latestCount, ++settleToken,
+                            )
                         },
                     )
                 }
@@ -357,7 +369,8 @@ private fun ColumnScope.PageListRows(
             items(pageCount) { index ->
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
-                val isCarried = dragFrom == index || (carryingMulti && index in acting)
+                val isCarried = dragFrom == index || (carryingMulti && index in acting) ||
+                    (dragFrom == null && settling?.settledIndex == index)
                 PageListRow(
                     index = index,
                     page = pages.getOrNull(index),
@@ -380,6 +393,13 @@ private fun ColumnScope.PageListRows(
             thumbCache = thumbCache,
             picked = acting,
         )
+        if (drag.from == null) {
+            settling?.let { activeSettle ->
+                PageSettlingGhost(activeSettle, surface, thumbCache) { done ->
+                    if (settling?.token == done) settling = null
+                }
+            }
+        }
     }
 }
 

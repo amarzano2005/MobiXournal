@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-mobile-pages-bookmarks-settle-and-figures-gap"
+title = "Widen Triangle/Trapezoid spacing and smooth Android Pages/Bookmarks drop-settle"
+description = "Widened horizontal/vertical spacing between Triangle and Trapezoid in FiguresSection (28 dp / 20 dp); added BookmarkSettle/BookmarkSettlingGhost and stable pointerInput key in BookmarkDragList so carried row stays dimmed across background refresh until settled; added PageDropSettle/PageSettlingGhost in PageListDragLayer, DocumentNavigationPanel documentVersion cache key, and destination-row dimming during glide in PageListPanel; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: opaque surfaceContainerHighest settling ghost easing elevation and primary rim alpha to zero; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380) and DRAG_GHOST_SHADOW 8 dp; states: source/target row dimmed until ghost landing and new order ready; docs: updated docs/ui-modernization.md; tests: SourceStructureTest, DocsGuardTest, PageListMoveTest, SettingsRowFullBleedTest passed"
+
+[[task]]
 id = "fix-reorder-polish-and-settings-ui"
 title = "Fix pages/bookmarks reorder artifacts, toolbar drop-settle, full-bleed disclosure, trapezoid alignment, and ring disc"
 description = "Added ReorderMath.settleResidual/moveRange/moveGroup in mobix-core; remapped Desktop page thumbnail cache in-place via pagesReordered and read synchronous cached bitmaps on Desktop/Android; kept BookmarkRowsHost mounted across in-place bookmark moves and suppressed drag-drop scroll jumps on both shells; moved fullBleedRow outside liquidGlassContentSize on collapsible Android settings disclosures; added critically-damped residual drop-settle to ToolbarReorderList, ReorderKit, and Desktop ReorderRows; aligned scalene trapezoid grid with lock block width and drew disc surface, rim, track circle, and nib dot in Android RingDrawing."

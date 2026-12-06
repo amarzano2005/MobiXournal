@@ -1,5 +1,7 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -19,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
@@ -26,6 +29,17 @@ import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+private data class BookmarkSettle(
+    val row: OutlineRow,
+    val heightPx: Int,
+    val startTopPx: Float,
+    val targetTopPx: Float,
+    val previousShown: List<OutlineRow>,
+    val token: Int,
+)
 
 /** One list-owned gesture survives recycling; geometry comes from measured variable-height rows. */
 @Composable
@@ -39,10 +53,11 @@ internal fun BookmarkDragList(
 ) {
     val order = remember(all) { OutlineDragOrder(all) }
     var carried by remember { mutableStateOf<OutlineRow?>(null) }
+    var settling by remember { mutableStateOf<BookmarkSettle?>(null) }
+    var settleToken by remember { mutableIntStateOf(0) }
     var y by remember { mutableFloatStateOf(0f) }
     var grab by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
     val move by rememberUpdatedState(onMove)
     val latestOrder by rememberUpdatedState(order)
     val latestShown by rememberUpdatedState(shown)
@@ -52,59 +67,159 @@ internal fun BookmarkDragList(
         val over = info.firstOrNull { y < pad + it.offset + it.size } ?: info.lastOrNull()
         return carried?.let { from -> latestOrder.move(from.id, over?.key as? String ?: return null) }
     }
+    fun startSettle(row: OutlineRow, dropMove: OutlineDragOrder.Move?) {
+        val pad = list.layoutInfo.beforeContentPadding
+        val startTop = y - grab
+        val targetTop = if (dropMove != null) {
+            val anchor = latestOrder.insertionAnchor(latestShown, dropMove)
+            val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == anchor.rowId }
+            if (at != null) {
+                if (anchor.after) (pad + at.offset + at.size - height).toFloat() else (pad + at.offset).toFloat()
+            } else {
+                startTop
+            }
+        } else {
+            list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == row.id }
+                ?.let { (pad + it.offset).toFloat() } ?: startTop
+        }
+        settling = BookmarkSettle(
+            row = row,
+            heightPx = height,
+            startTopPx = startTop,
+            targetTopPx = targetTop,
+            previousShown = if (dropMove != null) latestShown else emptyList(),
+            token = ++settleToken,
+        )
+    }
     BookmarkAutoScroll(carried?.id, list, { y - grab }, { height })
     Box(Modifier.fillMaxSize().clipToBounds()) {
         val accent = MaterialTheme.colorScheme.primary
         content(
-            Modifier.fillMaxSize().pointerInput(shown, enabled) {
-                if (!enabled) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
-                    if (down.position.x < size.width - DRAG_HANDLE_SIZE.toPx()) return@awaitEachGesture
-                    val pad = list.layoutInfo.beforeContentPadding
-                    val info = list.layoutInfo.visibleItemsInfo.firstOrNull {
-                        down.position.y >= pad + it.offset && down.position.y < pad + it.offset + it.size
-                    } ?: return@awaitEachGesture
-                    val row = shown.firstOrNull { it.id == info.key && it.id.startsWith("bkm_") }
-                        ?: return@awaitEachGesture
-                    down.consume()
-                    carried = row; y = down.position.y; grab = y - (pad + info.offset); height = info.size
-                    try {
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            y = change.position.y
-                            if (!change.pressed) {
-                                if (!change.isConsumed) target()?.let { move(it.id, it.delta) }
-                                change.consume()
-                                break
-                            }
-                            change.consume()
-                        }
-                    } finally { carried = null }
-                }
-            }.drawWithContent {
-                drawContent()
-                val dropMove = target() ?: return@drawWithContent
-                val anchor = latestOrder.insertionAnchor(latestShown, dropMove)
-                val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == anchor.rowId } ?: return@drawWithContent
-                val pad = list.layoutInfo.beforeContentPadding
-                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-                val rawY = if (anchor.after) (pad + at.offset + at.size).toFloat() else (pad + at.offset).toFloat()
-                val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
-                val lineY = rawY.coerceIn(linePx / 2f, maxY)
-                drawLine(accent, Offset(0f, lineY), Offset(size.width, lineY), linePx)
-            },
+            Modifier.fillMaxSize()
+                .bookmarkDragGesture(
+                    list = list,
+                    enabled = enabled,
+                    shown = { latestShown },
+                    onStart = { row, pointerY, grabOffset, itemHeight ->
+                        settling = null
+                        carried = row
+                        y = pointerY
+                        grab = grabOffset
+                        height = itemHeight
+                    },
+                    onMovePointer = { pointerY -> y = pointerY },
+                    onFinish = { row, released ->
+                        val dropMove = if (released) target() else null
+                        startSettle(row, dropMove)
+                        dropMove?.let { move(it.id, it.delta) }
+                        carried = null
+                    },
+                )
+                .bookmarkLandingLine(list) { target()?.let { latestOrder.insertionAnchor(latestShown, it) } to accent },
             carried != null,
-            carried?.id,
+            carried?.id ?: settling?.row?.id,
         )
-        carried?.let { row ->
-            BookmarkDragGhost(row = row, heightPx = height, topPx = { y - grab })
+        val activeRow = carried
+        if (activeRow != null) {
+            BookmarkGhostSurface(activeRow, height, DRAG_GHOST_SHADOW, ReorderTokens.LIFT_RIM_ALPHA) { y - grab }
+        } else {
+            settling?.let { activeSettle ->
+                BookmarkSettlingGhost(activeSettle, { latestShown }) { doneToken ->
+                    if (settling?.token == doneToken) settling = null
+                }
+            }
         }
     }
 }
 
+private fun Modifier.bookmarkDragGesture(
+    list: LazyListState,
+    enabled: Boolean,
+    shown: () -> List<OutlineRow>,
+    onStart: (row: OutlineRow, pointerY: Float, grabOffset: Float, itemHeight: Int) -> Unit,
+    onMovePointer: (Float) -> Unit,
+    onFinish: (row: OutlineRow, released: Boolean) -> Unit,
+): Modifier = pointerInput(enabled) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
+        if (down.position.x < size.width - DRAG_HANDLE_SIZE.toPx()) return@awaitEachGesture
+        val pad = list.layoutInfo.beforeContentPadding
+        val info = list.layoutInfo.visibleItemsInfo.firstOrNull {
+            down.position.y >= pad + it.offset && down.position.y < pad + it.offset + it.size
+        } ?: return@awaitEachGesture
+        val row = shown().firstOrNull { it.id == info.key && it.id.startsWith("bkm_") }
+            ?: return@awaitEachGesture
+        down.consume()
+        onStart(row, down.position.y, down.position.y - (pad + info.offset), info.size)
+        var released = false
+        try {
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                onMovePointer(change.position.y)
+                if (!change.pressed) {
+                    released = !change.isConsumed
+                    change.consume()
+                    break
+                }
+                change.consume()
+            }
+        } finally {
+            onFinish(row, released)
+        }
+    }
+}
+
+private fun Modifier.bookmarkLandingLine(
+    list: LazyListState,
+    anchorAndAccent: () -> Pair<OutlineDragOrder.InsertionAnchor?, androidx.compose.ui.graphics.Color>,
+): Modifier = drawWithContent {
+    drawContent()
+    val (anchor, accent) = anchorAndAccent()
+    if (anchor == null) return@drawWithContent
+    val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == anchor.rowId } ?: return@drawWithContent
+    val pad = list.layoutInfo.beforeContentPadding
+    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+    val rawY = if (anchor.after) (pad + at.offset + at.size).toFloat() else (pad + at.offset).toFloat()
+    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
+    val lineY = rawY.coerceIn(linePx / 2f, maxY)
+    drawLine(accent, Offset(0f, lineY), Offset(size.width, lineY), linePx)
+}
+
 @Composable
-private fun BookmarkDragGhost(row: OutlineRow, heightPx: Int, topPx: () -> Float) {
+private fun BookmarkSettlingGhost(
+    settle: BookmarkSettle,
+    currentShown: () -> List<OutlineRow>,
+    onDone: (Int) -> Unit,
+) {
+    val progress = remember(settle.token) { Animatable(0f) }
+    val latestShown by rememberUpdatedState(currentShown)
+    val latestOnDone by rememberUpdatedState(onDone)
+    LaunchedEffect(settle.token) {
+        progress.animateTo(
+            1f,
+            spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f),
+        )
+        if (settle.previousShown.isNotEmpty() && latestShown() === settle.previousShown) {
+            withTimeoutOrNull(300L) { snapshotFlow { latestShown() }.first { it !== settle.previousShown } }
+        }
+        latestOnDone(settle.token)
+    }
+    val p = progress.value
+    val top = settle.startTopPx + (settle.targetTopPx - settle.startTopPx) * p
+    val shadow = (DRAG_GHOST_SHADOW.value * (1f - p)).dp
+    val rimAlpha = ReorderTokens.LIFT_RIM_ALPHA * (1f - p)
+    BookmarkGhostSurface(settle.row, settle.heightPx, shadow, rimAlpha) { top }
+}
+
+@Composable
+private fun BookmarkGhostSurface(
+    row: OutlineRow,
+    heightPx: Int,
+    elevationDp: Dp,
+    rimAlpha: Float,
+    topPx: () -> Float,
+) {
     val density = LocalDensity.current
     val accent = MaterialTheme.colorScheme.primary
     val ghostShape = RoundedCornerShape(8.dp)
@@ -112,8 +227,8 @@ private fun BookmarkDragGhost(row: OutlineRow, heightPx: Int, topPx: () -> Float
         shape = ghostShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 0.dp,
-        shadowElevation = DRAG_GHOST_SHADOW,
-        border = BorderStroke(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)),
+        shadowElevation = elevationDp,
+        border = if (rimAlpha > 0.001f) BorderStroke(1.dp, accent.copy(alpha = rimAlpha)) else null,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
