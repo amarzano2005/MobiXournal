@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-documents-three-format-cards"
+title = "Show distinct 3-column format cards for .mobix, .xopp (Gzip), and .xopp (Package)"
+description = "Updated DocumentsSettings to display 3 distinct format cards (.mobix, .xopp (Gzip), .xopp (Package)) in a 3-column grid and fixed DesktopTextFeedbackContractTest to read SettingsSectionRow.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: 3-column SettingsAdaptiveGrid of SettingsSchematicTile cards; tokens: DesktopTheme.accent/ink/inkMuted only; docs: updated docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsTest, DesktopTextFeedbackContractTest"
+
+[[task]]
 id = "shape-perfection-general-rules"
 title = "Upgrade shape perfection engine with six general rules across shells"
 description = "Implemented six general shape-recognition rules in mobix-core (StrokeResampler, RecognitionContext, continuous conic coverage, 3..6-gon POLYGON support, ShapeAdjuster live drag after hold-to-snap, and MultiStrokeRecognizer two-stroke arrows) and wired them into Android and Desktop."

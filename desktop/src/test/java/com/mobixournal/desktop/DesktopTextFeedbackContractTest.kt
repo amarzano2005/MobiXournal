@@ -63,13 +63,14 @@ class DesktopTextFeedbackContractTest {
 
     @Test fun theSettingsRailAndCommandUseTheirOwnRecipes() {
         val rows = File(source, "settings/SettingsRows.kt").readText()
+        val sectionRow = File(source, "settings/SettingsSectionRow.kt").readText()
         assertTrue(
             "the selected section is one stripe, not a stripe plus an underline",
-            !body(rows, "SettingsSectionRow").contains("desktopTextFeedback"),
+            !body(sectionRow, "SettingsSectionRow").contains("desktopTextFeedback"),
         )
         assertTrue(
             "and its quiet step is the steel slot under the row",
-            body(rows, "SettingsSectionRow").contains("DesktopTheme.activeSlot"),
+            body(sectionRow, "SettingsSectionRow").contains("DesktopTheme.activeSlot"),
         )
         assertTrue(
             "a settings command is the window's button, on the rows' own inset",

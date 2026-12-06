@@ -47,7 +47,7 @@ never copied under every row. Groups wrap their rows in rounded tonal cards (`Se
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
 - a **value** uses a full-width slider with its label and numeric readout above (`Minimum pressure`, `Multiplier`, `SettingsFullSliderRow`);
-- a **choice** with 2–4 options uses a segmented pill bar (`SettingsSegmentedRow`: `Stream`, `Theme`, `Placement`), a visual tile grid (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`/`.xopp` format cards under `Documents`), or for longer lists (`Microphone`, `Output`) a **select** (`SettingsSelect`);
+- a **choice** with 2–4 options uses a segmented pill bar (`SettingsSegmentedRow`: `Stream`, `Theme`, `Placement`), a visual tile grid (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format cards under `Documents`), or for longer lists (`Microphone`, `Output`) a **select** (`SettingsSelect`);
 - **Presets** (`StylusPresetCarousel`) group the preset chips with integrated delete marks (`×`), `+` for creating a new preset, and `Rename` for editing the active preset's name in place (shared with the header menu's `Pen` card);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits

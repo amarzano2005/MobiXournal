@@ -481,16 +481,26 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
             Text("Default format", color = DesktopTheme.ink, style = DesktopTheme.body)
             Spacer(Modifier.height(10.dp))
-            SettingsAdaptiveGrid(itemCount = DesktopNewDocumentFormat.entries.size, columns = 2) { idx ->
+            SettingsAdaptiveGrid(itemCount = DesktopNewDocumentFormat.entries.size, columns = 3) { idx ->
                 val format = DesktopNewDocumentFormat.entries[idx]
                 val selected = policy.newDocumentFormat == format
+                val cardTitle = when (format) {
+                    DesktopNewDocumentFormat.MOBIX -> ".mobix"
+                    DesktopNewDocumentFormat.XOPP -> ".xopp (Gzip)"
+                    DesktopNewDocumentFormat.ZIPPED -> ".xopp (Package)"
+                }
+                val cardDescription = when (format) {
+                    DesktopNewDocumentFormat.MOBIX -> "Native format with editable figures, tables and audio."
+                    DesktopNewDocumentFormat.XOPP -> "Standard single-file Xournal++ document."
+                    DesktopNewDocumentFormat.ZIPPED -> "Zipped Xournal++ bundle with embedded assets."
+                }
                 SettingsSchematicTile(
                     selected = selected,
                     onClick = { policy.chooseNewDocumentFormat(format) },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            format.extension,
+                            cardTitle,
                             color = if (selected) DesktopTheme.accent else DesktopTheme.ink,
                             style = DesktopTheme.subtitle,
                         )
@@ -501,10 +511,7 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        if (format == DesktopNewDocumentFormat.MOBIX)
-                            "Native format with editable figures, tables and audio."
-                        else
-                            "Zipped XML bundle compatible with Xournal++.",
+                        cardDescription,
                         color = DesktopTheme.inkMuted,
                         style = DesktopTheme.label,
                     )
