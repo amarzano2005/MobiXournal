@@ -1,16 +1,16 @@
 package com.mobixournal.desktop.navigation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,17 +51,9 @@ internal fun ContentsDragList(
     val latestOrder by rememberUpdatedState(order)
     val edge = with(LocalDensity.current) { PageDragMetrics.EDGE.toPx() }
     val step = with(LocalDensity.current) { PageDragMetrics.MAX_STEP.toPx() }
-    fun currentMove(): OutlineDragOrder.Move? {
-        val from = carried ?: return null
-        val info = list.layoutInfo.visibleItemsInfo
-        val over = info.firstOrNull { pointerY < it.offset + it.size } ?: info.lastOrNull()
-        val overKey = over?.key as? String ?: return null
-        return order.move(from.id, overKey)
-    }
-    val anchor = currentMove()?.let { order.insertionAnchor(shown, it) }
     ContentsAutoScroll(carried?.id, list, { pointerY }, edge, step)
     DisposableEffect(shown, enabled) { onDispose { carried = null } }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         content(
             Modifier.fillMaxSize()
                 .pointerInput(list, enabled) {
@@ -75,26 +67,35 @@ internal fun ContentsDragList(
                         onDrag = { y -> pointerY = y },
                         onDrop = {
                             val from = carried ?: return@desktopContentsGesture
+                            val pad = list.layoutInfo.beforeContentPadding
                             val info = list.layoutInfo.visibleItemsInfo
-                            val over = info.firstOrNull { pointerY < it.offset + it.size } ?: info.lastOrNull()
-                            val overKey = over?.key as? String
-                            if (overKey != null) latestOrder.move(from.id, overKey)?.let { move(it.id, it.delta) }
+                            val over = info.firstOrNull { pointerY < pad + it.offset + it.size } ?: info.lastOrNull()
+                            val overKey = over?.key as? String ?: return@desktopContentsGesture
+                            latestOrder.move(from.id, overKey)?.let { move(it.id, it.delta) }
                         },
                         onEnd = { carried = null },
                     )
                 }
                 .drawWithContent {
                     drawContent()
-                    val at = anchor?.let { a -> list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == a.rowId } }
-                    if (at != null && anchor != null) {
-                        val lineY = if (anchor.after) (at.offset + at.size).toFloat() else at.offset.toFloat()
-                        drawLine(DesktopTheme.accent, Offset(0f, lineY), Offset(size.width, lineY), ReorderTokens.LANDING_LINE_DP.dp.toPx())
-                    }
+                    val from = carried ?: return@drawWithContent
+                    val pad = list.layoutInfo.beforeContentPadding
+                    val info = list.layoutInfo.visibleItemsInfo
+                    val over = info.firstOrNull { pointerY < pad + it.offset + it.size } ?: info.lastOrNull()
+                    val overKey = over?.key as? String ?: return@drawWithContent
+                    val dropMove = latestOrder.move(from.id, overKey) ?: return@drawWithContent
+                    val anchor = latestOrder.insertionAnchor(latestShown, dropMove)
+                    val at = info.firstOrNull { it.key == anchor.rowId } ?: return@drawWithContent
+                    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                    val rawY = if (anchor.after) (pad + at.offset + at.size).toFloat() else (pad + at.offset).toFloat()
+                    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
+                    val lineY = rawY.coerceIn(linePx / 2f, maxY)
+                    drawLine(DesktopTheme.accent, Offset(0f, lineY), Offset(size.width, lineY), linePx)
                 },
             contentsRowModifier(carried?.id, moves, move),
             carried != null,
         )
-        carried?.let { row -> ContentsDragGhost(row, pointerY - grab, height) }
+        carried?.let { row -> ContentsDragGhost(row, { pointerY - grab }, height) }
     }
 }
 
@@ -131,8 +132,9 @@ private suspend fun PointerInputScope.desktopContentsGesture(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val pad = list.layoutInfo.beforeContentPadding
         val item = list.layoutInfo.visibleItemsInfo.firstOrNull {
-            down.position.y >= it.offset && down.position.y < it.offset + it.size
+            down.position.y >= pad + it.offset && down.position.y < pad + it.offset + it.size
         } ?: return@awaitEachGesture
         val key = item.key as? String ?: return@awaitEachGesture
         val row = shown().firstOrNull { it.id == key && it.id.startsWith("bkm_") } ?: return@awaitEachGesture
@@ -150,7 +152,7 @@ private suspend fun PointerInputScope.desktopContentsGesture(
                 }
                 if (!active && kotlin.math.abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
                     active = true
-                    onStart(row, change.position.y, down.position.y - item.offset, item.size)
+                    onStart(row, change.position.y, down.position.y - (pad + item.offset), item.size)
                 } else if (active) {
                     onDrag(change.position.y)
                 }
@@ -181,39 +183,34 @@ private fun ContentsAutoScroll(
 }
 
 @Composable
-private fun ContentsDragGhost(row: OutlineRow, topPx: Float, heightPx: Int) {
+private fun ContentsDragGhost(row: OutlineRow, topPx: () -> Float, heightPx: Int) {
     val density = LocalDensity.current
-    Row(
-        Modifier
+    Surface(
+        shape = DesktopTheme.controlShape,
+        color = DesktopTheme.popupSurface,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)),
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
             .height(with(density) { heightPx.coerceAtLeast(1).toDp() })
-            .offset { IntOffset(0, topPx.roundToInt()) }
-            .graphicsLayer {
-                scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
-                shadowElevation = ReorderTokens.LIFT_ELEVATION_DP.dp.toPx()
-                shape = DesktopTheme.controlShape
-                clip = false
-            }
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.popupSurface, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), DesktopTheme.controlShape)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .offset { IntOffset(0, topPx().roundToInt()) },
     ) {
-        Text(
-            text = row.title,
-            color = DesktopTheme.ink,
-            style = DesktopTheme.body,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        row.page?.let {
+        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = row.title,
+                color = DesktopTheme.ink,
+                style = DesktopTheme.body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            row.page?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(text = "${it + 1}", color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
+            }
             Spacer(Modifier.width(8.dp))
-            Text(text = "${it + 1}", color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
+            Canvas(Modifier.size(16.dp)) { drawChromeGlyph(ChromeGlyph.DRAG_HANDLE, DesktopTheme.inkSecondary) }
         }
-        Spacer(Modifier.width(8.dp))
-        Canvas(Modifier.size(16.dp)) { drawChromeGlyph(ChromeGlyph.DRAG_HANDLE, DesktopTheme.inkSecondary) }
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pages-bookmarks-drag-artifacts"
+title = "Eliminate ghost, clipping, and recomposition artifacts in Pages and Bookmarks drag"
+description = "Replaced translucent graphicsLayer ghosts with opaque Surface + BorderStroke and added clipToBounds() across PageSidebarRows, ContentsDragList, PageListPanel/PageListDragLayer, and BookmarkDragList; accounted for beforeContentPadding and clamped insertion lines; moved draw-phase/layout-phase drag reads out of composition to stop per-pixel LazyColumn recompositions; added shared Android thumbnail cache eliminating PDF drag flash; verified with PageListMoveTest, SourceStructureTest, DocsGuardTest, PageReorderTest, PageSidebarDragTest, DesktopBookmarkNavigationTest, :desktop:createDistributable, and signed release APK uploaded to Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: opaque Surface ghosts with crisp 8 dp shadow and 1 dp accent border; parity: zero-recomposition draw/layout drag feedback, clipToBounds containment, and cached thumbnails across Android and Desktop Pages and Bookmarks; tests: PageListMoveTest, SourceStructureTest, DocsGuardTest, PageReorderTest, PageSidebarDragTest, DesktopBookmarkNavigationTest"
+
+[[task]]
 id = "fix-drag-reorder-regressions"
 title = "Fix drag-to-reorder bugs in Tabs, Settings, Pages/PDFs, and Bookmarks"
 description = "Added OutlineDragOrder.insertionAnchor (+ OutlineDragOrderTest) in mobix-core; fixed Desktop TabStrip stale pointerInput closures & currentLanding(); fixed Android TabStrip ReorderListState lifetime & updated-state drag closures; fixed Android ToolbarReorderList/ColorsSection/LayerDragList/Desktop ReorderRows highlight clipping and palette scroll compensation; added Desktop floating page ghost and list-owned gesture in PageSidebarRows/PageReorder; fixed Android PageListPanel/PageListDragLayer multi-page dimming & ghost; fixed Android BookmarkDragList/PdfContentsDialog and Desktop ContentsDragList insertion lines and floating bookmark ghost; verified with ReorderMathTest, OutlineDragOrderTest, Android/Desktop unit & guard tests, :desktop:createDistributable, and signed release APK uploaded to Google Drive."

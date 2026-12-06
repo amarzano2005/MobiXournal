@@ -80,9 +80,10 @@ internal class PageDragHandle(private val list: LazyListState) {
     /** Lift page [index]; [offsetInRow] is where the press landed inside its row. */
     fun start(index: Int, offsetInRow: Float) {
         val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+        val pad = list.layoutInfo.beforeContentPadding
         from = index
         target = index
-        pointerY = row.offset + offsetInRow
+        pointerY = pad + row.offset + offsetInRow
         grabOffset = offsetInRow
         carriedHeightPx = row.size.toFloat()
     }
@@ -115,8 +116,11 @@ internal class PageDragHandle(private val list: LazyListState) {
         return PageReorder.scrollStep(pointerY, list.layoutInfo.viewportSize.height.toFloat(), edge, maxStep)
     }
 
-    private fun rows(): List<PageReorder.Row> = list.layoutInfo.visibleItemsInfo.map { info ->
-        PageReorder.Row(info.index, info.offset.toFloat(), info.size.toFloat())
+    private fun rows(): List<PageReorder.Row> {
+        val pad = list.layoutInfo.beforeContentPadding
+        return list.layoutInfo.visibleItemsInfo.map { info ->
+            PageReorder.Row(info.index, (pad + info.offset).toFloat(), info.size.toFloat())
+        }
     }
 }
 

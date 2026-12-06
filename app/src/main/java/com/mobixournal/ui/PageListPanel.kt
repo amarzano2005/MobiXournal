@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,7 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -313,17 +316,17 @@ private fun ColumnScope.PageListRows(
     val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.toPx() }
     val drag = remember(rowHeightPx) { PageListDrag(rowHeightPx) }
     val listState = rememberLazyListState()
+    val thumbCache = remember(surface) { mutableMapOf<Pair<Page, Int>, android.graphics.Bitmap>() }
     var viewportPx by remember { mutableIntStateOf(0) }
     // The list walks under the page while it sits in either end strip, so a page can be carried across a
     // long document without lifting the finger.
     PageListAutoScroll(drag = drag, listState = listState, rowHeightPx = rowHeightPx, viewportPx = viewportPx)
-    val scroll = scrollPxOf(listState, rowHeightPx)
-    val landing = drag.landing(scroll, pageCount)
+    val accent = MaterialTheme.colorScheme.primary
     // The rows sit in a box because the carried page is drawn **over** them ([PageDragGhost]), and the
     // gesture lives on the list's own node ([pageListDragGesture]) rather than on a row's handle: the list
     // recycles the row that begins a drag as soon as that row scrolls out, and a recycled row takes its
     // pointer handler with it — which is why the auto-scroll used to stop a third of a second in.
-    Box(Modifier.weight(1f)) {
+    Box(Modifier.weight(1f).clipToBounds()) {
         LazyColumn(
             state = listState,
             userScrollEnabled = drag.from == null,
@@ -348,7 +351,8 @@ private fun ColumnScope.PageListRows(
                             }
                         },
                     )
-                },
+                }
+                .pageListLandingLine(drag, listState, rowHeightPx, pageCount, accent),
         ) {
             items(pageCount) { index ->
                 val dragFrom = drag.from
@@ -358,11 +362,10 @@ private fun ColumnScope.PageListRows(
                     index = index,
                     page = pages.getOrNull(index),
                     surface = surface,
+                    thumbCache = thumbCache,
                     inView = index == currentPage,
                     acting = index in acting,
                     carried = isCarried,
-                    landing = landing == index && landing != dragFrom,
-                    landingAfter = dragFrom != null && landing != null && landing > dragFrom,
                     onGoTo = { onGoToPage(index) },
                     onToggle = { onToggle(index) },
                 )
@@ -374,9 +377,35 @@ private fun ColumnScope.PageListRows(
             rowHeightPx = rowHeightPx,
             pages = pages,
             surface = surface,
+            thumbCache = thumbCache,
             picked = acting,
         )
     }
+}
+
+private fun Modifier.pageListLandingLine(
+    drag: PageListDrag,
+    listState: LazyListState,
+    rowHeightPx: Float,
+    pageCount: Int,
+    accent: Color,
+): Modifier = drawWithContent {
+    drawContent()
+    val from = drag.from ?: return@drawWithContent
+    val landing = drag.landing(scrollPxOf(listState, rowHeightPx), pageCount) ?: return@drawWithContent
+    if (landing == from) return@drawWithContent
+    val targetInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == landing }
+        ?: return@drawWithContent
+    val pad = listState.layoutInfo.beforeContentPadding
+    val linePx = LANDING_LINE_HEIGHT.toPx()
+    val rawY = if (landing > from) {
+        (pad + targetInfo.offset + targetInfo.size).toFloat()
+    } else {
+        (pad + targetInfo.offset).toFloat()
+    }
+    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
+    val y = rawY.coerceIn(linePx / 2f, maxY)
+    drawLine(accent, Offset(0f, y), Offset(size.width, y), linePx)
 }
 
 /**
@@ -470,11 +499,10 @@ private fun PageListRow(
     index: Int,
     page: Page?,
     surface: DrawingSurfaceView?,
+    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>,
     inView: Boolean,
     acting: Boolean,
     carried: Boolean,
-    landing: Boolean,
-    landingAfter: Boolean,
     onGoTo: () -> Unit,
     onToggle: () -> Unit,
 ) {
@@ -489,13 +517,7 @@ private fun PageListRow(
             .fillMaxWidth()
             .height(PAGE_ROW_HEIGHT)
             .graphicsLayer { alpha = if (carried) 0.28f else 1f }
-            .background(rowFill)
-            .drawBehind {
-                if (!landing) return@drawBehind
-                val linePx = LANDING_LINE_HEIGHT.toPx()
-                val y = if (landingAfter) size.height - linePx else 0f
-                drawRect(accent, Offset(0f, y), Size(size.width, linePx))
-            },
+            .background(rowFill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The number, alone on its column: a list of pages is read by its numbers.
@@ -510,7 +532,7 @@ private fun PageListRow(
             )
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            PageListPreview(page = page, surface = surface, onGoTo = onGoTo)
+            PageListPreview(page = page, surface = surface, onGoTo = onGoTo, thumbCache = thumbCache)
         }
         PickBox(index = index, picked = acting, onToggle = onToggle)
         PageDragHandle(index = index)
@@ -531,16 +553,27 @@ private fun PageListRow(
  * the reader is annotating.
  */
 @Composable
-internal fun PageListPreview(page: Page?, surface: DrawingSurfaceView?, onGoTo: () -> Unit) {
+internal fun PageListPreview(
+    page: Page?,
+    surface: DrawingSurfaceView?,
+    onGoTo: () -> Unit,
+    thumbCache: MutableMap<Pair<Page, Int>, android.graphics.Bitmap>? = null,
+) {
     val dimensions = DocumentNavigationLayout.previewSize(page?.width, page?.height)
     val width = dimensions.width.dp
     val height = dimensions.height.dp
     val widthPx = with(LocalDensity.current) { width.roundToPx() }
     val rasterPx = (widthPx * 2).coerceIn(MIN_RASTER_PX, MAX_RASTER_PX)
-    val preview by produceState<android.graphics.Bitmap?>(null, page, surface, rasterPx) {
+    val cacheKey = page?.let { it to rasterPx }
+    val cached = cacheKey?.let { thumbCache?.get(it) }
+    val preview by produceState<android.graphics.Bitmap?>(cached, page, surface, rasterPx) {
+        if (cached != null) {
+            value = cached
+            return@produceState
+        }
         // Resolve the view-owned cache on Main; only its thread-safe raster request runs on the worker.
         val source = (page?.background as? Background.Pdf)?.let { surface?.pdfSourceFor(it) }
-        value = withContext(Dispatchers.Default) {
+        val rendered = withContext(Dispatchers.Default) {
             page?.let { p ->
                 runCatching {
                     val sheet = (p.background as? Background.Pdf)?.let { source?.request(it.pageNo, rasterPx) }
@@ -548,6 +581,8 @@ internal fun PageListPreview(page: Page?, surface: DrawingSurfaceView?, onGoTo: 
                 }.getOrNull()
             }
         }
+        if (rendered != null && cacheKey != null) thumbCache?.put(cacheKey, rendered)
+        value = rendered
     }
     Box(
         modifier = Modifier

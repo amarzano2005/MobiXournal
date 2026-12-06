@@ -10,6 +10,7 @@ import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,7 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
@@ -102,7 +104,7 @@ internal fun ColumnScope.PageThumbnailList(
     val latestMovePages by rememberUpdatedState(onMovePages)
     val carriedSet = if (drag.active) PageSelectionRules.dragging(selection, drag.from) else emptySet()
 
-    Box(Modifier.weight(1f).fillMaxWidth()) {
+    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
         LazyColumn(
             state = listState,
             userScrollEnabled = !drag.active,
@@ -124,12 +126,15 @@ internal fun ColumnScope.PageThumbnailList(
                     if (!drag.active || drag.target == drag.from) return@drawWithContent
                     val targetInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == drag.target }
                         ?: return@drawWithContent
+                    val pad = listState.layoutInfo.beforeContentPadding
                     val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-                    val y = if (drag.target > drag.from) {
-                        (targetInfo.offset + targetInfo.size).toFloat()
+                    val rawY = if (drag.target > drag.from) {
+                        (pad + targetInfo.offset + targetInfo.size).toFloat()
                     } else {
-                        targetInfo.offset.toFloat()
+                        (pad + targetInfo.offset).toFloat()
                     }
+                    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
+                    val y = rawY.coerceIn(linePx / 2f, maxY)
                     drawLine(DesktopTheme.accent, Offset(12.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), linePx)
                 },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -174,8 +179,9 @@ private suspend fun PointerInputScope.desktopPageListGesture(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val pad = listState.layoutInfo.beforeContentPadding
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull {
-            down.position.y >= it.offset && down.position.y < it.offset + it.size
+            down.position.y >= pad + it.offset && down.position.y < pad + it.offset + it.size
         } ?: return@awaitEachGesture
         val index = item.index
         if (index !in 0 until pageCount()) return@awaitEachGesture
@@ -192,7 +198,7 @@ private suspend fun PointerInputScope.desktopPageListGesture(
                     break
                 }
                 if (!drag.active && kotlin.math.abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
-                    drag.start(index, down.position.y - item.offset)
+                    drag.start(index, down.position.y - (pad + item.offset))
                     drag.moveBy(change.position.y - down.position.y)
                 } else if (drag.active) {
                     drag.moveBy(change.positionChange().y)
@@ -217,38 +223,33 @@ private fun DesktopPageDragGhost(
     if (from !in 0 until tab.pageCount) return
     val preview = rememberThumbnail(tab, from, tab.hiddenOn(from), revision, cache)
     val label = if (carriedCount > 1) "$carriedCount pages" else "${from + 1}"
-    Row(
-        Modifier
+    Surface(
+        shape = DesktopTheme.controlShape,
+        color = DesktopTheme.popupSurface,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)),
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .offset { IntOffset(0, drag.carriedTop.roundToInt()) }
-            .graphicsLayer {
-                scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
-                shadowElevation = ReorderTokens.LIFT_ELEVATION_DP.dp.toPx()
-                shape = DesktopTheme.controlShape
-                clip = false
-            }
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.popupSurface, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), DesktopTheme.controlShape)
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .offset { IntOffset(0, drag.carriedTop.roundToInt()) },
     ) {
-        Text(
-            text = label,
-            color = DesktopTheme.accent,
-            style = DesktopTheme.numeric,
-            modifier = Modifier.width(if (carriedCount > 1) 56.dp else 22.dp),
-        )
-        if (preview == null) {
-            Box(Modifier.width(THUMB_WIDTH).height(72.dp).background(DesktopTheme.activeSlot))
-        } else {
-            val aspect = preview.height.toFloat() / preview.width.toFloat()
-            Image(
-                bitmap = preview,
-                contentDescription = null,
-                modifier = Modifier.width(THUMB_WIDTH).height((THUMB_WIDTH.value * aspect).dp),
+        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                color = DesktopTheme.accent,
+                style = DesktopTheme.numeric,
+                modifier = Modifier.width(if (carriedCount > 1) 56.dp else 22.dp),
             )
+            if (preview == null) {
+                Box(Modifier.width(THUMB_WIDTH).height(72.dp).background(DesktopTheme.activeSlot))
+            } else {
+                val aspect = preview.height.toFloat() / preview.width.toFloat()
+                Image(
+                    bitmap = preview,
+                    contentDescription = null,
+                    modifier = Modifier.width(THUMB_WIDTH).height((THUMB_WIDTH.value * aspect).dp),
+                )
+            }
         }
     }
 }
