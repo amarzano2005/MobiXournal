@@ -40,86 +40,511 @@
     ]
   }
   </script>
+  <script>
+    try {
+      if (localStorage.getItem('mx-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (_) {}
+  </script>
   <style>
     :root {
-      --bg: #0f1117;
-      --surface: #181b24;
-      --border: rgba(255, 255, 255, 0.1);
-      --text: #f3f5f9;
-      --muted: #a1a8b8;
-      --accent: #6ea8fe;
-      --accent-ink: #0a1426;
+      --bg: #fbfaf8;
+      --bg-alt: #f3f1ec;
+      --ink: #111110;
+      --muted: #5c5b57;
+      --hairline: rgba(17, 17, 16, 0.1);
+      --accent: #1d4ed8;
+      --invert-bg: #121316;
+      --invert-fg: #f8f8f6;
+      --invert-muted: #9ca3af;
+      --dot: rgba(17, 17, 16, 0.08);
+      --shadow-frame: 0 2px 6px rgba(0, 0, 0, 0.05), 0 24px 60px -16px rgba(0, 0, 0, 0.18);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 64px; display: flex; flex-direction: column; gap: 40px; }
-    header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .logo { width: 88px; height: 88px; border-radius: 20px; }
-    h1 { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: -0.02em; }
-    .tagline { font-size: 1.15rem; color: var(--accent); font-weight: 600; }
-    .lead { max-width: 720px; color: var(--muted); font-size: 1.02rem; }
-    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 6px; }
-    .btn {
-      display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 999px;
-      font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    html.dark {
+      --bg: #0d0e11;
+      --bg-alt: #14161b;
+      --ink: #f5f5f3;
+      --muted: #9b9ea8;
+      --hairline: rgba(255, 255, 255, 0.1);
+      --accent: #60a5fa;
+      --invert-bg: #171a21;
+      --invert-fg: #f5f5f3;
+      --invert-muted: #9b9ea8;
+      --dot: rgba(255, 255, 255, 0.07);
+      --shadow-frame: 0 2px 8px rgba(0, 0, 0, 0.35), 0 28px 70px -16px rgba(0, 0, 0, 0.65);
     }
-    .btn-primary { background: var(--accent); color: var(--accent-ink); }
-    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-    .hero-img { width: 100%; max-width: 860px; border-radius: 16px; border: 1px solid var(--border); margin-top: 10px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
-      display: flex; flex-direction: column; gap: 8px;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-    .card h2 { font-size: 1.05rem; color: var(--text); }
-    .card p { font-size: 0.94rem; color: var(--muted); }
-    footer { text-align: center; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); padding-top: 24px; }
-    footer a { color: var(--accent); text-decoration: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; height: auto; }
+
+    .dot-paper {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 560px;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+    .container-narrow { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+
+    .site-header {
+      height: 5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      font-size: 1rem;
+    }
+    .brand img {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .nav a:hover, .theme-btn:hover { color: var(--ink); }
+    .nav .nav-hide-sm, .nav .nav-hide-md { display: none; }
+    .nav-cta { font-weight: 500; color: var(--ink); transition: opacity 0.15s ease; }
+    .nav-cta:hover { opacity: 0.7; }
+    .theme-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    main { display: flex; flex-direction: column; gap: 7rem; padding-bottom: 5rem; }
+
+    .hero { padding-top: 2.5rem; }
+    .hero-copy {
+      max-width: 48rem;
+      margin: 0 auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .eyebrow {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+    }
+    .hero h1 {
+      font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+    }
+    .ink-underline { position: relative; display: inline-block; }
+    .ink-underline svg {
+      position: absolute;
+      left: -4%;
+      bottom: -0.14em;
+      width: 108%;
+      height: 0.32em;
+      pointer-events: none;
+    }
+    .hero-lead {
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 42rem;
+      margin: 0 auto;
+    }
+    .hero-lead code { font-size: 0.88em; color: var(--ink); }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.875rem;
+      padding-top: 0.5rem;
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-solid { background: var(--ink); color: var(--bg); }
+    .btn-solid:hover { opacity: 0.85; }
+    .btn-ghost { color: var(--ink); }
+    .btn-ghost:hover { background: var(--bg-alt); }
+
+    .stage { margin-top: 3.5rem; }
+    .soft-frame {
+      width: 100%;
+      border-radius: 1rem;
+      box-shadow: var(--shadow-frame);
+      transition: opacity 0.25s ease;
+    }
+    .stage-tabs {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem 1.5rem;
+    }
+    .stage-btn {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 0 0 0.3rem;
+      font: inherit;
+      font-size: 0.875rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .stage-btn:hover { color: var(--ink); }
+    .stage-btn.is-active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .work { display: flex; flex-direction: column; gap: 6rem; }
+    .story-desktop {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    .story-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+    .story-copy { display: flex; flex-direction: column; gap: 1rem; }
+    .story-copy h2 {
+      font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .story-copy p { color: var(--muted); font-size: 1rem; }
+
+    .stagger-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3rem;
+      align-items: start;
+    }
+    .stagger-item { display: flex; flex-direction: column; gap: 1.25rem; }
+    .stagger-item figcaption { display: flex; flex-direction: column; gap: 0.5rem; max-width: 28rem; }
+    .stagger-item h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
+    .stagger-item p { font-size: 0.9375rem; color: var(--muted); }
+
+    .formats-strip {
+      border-top: 1px solid var(--hairline);
+      padding-top: 4rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+    .format-col { display: flex; flex-direction: column; gap: 0.6rem; }
+    .format-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.875rem;
+      color: var(--accent);
+    }
+    .format-col h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+    .format-col p { font-size: 0.9375rem; color: var(--muted); }
+
+    .download-band {
+      border-radius: 1.5rem;
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      padding: 3rem 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    .download-copy { display: flex; flex-direction: column; gap: 0.75rem; max-width: 36rem; }
+    .download-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--invert-muted);
+    }
+    .download-copy h2 {
+      font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .download-copy p { color: var(--invert-muted); font-size: 1rem; }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn-light { background: #ffffff; color: #111110; font-weight: 600; }
+    .btn-light:hover { opacity: 0.9; }
+    .btn-outline-light { border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .btn-outline-light:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .site-footer {
+      padding: 1rem 1.5rem 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .footer-links { display: flex; align-items: center; gap: 1.5rem; }
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (min-width: 640px) {
+      .container, .container-narrow, .site-footer { padding-left: 2.5rem; padding-right: 2.5rem; }
+      .nav .nav-hide-sm { display: inline; }
+      .hero { padding-top: 4rem; }
+      .stage { margin-top: 5rem; }
+      .download-band { padding: 4rem 3.5rem; }
+      .site-footer { flex-direction: row; }
+    }
+    @media (min-width: 768px) {
+      .nav .nav-hide-md { display: inline; }
+      .stagger-grid { grid-template-columns: repeat(2, 1fr); gap: 2.5rem; }
+      .stagger-offset { margin-top: 6rem; }
+      .formats-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      main { gap: 8rem; }
+      .work { gap: 7rem; }
+      .story-desktop { grid-template-columns: 5fr 7fr; gap: 3.5rem; }
+      .download-band { flex-direction: row; align-items: center; }
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <header>
-      <img class="logo" src="assets/logo.png" alt="MobiXournal logo" />
-      <h1>MobiXournal</h1>
-      <p class="tagline">Think in ink. Keep every diagram, plot, and circuit alive.</p>
-      <p class="lead">
-        Open-source, offline-first handwritten note-taking, PDF annotation, and interactive STEM drafting app
-        for <strong>Android tablets</strong> and <strong>Windows 11</strong> — with lossless <strong>Xournal++ (<code>.xopp</code>)</strong> compatibility.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/amarzano2005/MobiXournal/releases/latest">Download APK &amp; Windows MSI</a>
-        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Track with Obtainium</a>
-        <a class="btn btn-secondary" href="https://github.com/amarzano2005/MobiXournal">View on GitHub</a>
-      </div>
-      <img class="hero-img" src="assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" />
-    </header>
+  <div class="dot-paper" aria-hidden="true"></div>
 
-    <section class="grid" aria-label="Core features">
-      <article class="card">
-        <h2>Real Stylus Ink</h2>
-        <p>Pressure-sensitive pen, highlighter, ruler, and shape snap with smooth zoom, palm rejection, stylus hover, and split view.</p>
-      </article>
-      <article class="card">
-        <h2>Living STEM Elements</h2>
-        <p>Editable function plots, parametric curves, tables, circuit schematics, geometric shapes &amp; Bézier splines, and live LaTeX math.</p>
-      </article>
-      <article class="card">
-        <h2>PDF Annotation &amp; Audio</h2>
-        <p>Annotate multi-page PDFs with embedded or linked backgrounds, table-of-contents bookmarks, time-synced voice notes, and export to PDF, PNG, or SVG.</p>
-      </article>
-      <article class="card">
-        <h2>Open Formats &amp; Offline Search</h2>
-        <p>No account or cloud lock-in. Native <code>.mobix</code> notebooks and lossless bidirectional <code>.xopp</code> compatibility, with offline handwriting and text search.</p>
-      </article>
+  <header class="container site-header">
+    <a class="brand" href="#top">
+      <img src="assets/logo.png" alt="MobiXournal logo" />
+      <span>MobiXournal</span>
+    </a>
+    <nav class="nav" aria-label="Primary navigation">
+      <a class="nav-hide-sm" href="#work">Showcase</a>
+      <a class="nav-hide-sm" href="#formats">Formats</a>
+      <a class="nav-hide-md" href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-index.md">Guide</a>
+      <button id="theme-toggle" class="theme-btn" type="button">Dark mode</button>
+      <a class="nav-cta" href="https://github.com/amarzano2005/MobiXournal">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="container-narrow hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Open-source for Android tablets &amp; Windows 11 · v2.6.0</p>
+        <h1>
+          Think in
+          <span class="ink-underline">
+            ink.
+            <svg viewBox="0 0 180 24" fill="none" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M3 18 C 48 6, 128 5, 177 14" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" opacity="0.85" />
+            </svg>
+          </span>
+          <br />
+          Keep every diagram alive.
+        </h1>
+        <p class="hero-lead">
+          Handwritten notes, PDF annotation, and editable STEM plots, circuits, and LaTeX —
+          completely offline, with lossless <code>.xopp</code> compatibility.
+        </p>
+        <div class="cta-row">
+          <a class="btn-pill btn-solid" href="#download">Download v2.6.0</a>
+          <a class="btn-pill btn-ghost" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Track with Obtainium →</a>
+        </div>
+      </div>
+
+      <div class="stage">
+        <img id="stage-img" class="soft-frame" src="assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" />
+        <div class="stage-tabs" role="tablist" aria-label="Workspace previews">
+          <button class="stage-btn is-active" type="button" role="tab" aria-selected="true" data-view="ink">Stylus Ink</button>
+          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="desktop">Windows 11</button>
+          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="plot">STEM Plots</button>
+          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="pdf">PDF Markup</button>
+        </div>
+      </div>
     </section>
 
-    <footer>
-      Independent open-source project under GPL-2.0-or-later ·
-      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-index.md">User Guide</a> ·
-      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/releases/index.md">Releases</a> ·
-      <a href="https://github.com/amarzano2005/MobiXournal">GitHub Repository</a>
-    </footer>
+    <section id="work" class="container work" aria-label="Product showcase">
+      <div class="story-desktop">
+        <div class="story-copy">
+          <p class="story-kicker">Tablet &amp; Desktop</p>
+          <h2>Write on your tablet. Finish on Windows 11.</h2>
+          <p>
+            Both apps run on the same shared engine. Pressure curves, palm rejection, layers, and PDF backgrounds stay identical whether you're taking lecture notes on Android or refining diagrams on a desktop screen.
+          </p>
+        </div>
+        <img class="soft-frame" src="assets/preview-desktop.png" alt="MobiXournal running on Windows 11 desktop" />
+      </div>
+
+      <div class="stagger-grid">
+        <figure class="stagger-item">
+          <img class="soft-frame" src="assets/preview-plot.jpg" alt="MobiXournal interactive STEM function plots and diagrams" />
+          <figcaption>
+            <h3>Plots, circuits &amp; math stay editable</h3>
+            <p>
+              Instead of flattening graphs into pixels, MobiXournal keeps function plots, parametric curves, tables, Bézier splines, and LaTeX equations alive after you save and reopen.
+            </p>
+          </figcaption>
+        </figure>
+
+        <figure class="stagger-item stagger-offset">
+          <img class="soft-frame" src="assets/preview-pdf.jpg" alt="MobiXournal multi-page PDF annotation" />
+          <figcaption>
+            <h3>Annotate PDFs with synced voice notes</h3>
+            <p>
+              Mark up textbooks and papers with embedded or linked PDFs, jump through outline bookmarks, record time-synced audio, and export clean PDF, PNG, or SVG.
+            </p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="formats" class="container" aria-label="Open formats and offline design">
+      <div class="formats-strip">
+        <div class="format-col">
+          <div class="format-num">01 / .xopp</div>
+          <h3>Lossless Xournal++ bridge</h3>
+          <p>Open and save <code>.xopp</code> notebooks directly without silent conversion or lost strokes.</p>
+        </div>
+        <div class="format-col">
+          <div class="format-num">02 / .mobix</div>
+          <h3>Native living notebooks</h3>
+          <p>Store rich STEM objects, audio links, and page layouts in an open, local format you control.</p>
+        </div>
+        <div class="format-col">
+          <div class="format-num">03 / Offline</div>
+          <h3>Local search, zero lock-in</h3>
+          <p>No account, no subscription, no cloud required. Search handwriting, typed text, and LaTeX offline.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="container" aria-label="Download MobiXournal">
+      <div class="download-band">
+        <div class="download-copy">
+          <p class="download-kicker">Release v2.6.0 · GPL-2.0-or-later</p>
+          <h2>Start taking notes your way.</h2>
+          <p>Free, open-source builds for Android 8.0+ tablets and Windows 11.</p>
+        </div>
+        <div class="download-actions">
+          <a class="btn-pill btn-light" href="https://github.com/amarzano2005/MobiXournal/releases/latest">Download APK &amp; MSI</a>
+          <a class="btn-pill btn-outline-light" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Obtainium</a>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="container site-footer">
+    <span>MobiXournal — Independent open-source project under GPL-2.0-or-later</span>
+    <div class="footer-links">
+      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-index.md">User Guide</a>
+      <a href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/releases/index.md">Releases</a>
+      <a href="https://github.com/amarzano2005/MobiXournal">GitHub Repository</a>
+    </div>
+  </footer>
+
+  <script>
+    const views = {
+      ink: {
+        src: 'assets/preview.jpg',
+        alt: 'MobiXournal ink canvas with pressure-sensitive pen and STEM tools'
+      },
+      desktop: {
+        src: 'assets/preview-desktop.png',
+        alt: 'MobiXournal running on Windows 11 desktop'
+      },
+      plot: {
+        src: 'assets/preview-plot.jpg',
+        alt: 'MobiXournal interactive STEM function plots and diagrams'
+      },
+      pdf: {
+        src: 'assets/preview-pdf.jpg',
+        alt: 'MobiXournal multi-page PDF annotation'
+      }
+    };
+    const stageImg = document.getElementById('stage-img');
+    const stageButtons = document.querySelectorAll('.stage-btn');
+    stageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = views[btn.dataset.view];
+        if (!next) return;
+        stageImg.style.opacity = '0.35';
+        setTimeout(() => {
+          stageImg.src = next.src;
+          stageImg.alt = next.alt;
+          stageImg.style.opacity = '1';
+        }, 120);
+        stageButtons.forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+      });
+    });
+
+    const toggle = document.getElementById('theme-toggle');
+    const syncToggleLabel = () => {
+      toggle.textContent = document.documentElement.classList.contains('dark') ? 'Light mode' : 'Dark mode';
+    };
+    syncToggleLabel();
+    toggle.addEventListener('click', () => {
+      const dark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('mx-theme', dark ? 'dark' : 'light');
+      } catch (_) {}
+      syncToggleLabel();
+    });
+  </script>
 </body>
 </html>

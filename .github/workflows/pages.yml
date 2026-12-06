@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p _site/assets
           cp -r site/* _site/
-          cp docs/assets/logo.png docs/assets/preview.jpg _site/assets/
+          cp docs/assets/logo.png docs/assets/preview.jpg docs/assets/preview-desktop.png docs/assets/preview-plot.jpg docs/assets/preview-pdf.jpg _site/assets/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
