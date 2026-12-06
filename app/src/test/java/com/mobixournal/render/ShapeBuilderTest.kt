@@ -429,6 +429,28 @@ class ShapeBuilderTest {
         }
     }
 
+    @Test fun upwardDragKeepsTriangleApexOnTopForAllKinds() {
+        for (kind in TriangleKind.entries) {
+            val pts = ShapeBuilder.build(
+                ShapeKind.TRIANGLE,
+                startX = 10.0,
+                startY = 100.0,
+                endX = 110.0,
+                endY = 20.0,
+                widthPt = 1.5,
+                triangleKind = kind,
+            )
+            assertEquals("$kind stays closed", 4, pts.size)
+            val unique = pts.dropLast(1)
+            val minY = unique.minOf { it.y }
+            val maxY = unique.maxOf { it.y }
+            val topCount = unique.count { kotlin.math.abs(it.y - minY) < 1e-6 }
+            val botCount = unique.count { kotlin.math.abs(it.y - maxY) < 1e-6 }
+            assertEquals("$kind must keep one apex at the top", 1, topCount)
+            assertEquals("$kind must keep two base vertices at the bottom", 2, botCount)
+        }
+    }
+
     @Test fun aDegenerateDragFallsBackToALine() {
         val pts = ShapeBuilder.build(ShapeKind.TRAPEZOID, 5.0, 5.0, 5.0, 5.0, widthPt = 1.0)
         assertEquals(2, pts.size)

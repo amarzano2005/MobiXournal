@@ -55,7 +55,8 @@ object CircuitElementFactory {
      * pulled off the user's hand onto a nearby pin.
      */
     fun isConnectorKind(kind: ShapeKind): Boolean =
-        kind == ShapeKind.LINE || kind == ShapeKind.ARROW || kind == ShapeKind.DOUBLE_ARROW || isCircuitKind(kind)
+        kind == ShapeKind.LINE || kind == ShapeKind.ARROW || kind == ShapeKind.DOUBLE_ARROW ||
+            kind == ShapeKind.COORDINATE_AXIS || kind == ShapeKind.DIMENSION || isCircuitKind(kind)
 
     /**
      * Emits canonical pin anchors in unrotated page coordinates relative to the component center.

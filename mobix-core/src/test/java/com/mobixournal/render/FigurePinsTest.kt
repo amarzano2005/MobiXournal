@@ -13,6 +13,7 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,7 +89,7 @@ class FigurePinsTest {
         assertTrue("a figure reaches a line's ends", FigurePins.aimsAt(PinFamily.FIGURE, PinFamily.WIRE))
         assertFalse("but two figures are never pulled together", FigurePins.aimsAt(PinFamily.FIGURE, PinFamily.FIGURE))
         assertFalse("nor is a figure a part's terminal", FigurePins.aimsAt(PinFamily.FIGURE, PinFamily.CIRCUIT))
-        assertFalse("nor an arrow's", FigurePins.aimsAt(PinFamily.FIGURE, PinFamily.ARROW))
+        assertTrue("a figure reaches an arrow's tip symmetrically", FigurePins.aimsAt(PinFamily.FIGURE, PinFamily.ARROW))
     }
 
     /** Every figure a hand draws has a family; a rectangle, a bond and free ink do not. */
@@ -492,6 +493,104 @@ class FigurePinsTest {
             "the ends are handles, the middle of the line is not",
             listOf(50.0 to 50.0),
             FigurePins.withoutHandles(own, bounds, flatX = false, flatY = true),
+        )
+    }
+
+    @Test
+    fun draftPinHintsMatchDraftTargetsForEveryShapeKind() {
+        val page = pageOf(
+            part(100.0, 100.0),
+            wire(200.0, 200.0, 320.0, 200.0),
+            arrow(200.0, 260.0, 340.0, 260.0),
+            figure(400.0, 100.0, 480.0, 180.0),
+        )
+        for (kind in ShapeKind.entries) {
+            val targets = CircuitSnapping.draftTargets(kind, page)
+            assertEquals(
+                "drawing hints for $kind must match snap targets",
+                targets,
+                CircuitSnapping.draftPinHints(kind, page, drawing = true),
+            )
+            assertEquals(
+                "hover hints for $kind must match snap targets",
+                targets,
+                CircuitSnapping.draftPinHints(kind, page, drawing = false),
+            )
+        }
+    }
+
+    @Test
+    fun doubleArrowExposesAndSnapsBothEnds() {
+        val built = ShapeBuilder.build(ShapeKind.DOUBLE_ARROW, 100.0, 100.0, 300.0, 100.0, 1.5)
+        val pins = FigurePins.pinsOf(ShapeKind.DOUBLE_ARROW, built)
+        assertEquals(2, pins.size)
+        val targets = listOf(
+            CircuitSnapping.PinTarget(null, CircuitSnapping.WIRE_END_PIN_ID, 96.0, 103.0, null),
+            CircuitSnapping.PinTarget(null, CircuitSnapping.WIRE_END_PIN_ID, 304.0, 97.0, null),
+        )
+        val snapped = FigurePins.snapEnds(built, ShapeKind.DOUBLE_ARROW, targets, thresholdPt = 12.0)
+        val (sIdx, eIdx) = FigurePins.endIndices(ShapeKind.DOUBLE_ARROW, snapped)
+        assertEquals(96.0, snapped[sIdx].x, 1e-6)
+        assertEquals(103.0, snapped[sIdx].y, 1e-6)
+        assertEquals(304.0, snapped[eIdx].x, 1e-6)
+        assertEquals(97.0, snapped[eIdx].y, 1e-6)
+    }
+
+    @Test
+    fun figurePinSnapAlignsRealTriangleAndEllipsePinsToTarget() {
+        val targets = listOf(CircuitSnapping.PinTarget(null, CircuitSnapping.WIRE_END_PIN_ID, 204.0, 103.0, null))
+        val tri = ShapeBuilder.build(ShapeKind.TRIANGLE, 150.0, 100.0, 250.0, 190.0, 1.5)
+        val triSnapped = FigurePinSnap.snapOutline(tri, ShapeKind.TRIANGLE, targets, thresholdPt = 12.0)
+        assertNotNull("triangle apex near target pin must snap directly onto it", triSnapped.caught)
+        val triPins = FigurePins.pinsOf(ShapeKind.TRIANGLE, triSnapped.points)
+        assertTrue(
+            "a real triangle pin sits exactly on target",
+            triPins.any { (x, y) -> kotlin.math.hypot(x - 204.0, y - 103.0) < 1e-6 },
+        )
+
+        val ellipse = ShapeBuilder.build(ShapeKind.ELLIPSE, 160.0, 105.0, 240.0, 185.0, 1.5)
+        val ellipseSnapped = FigurePinSnap.snapOutline(ellipse, ShapeKind.ELLIPSE, targets, thresholdPt = 12.0)
+        assertNotNull("ellipse outline pin near target must snap onto it", ellipseSnapped.caught)
+        val ellipsePins = FigurePins.pinsOf(ShapeKind.ELLIPSE, ellipseSnapped.points)
+        assertTrue(
+            "a real ellipse pin sits exactly on target",
+            ellipsePins.any { (x, y) -> kotlin.math.hypot(x - 204.0, y - 103.0) < 1e-6 },
+        )
+    }
+
+    @Test
+    fun conicEnvelopeIncludesDiagonalEllipsePinsInNearQuery() {
+        val tilt = Math.toRadians(45.0)
+        val cx = 200.0
+        val cy = 200.0
+        val rx = 100.0
+        val ry = 40.0
+        val ux = rx * kotlin.math.cos(tilt)
+        val uy = rx * kotlin.math.sin(tilt)
+        val vx = -ry * kotlin.math.sin(tilt)
+        val vy = ry * kotlin.math.cos(tilt)
+        val ellipse = ParametricShapeElement(
+            shape = ParametricShapes.ELLIPSE,
+            vertices = listOf(
+                ShapeVertex(cx - vx, cy - vy),
+                ShapeVertex(cx + ux, cy + uy),
+                ShapeVertex(cx + vx, cy + vy),
+                ShapeVertex(cx - ux, cy - uy),
+            ),
+            strokeColor = 0xFF000000.toInt(),
+            strokeWidth = 1.5,
+        )
+        val page = pageOf(ellipse)
+        val allPins = FigurePins.pinsOf(ellipse)
+        val nearTopRight = allPins.maxByOrNull { it.first }!!
+        val found = FigurePins.targets(
+            page,
+            PinFamily.WIRE,
+            near = Bounds(nearTopRight.first - 5.0, nearTopRight.second - 5.0, nearTopRight.first + 5.0, nearTopRight.second + 5.0),
+        )
+        assertTrue(
+            "near query around conic extremity must retain diagonal pin",
+            found.any { kotlin.math.hypot(it.absX - nearTopRight.first, it.absY - nearTopRight.second) < 1e-6 },
         )
     }
 }

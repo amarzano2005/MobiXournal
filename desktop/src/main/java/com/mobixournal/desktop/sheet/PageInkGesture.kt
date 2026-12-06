@@ -28,6 +28,7 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.FigureKind
+import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkEvent
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.MultiStrokeRecognizer
@@ -478,6 +479,8 @@ internal class PageInkGesture(
             val finished = if (activeFigure == null) {
                 val tolerance = StrokeSimplifier.toleranceFor(view().zoom * density, precision)
                 stroke.copy(points = StrokeSimplifier.simplify(stroke.points, tolerance))
+            } else if (drawnTool == Tool.PEN) {
+                stroke.copy(extraAttrs = FigurePins.FIGURE_ATTRS)
             } else stroke
             // A stroke drawn while a take runs carries its `fn`/`ts` from the **one funnel** every
             // committed stroke passes through — not per tool, so a highlighter and a pen cannot stamp

@@ -221,21 +221,16 @@ object CircuitSnapping {
      * ink is never pulled off the user's hand.
      */
     /**
-     * What a **shape being drawn** aims at, or empty for a kind that aims at nothing.
-     *
-     * A connector aims with its own family ([gestureTargets]); a drawn **figure** aims at the ends of the lines
-     * it may be paired with, so the corner under the hand lands on the pin the sheet already marks for it — the
-     * pairing made while the figure is still being inserted, not only after the lift.
+     * What a **shape being drawn** aims at (and what pin hints it shows while hovering or dragging),
+     * or empty for a kind with no pin family. Hints and snap targets come from this same rule so
+     * every revealed diamond can actually be joined.
      */
-    fun draftTargets(kind: ShapeKind, page: Page, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> {
-        val actor = FigurePins.familyOf(kind)?.takeIf { it == PinFamily.FIGURE } ?: FigurePins.aimFamily(kind)
-        return actor?.let { FigurePins.targets(page, it, hiddenLayers = hiddenLayers) }.orEmpty()
-    }
+    fun draftTargets(kind: ShapeKind, page: Page, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> =
+        FigurePins.familyOf(kind)?.let { FigurePins.targets(page, it, hiddenLayers = hiddenLayers) }.orEmpty()
 
-    fun draftPinHints(kind: ShapeKind, page: Page, drawing: Boolean, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> {
-        val aims = if (drawing) CircuitElementFactory.isConnectorKind(kind) else FigurePins.aimFamily(kind) != null
-        return if (aims) draftTargets(kind, page, hiddenLayers) else FigurePins.joinedBy(page, kind, hiddenLayers = hiddenLayers)
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun draftPinHints(kind: ShapeKind, page: Page, drawing: Boolean, hiddenLayers: Set<Int> = emptySet()): List<PinTarget> =
+        draftTargets(kind, page, hiddenLayers)
 
     fun gestureTargets(
         kind: ShapeKind,

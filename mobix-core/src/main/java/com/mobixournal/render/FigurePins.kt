@@ -221,29 +221,22 @@ object FigurePins {
     }
 
     /**
-     * Whether a gesture of [actor] may join [target] — the mark it shows and the target its magnet takes.
-     *
-     * A circuit reaches wires; a wire reaches parts, wires, **arrows' tips** and drawn figures; an arrow
-     * reaches every family; a drawn figure reaches the ends of the lines it can be paired with. Two figures
-     * are never pulled together.
-     *
-     * A wire reaching an arrow was refused, and the refusal was invisible: the arrow could join the wire but
-     * the wire could not join the tip it was drawn onto, so a line aimed at a tip kept the hand's few points
-     * of slop and the pair was left **nearly** joined — the tip's handle and the wire's end pin a tenth of an
-     * inch apart, which read as "the pins do not attach". A joint is one joint whichever end is drawn second,
-     * and an arrow offers its tip and nothing else ([tip]), so nothing else can be caught by mistake.
+     * Whether a gesture of [actor] may join [target] — symmetric between figures and the connectors
+     * (`WIRE` / `ARROW`) that join them. Two figures are never pulled together.
      */
     fun aimsAt(actor: PinFamily, target: PinFamily): Boolean = when (actor) {
         PinFamily.CIRCUIT -> target == PinFamily.CIRCUIT || target == PinFamily.WIRE
         PinFamily.WIRE -> true
         PinFamily.ARROW -> true
-        PinFamily.FIGURE -> target == PinFamily.WIRE
+        PinFamily.FIGURE -> target == PinFamily.WIRE || target == PinFamily.ARROW
     }
 
     /** The pins [element] itself carries — a part's terminals, a figure stroke's corners, ends and tip. */
     fun pinsOf(element: Element): List<Pair<Double, Double>> = when (element) {
         is CircuitElement -> element.pins.map { CircuitSnapping.pinAbsolutePosition(element, it) }
-        is Stroke -> pinFamilyOf(element)?.let { pinsOf(it, element.points) }.orEmpty()
+        is Stroke -> pinFamilyOf(element)?.let {
+            if (figureKindOf(element) == ShapeKind.DOUBLE_ARROW) ends(element.points) else pinsOf(it, element.points)
+        }.orEmpty()
         is ParametricShapeElement -> pinFamilyOf(element)?.let { pinsOf(it, pointsOf(element)) }.orEmpty()
         else -> emptyList()
     }
@@ -471,7 +464,7 @@ object FigurePins {
     fun pinsOf(kind: ShapeKind, points: List<StrokePoint>): List<Pair<Double, Double>> =
         when (familyOfPoints(points) ?: familyOf(kind)) {
             PinFamily.WIRE -> ends(points)
-            PinFamily.ARROW -> listOfNotNull(tip(points))
+            PinFamily.ARROW -> if (kind == ShapeKind.DOUBLE_ARROW) ends(points) else listOfNotNull(tip(points))
             PinFamily.FIGURE -> borderPins(points)
             else -> emptyList()
         }
@@ -517,8 +510,8 @@ object FigurePins {
         val (startIndex, endIndex) = endIndices(kind, points)
         val start = points[startIndex]
         val end = points[endIndex]
-        // An arrow attaches by its **tip** only, so its tail is never pulled: what the user drew is kept.
-        val arrowOnly = (familyOfPoints(points) ?: familyOf(kind)) == PinFamily.ARROW
+        // Only a single-headed arrow attaches by its tip alone; double arrows snap both ends.
+        val arrowOnly = kind == ShapeKind.ARROW
         val snapStart = if (arrowOnly) {
             null
         } else {
@@ -566,7 +559,7 @@ object FigurePins {
                     }
                     is Stroke -> {
                         if (near != null && !envelopeOf(element).intersects(near)) return@forEachIndexed
-                        for ((x, y) in pinsOf(family, element.points)) {
+                        for ((x, y) in pinsOf(element)) {
                             out += PinTarget(null, CircuitSnapping.WIRE_END_PIN_ID, x, y, null)
                         }
                     }
@@ -691,7 +684,11 @@ object FigurePins {
             element.points.minOf { it.x }, element.points.minOf { it.y },
             element.points.maxOf { it.x }, element.points.maxOf { it.y },
         )
-        is ParametricShapeElement -> Bounds(
+        is ParametricShapeElement -> ParametricShapes.conicFrame(element)?.let { f ->
+            val halfW = hypot(f.ux, f.vx)
+            val halfH = hypot(f.uy, f.vy)
+            Bounds(f.cx - halfW, f.cy - halfH, f.cx + halfW, f.cy + halfH)
+        } ?: Bounds(
             element.vertices.minOf { it.x }, element.vertices.minOf { it.y },
             element.vertices.maxOf { it.x }, element.vertices.maxOf { it.y },
         )

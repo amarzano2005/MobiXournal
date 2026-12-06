@@ -33,13 +33,14 @@ internal class FigurePlacementDrag(
         com.mobixournal.render.Snapping.lattice(it.background, it.width)::snap
     }
     val targets = page?.let { CircuitSnapping.draftTargets(kind, it, hiddenLayers) }.orEmpty()
-    private val anchor = magnet.draftPoint(press.x, press.y, true, targets, scale, grid)
+    private val dragTargets = if (com.mobixournal.render.FigurePinSnap.usesOutlineSnap(kind)) emptyList() else targets
+    private val anchor = magnet.draftPoint(press.x, press.y, true, dragTargets, scale, grid)
     val endCaught: Boolean get() = magnet.caught.lastOrNull() != null
     val caught: List<CircuitSnapping.PinTarget> get() = magnet.caught.filterNotNull()
     val initialSpan = CircuitSpan(anchor.first, anchor.second, anchor.first, anchor.second)
 
     fun spanAt(pointer: Vec2): CircuitSpan {
-        val (x, y) = magnet.draftPoint(pointer.x, pointer.y, false, targets, scale, grid)
+        val (x, y) = magnet.draftPoint(pointer.x, pointer.y, false, dragTargets, scale, grid)
         return CircuitSpan(anchor.first, anchor.second, x, y)
     }
 }

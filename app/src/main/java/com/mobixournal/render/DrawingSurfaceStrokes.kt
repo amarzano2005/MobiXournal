@@ -97,16 +97,24 @@ internal fun DrawingSurfaceView.extendStrokeFrom(sample: InkPointer, force: Bool
             ink.current = null
         } else {
             ink.currentStrokes = null
-            ink.current = ArrayList(
-                ShapeBuilder.build(
-                    shapeKind ?: return,
-                    shapeDraft.startX, shapeDraft.startY, shapeDraft.endX, shapeDraft.endY, shapeDraft.widthPt,
-                    tableRows, tableCols, tableHeader,
-                    triangleKind, scaleneAngleA, scaleneAngleB, scaleneAngleC,
-                    trapezoidKind, trapezoidAngleA, trapezoidAngleB,
-                    polygonSides,
-                ),
+            val kind = shapeKind ?: return
+            val built = ShapeBuilder.build(
+                kind,
+                shapeDraft.startX, shapeDraft.startY, shapeDraft.endX, shapeDraft.endY, shapeDraft.widthPt,
+                tableRows, tableCols, tableHeader,
+                triangleKind, scaleneAngleA, scaleneAngleB, scaleneAngleC,
+                trapezoidKind, trapezoidAngleA, trapezoidAngleB,
+                polygonSides,
             )
+            val pts = if (FigurePinSnap.usesOutlineSnap(kind)) {
+                FigurePinSnap.snapOutline(
+                    built,
+                    kind,
+                    CircuitSnapping.draftTargets(kind, box.page),
+                    CircuitSnapping.thresholdFor(box.scale),
+                ).points
+            } else built
+            ink.current = ArrayList(pts)
         }
         render()
     } else {
@@ -497,7 +505,9 @@ private fun DrawingSurfaceView.snappedShapePoint(
     val kind = shapeKind ?: return snappedPoint(box, x, y)
     // A connector aims with its own family; a **figure** aims at the ends of the lines it is paired with, so
     // its corner lands on the pin while it is still being inserted (`draftTargets`).
-    val targets = CircuitSnapping.draftTargets(kind, box.page)
+    val targets = if (FigurePinSnap.usesOutlineSnap(kind)) {
+        emptyList()
+    } else CircuitSnapping.draftTargets(kind, box.page)
     if (targets.isEmpty()) return snappedPoint(box, x, y)
     val grid: (Double, Double) -> Pair<Double, Double> = { gx, gy ->
         if (snapToGrid) Snapping.lattice(box.page.background, box.page.width).snap(gx, gy) else gx to gy

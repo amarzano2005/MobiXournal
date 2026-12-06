@@ -279,36 +279,26 @@ object ShapeBuilder {
                 val s = minOf(width, height * 2.0 / kotlin.math.sqrt(3.0))
                 val h = s * kotlin.math.sqrt(3.0) / 2.0
                 val cx = (l + r) / 2.0
-                if (sy <= ey) {
-                    val yTop = top + (height - h) / 2.0
-                    val yBot = yTop + h
-                    listOf(p(cx, yTop, w), p(cx + s / 2.0, yBot, w), p(cx - s / 2.0, yBot, w), p(cx, yTop, w))
-                } else {
-                    val yTop = top + (height - h) / 2.0
-                    val yBot = yTop + h
-                    listOf(p(cx - s / 2.0, yTop, w), p(cx + s / 2.0, yTop, w), p(cx, yBot, w), p(cx - s / 2.0, yTop, w))
-                }
+                val yTop = top + (height - h) / 2.0
+                val yBot = yTop + h
+                listOf(p(cx, yTop, w), p(cx + s / 2.0, yBot, w), p(cx - s / 2.0, yBot, w), p(cx, yTop, w))
             }
             TriangleKind.RIGHT -> {
-                listOf(p(sx, sy, w), p(sx, ey, w), p(ex, ey, w), p(sx, sy, w))
+                listOf(p(sx, top, w), p(sx, bot, w), p(ex, bot, w), p(sx, top, w))
             }
             TriangleKind.ISOSCELES -> {
                 val cx = (l + r) / 2.0
-                if (sy <= ey) {
-                    listOf(p(cx, top, w), p(r, bot, w), p(l, bot, w), p(cx, top, w))
-                } else {
-                    listOf(p(l, top, w), p(r, top, w), p(cx, bot, w), p(l, top, w))
-                }
+                listOf(p(cx, top, w), p(r, bot, w), p(l, bot, w), p(cx, top, w))
             }
             TriangleKind.SCALENE -> {
-                scaleneTriangle(l, top, r, bot, sy <= ey, w, angleA, angleB, angleC)
+                scaleneTriangle(l, top, r, bot, w, angleA, angleB, angleC)
             }
         }
     }
 
     private fun scaleneTriangle(
         l: Double, top: Double, r: Double, bot: Double,
-        apexUp: Boolean, w: Double,
+        w: Double,
         aA: Double, aB: Double, aC: Double,
     ): List<StrokePoint> {
         val total = aA + aB + aC
@@ -347,19 +337,11 @@ object ShapeBuilder {
         val scaledH = normH * scale
 
         val xOff = l + (boxW - scaledW) / 2.0 - xMin * scale
-        return if (apexUp) {
-            val yOff = top + (boxH - scaledH) / 2.0 + scaledH
-            val ptA = p(xOff, yOff, w)
-            val ptB = p(xOff + c * scale, yOff, w)
-            val ptC = p(xOff + cx * scale, yOff - cy * scale, w)
-            listOf(ptC, ptB, ptA, ptC)
-        } else {
-            val yOff = top + (boxH - scaledH) / 2.0
-            val ptA = p(xOff, yOff, w)
-            val ptB = p(xOff + c * scale, yOff, w)
-            val ptC = p(xOff + cx * scale, yOff + cy * scale, w)
-            listOf(ptC, ptB, ptA, ptC)
-        }
+        val yOff = top + (boxH - scaledH) / 2.0 + scaledH
+        val ptA = p(xOff, yOff, w)
+        val ptB = p(xOff + c * scale, yOff, w)
+        val ptC = p(xOff + cx * scale, yOff - cy * scale, w)
+        return listOf(ptC, ptB, ptA, ptC)
     }
 
     /**

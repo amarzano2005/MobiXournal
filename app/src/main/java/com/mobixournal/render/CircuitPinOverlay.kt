@@ -34,13 +34,15 @@ internal fun DrawingSurfaceView.drawCircuitPins(canvas: Canvas) {
         val page = pageAt(ink.currentPage) ?: return
         val box = layout.boxes.getOrNull(ink.currentPage) ?: return
         val targets = CircuitSnapping.draftPinHints(drawingKind, page, drawing = true)
-        val nearEnd = ElementInteraction.filterTargetsByProximity(
-            targets, shapeDraft.endX, shapeDraft.endY, box.scale,
-        )
-        val nearStart = ElementInteraction.filterTargetsByProximity(
-            targets, shapeDraft.startX, shapeDraft.startY, box.scale,
-        )
-        val visible = (nearEnd + nearStart).distinctBy { it.absX to it.absY }
+        val probePoints = if (FigurePinSnap.usesOutlineSnap(drawingKind)) {
+            ink.current?.let { FigurePins.pinsOf(drawingKind, it) }?.takeIf { it.isNotEmpty() }
+                ?: listOf(shapeDraft.startX to shapeDraft.startY, shapeDraft.endX to shapeDraft.endY)
+        } else {
+            listOf(shapeDraft.startX to shapeDraft.startY, shapeDraft.endX to shapeDraft.endY)
+        }
+        val visible = probePoints.flatMap { (px, py) ->
+            ElementInteraction.filterTargetsByProximity(targets, px, py, box.scale)
+        }.distinctBy { it.absX to it.absY }
         drawPinTargets(canvas, ink.currentPage, visible, highlightCaught = true)
         return
     }
@@ -127,5 +129,10 @@ private fun drawDiamond(canvas: Canvas, cx: Float, cy: Float, radius: Float, pai
 private fun DrawingSurfaceView.caughtByGesture(target: CircuitSnapping.PinTarget): Boolean {
     fun on(x: Double, y: Double) =
         hypot(target.absX - x, target.absY - y) <= CAUGHT_EPSILON_PT
+    val kind = shapeKind
+    if (kind != null && FigurePinSnap.usesOutlineSnap(kind)) {
+        val current = ink.current
+        if (current != null && FigurePins.pinsOf(kind, current).any { (px, py) -> on(px, py) }) return true
+    }
     return on(shapeDraft.startX, shapeDraft.startY) || on(shapeDraft.endX, shapeDraft.endY)
 }

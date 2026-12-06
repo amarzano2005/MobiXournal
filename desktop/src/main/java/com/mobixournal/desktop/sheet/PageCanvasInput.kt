@@ -482,16 +482,23 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
         val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
         val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
         val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, ink.width, constrained, figures)
-        val points = if (com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind)) {
-            FigurePins.snapEnds(outline, kind, placement.targets, CircuitSnapping.thresholdFor(view.current().zoom * density))
-        } else outline
+        val threshold = CircuitSnapping.thresholdFor(view.current().zoom * density)
+        val (points, caughtTargets) = when {
+            com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind) ->
+                FigurePins.snapEnds(outline, kind, placement.targets, threshold) to placement.caught
+            com.mobixournal.render.FigurePinSnap.usesOutlineSnap(kind) -> {
+                val snapped = com.mobixournal.render.FigurePinSnap.snapOutline(outline, kind, placement.targets, threshold)
+                snapped.points to listOfNotNull(snapped.caught)
+            }
+            else -> outline to placement.caught
+        }
         if (points.size < 2 || points.none { it.x != points.first().x || it.y != points.first().y }) return
         val pointer = samplePointer(lastChange)
         val samples = points.map { point -> InkSample(point.x, point.y, 1f, pointer) }
         Snapshot.withMutableSnapshot {
             draft.clear()
             draft.addAll(samples)
-            tab.magnetTargets = placement.caught
+            tab.magnetTargets = caughtTargets
             tab.draftPinSpan = span
         }
         visiblePoints = points

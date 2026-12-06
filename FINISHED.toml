@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pin-snapping-and-triangle-orientation-fix"
+title = "Unify figure pin snapping and keep upward-dragged triangles upright"
+description = "Fixed upward triangle orientation in ShapeBuilder.triangle; aligned draftPinHints with draftTargets in CircuitSnapping; updated FigurePins aimsAt/DOUBLE_ARROW/conic envelopeOf; added shared FigurePinSnap.snapOutline and usesOutlineSnap across Android and Desktop; marked Desktop freehand recognised strokes with FIGURE_ATTRS; added guard tests in FigurePinsTest and ShapeBuilderTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared FigurePinSnap, FigurePins, CircuitSnapping, and ShapeBuilder in mobix-core consumed identically by Android (DrawingSurfaceStrokes/CircuitPinOverlay) and Desktop (CircuitGesture/PageCanvasInput/PageInkGesture); docs: pins and triangle shape contracts preserved without doc drift (DocsGuardTest passes); tests: FigurePinsTest, CircuitSnappingTest, ShapeBuilderTest, CircuitGestureTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "rotated-ellipse-parametric-fix"
 title = "Preserve ellipse tilt when committing parametric conics"
 description = "Updated ParametricShapes.conicElementFromPoints to recover principal axes via covariance (normalized into (-45, 45] deg for stable [N,E,S,W] cardinal ordering) and emit rotated conic vertices, preserving tilt and aspect ratio for recognised ellipses."
