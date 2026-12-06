@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "smooth-pages-and-bookmarks-drag"
+title = "Fix Pages scroll drift/fling and align BookmarkOverlayGhost settle"
+description = "Fixed scroll drift and fling in PageListPanel.kt and aligned BookmarkOverlayGhost settle with live blockHeightPx target in BookmarkDragList.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: Pages and Bookmarks stop residual fling on drag start and settle seamlessly without horizontal jump; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "linear-page-drop-settle"
 title = "Lock LazyColumn scroll on drop and track live settle target"
 description = "Preserved LazyListState scroll position across drop in PageListPanel.kt and computed liveTargetTop in PageListDragLayer.kt."

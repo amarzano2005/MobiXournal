@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -328,19 +330,17 @@ private fun ColumnScope.PageListRows(
     onSelection: (Set<Int>) -> Unit,
     onGoToPage: (Int) -> Unit,
 ) {
-    val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.toPx() }
+    val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.roundToPx().toFloat() }
     val drag = remember(rowHeightPx) { PageListDrag(rowHeightPx) }
     val listState = rememberLazyListState(); val scope = rememberCoroutineScope()
     val thumbCache = remember(surface) { ConcurrentHashMap<Pair<Page, Int>, ImageBitmap>() }
     var viewportPx by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
-    val latestCount by rememberUpdatedState(pageCount)
-    val latestActing by rememberUpdatedState(acting)
+    val latestCount by rememberUpdatedState(pageCount); val latestActing by rememberUpdatedState(acting)
     val latestPages by rememberUpdatedState(pages)
     val latestCarryTo by rememberUpdatedState(carryTo)
-    val latestReorder by rememberUpdatedState(onReorder)
-    val latestSelect by rememberUpdatedState(onSelection)
+    val latestReorder by rememberUpdatedState(onReorder); val latestSelect by rememberUpdatedState(onSelection)
     val latestGoTo by rememberUpdatedState(onGoToPage)
     val landing by remember(drag, listState, rowHeightPx, pageCount) {
         derivedStateOf { if (drag.from != null) drag.landing(scrollPxOf(listState, rowHeightPx), pageCount) ?: -1 else -1 }
@@ -363,14 +363,14 @@ private fun ColumnScope.PageListRows(
                         listState = listState,
                         rowHeightPx = rowHeightPx,
                         pageCount = { latestCount },
-                        onDragStart = { settling = null },
+                        onDragStart = { settling = null; scope.launch(start = CoroutineStart.UNDISPATCHED) { listState.stopScroll() } },
                         onDrop = { from, to ->
                             val keepIndex = listState.firstVisibleItemIndex; val keepOffset = listState.firstVisibleItemScrollOffset
                             settling = pageDropSettle(drag, listState, rowHeightPx, from, to, latestPages, latestActing, latestCount, ++settleToken)
                             if (from in latestActing && latestActing.size > 1) {
                                 ReorderMath.groupDragTarget(latestActing, from, to, latestCount)?.let { latestCarryTo(latestActing, it) }
                             } else if (to != from) { latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to) }
-                            scope.launch { listState.scrollToItem(keepIndex, keepOffset) }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { listState.scrollToItem(keepIndex, keepOffset) }
                         },
                         onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )

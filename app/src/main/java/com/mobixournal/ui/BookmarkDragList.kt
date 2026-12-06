@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -31,7 +33,9 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class BookmarkSettle(
@@ -57,6 +61,7 @@ internal fun BookmarkDragList(
 ) {
     val order = remember(all) { OutlineDragOrder(all) }
     var carried by remember { mutableStateOf<OutlineRow?>(null) }
+    val scope = rememberCoroutineScope()
     var settling by remember { mutableStateOf<BookmarkSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
     var y by remember { mutableFloatStateOf(0f) }
@@ -90,6 +95,7 @@ internal fun BookmarkDragList(
             Modifier.fillMaxSize().bookmarkDragGesture(
                 list = list, enabled = enabled, shown = { latestShown },
                 onStart = { row, pointerY, grabOffset, itemHeight ->
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { list.stopScroll() }
                     settling = null; carried = row; y = pointerY; grab = grabOffset; height = itemHeight
                 },
                 onMovePointer = { y = it },
@@ -112,7 +118,7 @@ internal fun BookmarkDragList(
         )
         BookmarkOverlayGhost(
             carried = carried, settling = settling, heightPx = height, dragTopPx = { y - grab },
-            currentShown = { latestShown },
+            list = list, currentShown = { latestShown },
             onSettleDone = { done -> if (settling?.token == done) settling = null },
         )
     }
@@ -183,19 +189,20 @@ private fun bookmarkDropSettle(
     val visible = list.layoutInfo.visibleItemsInfo
     val fromIdx = shown.indexOfFirst { it.id == row.id }
     val blockEnd = if (fromIdx >= 0) bookmarkSubtreeEnd(shown, fromIdx) else fromIdx
+    val blockH = bookmarkBlockHeightPx(shown, row.id, list, heightPx)
     val targetTop = if (anchor != null) {
         val anchorIdx = shown.indexOfFirst { it.id == anchor.rowId }
         val at = visible.firstOrNull { it.key == anchor.rowId }
         if (at != null && fromIdx >= 0 && anchorIdx >= 0) {
             val movingDown = anchorIdx > blockEnd
-            (pad + at.offset + (if (anchor.after) at.size else 0) - (if (movingDown) heightPx else 0)).toFloat()
+            (pad + at.offset + (if (anchor.after) at.size else 0)).toFloat() - (if (movingDown) blockH else 0f)
         } else startTop
     } else {
         visible.firstOrNull { it.key == row.id }?.let { (pad + it.offset).toFloat() } ?: startTop
     }
     return BookmarkSettle(
         row = row, heightPx = heightPx, startTopPx = startTop, targetTopPx = targetTop,
-        lastAnchor = anchor, blockHeightPx = bookmarkBlockHeightPx(shown, row.id, list, heightPx),
+        lastAnchor = anchor, blockHeightPx = blockH,
         previousShown = if (anchor != null) shown else emptyList(), token = token,
     )
 }
@@ -244,6 +251,7 @@ private fun BookmarkOverlayGhost(
     settling: BookmarkSettle?,
     heightPx: Int,
     dragTopPx: () -> Float,
+    list: LazyListState,
     currentShown: () -> List<OutlineRow>,
     onSettleDone: (Int) -> Unit,
 ) {
@@ -274,36 +282,43 @@ private fun BookmarkOverlayGhost(
     val shadowPx = with(density) { DRAG_GHOST_SHADOW.toPx() }
     val cornerRadiusPx = with(density) { 8.dp.toPx() }
     val rimStrokePx = with(density) { 1.dp.toPx() }
-    val ghostShape = remember { RoundedCornerShape(8.dp) }
+    val progress = if (carried != null) 0f else settleProgress.value.coerceIn(0f, 1f)
+    val ghostShape = RoundedCornerShape((8f * (1f - progress)).dp)
     val accent = MaterialTheme.colorScheme.primary
-    val bg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val bg = lerp(MaterialTheme.colorScheme.surfaceContainerHighest, Color.Transparent, progress)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
             .height(with(density) { hPx.toDp() })
             .graphicsLayer {
-                val scale = if (carried != null) pickupScale.value else 1.03f - 0.03f * settleProgress.value
+                val scale = if (carried != null) pickupScale.value else 1.03f - 0.03f * progress
                 scaleX = scale
                 scaleY = scale
                 translationY = if (carried != null) dragTopPx() else {
-                    activeSettle!!.startTopPx + (activeSettle.targetTopPx - activeSettle.startTopPx) * settleProgress.value
+                    val s = activeSettle!!
+                    val liveTarget = if (s.previousShown.isNotEmpty() && latestShown() !== s.previousShown) {
+                        val pad = list.layoutInfo.beforeContentPadding
+                        list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == s.row.id }?.let { (pad + it.offset).toFloat() }
+                    } else null
+                    val targetY = liveTarget ?: s.targetTopPx
+                    s.startTopPx + (targetY - s.startTopPx) * progress
                 }
-                shadowElevation = if (carried != null) shadowPx else shadowPx * (1f - settleProgress.value)
+                shadowElevation = shadowPx * (1f - progress)
                 shape = ghostShape
                 clip = true
             }
             .background(bg, ghostShape)
             .drawWithContent {
                 drawContent()
-                val rimAlpha = if (carried != null) ReorderTokens.LIFT_RIM_ALPHA else ReorderTokens.LIFT_RIM_ALPHA * (1f - settleProgress.value)
+                val rimAlpha = ReorderTokens.LIFT_RIM_ALPHA * (1f - progress)
                 if (rimAlpha > 0.001f) {
                     val inset = rimStrokePx / 2f
+                    val radius = cornerRadiusPx * (1f - progress)
                     drawRoundRect(
                         color = accent.copy(alpha = rimAlpha),
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - rimStrokePx, size.height - rimStrokePx),
-                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                        cornerRadius = CornerRadius(radius, radius),
                         style = Stroke(width = rimStrokePx),
                     )
                 }
