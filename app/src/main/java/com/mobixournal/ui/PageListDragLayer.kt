@@ -220,7 +220,8 @@ internal fun PageOverlayGhost(
                     drag.liftedTop(from, scrollPxOf(listState, rowHeightPx))
                 } else {
                     val s = activeSettle!!
-                    s.startTopPx + (s.targetTopPx - s.startTopPx) * progress
+                    val liveTargetTop = s.settledIndex * rowHeightPx - scrollPxOf(listState, rowHeightPx)
+                    s.startTopPx + (liveTargetTop - s.startTopPx) * progress
                 }
                 shadowElevation = shadowPx * (1f - progress)
                 shape = ghostShape

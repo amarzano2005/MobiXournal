@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,8 +44,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mobixournal.design.DocumentNavigationLayout
 import androidx.compose.runtime.rememberUpdatedState
@@ -329,7 +330,7 @@ private fun ColumnScope.PageListRows(
 ) {
     val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.toPx() }
     val drag = remember(rowHeightPx) { PageListDrag(rowHeightPx) }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(); val scope = rememberCoroutineScope()
     val thumbCache = remember(surface) { ConcurrentHashMap<Pair<Page, Int>, ImageBitmap>() }
     var viewportPx by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
@@ -364,13 +365,12 @@ private fun ColumnScope.PageListRows(
                         pageCount = { latestCount },
                         onDragStart = { settling = null },
                         onDrop = { from, to ->
+                            val keepIndex = listState.firstVisibleItemIndex; val keepOffset = listState.firstVisibleItemScrollOffset
                             settling = pageDropSettle(drag, listState, rowHeightPx, from, to, latestPages, latestActing, latestCount, ++settleToken)
                             if (from in latestActing && latestActing.size > 1) {
-                                val target = ReorderMath.groupDragTarget(latestActing, from, to, latestCount)
-                                if (target != null) latestCarryTo(latestActing, target)
-                            } else if (to != from) {
-                                latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to)
-                            }
+                                ReorderMath.groupDragTarget(latestActing, from, to, latestCount)?.let { latestCarryTo(latestActing, it) }
+                            } else if (to != from) { latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to) }
+                            scope.launch { listState.scrollToItem(keepIndex, keepOffset) }
                         },
                         onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )
