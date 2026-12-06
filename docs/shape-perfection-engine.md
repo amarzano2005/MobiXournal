@@ -106,13 +106,13 @@ So a rebuilt polygon is now measured against the ink that produced it before it 
 | every corner ≥ 12°, every side ≥ 5% of the diagonal | — | a sliver is not a figure |
 
 Both classes are asked, and the **closer** one wins rather than the first one in a cascade. When the
-fit agrees with neither, `PolygonCorners` steps in: RDP over the closed ring (epsilon 2% of the
-diagonal) finds the corners the piecewise fit missed, every vertex nearly collinear with its
-neighbours is merged away (the seam — the stroke's own start point, which sits mid-side whenever the
-user began drawing mid-side), and the same line fit, intersection, rebuild and agreement test run on
-that ring. RDP assumes nothing about where the sides are, so the four corners of a squat rectangle and
-the three of a wide triangle come out at any sample density — a fast square drawn with three samples a
-side is recognised now, where before it was left as ink.
+fit agrees with neither, `PolygonCorners` steps in: closure accepts gaps up to **22%** of the diagonal
+(`CLOSE_FRACTION = 0.22`), RDP tries `2%` (`EPSILON_FRACTION`) and retries once at `3.2%` (`WOBBLE_EPSILON_FRACTION`)
+when hand wobble splits a side past 6 chords, merges the seam and micro-bevels (`< 5%` of diagonal),
+and runs the same line fit, intersection, rebuild and agreement test on that 3..6-gon ring. RDP assumes
+nothing about where the sides are, so the four corners of a squat rectangle, rhombus or trapezoid, the
+three of a wide triangle, and 5..6-gons come out at any sample density — a fast square drawn with three
+samples a side is recognised now, where before it was left as ink.
 
 What the fallback cannot do is invent a figure: a circle has no corners to cut, and a polygon that
 hugs a scribble fails the agreement test. It only offers a corner set the first detector missed.

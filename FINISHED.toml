@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polygon-hand-drawn-closure-fix"
+title = "Fix hand-drawn polygon closure and wobble tolerance"
+description = "Raised PolygonCorners closure threshold to 22% of bounding-box diagonal scaled by sensitivity, added a 3.2% RDP wobble-tolerance retry pass when corners exceed 7, and lowered ShapeRecognizer.generalPolygon 4-gon non-right deviation guard from 22 deg to 18 deg (at scale >= 0.85)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared PolygonCorners and ShapeRecognizer threshold fixes used by both Android and Desktop; docs: updated docs/shape-perfection-engine.md; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, ShapeRecognizerCornersTest, DesktopShapeRecognitionTest, HoldSnapTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "desktop-documents-three-format-cards"
 title = "Show distinct 3-column format cards for .mobix, .xopp (Gzip), and .xopp (Package)"
 description = "Updated DocumentsSettings to display 3 distinct format cards (.mobix, .xopp (Gzip), .xopp (Package)) in a 3-column grid and fixed DesktopTextFeedbackContractTest to read SettingsSectionRow.kt."

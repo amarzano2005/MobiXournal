@@ -187,7 +187,7 @@ object ShapeRecognizer {
         }
 
         // The fit was one side short (or its ring was rejected): ask the corner detector for a ring.
-        val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5))
+        val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5), scale = scale)
         for (ring in cornerRings) {
             val segments = segmentsOf(ring.points, ring.breaks, ring.sides)
             bestStrictPolygon(ring.points, widthPt, segments, scale)?.let { return it }
@@ -525,12 +525,13 @@ object ShapeRecognizer {
         val ring = closedPolygonFromTail(segments, sides = segments.size, widthPt = widthPt, scale = scale)
             ?: return null
         if (segments.size == 4) {
-            // Deliberately non-rectangular 4-gons only (>22° off 90°), preserving skewed-rectangle rejection.
+            if (scale < 0.85) return null
+            // Deliberately non-rectangular 4-gons (>18° off 90°), preserving low-sensitivity skewed-rectangle rejection.
             val hasNonRightCorner = (0 until 4).any { i ->
                 val prev = ring[(i + 3) % 4]
                 val curr = ring[i]
                 val next = ring[(i + 1) % 4]
-                abs(interiorAngleDeg(prev, curr, next) - 90.0) > 22.0
+                abs(interiorAngleDeg(prev, curr, next) - 90.0) > 18.0
             }
             if (!hasNonRightCorner) return null
         }

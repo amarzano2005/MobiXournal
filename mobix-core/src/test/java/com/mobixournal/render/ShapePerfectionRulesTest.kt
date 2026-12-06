@@ -142,6 +142,30 @@ class ShapePerfectionRulesTest {
         assertNull("far stroke must not compose into an arrow", MultiStrokeRecognizer.tryArrow(shaft, unrelated, 1.5))
     }
 
+    @Test
+    fun `hand-drawn polygons with realistic closing gap and side bow are recognised`() {
+        val rhombus = handDrawnPolygonStroke(
+            listOf(200.0 to 100.0, 268.0 to 200.0, 200.0 to 300.0, 132.0 to 200.0),
+        )
+        val trapezoid = handDrawnPolygonStroke(
+            listOf(150.0 to 100.0, 250.0 to 100.0, 310.0 to 210.0, 90.0 to 210.0),
+        )
+        val pentagon = handDrawnPolygonStroke(regularVertices(sides = 5, cx = 200.0, cy = 200.0, r = 80.0))
+        val hexagon = handDrawnPolygonStroke(regularVertices(sides = 6, cx = 200.0, cy = 200.0, r = 80.0))
+
+        for ((name, stroke) in listOf(
+            "hand rhombus" to rhombus,
+            "hand trapezoid" to trapezoid,
+            "hand pentagon" to pentagon,
+            "hand hexagon" to hexagon,
+        )) {
+            val fig = ShapeRecognizer.classify(stroke, 1.5)
+            assertNotNull("$name should be recognised despite closing gap and bow", fig)
+            assertEquals("$name should classify as POLYGON", FigureKind.POLYGON, fig!!.kind)
+            assertTrue("$name should be a living closed polygon", fig.isClosedPolygon)
+        }
+    }
+
     private fun ovalPoints(cx: Double, cy: Double, a: Double, b: Double, count: Int): List<StrokePoint> =
         (0..count).map { i ->
             val t = 2 * PI * i / count
@@ -165,6 +189,28 @@ class ShapePerfectionRulesTest {
             }
         }
         pts += StrokePoint(vertices[0].first, vertices[0].second, 1.5)
+        return pts
+    }
+
+    private fun handDrawnPolygonStroke(vertices: List<Pair<Double, Double>>, stepsPerSide: Int = 14): List<StrokePoint> {
+        val pts = mutableListOf<StrokePoint>()
+        for (i in vertices.indices) {
+            val (ax, ay) = vertices[i]
+            val (bx, by) = vertices[(i + 1) % vertices.size]
+            val dx = bx - ax
+            val dy = by - ay
+            val len = hypot(dx, dy)
+            val nx = -dy / len
+            val ny = dx / len
+            // Leave the final closing edge slightly short (~10% gap) like real human input.
+            val endStep = if (i == vertices.lastIndex) stepsPerSide - 2 else stepsPerSide
+            for (s in 0 until endStep) {
+                val t = s.toDouble() / stepsPerSide
+                val bow = 2.5 * kotlin.math.sin(PI * t)
+                val jitter = if (s % 2 == 0) 0.7 else -0.7
+                pts += StrokePoint(ax + dx * t + nx * (bow + jitter), ay + dy * t + ny * (bow + jitter), 1.5)
+            }
+        }
         return pts
     }
 }

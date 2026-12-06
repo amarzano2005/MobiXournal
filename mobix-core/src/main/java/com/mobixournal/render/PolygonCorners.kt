@@ -37,6 +37,12 @@ internal object PolygonCorners {
      */
     private const val EPSILON_FRACTION = 0.02
 
+    /** Looser RDP tolerance retried once when natural hand wobble splits a polygon side into >6 chords. */
+    private const val WOBBLE_EPSILON_FRACTION = 0.032
+
+    /** Closure tolerance between stroke start and end, as a fraction of bounding diagonal. */
+    private const val CLOSE_FRACTION = 0.22
+
     /** Smallest epsilon in pt, so a tiny shape's own tremor is not read as corners. */
     private const val MIN_EPSILON_PT = 1.5
 
@@ -59,18 +65,19 @@ internal object PolygonCorners {
     }
 
     /**
-     * The rings [points] supports: currently one, at [EPSILON_FRACTION] — or an empty list when the
-     * stroke is too short, too open, or does not come out with three or four corners.
-     *
-     * The stroke is treated as closed only when it ends where it began (within the same epsilon the
-     * corner search uses), because an open stroke's two ends are not corners of a ring.
+     * The rings [points] supports: one closed 3..6-gon ring when start and end close within
+     * [CLOSE_FRACTION] of the diagonal — or an empty list when open, too short, or curved.
      */
-    fun rings(points: List<StrokePoint>, minEpsilonPt: Double = MIN_EPSILON_PT): List<Ring> {
+    fun rings(
+        points: List<StrokePoint>,
+        minEpsilonPt: Double = MIN_EPSILON_PT,
+        scale: Double = 1.0,
+    ): List<Ring> {
         if (points.size < MIN_SAMPLES) return emptyList()
         val diagonal = diagonal(points)
         if (diagonal <= 0.0) return emptyList()
-        val epsilon = maxOf(minEpsilonPt, diagonal * EPSILON_FRACTION)
-        if (hypot(points.last().x - points.first().x, points.last().y - points.first().y) > epsilon) {
+        val closeBudget = maxOf(minEpsilonPt, diagonal * CLOSE_FRACTION * scale)
+        if (hypot(points.last().x - points.first().x, points.last().y - points.first().y) > closeBudget) {
             return emptyList()
         }
 
@@ -80,10 +87,12 @@ internal object PolygonCorners {
         if (count < MIN_SAMPLES - 1) return emptyList()
         val ring = body + body.first()
 
-        var corners = simplify(ring, epsilon)
-        if (corners.size < 4) return emptyList()
-        corners = dropCollinear(ring, corners)
-        corners = mergeShortEdges(ring, corners, diagonal * MIN_EDGE_FRACTION)
+        val tightEpsilon = maxOf(minEpsilonPt, diagonal * EPSILON_FRACTION)
+        var corners = extractCorners(ring, tightEpsilon, diagonal)
+        if (corners.size > 7) {
+            val wobbleEpsilon = maxOf(minEpsilonPt, diagonal * WOBBLE_EPSILON_FRACTION * scale)
+            corners = extractCorners(ring, wobbleEpsilon, diagonal)
+        }
         // Support closed 3..6-gons (triangles, rhombuses/trapezoids, pentagons, hexagons).
         if (corners.size !in 4..7) return emptyList()
 
@@ -95,12 +104,17 @@ internal object PolygonCorners {
         } else {
             List(count) { ring[(offset + it) % count] } + ring[offset]
         }
-        // The last entry is the closing repeat of the first, so it is expressed by the final `count`
-        // break rather than by a modulo that would fold it back onto 0.
         val breaks = corners.dropLast(1).map { (it - offset + count) % count } + count
         if (breaks.first() != 0) return emptyList()
         for (i in 1 until breaks.size) if (breaks[i] <= breaks[i - 1]) return emptyList()
         return listOf(Ring(rotated, breaks.toIntArray()))
+    }
+
+    private fun extractCorners(ring: List<StrokePoint>, epsilon: Double, diagonal: Double): List<Int> {
+        var corners = simplify(ring, epsilon)
+        if (corners.size < 4) return emptyList()
+        corners = dropCollinear(ring, corners)
+        return mergeShortEdges(ring, corners, diagonal * MIN_EDGE_FRACTION)
     }
 
     /** The stroke's bounding-box diagonal, its own size unit. */
