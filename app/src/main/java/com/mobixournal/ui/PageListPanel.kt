@@ -554,17 +554,21 @@ internal fun PageListPreview(
             value = cached
             return@produceState
         }
-        // Resolve the view-owned cache on Main; only its thread-safe raster request runs on the worker.
-        val source = (page?.background as? Background.Pdf)?.let { surface?.pdfSourceFor(it) }
-        val rendered = withContext(Dispatchers.Default) {
+        // Resolve the view-owned cache on Main; only its thread-safe raster request runs on IO.
+        val pdfBg = page?.background as? Background.Pdf
+        val source = pdfBg?.let { surface?.pdfSourceFor(it) }
+        val result = withContext(Dispatchers.IO) {
             page?.let { p ->
                 runCatching {
-                    val sheet = (p.background as? Background.Pdf)?.let { source?.request(it.pageNo, rasterPx) }
-                    PageThumbnail.render(p, rasterPx, sheet)?.asImageBitmap()
+                    val sheet = pdfBg?.let { source?.requestCachedOnly(it.pageNo, rasterPx) ?: source?.render(it.pageNo, rasterPx) }
+                    val img = PageThumbnail.render(p, rasterPx, sheet)?.asImageBitmap()
+                    img to (pdfBg == null || sheet != null)
                 }.getOrNull()
             }
         }
-        if (rendered != null && cacheKey != null) thumbCache?.put(cacheKey, rendered)
+        val rendered = result?.first
+        val cacheable = result?.second == true
+        if (rendered != null && cacheKey != null && cacheable) thumbCache?.put(cacheKey, rendered)
         value = rendered
     }
     Box(

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-mobile-pdf-page-thumbnails"
+title = "Render uncached Android PDF page thumbnails synchronously instead of caching blank sheets"
+description = "Switched PageListPreview in PageListPanel to render uncached PDF page thumbnails synchronously on Dispatchers.IO via PdfPageCache.requestCachedOnly ?: render and only store into thumbCache when PDF sheet is non-null; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "states: every PDF page thumbnail loads reliably without caching blank white fallbacks; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest passed"
+
+[[task]]
 id = "fix-pages-live-slot-slide-flash"
 title = "Fix flash on sliding Android Pages row via layer-phase shift and documentVersion bump"
 description = "Changed rememberLiveSlotShift in ReorderKit to return () -> Float read inside graphicsLayer in PageListPanel and PdfContentsDialog, eliminating per-frame sliding row recompositions; bumped pane.documentVersion in DocumentNavigationPanel onMove/onReorder/onDelete so page lists refresh synchronously on drop; updated docs/ui-modernization.md."
