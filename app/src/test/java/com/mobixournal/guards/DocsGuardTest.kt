@@ -1107,7 +1107,8 @@ class DocsGuardTest {
     }
 
     /**
-     * Keeps `site/index.html` (`softwareVersion` in its SoftwareApplication JSON-LD) aligned with
+     * Keeps `site/index.html` (both JSON-LD `softwareVersion` and visible `vX.Y.Z` labels),
+     * `site/sitemap.xml`, `site/robots.txt`, and `.github/workflows/pages.yml` aligned with
      * `app/build.gradle.kts` `versionName` so every release/publish updates the GitHub Pages site.
      */
     @Test
@@ -1123,6 +1124,23 @@ class DocsGuardTest {
             "site/index.html JSON-LD softwareVersion must match app versionName '$android'",
             siteText.contains("\"softwareVersion\": \"$android\""),
         )
+        val visibleVersions = Regex("""\bv(\d+\.\d+\.\d+)\b""").findAll(siteText).map { it.groupValues[1] }.toList()
+        assertTrue(
+            "site/index.html must display v$android and no stale versions (found: ${visibleVersions.distinct()})",
+            visibleVersions.isNotEmpty() && visibleVersions.all { it == android },
+        )
+        val pagesWorkflow = File(root, ".github/workflows/pages.yml").readText()
+        val referencedAssets = Regex("""assets/([A-Za-z0-9._-]+)""").findAll(siteText).map { it.groupValues[1] }.toSet()
+        for (asset in referencedAssets) {
+            assertTrue("site/index.html references missing docs/assets/$asset", File(root, "docs/assets/$asset").isFile)
+            assertTrue(".github/workflows/pages.yml must copy docs/assets/$asset", pagesWorkflow.contains(asset))
+        }
+        val canonical = "https://amarzano2005.github.io/MobiXournal/"
+        for (meta in listOf("sitemap.xml", "robots.txt")) {
+            val file = File(root, "site/$meta")
+            assertTrue("site/$meta is missing", file.isFile)
+            assertTrue("site/$meta must reference $canonical", file.readText().contains(canonical))
+        }
     }
 
     /**

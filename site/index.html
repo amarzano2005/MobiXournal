@@ -42,7 +42,9 @@
   </script>
   <script>
     try {
-      if (localStorage.getItem('mx-theme') === 'dark') {
+      const savedTheme = localStorage.getItem('mx-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
         document.documentElement.classList.add('dark');
       }
     } catch (_) {}
@@ -138,16 +140,24 @@
     .nav-cta { font-weight: 500; color: var(--ink); transition: opacity 0.15s ease; }
     .nav-cta:hover { opacity: 0.7; }
     .theme-btn {
-      background: none;
-      border: 0;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-alt);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: 0;
-      font: inherit;
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--muted);
       cursor: pointer;
-      transition: color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
+    .theme-btn:hover { background: var(--hairline); }
+    .theme-btn svg { width: 0.95rem; height: 0.95rem; }
+    .theme-btn .icon-sun { display: none; }
+    html.dark .theme-btn .icon-sun { display: block; }
+    html.dark .theme-btn .icon-moon { display: none; }
 
     main { display: flex; flex-direction: column; gap: 7rem; padding-bottom: 5rem; }
 
@@ -348,8 +358,16 @@
       <a class="nav-hide-sm" href="#work">Showcase</a>
       <a class="nav-hide-sm" href="#formats">Formats</a>
       <a class="nav-hide-md" href="https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-index.md">Guide</a>
-      <button id="theme-toggle" class="theme-btn" type="button">Dark mode</button>
       <a class="nav-cta" href="https://github.com/amarzano2005/MobiXournal">GitHub ↗</a>
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      </button>
     </nav>
   </header>
 
@@ -464,10 +482,24 @@
 
   <script>
     const toggle = document.getElementById('theme-toggle');
+    const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     const syncToggleLabel = () => {
-      toggle.textContent = document.documentElement.classList.contains('dark') ? 'Light mode' : 'Dark mode';
+      const label = document.documentElement.classList.contains('dark')
+        ? 'Switch to light mode'
+        : 'Switch to dark mode';
+      toggle.setAttribute('aria-label', label);
+      toggle.setAttribute('title', label);
     };
     syncToggleLabel();
+    if (media && media.addEventListener) {
+      media.addEventListener('change', (e) => {
+        try {
+          if (localStorage.getItem('mx-theme')) return;
+        } catch (_) {}
+        document.documentElement.classList.toggle('dark', e.matches);
+        syncToggleLabel();
+      });
+    }
     toggle.addEventListener('click', () => {
       const dark = document.documentElement.classList.toggle('dark');
       try {

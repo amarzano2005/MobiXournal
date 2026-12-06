@@ -709,6 +709,7 @@ def _release_problems(root, version):
             "re-run the release with --bump-gradle"
         )
     problems += release.check_versions(root)
+    problems += release.site_problems(root, version)
     problems += release.changelog_problems(root, version)
     problems += _git_release_problems(root, version)
     return problems, done

@@ -364,6 +364,10 @@ def sync_build_versions(root):
 
 _SITE_INDEX_RELATIVE = os.path.join("site", "index.html")
 _SITE_VERSION_RE = re.compile(r'("softwareVersion"\s*:\s*")([^"]*)(")')
+_SITE_VISIBLE_VERSION_RE = re.compile(r'\bv(\d+\.\d+\.\d+)\b')
+_SITE_ASSET_RE = re.compile(r'assets/([A-Za-z0-9._-]+)')
+_PAGES_WORKFLOW_RELATIVE = os.path.join(".github", "workflows", "pages.yml")
+_SITE_CANONICAL_URL = "https://amarzano2005.github.io/MobiXournal/"
 _DESKTOP_SAVES_RELATIVE = os.path.join(
     "desktop", "src", "main", "java", "com", "mobixournal", "desktop", "io", "DesktopSaves.kt"
 )
@@ -414,7 +418,7 @@ def site_index_path(root):
 
 
 def sync_site_version(root, version):
-    """Point ``site/index.html`` JSON-LD ``softwareVersion`` at *version*.
+    """Point ``site/index.html`` JSON-LD ``softwareVersion`` and visible ``vX.Y.Z`` tags at *version*.
 
     Returns ``(old, version)`` when updated, or ``None`` when the file is absent or already matches.
     """
@@ -424,15 +428,56 @@ def sync_site_version(root, version):
     with open(path, encoding="utf-8", newline="") as fh:
         text = fh.read()
     match = _SITE_VERSION_RE.search(text)
-    if not match:
+    old = match.group(2) if match else None
+    updated = _SITE_VERSION_RE.sub(lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1)
+    updated = _SITE_VISIBLE_VERSION_RE.sub(f"v{version}", updated)
+    if updated == text:
         return None
-    old = match.group(2)
-    if old == version:
-        return None
-    text = _SITE_VERSION_RE.sub(lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1)
     with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write(text)
-    return old, version
+        fh.write(updated)
+    return (old or version), version
+
+
+def site_problems(root, version):
+    """Return problems if ``site/`` is stale relative to *version* or missing published assets."""
+    path = site_index_path(root)
+    if not os.path.exists(path):
+        return []
+    problems = []
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    match = _SITE_VERSION_RE.search(text)
+    if not match or match.group(2) != version:
+        found = match.group(2) if match else "missing"
+        problems.append(
+            f"site/index.html JSON-LD softwareVersion is {found!r}, not {version!r} — "
+            f"update site/index.html (or re-run release with --bump-gradle)"
+        )
+    visible = _SITE_VISIBLE_VERSION_RE.findall(text)
+    if not visible or any(v != version for v in visible):
+        problems.append(
+            f"site/index.html visible vX.Y.Z labels {sorted(set(visible))!r} do not all match {version!r}"
+        )
+    pages_path = os.path.join(root, _PAGES_WORKFLOW_RELATIVE)
+    pages_text = ""
+    if os.path.exists(pages_path):
+        with open(pages_path, encoding="utf-8") as fh:
+            pages_text = fh.read()
+    for asset in sorted(set(_SITE_ASSET_RE.findall(text))):
+        asset_src = os.path.join(root, "docs", "assets", asset)
+        if not os.path.exists(asset_src):
+            problems.append(f"site/index.html references missing docs/assets/{asset}")
+        elif pages_text and asset not in pages_text:
+            problems.append(f".github/workflows/pages.yml does not copy docs/assets/{asset}")
+    for meta_file in ("sitemap.xml", "robots.txt"):
+        meta_path = os.path.join(root, "site", meta_file)
+        if not os.path.exists(meta_path):
+            problems.append(f"site/{meta_file} is missing")
+        else:
+            with open(meta_path, encoding="utf-8") as fh:
+                if _SITE_CANONICAL_URL not in fh.read():
+                    problems.append(f"site/{meta_file} does not reference {_SITE_CANONICAL_URL}")
+    return problems
 
 
 def set_desktop_version(root, version):
