@@ -509,11 +509,10 @@ internal fun MainActivity.toggleSplitView() {
 /** The file name behind a `content://` URI, for the tab's label. Falls back to `UNTITLED`. */
 internal fun MainActivity.displayName(uri: Uri): String = io.displayName(uri, MainActivity.UNTITLED)
 
-/** Persist [next] as live settings and retarget any open unsaved untitled tabs if the default format changed. */
+/** Apply [next] as live settings and retarget any open unsaved untitled tabs if the default format changed (persistence lives in [MainActivity.commitSettings]). */
 internal fun MainActivity.applySettingsUpdate(next: AppSettings) {
     val formatChanged = settingsState.value.newDocumentFormat != next.newDocumentFormat
     settingsState.value = next
-    settingsStore.save(next)
     applySettingsToLayers(next)
     if (formatChanged) syncUntitledTabsFormat(next.newDocumentFormat.format)
 }

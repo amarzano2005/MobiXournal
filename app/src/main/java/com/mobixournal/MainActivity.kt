@@ -164,6 +164,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         applySettingsUpdate(next)
+        settingsStore.save(next)
     }
 
     /**

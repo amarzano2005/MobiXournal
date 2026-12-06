@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pages-deploy-and-guards"
+title = "Fix GitHub Pages deploy workflow and red guard tests"
+description = "Updated .github/workflows/pages.yml to two-job build+deploy with upload-pages-artifact@v4 and cancel-in-progress: false. Moved settingsStore.save(next) from MainActivityTabs.applySettingsUpdate into MainActivity.commitSettings. Extracted drawRulingPattern into ui/PageRulingPattern.kt and DesktopTab into desktop/shell/DesktopTab.kt so all files stay under 700 lines. Verified all 131 guard tests via verify.cmd --skip-distributable and :desktop:test --tests *DesktopTabsTest* --tests *DesktopTabSwitch*."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "none: CI workflow and internal Kotlin guard/file-size refactor with no UI change"
+
+[[task]]
 id = "site-redesign-fluid-studio"
 title = "Redesign GitHub Pages landing site with fluid open-canvas layout"
 description = "Rewrote site/index.html in pure self-contained CSS/JS with open-canvas layout, ink underline SVG, interactive 4-view screenshot switcher, staggered desktop/STEM/PDF showcase, formats strip, and light/dark toggle while preserving all SEO/JSON-LD metadata. Updated .github/workflows/pages.yml to copy preview-desktop.png, preview-plot.jpg, and preview-pdf.jpg. Verified todo validate and DocsGuardTest (129/131 guard tests; 2 pre-existing unrelated Kotlin guard failures on main left untouched). :desktop:createDistributable skipped because MobiXournal.exe is currently running (no desktop/Kotlin source changed)."

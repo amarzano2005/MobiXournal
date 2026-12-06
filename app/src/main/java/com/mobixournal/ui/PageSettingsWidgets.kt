@@ -58,11 +58,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -643,61 +641,6 @@ internal fun UnderlineNumericField(
             if (suffix != null) Text(suffix, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         HorizontalDivider(thickness = if (focused) 1.5.dp else 1.dp, color = lineColor)
-    }
-}
-
-internal fun DrawScope.drawRulingPattern(
-    style: String,
-    lineColor: Color,
-    rulingMm: Double,
-    width: Float,
-    height: Float,
-) {
-    val step = (rulingMm.toFloat() * 1.6f).coerceIn(5f, 16f).dp.toPx()
-    when (style) {
-        "lined", "ruled" -> {
-            var y = step
-            while (y < height - 2f) {
-                drawLine(lineColor, Offset(2f, y), Offset(width - 2f, y), 0.9.dp.toPx())
-                y += step
-            }
-            if (style == "ruled") {
-                val marginX = width * 0.22f
-                drawLine(Color(DEFAULT_RULED_MARGIN_ARGB).copy(alpha = 0.7f), Offset(marginX, 0f), Offset(marginX, height), 0.9.dp.toPx())
-            }
-        }
-        "graph" -> {
-            var y = step
-            while (y < height) {
-                drawLine(lineColor, Offset(0f, y), Offset(width, y), 0.75.dp.toPx())
-                y += step
-            }
-            var x = step
-            while (x < width) {
-                drawLine(lineColor, Offset(x, 0f), Offset(x, height), 0.75.dp.toPx())
-                x += step
-            }
-        }
-        "dotted" -> {
-            var y = step
-            while (y < height - 2f) {
-                var x = step
-                while (x < width - 2f) {
-                    drawCircle(lineColor, radius = 0.9.dp.toPx(), center = Offset(x, y))
-                    x += step
-                }
-                y += step
-            }
-        }
-        "isograph" -> {
-            val d = step * 1.3f
-            var i = -height
-            while (i < width + height) {
-                drawLine(lineColor, Offset(i, 0f), Offset(i + height * 0.58f, height), 0.7.dp.toPx())
-                drawLine(lineColor, Offset(i, 0f), Offset(i - height * 0.58f, height), 0.7.dp.toPx())
-                i += d
-            }
-        }
     }
 }
 
