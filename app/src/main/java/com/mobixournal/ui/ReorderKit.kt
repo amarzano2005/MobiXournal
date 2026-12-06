@@ -72,6 +72,25 @@ internal fun rememberReorderGlide(
 }
 
 /**
+ * Live-slot displacement for virtualized lists: initializes at [targetShift] so recycled items
+ * enter already in their shifted slot without pop-in, glides on slot changes (`stiffness = 420f`),
+ * and snaps synchronously to `0f` when [activeDrag] ends.
+ */
+@Composable
+internal fun rememberLiveSlotShift(
+    activeDrag: Boolean,
+    carried: Boolean,
+    targetShift: Float,
+): Float {
+    val anim = remember { Animatable(if (activeDrag && !carried) targetShift else 0f) }
+    LaunchedEffect(activeDrag, carried, targetShift) {
+        if (!activeDrag || carried) anim.snapTo(0f)
+        else anim.animateTo(targetShift, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
+    }
+    return if (!activeDrag || carried) 0f else anim.value
+}
+
+/**
  * Shared drag-to-reorder state for non-lazy vertical lists and horizontal strips.
  * Delegates all target and neighbor-shift math to [ReorderMath].
  */

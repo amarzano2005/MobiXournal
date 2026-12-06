@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "implement-live-slot-mobile-reorder"
+title = "Implement Option A Live Slot drag-to-reorder on Android Pages and Bookmarks"
+description = "Added rememberLiveSlotShift in ReorderKit; implemented Option A Live Slot neighbor displacement, alpha-0 source hole, 1.03x pickup scale, CLOCK_TICK haptics, and unified PageOverlayGhost / BookmarkOverlayGhost across PageListPanel, PageListDragLayer, BookmarkDragList, and PdfContentsDialog; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: elevated surfaceContainerHighest GPU card at 1.03x pickup scale with smooth shadow and primary rim settling to 1.0x; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380/420) and DRAG_GHOST_SHADOW 8 dp; states: live sliding neighbor slot opening with zero static line and synchronous drop-settle without flash; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest, SettingsRowFullBleedTest passed"
+
+[[task]]
 id = "fix-mobile-pages-drag-ghost-flash"
 title = "Eliminate flash during Android Pages drag with GPU-layer unified ghost"
 description = "Replaced PageDragGhost and PageSettlingGhost with continuously-mounted GPU-translated PageOverlayGhost using graphicsLayer, drawWithContent border rim, and matching PickBox spacer in PageListDragLayer; switched Android Pages thumbnail cache to ConcurrentHashMap of ImageBitmap in PageListPanel."

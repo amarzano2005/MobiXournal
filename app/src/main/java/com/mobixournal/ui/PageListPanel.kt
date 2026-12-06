@@ -38,6 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,11 +71,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
@@ -329,8 +333,14 @@ private fun ColumnScope.PageListRows(
     val latestReorder by rememberUpdatedState(onReorder)
     val latestSelect by rememberUpdatedState(onSelection)
     val latestGoTo by rememberUpdatedState(onGoToPage)
+    val landing by remember(drag, listState, rowHeightPx, pageCount) {
+        derivedStateOf { if (drag.from != null) drag.landing(scrollPxOf(listState, rowHeightPx), pageCount) ?: -1 else -1 }
+    }
+    val view = LocalView.current
+    LaunchedEffect(landing) {
+        if (drag.from != null && landing >= 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+    }
     PageListAutoScroll(drag = drag, listState = listState, rowHeightPx = rowHeightPx, viewportPx = viewportPx)
-    val accent = MaterialTheme.colorScheme.primary
     Box(Modifier.weight(1f).clipToBounds()) {
         LazyColumn(
             state = listState,
@@ -352,16 +362,19 @@ private fun ColumnScope.PageListRows(
                         },
                         onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )
-                }
-                .pageListLandingLine(drag, listState, rowHeightPx, pageCount, accent),
+                },
         ) {
             items(pageCount) { index ->
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
-                val isCarried = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)
+                val isHidden = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)
+                val shift = if (dragFrom != null && !carryingMulti && landing >= 0) {
+                    ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
+                } else 0f
+                val glide = rememberLiveSlotShift(activeDrag = dragFrom != null && !carryingMulti, carried = isHidden, targetShift = shift)
                 PageListRow(
                     index = index, page = pages.getOrNull(index), surface = surface, thumbCache = thumbCache,
-                    inView = index == currentPage, acting = index in acting, carried = isCarried,
+                    inView = index == currentPage, acting = index in acting, carried = isHidden, shiftY = glide,
                     onGoTo = { onGoToPage(index) }, onToggle = { onToggle(index) },
                 )
             }
@@ -372,31 +385,6 @@ private fun ColumnScope.PageListRows(
             onSettleDone = { done -> if (settling?.token == done) settling = null },
         )
     }
-}
-
-private fun Modifier.pageListLandingLine(
-    drag: PageListDrag,
-    listState: LazyListState,
-    rowHeightPx: Float,
-    pageCount: Int,
-    accent: Color,
-): Modifier = drawWithContent {
-    drawContent()
-    val from = drag.from ?: return@drawWithContent
-    val landing = drag.landing(scrollPxOf(listState, rowHeightPx), pageCount) ?: return@drawWithContent
-    if (landing == from) return@drawWithContent
-    val targetInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == landing }
-        ?: return@drawWithContent
-    val pad = listState.layoutInfo.beforeContentPadding
-    val linePx = LANDING_LINE_HEIGHT.toPx()
-    val rawY = if (landing > from) {
-        (pad + targetInfo.offset + targetInfo.size).toFloat()
-    } else {
-        (pad + targetInfo.offset).toFloat()
-    }
-    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
-    val y = rawY.coerceIn(linePx / 2f, maxY)
-    drawLine(accent, Offset(0f, y), Offset(size.width, y), linePx)
 }
 
 /**
@@ -494,6 +482,7 @@ private fun PageListRow(
     inView: Boolean,
     acting: Boolean,
     carried: Boolean,
+    shiftY: Float = 0f,
     onGoTo: () -> Unit,
     onToggle: () -> Unit,
 ) {
@@ -507,7 +496,10 @@ private fun PageListRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(PAGE_ROW_HEIGHT)
-            .graphicsLayer { alpha = if (carried) 0.28f else 1f }
+            .graphicsLayer {
+                alpha = if (carried) 0f else 1f
+                translationY = shiftY
+            }
             .background(rowFill),
         verticalAlignment = Alignment.CenterVertically,
     ) {

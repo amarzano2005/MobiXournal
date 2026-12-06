@@ -170,7 +170,14 @@ internal fun PageOverlayGhost(
         else -> activeSettle?.carryingLabel.orEmpty()
     }
     val settleProgress = remember(activeSettle?.token) { Animatable(0f) }
+    val pickupScale = remember { Animatable(1f) }
     val latestOnDone by rememberUpdatedState(onSettleDone)
+    LaunchedEffect(from) {
+        if (from != null) {
+            pickupScale.snapTo(1f)
+            pickupScale.animateTo(1.03f, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
+        }
+    }
     LaunchedEffect(activeSettle?.token, from) {
         if (from == null && activeSettle != null) {
             settleProgress.animateTo(
@@ -194,6 +201,9 @@ internal fun PageOverlayGhost(
             .padding(horizontal = 4.dp)
             .height(PAGE_ROW_HEIGHT)
             .graphicsLayer {
+                val scale = if (from != null) pickupScale.value else 1.03f - 0.03f * settleProgress.value
+                scaleX = scale
+                scaleY = scale
                 translationY = if (from != null) {
                     drag.liftedTop(from, scrollPxOf(listState, rowHeightPx))
                 } else {

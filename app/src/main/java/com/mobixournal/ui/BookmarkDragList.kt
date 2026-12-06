@@ -2,7 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -10,38 +10,42 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-private data class BookmarkSettle(
+internal data class BookmarkSettle(
     val row: OutlineRow,
     val heightPx: Int,
     val startTopPx: Float,
     val targetTopPx: Float,
+    val lastAnchor: OutlineDragOrder.InsertionAnchor?,
+    val blockHeightPx: Float,
     val previousShown: List<OutlineRow>,
     val token: Int,
 )
 
-/** One list-owned gesture survives recycling; geometry comes from measured variable-height rows. */
+/** One list-owned gesture survives recycling; Live Slot shifts neighbors while carrying a card. */
 @Composable
 internal fun BookmarkDragList(
     all: List<OutlineRow>,
@@ -49,7 +53,7 @@ internal fun BookmarkDragList(
     list: LazyListState,
     enabled: Boolean,
     onMove: (String, Int) -> Unit,
-    content: @Composable (Modifier, Boolean, String?) -> Unit,
+    content: @Composable (Modifier, Boolean, String?, Boolean, (String) -> Float) -> Unit,
 ) {
     val order = remember(all) { OutlineDragOrder(all) }
     var carried by remember { mutableStateOf<OutlineRow?>(null) }
@@ -67,69 +71,133 @@ internal fun BookmarkDragList(
         val over = info.firstOrNull { y < pad + it.offset + it.size } ?: info.lastOrNull()
         return carried?.let { from -> latestOrder.move(from.id, over?.key as? String ?: return null) }
     }
-    fun startSettle(row: OutlineRow, dropMove: OutlineDragOrder.Move?) {
-        val pad = list.layoutInfo.beforeContentPadding
-        val startTop = y - grab
-        val targetTop = if (dropMove != null) {
-            val anchor = latestOrder.insertionAnchor(latestShown, dropMove)
-            val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == anchor.rowId }
-            if (at != null) {
-                if (anchor.after) (pad + at.offset + at.size - height).toFloat() else (pad + at.offset).toFloat()
-            } else {
-                startTop
-            }
-        } else {
-            list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == row.id }
-                ?.let { (pad + it.offset).toFloat() } ?: startTop
-        }
-        settling = BookmarkSettle(
-            row = row,
-            heightPx = height,
-            startTopPx = startTop,
-            targetTopPx = targetTop,
-            previousShown = if (dropMove != null) latestShown else emptyList(),
-            token = ++settleToken,
-        )
+    val liveMove by remember { derivedStateOf { target() } }
+    val liveAnchor by remember { derivedStateOf { liveMove?.let { latestOrder.insertionAnchor(latestShown, it) } } }
+    val view = LocalView.current
+    LaunchedEffect(liveMove?.targetId) {
+        if (carried != null && liveMove != null) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
     }
+    val holdingOldList = settling != null && settling!!.previousShown.isNotEmpty() && shown === settling!!.previousShown
+    val holdShift = carried != null || holdingOldList
+    val shiftSourceId = carried?.id ?: if (holdingOldList) settling?.row?.id else null
+    val shiftAnchor = if (carried != null) liveAnchor else if (holdingOldList) settling?.lastAnchor else null
+    val shiftHeightPx = if (carried != null) {
+        carried?.let { bookmarkBlockHeightPx(latestShown, it.id, list, height) } ?: height.toFloat()
+    } else settling?.blockHeightPx ?: 0f
     BookmarkAutoScroll(carried?.id, list, { y - grab }, { height })
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        val accent = MaterialTheme.colorScheme.primary
         content(
-            Modifier.fillMaxSize()
-                .bookmarkDragGesture(
-                    list = list,
-                    enabled = enabled,
-                    shown = { latestShown },
-                    onStart = { row, pointerY, grabOffset, itemHeight ->
-                        settling = null
-                        carried = row
-                        y = pointerY
-                        grab = grabOffset
-                        height = itemHeight
-                    },
-                    onMovePointer = { pointerY -> y = pointerY },
-                    onFinish = { row, released ->
-                        val dropMove = if (released) target() else null
-                        startSettle(row, dropMove)
-                        dropMove?.let { move(it.id, it.delta) }
-                        carried = null
-                    },
-                )
-                .bookmarkLandingLine(list) { target()?.let { latestOrder.insertionAnchor(latestShown, it) } to accent },
+            Modifier.fillMaxSize().bookmarkDragGesture(
+                list = list, enabled = enabled, shown = { latestShown },
+                onStart = { row, pointerY, grabOffset, itemHeight ->
+                    settling = null; carried = row; y = pointerY; grab = grabOffset; height = itemHeight
+                },
+                onMovePointer = { y = it },
+                onFinish = { row, released ->
+                    val dropMove = if (released) target() else null
+                    val dropAnchor = dropMove?.let { latestOrder.insertionAnchor(latestShown, it) }
+                    settling = bookmarkDropSettle(latestShown, list, row, y - grab, height, dropAnchor, ++settleToken)
+                    dropMove?.let { move(it.id, it.delta) }
+                    carried = null
+                },
+            ),
             carried != null,
             carried?.id ?: settling?.row?.id,
+            holdShift,
+            { rowId ->
+                if (shiftSourceId != null && shiftAnchor != null) {
+                    bookmarkLiveShift(shown, rowId, shiftSourceId, shiftAnchor, shiftHeightPx)
+                } else 0f
+            },
         )
-        val activeRow = carried
-        if (activeRow != null) {
-            BookmarkGhostSurface(activeRow, height, DRAG_GHOST_SHADOW, ReorderTokens.LIFT_RIM_ALPHA) { y - grab }
-        } else {
-            settling?.let { activeSettle ->
-                BookmarkSettlingGhost(activeSettle, { latestShown }) { doneToken ->
-                    if (settling?.token == doneToken) settling = null
-                }
-            }
-        }
+        BookmarkOverlayGhost(
+            carried = carried, settling = settling, heightPx = height, dragTopPx = { y - grab },
+            currentShown = { latestShown },
+            onSettleDone = { done -> if (settling?.token == done) settling = null },
+        )
     }
+}
+
+private fun bookmarkBlockHeightPx(
+    shown: List<OutlineRow>,
+    carriedId: String,
+    list: LazyListState,
+    fallbackPx: Int,
+): Float {
+    val fromIdx = shown.indexOfFirst { it.id == carriedId }
+    if (fromIdx < 0) return fallbackPx.toFloat()
+    val endIdx = bookmarkSubtreeEnd(shown, fromIdx)
+    var total = 0f
+    val visible = list.layoutInfo.visibleItemsInfo
+    for (i in fromIdx..endIdx) {
+        val id = shown[i].id
+        total += (visible.firstOrNull { it.key == id }?.size ?: fallbackPx).toFloat()
+    }
+    return total
+}
+
+private fun bookmarkSubtreeEnd(shown: List<OutlineRow>, fromIdx: Int): Int {
+    val rootDepth = shown[fromIdx].depth
+    var end = fromIdx
+    while (end + 1 < shown.size && shown[end + 1].depth > rootDepth) end++
+    return end
+}
+
+private fun bookmarkLiveShift(
+    shown: List<OutlineRow>,
+    rowId: String,
+    carriedId: String,
+    anchor: OutlineDragOrder.InsertionAnchor,
+    blockHeightPx: Float,
+): Float {
+    if (rowId == carriedId || blockHeightPx <= 0f) return 0f
+    val fromIdx = shown.indexOfFirst { it.id == carriedId }
+    val targetIdx = shown.indexOfFirst { it.id == rowId }
+    val anchorIdx = shown.indexOfFirst { it.id == anchor.rowId }
+    if (fromIdx < 0 || targetIdx < 0 || anchorIdx < 0) return 0f
+    val blockEnd = bookmarkSubtreeEnd(shown, fromIdx)
+    if (targetIdx in fromIdx..blockEnd) return 0f
+    return when {
+        anchorIdx > blockEnd -> {
+            val lastUp = if (anchor.after) anchorIdx else anchorIdx - 1
+            if (targetIdx in (blockEnd + 1)..lastUp) -blockHeightPx else 0f
+        }
+        anchorIdx < fromIdx -> {
+            val firstDown = if (anchor.after) anchorIdx + 1 else anchorIdx
+            if (targetIdx in firstDown until fromIdx) blockHeightPx else 0f
+        }
+        else -> 0f
+    }
+}
+
+private fun bookmarkDropSettle(
+    shown: List<OutlineRow>,
+    list: LazyListState,
+    row: OutlineRow,
+    startTop: Float,
+    heightPx: Int,
+    anchor: OutlineDragOrder.InsertionAnchor?,
+    token: Int,
+): BookmarkSettle {
+    val pad = list.layoutInfo.beforeContentPadding
+    val visible = list.layoutInfo.visibleItemsInfo
+    val fromIdx = shown.indexOfFirst { it.id == row.id }
+    val blockEnd = if (fromIdx >= 0) bookmarkSubtreeEnd(shown, fromIdx) else fromIdx
+    val targetTop = if (anchor != null) {
+        val anchorIdx = shown.indexOfFirst { it.id == anchor.rowId }
+        val at = visible.firstOrNull { it.key == anchor.rowId }
+        if (at != null && fromIdx >= 0 && anchorIdx >= 0) {
+            val movingDown = anchorIdx > blockEnd
+            (pad + at.offset + (if (anchor.after) at.size else 0) - (if (movingDown) heightPx else 0)).toFloat()
+        } else startTop
+    } else {
+        visible.firstOrNull { it.key == row.id }?.let { (pad + it.offset).toFloat() } ?: startTop
+    }
+    return BookmarkSettle(
+        row = row, heightPx = heightPx, startTopPx = startTop, targetTopPx = targetTop,
+        lastAnchor = anchor, blockHeightPx = bookmarkBlockHeightPx(shown, row.id, list, heightPx),
+        previousShown = if (anchor != null) shown else emptyList(), token = token,
+    )
 }
 
 private fun Modifier.bookmarkDragGesture(
@@ -170,84 +238,95 @@ private fun Modifier.bookmarkDragGesture(
     }
 }
 
-private fun Modifier.bookmarkLandingLine(
-    list: LazyListState,
-    anchorAndAccent: () -> Pair<OutlineDragOrder.InsertionAnchor?, androidx.compose.ui.graphics.Color>,
-): Modifier = drawWithContent {
-    drawContent()
-    val (anchor, accent) = anchorAndAccent()
-    if (anchor == null) return@drawWithContent
-    val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == anchor.rowId } ?: return@drawWithContent
-    val pad = list.layoutInfo.beforeContentPadding
-    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-    val rawY = if (anchor.after) (pad + at.offset + at.size).toFloat() else (pad + at.offset).toFloat()
-    val maxY = (size.height - linePx / 2f).coerceAtLeast(linePx / 2f)
-    val lineY = rawY.coerceIn(linePx / 2f, maxY)
-    drawLine(accent, Offset(0f, lineY), Offset(size.width, lineY), linePx)
-}
-
 @Composable
-private fun BookmarkSettlingGhost(
-    settle: BookmarkSettle,
-    currentShown: () -> List<OutlineRow>,
-    onDone: (Int) -> Unit,
-) {
-    val progress = remember(settle.token) { Animatable(0f) }
-    val latestShown by rememberUpdatedState(currentShown)
-    val latestOnDone by rememberUpdatedState(onDone)
-    LaunchedEffect(settle.token) {
-        progress.animateTo(
-            1f,
-            spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f),
-        )
-        if (settle.previousShown.isNotEmpty() && latestShown() === settle.previousShown) {
-            withTimeoutOrNull(300L) { snapshotFlow { latestShown() }.first { it !== settle.previousShown } }
-        }
-        latestOnDone(settle.token)
-    }
-    val p = progress.value
-    val top = settle.startTopPx + (settle.targetTopPx - settle.startTopPx) * p
-    val shadow = (DRAG_GHOST_SHADOW.value * (1f - p)).dp
-    val rimAlpha = ReorderTokens.LIFT_RIM_ALPHA * (1f - p)
-    BookmarkGhostSurface(settle.row, settle.heightPx, shadow, rimAlpha) { top }
-}
-
-@Composable
-private fun BookmarkGhostSurface(
-    row: OutlineRow,
+private fun BookmarkOverlayGhost(
+    carried: OutlineRow?,
+    settling: BookmarkSettle?,
     heightPx: Int,
-    elevationDp: Dp,
-    rimAlpha: Float,
-    topPx: () -> Float,
+    dragTopPx: () -> Float,
+    currentShown: () -> List<OutlineRow>,
+    onSettleDone: (Int) -> Unit,
 ) {
+    val activeSettle = if (carried == null) settling else null
+    if (carried == null && activeSettle == null) return
+    val row = carried ?: activeSettle!!.row
+    val hPx = if (carried != null) heightPx else activeSettle!!.heightPx
+    val settleProgress = remember(activeSettle?.token) { Animatable(0f) }
+    val pickupScale = remember { Animatable(1f) }
+    val latestShown by rememberUpdatedState(currentShown)
+    val latestOnDone by rememberUpdatedState(onSettleDone)
+    LaunchedEffect(carried != null) {
+        if (carried != null) {
+            pickupScale.snapTo(1f)
+            pickupScale.animateTo(1.03f, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
+        }
+    }
+    LaunchedEffect(activeSettle?.token, carried == null) {
+        if (carried == null && activeSettle != null) {
+            settleProgress.animateTo(1f, spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS, 0.002f))
+            if (activeSettle.previousShown.isNotEmpty() && latestShown() === activeSettle.previousShown) {
+                withTimeoutOrNull(300L) { snapshotFlow { latestShown() }.first { it !== activeSettle.previousShown } }
+            }
+            latestOnDone(activeSettle.token)
+        }
+    }
     val density = LocalDensity.current
+    val shadowPx = with(density) { DRAG_GHOST_SHADOW.toPx() }
+    val cornerRadiusPx = with(density) { 8.dp.toPx() }
+    val rimStrokePx = with(density) { 1.dp.toPx() }
+    val ghostShape = remember { RoundedCornerShape(8.dp) }
     val accent = MaterialTheme.colorScheme.primary
-    val ghostShape = RoundedCornerShape(8.dp)
-    Surface(
-        shape = ghostShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 0.dp,
-        shadowElevation = elevationDp,
-        border = if (rimAlpha > 0.001f) BorderStroke(1.dp, accent.copy(alpha = rimAlpha)) else null,
+    val bg = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
-            .height(with(density) { heightPx.toDp() })
-            .offset { IntOffset(0, topPx().roundToInt()) },
+            .height(with(density) { hPx.toDp() })
+            .graphicsLayer {
+                val scale = if (carried != null) pickupScale.value else 1.03f - 0.03f * settleProgress.value
+                scaleX = scale
+                scaleY = scale
+                translationY = if (carried != null) dragTopPx() else {
+                    activeSettle!!.startTopPx + (activeSettle.targetTopPx - activeSettle.startTopPx) * settleProgress.value
+                }
+                shadowElevation = if (carried != null) shadowPx else shadowPx * (1f - settleProgress.value)
+                shape = ghostShape
+                clip = true
+            }
+            .background(bg, ghostShape)
+            .drawWithContent {
+                drawContent()
+                val rimAlpha = if (carried != null) ReorderTokens.LIFT_RIM_ALPHA else ReorderTokens.LIFT_RIM_ALPHA * (1f - settleProgress.value)
+                if (rimAlpha > 0.001f) {
+                    val inset = rimStrokePx / 2f
+                    drawRoundRect(
+                        color = accent.copy(alpha = rimAlpha),
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - rimStrokePx, size.height - rimStrokePx),
+                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                        style = Stroke(width = rimStrokePx),
+                    )
+                }
+            },
     ) {
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                row.title,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            row.page?.let { Text("${it + 1}", style = MaterialTheme.typography.labelMedium) }
-            Icon(ChromeGlyph.DRAG_HANDLE.imageVector(), null, Modifier.size(DRAG_HANDLE_SIZE))
-        }
+        BookmarkOverlayGhostRow(row)
+    }
+}
+
+@Composable
+private fun BookmarkOverlayGhostRow(row: OutlineRow) {
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            row.title,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        row.page?.let { Text("${it + 1}", style = MaterialTheme.typography.labelMedium) }
+        Icon(ChromeGlyph.DRAG_HANDLE.imageVector(), null, Modifier.size(DRAG_HANDLE_SIZE))
     }
 }
 

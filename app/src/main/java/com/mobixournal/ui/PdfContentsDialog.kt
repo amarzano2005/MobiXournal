@@ -196,7 +196,7 @@ private fun ContentsRowsBlock(
                 val result = onMove(id, delta)
                 if (result is OutlineEdits.Result.Ok) session.skipNextAnchorRestore = true
                 editing.submit(result)
-            }) { listModifier, dragging, carriedId ->
+            }) { listModifier, dragging, carriedId, holdShift, rowShift ->
             LazyColumn(state = session.list, modifier = listModifier, userScrollEnabled = !dragging) {
                 if (adding) {
                     item(key = "add-draft") {
@@ -220,7 +220,13 @@ private fun ContentsRowsBlock(
                 }
                 items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
                     val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
-                    Box(Modifier.graphicsLayer { alpha = if (carriedId == row.id) 0.28f else 1f }) {
+                    val hidden = carriedId == row.id
+                    val glide = rememberLiveSlotShift(
+                        activeDrag = holdShift,
+                        carried = hidden,
+                        targetShift = if (holdShift) rowShift(row.id) else 0f,
+                    )
+                    Box(Modifier.graphicsLayer { translationY = glide; alpha = if (hidden) 0f else 1f }) {
                         ContentsRow(
                         row = row,
                         rowWidthDp = widthDp,
