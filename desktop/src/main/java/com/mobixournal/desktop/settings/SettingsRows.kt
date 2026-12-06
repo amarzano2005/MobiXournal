@@ -124,45 +124,74 @@ internal object SettingsMetrics {
 /** Mobile-style rounded card container for a group of desktop settings. */
 private val SettingsCardShape = RoundedCornerShape(12.dp)
 
+private class CardDividerPositions {
+    var ys: List<Float> = emptyList()
+}
+
 /**
- * Desktop property group: an accent-marked heading over a rounded tonal card holding the group's rows.
- *
- * [summary] is the group's grammar, not a row's: a list of eight swatches shares one sentence about dragging
- * and clicking, instead of repeating it under every row (`docs/desktop-settings.md`).
+ * Desktop property group: an accent-marked heading and aligned summary over a rounded tonal card
+ * holding the group's rows, separated by inset hairlines.
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    Spacer(Modifier.height(22.dp))
+    Spacer(Modifier.height(26.dp))
     Row(
-        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
+                .padding(top = 3.dp)
                 .width(3.dp)
-                .height(13.dp)
+                .height(14.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(DesktopTheme.accent),
         )
-        Text(title, color = DesktopTheme.accent, style = DesktopTheme.subtitle)
+        Column {
+            Text(title, color = DesktopTheme.accent, style = DesktopTheme.subtitle)
+            if (!summary.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+            }
+        }
     }
-    if (!summary.isNullOrBlank()) {
-        Text(
-            summary,
-            color = DesktopTheme.inkSecondary,
-            style = DesktopTheme.label,
-            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 8.dp),
-        )
-    }
-    Column(
-        Modifier
+    val dividers = remember { CardDividerPositions() }
+    val hairline = DesktopTheme.hairline
+    androidx.compose.ui.layout.Layout(
+        content = content,
+        modifier = Modifier
             .fillMaxWidth()
             .clip(SettingsCardShape)
             .background(DesktopTheme.card)
-            .border(1.dp, DesktopTheme.hairline, SettingsCardShape),
-    ) {
-        content()
+            .border(1.dp, hairline, SettingsCardShape)
+            .drawBehind {
+                val inset = ROW_INSET.toPx()
+                val stroke = 1.dp.toPx()
+                if (size.width > inset * 2) {
+                    dividers.ys.forEach { y ->
+                        drawLine(hairline, Offset(inset, y), Offset(size.width - inset, y), strokeWidth = stroke)
+                    }
+                }
+            },
+    ) { measurables, constraints ->
+        val childConstraints = constraints.copy(minWidth = constraints.maxWidth)
+        val placeables = measurables.map { it.measure(childConstraints) }
+        val totalHeight = placeables.sumOf { it.height }
+        val ys = ArrayList<Float>(placeables.size)
+        var y = 0
+        placeables.forEachIndexed { index, placeable ->
+            y += placeable.height
+            if (index < placeables.lastIndex) ys += y.toFloat()
+        }
+        dividers.ys = ys
+        layout(constraints.maxWidth, totalHeight) {
+            var curY = 0
+            placeables.forEach { placeable ->
+                placeable.placeRelative(0, curY)
+                curY += placeable.height
+            }
+        }
     }
 }
 
@@ -221,14 +250,14 @@ internal fun SettingsRow(
                         else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { press.value?.invoke() })
                 },
             )
-            .padding(horizontal = ROW_INSET, vertical = 5.dp),
+            .padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
             Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
             if (!note.isNullOrBlank()) {
                 Spacer(Modifier.height(3.dp))
-                Text(note, color = DesktopTheme.inkSecondary, style = DesktopTheme.label,
+                Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label,
                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
@@ -412,6 +441,38 @@ internal fun SettingsSlider(
     snapToStep: Boolean = true,
     enabled: Boolean = true,
 ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            format(value),
+            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkSecondary,
+            style = DesktopTheme.numeric,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 48.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        SettingsSliderTrack(
+            value = value,
+            range = range,
+            step = step,
+            snapToStep = snapToStep,
+            enabled = enabled,
+            onValue = onValue,
+            modifier = Modifier.width(width),
+        )
+    }
+}
+
+/** Shared interactive slider track with drag, tap, hover, focus and keyboard stepping. */
+@Composable
+internal fun SettingsSliderTrack(
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    snapToStep: Boolean,
+    enabled: Boolean,
+    onValue: (Float) -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
     val set = rememberUpdatedState(onValue)
     var trackPx by remember { mutableStateOf(1f) }
     var focused by remember { mutableStateOf(false) }
@@ -425,65 +486,52 @@ internal fun SettingsSlider(
     fun nudge(direction: Int) {
         set.value((value + direction * step).coerceIn(range.start, range.endInclusive))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            format(value),
-            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkSecondary,
-            style = DesktopTheme.numeric,
-            maxLines = 1,
-            // A tabular floor: 5 % and 200 % are the same width, so the track beside the number never
-            // slides under the hand that is dragging it.
-            modifier = Modifier.widthIn(min = 48.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier
-                .width(width)
-                .height(SettingsMetrics.CONTROL_HEIGHT)
-                .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
-                .then(if (enabled) Modifier.hoverFill(PropertyControlShape) else Modifier.alpha(0.5f).semantics { disabled() })
-                .focusable(enabled)
-                .onFocusChanged { focused = it.isFocused }
-                .onPreviewKeyEvent { event ->
-                    if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (event.key) {
-                        Key.DirectionRight, Key.DirectionUp -> {
-                            nudge(1); true
-                        }
-                        Key.DirectionLeft, Key.DirectionDown -> {
-                            nudge(-1); true
-                        }
-                        Key.MoveHome -> {
-                            set.value(range.start); true
-                        }
-                        Key.MoveEnd -> {
-                            set.value(range.endInclusive); true
-                        }
-                        else -> false
+    Box(
+        modifier
+            .height(SettingsMetrics.CONTROL_HEIGHT)
+            .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
+            .then(if (enabled) Modifier.hoverFill(PropertyControlShape) else Modifier.alpha(0.5f).semantics { disabled() })
+            .focusable(enabled)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionRight, Key.DirectionUp -> {
+                        nudge(1); true
                     }
+                    Key.DirectionLeft, Key.DirectionDown -> {
+                        nudge(-1); true
+                    }
+                    Key.MoveHome -> {
+                        set.value(range.start); true
+                    }
+                    Key.MoveEnd -> {
+                        set.value(range.endInclusive); true
+                    }
+                    else -> false
                 }
-                .pointerInput(range, step, snapToStep, enabled) {
-                    if (!enabled) return@pointerInput
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            pressed = true
-                            pickAt(it.x)
-                        },
-                        onDragEnd = { pressed = false },
-                        onDragCancel = { pressed = false },
-                    ) { change, _ -> pickAt(change.position.x) }
-                }
-                .pointerInput(range, step, snapToStep, enabled) {
-                    if (enabled) detectTapGestures { pickAt(it.x) }
-                },
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawSliderTrack(
-                    fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
-                    focused = focused,
-                    pressed = pressed,
-                )
             }
+            .pointerInput(range, step, snapToStep, enabled) {
+                if (!enabled) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        pressed = true
+                        pickAt(it.x)
+                    },
+                    onDragEnd = { pressed = false },
+                    onDragCancel = { pressed = false },
+                ) { change, _ -> pickAt(change.position.x) }
+            }
+            .pointerInput(range, step, snapToStep, enabled) {
+                if (enabled) detectTapGestures { pickAt(it.x) }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawSliderTrack(
+                fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
+                focused = focused,
+                pressed = pressed,
+            )
         }
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-settings-interactive-controls"
+title = "Align Settings subtitles and add interactive mobile-style controls"
+description = "Aligned group and section subtitles with titles, added automatic inset card dividers, and wired SettingsSegmentedRow and SettingsFullSliderRow across Stylus, Toolbar, Appearance, Documents, and Navigation."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: rounded 12 dp SettingsCard with inset hairlines and segmented pill bars; tokens: DesktopTheme.panelField/activeSlot/accent/hairline/inkMuted only; states: hoverFill, focus border, drag/tap slider track; keyboard: Tab/Arrow/Home/End on SettingsSliderTrack; parity: mobile SettingsSegmentedControl and full-width sliders; docs: updated docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopThemeTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "desktop-settings-mobile-redesign"
 title = "Redesign desktop Settings in mobile card style"
 description = "Redesigned desktop Settings with mobile-style rounded tonal cards, accent-marked group headers (15 sp subtitle), 36x20 dp pill switches, 200 dp sliders, live index readouts, 980x760 dp panel, and 1280x820 dp default window."

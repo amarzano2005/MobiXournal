@@ -46,13 +46,8 @@ never copied under every row. Groups wrap their rows in rounded tonal cards (`Se
 
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
-- a **value** ends in a slider with its number beside the track (`Minimum pressure`, `Multiplier`);
-- a **choice** ends in a **select**, and in nothing else: the answer in hand on a compact field with a chevron,
-  the rest of the list in a menu under it (`Stream`, `Placement`, `New document`) — a row of lozenges was the
-  same control in a louder costume. The field takes the pointer, `Enter`/`Space`, and
-  Left/Right to step through the answers; the menu uses the desktop popup body with compact rows and a checkmark for the current answer,
-  because a full-bleed row is cut by the popup's rounded edge — a line of selection with its end sliced off
-  (`SettingsSelect`);
+- a **value** uses a full-width slider with its label and numeric readout above (`Minimum pressure`, `Multiplier`, `SettingsFullSliderRow`);
+- a **choice** with 2–4 options uses a segmented pill bar (`SettingsSegmentedRow`: `Stream`, `Theme`, `New document`, `Placement`), while longer lists (`Microphone`, `Output`) use a **select** (`SettingsSelect`);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
   on the labels' column (`Version` → *1.6.0*);

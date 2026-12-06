@@ -19,9 +19,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -220,15 +222,17 @@ internal fun DesktopSettingPage(
         Text("No settings found. Try theme, pressure or scrolling.", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
         return
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(20.dp)) {
+    Row(verticalAlignment = Alignment.Top) {
+        Canvas(Modifier.padding(top = 3.dp).size(20.dp)) {
             drawSettingsGlyph(section.glyph, DesktopTheme.accent)
         }
-        Spacer(Modifier.width(10.dp))
-        Text(section.title, color = DesktopTheme.ink, style = DesktopTheme.title)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(section.title, color = DesktopTheme.ink, style = DesktopTheme.title)
+            Spacer(Modifier.height(3.dp))
+            Text(section.summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+        }
     }
-    Spacer(Modifier.height(4.dp))
-    Text(section.summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
     when (section) {
         DesktopSettingSection.STYLUS -> StylusSettings(policy)
         DesktopSettingSection.TOOLBAR -> ToolbarSettings(policy)
@@ -279,13 +283,13 @@ private fun StylusSettings(policy: DesktopSettingsState) {
 @Composable
 private fun StylusPressureGroup(policy: DesktopSettingsState) {
     SettingsGroup("Pen input") {
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "Stream",
             note = "Wintab uses direct driver packets; Windows Ink uses system pointer input.",
             options = PenStream.entries,
-            picked = policy.penStream,
+            selected = policy.penStream,
             optionLabel = { it.label },
-            onPick = policy::choosePenStream,
+            onSelect = policy::choosePenStream,
         )
         SettingsRow(
             label = "Pressure sensitivity",
@@ -295,45 +299,39 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(policy.pressureEnabled)
         }
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "Stroke precision",
             note = "Choose how much detail freehand strokes keep.",
             options = com.mobixournal.render.StrokePrecision.entries,
-            picked = policy.strokePrecision,
+            selected = policy.strokePrecision,
             optionLabel = { it.label },
-            onPick = policy::chooseStrokePrecision,
+            onSelect = policy::chooseStrokePrecision,
         )
     }
     SettingsGroup("Pressure curve") {
         StylusPresetCarousel(policy)
-        SettingsRow(
+        SettingsFullSliderRow(
             label = "Minimum pressure",
             note = "Floor threshold: the thinnest stroke drawn under light contact.",
-        ) {
-            SettingsSlider(
-                value = policy.minimumPressure,
-                range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
-                step = 0.01f,
-                snapToStep = false,
-                enabled = policy.pressureEnabled,
-                format = { String.format(Locale.ROOT, "%.2f×", it) },
-                onValue = policy::chooseMinimumPressure,
-            )
-        }
-        SettingsRow(
+            value = policy.minimumPressure,
+            range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
+            step = 0.01f,
+            snapToStep = false,
+            enabled = policy.pressureEnabled,
+            format = { String.format(Locale.ROOT, "%.2f×", it) },
+            onValue = policy::chooseMinimumPressure,
+        )
+        SettingsFullSliderRow(
             label = "Pressure multiplier",
             note = "Scales pressure before it changes the line width.",
-        ) {
-            SettingsSlider(
-                value = policy.pressureMultiplier,
-                range = PressureCurve.MULTIPLIER_MIN..PressureCurve.MULTIPLIER_MAX,
-                step = 0.01f,
-                snapToStep = false,
-                enabled = policy.pressureEnabled,
-                format = { String.format(Locale.ROOT, "%.2f×", it) },
-                onValue = policy::choosePressureMultiplier,
-            )
-        }
+            value = policy.pressureMultiplier,
+            range = PressureCurve.MULTIPLIER_MIN..PressureCurve.MULTIPLIER_MAX,
+            step = 0.01f,
+            snapToStep = false,
+            enabled = policy.pressureEnabled,
+            format = { String.format(Locale.ROOT, "%.2f×", it) },
+            onValue = policy::choosePressureMultiplier,
+        )
         val factory = DesktopPenPreset.factoryDefault()
         SettingsResetFooter(
             enabled = policy.minimumPressure != factory.minimumPressure ||
@@ -348,41 +346,35 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
 @Composable
 private fun StylusAreaGroup(policy: DesktopSettingsState) {
     SettingsGroup("Active area") {
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "Mapped surface",
             note = "Full uses the complete tablet surface; Tablet maps a centered portion.",
             options = TabletArea.entries,
-            picked = policy.activeArea,
+            selected = policy.activeArea,
             optionLabel = { it.label },
-            onPick = policy::chooseActiveArea,
+            onSelect = policy::chooseActiveArea,
         )
         if (policy.activeArea == TabletArea.TABLET) {
-            SettingsRow(
+            SettingsFullSliderRow(
                 label = "Width",
                 note = "Horizontal percentage of the tablet surface mapped to the screen.",
-            ) {
-                SettingsSlider(
-                    value = policy.areaWidthPercent.toFloat(),
-                    range = DesktopSettings.AREA_PERCENT_RANGE.start.toFloat()..
-                        DesktopSettings.AREA_PERCENT_RANGE.endInclusive.toFloat(),
-                    step = 5f,
-                    format = { String.format(Locale.ROOT, "%d%%", it.roundToInt()) },
-                    onValue = { policy.chooseAreaWidth(it.roundToInt()) },
-                )
-            }
-            SettingsRow(
+                value = policy.areaWidthPercent.toFloat(),
+                range = DesktopSettings.AREA_PERCENT_RANGE.start.toFloat()..
+                    DesktopSettings.AREA_PERCENT_RANGE.endInclusive.toFloat(),
+                step = 5f,
+                format = { String.format(Locale.ROOT, "%d%%", it.roundToInt()) },
+                onValue = { policy.chooseAreaWidth(it.roundToInt()) },
+            )
+            SettingsFullSliderRow(
                 label = "Height",
                 note = "Vertical percentage of the tablet surface mapped to the screen.",
-            ) {
-                SettingsSlider(
-                    value = policy.areaHeightPercent.toFloat(),
-                    range = DesktopSettings.AREA_PERCENT_RANGE.start.toFloat()..
-                        DesktopSettings.AREA_PERCENT_RANGE.endInclusive.toFloat(),
-                    step = 5f,
-                    format = { String.format(Locale.ROOT, "%d%%", it.roundToInt()) },
-                    onValue = { policy.chooseAreaHeight(it.roundToInt()) },
-                )
-            }
+                value = policy.areaHeightPercent.toFloat(),
+                range = DesktopSettings.AREA_PERCENT_RANGE.start.toFloat()..
+                    DesktopSettings.AREA_PERCENT_RANGE.endInclusive.toFloat(),
+                step = 5f,
+                format = { String.format(Locale.ROOT, "%d%%", it.roundToInt()) },
+                onValue = { policy.chooseAreaHeight(it.roundToInt()) },
+            )
             SettingsRow(
                 label = "Aspect lock",
                 note = "Maintain the tablet's physical aspect ratio when resizing.",
@@ -406,13 +398,13 @@ private fun StylusAreaGroup(policy: DesktopSettingsState) {
 @Composable
 private fun ToolbarSettings(policy: DesktopSettingsState) {
     SettingsGroup("Tool strips") {
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "Placement",
             note = "Left or Right docks a rail; Top positions a ribbon under the header.",
             options = StripPlacement.entries,
-            picked = policy.stripPlacement,
+            selected = policy.stripPlacement,
             optionLabel = { it.label },
-            onPick = policy::chooseStripPlacement,
+            onSelect = policy::chooseStripPlacement,
         )
     }
     SettingsGroup("Buttons") {
@@ -433,13 +425,13 @@ private fun ToolbarSettings(policy: DesktopSettingsState) {
 @Composable
 private fun AppearanceSettings(policy: DesktopSettingsState) {
     SettingsGroup("Theme") {
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "Theme",
             note = "Application theme. System matches Windows appearance.",
             options = DesktopThemeMode.entries,
-            picked = policy.appearance.theme,
+            selected = policy.appearance.theme,
             optionLabel = { it.label },
-            onPick = policy.appearance::chooseTheme,
+            onSelect = policy.appearance::chooseTheme,
         )
     }
     SettingsGroup("Display") {
@@ -455,13 +447,13 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
         // Present only while that mode is in force: a target rate a windowed window cannot apply would
         // be exactly the setting this section exists to avoid.
         if (policy.fullScreen) {
-            SettingsSelect(
+            SettingsSegmentedRow(
                 label = "Target rate",
                 note = "Requested display refresh rate while in full screen mode.",
                 options = TARGET_HZ,
-                picked = policy.targetHz,
+                selected = policy.targetHz,
                 optionLabel = { "$it Hz" },
-                onPick = policy::chooseTargetHz,
+                onSelect = policy::chooseTargetHz,
             )
         }
         SettingsReadout("Display", refreshLabel(displayRefreshHz()))
@@ -485,15 +477,13 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
 @Composable
 private fun DocumentsSettings(policy: DesktopSettingsState) {
     SettingsGroup("Default document") {
-        // The three answers are phrases, which is what made a row of pills read as three big buttons; every
-        // choice of the window is a select now (see `SettingsSelect`).
-        SettingsSelect(
+        SettingsSegmentedRow(
             label = "New document",
             note = ".mobix preserves editable figures and tables; zipped .xopp bundles files.",
             options = DesktopNewDocumentFormat.entries,
-            picked = policy.newDocumentFormat,
+            selected = policy.newDocumentFormat,
             optionLabel = { it.label },
-            onPick = policy::chooseNewDocumentFormat,
+            onSelect = policy::chooseNewDocumentFormat,
         )
         SettingsRow(
             label = "Default page",

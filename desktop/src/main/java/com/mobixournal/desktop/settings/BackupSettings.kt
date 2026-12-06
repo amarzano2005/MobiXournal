@@ -39,7 +39,7 @@ internal fun BackupActions(onExport: () -> Unit, onImport: () -> Unit, onReset: 
             SettingsCommandAction("Import", "Restore settings from a backup file.", onClick = onImport),
             SettingsCommandAction("Reset all settings…", variant = DesktopButtonVariant.DestructiveOutline, onClick = onReset),
         )
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
             if (maxWidth >= 440.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     actions.forEach { action ->
