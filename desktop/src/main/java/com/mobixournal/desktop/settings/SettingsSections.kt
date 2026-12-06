@@ -182,6 +182,28 @@ enum class DesktopSettingSection(
     }
 }
 
+/** Concise live readout shown on the trailing edge of each index row, matching mobile's overview. */
+internal fun sectionLiveValue(
+    section: DesktopSettingSection,
+    policy: DesktopSettingsState,
+    palette: PaletteActions,
+): String? = when (section) {
+    DesktopSettingSection.STYLUS ->
+        if (!policy.pressureEnabled) "Fixed"
+        else String.format(Locale.US, "%.1fx", policy.pressureMultiplier)
+    DesktopSettingSection.COLORS -> "${palette.palette().size} colors"
+    DesktopSettingSection.NAVIGATION -> if (policy.navigation.smoothScroll) "Smooth" else "Crisp"
+    DesktopSettingSection.APPEARANCE -> when (policy.appearance.theme) {
+        DesktopThemeMode.SYSTEM -> "System"
+        DesktopThemeMode.DARK -> "Dark"
+        DesktopThemeMode.LIGHT -> "Light"
+    }
+    DesktopSettingSection.DOCUMENTS ->
+        if (policy.newDocumentFormat == DesktopNewDocumentFormat.MOBIX) ".mobix" else ".xopp"
+    DesktopSettingSection.ABOUT -> "v$DESKTOP_VERSION"
+    else -> null
+}
+
 /**
  * The page of one section: its title and summary, then its groups.
  *

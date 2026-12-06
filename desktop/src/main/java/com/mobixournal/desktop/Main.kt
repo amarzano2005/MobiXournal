@@ -194,7 +194,7 @@ fun main(args: Array<String>) {
             // The shortcuts are dispatched **here**, before the composition is asked, so no loss of
             // composition focus can silence them (`WindowKeys` owns the rule).
             onPreviewKeyEvent = { event -> WindowKeys.handle(event) },
-            state = rememberWindowState(width = 1100.dp, height = 1000.dp),
+            state = rememberWindowState(width = 1280.dp, height = 820.dp),
             // The caption names the document in front — `Notebook.mobix — MobiXournal` — and falls back to
             // the product's own name on the entry screen. It is read from the tabs' state, so a switch, a
             // rename or a Save As moves it without this composition asking. DesktopTitleBar paints that

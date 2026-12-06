@@ -127,16 +127,14 @@ internal fun SettingsSurface(
                 LocalSettingsSearchQuery provides policy.query,
             ) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    SettingsIndex(policy)
+                    SettingsIndex(policy, palette)
                     Box(Modifier.width(1.dp).fillMaxHeight().background(DesktopTheme.hairline))
                     SettingsScrollPane(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         resetKey = policy.shownSection,
-                        contentPadding = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                        contentPadding = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
                     ) {
-                        // The page is a column with a readable line length, not a surface that grows with
-                        // the monitor: past 720 dp a label and its control stop belonging to each other.
-                        Column(Modifier.widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
+                        Column(Modifier.fillMaxWidth().widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
                             AnimatedContent(
                                 targetState = policy.shownSection,
                                 transitionSpec = {
@@ -228,7 +226,7 @@ private fun SettingsPanelHeader(policy: DesktopSettingsState) {
  * the pointer is on it.
  */
 @Composable
-private fun SettingsIndex(policy: DesktopSettingsState) {
+private fun SettingsIndex(policy: DesktopSettingsState, palette: PaletteActions) {
     SettingsScrollPane(
         modifier = Modifier.width(SettingsMetrics.INDEX_WIDTH).fillMaxHeight().background(DesktopTheme.glass),
         resetKey = "index",
@@ -251,6 +249,7 @@ private fun SettingsIndex(policy: DesktopSettingsState) {
                 SettingsSectionRow(
                     section = section,
                     selected = section == policy.shownSection,
+                    liveValue = sectionLiveValue(section, policy, palette),
                     onClick = { policy.show(section) },
                 )
             }
@@ -280,12 +279,12 @@ private fun SettingsHelpLine(sentence: String) {
     }
 }
 
-/** The panel's cap: wide enough for a row of four chips, and no wider than a settings page reads. */
-private val MAX_WIDTH = 1050.dp
+/** The panel's cap: balanced 1.29:1 desktop proportions for index + card pages. */
+private val MAX_WIDTH = 980.dp
 private val MAX_HEIGHT = 760.dp
 
-/** The panel's own title row — shorter than a band's, because a panel is not the window's chrome. */
-private val HEADER_HEIGHT = 46.dp
+/** The panel's own title row — roomy enough for title, search field and close glyph. */
+private val HEADER_HEIGHT = 52.dp
 
 /** The help line under the body: one sentence, at the label role, and never more than one line. */
-private val HELP_HEIGHT = 28.dp
+private val HELP_HEIGHT = 32.dp

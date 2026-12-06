@@ -9,6 +9,9 @@ import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.search.find
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -99,11 +102,11 @@ import kotlin.math.roundToInt
 /** The surface's measures, in one place so a row cannot quietly grow back into a touch target. */
 internal object SettingsMetrics {
 
-    /** The index column: a section's name and its one-line summary, and no wider. */
-    val INDEX_WIDTH = 210.dp
+    /** The index column: a section's name, glyph and live value. */
+    val INDEX_WIDTH = 248.dp
 
-    /** One setting is one row: 40 dp, the contract's smallest interactive measure. */
-    val ROW_HEIGHT = 40.dp
+    /** One setting is one row: 48 dp, mobile-comfortable while staying crisp for pointer use. */
+    val ROW_HEIGHT = 48.dp
 
     /** The tallest a control draws — inside a row, never taller than it. */
     val CONTROL_HEIGHT = 30.dp
@@ -114,38 +117,53 @@ internal object SettingsMetrics {
      */
     val PAGE_MAX_WIDTH = 720.dp
 
-    /**
-     * The index's row: a glyph and a name, tighter than a page row because it is a list.
-     *
-     * 38 dp and not 44: the index now carries four eyebrows over its ten names, and at 44 the last two
-     * sections fell below a 640 dp panel — the one list in the window that must show *all* of itself at
-     * once.
-     */
-    val INDEX_ROW_HEIGHT = 38.dp
+    /** The index's row: a glyph, a name and a live readout. */
+    val INDEX_ROW_HEIGHT = 40.dp
 }
 
+/** Mobile-style rounded card container for a group of desktop settings. */
+private val SettingsCardShape = RoundedCornerShape(12.dp)
+
 /**
- * Desktop property group: a heading, its **one** sentence about the whole group, and a hairline — no nested
- * glass or rounded card.
+ * Desktop property group: an accent-marked heading over a rounded tonal card holding the group's rows.
  *
  * [summary] is the group's grammar, not a row's: a list of eight swatches shares one sentence about dragging
- * and clicking, instead of repeating it under every row and turning a palette into a manual
- * (`docs/desktop-settings.md`). A group without one draws nothing extra.
+ * and clicking, instead of repeating it under every row (`docs/desktop-settings.md`).
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    Spacer(Modifier.height(20.dp))
-    Text(title, color = DesktopTheme.ink, style = DesktopTheme.heading,
-        modifier = Modifier.padding(horizontal = ROW_INSET))
-    if (!summary.isNullOrBlank()) {
-        Spacer(Modifier.height(2.dp))
-        Text(summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label,
-            modifier = Modifier.padding(horizontal = ROW_INSET))
+    Spacer(Modifier.height(22.dp))
+    Row(
+        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(13.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(DesktopTheme.accent),
+        )
+        Text(title, color = DesktopTheme.accent, style = DesktopTheme.subtitle)
     }
-    Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-    Spacer(Modifier.height(8.dp))
-    Column(Modifier.fillMaxWidth()) { content() }
+    if (!summary.isNullOrBlank()) {
+        Text(
+            summary,
+            color = DesktopTheme.inkSecondary,
+            style = DesktopTheme.label,
+            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 8.dp),
+        )
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(SettingsCardShape)
+            .background(DesktopTheme.card)
+            .border(1.dp, DesktopTheme.hairline, SettingsCardShape),
+    ) {
+        content()
+    }
 }
 
 /** A desktop property row: readable label/help on the left and a stable control column on the right. */
@@ -362,13 +380,13 @@ internal fun SettingsNote(text: String) {
 }
 
 /** A row's own horizontal inset inside its card, shared by its readouts too. */
-internal val ROW_INSET = 12.dp
+internal val ROW_INSET = 16.dp
 
 /** The steel under the selected index row: quiet enough that the accent stripe is the indicator. */
 private const val SELECTED_ROW_ALPHA = 0.50f
 
-/** How wide a slider draws inside a row — long enough to aim at, never the whole row. */
-private val SLIDER_WIDTH = 150.dp
+/** How wide a slider draws inside a row — proportioned for desktop cards. */
+private val SLIDER_WIDTH = 200.dp
 
 /**
  * **A choice along a range** — the window's slider: a 4 dp steel track, the accent filling it to the
@@ -518,9 +536,31 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
 }
 
 /** The square indicator; SettingsRow owns the hit target and checked semantics. */
+/** Mobile-style pill toggle; SettingsRow owns the hit target and checked semantics. */
 @Composable
 internal fun SettingsSwitch(on: Boolean) {
-    PropertyCheckmark(on)
+    val trackColor by animateColorAsState(
+        if (on) DesktopTheme.accent else DesktopTheme.activeSlot,
+        tween(140),
+    )
+    val thumbOffset by animateDpAsState(if (on) 17.dp else 3.dp, tween(140))
+    val thumbColor = if (on) DesktopTheme.previewPaper else DesktopTheme.inkSecondary
+    Box(
+        modifier = Modifier
+            .width(36.dp)
+            .height(20.dp)
+            .clip(CircleShape)
+            .background(trackColor),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(start = thumbOffset)
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(thumbColor),
+        )
+    }
 }
 
 /** A textual command uses ink and a narrow underline rather than a filled state layer. */
@@ -602,65 +642,5 @@ private fun StepButton(
     }
 }
 
-/** Settings navigation keeps its catalogue glyph and marks selection without a filled row. */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-internal fun SettingsSectionRow(
-    section: DesktopSettingSection,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val rowFill by animateColorAsState(
-        if (selected) DesktopTheme.activeSlot.copy(alpha = SELECTED_ROW_ALPHA) else Color.Transparent,
-        tween(120),
-    )
-    val glyphInk by animateColorAsState(
-        if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary,
-        tween(120),
-    )
-    val labelInk by animateColorAsState(
-        if (selected) DesktopTheme.accent else DesktopTheme.ink,
-        tween(120),
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = SettingsMetrics.INDEX_ROW_HEIGHT)
-            // **One** indicator: the accent stripe on the left edge is the selection, and the quiet steel
-            // under the row is its step. The picked state also carried the text recipe's underline, so a
-            // selected section drew an L around its own name.
-            .background(rowFill, PropertyControlShape)
-            // The index is names only, so its sentence is the help line's too: what the section covers.
-            .drawBehind {
-                if (selected) drawLine(DesktopTheme.accent, Offset(2.dp.toPx(), 8.dp.toPx()),
-                    Offset(2.dp.toPx(), size.height - 8.dp.toPx()), strokeWidth = 2.dp.toPx())
-            }
-            .border(
-                width = 1.dp,
-                color = if (focused && !selected) DesktopTheme.accent else Color.Transparent,
-                shape = PropertyControlShape,
-            )
-            .onFocusChanged { focused = it.isFocused }
-            .reportHelp(section.summary)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The section's own mark, from the catalogue both shells read: the same picture the tablet's
-        // settings list shows, at the size the chrome's ink is drawn.
-        Canvas(Modifier.size(16.dp)) {
-            drawSettingsGlyph(section.glyph, glyphInk)
-        }
-        Spacer(Modifier.width(10.dp))
-        // The name and its mark, and nothing else: the index is a list to scan, and the section's one
-        // sentence belongs on the page it opens rather than under all ten names at once.
-        Text(
-            section.title,
-            color = labelInk,
-            style = DesktopTheme.body,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
+
 

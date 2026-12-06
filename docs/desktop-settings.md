@@ -18,12 +18,9 @@ The index lists **twelve sections** using shared Settings glyphs and four areas.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
-Desktop groups are flat: a heading, a quiet divider and aligned property rows. Only the outer floating
-window has its own panel border. This desktop-specific composition shares the tablet's palette, glyphs
-and control states while using the wider pointer/keyboard workspace. The panel adapts up to 1050 by
-760 dp, with a 210 dp navigation column and a separator before the content.
+Desktop groups follow the mobile card grammar: an accent-marked heading (`15 sp` Medium) over a rounded tonal card (`SettingsCard`) holding aligned property rows. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
 
-The list is **names only** — a glyph and a word per section — because two-line summaries are a page to skip.
+The index row shows the section's glyph, name and concise live readout (`sectionLiveValue`), so current values are readable without opening every page.
 The selected section is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet steel
 fill, never the stripe and an underline as well, which drew an L around the name.
 
@@ -39,12 +36,11 @@ request a section, such as **Stylus** from the pen menu. Switching sections star
 
 ### Labels and explanations
 
-Rows keep a 40 dp hit area, the name and its note on the left and the control at the right edge hugging its
+Rows keep a 48 dp hit area, the name and its note on the left and the control at the right edge hugging its
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
 visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts
-with its title, and its one-line summary is the **index row's own**, said in the help footer while the pointer is on it rather
-than repeated under the title. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
-never copied under every row. Groups use whitespace and a hairline instead of nested rounded cards.
+with its title, and its one-line summary is shown beneath the title and in the help footer while the pointer is on the index row. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
+never copied under every row. Groups wrap their rows in rounded tonal cards (`SettingsCard`) with a 12 dp corner.
 
 ### The page's grammar
 
@@ -57,7 +53,7 @@ One rule per kind of thing, so a reader can tell an answer from an action at a g
   Left/Right to step through the answers; the menu uses the desktop popup body with compact rows and a checkmark for the current answer,
   because a full-bleed row is cut by the popup's rounded edge — a line of selection with its end sliced off
   (`SettingsSelect`);
-- a **toggle** ends in a square checkbox, and the whole row is the hit area (`Pressure sensitivity`);
+- a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
   on the labels' column (`Version` → *1.6.0*);
 - a **command** is the window's **secondary button**, its own inset landing the label on the rows' column

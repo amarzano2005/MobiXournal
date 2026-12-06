@@ -135,8 +135,8 @@ class DesktopSettingsStyleTest {
         val row = SettingsMetrics.ROW_HEIGHT.value
         val control = SettingsMetrics.CONTROL_HEIGHT.value
         val page = SettingsMetrics.PAGE_MAX_WIDTH.value
-        assertEquals("the index is a list of names, and no wider", 210.0, index.toDouble(), 0.0)
-        assertEquals("one setting is one 40 dp row", 40.0, row.toDouble(), 0.0)
+        assertEquals("the index carries names and live readouts", 248.0, index.toDouble(), 0.0)
+        assertEquals("one setting is one 48 dp row", 48.0, row.toDouble(), 0.0)
         assertTrue("a control sits inside its row: $control dp", control in 24f..32f && control < row)
         assertTrue("the page column is capped so a 21:9 window keeps its line length: $page dp", page <= 760f)
     }
@@ -247,11 +247,11 @@ class DesktopSettingsStyleTest {
     fun `the selected section carries one indicator, not two`() {
         val pixels = pixels(state(DesktopSettingSection.APPEARANCE))
         val accent = DesktopTheme.accent.toArgb() and 0xFFFFFF
-        val panelWidth = minOf((width * 0.9f).toInt(), 1050)
+        val panelWidth = minOf((width * 0.9f).toInt(), 980)
         val panelHeight = minOf((height * 0.88f).toInt(), 760)
         val left = (width - panelWidth) / 2
-        val top = (height - panelHeight) / 2 + DesktopTheme.headerHeight.value.toInt()
-        val bottom = (height - panelHeight) / 2 + panelHeight - 28
+        val top = (height - panelHeight) / 2 + 52
+        val bottom = (height - panelHeight) / 2 + panelHeight - 32
         var longest = 0
         var where = -1
         for (y in top until bottom) {

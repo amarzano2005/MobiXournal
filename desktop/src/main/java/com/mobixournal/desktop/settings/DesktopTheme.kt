@@ -474,8 +474,8 @@ object DesktopTheme {
     /** A value inside a field: 12 sp regular with tabular figures, at 16 sp leading. */
     val field = desktopStyle(12, FontWeight.Normal, 16, tabular = true)
 
-    /** A card's eyebrow, and a section's: 11 sp Medium, 0.4 sp tracking, so a label reads as a mark. */
-    val eyebrow = desktopStyle(11, FontWeight.Medium, 14).copy(letterSpacing = 0.4.sp)
+    /** A card's eyebrow, and a section's: 11 sp Medium, 0.8 sp tracking, so a label reads as a mark. */
+    val eyebrow = desktopStyle(11, FontWeight.Medium, 14).copy(letterSpacing = 0.8.sp)
 
     /** A panel's title — a message, a card's own name: 13 sp Medium at 18 sp leading. */
     val heading = desktopStyle(13, FontWeight.Medium, 18)
