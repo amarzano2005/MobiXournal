@@ -7,8 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -41,11 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -170,27 +172,45 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
         if (state.paneCount > 1) {
             PaneBadge(number = state.paneIndex + 1, focused = state.focused, onClick = state.onFocus)
         }
+        val reorder = remember(state.titles.size) { ReorderListState() }
         Row(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxHeight()
                 .onSizeChanged { viewportWidth = it.width.toFloat() }
-                .horizontalScroll(scroll),
+                .horizontalScroll(scroll, enabled = reorder.from < 0),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             state.titles.forEachIndexed { index, title ->
-                TabChip(
-                    title = title,
-                    dirty = state.unsaved.getOrElse(index) { false },
-                    dotColor = state.dotColors.getOrNull(index),
-                    selected = index == state.activeIndex,
-                    onSelect = { state.onSelect(index) },
-                    onClose = { state.onClose(index) },
-                    onMove = { state.onMove(index) },
-                    onMirror = { state.onMirror(index) },
-                    transferLabels = transferLabels,
-                    onBounds = { left, width -> activeBounds = left to width },
-                )
+                ReorderableItemContainer(
+                    state = reorder,
+                    index = index,
+                    count = state.titles.size,
+                    axis = ReorderAxis.Horizontal,
+                    shape = RoundedCornerShape(TAB_CHIP_CORNER),
+                    liftedColor = Color.Transparent,
+                    restingColor = Color.Transparent,
+                ) {
+                    TabChip(
+                        title = title,
+                        dirty = state.unsaved.getOrElse(index) { false },
+                        dotColor = state.dotColors.getOrNull(index),
+                        selected = index == state.activeIndex,
+                        canReorder = state.titles.size > 1,
+                        onSelect = { state.onSelect(index) },
+                        onClose = { state.onClose(index) },
+                        onMove = { state.onMove(index) },
+                        onMirror = { state.onMirror(index) },
+                        onDragStart = { reorder.start(index) },
+                        onDrag = { reorder.by(it) },
+                        onDragEnd = {
+                            reorder.drop(state.titles.size)?.let { to -> state.onReorder(index, to) }
+                        },
+                        onDragCancel = { reorder.cancel() },
+                        transferLabels = transferLabels,
+                        onBounds = { left, width -> activeBounds = left to width },
+                    )
+                }
             }
         }
         AddTabButton(isDark = isDark, onNew = state.onNew)
@@ -263,22 +283,27 @@ private fun PaneBadge(number: Int, focused: Boolean, onClick: () -> Unit) {
  * swipes pass through to the strip's scroll container so off-screen tabs remain reachable on narrow
  * screens. A [dotColor] marks a tab that is one of several views of one document.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TabChip(
     title: String,
     dotColor: Int?,
     dirty: Boolean,
     selected: Boolean,
+    canReorder: Boolean,
     onSelect: () -> Unit,
     onClose: () -> Unit,
     onMove: () -> Unit,
     onMirror: () -> Unit,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
     transferLabels: TabTransferLabels,
     onBounds: (left: Float, width: Float) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .padding(horizontal = 4.dp, vertical = TAB_CHIP_VERTICAL_PADDING)
@@ -286,7 +311,34 @@ private fun TabChip(
             .onGloballyPositioned {
                 if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat())
             }
-            .tabChipInteractions(selected, onSelect) { menuOpen = true }
+            .tabChipInteractions(selected, onSelect)
+            .pointerInput(canReorder, title) {
+                var moved = false
+                var accumX = 0f
+                detectDragGesturesAfterLongPress(
+                    onDragStart = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        moved = false
+                        accumX = 0f
+                        if (canReorder) onDragStart() else menuOpen = true
+                    },
+                    onDrag = { change, amount ->
+                        if (!canReorder) return@detectDragGesturesAfterLongPress
+                        change.consume()
+                        accumX += amount.x
+                        if (kotlin.math.abs(accumX) > viewConfiguration.touchSlop) moved = true
+                        onDrag(amount.x)
+                    },
+                    onDragEnd = {
+                        if (!canReorder) return@detectDragGesturesAfterLongPress
+                        if (moved) onDragEnd() else {
+                            onDragCancel()
+                            menuOpen = true
+                        }
+                    },
+                    onDragCancel = { if (canReorder) onDragCancel() },
+                )
+            }
             .padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -326,12 +378,10 @@ private fun TabChip(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.tabChipInteractions(
     selected: Boolean,
     onSelect: () -> Unit,
-    onLongClick: () -> Unit,
 ): Modifier {
     val isDark = chromeIsDark()
     val shape = RoundedCornerShape(TAB_CHIP_CORNER)
@@ -351,7 +401,7 @@ private fun Modifier.tabChipInteractions(
         .border(BorderStroke(1.dp, borderColor), shape)
         .clip(shape)
         .background(background)
-        .combinedClickable(onClick = onSelect, onLongClick = onLongClick)
+        .clickable(onClick = onSelect)
 }
 
 @Composable

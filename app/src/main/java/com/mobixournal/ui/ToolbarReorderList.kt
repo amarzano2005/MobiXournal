@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,15 +29,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.ui.theme.ModernTheme
 
 /** A toolbar list commits one stable-ID move on release and discards a cancelled gesture. */
@@ -66,7 +79,6 @@ internal fun ReorderableRowList(
     val target = drag?.target(heights, scroll()) ?: -1
     SettingsDragAutoScroll(viewport, drag != null) {
         val active = drag ?: return@SettingsDragAutoScroll null
-        // Only scroll towards rows that can still be reached in this list.
         val currentTarget = active.target(latestHeights, scroll())
         val top = viewport?.topPx ?: return@SettingsDragAutoScroll null
         val bottom = viewport.bottomPx
@@ -81,31 +93,45 @@ internal fun ReorderableRowList(
     items.forEachIndexed { index, item ->
         key(item.id) {
             var bounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
+            val haptics = LocalHapticFeedback.current
+            val carriedHeight = heights.getOrElse(from) { 0 }.toFloat()
+            val shift = if (from >= 0) ReorderMath.neighborShift(index, from, target, carriedHeight) else 0f
+            val isLanding = from >= 0 && index != from && target == index
             RailItemRow(
                 item = item,
                 shown = item.id !in hidden,
                 dragging = index == from,
-                dragOffset = when {
-                    index == from -> offset
-                    from == -1 -> 0f
-                    index in (from + 1)..target -> -heights[from].toFloat()
-                    index in target until from -> heights[from].toFloat()
-                    else -> 0f
-                },
+                landing = isLanding,
+                landingAfter = target > from,
+                carriedOffset = if (index == from) offset else 0f,
+                neighborShift = shift,
                 onShown = { shown -> onHidden(if (shown) hidden - item.id else hidden + item.id) },
                 onDelete = if (onDelete != null && isDividerId(item.id)) ({ onDelete(item.id) }) else null,
                 onHeight = { heightsById[item.id] = it },
                 dragHandle = Modifier
+                    .semantics {
+                        contentDescription = "Drag to reorder ${item.label}"
+                        customActions = buildList {
+                            if (index > 0) {
+                                add(CustomAccessibilityAction("Move up") { latestOnOrder(moveId(ids, index, -1)); true })
+                            }
+                            if (index < ids.lastIndex) {
+                                add(CustomAccessibilityAction("Move down") { latestOnOrder(moveId(ids, index, 1)); true })
+                            }
+                        }
+                    }
                     .onGloballyPositioned { bounds = it }
                     .pointerInput(ids, viewport) {
-                        detectDragGesturesAfterLongPress(
+                        detectDragGestures(
                             onDragStart = { point ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 bounds?.takeIf { it.isAttached }?.let {
                                     val y = it.localToWindow(point).y
                                     drag = ToolbarDrag(index, y, y, scroll())
                                 }
                             },
                             onDrag = { change, _ ->
+                                change.consume()
                                 bounds?.takeIf { it.isAttached }?.let {
                                     drag = drag?.copy(pointerY = it.localToWindow(change.position).y)
                                 }
@@ -135,15 +161,35 @@ private fun RailItemRow(
     item: RailItem,
     shown: Boolean,
     dragging: Boolean,
-    dragOffset: Float,
+    landing: Boolean,
+    landingAfter: Boolean,
+    carriedOffset: Float,
+    neighborShift: Float,
     onShown: (Boolean) -> Unit,
     onDelete: (() -> Unit)?,
     onHeight: (Int) -> Unit,
     dragHandle: Modifier,
 ) {
     val reach = LocalSettingsCardInset.current
+    val glide by animateFloatAsState(
+        targetValue = if (dragging) 0f else neighborShift,
+        animationSpec = reorderSpringSpec(),
+        label = "toolbarRowGlide",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (dragging) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+        animationSpec = reorderSpringSpec(),
+        label = "toolbarRowScale",
+    )
+    val elevation by animateFloatAsState(
+        targetValue = if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f,
+        animationSpec = reorderSpringSpec(),
+        label = "toolbarRowElevation",
+    )
+    val accent = MaterialTheme.colorScheme.primary
+    val rim = if (dragging) Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape) else Modifier
+
     Box(
-        // The card clips the list. A row must be able to draw beyond its original slot while moving.
         Modifier.fullBleedRow(reach).fillMaxWidth()
             .zIndex(if (dragging) 1f else 0f)
             .onSizeChanged { onHeight(it.height) },
@@ -151,9 +197,21 @@ private fun RailItemRow(
         Surface(
             color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
             shape = RectangleShape,
-            tonalElevation = if (dragging) 6.dp else 0.dp,
-            shadowElevation = if (dragging) 6.dp else 0.dp,
-            modifier = Modifier.fillMaxWidth().graphicsLayer { translationY = dragOffset },
+            tonalElevation = elevation.dp,
+            shadowElevation = elevation.dp,
+            modifier = Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    translationY = if (dragging) carriedOffset else glide
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .then(rim)
+                .drawBehind {
+                    if (!landing) return@drawBehind
+                    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                    val y = if (landingAfter) size.height - linePx else 0f
+                    drawRect(accent, Offset(0f, y), Size(size.width, linePx))
+                },
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = reach, vertical = settingsCellInset(reach)),
@@ -164,31 +222,19 @@ private fun RailItemRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.DragIndicator,
-                        contentDescription = "Hold and drag to reorder ${item.label}",
+                        ChromeGlyph.DRAG_HANDLE.imageVector(),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 if (isDividerId(item.id)) {
-                    HorizontalDivider(
-                        modifier = Modifier.width(36.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
+                    HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Divider",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Text("Divider", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                     if (onDelete != null) {
                         IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = "Remove divider",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
+                            Icon(Icons.Outlined.Close, contentDescription = "Remove divider", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
                 } else {

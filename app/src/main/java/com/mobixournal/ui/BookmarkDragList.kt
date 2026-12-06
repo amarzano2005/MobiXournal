@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
 import kotlin.math.roundToInt
@@ -76,13 +78,18 @@ internal fun BookmarkDragList(
             drawContent()
             val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == landing?.targetId }
             if (at != null) drawLine(accent, Offset(0f, at.offset.toFloat()),
-                Offset(size.width, at.offset.toFloat()), 2.dp.toPx())
+                Offset(size.width, at.offset.toFloat()), ReorderTokens.LANDING_LINE_DP.dp.toPx())
         }, carried != null)
         carried?.let { row ->
             Row(Modifier.fillMaxWidth().height(with(density) { height.toDp() })
                 .offset { IntOffset(0, (y - grab).roundToInt()) }
-                .graphicsLayer { shadowElevation = DRAG_GHOST_SHADOW.toPx() }
+                .graphicsLayer {
+                    scaleX = ReorderTokens.VERTICAL_LIFT_SCALE
+                    scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
+                    shadowElevation = DRAG_GHOST_SHADOW.toPx()
+                }
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .94f))
+                .border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA))
                 .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.title, modifier = Modifier.weight(1f), maxLines = 2,
                     style = MaterialTheme.typography.bodyMedium)

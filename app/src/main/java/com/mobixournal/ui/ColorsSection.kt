@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,17 +29,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.rememberClosingArgument
 
@@ -208,12 +216,17 @@ private fun PenPaletteRows(
         },
     ) {
         colors.forEachIndexed { index, color ->
+            val shift = if (drag.from >= 0) {
+                ReorderMath.neighborShift(index, drag.from, landing, drag.rowHeightPx)
+            } else 0f
             PaletteRow(
                 color = color,
                 canDelete = colors.size > 1,
                 dragging = index == drag.from,
                 landing = drag.from >= 0 && landing == index && landing != drag.from,
+                landingAfter = landing > drag.from,
                 dragOffset = if (index == drag.from) drag.offset else 0f,
+                neighborShift = shift,
                 onHeight = { height -> drag.rowHeightPx = height.toFloat() },
                 onDragStart = { drag.start(index, (viewport?.state?.value ?: 0).toFloat()) },
                 onDrag = { drag.by(it) },
@@ -232,7 +245,9 @@ private fun PaletteRow(
     canDelete: Boolean,
     dragging: Boolean,
     landing: Boolean,
+    landingAfter: Boolean,
     dragOffset: Float,
+    neighborShift: Float,
     onHeight: (Int) -> Unit,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
@@ -243,21 +258,43 @@ private fun PaletteRow(
 ) {
     val label = colorDisplayName(color)
     val accent = MaterialTheme.colorScheme.primary
+    val glide by animateFloatAsState(
+        targetValue = if (dragging) 0f else neighborShift,
+        animationSpec = reorderSpringSpec(),
+        label = "paletteRowGlide",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (dragging) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+        animationSpec = reorderSpringSpec(),
+        label = "paletteRowScale",
+    )
+    val elevation by animateFloatAsState(
+        targetValue = if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f,
+        animationSpec = reorderSpringSpec(),
+        label = "paletteRowElevation",
+    )
+    val rim = if (dragging) {
+        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
+    } else Modifier
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer {
-                translationY = dragOffset
-                shadowElevation = if (dragging) PALETTE_DRAG_LIFT.toPx() else 0f
+                translationY = if (dragging) dragOffset else glide
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = elevation.dp.toPx()
             }
             .background(
                 if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
             )
-            // The row the swatch would land on wears the accent along its **top edge**, as in the page
-            // list: one line in the chrome's accent, so where the colour will go is readable in flight.
+            .then(rim)
             .drawBehind {
-                if (landing) drawRect(accent, size = Size(size.width, PALETTE_LANDING_LINE.toPx()))
+                if (!landing) return@drawBehind
+                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                val y = if (landingAfter) size.height - linePx else 0f
+                drawRect(accent, Offset(0f, y), Size(size.width, linePx))
             }
             .onSizeChanged { onHeight(it.height) }
             .padding(vertical = 4.dp),
@@ -287,19 +324,6 @@ private fun PaletteRow(
     }
 }
 
-/** How far a carried swatch sits off the rows, matching the page list's ghost. */
-private val PALETTE_DRAG_LIFT = 12.dp
-
-/** The landing line's thickness: the accent that says where a dragged swatch will go. */
-private val PALETTE_LANDING_LINE = 2.dp
-
-/**
- * The grabbable glyph at a palette row's start, and the only place a reorder starts.
- *
- * A dedicated target rather than a drag on the row itself: the swatch is a tap (it opens the editor), and
- * a row that also started a drag on any press could not be tapped without guessing. The gesture is read
- * here, on the row that owns it; the list's arithmetic does not depend on where the finger is.
- */
 @Composable
 private fun PaletteDragHandle(
     color: Int,
@@ -309,6 +333,7 @@ private fun PaletteDragHandle(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     val start = rememberUpdatedState(onDragStart)
     val move = rememberUpdatedState(onDrag)
     val end = rememberUpdatedState(onDragEnd)
@@ -319,7 +344,10 @@ private fun PaletteDragHandle(
             .semantics { contentDescription = "Drag to reorder $label" }
             .pointerInput(color) {
                 detectDragGestures(
-                    onDragStart = { start.value() },
+                    onDragStart = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        start.value()
+                    },
                     onDrag = { change, amount ->
                         change.consume()
                         move.value(amount.y)
@@ -331,7 +359,7 @@ private fun PaletteDragHandle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Outlined.DragHandle,
+            ChromeGlyph.DRAG_HANDLE.imageVector(),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 
 /**
  * The page list's **drag-to-reorder arithmetic**, kept apart from the gesture that feeds it.
@@ -27,28 +29,18 @@ internal object PageReorder {
      * A pointer above the first row answers the first and one below the last answers the last, so a drag
      * held past the end still drops somewhere sensible instead of nowhere.
      */
-    fun target(rows: List<Row>, y: Float, fallback: Int): Int {
-        if (rows.isEmpty()) return fallback
-        rows.firstOrNull { y >= it.top && y <= it.top + it.height }?.let { return it.index }
-        return if (y < rows.first().top) rows.first().index else rows.last().index
-    }
+    fun target(rows: List<Row>, y: Float, fallback: Int): Int = ReorderMath.spanTarget(
+        spans = rows.map { ReorderMath.Span(it.index, it.top, it.height) },
+        pointerPx = y,
+        fallback = fallback,
+    )
 
     /**
      * How far to scroll **this frame** while a drag holds the pointer near an edge: negative up, positive
      * down, zero in the middle band.
-     *
-     * The speed follows the distance into the edge band rather than switching on at full speed at the
-     * boundary, so a pointer just inside the edge creeps and one pinned against it moves a screen a second.
      */
-    fun scrollStep(y: Float, viewportHeight: Float, edge: Float, maxStep: Float): Float {
-        if (viewportHeight <= 0f || edge <= 0f) return 0f
-        val depth = when {
-            y < edge -> (edge - y) / edge
-            y > viewportHeight - edge -> (y - (viewportHeight - edge)) / edge
-            else -> return 0f
-        }
-        return (if (y < edge) -1f else 1f) * maxStep * depth.coerceIn(0f, 1f)
-    }
+    fun scrollStep(y: Float, viewportHeight: Float, edge: Float, maxStep: Float): Float =
+        ReorderMath.edgeScrollSpeed(y, itemSizePx = 0f, viewportPx = viewportHeight, edgePx = edge, maxSpeedPx = maxStep)
 }
 
 /**
@@ -116,6 +108,6 @@ internal class PageDragHandle(private val list: LazyListState) {
 
 /** The list's edge band and top scrolling speed, in dp: a pointer's worth of "keep going". */
 internal object PageDragMetrics {
-    val EDGE = 56.dp
+    val EDGE = ReorderTokens.AUTO_SCROLL_EDGE_DP.dp
     val MAX_STEP = 10.dp
 }

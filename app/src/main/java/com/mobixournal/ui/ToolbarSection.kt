@@ -36,7 +36,7 @@ fun ToolbarSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 /** The Main Toolbar's reorderable button list, with user-editable dividers. */
 @Composable
 internal fun MainToolbarButtons(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsNote("Toggle switch to show or hide; hold and drag the handle to reorder tools or dividers. Pages and Layers remain pinned at bottom.")
+    SettingsNote("Toggle switch to show or hide; drag the handle to reorder tools or dividers. Pages and Layers remain pinned at bottom.")
     val items = orderedRailItems(settings.railOrder).filterNot { it.id in PINNED_RAIL_IDS }
     val currentIds = items.map { it.id }
     ReorderableRowList(
@@ -58,7 +58,7 @@ internal fun MainToolbarButtons(settings: AppSettings, onChange: (AppSettings) -
  */
 @Composable
 internal fun SecondaryToolbarButtons(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    SettingsNote("Figures, tools, and dividers in the top bar. Switch a tool off to hide it; hold and drag the handle to reorder.")
+    SettingsNote("Figures, tools, and dividers in the top bar. Switch a tool off to hide it; drag the handle to reorder.")
     val items = orderedTopBarItems(settings.topBarOrder)
     val currentIds = items.map { it.id }
     ReorderableRowList(

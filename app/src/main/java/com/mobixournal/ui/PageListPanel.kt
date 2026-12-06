@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -69,6 +70,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.DrawingSurfaceView
@@ -96,7 +100,7 @@ private const val MIN_RASTER_PX = 64
 private const val MAX_RASTER_PX = 320
 
 /** The landing line's thickness: the accent that says where a dragged page will go. */
-private val LANDING_LINE_HEIGHT = 2.dp
+private val LANDING_LINE_HEIGHT = ReorderTokens.LANDING_LINE_DP.dp
 
 /** The handle's target: small enough to leave the row's air, wide enough for a stylus. */
 internal val DRAG_HANDLE_SIZE = DocumentNavigationLayout.PAGE_CONTROL_DP.dp
@@ -348,14 +352,20 @@ private fun ColumnScope.PageListRows(
                 },
         ) {
             items(pageCount) { index ->
+                val dragFrom = drag.from
+                val shift = if (dragFrom != null && landing != null) {
+                    ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
+                } else 0f
                 PageListRow(
                     index = index,
                     page = pages.getOrNull(index),
                     surface = surface,
                     inView = index == currentPage,
                     acting = index in acting,
-                    // The page would land on this row — and it is not already there.
-                    landing = landing == index && landing != drag.from,
+                    carried = dragFrom == index,
+                    landing = landing == index && landing != dragFrom,
+                    landingAfter = dragFrom != null && landing != null && landing > dragFrom,
+                    neighborShift = shift,
                     onGoTo = { onGoToPage(index) },
                     onToggle = { onToggle(index) },
                 )
@@ -465,11 +475,19 @@ private fun PageListRow(
     surface: DrawingSurfaceView?,
     inView: Boolean,
     acting: Boolean,
+    carried: Boolean,
     landing: Boolean,
+    landingAfter: Boolean,
+    neighborShift: Float,
     onGoTo: () -> Unit,
     onToggle: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val glide by animateFloatAsState(
+        targetValue = if (carried) 0f else neighborShift,
+        animationSpec = reorderSpringSpec(),
+        label = "pageRowGlide",
+    )
     val rowFill = when {
         inView -> MaterialTheme.colorScheme.primaryContainer
         acting -> MaterialTheme.colorScheme.secondaryContainer
@@ -479,11 +497,16 @@ private fun PageListRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(PAGE_ROW_HEIGHT)
+            .graphicsLayer {
+                translationY = glide
+                alpha = if (carried) 0.25f else 1f
+            }
             .background(rowFill)
-            // The row the page would land on wears the accent along its **top edge**: one line in the
-            // chrome's accent, so where the page will go is readable while the finger travels.
             .drawBehind {
-                if (landing) drawRect(accent, size = Size(size.width, LANDING_LINE_HEIGHT.toPx()))
+                if (!landing) return@drawBehind
+                val linePx = LANDING_LINE_HEIGHT.toPx()
+                val y = if (landingAfter) size.height - linePx else 0f
+                drawRect(accent, Offset(0f, y), Size(size.width, linePx))
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -577,7 +600,7 @@ private fun PageDragHandle(index: Int) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Outlined.DragHandle,
+            ChromeGlyph.DRAG_HANDLE.imageVector(),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),

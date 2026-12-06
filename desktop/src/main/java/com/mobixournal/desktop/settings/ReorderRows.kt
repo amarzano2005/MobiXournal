@@ -1,7 +1,7 @@
 package com.mobixournal.desktop.settings
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,17 +38,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.desktop.tools.hoverFill
-import kotlin.math.abs
 
 /** How far a carried row sits off the page, the same lift the page list's ghost wears. */
-private val DRAG_LIFT = 12.dp
+private val DRAG_LIFT = ReorderTokens.LIFT_ELEVATION_DP.dp
 
 /** The landing line's thickness: the accent that says where a dragged row will go. */
-private val LANDING_LINE = 2.dp
-
-/** How long the rows between take to open the gap the carried row will land in. */
-private const val GLIDE_MS = 160
+private val LANDING_LINE = ReorderTokens.LANDING_LINE_DP.dp
 
 /**
  * Where the row picked up at [from] lands after [offsetPx] of travel: the place whose **own** slot is
@@ -70,26 +69,7 @@ internal fun stripDropTarget(
     heights: List<Int>,
     fallbackPx: Int,
     count: Int,
-): Int {
-    if (from !in 0 until count) return from
-    val fallback = fallbackPx.takeIf { it > 0 } ?: heights.firstOrNull { it > 0 } ?: return from
-    fun height(index: Int): Int = heights.getOrNull(index)?.takeIf { it > 0 } ?: fallback
-    var start = 0f
-    for (index in 0 until from) start += height(index)
-    val lifted = start + offsetPx
-    var best = from
-    var bestDistance = Float.MAX_VALUE
-    var top = 0f
-    for (index in 0 until count) {
-        val distance = abs(lifted - top)
-        if (distance <= bestDistance) {
-            bestDistance = distance
-            best = index
-        }
-        top += height(index)
-    }
-    return best
-}
+): Int = ReorderMath.dropTarget(from, offsetPx, heights, fallbackPx, count)
 
 /** The same question over a list of one uniform height — the shape a strip of chips has. */
 internal fun stripDropTarget(from: Int, offsetPx: Float, rowHeightPx: Int, count: Int): Int =
@@ -166,15 +146,8 @@ internal class ReorderState {
     fun shift(index: Int, count: Int): Float {
         if (from < 0 || rowHeightPx <= 0) return 0f
         val landing = landing(count)
-        // The rows between move by the carried row's own height: the hole it leaves is its size, whatever
-        // the rows it passes are.
         val carried = (heights[from] ?: rowHeightPx).toFloat()
-        return when {
-            index == from -> 0f
-            from < landing && index in (from + 1)..landing -> -carried
-            landing < from && index in landing until from -> carried
-            else -> 0f
-        }
+        return ReorderMath.neighborShift(index, from, landing, carried)
     }
 }
 
@@ -195,25 +168,48 @@ internal fun ReorderRow(
     content: @Composable () -> Unit,
 ) {
     val carried = state.from == index
+    val landing = if (state.from >= 0) state.landing(count) else -1
+    val isLanding = markLanding && state.from >= 0 && !carried && landing == index
+    val springSpec = spring<Float>(
+        dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
+        stiffness = ReorderTokens.SPRING_STIFFNESS,
+    )
     // The carried row must answer the pointer with no lag, so only the others animate.
     val glide by animateFloatAsState(
         targetValue = if (carried) 0f else state.shift(index, count),
-        animationSpec = tween(GLIDE_MS),
+        animationSpec = springSpec,
         label = "reorder row",
     )
+    val scale by animateFloatAsState(
+        targetValue = if (carried) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+        animationSpec = springSpec,
+        label = "reorder row scale",
+    )
+    val elevation by animateFloatAsState(
+        targetValue = if (carried) ReorderTokens.LIFT_ELEVATION_DP else 0f,
+        animationSpec = springSpec,
+        label = "reorder row elevation",
+    )
+    val rim = if (carried) {
+        Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), PropertyControlShape)
+    } else Modifier
     Box(
         Modifier
             .fillMaxWidth()
             .zIndex(if (carried) 1f else 0f)
             .graphicsLayer {
                 translationY = if (carried) state.offset else glide
-                shadowElevation = if (carried) DRAG_LIFT.toPx() else 0f
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = elevation.dp.toPx()
             }
-            .background(if (carried) DesktopTheme.activeSlot else Color.Transparent)
+            .background(if (carried) DesktopTheme.activeSlot else Color.Transparent, PropertyControlShape)
+            .then(rim)
             .drawBehind {
-                if (markLanding && state.from >= 0 && !carried && state.landing(count) == index) {
-                    drawRect(DesktopTheme.accent, size = Size(size.width, LANDING_LINE.toPx()))
-                }
+                if (!isLanding) return@drawBehind
+                val linePx = LANDING_LINE.toPx()
+                val y = if (landing > state.from) size.height - linePx else 0f
+                drawRect(DesktopTheme.accent, Offset(0f, y), Size(size.width, linePx))
             }
             .onSizeChanged { state.measured(index, it.height) },
     ) {

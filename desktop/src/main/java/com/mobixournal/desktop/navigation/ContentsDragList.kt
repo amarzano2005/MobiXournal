@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.navigation.PageDragHandle
 import com.mobixournal.desktop.navigation.PageDragMetrics
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
 
@@ -81,10 +83,13 @@ internal fun ContentsDragList(
             drawContent()
             val at = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == landing?.targetId }
             if (at != null) drawLine(DesktopTheme.accent, Offset(0f, at.offset.toFloat()),
-                Offset(size.width, at.offset.toFloat()), 2.dp.toPx())
+                Offset(size.width, at.offset.toFloat()), ReorderTokens.LANDING_LINE_DP.dp.toPx())
         }, { row ->
-            val lifted = if (drag.active && shown.getOrNull(drag.from)?.id == row.id)
-                Modifier.background(DesktopTheme.activeSlot) else Modifier
+            val lifted = if (drag.active && shown.getOrNull(drag.from)?.id == row.id) {
+                Modifier
+                    .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), DesktopTheme.controlShape)
+            } else Modifier
             if (!row.id.startsWith("bkm_")) lifted else lifted.semantics {
                 customActions = buildList {
                     if (moves[row.id]?.up == true) add(CustomAccessibilityAction("Move up") { move(row.id, -1); true })

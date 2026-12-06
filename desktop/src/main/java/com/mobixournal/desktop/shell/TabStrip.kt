@@ -7,6 +7,8 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.settings.glyph
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -50,7 +55,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import kotlin.math.roundToInt
 
 /**
@@ -84,6 +92,11 @@ fun TabStrip(
     var renamingKey by remember { mutableStateOf<String?>(null) }
     var dragFrom by remember { mutableStateOf(-1) }
     var dragX by remember { mutableStateOf(0f) }
+    val sizeList = tabs.all.map { (widths[it.key] ?: TAB_FALLBACK_PX).roundToInt() }
+    val landing = if (dragFrom >= 0) {
+        ReorderMath.dropTarget(dragFrom, dragX, sizeList, TAB_FALLBACK_PX.roundToInt(), tabs.all.size)
+    } else -1
+    val carriedWidth = if (dragFrom in sizeList.indices) sizeList[dragFrom].toFloat() else TAB_FALLBACK_PX
     Row(modifier.height(TAB_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         // `fill = false`, so a strip of one tab keeps the `+` beside it instead of at the band's far end.
         Row(
@@ -91,10 +104,18 @@ fun TabStrip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.all.forEachIndexed { index, tab ->
+                val carried = dragFrom == index
+                val shift = if (dragFrom >= 0) {
+                    ReorderMath.neighborShift(index, dragFrom, landing, carriedWidth)
+                } else 0f
                 TabItem(
                     tab = tab,
                     active = index == tabs.activeIndex,
-                    dragOffset = if (dragFrom == index) dragX else 0f,
+                    dragging = carried,
+                    landing = dragFrom >= 0 && !carried && landing == index,
+                    landingAfter = landing > dragFrom,
+                    dragOffset = if (carried) dragX else 0f,
+                    neighborShift = shift,
                     renaming = renamingKey == tab.key,
                     onMeasure = { widths[tab.key] = it },
                     onActivate = { onActivate(index) },
@@ -104,10 +125,7 @@ fun TabStrip(
                     onDragStart = { dragFrom = index; dragX = 0f },
                     onDrag = { dragX += it },
                     onDragEnd = {
-                        if (dragFrom >= 0) {
-                            val width = (widths[tab.key] ?: TAB_FALLBACK_PX).coerceAtLeast(1f)
-                            onMove(dragFrom, dragFrom + (dragX / width).roundToInt())
-                        }
+                        if (dragFrom >= 0 && landing != dragFrom) onMove(dragFrom, landing)
                         dragFrom = -1
                         dragX = 0f
                     },
@@ -132,7 +150,11 @@ fun TabStrip(
 private fun TabItem(
     tab: DesktopTab,
     active: Boolean,
+    dragging: Boolean,
+    landing: Boolean,
+    landingAfter: Boolean,
     dragOffset: Float,
+    neighborShift: Float,
     renaming: Boolean,
     onMeasure: (Float) -> Unit,
     onActivate: () -> Unit,
@@ -146,30 +168,25 @@ private fun TabItem(
 ) {
     val pointer = remember { MutableInteractionSource() }
     val hovered by pointer.collectIsHoveredAsState()
-    val shape = DesktopTheme.controlShape
     Box(
         Modifier
-            // The live drag: the tab follows the pointer instead of standing still until it is dropped.
-            .graphicsLayer { translationX = dragOffset }
-            .onGloballyPositioned { onMeasure(it.size.width.toFloat()) }
-            .padding(end = TAB_GAP)
-            .height(TAB_HEIGHT)
-            .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
-            .clip(shape)
-            .background(if (active) DesktopTheme.popupSurface else Color.Transparent, shape)
-            .then(if (active) Modifier.border(1.dp, DesktopTheme.hairline, shape) else Modifier)
-            .then(if (active) Modifier else Modifier.hoverFill(shape))
-            .hoverable(pointer)
-            .pointerInput(tab.key) {
-                detectTapGestures(onPress = { onActivate() }, onDoubleTap = { onRename() })
-            }
-            .pointerInput(tab.key) {
-                detectDragGestures(
-                    onDragStart = { onDragStart() },
-                    onDragEnd = onDragEnd,
-                    onDragCancel = onDragCancel,
-                ) { _, drag -> onDrag(drag.x) }
-            },
+            .tabItemReorderModifier(
+                tabKey = tab.key,
+                active = active,
+                dragging = dragging,
+                landing = landing,
+                landingAfter = landingAfter,
+                dragOffset = dragOffset,
+                neighborShift = neighborShift,
+                pointer = pointer,
+                onMeasure = onMeasure,
+                onActivate = onActivate,
+                onRename = onRename,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
+                onDragCancel = onDragCancel,
+            ),
     ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
@@ -211,6 +228,67 @@ private fun TabItem(
 }
 
 /** The label, edited in place: Enter commits, Escape abandons, an empty label falls back to the file. */
+@Composable
+private fun Modifier.tabItemReorderModifier(
+    tabKey: String,
+    active: Boolean,
+    dragging: Boolean,
+    landing: Boolean,
+    landingAfter: Boolean,
+    dragOffset: Float,
+    neighborShift: Float,
+    pointer: MutableInteractionSource,
+    onMeasure: (Float) -> Unit,
+    onActivate: () -> Unit,
+    onRename: () -> Unit,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+): Modifier {
+    val shape = DesktopTheme.controlShape
+    val springSpec = spring<Float>(
+        dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
+        stiffness = ReorderTokens.SPRING_STIFFNESS,
+    )
+    val glide by animateFloatAsState(if (dragging) 0f else neighborShift, springSpec, label = "desktopTabGlide")
+    val liftScale by animateFloatAsState(if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f, springSpec, label = "desktopTabScale")
+    val liftElevation by animateFloatAsState(if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f, springSpec, label = "desktopTabElevation")
+    return this
+        .zIndex(if (dragging) 1f else 0f)
+        .graphicsLayer {
+            translationX = if (dragging) dragOffset else glide
+            scaleX = liftScale
+            scaleY = liftScale
+            shadowElevation = liftElevation.dp.toPx()
+        }
+        .onGloballyPositioned { onMeasure(it.size.width.toFloat()) }
+        .padding(end = TAB_GAP)
+        .height(TAB_HEIGHT)
+        .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
+        .clip(shape)
+        .background(if (active || dragging) DesktopTheme.popupSurface else Color.Transparent, shape)
+        .then(
+            when {
+                dragging -> Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
+                active -> Modifier.border(1.dp, DesktopTheme.hairline, shape)
+                else -> Modifier
+            },
+        )
+        .then(if (active || dragging) Modifier else Modifier.hoverFill(shape))
+        .drawBehind {
+            if (!landing) return@drawBehind
+            val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+            val x = if (landingAfter) size.width - linePx else 0f
+            drawRect(DesktopTheme.accent, Offset(x, 0f), Size(linePx, size.height))
+        }
+        .hoverable(pointer)
+        .pointerInput(tabKey) { detectTapGestures(onPress = { onActivate() }, onDoubleTap = { onRename() }) }
+        .pointerInput(tabKey) {
+            detectDragGestures(onDragStart = { onDragStart() }, onDragEnd = onDragEnd, onDragCancel = onDragCancel) { _, drag -> onDrag(drag.x) }
+        }
+}
+
 @Composable
 private fun TabRenameField(tab: DesktopTab, onDone: () -> Unit) {
     var text by remember(tab) { mutableStateOf(tab.title) }

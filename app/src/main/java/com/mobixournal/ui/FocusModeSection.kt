@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,6 +46,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
@@ -296,15 +301,19 @@ internal fun FocusBarSlotPreviewStrip(
                 val targetShift = previewSlotShift(idx, dragIndex, dropIndex, pitchPx)
                 val animatedShift by animateFloatAsState(
                     targetValue = if (dragging) 0f else targetShift,
+                    animationSpec = reorderSpringSpec(),
                     label = "FocusSlotShift",
                 )
                 val shiftX = if (dragging) dragOffsetX else animatedShift
+                val landing = dragIndex >= 0 && !dragging && dropIndex == idx
                 FocusBarPreviewSlotBox(
                     kind = kind,
                     index = idx,
                     slotCount = slots.size,
                     selected = selected,
                     dragging = dragging,
+                    landing = landing,
+                    landingAfter = dropIndex > dragIndex,
                     shiftX = shiftX,
                     pitchInt = pitchInt,
                     showRemove = selected && dragIndex < 0 && showRemoveBadge,
@@ -336,12 +345,45 @@ internal fun FocusBarSlotPreviewStrip(
     }
 }
 
-private fun previewSlotShift(idx: Int, dragIndex: Int, dropIndex: Int, pitchPx: Float): Float = when {
-    dragIndex < 0 -> 0f
-    idx in (dragIndex + 1)..dropIndex -> -pitchPx
-    idx in dropIndex until dragIndex -> pitchPx
-    else -> 0f
+@Composable
+private fun Modifier.focusSlotDragModifier(
+    index: Int,
+    slotCount: Int,
+    pitchInt: Int,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: (Int) -> Unit,
+    onDragCancel: () -> Unit,
+): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val latestCount by rememberUpdatedState(slotCount)
+    val latestOnDragStart by rememberUpdatedState(onDragStart)
+    val latestOnDrag by rememberUpdatedState(onDrag)
+    val latestOnDragEnd by rememberUpdatedState(onDragEnd)
+    val latestOnDragCancel by rememberUpdatedState(onDragCancel)
+    return pointerInput(index, slotCount) {
+        var accumX = 0f
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                accumX = 0f
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                latestOnDragStart()
+            },
+            onDrag = { change, dragAmount ->
+                change.consume()
+                accumX += dragAmount.x
+                latestOnDrag(dragAmount.x)
+            },
+            onDragEnd = {
+                latestOnDragEnd(dragTargetIndex(index, accumX, pitchInt, latestCount))
+            },
+            onDragCancel = { latestOnDragCancel() },
+        )
+    }
 }
+
+private fun previewSlotShift(idx: Int, dragIndex: Int, dropIndex: Int, pitchPx: Float): Float =
+    ReorderMath.neighborShift(idx, dragIndex, dropIndex, pitchPx)
 
 @Composable
 private fun FocusBarPreviewSlotBox(
@@ -350,6 +392,8 @@ private fun FocusBarPreviewSlotBox(
     slotCount: Int,
     selected: Boolean,
     dragging: Boolean,
+    landing: Boolean,
+    landingAfter: Boolean,
     shiftX: Float,
     pitchInt: Int,
     showRemove: Boolean,
@@ -362,45 +406,32 @@ private fun FocusBarPreviewSlotBox(
     onDragEnd: (Int) -> Unit,
     onDragCancel: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
-    val latestCount by rememberUpdatedState(slotCount)
-    val latestOnDragStart by rememberUpdatedState(onDragStart)
-    val latestOnDrag by rememberUpdatedState(onDrag)
-    val latestOnDragEnd by rememberUpdatedState(onDragEnd)
-    val latestOnDragCancel by rememberUpdatedState(onDragCancel)
     val dragModifier = if (reorderable) {
-        Modifier.pointerInput(index, slotCount) {
-            var accumX = 0f
-            detectDragGesturesAfterLongPress(
-                onDragStart = {
-                    accumX = 0f
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    latestOnDragStart()
-                },
-                onDrag = { change, dragAmount ->
-                    change.consume()
-                    accumX += dragAmount.x
-                    latestOnDrag(dragAmount.x)
-                },
-                onDragEnd = {
-                    latestOnDragEnd(dragTargetIndex(index, accumX, pitchInt, latestCount))
-                },
-                onDragCancel = { latestOnDragCancel() },
-            )
-        }
+        Modifier.focusSlotDragModifier(index, slotCount, pitchInt, onDragStart, onDrag, onDragEnd, onDragCancel)
     } else {
         Modifier
     }
 
+    val liftScale by animateFloatAsState(
+        targetValue = if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f,
+        animationSpec = reorderSpringSpec(),
+        label = "FocusSlotScale",
+    )
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .size(PREVIEW_SLOT_OUTER_DP)
             .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer {
                 translationX = shiftX
-                val scale = if (dragging) 1.08f else 1f
-                scaleX = scale
-                scaleY = scale
+                scaleX = liftScale
+                scaleY = liftScale
+            }
+            .drawBehind {
+                if (!landing) return@drawBehind
+                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                val x = if (landingAfter) size.width - linePx else 0f
+                drawRect(accent, Offset(x, 0f), Size(linePx, size.height))
             }
             .then(dragModifier),
         contentAlignment = Alignment.Center,

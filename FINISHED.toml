@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unify-drag-reorder"
+title = "Unify drag-to-reorder engine and spring motion across Android and Desktop"
+description = "Added ReorderTokens and ReorderMath (+ ReorderMathTest) in mobix-core; created Android ReorderKit.kt; migrated Android Pages, Bookmarks, Layers, Colors, Toolbar, Focus bar preview, and wired horizontal drag-to-reorder on Android TabStrip; migrated Desktop Pages, Contents, Layers, Colors, Toolbar, and TabStrip to shared spring physics; updated docs/interface-contract.md and docs/ui-modernization.md; verified with ReorderMathTest, targeted Android/Desktop reorder tests, SourceStructureTest, DocsGuardTest, UI guards, :desktop:createDistributable, and signed release APK uploaded to Google Drive."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "tokens: unified ReorderTokens spring motion (k=380, dampingRatio=0.72) and 12 dp lift; glyph: ChromeGlyph.DRAG_HANDLE across all grips; parity: cross-shell TabStrip, Pages, Contents, Layers, Colors, and Toolbar reorder; docs: updated interface-contract.md and ui-modernization.md"
+
+[[task]]
 id = "generalise-figure-drag-endpoint-rule"
 title = "Generalise pen-tip outline anchoring to all closed figures"
 description = "Updated ShapeBuilder.trapezoid to anchor the nearest top corner onto (endX, endY) when dragging upward (ISOSCELES/RIGHT) and replaced the explicit-kind check in ShapeBuilderTest with everyClosedFigureTouchesTheDragEndpointUnderPen covering every single-stroke PinFamily.FIGURE kind."

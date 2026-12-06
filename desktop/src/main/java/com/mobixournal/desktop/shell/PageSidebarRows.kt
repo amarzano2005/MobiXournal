@@ -10,6 +10,8 @@ import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,11 +49,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Layer
 import kotlinx.coroutines.withContext
 
@@ -179,11 +186,40 @@ private fun pageRowSurface(
 ): Modifier {
     val lifted = drag.from == index
     val move = rememberUpdatedState(onMovePage)
-    // The row the lifted page would land on wears the accent line along its top edge: one mark, in the
-    // chrome's own ink, so where the page will go is readable while the list scrolls under the pointer.
     val landing = drag.active && drag.target == index && drag.target != drag.from
+    var rowHeightPx by remember { mutableStateOf(0f) }
+    val springSpec = spring<Float>(
+        dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
+        stiffness = ReorderTokens.SPRING_STIFFNESS,
+    )
+    val targetShift = if (drag.active && drag.target >= 0 && rowHeightPx > 0f) {
+        ReorderMath.neighborShift(index, drag.from, drag.target, rowHeightPx)
+    } else 0f
+    val glide by animateFloatAsState(
+        targetValue = if (lifted) 0f else targetShift,
+        animationSpec = springSpec,
+        label = "desktopPageRowGlide",
+    )
+    val liftScale by animateFloatAsState(
+        targetValue = if (lifted) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+        animationSpec = springSpec,
+        label = "desktopPageRowScale",
+    )
+    val liftElevation by animateFloatAsState(
+        targetValue = if (lifted) ReorderTokens.LIFT_ELEVATION_DP else 0f,
+        animationSpec = springSpec,
+        label = "desktopPageRowElevation",
+    )
     return Modifier
         .fillMaxWidth()
+        .zIndex(if (lifted) 1f else 0f)
+        .onSizeChanged { rowHeightPx = it.height.toFloat() }
+        .graphicsLayer {
+            translationY = glide
+            scaleX = liftScale
+            scaleY = liftScale
+            shadowElevation = liftElevation.dp.toPx()
+        }
         // A drag on the thumbnail reorders; a wheel scroll still scrolls the list, which is how this
         // window is read on a PC.
         .pointerInput(index, tab.pageCount) {
@@ -207,11 +243,13 @@ private fun pageRowSurface(
         )
         .drawBehind {
             if (landing) {
+                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                val y = if (drag.target > drag.from) size.height - linePx else 0f
                 drawLine(
                     color = DesktopTheme.accent,
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = 2.dp.toPx(),
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = linePx,
                 )
             }
         }
@@ -219,6 +257,7 @@ private fun pageRowSurface(
         .border(
             1.dp,
             when {
+                lifted -> DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)
                 picked -> DesktopTheme.accent
                 index == current -> DesktopTheme.accent.copy(alpha = 0.55f)
                 else -> Color.Transparent

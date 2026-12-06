@@ -11,13 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import kotlin.math.roundToInt
 
 /** How close to a list's top or bottom a dragged row starts pulling it along. */
-internal val AUTO_SCROLL_EDGE = 56.dp
+internal val AUTO_SCROLL_EDGE = ReorderTokens.AUTO_SCROLL_EDGE_DP.dp
 
 /** The fastest a list walks under a dragged row: roughly nine rows a second. */
-internal val AUTO_SCROLL_SPEED = 600.dp
+internal val AUTO_SCROLL_SPEED = ReorderTokens.AUTO_SCROLL_SPEED_DP.dp
 
 /**
  * The drag of one page in the lateral list: the row it came from, how far the finger has carried it, and
@@ -141,13 +143,10 @@ internal fun autoScrollStep(
     viewportPx: Int,
     edgePx: Float,
     speedPx: Float,
-): Float {
-    if (viewportPx <= 0) return 0f
-    val bottom = liftedTopPx + rowHeightPx
-    return when {
-        liftedTopPx < edgePx -> -speedPx * ((edgePx - liftedTopPx) / edgePx).coerceIn(0f, 1f)
-        bottom > viewportPx - edgePx ->
-            speedPx * ((bottom - viewportPx + edgePx) / edgePx).coerceIn(0f, 1f)
-        else -> 0f
-    }
-}
+): Float = ReorderMath.edgeScrollSpeed(
+    posPx = liftedTopPx,
+    itemSizePx = rowHeightPx,
+    viewportPx = viewportPx.toFloat(),
+    edgePx = edgePx,
+    maxSpeedPx = speedPx,
+)

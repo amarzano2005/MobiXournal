@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -22,12 +23,13 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.DrawingSurfaceView
 import kotlin.math.roundToInt
 
 /** How far the carried page reads as lifted off the list. */
-internal val DRAG_GHOST_SHADOW = 12.dp
+internal val DRAG_GHOST_SHADOW = ReorderTokens.LIFT_ELEVATION_DP.dp
 
 /**
  * The drag of one page, held **by the list** rather than by the row's handle.
@@ -106,13 +108,19 @@ internal fun PageDragGhost(
     val top = drag.liftedTop(from, scrollPxOf(listState, rowHeightPx))
     // A handle on a picked row carries the whole pick, so the card counts what travels.
     val carrying = if (from in picked && picked.size > 1) "${picked.size} pages" else "${from + 1}"
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(PAGE_ROW_HEIGHT)
             .offset { IntOffset(0, top.roundToInt()) }
-            .graphicsLayer { shadowElevation = DRAG_GHOST_SHADOW.toPx() }
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f)),
+            .graphicsLayer {
+                scaleX = ReorderTokens.VERTICAL_LIFT_SCALE
+                scaleY = ReorderTokens.VERTICAL_LIFT_SCALE
+                shadowElevation = DRAG_GHOST_SHADOW.toPx()
+            }
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f))
+            .border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

@@ -1,8 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,10 +27,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -38,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.ReorderMath
+import com.mobixournal.design.ReorderTokens
 import com.mobixournal.render.LayerInfo
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 
@@ -72,32 +76,46 @@ internal fun LayerDragList(
             .drawWithContent {
                 drawContent()
                 if (to != from) {
-                    val y = to * pitch + 1.dp.toPx()
-                    drawLine(accent, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+                    val y = if (to > from) (to + 1) * pitch - linePx / 2f else to * pitch + linePx / 2f
+                    drawLine(accent, Offset(0f, y), Offset(size.width, y), linePx)
                 }
             },
     ) {
         rows.forEachIndexed { index, info ->
             key(layers, info.index) {
                 val carried = index == from
-                val shift = when {
-                    index in (from + 1)..to -> -pitch.toFloat()
-                    index in to until from -> pitch.toFloat()
-                    else -> 0f
-                }
-                val glide by animateFloatAsState(shift, tween(160), label = "reorder row")
+                val shift = if (from >= 0) ReorderMath.neighborShift(index, from, to, pitch.toFloat()) else 0f
+                val glide by animateFloatAsState(shift, reorderSpringSpec(), label = "reorder row")
+                val scale by animateFloatAsState(
+                    targetValue = if (carried) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+                    animationSpec = reorderSpringSpec(),
+                    label = "layerScale",
+                )
+                val elevation by animateFloatAsState(
+                    targetValue = if (carried) ReorderTokens.LIFT_ELEVATION_DP else 0f,
+                    animationSpec = reorderSpringSpec(),
+                    label = "layerElevation",
+                )
                 val lift = if (carried && active != null) {
                     active.offset(scroll.value).coerceIn(-index * pitch.toFloat(), (rows.lastIndex - index) * pitch.toFloat())
                 } else 0f
-                val elevation = if (carried) 6.dp else 0.dp
+                val rim = if (carried) {
+                    Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
+                } else Modifier
                 Surface(
                     modifier = Modifier.fillMaxWidth().height(LayerRowHeight)
                         .zIndex(if (carried) 1f else 0f)
-                        .graphicsLayer { translationY = if (carried) lift else glide },
+                        .graphicsLayer {
+                            translationY = if (carried) lift else glide
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .then(rim),
                     color = if (carried) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
                     shape = RectangleShape,
-                    tonalElevation = elevation,
-                    shadowElevation = elevation,
+                    tonalElevation = elevation.dp,
+                    shadowElevation = elevation.dp,
                 ) {
                     row(info) {
                         if (rows.size > 1) {
@@ -135,6 +153,7 @@ private fun LayerDragGrip(
     onDrag: (Float) -> Unit,
     onStop: (Boolean) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     var bounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val start by rememberUpdatedState(onStart)
     val drag by rememberUpdatedState(onDrag)
@@ -145,7 +164,7 @@ private fun LayerDragGrip(
     val interaction = if (enabled) {
         Modifier
             .semantics {
-                contentDescription = "Hold and drag to reorder $label"
+                contentDescription = "Drag to reorder $label"
                 customActions = buildList {
                     if (index > 0) add(CustomAccessibilityAction("Move up") { onStep(index - 1); true })
                     if (index < lastIndex) add(CustomAccessibilityAction("Move down") { onStep(index + 1); true })
@@ -153,9 +172,15 @@ private fun LayerDragGrip(
             }
             .onGloballyPositioned { bounds = it }
             .pointerInput(Unit) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { windowY(it)?.let(start) },
-                    onDrag = { change, _ -> windowY(change.position)?.let(drag) },
+                detectDragGestures(
+                    onDragStart = { point ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        windowY(point)?.let(start)
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        windowY(change.position)?.let(drag)
+                    },
                     onDragEnd = { stop(true) },
                     onDragCancel = { stop(false) },
                 )
