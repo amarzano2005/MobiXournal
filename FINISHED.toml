@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "site-scroll-reveal-animations"
+title = "Add scroll-reveal animations and ink stroke draw to site"
+description = "Added IntersectionObserver scroll-reveal animations ([data-reveal], .has-reveal, staggered delays), animated SVG ink underline stroke, and prefers-reduced-motion fallback to site/index.html. Verified all 131 guard tests via verify.cmd --skip-distributable."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "none: static GitHub Pages marketing site outside Android and Windows app shells"
+
+[[task]]
 id = "release-site-copy-reminder"
 title = "Remind agents to review site copy on new releases"
 description = "Updated docs/releasing.md and scripts/todo/todo.py (cmd_release) to remind agents to review site/index.html descriptions, feature copy, and screenshots against docs/releases/vX.Y.Z.md on every release. Verified test_release.py and DocsGuardTest."
