@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
@@ -194,44 +195,45 @@ internal fun PageOverlayGhost(
     val shadowPx = with(density) { DRAG_GHOST_SHADOW.toPx() }
     val cornerRadiusPx = with(density) { 8.dp.toPx() }
     val rimStrokePx = with(density) { 1.dp.toPx() }
-    val ghostShape = remember { RoundedCornerShape(8.dp) }
+    val progress = if (from != null) 0f else settleProgress.value.coerceIn(0f, 1f)
+    val ghostShape = RoundedCornerShape((8f * (1f - progress)).dp)
     val accent = MaterialTheme.colorScheme.primary
-    val bg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val bg = lerp(
+        MaterialTheme.colorScheme.surfaceContainerHighest,
+        MaterialTheme.colorScheme.primaryContainer,
+        progress,
+    )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
             .height(PAGE_ROW_HEIGHT)
             .graphicsLayer {
-                val scale = if (from != null) pickupScale.value else 1.03f - 0.03f * settleProgress.value
+                val scale = if (from != null) pickupScale.value else 1.03f - 0.03f * progress
                 scaleX = scale
                 scaleY = scale
                 translationY = if (from != null) {
                     drag.liftedTop(from, scrollPxOf(listState, rowHeightPx))
                 } else {
                     val s = activeSettle!!
-                    s.startTopPx + (s.targetTopPx - s.startTopPx) * settleProgress.value
+                    s.startTopPx + (s.targetTopPx - s.startTopPx) * progress
                 }
-                shadowElevation = if (from != null) shadowPx else shadowPx * (1f - settleProgress.value)
+                shadowElevation = shadowPx * (1f - progress)
                 shape = ghostShape
                 clip = true
             }
             .background(bg, ghostShape)
             .drawWithContent {
                 drawContent()
-                val rimAlpha = if (from != null) {
-                    ReorderTokens.LIFT_RIM_ALPHA
-                } else {
-                    ReorderTokens.LIFT_RIM_ALPHA * (1f - settleProgress.value)
-                }
+                val rimAlpha = ReorderTokens.LIFT_RIM_ALPHA * (1f - progress)
                 if (rimAlpha > 0.001f) {
                     val inset = rimStrokePx / 2f
+                    val radius = cornerRadiusPx * (1f - progress)
                     drawRoundRect(
                         color = accent.copy(alpha = rimAlpha),
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - rimStrokePx, size.height - rimStrokePx),
-                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                        cornerRadius = CornerRadius(radius, radius),
                         style = Stroke(width = rimStrokePx),
                     )
                 }

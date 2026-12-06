@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "seamless-page-ghost-settle"
+title = "Eliminate horizontal gap during PageOverlayGhost drop settle"
+description = "Removed horizontal padding on PageOverlayGhost and interpolated corner radius and background into primaryContainer during settle in PageListDragLayer.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: PageOverlayGhost matches PageListRow bounds, radius, and fill at settle completion; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "fix-nonconsecutive-multipage-drag"
 title = "Align non-consecutive multi-page drag gap with grabbed row"
 description = "Added ReorderMath.groupDragTarget and wired carryPagesTo / pageDropSettle in PageListPanel, PageListDragLayer, and DocumentNavigationPanel; updated docs/ui-modernization.md."
