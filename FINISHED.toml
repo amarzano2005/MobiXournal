@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "prefill-edit-preset-name"
+title = "Prefill Edit preset name input with quick-clear icon"
+description = "Initialized RenamePenPresetDialog with preset.name and added trailing Clear IconButton in PenPresetsWidgets.kt; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "states: RenamePenPresetDialog opens prefilled with preset.name and optional clear icon; docs: updated docs/ui-modernization.md; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "polish-tabstrip-and-pen-presets"
 title = "Remove TabStrip outer blue rim and redesign PenPresetsRow with drag reorder"
 description = "Added showLiftRim flag on ReorderableItemContainer (ReorderKit) and passed false in TabStrip to remove double outer blue rim; redesigned PenPresetsWidgets with inline edit/delete on chips, trailing + button, horizontal long-press drag-to-reorder with CLOCK_TICK haptics, and cleared Edit preset input without Order/Delete buttons; dropped PenPresetsRow from SourceStructureTest longFunctions; updated docs/ui-modernization.md."

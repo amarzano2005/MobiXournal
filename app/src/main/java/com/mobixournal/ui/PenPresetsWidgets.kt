@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -280,14 +281,14 @@ private fun PenPresetChip(
     }
 }
 
-/** Dialog to rename a preset; opens with an empty field showing the current name as placeholder. */
+/** Dialog to rename a preset; prefilled with the current name and a quick-clear icon. */
 @Composable
 fun RenamePenPresetDialog(
     preset: PenPreset,
     onConfirm: (newName: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember(preset.id) { mutableStateOf("") }
+    var name by remember(preset.id) { mutableStateOf(preset.name) }
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit preset", style = MaterialTheme.typography.titleMedium) },
@@ -296,8 +297,18 @@ fun RenamePenPresetDialog(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Preset name") },
-                placeholder = { Text(preset.name) },
                 singleLine = true,
+                trailingIcon = if (name.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { name = "" }, modifier = Modifier.size(24.dp)) {
+                            Icon(
+                                Icons.Outlined.Close,
+                                contentDescription = "Clear preset name",
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
