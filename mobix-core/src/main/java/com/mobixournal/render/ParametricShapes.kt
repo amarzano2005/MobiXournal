@@ -201,22 +201,69 @@ object ParametricShapes {
         aspectLocked: Boolean,
     ): ParametricShapeElement? {
         if (points.size < 2) return null
-        val minX = points.minOf { it.x }
-        val maxX = points.maxOf { it.x }
-        val minY = points.minOf { it.y }
-        val maxY = points.maxOf { it.y }
-        val cx = (minX + maxX) / 2.0
-        val cy = (minY + maxY) / 2.0
-        val rx = ((maxX - minX) / 2.0).coerceAtLeast(MIN_CONIC_DIAMETER_PT / 2.0)
-        val ry = ((maxY - minY) / 2.0).coerceAtLeast(MIN_CONIC_DIAMETER_PT / 2.0)
+        val ring = if (points.size > 2 &&
+            hypot(points.last().x - points.first().x, points.last().y - points.first().y) < 1e-3
+        ) {
+            points.dropLast(1)
+        } else {
+            points
+        }
+        val n = ring.size.toDouble()
+        val cx0 = ring.sumOf { it.x } / n
+        val cy0 = ring.sumOf { it.y } / n
+        var sxx = 0.0
+        var syy = 0.0
+        var sxy = 0.0
+        for (p in ring) {
+            val dx = p.x - cx0
+            val dy = p.y - cy0
+            sxx += dx * dx
+            syy += dy * dy
+            sxy += dx * dy
+        }
+        var theta = if (ring.size >= 4 && hypot(2.0 * sxy, sxx - syy) > SAME_POINT_PT) {
+            0.5 * atan2(2.0 * sxy, sxx - syy)
+        } else {
+            0.0
+        }
+        val quarterTurn = Math.PI / 2.0
+        while (theta > Math.PI / 4.0) theta -= quarterTurn
+        while (theta <= -Math.PI / 4.0) theta += quarterTurn
+
+        val cosT = cos(theta)
+        val sinT = sin(theta)
+        var uMin = Double.MAX_VALUE
+        var uMax = -Double.MAX_VALUE
+        var vMin = Double.MAX_VALUE
+        var vMax = -Double.MAX_VALUE
+        for (p in ring) {
+            val dx = p.x - cx0
+            val dy = p.y - cy0
+            val u = dx * cosT + dy * sinT
+            val v = -dx * sinT + dy * cosT
+            if (u < uMin) uMin = u
+            if (u > uMax) uMax = u
+            if (v < vMin) vMin = v
+            if (v > vMax) vMax = v
+        }
+        val rx = ((uMax - uMin) / 2.0).coerceAtLeast(MIN_CONIC_DIAMETER_PT / 2.0)
+        val ry = ((vMax - vMin) / 2.0).coerceAtLeast(MIN_CONIC_DIAMETER_PT / 2.0)
+        val uMid = (uMax + uMin) / 2.0
+        val vMid = (vMax + vMin) / 2.0
+        val cx = cx0 + uMid * cosT - vMid * sinT
+        val cy = cy0 + uMid * sinT + vMid * cosT
+        val ux = rx * cosT
+        val uy = rx * sinT
+        val vx = -ry * sinT
+        val vy = ry * cosT
         val kind = if (abs(rx - ry) <= EQUAL_SIDE_TOL_PT) CIRCLE else ELLIPSE
         return ParametricShapeElement(
             shape = kind,
             vertices = listOf(
-                ShapeVertex(cx, cy - ry),
-                ShapeVertex(cx + rx, cy),
-                ShapeVertex(cx, cy + ry),
-                ShapeVertex(cx - rx, cy),
+                ShapeVertex(cx - vx, cy - vy),
+                ShapeVertex(cx + ux, cy + uy),
+                ShapeVertex(cx + vx, cy + vy),
+                ShapeVertex(cx - ux, cy - uy),
             ),
             strokeColor = strokeColor,
             strokeWidth = strokeWidth,

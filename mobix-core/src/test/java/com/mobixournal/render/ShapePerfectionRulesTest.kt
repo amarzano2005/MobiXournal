@@ -166,6 +166,38 @@ class ShapePerfectionRulesTest {
         }
     }
 
+    @Test
+    fun `tilted ellipse preserves rotation and semi-axes in parametric element`() {
+        val tiltRad = 35.0 * PI / 180.0
+        val cosT = cos(tiltRad)
+        val sinT = sin(tiltRad)
+        val cx = 240.0
+        val cy = 220.0
+        val major = 100.0
+        val minor = 45.0
+        val pts = (0..56).map { i ->
+            val t = 2 * PI * i / 56
+            val u = major * cos(t)
+            val v = minor * sin(t)
+            StrokePoint(cx + u * cosT - v * sinT, cy + u * sinT + v * cosT, 1.5)
+        }
+        val fig = ShapeRecognizer.classify(pts, 1.5)
+        assertNotNull("tilted oval must be recognised", fig)
+        assertEquals(FigureKind.ELLIPSE, fig!!.kind)
+
+        val element = ParametricShapes.elementFor(fig, 0xFF000000.toInt(), 1.5)
+        assertNotNull("tilted ellipse must convert to parametric element", element)
+        assertEquals(ParametricShapes.ELLIPSE, element!!.shape)
+        val frame = ParametricShapes.conicFrame(element)!!
+        assertEquals(major, kotlin.math.max(frame.rx, frame.ry), 3.0)
+        assertEquals(minor, kotlin.math.min(frame.rx, frame.ry), 3.0)
+        val majorVecX = if (frame.rx >= frame.ry) frame.ux else frame.vx
+        val majorVecY = if (frame.rx >= frame.ry) frame.uy else frame.vy
+        val rawDeg = Math.toDegrees(kotlin.math.atan2(majorVecY, majorVecX))
+        val diffDeg = kotlin.math.abs(((rawDeg - 35.0) % 180.0 + 270.0) % 180.0 - 90.0)
+        assertTrue("expected ~35 deg tilt, got $rawDeg", diffDeg < 3.0)
+    }
+
     private fun ovalPoints(cx: Double, cy: Double, a: Double, b: Double, count: Int): List<StrokePoint> =
         (0..count).map { i ->
             val t = 2 * PI * i / count

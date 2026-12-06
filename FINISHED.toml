@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "rotated-ellipse-parametric-fix"
+title = "Preserve ellipse tilt when committing parametric conics"
+description = "Updated ParametricShapes.conicElementFromPoints to recover principal axes via covariance (normalized into (-45, 45] deg for stable [N,E,S,W] cardinal ordering) and emit rotated conic vertices, preserving tilt and aspect ratio for recognised ellipses."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared ParametricShapes conic vertex builder in mobix-core used by both Android and Desktop; docs: existing docs/shape-perfection-engine.md already documents tilted covariance fitting; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "multi-stroke-polygon-recognition"
 title = "Recognise multi-stroke hand-drawn polygons"
 description = "Implemented MultiStrokePolygon and MultiStrokeRecognizer.tryPolygon in mobix-core to chain 2..8 consecutive matching pen strokes into TRIANGLE, squared RECTANGLE, or 4..8-sided POLYGON living shapes, wired into Android (DrawingSurfaceFigures/DrawingSurfaceStrokes) and Desktop (PageInkGesture), added MultiStrokePolygonTest, and documented live status in docs/shape-perfection-engine.md."
