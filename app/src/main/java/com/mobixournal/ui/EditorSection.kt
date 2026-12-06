@@ -51,7 +51,7 @@ internal fun DrawingAidsGrid(settings: AppSettings, onChange: (AppSettings) -> U
     SettingsAdaptiveGrid(
         itemCount = 2,
         tabletColumns = 2,
-        modifier = Modifier.padding(vertical = 6.dp),
+        modifier = Modifier.padding(vertical = 12.dp),
     ) { idx ->
         if (idx == 0) {
             DrawingAidTile(

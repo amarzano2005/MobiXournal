@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "equalize-snapping-divider-spacing"
+title = "Equalize spacing above and below Snapping & recognition divider"
+description = "Updated DrawingAidsGrid vertical padding from 6.dp to 12.dp in EditorSection.kt to equalize spacing above and below SettingsDivider in Snapping & recognition (16.dp each side). Verified ColorContractGuardTest, DocsGuardTest, SettingsOverviewTest, and built/uploaded MobiXournal-2.6.0.apk."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: symmetric 12.dp padding around SettingsDivider in Snapping & recognition; parity: matches ShapeRecognitionControls 12.dp vertical spacing."
+
+[[task]]
 id = "fix-settings-underline-tabs-and-small-targets-feedback"
 title = "Fix underline tab ripple shape/centering and small Settings touch targets"
 description = "Updated SettingsSegmentedControl and LockTabsRow to clip ripples to RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) with centered 10/13 dp padding inside 48 dp targets; wrapped StageTintDots and raised rotate/swap/Reset touch targets to 40 dp in PageSettingsWidgets.kt; updated docs/chrome-settings.md. Verified ShapeFeedbackTest, ColorContractGuardTest, DocsGuardTest, SettingsOverviewTest, and built/uploaded MobiXournal-2.6.0.apk."
