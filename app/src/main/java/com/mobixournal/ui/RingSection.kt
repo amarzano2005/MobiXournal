@@ -157,7 +157,6 @@ private fun RingDrawing(faces: List<HudSlot>, picked: Int, onPick: (Int) -> Unit
     val slot = RadialHud.SLOT_DIAMETER_DP.dp
     val discFill = MaterialTheme.colorScheme.surfaceContainerLow
     val hairline = ModernTheme.hairlineBorder(chromeIsDark())
-    val ringTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
     val nibDot = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     val pickedBorder = MaterialTheme.colorScheme.primary
     Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
@@ -172,12 +171,6 @@ private fun RingDrawing(faces: List<HudSlot>, picked: Int, onPick: (Int) -> Unit
                 drawCircle(
                     color = hairline,
                     radius = discRadius - strokePx / 2f,
-                    center = centre,
-                    style = Stroke(width = strokePx),
-                )
-                drawCircle(
-                    color = ringTrack,
-                    radius = ringRadius,
                     center = centre,
                     style = Stroke(width = strokePx),
                 )

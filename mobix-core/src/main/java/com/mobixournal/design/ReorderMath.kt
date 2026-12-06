@@ -86,6 +86,27 @@ object ReorderMath {
     }
 
     /**
+     * How far stationary item [index] should shift (in px) to open a [picked.size]-row gap at
+     * [target] while [picked] items (each of size [rowSizePx]) are being carried together.
+     * Matches the stationary permutation of [moveGroup].
+     */
+    fun groupNeighborShift(
+        index: Int,
+        picked: Set<Int>,
+        target: Int,
+        count: Int,
+        rowSizePx: Float,
+    ): Float {
+        if (rowSizePx <= 0f || index !in 0 until count) return 0f
+        val lift = picked.filter { it in 0 until count }.toSet()
+        if (lift.isEmpty() || lift.size >= count || index in lift) return 0f
+        val clampedTarget = target.coerceIn(0, count - lift.size)
+        val restPos = index - lift.count { it < index }
+        val newIndex = if (restPos < clampedTarget) restPos else restPos + lift.size
+        return (newIndex - index) * rowSizePx
+    }
+
+    /**
      * Residual displacement in px to start the drop-settle spring from so the dropped item keeps
      * exact visual continuity across index commit (`from -> to`), then eases smoothly to `0f`.
      */

@@ -166,8 +166,10 @@ internal fun DrawingSurfaceView.drawRadialHud(canvas: Canvas) {
     val slotRadius = RadialHud.SLOT_DIAMETER_DP * density / 2f
     val ringRadius = RadialHud.RING_RADIUS_DP * density
     chrome.hudActive.strokeWidth = 2.5f * density
-    canvas.drawCircle(open.cx, open.cy, ringRadius + slotRadius + HUD_AIR_DP * density, chrome.hudSurface)
-    canvas.drawCircle(open.cx, open.cy, ringRadius, chrome.hudRim)
+    chrome.hudRim.strokeWidth = 1f * density
+    val discRadius = ringRadius + slotRadius + HUD_AIR_DP * density
+    canvas.drawCircle(open.cx, open.cy, discRadius, chrome.hudSurface)
+    canvas.drawCircle(open.cx, open.cy, discRadius - chrome.hudRim.strokeWidth / 2f, chrome.hudRim)
     for (index in 0 until count) {
         val (x, y) = RadialHud.slotCenter(open.cx, open.cy, index, count, ringRadius)
         val picked = open.active == index

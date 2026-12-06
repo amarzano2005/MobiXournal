@@ -107,6 +107,22 @@ class ReorderMathTest {
     }
 
     @Test
+    fun `groupNeighborShift opens a multi-row gap matching moveGroup`() {
+        val picked = setOf(1, 3)
+        // [0, 1, 2, 3, 4, 5], target = 3 -> rest=[0, 2, 4, 5] -> [0, 2, 4, 1, 3, 5]
+        assertEquals(0f, ReorderMath.groupNeighborShift(0, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        assertEquals(-100f, ReorderMath.groupNeighborShift(2, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        assertEquals(-200f, ReorderMath.groupNeighborShift(4, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        assertEquals(0f, ReorderMath.groupNeighborShift(5, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        // Picked rows themselves report 0f
+        assertEquals(0f, ReorderMath.groupNeighborShift(1, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        assertEquals(0f, ReorderMath.groupNeighborShift(3, picked, target = 3, count = 6, rowSizePx = 100f), 0.001f)
+        // Moving to top (target = 0) -> [1, 3, 0, 2, 4, 5]
+        assertEquals(200f, ReorderMath.groupNeighborShift(0, picked, target = 0, count = 6, rowSizePx = 100f), 0.001f)
+        assertEquals(100f, ReorderMath.groupNeighborShift(2, picked, target = 0, count = 6, rowSizePx = 100f), 0.001f)
+    }
+
+    @Test
     fun `reorder tokens stay within valid design bounds`() {
         assertEquals(380f, ReorderTokens.SPRING_STIFFNESS, 0.001f)
         assertEquals(1.0f, ReorderTokens.SPRING_DAMPING_RATIO, 0.001f)

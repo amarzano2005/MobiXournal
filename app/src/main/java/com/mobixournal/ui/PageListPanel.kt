@@ -368,10 +368,15 @@ private fun ColumnScope.PageListRows(
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
                 val isHidden = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)
-                val shift = if (dragFrom != null && !carryingMulti && landing >= 0) {
-                    ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
-                } else 0f
-                val glide = rememberLiveSlotShift(activeDrag = dragFrom != null && !carryingMulti, carried = isHidden, targetShift = shift)
+                val shift = when {
+                    dragFrom == null || landing < 0 -> 0f
+                    carryingMulti -> {
+                        val target = pickedMoveTarget(acting, landing - dragFrom, pageCount) ?: dragFrom
+                        ReorderMath.groupNeighborShift(index, acting, target, pageCount, rowHeightPx)
+                    }
+                    else -> ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
+                }
+                val glide = rememberLiveSlotShift(activeDrag = dragFrom != null, carried = isHidden, targetShift = shift)
                 PageListRow(
                     index = index, page = pages.getOrNull(index), surface = surface, thumbCache = thumbCache,
                     inView = index == currentPage, acting = index in acting, carried = isHidden, shiftY = glide,
