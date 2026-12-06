@@ -47,6 +47,10 @@ import com.mobixournal.design.ReorderTokens
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.DrawingSurfaceView
 
+/** Stable identity key for a page row across reorders, avoiding full-row recomposition flashes. */
+internal fun pageRowKey(pages: List<Page>, index: Int): Any =
+    pages.getOrNull(index)?.let { it.id ?: System.identityHashCode(it) } ?: index
+
 /** How far the carried page reads as lifted off the list. */
 internal val DRAG_GHOST_SHADOW = 8.dp
 

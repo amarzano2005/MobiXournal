@@ -416,7 +416,11 @@ private fun NavigationPages(ui: EditorUiState, pane: PaneState, onGoToPage: (Int
     PageListPanel(
         pageCount = pane.pageCount, currentPage = pane.currentPage, selection = ui.pageSelection,
         pages = pages, surface = pane.surface,
-        onSelection = { ui.pageSelection = it }, onGoToPage = onGoToPage,
+        onSelection = { ui.pageSelection = it },
+        onGoToPage = { target ->
+            pane.currentPage = target
+            onGoToPage(target)
+        },
         onMove = { picked, delta ->
             pickedMoveTarget(picked, delta, pane.pageCount)?.let {
                 pane.surface?.pageCommands?.movePages(picked, it)

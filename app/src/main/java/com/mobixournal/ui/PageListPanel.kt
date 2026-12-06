@@ -376,7 +376,7 @@ private fun ColumnScope.PageListRows(
                     )
                 },
         ) {
-            items(pageCount) { index ->
+            items(count = pageCount, key = { pageRowKey(pages, it) }) { index ->
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
                 val isHidden = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)

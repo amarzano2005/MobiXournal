@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-jumped-page-row-flash"
+title = "Key PageListPanel LazyColumn rows by page identity and sync currentPage"
+description = "Added pageRowKey to LazyColumn items in PageListPanel.kt and synced pane.currentPage on go-to in DocumentNavigationPanel.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: jumped-over PageListRow keeps its node identity and highlight state across drop; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "seamless-page-ghost-settle"
 title = "Eliminate horizontal gap during PageOverlayGhost drop settle"
 description = "Removed horizontal padding on PageOverlayGhost and interpolated corner radius and background into primaryContainer during settle in PageListDragLayer.kt."
