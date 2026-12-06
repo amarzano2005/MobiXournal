@@ -51,6 +51,7 @@ internal val DRAG_GHOST_SHADOW = 8.dp
 internal data class PageDropSettle(
     val page: Page?,
     val carryingLabel: String,
+    val multiCount: Int = 0,
     val startTopPx: Float,
     val targetTopPx: Float,
     val settledIndex: Int,
@@ -78,10 +79,10 @@ internal fun pageDropSettle(
     } else {
         to
     }
-    val label = if (isMulti) "${acting.size} pages" else "${landedIndex + 1}"
     return PageDropSettle(
         page = pages.getOrNull(from),
-        carryingLabel = label,
+        carryingLabel = "${landedIndex + 1}",
+        multiCount = if (isMulti) acting.size else 0,
         startTopPx = startTop,
         targetTopPx = landedIndex * rowHeightPx - scroll,
         settledIndex = landedIndex,
@@ -164,10 +165,11 @@ internal fun PageOverlayGhost(
     if (from == null && activeSettle == null) return
 
     val activePage = if (from != null) pages.getOrNull(from) else activeSettle?.page
-    val activeLabel = when {
-        from != null && from in picked && picked.size > 1 -> "${picked.size} pages"
-        from != null -> "${from + 1}"
-        else -> activeSettle?.carryingLabel.orEmpty()
+    val activeLabel = if (from != null) "${from + 1}" else activeSettle?.carryingLabel.orEmpty()
+    val activeMultiCount = when {
+        from != null && from in picked && picked.size > 1 -> picked.size
+        from != null -> 0
+        else -> activeSettle?.multiCount ?: 0
     }
     val settleProgress = remember(activeSettle?.token) { Animatable(0f) }
     val pickupScale = remember { Animatable(1f) }
@@ -234,13 +236,14 @@ internal fun PageOverlayGhost(
                 }
             },
     ) {
-        PageOverlayGhostRow(activeLabel, activePage, surface, thumbCache, accent)
+        PageOverlayGhostRow(activeLabel, activeMultiCount, activePage, surface, thumbCache, accent)
     }
 }
 
 @Composable
 private fun PageOverlayGhostRow(
     label: String,
+    multiCount: Int,
     page: Page?,
     surface: DrawingSurfaceView?,
     thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>,
@@ -251,10 +254,33 @@ private fun PageOverlayGhostRow(
             modifier = Modifier.width(PAGE_NUMBER_WIDTH).fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = accent)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = accent,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             PageListPreview(page = page, surface = surface, onGoTo = {}, thumbCache = thumbCache)
+            if (multiCount > 1) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 4.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "$multiCount pages",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(DocumentNavigationLayout.PAGE_CONTROL_DP.dp))
         Box(Modifier.width(DRAG_HANDLE_SIZE).fillMaxHeight(), contentAlignment = Alignment.Center) {
