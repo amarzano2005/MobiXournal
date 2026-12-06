@@ -49,7 +49,10 @@ regression check: `python3 scripts/todo/test_release.py`.
    standing on an older test. [`releases/index.md`](releases/index.md) then takes the new version into its
    two current-version lines and its table, so the newest note is reachable without reading the folder.
    Finally, review [`README.md`](../README.md) and [`site/index.html`](../site/index.html) so the storefront
-   reflects what this release ships (`--bump-gradle` already syncs `softwareVersion` in `site/index.html`).
+   reflects what this release ships (`--bump-gradle` already syncs `softwareVersion` and visible
+   `vX.Y.Z` labels in `site/index.html`). Compare the release's shipped features
+   (`docs/releases/vX.Y.Z.md`) against [`site/index.html`](../site/index.html) and update the site's
+   descriptions, feature copy, or screenshots whenever this release adds notable capabilities.
 4. **Commit and push `main`**, then let the tooling make the tag:
 
    ```sh

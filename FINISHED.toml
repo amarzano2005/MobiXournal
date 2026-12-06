@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "release-site-copy-reminder"
+title = "Remind agents to review site copy on new releases"
+description = "Updated docs/releasing.md and scripts/todo/todo.py (cmd_release) to remind agents to review site/index.html descriptions, feature copy, and screenshots against docs/releases/vX.Y.Z.md on every release. Verified test_release.py and DocsGuardTest."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "none: release process documentation and CLI reminder with no app UI change"
+
+[[task]]
 id = "site-theme-icon-and-release-guard"
 title = "Add auto theme icon toggle and release site freshness guard"
 description = "Updated site/index.html header order (Showcase, Formats, Guide, GitHub, circular sun/moon toggle) with automatic prefers-color-scheme detection and live OS change listener. Extended scripts/todo/release.py (sync_site_version + site_problems), scripts/todo/todo.py (_release_problems), and DocsGuardTest.theGitHubPagesSiteMatchesTheBuiltVersion to sync and guard all visible vX.Y.Z labels, JSON-LD softwareVersion, referenced docs/assets in pages.yml, sitemap.xml, and robots.txt. Verified all todo/script Python tests and all 131 guard tests via verify.cmd --todo-tests --skip-distributable."

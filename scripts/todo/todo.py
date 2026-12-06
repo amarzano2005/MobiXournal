@@ -633,6 +633,7 @@ def cmd_release(args):
     if moved or desktop_next:
         touched.append(os.path.relpath(release.build_versions_path(root), root))
     print("  files to commit: " + ", ".join(touched))
+    print(f"  agent check: review site/index.html copy & screenshots against docs/releases/v{version}.md before tagging")
     if not args.no_changelog:
         print(
             "  next: curate the draft, review README.md & site/index.html storefront, "
