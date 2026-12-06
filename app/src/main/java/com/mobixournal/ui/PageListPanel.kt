@@ -251,28 +251,11 @@ internal fun PageListPanel(
 ) {
     val picked = selection.filter { it in 0 until pageCount }.toSet()
     val acting = actedPages(picked, currentPage, pageCount)
-    // Both commands **carry** what they act on: the viewport and the pick follow the pages to their new
-    // place, so the sheet in front of you is the page you just stepped — and the page the next tap acts on.
-    val carry: (Set<Int>, Int) -> Unit = { pages, delta ->
-        carryPages(pages, delta, pageCount, onMove, onSelection, onGoToPage)
-    }
-    val carryTo: (Set<Int>, Int) -> Unit = { pages, target ->
-        carryPagesTo(pages, target, pageCount, onMoveTo, onSelection, onGoToPage)
-    }
-    val removeRun: (Set<Int>) -> Unit = { pages ->
-        removePages(pages, pageCount, onDelete, onSelection, onGoToPage)
-    }
-    // A box asks only about the run: the page in view is always in it, so its own box clears the rest of
-    // the run instead of dropping the page the reader is looking at — a lit row without its dot was the
-    // state that read as a selection which had not updated.
+    val carry: (Set<Int>, Int) -> Unit = { p, delta -> carryPages(p, delta, pageCount, onMove, onSelection, onGoToPage) }
+    val carryTo: (Set<Int>, Int) -> Unit = { p, target -> carryPagesTo(p, target, pageCount, onMoveTo, onSelection, onGoToPage) }
+    val removeRun: (Set<Int>) -> Unit = { p -> removePages(p, pageCount, onDelete, onSelection, onGoToPage) }
     val toggle: (Int) -> Unit = { index ->
-        onSelection(
-            when {
-                index == currentPage -> setOf(index)
-                index in picked -> picked - index
-                else -> picked + index
-            }
-        )
+        onSelection(when { index == currentPage -> setOf(index); index in picked -> picked - index; else -> picked + index })
     }
     Surface(
         modifier = modifier.width(PAGE_LIST_WIDTH).fillMaxHeight(),
@@ -281,26 +264,8 @@ internal fun PageListPanel(
     ) {
         Column(Modifier.fillMaxHeight()) {
             if (showHeader) PageListHeader(pageCount = pageCount, onClose = onClose)
-            PageListRows(
-                pages = pages,
-                surface = surface,
-                pageCount = pageCount,
-                currentPage = currentPage,
-                acting = acting,
-                onToggle = toggle,
-                carryTo = carryTo,
-                onReorder = onReorder,
-                onSelection = onSelection,
-                onGoToPage = onGoToPage,
-            )
-            PageListCommands(
-                picked = picked,
-                acting = acting,
-                currentPage = currentPage,
-                pageCount = pageCount,
-                onMove = carry,
-                onDelete = removeRun,
-            )
+            PageListRows(pages, surface, pageCount, currentPage, onToggle = toggle, acting, carryTo, onReorder, onSelection, onGoToPage)
+            PageListCommands(picked, acting, currentPage, pageCount, onMove = carry, onDelete = removeRun)
         }
     }
 }
@@ -337,6 +302,12 @@ private fun ColumnScope.PageListRows(
     var viewportPx by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
+    var pendingDropScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(pages, pendingDropScroll) {
+        val anchor = pendingDropScroll ?: return@LaunchedEffect
+        listState.scrollToItem(anchor.first, anchor.second)
+        pendingDropScroll = null
+    }
     val latestCount by rememberUpdatedState(pageCount); val latestActing by rememberUpdatedState(acting)
     val latestPages by rememberUpdatedState(pages)
     val latestCarryTo by rememberUpdatedState(carryTo)
@@ -365,12 +336,15 @@ private fun ColumnScope.PageListRows(
                         pageCount = { latestCount },
                         onDragStart = { settling = null; scope.launch(start = CoroutineStart.UNDISPATCHED) { listState.stopScroll() } },
                         onDrop = { from, to ->
-                            val keepIndex = listState.firstVisibleItemIndex; val keepOffset = listState.firstVisibleItemScrollOffset
+                            val keepScroll = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
                             settling = pageDropSettle(drag, listState, rowHeightPx, from, to, latestPages, latestActing, latestCount, ++settleToken)
                             if (from in latestActing && latestActing.size > 1) {
+                                pendingDropScroll = keepScroll
                                 ReorderMath.groupDragTarget(latestActing, from, to, latestCount)?.let { latestCarryTo(latestActing, it) }
-                            } else if (to != from) { latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to) }
-                            scope.launch(start = CoroutineStart.UNDISPATCHED) { listState.scrollToItem(keepIndex, keepOffset) }
+                            } else if (to != from) {
+                                pendingDropScroll = keepScroll
+                                latestReorder(from, to); latestSelect(setOf(to)); latestGoTo(to)
+                            }
                         },
                         onCancel = { from -> settling = pageDropSettle(drag, listState, rowHeightPx, from, from, latestPages, emptySet(), latestCount, ++settleToken) },
                     )

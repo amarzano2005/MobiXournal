@@ -64,6 +64,14 @@ internal fun BookmarkDragList(
     val scope = rememberCoroutineScope()
     var settling by remember { mutableStateOf<BookmarkSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
+    var pendingDropScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(shown, pendingDropScroll) {
+        val anchor = pendingDropScroll ?: return@LaunchedEffect
+        if (shown !== settling?.previousShown) {
+            list.scrollToItem(anchor.first, anchor.second)
+            pendingDropScroll = null
+        }
+    }
     var y by remember { mutableFloatStateOf(0f) }
     var grab by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
@@ -102,6 +110,7 @@ internal fun BookmarkDragList(
                 onFinish = { row, released ->
                     val dropMove = if (released) target() else null
                     val dropAnchor = dropMove?.let { latestOrder.insertionAnchor(latestShown, it) }
+                    if (dropMove != null) pendingDropScroll = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
                     settling = bookmarkDropSettle(latestShown, list, row, y - grab, height, dropAnchor, ++settleToken)
                     dropMove?.let { move(it.id, it.delta) }
                     carried = null

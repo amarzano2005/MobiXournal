@@ -285,15 +285,6 @@ internal fun StudioTabView(
                 onClick = onToggleFullPage,
                 iconSize = 20.dp,
             )
-            if (settings != null) {
-                SheetValueRow(
-                    icon = Icons.AutoMirrored.Outlined.ViewSidebar,
-                    label = "Toolbar side",
-                    value = settings.toolbarPosition.label,
-                    ink = ink,
-                    onClick = onToggleToolbarPosition,
-                )
-            }
             SheetSwitchRow(
                 icon = Icons.Outlined.BugReport,
                 label = "Pen diagnostics",

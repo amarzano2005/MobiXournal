@@ -497,15 +497,14 @@ private fun PressureGroup(settings: AppSettings, onChange: (AppSettings) -> Unit
                             onChange(settings.copy(pressureMultiplier = newMult, penPresets = updatedPresets))
                         },
                     )
+                    val defaults = settings.resetPressureCurve()
+                    SettingsResetFooter(
+                        enabled = defaults != settings,
+                        onReset = { onChange(defaults) },
+                    )
                 }
             }
         }
-        val defaults = settings.resetPressureCurve()
-        SettingsNote("Restore the pressure curve for the active preset.")
-        SettingsResetFooter(
-            enabled = defaults != settings,
-            onReset = { onChange(defaults) },
-        )
     }
 }
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "post-reorder-scroll-lock-and-ui-polish"
+title = "Lock post-reorder scroll on Pages/Bookmarks and polish Pen Tuning, Presets, and Menu UI"
+description = "Locked post-reorder scroll after list updates in PageListPanel.kt and BookmarkDragList.kt; left-aligned red Reset in EditorDialogs.kt; moved Restore to defaults inside Pressure card in PenInputSection.kt; removed Toolbar side from EditorOverflowViews.kt; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: post-reorder scroll stays anchored on drop, PenParametersDialog shows red left-aligned Reset, Pressure card holds Restore to defaults; docs: updated docs/ui-modernization.md; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "smooth-pages-and-bookmarks-drag"
 title = "Fix Pages scroll drift/fling and align BookmarkOverlayGhost settle"
 description = "Fixed scroll drift and fling in PageListPanel.kt and aligned BookmarkOverlayGhost settle with live blockHeightPx target in BookmarkDragList.kt."

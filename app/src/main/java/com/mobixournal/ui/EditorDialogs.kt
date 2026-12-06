@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -606,33 +608,27 @@ fun PenParametersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(minP, mult, currentPresets, currentSelectedId) }) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(onClick = {
                     minP = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE
                     mult = PenPreset.FACTORY_DEFAULT_MULTIPLIER
                     currentPresets = currentPresets.map {
                         if (it.id == currentSelectedId) {
-                            it.copy(
-                                minimumPressure = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE,
-                                pressureMultiplier = PenPreset.FACTORY_DEFAULT_MULTIPLIER,
-                            )
-                        } else {
-                            it
-                        }
+                            it.copy(minimumPressure = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE, pressureMultiplier = PenPreset.FACTORY_DEFAULT_MULTIPLIER)
+                        } else it
                     }
-                }) {
-                    Text("Reset")
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                }) { Text("Reset", color = ModernTheme.danger(chromeIsDark())) }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = { onConfirm(minP, mult, currentPresets, currentSelectedId) }) { Text("Save") }
                 }
             }
         },
+        dismissButton = null,
     )
 }
 
