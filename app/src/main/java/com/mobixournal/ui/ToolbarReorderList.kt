@@ -250,7 +250,7 @@ private fun RailItemRow(
             color = fill,
             shape = highlightShape,
             tonalElevation = 0.dp,
-            shadowElevation = elevation.dp,
+            shadowElevation = 0.dp,
             border = rim,
             modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = outerInset)

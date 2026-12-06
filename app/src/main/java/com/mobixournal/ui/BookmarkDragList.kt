@@ -65,11 +65,11 @@ internal fun BookmarkDragList(
     var settling by remember { mutableStateOf<BookmarkSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
     var pendingDropScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    LaunchedEffect(shown, pendingDropScroll) {
-        val anchor = pendingDropScroll ?: return@LaunchedEffect
-        if (shown !== settling?.previousShown) {
-            list.scrollToItem(anchor.first, anchor.second)
+    val pending = pendingDropScroll
+    if (pending != null && shown !== settling?.previousShown) {
+        SideEffect {
             pendingDropScroll = null
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { list.scrollToItem(pending.first, pending.second) }
         }
     }
     var y by remember { mutableFloatStateOf(0f) }

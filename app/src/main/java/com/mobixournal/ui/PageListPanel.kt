@@ -303,10 +303,11 @@ private fun ColumnScope.PageListRows(
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
     var pendingDropScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    LaunchedEffect(pages, pendingDropScroll) {
-        val anchor = pendingDropScroll ?: return@LaunchedEffect
-        listState.scrollToItem(anchor.first, anchor.second)
-        pendingDropScroll = null
+    pendingDropScroll?.let { pending ->
+        androidx.compose.runtime.SideEffect {
+            pendingDropScroll = null
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { listState.scrollToItem(pending.first, pending.second) }
+        }
     }
     val latestCount by rememberUpdatedState(pageCount); val latestActing by rememberUpdatedState(acting)
     val latestPages by rememberUpdatedState(pages)
@@ -356,10 +357,7 @@ private fun ColumnScope.PageListRows(
                 val isHidden = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)
                 val shift = when {
                     dragFrom == null || landing < 0 -> 0f
-                    carryingMulti -> {
-                        val target = ReorderMath.groupDragTarget(acting, dragFrom, landing, pageCount) ?: dragFrom
-                        ReorderMath.groupNeighborShift(index, acting, target, pageCount, rowHeightPx)
-                    }
+                    carryingMulti -> ReorderMath.groupNeighborShift(index, acting, ReorderMath.groupDragTarget(acting, dragFrom, landing, pageCount) ?: dragFrom, pageCount, rowHeightPx)
                     else -> ReorderMath.neighborShift(index, dragFrom, landing, rowHeightPx)
                 }
                 val glide = rememberLiveSlotShift(activeDrag = dragFrom != null, carried = isHidden, targetShift = shift)
