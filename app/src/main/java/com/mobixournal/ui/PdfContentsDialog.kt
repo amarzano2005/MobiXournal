@@ -226,7 +226,7 @@ private fun ContentsRowsBlock(
                         carried = hidden,
                         targetShift = if (holdShift) rowShift(row.id) else 0f,
                     )
-                    Box(Modifier.graphicsLayer { translationY = glide; alpha = if (hidden) 0f else 1f }) {
+                    Box(Modifier.graphicsLayer { translationY = glide(); alpha = if (hidden) 0f else 1f }) {
                         ContentsRow(
                         row = row,
                         rowWidthDp = widthDp,

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pages-live-slot-slide-flash"
+title = "Fix flash on sliding Android Pages row via layer-phase shift and documentVersion bump"
+description = "Changed rememberLiveSlotShift in ReorderKit to return () -> Float read inside graphicsLayer in PageListPanel and PdfContentsDialog, eliminating per-frame sliding row recompositions; bumped pane.documentVersion in DocumentNavigationPanel onMove/onReorder/onDelete so page lists refresh synchronously on drop; updated docs/ui-modernization.md."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "states: zero per-frame recomposition on sliding rows and synchronous page-list refresh on drop; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest, SettingsRowFullBleedTest passed"
+
+[[task]]
 id = "implement-live-slot-mobile-reorder"
 title = "Implement Option A Live Slot drag-to-reorder on Android Pages and Bookmarks"
 description = "Added rememberLiveSlotShift in ReorderKit; implemented Option A Live Slot neighbor displacement, alpha-0 source hole, 1.03x pickup scale, CLOCK_TICK haptics, and unified PageOverlayGhost / BookmarkOverlayGhost across PageListPanel, PageListDragLayer, BookmarkDragList, and PdfContentsDialog; updated docs/ui-modernization.md."

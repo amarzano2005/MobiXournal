@@ -417,10 +417,21 @@ private fun NavigationPages(ui: EditorUiState, pane: PaneState, onGoToPage: (Int
         pageCount = pane.pageCount, currentPage = pane.currentPage, selection = ui.pageSelection,
         pages = pages, surface = pane.surface,
         onSelection = { ui.pageSelection = it }, onGoToPage = onGoToPage,
-        onMove = { picked, delta -> pickedMoveTarget(picked, delta, pane.pageCount)
-            ?.let { pane.surface?.pageCommands?.movePages(picked, it) } },
-        onReorder = { from, to -> pane.surface?.pageCommands?.movePages(setOf(from), to) },
-        onDelete = { picked -> pane.surface?.pageCommands?.removePages(picked); ui.pageSelection = emptySet() },
+        onMove = { picked, delta ->
+            pickedMoveTarget(picked, delta, pane.pageCount)?.let {
+                pane.surface?.pageCommands?.movePages(picked, it)
+                pane.documentVersion++
+            }
+        },
+        onReorder = { from, to ->
+            pane.surface?.pageCommands?.movePages(setOf(from), to)
+            pane.documentVersion++
+        },
+        onDelete = { picked ->
+            pane.surface?.pageCommands?.removePages(picked)
+            ui.pageSelection = emptySet()
+            pane.documentVersion++
+        },
         onClose = { ui.closeNavigation() },
         showHeader = false, modifier = modifier.fillMaxWidth(),
     )

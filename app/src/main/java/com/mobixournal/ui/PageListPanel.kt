@@ -482,7 +482,7 @@ private fun PageListRow(
     inView: Boolean,
     acting: Boolean,
     carried: Boolean,
-    shiftY: Float = 0f,
+    shiftY: () -> Float = { 0f },
     onGoTo: () -> Unit,
     onToggle: () -> Unit,
 ) {
@@ -498,7 +498,7 @@ private fun PageListRow(
             .height(PAGE_ROW_HEIGHT)
             .graphicsLayer {
                 alpha = if (carried) 0f else 1f
-                translationY = shiftY
+                translationY = shiftY()
             }
             .background(rowFill),
         verticalAlignment = Alignment.CenterVertically,

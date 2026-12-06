@@ -81,13 +81,14 @@ internal fun rememberLiveSlotShift(
     activeDrag: Boolean,
     carried: Boolean,
     targetShift: Float,
-): Float {
+): () -> Float {
     val anim = remember { Animatable(if (activeDrag && !carried) targetShift else 0f) }
+    val active by rememberUpdatedState(activeDrag && !carried)
     LaunchedEffect(activeDrag, carried, targetShift) {
         if (!activeDrag || carried) anim.snapTo(0f)
         else anim.animateTo(targetShift, spring(ReorderTokens.SPRING_DAMPING_RATIO, 420f))
     }
-    return if (!activeDrag || carried) 0f else anim.value
+    return { if (active) anim.value else 0f }
 }
 
 /**
