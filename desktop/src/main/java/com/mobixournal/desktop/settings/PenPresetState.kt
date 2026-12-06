@@ -35,8 +35,12 @@ class PenPresetState(private val store: DesktopSettings) {
     var selectedId by mutableStateOf(store.selectedPenPresetId)
         private set
 
-    /** The name being typed for a new preset, or null when nothing is being saved. */
+    /** The name being typed for a new or renamed preset, or null when nothing is being saved. */
     var draft by mutableStateOf<String?>(null)
+        private set
+
+    /** The preset id being renamed, or null when creating a new preset. */
+    var renamingId by mutableStateOf<String?>(null)
         private set
 
     /**
@@ -63,9 +67,17 @@ class PenPresetState(private val store: DesktopSettings) {
         store.penPresets = updated
     }
 
-    /** Open the name field. */
+    /** Open the name field for a new preset. */
     fun beginSave() {
+        renamingId = null
         draft = ""
+    }
+
+    /** Open the name field prefilled with [id]'s current name to rename it in place. */
+    fun beginRename(id: String) {
+        val current = presets.firstOrNull { it.id == id } ?: return
+        renamingId = id
+        draft = current.name
     }
 
     /** Take what has been typed into the name field. */
@@ -75,18 +87,21 @@ class PenPresetState(private val store: DesktopSettings) {
 
     /** Put the name field away without saving. */
     fun cancel() {
+        renamingId = null
         draft = null
     }
 
-    /**
-     * Save the live numbers under the typed name and make the new preset the live one.
-     *
-     * A name that already exists is **rewritten in place** (its id kept, so the selection and any future
-     * handle survive), which is what "save these numbers as *Light hand*" means when *Light hand* is already
-     * in the list. A blank name saves nothing: a preset with no name is a chip nobody can pick twice.
-     */
     fun commit(minimumPressure: Float, pressureMultiplier: Float) {
         val name = draft?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val targetRenameId = renamingId
+        if (targetRenameId != null) {
+            val updated = presets.map { if (it.id == targetRenameId) it.copy(name = name) else it }
+            presets = updated
+            store.penPresets = updated
+            renamingId = null
+            draft = null
+            return
+        }
         val existing = presets.firstOrNull { it.name.equals(name, ignoreCase = true) }
         val preset = existing?.copy(
             minimumPressure = minimumPressure,
@@ -102,6 +117,7 @@ class PenPresetState(private val store: DesktopSettings) {
         store.penPresets = updated
         selectedId = preset.id
         store.selectedPenPresetId = preset.id
+        renamingId = null
         draft = null
     }
 

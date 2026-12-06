@@ -116,11 +116,11 @@ internal fun <T> SettingsSegmentedRow(
         Modifier
             .fillMaxWidth()
             .reportHelp(note)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .padding(horizontal = ROW_INSET, vertical = 14.dp),
     ) {
         Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
         if (!note.isNullOrBlank()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(5.dp))
             Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         }
         Spacer(Modifier.height(10.dp))
@@ -153,13 +153,13 @@ internal fun SettingsFullSliderRow(
         Modifier
             .fillMaxWidth()
             .reportHelp(note)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .padding(horizontal = ROW_INSET, vertical = 14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
                 if (!note.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 }
             }

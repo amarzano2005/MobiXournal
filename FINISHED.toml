@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-settings-presets-pen-menu-polish"
+title = "Polish Settings presets, alignment, Documents cards, and Pen menu"
+description = "Aligned group titles to 16 dp, increased row text spacing, redesigned StylusPresetCarousel with Rename and integrated delete, rebuilt MenuPenBlock with pill switch and full-width sliders, and upgraded DocumentsSettings to side-by-side .mobix/.xopp cards."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: rounded 12 dp SettingsCard and 10 dp MenuPenBlock card; tokens: DesktopTheme.card/accent/inkMuted/hairline only; states: hoverFill, focus border, integrated preset border; keyboard: Tab/Enter/Esc on preset rename and slider tracks; parity: mobile DocumentFormatChoices and Stylus preset rename; docs: consistent with docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopThemeTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "desktop-settings-interactive-controls"
 title = "Align Settings subtitles and add interactive mobile-style controls"
 description = "Aligned group and section subtitles with titles, added automatic inset card dividers, and wired SettingsSegmentedRow and SettingsFullSliderRow across Stylus, Toolbar, Appearance, Documents, and Navigation."

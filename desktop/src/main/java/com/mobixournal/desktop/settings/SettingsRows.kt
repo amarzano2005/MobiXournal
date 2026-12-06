@@ -136,7 +136,7 @@ private class CardDividerPositions {
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
     Spacer(Modifier.height(26.dp))
     Row(
-        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+        modifier = Modifier.padding(start = 5.dp, end = ROW_INSET, bottom = 10.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -250,13 +250,13 @@ internal fun SettingsRow(
                         else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { press.value?.invoke() })
                 },
             )
-            .padding(horizontal = ROW_INSET, vertical = 8.dp),
+            .padding(horizontal = ROW_INSET, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
             Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
             if (!note.isNullOrBlank()) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label,
                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }

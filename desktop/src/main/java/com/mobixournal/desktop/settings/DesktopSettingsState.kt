@@ -545,6 +545,8 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Open the name field for a new preset — the menu's *Save as preset…* and the page's row. */
     fun beginPresetSave() = presetState.beginSave()
 
+    fun beginPresetRename(id: String) = presetState.beginRename(id)
+
     /** Take what has been typed into the name field. */
     fun typePresetName(text: String) = presetState.type(text)
 

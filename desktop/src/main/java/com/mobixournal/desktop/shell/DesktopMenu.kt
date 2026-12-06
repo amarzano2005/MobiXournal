@@ -9,8 +9,8 @@ import com.mobixournal.desktop.io.DesktopPngExport
 import com.mobixournal.desktop.io.ImportPdfDialog
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.PropertyCheckboxRow
-import com.mobixournal.desktop.settings.SettingsSlider
+import com.mobixournal.desktop.settings.SettingsSliderTrack
+import com.mobixournal.desktop.settings.SettingsSwitch
 import com.mobixournal.desktop.settings.StylusPresetCarousel
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.settings.drawSettingsGlyph
@@ -23,6 +23,11 @@ import com.mobixournal.desktop.tools.GlassPresence
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -318,17 +323,45 @@ private fun MenuPenSection(
  * read from stays on the Stylus page — that is a fact about the driver on this machine, not about the
  * stroke being made. The presets are the page's own carousel, so a preset deleted here is deleted there.
  */
+private val PenBlockCardShape = RoundedCornerShape(10.dp)
+
 @Composable
 private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = MenuMetrics.penInset, end = MenuMetrics.rowInset, bottom = 4.dp),
+            .padding(horizontal = MenuMetrics.rowInset, vertical = 6.dp)
+            .clip(PenBlockCardShape)
+            .background(DesktopTheme.card)
+            .border(1.dp, DesktopTheme.hairline, PenBlockCardShape)
+            .padding(10.dp),
     ) {
-        PropertyCheckboxRow("Pressure sensitivity", policy.pressureEnabled) { on ->
-            policy.choosePressureEnabled(on)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(DesktopTheme.controlShape)
+                .hoverFill(DesktopTheme.controlShape)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = { policy.choosePressureEnabled(!policy.pressureEnabled) },
+                )
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Pressure sensitivity",
+                color = DesktopTheme.ink,
+                style = DesktopTheme.label,
+                modifier = Modifier.weight(1f),
+            )
+            SettingsSwitch(policy.pressureEnabled)
         }
-        StylusPresetCarousel(policy, inset = 0.dp, onApplied = onDismiss)
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        StylusPresetCarousel(policy, inset = 0.dp, verticalPadding = 8.dp, onApplied = onDismiss)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        Spacer(Modifier.height(8.dp))
         MenuSliderRow(
             label = "Minimum pressure",
             value = policy.minimumPressure,
@@ -337,6 +370,7 @@ private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
             format = { String.format(Locale.ROOT, "%.2f×", it) },
             onValue = policy::chooseMinimumPressure,
         )
+        Spacer(Modifier.height(8.dp))
         MenuSliderRow(
             label = "Pressure multiplier",
             value = policy.pressureMultiplier,
@@ -345,18 +379,19 @@ private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
             format = { String.format(Locale.ROOT, "%.2f×", it) },
             onValue = policy::choosePressureMultiplier,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(10.dp))
         DesktopButton(
             label = "Restore to defaults",
             onClick = policy::resetPressureToDefaults,
-            variant = DesktopButtonVariant.Ghost,
-            minHeight = 28.dp,
+            variant = DesktopButtonVariant.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 30.dp,
             style = DesktopTheme.label,
         )
     }
 }
 
-/** One of the Pen block's two numbers: its name on the left, the slider that sets it at the end. */
+/** One of the Pen block's two numbers: label + live readout above a full-width slider track. */
 @Composable
 private fun MenuSliderRow(
     label: String,
@@ -366,20 +401,31 @@ private fun MenuSliderRow(
     format: (Float) -> String,
     onValue: (Float) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().height(MenuMetrics.rowHeight),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = DesktopTheme.ink, style = DesktopTheme.label, modifier = Modifier.weight(1f))
-        SettingsSlider(
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                color = DesktopTheme.ink,
+                style = DesktopTheme.label,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                format(value),
+                color = if (enabled) DesktopTheme.accent else DesktopTheme.inkMuted,
+                style = DesktopTheme.numeric,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        SettingsSliderTrack(
             value = value,
             range = range,
             step = 0.01f,
             snapToStep = false,
             enabled = enabled,
-            format = format,
             onValue = onValue,
-            width = MenuMetrics.sliderWidth,
         )
     }
 }

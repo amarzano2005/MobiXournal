@@ -53,49 +53,70 @@ import com.mobixournal.design.ChromeGlyph
 @Composable
 internal fun StylusPresetCarousel(
     policy: DesktopSettingsState,
-    /** The strip's left inset: the page's 12 dp, or the menu's own line inset. */
-    inset: Dp = 12.dp,
+    /** The strip's horizontal inset: `ROW_INSET` on a page, `0.dp` in the Pen menu. */
+    inset: Dp = ROW_INSET,
+    /** Vertical breathing room around the preset block. */
+    verticalPadding: Dp = 12.dp,
     /** Called after a chip is applied — the menu puts itself away, the page stays where it is. */
     onApplied: () -> Unit = {},
 ) {
-    Text(
-        "Presets",
-        color = DesktopTheme.inkSecondary,
-        style = DesktopTheme.label,
-        modifier = Modifier.padding(start = inset, top = 4.dp, bottom = 2.dp),
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = inset),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val live = policy.selectedPenPresetId
-        val deletable = policy.penPresets.size > 1
-        for (preset in policy.penPresets) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SettingsPill(text = preset.name, selected = preset.id == live) {
-                    policy.applyPenPreset(preset.id)
-                    policy.cancelPresetSave()
-                    onApplied()
-                }
-                if (deletable) {
-                    PresetDeleteMark(name = preset.name) { policy.deletePreset(preset.id) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = verticalPadding)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Presets",
+                color = DesktopTheme.ink,
+                style = DesktopTheme.body,
+                modifier = Modifier.weight(1f),
+            )
+            SettingsTextAction(
+                text = "Rename",
+                enabled = policy.presetDraft == null,
+                onClick = { policy.beginPresetRename(policy.selectedPenPresetId) },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val live = policy.selectedPenPresetId
+            val deletable = policy.penPresets.size > 1
+            for (preset in policy.penPresets) {
+                val selected = preset.id == live
+                val rim = if (selected) DesktopTheme.accent else DesktopTheme.hairline
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, rim, PropertyControlShape)
+                        .background(
+                            if (selected) DesktopTheme.accent.copy(alpha = 0.12f) else Color.Transparent,
+                            PropertyControlShape,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsPill(text = preset.name, selected = selected) {
+                        policy.applyPenPreset(preset.id)
+                        policy.cancelPresetSave()
+                        onApplied()
+                    }
+                    if (deletable) {
+                        PresetDeleteMark(name = preset.name) { policy.deletePreset(preset.id) }
+                    }
                 }
             }
+            NewPresetMark(
+                enabled = policy.presetDraft == null,
+                onClick = policy::beginPresetSave,
+            )
         }
-        NewPresetMark(
-            enabled = policy.presetDraft == null,
-            onClick = policy::beginPresetSave,
-        )
-    }
-    if (policy.presetDraft != null) {
-        PresetNameBlock(policy, inset)
+        if (policy.presetDraft != null) {
+            PresetNameBlock(policy, inset = 0.dp)
+        }
     }
 }
 

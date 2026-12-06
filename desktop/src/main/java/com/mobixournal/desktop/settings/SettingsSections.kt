@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -476,15 +477,52 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
 /** **Documents**: the container a new file is written as, and the sheet it starts on. */
 @Composable
 private fun DocumentsSettings(policy: DesktopSettingsState) {
-    SettingsGroup("Default document") {
-        SettingsSegmentedRow(
-            label = "New document",
-            note = ".mobix preserves editable figures and tables; zipped .xopp bundles files.",
-            options = DesktopNewDocumentFormat.entries,
-            selected = policy.newDocumentFormat,
-            optionLabel = { it.label },
-            onSelect = policy::chooseNewDocumentFormat,
-        )
+    SettingsGroup("New documents", summary = "Opened files keep their format; Save As converts either way.") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
+            Text("Default format", color = DesktopTheme.ink, style = DesktopTheme.body)
+            Spacer(Modifier.height(10.dp))
+            SettingsAdaptiveGrid(itemCount = DesktopNewDocumentFormat.entries.size, columns = 2) { idx ->
+                val format = DesktopNewDocumentFormat.entries[idx]
+                val selected = policy.newDocumentFormat == format
+                SettingsSchematicTile(
+                    selected = selected,
+                    onClick = { policy.chooseNewDocumentFormat(format) },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            format.extension,
+                            color = if (selected) DesktopTheme.accent else DesktopTheme.ink,
+                            style = DesktopTheme.subtitle,
+                        )
+                        if (format == DesktopNewDocumentFormat.MOBIX) {
+                            Spacer(Modifier.width(8.dp))
+                            Text("Recommended", color = DesktopTheme.accent, style = DesktopTheme.eyebrow)
+                        }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        if (format == DesktopNewDocumentFormat.MOBIX)
+                            "Native format with editable figures, tables and audio."
+                        else
+                            "Zipped XML bundle compatible with Xournal++.",
+                        color = DesktopTheme.inkMuted,
+                        style = DesktopTheme.label,
+                    )
+                }
+            }
+        }
+        SettingsRow(
+            label = "Embed PDF backgrounds",
+            note = "Store imported PDFs inside .mobix and .xopp files so notebooks stay self-contained.",
+            checked = policy.embedPdfBackgrounds, onClick = { policy.chooseEmbedPdfBackgrounds(!policy.embedPdfBackgrounds) },
+        ) { SettingsSwitch(policy.embedPdfBackgrounds) }
+    }
+    SettingsGroup("Saving & defaults") {
+        SettingsRow(
+            label = "Save automatically",
+            note = "Writes the document after you stop writing. Only for one that already has a file.",
+            checked = policy.autoSave, onClick = { policy.pickAutoSave(!policy.autoSave) },
+        ) { SettingsSwitch(policy.autoSave) }
         SettingsRow(
             label = "Default page",
             note = "Starting dimensions for new pages (configured in Page format).",
@@ -495,18 +533,6 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
                 style = DesktopTheme.numeric,
             )
         }
-        // Off until asked, and never a way to name a document: one with no file waits for Save, because where
-        // it lives is the reader's answer (`AutoSavePolicy`).
-        SettingsRow(
-            label = "Save automatically",
-            note = "Writes the document after you stop writing. Only for one that already has a file.",
-            checked = policy.autoSave, onClick = { policy.pickAutoSave(!policy.autoSave) },
-        ) { SettingsSwitch(policy.autoSave) }
-        SettingsRow(
-            label = "Embed PDF backgrounds",
-            note = "Store imported PDFs inside .mobix and .xopp files so notebooks stay self-contained.",
-            checked = policy.embedPdfBackgrounds, onClick = { policy.chooseEmbedPdfBackgrounds(!policy.embedPdfBackgrounds) },
-        ) { SettingsSwitch(policy.embedPdfBackgrounds) }
         SettingsReadout("Destination", "Documents\\MobiXournal\\Untitled n" + policy.newDocumentFormat.extension)
     }
 }
