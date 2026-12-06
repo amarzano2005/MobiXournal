@@ -217,31 +217,6 @@
       width: 100%;
       border-radius: 1rem;
       box-shadow: var(--shadow-frame);
-      transition: opacity 0.25s ease;
-    }
-    .stage-tabs {
-      margin-top: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.75rem 1.5rem;
-    }
-    .stage-btn {
-      background: none;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      padding: 0 0 0.3rem;
-      font: inherit;
-      font-size: 0.875rem;
-      color: var(--muted);
-      cursor: pointer;
-      transition: color 0.15s ease, border-color 0.15s ease;
-    }
-    .stage-btn:hover { color: var(--ink); }
-    .stage-btn.is-active {
-      color: var(--ink);
-      font-weight: 600;
-      border-bottom-color: var(--accent);
     }
 
     .work { display: flex; flex-direction: column; gap: 6rem; }
@@ -404,13 +379,7 @@
       </div>
 
       <div class="stage">
-        <img id="stage-img" class="soft-frame" src="assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" />
-        <div class="stage-tabs" role="tablist" aria-label="Workspace previews">
-          <button class="stage-btn is-active" type="button" role="tab" aria-selected="true" data-view="ink">Stylus Ink</button>
-          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="desktop">Windows 11</button>
-          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="plot">STEM Plots</button>
-          <button class="stage-btn" type="button" role="tab" aria-selected="false" data-view="pdf">PDF Markup</button>
-        </div>
+        <img class="soft-frame" src="assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" />
       </div>
     </section>
 
@@ -418,7 +387,7 @@
       <div class="story-desktop">
         <div class="story-copy">
           <p class="story-kicker">Tablet &amp; Desktop</p>
-          <h2>Write on your tablet. Finish on Windows 11.</h2>
+          <h2>Start on your tablet. Finish on your PC.</h2>
           <p>
             Both apps run on the same shared engine. Pressure curves, palm rejection, layers, and PDF backgrounds stay identical whether you're taking lecture notes on Android or refining diagrams on a desktop screen.
           </p>
@@ -494,45 +463,6 @@
   </footer>
 
   <script>
-    const views = {
-      ink: {
-        src: 'assets/preview.jpg',
-        alt: 'MobiXournal ink canvas with pressure-sensitive pen and STEM tools'
-      },
-      desktop: {
-        src: 'assets/preview-desktop.png',
-        alt: 'MobiXournal running on Windows 11 desktop'
-      },
-      plot: {
-        src: 'assets/preview-plot.jpg',
-        alt: 'MobiXournal interactive STEM function plots and diagrams'
-      },
-      pdf: {
-        src: 'assets/preview-pdf.jpg',
-        alt: 'MobiXournal multi-page PDF annotation'
-      }
-    };
-    const stageImg = document.getElementById('stage-img');
-    const stageButtons = document.querySelectorAll('.stage-btn');
-    stageButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const next = views[btn.dataset.view];
-        if (!next) return;
-        stageImg.style.opacity = '0.35';
-        setTimeout(() => {
-          stageImg.src = next.src;
-          stageImg.alt = next.alt;
-          stageImg.style.opacity = '1';
-        }, 120);
-        stageButtons.forEach((b) => {
-          b.classList.remove('is-active');
-          b.setAttribute('aria-selected', 'false');
-        });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-selected', 'true');
-      });
-    });
-
     const toggle = document.getElementById('theme-toggle');
     const syncToggleLabel = () => {
       toggle.textContent = document.documentElement.classList.contains('dark') ? 'Light mode' : 'Dark mode';

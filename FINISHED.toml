@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "site-hero-copy-polish"
+title = "Remove hero screenshot selector and refine tablet/PC headline"
+description = "Removed the 4-tab preview selector and unused CSS/JS under the hero image in site/index.html, and updated the tablet/desktop heading to 'Start on your tablet. Finish on your PC.'"
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "none: static GitHub Pages marketing site outside Android and Windows app shells"
+
+[[task]]
 id = "fix-pages-deploy-and-guards"
 title = "Fix GitHub Pages deploy workflow and red guard tests"
 description = "Updated .github/workflows/pages.yml to two-job build+deploy with upload-pages-artifact@v4 and cancel-in-progress: false. Moved settingsStore.save(next) from MainActivityTabs.applySettingsUpdate into MainActivity.commitSettings. Extracted drawRulingPattern into ui/PageRulingPattern.kt and DesktopTab into desktop/shell/DesktopTab.kt so all files stay under 700 lines. Verified all 131 guard tests via verify.cmd --skip-distributable and :desktop:test --tests *DesktopTabsTest* --tests *DesktopTabSwitch*."
