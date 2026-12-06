@@ -23,15 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import com.mobixournal.ui.theme.FloatingDialog
-import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.floatingRim
-import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,12 +35,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -547,23 +539,12 @@ fun PenParametersDialog(
     var minP by remember { mutableStateOf(minimumPressure) }
     var mult by remember { mutableStateOf(pressureMultiplier) }
 
-    val glassSurface = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = AlertDialogDefaults.shape,
-            color = glassSurface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .widthIn(max = 380.dp)
-                .liquidGlassSpringAnimation(!LocalFloatingSurfaceClosing.current, TransformOrigin(0.5f, 0.5f), com.mobixournal.design.DesignTokens.GlassMotion.SurfaceRole.DIALOG)
-                .floatingRim(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Pen parameters", style = MaterialTheme.typography.titleMedium)
+    FloatingDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(max = 380.dp),
+        title = { Text("Pen parameters", style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PenPresetsRow(
                     presets = currentPresets,
                     selectedPresetId = currentSelectedId,
@@ -605,28 +586,31 @@ fun PenParametersDialog(
                         currentPresets = currentPresets.map { if (it.id == currentSelectedId) it.copy(pressureMultiplier = newMult) else it }
                     },
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = {
-                        minP = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE
-                        mult = PenPreset.FACTORY_DEFAULT_MULTIPLIER
-                        currentPresets = currentPresets.map {
-                            if (it.id == currentSelectedId) {
-                                it.copy(minimumPressure = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE, pressureMultiplier = PenPreset.FACTORY_DEFAULT_MULTIPLIER)
-                            } else it
-                        }
-                    }) { Text("Reset", color = ModernTheme.danger(chromeIsDark())) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = onDismiss) { Text("Cancel") }
-                        TextButton(onClick = { onConfirm(minP, mult, currentPresets, currentSelectedId) }) { Text("Save") }
+            }
+        },
+        confirmButton = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = {
+                    minP = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE
+                    mult = PenPreset.FACTORY_DEFAULT_MULTIPLIER
+                    currentPresets = currentPresets.map {
+                        if (it.id == currentSelectedId) {
+                            it.copy(minimumPressure = PenPreset.FACTORY_DEFAULT_MIN_PRESSURE, pressureMultiplier = PenPreset.FACTORY_DEFAULT_MULTIPLIER)
+                        } else it
                     }
+                }) { Text("Reset", color = ModernTheme.danger(chromeIsDark())) }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = { onConfirm(minP, mult, currentPresets, currentSelectedId) }) { Text("Save") }
                 }
             }
-        }
-    }
+        },
+        dismissButton = null,
+    )
 }
 
 @Composable
@@ -656,7 +640,7 @@ private fun CompactParameterSlider(
             onValueChange = onValueChange,
             enabled = enabled,
             valueRange = valueRange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(32.dp),
         )
     }
 }
