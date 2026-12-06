@@ -42,9 +42,12 @@ internal object PolygonCorners {
 
     /**
      * A vertex this close to a straight line through its neighbours *is* on that line: it is the
-     * seam, not a corner. 175° leaves every deliberate shallow corner alone.
+     * seam or a post-smoothing mid-edge sample, not a corner. 168° preserves deliberate obtuse corners.
      */
-    private const val COLLINEAR_DEG = 175.0
+    private const val COLLINEAR_DEG = 168.0
+
+    /** Sides shorter than this fraction of the diagonal are corner-smoothing bevels, not real edges. */
+    private const val MIN_EDGE_FRACTION = 0.05
 
     /** Fewest samples a ring may have before corners can be read from it at all. */
     private const val MIN_SAMPLES = 8
@@ -62,11 +65,11 @@ internal object PolygonCorners {
      * The stroke is treated as closed only when it ends where it began (within the same epsilon the
      * corner search uses), because an open stroke's two ends are not corners of a ring.
      */
-    fun rings(points: List<StrokePoint>): List<Ring> {
+    fun rings(points: List<StrokePoint>, minEpsilonPt: Double = MIN_EPSILON_PT): List<Ring> {
         if (points.size < MIN_SAMPLES) return emptyList()
         val diagonal = diagonal(points)
         if (diagonal <= 0.0) return emptyList()
-        val epsilon = maxOf(MIN_EPSILON_PT, diagonal * EPSILON_FRACTION)
+        val epsilon = maxOf(minEpsilonPt, diagonal * EPSILON_FRACTION)
         if (hypot(points.last().x - points.first().x, points.last().y - points.first().y) > epsilon) {
             return emptyList()
         }
@@ -80,8 +83,9 @@ internal object PolygonCorners {
         var corners = simplify(ring, epsilon)
         if (corners.size < 4) return emptyList()
         corners = dropCollinear(ring, corners)
-        // Not a polygon candidate any more (each merge removes a vertex, never adds one).
-        if (corners.size !in 4..5) return emptyList()
+        corners = mergeShortEdges(ring, corners, diagonal * MIN_EDGE_FRACTION)
+        // Support closed 3..6-gons (triangles, rhombuses/trapezoids, pentagons, hexagons).
+        if (corners.size !in 4..7) return emptyList()
 
         // RDP always keeps the stroke's own start, which is a corner only when the user began at
         // one. A seam that was merged away means the ring must be re-cut from the next corner.
@@ -171,6 +175,31 @@ internal object PolygonCorners {
                 if (interiorAngle(previous, vertex, next) > COLLINEAR_DEG) {
                     ring.removeAt(i)
                     removed = true
+                    break
+                }
+            }
+        }
+        return ring + corners.last()
+    }
+
+    /** Collapse micro-edges shorter than [minEdge] left behind by corner rounding. */
+    private fun mergeShortEdges(points: List<StrokePoint>, corners: List<Int>, minEdge: Double): List<Int> {
+        val ring = corners.dropLast(1).toMutableList()
+        var merged = true
+        while (merged && ring.size > 3) {
+            merged = false
+            for (i in ring.indices) {
+                val j = (i + 1) % ring.size
+                val a = points[ring[i]]
+                val b = points[ring[j]]
+                if (hypot(b.x - a.x, b.y - a.y) < minEdge) {
+                    // Drop the shallower of the two adjacent corners so the sharper vertex survives.
+                    val prevI = points[ring[(i - 1 + ring.size) % ring.size]]
+                    val nextJ = points[ring[(j + 1) % ring.size]]
+                    val angI = interiorAngle(prevI, a, b)
+                    val angJ = interiorAngle(a, b, nextJ)
+                    ring.removeAt(if (angI > angJ) i else j)
+                    merged = true
                     break
                 }
             }

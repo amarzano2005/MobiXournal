@@ -17,14 +17,36 @@ dwell, on the pen and the highlighter alike.
 | | |
 |---|---|
 | Hold before snapping | `SHAPE_DWELL_MS` = **300 ms** of stillness |
-| "Still" means | the tip travels **under 3 pt** (page space) between samples |
-| Minimum stroke size | **20 pt** for a straight line and **40 pt** for other figures. Measured across the stroke's bounding diagonal in page space. |
+| "Still" means | the tip travels **under `3 pt / zoom`** (`ShapeDwell.slopPt(zoom)`) between samples |
+| Minimum stroke size | **20 pt / zoom** for a straight line and **40 pt / zoom** for other figures (`RecognitionContext`) |
+| Post-snap adjustment | keeping the tip down and dragging past the dwell slop adjusts endpoints or scales/rotates closed shapes live (`ShapeAdjuster`) |
 | Row | Settings → Figures → **Shape recognition**: **Off**, **Automatic** (`recognizeShapes`, at the lift) or **On hold** (`recognizeOnHold`) |
 
 The timer is re-armed by every movement past the slop, so a hand that keeps writing never snaps
 mid-letter; 300 ms is above the stalls inside a word and below the pause a person makes when they
-mean "make this a shape". A hold is a **preview**: nothing is committed until lift-off, and drawing on
-gives the recogniser a longer stroke.
+mean "make this a shape". A hold is a **preview**: nothing is committed until lift-off, and dragging after
+a snap adjusts the preview live via `ShapeAdjuster`.
+
+## General rules for recognisers
+
+Every geometric recogniser in `mobix-core` follows six shared invariants so existing and future
+shape classes stay consistent across Android and Desktop:
+
+1. **Uniform arc-length resampling (`StrokeResampler`)**: curve and conic fits (`EllipseRecognizer`,
+   `ArcRecognizer`) resample input to 64 uniform arc-length points so slowing down or dwelling never
+   biases centres or axes.
+2. **Zoom-aware context (`RecognitionContext`)**: minimum sizes (`20 / 40 / 60 pt`) and dwell slop
+   (`3 pt`) scale inversely with clamped viewport zoom (`0.25×..4.0×`).
+3. **Continuous conic coverage**: `CircleRecognizer` takes strict circles (`det > 0.95`), while
+   `EllipseRecognizer` covers `aspect >= 1.0`, snapping `aspect < 1.12` cleanly to `CIRCLE` so there is
+   no dead zone.
+4. **General N-gon agreement (`3..6` sides)**: `PolygonCorners` + `ShapeRecognizer.generalPolygon`
+   recognise triangles, rectangles, and general 4..6-gons (rhombuses, trapezoids, pentagons, hexagons)
+   under the same `agreement` gate, emitting living `ParametricShapeElement`s.
+5. **Interactive post-snap adjustment (`ShapeAdjuster`)**: dragging after hold-to-snap scales/rotates
+   closed shapes around their centroid or moves line/arrow endpoints with 5° axis snapping.
+6. **Multi-stroke composition (`MultiStrokeRecognizer`)**: when single-stroke recognition declines, a
+   straight shaft followed by a chevron arrowhead composes atomically into a single `ARROW` stroke.
 
 ## The tremor filter
 
@@ -52,12 +74,13 @@ sample counts and basic proportions still determine which kind of figure a strok
 | Order | Class | File | Accepts when |
 |---|---|---|---|
 | 1 | **line** | `ShapeRecognizer` | one straight segment, `Inertia.det` < 0.015 (a piece of a polygon is allowed 0.045); a near-horizontal or vertical fit is snapped flat, a diagonal keeps its extent unless the tip strayed more than √15 pt from the fitted line |
-| 2 | **triangle** and **rectangle / square** | `ShapeRecognizer` | a ring of three or four fitted sides **that also agrees with the ink** (see below); a rectangle's corners must be within 15° of square with gaps within 0.20, and a tilt under 5° is dropped to the page axes, which is what squares an upright hand rectangle |
-| 3 | **triangle** / **rectangle** again, from the corner fallback | `PolygonCorners` | the piecewise fit did not produce a ring that agrees: Ramer–Douglas–Peucker finds the corners and the same rebuild and agreement test run on them |
-| 4 | **arrow** | `ArrowRecognizer` | a straight shaft ≥ 60 pt with ≤ 10% bow, two barbs 10–55% of its length (within 2.5× of each other) not past the point, and the stroke returning to the point between them |
+| 2 | **triangle**, **rectangle / square** and **polygon (4..6)** | `ShapeRecognizer` | a ring of three to six fitted sides **that also agrees with the ink** (see below); rectangles snap corners within 15° of square (tilt under 5° dropped to page axes), while non-square 4..6-gons emit `FigureKind.POLYGON` |
+| 3 | **triangle** / **rectangle** / **polygon** from corner fallback | `PolygonCorners` | the piecewise fit did not produce a ring that agrees: Ramer–Douglas–Peucker finds 3..6 corners and the same rebuild and agreement test run on them |
+| 4 | **arrow** | `ArrowRecognizer` | a straight shaft ≥ 60 pt / zoom with ≤ 10% bow, two barbs 10–55% of its length (within 2.5× of each other) not past the point, and the stroke returning to the point between them |
 | 5 | **circle** | `CircleRecognizer` | roundness `det` > 0.95 and a length-weighted radial residual < 0.10 × the radius |
-| 6 | **ellipse** | `EllipseRecognizer` | **closed** (ends within 30% of the bounding diagonal), axes 1.25–6× apart, mean rim residual ≤ 0.10 and no single sample above 0.45 |
-| 7 | **arc** | `ArcRecognizer` | **open**, chord ≥ 60 pt, sweep 100–300°, mean distance from the fitted circle ≤ 6% of its radius, radial spread ≤ 35% |
+| 6 | **ellipse / near-circle** | `EllipseRecognizer` | **closed** (ends within 30% of the bounding diagonal), resampled uniformly along arc length, axes 1.0–6× apart (snapping `< 1.12` to `CIRCLE`), mean rim residual ≤ 0.10 and no single sample above 0.45 |
+| 7 | **arc** | `ArcRecognizer` | **open**, chord ≥ 60 pt / zoom, resampled uniformly, sweep 100–300°, mean distance from the fitted circle ≤ 6% of its radius, radial spread ≤ 35% |
+| 8 | **two-stroke arrow** | `MultiStrokeRecognizer` | straight shaft (`det < 0.015`) ≥ 40 pt / zoom followed by a chevron arrowhead at either end |
 
 The polygon fit is desktop Xournal++'s own (`findPolygonal` recursion on `Inertia.det`, then
 `optimizePolygonal` nudging each break to its local optimum), and the emitted geometry comes from the
@@ -134,13 +157,12 @@ clock. The tablet posts a `postDelayed` from `HoldSnap` (`CanvasHoldSnap.kt`); t
 the glass and a clock stamped on every sample never aged at all. It is called from the canvas's silent
 timer, from the packet path's flush, and once before a lift.
 
-- **Live**: dwell (300 ms) and lift-off recognition, all seven classes, the tremor filter, the switch,
-  the pen/highlighter filter, the polygon agreement test and the corner fallback, and the step that
-  keeps the result: a recognised **triangle or rectangle** drawn with the pen is committed as a
-  living `ParametricShapeElement` whose corners are dragged on the page (see *Living figures* in
-  [drawing-tools.md](drawing-tools.md)). In the window the dwell is live too: the figure replaces the
-  preview on the sheet while the pen rests, a stroke that grows gets its own ink back, and the lift
-  writes it — the polygon as a living shape, a line, arrow or arc as the cleaned stroke.
+- **Live**: dwell (300 ms) and lift-off recognition, all eight classes including general 4..6-gons,
+  uniform arc-length resampling, zoom-aware thresholds (`RecognitionContext`), interactive post-snap
+  drag adjustment (`ShapeAdjuster`), two-stroke arrow composition (`MultiStrokeRecognizer`), the tremor
+  filter, the switch, the pen/highlighter filter, and living `ParametricShapeElement` commits for closed
+  polygons (including `POLYGON`). In the window the dwell is live too: the figure replaces the preview
+  on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.
 - **Not built**: the kinds whose angles are authored rather than recognised — a scaled-angle triangle
   or trapezoid re-fitting its vertices on every drag. Those arrive with the shape-library kinds that
   carry an angle set; a circle or an ellipse has no corners to drag and stays ink, as does every other

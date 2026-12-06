@@ -31,7 +31,7 @@ internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): Recogni
     if (!recognizeShapes || !recognisable || raw.isEmpty()) return null
     // Keep the thickness the stroke was actually drawn at, not the un-scaled base width, so
     // snapping to a primitive doesn't fatten the line under the user's hand.
-    return ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity)
+    return ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom)
 }
 
 internal fun DrawingSurfaceView.drawShapePolygonOutline(canvas: Canvas, box: PageBox, shape: ParametricShapeElement): Boolean {

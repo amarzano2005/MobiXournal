@@ -24,12 +24,15 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.input.pointer.PointerInputChange
 import com.mobixournal.audio.withAudio
 import com.mobixournal.format.model.LineStyle
+import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.InkEvent
 import com.mobixournal.render.MagneticHighlighter
+import com.mobixournal.render.MultiStrokeRecognizer
 import com.mobixournal.render.InkPointer
 import com.mobixournal.render.InkPointerPhase
+import com.mobixournal.render.RecognitionContext
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.InkPointerRouter
 import com.mobixournal.render.ElementBounds
@@ -38,6 +41,7 @@ import com.mobixournal.render.PageSelection
 import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.PointerKind
 import com.mobixournal.render.SelectionOps
+import com.mobixournal.render.ShapeAdjuster
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.rectRegion
 import com.mobixournal.render.RecognisedFigure
@@ -123,6 +127,9 @@ internal class PageInkGesture(
      * a round set for the circle fit, which is how a held square used to come back a circle).
      */
     private var dwellFigure: RecognisedFigure? = null
+    private var dwellBaseFigure: RecognisedFigure? = null
+    private var dwellAnchorX = 0.0
+    private var dwellAnchorY = 0.0
     private var drawnSamples: List<InkSample> = emptyList()
 
     /**
@@ -204,8 +211,11 @@ internal class PageInkGesture(
         val width = ink.width.toDouble()
         val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
         val average = points.map { it.width }.average()
-        val figure = ShapeDwell.figureFor(points, average, recognitionSensitivity) ?: return
+        val figure = ShapeDwell.figureFor(points, average, recognitionSensitivity, view().zoom) ?: return
         drawnSamples = samples
+        dwellBaseFigure = figure
+        dwellAnchorX = anchorX
+        dwellAnchorY = anchorY
         dwellFigure = figure
         // `strokeOf` sizes a point from the tool's width times the sample's factor, so the factor is
         // the average the recogniser was given back over that width.
@@ -224,6 +234,9 @@ internal class PageInkGesture(
      */
     fun cancel() {
         drawing = false
+        dwellFigure = null
+        dwellBaseFigure = null
+        drawnSamples = emptyList()
         draft.clear()
         // A preview nobody is drawing any more must not outlive the gesture: the sheet would keep a band
         // over ink the lift never wrote.
@@ -330,20 +343,24 @@ internal class PageInkGesture(
         val viewport = view()
         val (rawX, rawY) = pagePointOf(pointer.x, pointer.y, density, viewport)
         val (tipX, tipY) = tab.guide.project(tab.page, rawX, rawY)
-        val moved = lastTip == null || hypot(tipX - anchorX, tipY - anchorY) >= ShapeDwell.SLOP_PT
+        val moved = lastTip == null || hypot(tipX - anchorX, tipY - anchorY) >= ShapeDwell.slopPt(viewport.zoom)
         lastTip = tipX to tipY
         val sample = smoother.accept(pointer.x, pointer.y, pointer.pressure, force) ?: return
         val (x0, y0) = pagePointOf(sample.x, sample.y, density, viewport)
-        // The placed **guide** rules the ink: every drawn vertex within reach of an edge comes onto it, the
-        // tablet's own rule (`DrawingGuide.project`) and the whole point of laying one down. A window with
-        // no guide, or one pinned to another page, answers the point unchanged, so this is the identity
-        // for every stroke drawn without an instrument. It is applied *before* the draft, so the preview,
-        // the dwell's figure and the committed `Stroke` are one set of points — and the stroke that lands
-        // on the page is ordinary ink that round-trips through either format.
         val (x, y) = tab.guide.project(tab.page, x0, y0)
         if (dwellFigure != null) {
-            // A driver repeating a resting pen must not undo the preview: the hand has not moved.
             if (!moved) return
+            val base = dwellBaseFigure
+            if (base != null) {
+                val adjusted = ShapeAdjuster.adjust(base, dwellAnchorX, dwellAnchorY, tipX, tipY)
+                dwellFigure = adjusted
+                val width = ink.width.toDouble()
+                val avg = adjusted.points.firstOrNull()?.width ?: width
+                val factor = if (width > 0.0) (avg / width).toFloat() else 1f
+                draft.clear()
+                draft.addAll(adjusted.points.map { InkSample(it.x, it.y, factor, pointer) })
+                return
+            }
             dwellFigure = null
             draft.clear()
             draft.addAll(drawnSamples)
@@ -400,13 +417,14 @@ internal class PageInkGesture(
             val width = ink.width.toDouble()
             val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
             val average = points.map { it.width }.average()
-            ShapeRecognizer.classify(points, average, recognitionSensitivity)
+            ShapeRecognizer.classify(points, average, recognitionSensitivity, view().zoom)
         } else {
             null
         }
         val activeFigure = dwellFigure ?: onLiftFigure
         val figure = activeFigure?.takeIf { drawnTool == Tool.PEN }
         dwellFigure = null
+        dwellBaseFigure = null
         drawnSamples = emptyList()
         draft.clear()
         // A **magnetic** highlighter commits the bands the drag crossed — ordinary two-point,
@@ -429,6 +447,11 @@ internal class PageInkGesture(
                 ink.lineStyle,
                 aspectLocked = defaultFigureAspectLock,
             )
+        }
+        if (drawnTool == Tool.PEN && activeFigure == null && recognition != ShapeRecognition.OFF &&
+            tryCommitMultiStrokeArrow(index, before, samples)
+        ) {
+            return
         }
         val wrote = if (shape != null) {
             // New ink lands on the tab's **active layer**, the tablet's rule: a layer picked in the Layers
@@ -462,6 +485,45 @@ internal class PageInkGesture(
         onEdited(index)
         // The line just written is read while the hand moves on, not when a query asks for it (`InkReading`).
         tab.warmInk()
+    }
+
+    private fun tryCommitMultiStrokeArrow(
+        index: Int,
+        before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
+        samples: List<InkSample>,
+    ): Boolean {
+        val width = ink.width.toDouble()
+        val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
+        val average = points.map { it.width }.average()
+        val context = RecognitionContext(recognitionSensitivity, view().zoom)
+        var replaced = false
+        val edited = tab.document.editPage(index) { page ->
+            val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+            val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+            val previous = layer.elements.lastOrNull() as? Stroke ?: return@editPage page
+            if (previous.tool != Tool.PEN || previous.color != ink.colour) return@editPage page
+            val arrow = MultiStrokeRecognizer.tryArrow(previous, points, average, context)
+                ?: return@editPage page
+            val arrowStroke = Stroke(
+                tool = Tool.PEN,
+                color = ink.colour,
+                capStyle = "round",
+                points = arrow.points,
+                uniformWidth = true,
+                lineStyle = ink.lineStyle,
+            )
+            val stamped = DesktopAudioSession.stamp(tab)?.let { arrowStroke.withAudio(it) } ?: arrowStroke
+            val updatedLayers = page.layers.toMutableList().also {
+                it[layerIdx] = layer.copy(elements = layer.elements.dropLast(1) + stamped)
+            }
+            replaced = true
+            page.copy(layers = updatedLayers)
+        }
+        if (!replaced || edited == null) return false
+        tab.record(before)
+        onEdited(index)
+        tab.warmInk()
+        return true
     }
 
     /** Write [elements] on the page's top layer as one edit and one undo step; false when nothing landed. */

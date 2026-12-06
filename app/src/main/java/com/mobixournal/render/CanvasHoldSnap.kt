@@ -41,6 +41,8 @@ internal class HoldSnap(
     private val inking: () -> Boolean,
     /** The stroke in progress, read when the timer fires. */
     private val stroke: () -> List<StrokePoint>?,
+    /** Current viewport zoom, used for zoom-consistent dwell slop and recognition thresholds. */
+    private val zoom: () -> Float = { 1.0f },
     /** Repaint: what is painted changed. */
     private val onSnapped: () -> Unit,
 ) {
@@ -68,11 +70,14 @@ internal class HoldSnap(
     var snapped = false
         private set
 
-    /** The hold's figure: painted instead of the ink, and the shape kept at lift-off if still. */
+    /** The hold's figure: painted instead of the ink, and adjusted if the tip drags while held. */
     var figure: RecognisedFigure? = null
         private set
 
-    /** The stroke's sample count when [figure] fired; a grown stroke is no longer that figure. */
+    /** The initial recognised figure at the moment dwell snapped, used as the baseline for [ShapeAdjuster]. */
+    private var baseFigure: RecognisedFigure? = null
+
+    /** The stroke's sample count when [figure] fired. */
     private var samples = 0
 
     /**
@@ -97,15 +102,18 @@ internal class HoldSnap(
      * sample. Idempotent, so it is safe on every MOVE.
      */
     fun advance(points: List<StrokePoint>) {
-        // The pen has drawn on since the snap: the figure on screen was a preview of a stroke that no
-        // longer exists, so the user's own ink comes back and the timer starts over.
-        if (figure != null && points.size != samples) {
-            figure = null
-            snapped = false
-        }
         if (!mayHold()) return
         val last = points.lastOrNull() ?: return
-        if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.SLOP_PT) {
+        val base = baseFigure
+        if (figure != null && base != null) {
+            if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
+                figure = ShapeAdjuster.adjust(base, anchorX, anchorY, last.x, last.y)
+                samples = points.size
+                onSnapped()
+            }
+            return
+        }
+        if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
             anchorX = last.x
             anchorY = last.y
             arm()
@@ -120,12 +128,11 @@ internal class HoldSnap(
         cancel()
         snapped = false
         figure = null
+        baseFigure = null
     }
 
     /**
-     * End the hold at lift-off, returning the figure the commit keeps — but only while the stroke has not
-     * grown since it fired, because a stroke the user carried on drawing is theirs again and must be
-     * re-read by the recogniser.
+     * End the hold at lift-off, returning the figure the commit keeps (including any drag adjustment).
      */
     fun take(rawSize: Int): RecognisedFigure? {
         cancel()
@@ -161,8 +168,9 @@ internal class HoldSnap(
         if (!mayHold() || !inking()) return
         val points = stroke() ?: return
         if (points.size < 3) return
-        val found = ShapeDwell.figureFor(points, points.map { it.width }.average(), sensitivity) ?: return
+        val found = ShapeDwell.figureFor(points, points.map { it.width }.average(), sensitivity, zoom()) ?: return
         // The raw samples stay exactly as drawn; only what is *painted* changes.
+        baseFigure = found
         figure = found
         samples = points.size
         snapped = true

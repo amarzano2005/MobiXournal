@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shape-perfection-general-rules"
+title = "Upgrade shape perfection engine with six general rules across shells"
+description = "Implemented six general shape-recognition rules in mobix-core (StrokeResampler, RecognitionContext, continuous conic coverage, 3..6-gon POLYGON support, ShapeAdjuster live drag after hold-to-snap, and MultiStrokeRecognizer two-stroke arrows) and wired them into Android and Desktop."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared mobix-core recognition, ShapeAdjuster hold-to-snap, and MultiStrokeRecognizer arrow rules wired identically on Android and Desktop; docs: updated docs/shape-perfection-engine.md with six general rules; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, ShapeRecognizerCornersTest, HoldSnapTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "desktop-settings-presets-pen-menu-polish"
 title = "Polish Settings presets, alignment, Documents cards, and Pen menu"
 description = "Aligned group titles to 16 dp, increased row text spacing, redesigned StylusPresetCarousel with Rename and integrated delete, rebuilt MenuPenBlock with pill switch and full-width sliders, and upgraded DocumentsSettings to side-by-side .mobix/.xopp cards."

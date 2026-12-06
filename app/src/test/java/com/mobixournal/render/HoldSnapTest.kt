@@ -106,30 +106,38 @@ class HoldSnapTest {
     }
 
     @Test
-    fun `ink the pen kept drawing is not replaced by the figure`() {
+    fun `dragging after snap adjusts the snapped figure live`() {
         points = straight()
         holdSnap.start(points)
         clock.rest()
+        val initial = holdSnap.figure!!
 
-        val grown = points + StrokePoint(400.0, 300.0, 1.5)
-        holdSnap.advance(grown)
+        val dragged = points + StrokePoint(400.0, 300.0, 1.5)
+        holdSnap.advance(dragged)
 
-        assertNull("the user's own ink comes back", holdSnap.figure)
-        assertTrue(!holdSnap.snapped)
-        assertNull(holdSnap.preview(grown.size))
+        val adjusted = holdSnap.figure
+        assertNotNull("the figure remains snapped while adjusting", adjusted)
+        assertTrue(holdSnap.snapped)
+        assertEquals(initial.kind, adjusted!!.kind)
+        assertEquals(300.0, adjusted.points.last().y, 1.0)
+        assertNotNull(holdSnap.preview(dragged.size))
     }
 
     @Test
-    fun `lift-off keeps the figure only while the stroke has not grown`() {
+    fun `lift-off commits the adjusted figure`() {
         points = straight()
         holdSnap.start(points)
         clock.rest()
 
-        assertNull("a grown stroke is re-read by the recogniser", holdSnap.take(points.size + 1))
+        val dragged = points + StrokePoint(400.0, 200.0, 1.5)
+        holdSnap.advance(dragged)
+        val taken = holdSnap.take(dragged.size)
+        assertNotNull("lift-off commits the adjusted figure", taken)
+        assertEquals(400.0, taken!!.points.last().x, 1.0)
 
         holdSnap.start(points)
         clock.rest()
-        assertNotNull("and a stroke that did not grow keeps the figure", holdSnap.take(points.size))
+        assertNotNull("and an unmoved hold keeps the figure too", holdSnap.take(points.size))
     }
 
     @Test

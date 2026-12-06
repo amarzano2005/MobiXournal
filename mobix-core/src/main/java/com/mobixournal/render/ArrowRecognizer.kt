@@ -64,7 +64,12 @@ internal object ArrowRecognizer {
      * The arrow standing in for [points], or **null** when the stroke is not a shaft with two barbs.
      * Every emitted vertex carries [widthPt].
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
+    fun recognize(
+        points: List<StrokePoint>,
+        widthPt: Double,
+        scale: Double = 1.0,
+        minShaftPt: Double = MIN_SHAFT_PT,
+    ): List<StrokePoint>? {
         if (points.size < 8) return null
 
         val start = points.first()
@@ -81,7 +86,7 @@ internal object ArrowRecognizer {
             }
         }
         val shaft = sqrt(bestSq)
-        if (shaft < MIN_SHAFT_PT) return null
+        if (shaft < minShaftPt) return null
         if (points.size - tipIndex < MIN_TAIL_SAMPLES) return null
 
         val tip = points[tipIndex]

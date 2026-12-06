@@ -102,6 +102,7 @@ object ParametricShapes {
     fun shapeName(figure: RecognisedFigure): String? = when (figure.kind) {
         FigureKind.TRIANGLE -> TRIANGLE
         FigureKind.RECTANGLE -> RECTANGLE
+        FigureKind.POLYGON -> POLYGON
         FigureKind.CIRCLE -> CIRCLE
         FigureKind.ELLIPSE -> ELLIPSE
         else -> null

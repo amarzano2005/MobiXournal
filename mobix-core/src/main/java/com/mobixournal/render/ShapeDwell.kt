@@ -73,6 +73,9 @@ object ShapeDwell {
      */
     fun resting(samples: List<StrokePoint>): Boolean = restAnchor(samples) >= 0
 
+    /** Dwell slop radius in page points adjusted for [zoom]. */
+    fun slopPt(zoom: Float = 1.0f): Double = RecognitionContext(zoom = zoom).dwellSlopPt()
+
     /**
      * The figure the recogniser finds in [samples], or null when the stroke is not one.
      *
@@ -85,7 +88,8 @@ object ShapeDwell {
         samples: List<StrokePoint>,
         widthPt: Double,
         sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
-    ): RecognisedFigure? = ShapeRecognizer.classify(samples, widthPt, sensitivity)
+        zoom: Float = 1.0f,
+    ): RecognisedFigure? = ShapeRecognizer.classify(samples, widthPt, sensitivity, zoom)
 
     private fun distance(a: StrokePoint, b: StrokePoint): Double = hypot(a.x - b.x, a.y - b.y)
 }

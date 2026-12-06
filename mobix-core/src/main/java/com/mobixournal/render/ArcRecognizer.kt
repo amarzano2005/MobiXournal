@@ -50,12 +50,18 @@ internal object ArcRecognizer {
      * The clean arc standing in for [points], or **null** when the stroke is not a large, open,
      * circular stretch. Every emitted vertex carries [widthPt]; the arc is *not* closed.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
+    fun recognize(
+        points: List<StrokePoint>,
+        widthPt: Double,
+        scale: Double = 1.0,
+        minChordPt: Double = MIN_CHORD_PT,
+    ): List<StrokePoint>? {
         if (points.size < 8) return null
         val chord = hypot(points.last().x - points.first().x, points.last().y - points.first().y)
-        if (chord < MIN_CHORD_PT) return null
+        if (chord < minChordPt) return null
 
-        val fit = fitCircle(points) ?: return null
+        val uniform = StrokeResampler.resample(points)
+        val fit = fitCircle(uniform) ?: return null
         val radius = fit.radius
         if (radius <= 0.0) return null
 
@@ -63,20 +69,20 @@ internal object ArcRecognizer {
         var sum = 0.0
         var smallest = Double.MAX_VALUE
         var largest = 0.0
-        for (p in points) {
+        for (p in uniform) {
             val d = hypot(p.x - fit.cx, p.y - fit.cy)
             sum += abs(d - radius)
             if (d < smallest) smallest = d
             if (d > largest) largest = d
         }
-        if (sum / points.size / radius > MAX_MEAN_RESIDUAL * scale) return null
+        if (sum / uniform.size / radius > MAX_MEAN_RESIDUAL * scale) return null
         if ((largest - smallest) / radius > MAX_RADIUS_SPREAD * scale) return null
 
-        val sweep = sweep(points, fit.cx, fit.cy)
+        val sweep = sweep(uniform, fit.cx, fit.cy)
         val degrees = abs(sweep) * 180 / PI
         if (degrees < MIN_SWEEP_DEG || degrees > MAX_SWEEP_DEG) return null
 
-        return arc(points, fit.cx, fit.cy, radius, sweep, widthPt)
+        return arc(uniform, fit.cx, fit.cy, radius, sweep, widthPt)
     }
 
     /** Least-squares circle through [points]: its centre and radius, or null when the fit is degenerate. */

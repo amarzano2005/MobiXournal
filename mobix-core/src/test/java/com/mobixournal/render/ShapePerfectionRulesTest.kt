@@ -1,0 +1,170 @@
+package com.mobixournal.render
+
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+class ShapePerfectionRulesTest {
+
+    @Test
+    fun `resampling keeps ellipse centered even when samples pile up on one side`() {
+        val pts = mutableListOf<StrokePoint>()
+        // Dense cluster on right arc (0..pi/4), sparse around the rest of the ellipse.
+        for (i in 0..80) {
+            val t = (PI / 4) * i / 80.0
+            pts += StrokePoint(200.0 + 90.0 * cos(t), 200.0 + 45.0 * sin(t), 1.5)
+        }
+        for (i in 1..20) {
+            val t = (PI / 4) + (7 * PI / 4) * i / 20.0
+            pts += StrokePoint(200.0 + 90.0 * cos(t), 200.0 + 45.0 * sin(t), 1.5)
+        }
+        val fig = ShapeRecognizer.classify(pts, 1.5)
+        assertNotNull("velocity-biased ellipse must still recognise", fig)
+        assertEquals(FigureKind.ELLIPSE, fig!!.kind)
+        val unique = fig.points.dropLast(1)
+        val cx = unique.sumOf { it.x } / unique.size
+        val cy = unique.sumOf { it.y } / unique.size
+        assertEquals(200.0, cx, 4.0)
+        assertEquals(200.0, cy, 4.0)
+    }
+
+    @Test
+    fun `conic dead zone between circle and ellipse is eliminated`() {
+        val nearCircle = ovalPoints(cx = 200.0, cy = 200.0, a = 55.0, b = 50.0, count = 48)
+        val mildOval = ovalPoints(cx = 200.0, cy = 200.0, a = 80.0, b = 50.0, count = 48)
+
+        val circleFig = ShapeRecognizer.classify(nearCircle, 1.5)
+        assertNotNull("aspect 1.10 must snap instead of falling in a dead zone", circleFig)
+        assertEquals(FigureKind.CIRCLE, circleFig!!.kind)
+
+        val ovalFig = ShapeRecognizer.classify(mildOval, 1.5)
+        assertNotNull("aspect 1.60 must snap as ellipse", ovalFig)
+        assertEquals(FigureKind.ELLIPSE, ovalFig!!.kind)
+    }
+
+    @Test
+    fun `general polygons recognise rhombus, trapezoid, pentagon and hexagon as living shapes`() {
+        val rhombus = closedPolygonStroke(
+            listOf(200.0 to 100.0, 258.0 to 200.0, 200.0 to 300.0, 142.0 to 200.0),
+        )
+        val trapezoid = closedPolygonStroke(
+            listOf(150.0 to 100.0, 250.0 to 100.0, 310.0 to 200.0, 90.0 to 200.0),
+        )
+        val pentagon = closedPolygonStroke(regularVertices(sides = 5, cx = 200.0, cy = 200.0, r = 70.0))
+        val hexagon = closedPolygonStroke(regularVertices(sides = 6, cx = 200.0, cy = 200.0, r = 70.0))
+
+        for ((name, stroke) in listOf(
+            "rhombus" to rhombus,
+            "trapezoid" to trapezoid,
+            "pentagon" to pentagon,
+            "hexagon" to hexagon,
+        )) {
+            val fig = ShapeRecognizer.classify(stroke, 1.5)
+            assertNotNull("$name should be recognised", fig)
+            assertEquals("$name should classify as POLYGON", FigureKind.POLYGON, fig!!.kind)
+            assertTrue("$name should be a living closed polygon", fig.isClosedPolygon)
+            assertNotNull("$name should build ParametricShapeElement", ParametricShapes.elementFor(fig, 0xFF000000.toInt(), 1.5))
+        }
+    }
+
+    @Test
+    fun `zoom-aware context allows small strokes when zoomed in`() {
+        val smallLine = (0..10).map { i -> StrokePoint(100.0 + i * 1.4, 100.0, 1.5) }
+        assertNull("14 pt line stays ink at 1x zoom", ShapeRecognizer.classify(smallLine, 1.5, zoom = 1.0f))
+        val zoomed = ShapeRecognizer.classify(smallLine, 1.5, zoom = 3.0f)
+        assertNotNull("14 pt line snaps at 3x zoom", zoomed)
+        assertEquals(FigureKind.LINE, zoomed!!.kind)
+        assertEquals(1.5, ShapeDwell.slopPt(zoom = 2.0f), 1e-6)
+    }
+
+    @Test
+    fun `shape adjuster moves line endpoints and scales or rotates closed polygons`() {
+        val line = RecognisedFigure(
+            FigureKind.LINE,
+            listOf(StrokePoint(100.0, 100.0, 1.5), StrokePoint(200.0, 100.0, 1.5)),
+        )
+        val adjustedLine = ShapeAdjuster.adjust(line, anchorX = 200.0, anchorY = 100.0, tipX = 260.0, tipY = 103.0)
+        assertEquals(100.0, adjustedLine.points.last().y, 1e-6)
+        assertEquals(260.0, adjustedLine.points.last().x, 1e-6)
+
+        val square = RecognisedFigure(
+            FigureKind.RECTANGLE,
+            listOf(
+                StrokePoint(100.0, 100.0, 1.5),
+                StrokePoint(200.0, 100.0, 1.5),
+                StrokePoint(200.0, 200.0, 1.5),
+                StrokePoint(100.0, 200.0, 1.5),
+                StrokePoint(100.0, 100.0, 1.5),
+            ),
+        )
+        val doubled = ShapeAdjuster.adjust(square, anchorX = 200.0, anchorY = 150.0, tipX = 250.0, tipY = 150.0)
+        val width = hypot(doubled.points[1].x - doubled.points[0].x, doubled.points[1].y - doubled.points[0].y)
+        assertEquals(200.0, width, 1.0)
+    }
+
+    @Test
+    fun `multi-stroke recognizer composes straight line plus chevron arrowhead into arrow`() {
+        val shaft = Stroke(
+            tool = Tool.PEN,
+            color = 0xFF000000.toInt(),
+            capStyle = "round",
+            points = listOf(StrokePoint(100.0, 200.0, 1.5), StrokePoint(240.0, 200.0, 1.5)),
+            uniformWidth = true,
+        )
+        val chevron = listOf(
+            StrokePoint(220.0, 184.0, 1.5),
+            StrokePoint(230.0, 192.0, 1.5),
+            StrokePoint(240.0, 200.0, 1.5),
+            StrokePoint(230.0, 208.0, 1.5),
+            StrokePoint(220.0, 216.0, 1.5),
+        )
+        val arrow = MultiStrokeRecognizer.tryArrow(shaft, chevron, 1.5)
+        assertNotNull("shaft + chevron head should compose into an arrow", arrow)
+        assertEquals(FigureKind.ARROW, arrow!!.kind)
+        assertEquals(5, arrow.points.size)
+
+        val unrelated = listOf(
+            StrokePoint(300.0, 300.0, 1.5),
+            StrokePoint(310.0, 310.0, 1.5),
+            StrokePoint(320.0, 315.0, 1.5),
+            StrokePoint(330.0, 310.0, 1.5),
+            StrokePoint(340.0, 300.0, 1.5),
+        )
+        assertNull("far stroke must not compose into an arrow", MultiStrokeRecognizer.tryArrow(shaft, unrelated, 1.5))
+    }
+
+    private fun ovalPoints(cx: Double, cy: Double, a: Double, b: Double, count: Int): List<StrokePoint> =
+        (0..count).map { i ->
+            val t = 2 * PI * i / count
+            StrokePoint(cx + a * cos(t), cy + b * sin(t), 1.5)
+        }
+
+    private fun regularVertices(sides: Int, cx: Double, cy: Double, r: Double): List<Pair<Double, Double>> =
+        (0 until sides).map { i ->
+            val angle = -PI / 2 + 2 * PI * i / sides
+            (cx + r * cos(angle)) to (cy + r * sin(angle))
+        }
+
+    private fun closedPolygonStroke(vertices: List<Pair<Double, Double>>, stepsPerSide: Int = 10): List<StrokePoint> {
+        val pts = mutableListOf<StrokePoint>()
+        for (i in vertices.indices) {
+            val (ax, ay) = vertices[i]
+            val (bx, by) = vertices[(i + 1) % vertices.size]
+            for (s in 0 until stepsPerSide) {
+                val t = s.toDouble() / stepsPerSide
+                pts += StrokePoint(ax + (bx - ax) * t, ay + (by - ay) * t, 1.5)
+            }
+        }
+        pts += StrokePoint(vertices[0].first, vertices[0].second, 1.5)
+        return pts
+    }
+}

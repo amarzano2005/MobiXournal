@@ -29,7 +29,7 @@ data class RecognisedFigure(
      * to edit instead — so they keep the recogniser's stroke, which is what the sheet shows anyway.
      */
     val isClosedPolygon: Boolean
-        get() = kind == FigureKind.TRIANGLE || kind == FigureKind.RECTANGLE
+        get() = kind == FigureKind.TRIANGLE || kind == FigureKind.RECTANGLE || kind == FigureKind.POLYGON
 }
 
 /** The primitives [ShapeRecognizer] can name — one per branch it tries, in its own order. */
@@ -38,6 +38,7 @@ enum class FigureKind {
     ARROW,
     TRIANGLE,
     RECTANGLE,
+    POLYGON,
     CIRCLE,
     ELLIPSE,
     ARC,

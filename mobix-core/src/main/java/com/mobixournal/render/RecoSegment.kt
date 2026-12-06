@@ -42,6 +42,9 @@ internal class RecoSegment {
     var x2 = 0.0
     var y2 = 0.0
 
+    /** Straightness ratio of this piece (`Inertia.det`), 0 for a perfect line. */
+    var det = 0.0
+
     /** Whether this piece runs from ([x2],[y2]) to ([x1],[y1]) rather than the other way. */
     var reversed = false
 
@@ -53,6 +56,7 @@ internal class RecoSegment {
     fun calcSegmentGeometry(points: List<StrokePoint>, start: Int, end: Int, s: Inertia) {
         xcenter = s.centerX
         ycenter = s.centerY
+        det = s.det
         val a = s.xx
         val b = s.xy
         val c = s.yy

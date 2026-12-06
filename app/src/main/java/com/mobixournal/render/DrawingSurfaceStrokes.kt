@@ -383,24 +383,14 @@ internal fun DrawingSurfaceView.commitCurrent() {
     val kept = if (wasShaping) commitShapeToolFigure(shapeKind, raw) else figure != null && commitRecognisedFigure(figure, raw)
     if (kept) { render(); return }
     val finalPts = magnetised(pts, wasShaping)
-    // A highlighter over an imported PDF's text layer becomes flat bands on the lines it crossed; a
-    // drag that is not a horizontal highlight over text gets an empty list and stays freehand.
-    if (!wasShaping && tool == Tool.HIGHLIGHTER) {
-        val pdfPageNo = (doc.pages.getOrNull(ink.currentPage)?.background as? Background.Pdf)?.pageNo
-        val words = if (pdfPageNo != null) pdfTextIndex?.words(pdfPageNo).orEmpty() else emptyList()
-        val bands = MagneticHighlighter.strokes(
-            finalPts,
-            words,
-            strokeColor(),
-        )
-        if (bands.isNotEmpty()) {
-            // Same gesture, so the same open session: many strokes, ONE undo step.
-            bands.forEach { appendStroke(ink.currentPage, it) }
+    if (!wasShaping && tool == Tool.HIGHLIGHTER && commitMagneticHighlighter(finalPts)) return
+    if (finalPts.size >= 2) {
+        if (!wasShaping && tool == Tool.PEN && !snapped && (recognizeShapes || holdSnap.enabled) &&
+            tryCommitMultiStrokeArrow(ink.currentPage, raw)
+        ) {
             render()
             return
         }
-    }
-    if (finalPts.size >= 2) {
         // Highlighter and geometric shapes are constant-width → store a single width; the freehand
         // pen keeps its per-vertex pressure. The live line-style is baked in so it round-trips.
         val uniform = tool == Tool.HIGHLIGHTER || wasShaping || snapped
@@ -417,6 +407,16 @@ internal fun DrawingSurfaceView.commitCurrent() {
         if (wasShaping && shapeKind == ShapeKind.DIMENSION) appendDimensionLabel(raw, strokeColor())
     }
     render()
+}
+
+private fun DrawingSurfaceView.commitMagneticHighlighter(finalPts: List<StrokePoint>): Boolean {
+    val pdfPageNo = (doc.pages.getOrNull(ink.currentPage)?.background as? Background.Pdf)?.pageNo
+    val words = if (pdfPageNo != null) pdfTextIndex?.words(pdfPageNo).orEmpty() else emptyList()
+    val bands = MagneticHighlighter.strokes(finalPts, words, strokeColor())
+    if (bands.isEmpty()) return false
+    bands.forEach { appendStroke(ink.currentPage, it) }
+    render()
+    return true
 }
 
 /**
@@ -550,6 +550,40 @@ internal fun DrawingSurfaceView.withAudioStamp(stroke: Stroke): Stroke =
 internal fun DrawingSurfaceView.appendStroke(pageIndex: Int, stroke: Stroke) {
     val edited = windowEditPage(pageIndex) { page -> withStroke(page, stroke) } ?: return
     relayout() // rebuild boxes so they reference the updated pages, not stale ones
+}
+
+private fun DrawingSurfaceView.tryCommitMultiStrokeArrow(pageIndex: Int, raw: List<StrokePoint>): Boolean {
+    if (raw.size < 5) return false
+    val page = pageAt(pageIndex) ?: return false
+    val target = resolvedActiveLayer(page)
+    val layer = page.layers.getOrNull(target) ?: return false
+    val previous = layer.elements.lastOrNull() as? Stroke ?: return false
+    val colour = strokeColor()
+    if (previous.tool != Tool.PEN || previous.color != colour) return false
+    val average = raw.map { it.width }.average()
+    val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
+    val arrow = MultiStrokeRecognizer.tryArrow(previous, raw, average, context) ?: return false
+    val arrowStroke = withAudioStamp(
+        Stroke(
+            tool = Tool.PEN,
+            color = colour,
+            capStyle = "round",
+            points = arrow.points,
+            uniformWidth = true,
+            lineStyle = currentLineStyle,
+            extraAttrs = FigurePins.FIGURE_ATTRS,
+        ),
+    )
+    windowEditPage(pageIndex) { p ->
+        val idx = resolvedActiveLayer(p)
+        val l = p.layers.getOrNull(idx) ?: return@windowEditPage p
+        val updated = p.layers.toMutableList().also {
+            it[idx] = l.copy(elements = l.elements.dropLast(1) + arrowStroke)
+        }
+        p.copy(layers = updated)
+    } ?: return false
+    relayout()
+    return true
 }
 
 /**

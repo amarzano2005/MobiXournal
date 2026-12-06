@@ -31,8 +31,11 @@ import kotlin.math.sqrt
  */
 internal object EllipseRecognizer {
 
-    /** Smallest long/short axis ratio accepted; below it the shape is round and the circle path owns it. */
-    private const val MIN_ASPECT = 1.25
+    /** Smallest long/short axis ratio accepted; 1.0 eliminates any dead zone with [CircleRecognizer]. */
+    private const val MIN_ASPECT = 1.0
+
+    /** Near-circular fits below this aspect ratio snap cleanly to a true circle. */
+    private const val CIRCLE_SNAP_ASPECT = 1.12
 
     /** Largest long/short axis ratio accepted; above it the stroke is too flat to be an oval. */
     private const val MAX_ASPECT = 6.0
@@ -53,24 +56,26 @@ internal object EllipseRecognizer {
     private const val MIN_SAMPLES = 32
 
     /**
-     * A clean ellipse standing in for [points], or **null** when the stroke is not a closed, clearly
-     * oval loop. Every emitted vertex carries [widthPt], and the list is closed by repeating its
-     * first point.
+     * A clean circle or ellipse standing in for [points], or **null** when the stroke is not a
+     * closed, oval loop. Every emitted vertex carries [widthPt], and the list is closed by
+     * repeating its first point.
      */
-    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
+    fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): RecognisedFigure? {
         if (points.size < 8) return null
         if (!closed(points, scale)) return null
 
-        val n = points.size.toDouble()
-        val cx = points.sumOf { it.x } / n
-        val cy = points.sumOf { it.y } / n
+        val resampled = StrokeResampler.resample(points)
+        val uniform = if (resampled.size > 2) resampled.dropLast(1) else resampled
+        val n = uniform.size.toDouble()
+        val cx0 = uniform.sumOf { it.x } / n
+        val cy0 = uniform.sumOf { it.y } / n
 
         var sxx = 0.0
         var syy = 0.0
         var sxy = 0.0
-        for (p in points) {
-            val dx = p.x - cx
-            val dy = p.y - cy
+        for (p in uniform) {
+            val dx = p.x - cx0
+            val dy = p.y - cy0
             sxx += dx * dx
             syy += dy * dy
             sxy += dx * dy
@@ -79,20 +84,53 @@ internal object EllipseRecognizer {
         syy /= n
         sxy /= n
 
-        // Principal axes: the tilt is the eigenvector angle, the two moments become the squared
-        // semi-axes. A stroke sampled all the way round has E[u²] = a²/2 and E[v²] = b²/2.
-        val theta = 0.5 * atan2(2 * sxy, sxx - syy)
-        val mid = (sxx + syy) / 2
-        val gap = sqrt(((sxx - syy) / 2) * ((sxx - syy) / 2) + sxy * sxy)
-        val a = sqrt(2 * (mid + gap))
-        val b = sqrt(2 * (mid - gap))
+        // Principal axes from covariance eigenvectors; exact semi-axes come from the projections along
+        // those axes rather than E[u²]=a²/2 (which fails under uniform arc-length sampling at high aspect).
+        var theta = 0.5 * atan2(2 * sxy, sxx - syy)
+        val cosT = cos(theta)
+        val sinT = sin(theta)
+        var uMin = Double.MAX_VALUE
+        var uMax = -Double.MAX_VALUE
+        var vMin = Double.MAX_VALUE
+        var vMax = -Double.MAX_VALUE
+        for (p in uniform) {
+            val dx = p.x - cx0
+            val dy = p.y - cy0
+            val u = dx * cosT + dy * sinT
+            val v = -dx * sinT + dy * cosT
+            if (u < uMin) uMin = u
+            if (u > uMax) uMax = u
+            if (v < vMin) vMin = v
+            if (v > vMax) vMax = v
+        }
+
+        var a = (uMax - uMin) / 2.0
+        var b = (vMax - vMin) / 2.0
+        val uMid = (uMax + uMin) / 2.0
+        val vMid = (vMax + vMin) / 2.0
+        val cx = cx0 + uMid * cosT - vMid * sinT
+        val cy = cy0 + uMid * sinT + vMid * cosT
+        if (b > a) {
+            val tmp = a
+            a = b
+            b = tmp
+            theta += PI / 2
+        }
         if (b <= 0.0 || a <= 0.0) return null
 
         val aspect = a / b
         if (aspect < MIN_ASPECT || aspect > MAX_ASPECT) return null
 
-        if (!onRim(points, cx, cy, a, b, theta, scale)) return null
-        return ellipse(cx, cy, a, b, theta, widthPt)
+        if (!onRim(uniform, cx, cy, a, b, theta, scale)) return null
+        val kind = if (aspect < CIRCLE_SNAP_ASPECT) {
+            val r = (a + b) / 2.0
+            a = r
+            b = r
+            FigureKind.CIRCLE
+        } else {
+            FigureKind.ELLIPSE
+        }
+        return RecognisedFigure(kind, ellipse(cx, cy, a, b, theta, widthPt))
     }
 
     /** True when the last sample comes back near the first, relative to the stroke's own size. */

@@ -146,7 +146,8 @@ object ShapeRecognizer {
         points: List<StrokePoint>,
         widthPt: Double,
         sensitivity: Float = DEFAULT_SENSITIVITY,
-    ): List<StrokePoint>? = classify(points, widthPt, sensitivity)?.points
+        zoom: Float = 1.0f,
+    ): List<StrokePoint>? = classify(points, widthPt, sensitivity, zoom)?.points
 
     /**
      * The same recognition as [recognize], keeping **which** primitive was matched ([FigureKind]) —
@@ -157,11 +158,13 @@ object ShapeRecognizer {
         points: List<StrokePoint>,
         widthPt: Double,
         sensitivity: Float = DEFAULT_SENSITIVITY,
+        zoom: Float = 1.0f,
     ): RecognisedFigure? {
         if (points.size < 3) return null
+        val context = RecognitionContext(sensitivity, zoom)
         val span = diagonal(points)
-        if (span < MIN_LINE_SIZE_PT) return null
-        val scale = clampSensitivity(sensitivity).toDouble()
+        if (span < context.minSize(MIN_LINE_SIZE_PT)) return null
+        val scale = context.scale
         // Jitter out, corners kept: every test below reads this copy, and nothing but the recogniser
         // ever sees it.
         val filtered = StrokeSmoothing.smooth(points)
@@ -174,30 +177,47 @@ object ShapeRecognizer {
             val segment = segmentsOf(filtered, breaks, count).single()
             return RecognisedFigure(FigureKind.LINE, line(segment, filtered, widthPt))
         }
-        if (span < MIN_OTHER_FIGURE_SIZE_PT) return null
+        if (span < context.minSize(MIN_OTHER_FIGURE_SIZE_PT)) return null
 
         if (count > 0) {
             optimizePolygonal(filtered, count, breaks, fits)
 
             val segments = segmentsOf(filtered, breaks, count)
-            // Both polygon classes are asked, and the one that agrees with the ink best wins. See
-            // `POLYGON_MEAN_STRAY`: emitting the first topological match is how a rectangle becomes
-            // a triangle.
-            bestPolygon(filtered, widthPt, segments, scale)?.let { return it }
+            bestStrictPolygon(filtered, widthPt, segments, scale)?.let { return it }
         }
 
         // The fit was one side short (or its ring was rejected): ask the corner detector for a ring.
-        for (ring in PolygonCorners.rings(filtered)) {
+        val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5))
+        for (ring in cornerRings) {
             val segments = segmentsOf(ring.points, ring.breaks, ring.sides)
-            bestPolygon(ring.points, widthPt, segments, scale)?.let { return it }
+            bestStrictPolygon(ring.points, widthPt, segments, scale)?.let { return it }
+        }
+        var bestPoly: Pair<List<StrokePoint>, Double>? = null
+        for (ring in cornerRings) {
+            val segments = segmentsOf(ring.points, ring.breaks, ring.sides)
+            val generalRing = generalPolygon(segments, widthPt, scale) ?: continue
+            val polyError = agreement(ring.points, generalRing, scale) ?: continue
+            if (bestPoly == null || polyError < bestPoly.second) {
+                bestPoly = generalRing to polyError
+            }
+        }
+        if (bestPoly != null) {
+            val conic = EllipseRecognizer.recognize(filtered, widthPt, scale)
+            if (conic != null) {
+                val conicError = meanOutlineError(filtered, conic.points)
+                if (conicError != null && conicError < bestPoly.second) return conic
+            }
+            return RecognisedFigure(FigureKind.POLYGON, bestPoly.first)
         }
 
         // The arrow reads the *raw* samples: its point is a corner, and the filter's clamp would
         // round it enough to hand the "furthest sample" to a barb instead of the point itself.
-        ArrowRecognizer.recognize(points, widthPt, scale)?.let { return RecognisedFigure(FigureKind.ARROW, it) }
+        ArrowRecognizer.recognize(points, widthPt, scale, minShaftPt = context.minSize(60.0))
+            ?.let { return RecognisedFigure(FigureKind.ARROW, it) }
         CircleRecognizer.recognize(filtered, widthPt, scale)?.let { return RecognisedFigure(FigureKind.CIRCLE, it) }
-        EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { return RecognisedFigure(FigureKind.ELLIPSE, it) }
-        return ArcRecognizer.recognize(filtered, widthPt, scale)?.let { RecognisedFigure(FigureKind.ARC, it) }
+        EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { return it }
+        return ArcRecognizer.recognize(filtered, widthPt, scale, minChordPt = context.minSize(60.0))
+            ?.let { RecognisedFigure(FigureKind.ARC, it) }
     }
 
     /**
@@ -220,7 +240,8 @@ object ShapeRecognizer {
      * triangle nor a rectangle does. When both do, the closer one wins — a four-sided figure fitted
      * as three sides is exactly the case the agreement test exists to settle.
      */
-    private fun bestPolygon(
+    /** Strict polygon match (triangle or rectangle) that agrees with [points]. */
+    private fun bestStrictPolygon(
         points: List<StrokePoint>,
         widthPt: Double,
         segments: List<RecoSegment>,
@@ -276,6 +297,16 @@ object ShapeRecognizer {
             if (interiorAngleDeg(from, vertex, to) < MIN_CORNER_DEG) return false
         }
         return true
+    }
+
+    /** Mean normalised sample distance from [points] to closed [outline], or null if degenerate. */
+    private fun meanOutlineError(points: List<StrokePoint>, outline: List<StrokePoint>): Double? {
+        if (outline.size < 4 || points.isEmpty()) return null
+        val diag = diagonal(outline)
+        if (diag <= 0.0) return null
+        var sum = 0.0
+        for (p in points) sum += distanceToOutline(p, outline)
+        return (sum / points.size) / diag
     }
 
     /** The distance from [p] to the nearest of the closed outline's edges, in pt. */
@@ -484,15 +515,41 @@ object ShapeRecognizer {
      */
     private fun triangle(segments: List<RecoSegment>, widthPt: Double, scale: Double): List<StrokePoint>? {
         if (segments.size < 3) return null
-        val base = segments.size - 3
-        // Only a polygon the stroke began at is a candidate; a trailing piece can't start the ring.
+        return closedPolygonFromTail(segments, sides = 3, widthPt = widthPt, scale = scale)
+    }
+
+    /** Any closed 4..6-gon (rhombus, trapezoid, pentagon, hexagon) that did not square into a rectangle. */
+    private fun generalPolygon(segments: List<RecoSegment>, widthPt: Double, scale: Double): List<StrokePoint>? {
+        if (segments.size !in 4..6) return null
+        if (segments.any { it.det >= SEGMENT_MAX_DET * scale }) return null
+        val ring = closedPolygonFromTail(segments, sides = segments.size, widthPt = widthPt, scale = scale)
+            ?: return null
+        if (segments.size == 4) {
+            // Deliberately non-rectangular 4-gons only (>22° off 90°), preserving skewed-rectangle rejection.
+            val hasNonRightCorner = (0 until 4).any { i ->
+                val prev = ring[(i + 3) % 4]
+                val curr = ring[i]
+                val next = ring[(i + 1) % 4]
+                abs(interiorAngleDeg(prev, curr, next) - 90.0) > 22.0
+            }
+            if (!hasNonRightCorner) return null
+        }
+        return ring
+    }
+
+    /** Shared orientation, gap check, and intersection builder for closed [sides]-gons. */
+    private fun closedPolygonFromTail(
+        segments: List<RecoSegment>,
+        sides: Int,
+        widthPt: Double,
+        scale: Double,
+    ): List<StrokePoint>? {
+        val base = segments.size - sides
         if (segments[base].startpt != 0) return null
 
-        for (i in 0..2) {
+        for (i in 0 until sides) {
             val r1 = segments[base + i]
-            val r2 = segments[base + (i + 1) % 3]
-            // r1 runs P→Q unless reversed; whichever of P and Q sits nearer r2's own ends is the
-            // end that should meet r2, which tells us the direction to emit r1 in.
+            val r2 = segments[base + (i + 1) % sides]
             val fromP = minOf(
                 dist2(r1.x1, r1.y1, r2.x1, r2.y1),
                 dist2(r1.x1, r1.y1, r2.x2, r2.y2),
@@ -504,9 +561,9 @@ object ShapeRecognizer {
             r1.reversed = fromP < fromQ
         }
 
-        for (i in 0..2) {
+        for (i in 0 until sides) {
             val r1 = segments[base + i]
-            val r2 = segments[base + (i + 1) % 3]
+            val r2 = segments[base + (i + 1) % sides]
             val endX = if (r1.reversed) r1.x1 else r1.x2
             val endY = if (r1.reversed) r1.y1 else r1.y2
             val startX = if (r2.reversed) r2.x2 else r2.x1
@@ -518,9 +575,9 @@ object ShapeRecognizer {
             }
         }
 
-        val corners = ArrayList<StrokePoint>(4)
-        for (i in 0..2) {
-            corners += segments[base + i].calcEdgeIsect(segments[base + (i + 1) % 3]) ?: return null
+        val corners = ArrayList<StrokePoint>(sides + 1)
+        for (i in 0 until sides) {
+            corners += segments[base + i].calcEdgeIsect(segments[base + (i + 1) % sides]) ?: return null
         }
         corners += corners[0]
         return corners.map { it.copy(width = widthPt) }

@@ -188,6 +188,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         freehand = { !shapeDraft.active },
         inking = { tool == Tool.PEN || tool == Tool.HIGHLIGHTER },
         stroke = { ink.current },
+        zoom = { zoom },
         onSnapped = { render() },
     )
     internal var erasing = false
