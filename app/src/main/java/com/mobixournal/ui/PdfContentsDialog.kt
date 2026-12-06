@@ -147,6 +147,8 @@ private fun ContentsScrollAnchor(session: ContentsSession, shown: List<OutlineRo
         } else if (reveal >= 0) {
             session.list.scrollToItem(reveal)
             session.revealId = null
+        } else if (session.skipNextAnchorRestore) {
+            session.skipNextAnchorRestore = false
         } else if (shown.isNotEmpty()) {
             session.list.scrollToItem((if (at >= 0) at else fallback) + if (adding) 1 else 0,
                 if (at >= 0) session.scrollAnchorOffset else 0)
@@ -192,7 +194,7 @@ private fun ContentsRowsBlock(
         BookmarkDragList(rows, shown, session.list, editing.draft == null,
             { id, delta ->
                 val result = onMove(id, delta)
-                if (result is OutlineEdits.Result.Ok) session.revealId = id
+                if (result is OutlineEdits.Result.Ok) session.skipNextAnchorRestore = true
                 editing.submit(result)
             }) { listModifier, dragging, carriedId ->
             LazyColumn(state = session.list, modifier = listModifier, userScrollEnabled = !dragging) {

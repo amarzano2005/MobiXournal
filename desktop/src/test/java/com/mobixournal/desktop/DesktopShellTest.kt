@@ -1,5 +1,6 @@
 package com.mobixournal.desktop
 import com.mobixournal.desktop.shell.label
+import com.mobixournal.desktop.shell.movePage
 
 
 import com.mobixournal.desktop.ink.withElement
@@ -120,7 +121,7 @@ class DesktopShellTest {
     fun `the tab list scrolls and the new-document command stays outside it`() {
         val source = File(sourceRoot(), "shell/TabStrip.kt").readText()
         val row = source.substring(source.indexOf("fun TabStrip("))
-        val scroll = row.indexOf("horizontalScroll(rememberScrollState())")
+        val scroll = row.indexOf("horizontalScroll(rememberScrollState()")
         assertTrue("the tabs live in a horizontal scroll", scroll >= 0)
         assertTrue("and share the band with the +", row.contains("weight(1f, fill = false)"))
         assertTrue("the + stands after the scroll row, not inside it", row.indexOf("AddTabButton(onNew)") > scroll)
@@ -147,6 +148,21 @@ class DesktopShellTest {
 
         val png = renderSidebar(tab, cache, name = "shell-sidebar")
         assertTrue("the sidebar rendered", png.length() > 2_000)
+    }
+
+    @Test
+    fun `reordering a page remaps warm thumbnails without clearing them`() {
+        val state = DesktopShellState()
+        val tab = state.tabs.open(document("remap.mobix", pages = 3))
+        val cache = state.thumbnails.getOrPut(tab.key) { mutableMapOf() }
+        val p0 = thumbnail(tab, 0, THUMB_WIDTH.value, cache)!!
+        val p1 = thumbnail(tab, 1, THUMB_WIDTH.value, cache)!!
+        val p2 = thumbnail(tab, 2, THUMB_WIDTH.value, cache)!!
+
+        assertTrue(state.movePage(0, 2))
+        assertSame(p1, cache[0])
+        assertSame(p2, cache[1])
+        assertSame(p0, cache[2])
     }
 
     @Test

@@ -447,7 +447,8 @@ class DesktopShellState(
     /** The page **list**'s commands — add, remove, step (`DesktopPages.kt`). */
     internal val pagesSection = DesktopPages(
         tabs, ::edited, { defaultPageSize }, sizeUnit = { prefs.pageSizeUnit },
-    ) { pagesChanged(it) }
+        onStructure = ::pagesChanged, onReorder = ::pagesReordered,
+    )
 
     /** The **layers** of the page in view — add, rename, reorder, merge, pick (`DesktopLayers.kt`). */
     internal val layersSection = DesktopLayers(tabs, ::edited)

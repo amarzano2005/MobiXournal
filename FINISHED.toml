@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-reorder-polish-and-settings-ui"
+title = "Fix pages/bookmarks reorder artifacts, toolbar drop-settle, full-bleed disclosure, trapezoid alignment, and ring disc"
+description = "Added ReorderMath.settleResidual/moveRange/moveGroup in mobix-core; remapped Desktop page thumbnail cache in-place via pagesReordered and read synchronous cached bitmaps on Desktop/Android; kept BookmarkRowsHost mounted across in-place bookmark moves and suppressed drag-drop scroll jumps on both shells; moved fullBleedRow outside liquidGlassContentSize on collapsible Android settings disclosures; added critically-damped residual drop-settle to ToolbarReorderList, ReorderKit, and Desktop ReorderRows; aligned scalene trapezoid grid with lock block width and drew disc surface, rim, track circle, and nib dot in Android RingDrawing."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "material: surfaceContainerLow disc and hairline rim in RingDrawing matching SettingsCard/FloatingGlass tokens; tokens: ReorderTokens critically-damped spring (dampingRatio 1.0, stiffness 380) and ReorderMath.settleResidual; states: full-bleed disclosure highlights, active ring slot primary border, smooth lift-to-rest settle; parity: matching drop-settle, zero-flicker pages remap, and jump-free bookmark moves across Android and Desktop; docs: updated docs/ui-modernization.md; tests: ReorderMathTest, SourceStructureTest, DocsGuardTest, SettingsRowFullBleedTest, ToolbarDragTest, PageListMoveTest, PageReorderTest, PageSidebarDragTest, DesktopShellTest, ToolbarOrderTest, DesktopBookmarkNavigationTest passed"
+
+[[task]]
 id = "fix-pages-bookmarks-drag-artifacts"
 title = "Eliminate ghost, clipping, and recomposition artifacts in Pages and Bookmarks drag"
 description = "Replaced translucent graphicsLayer ghosts with opaque Surface + BorderStroke and added clipToBounds() across PageSidebarRows, ContentsDragList, PageListPanel/PageListDragLayer, and BookmarkDragList; accounted for beforeContentPadding and clamped insertion lines; moved draw-phase/layout-phase drag reads out of composition to stop per-pixel LazyColumn recompositions; added shared Android thumbnail cache eliminating PDF drag flash; verified with PageListMoveTest, SourceStructureTest, DocsGuardTest, PageReorderTest, PageSidebarDragTest, DesktopBookmarkNavigationTest, :desktop:createDistributable, and signed release APK uploaded to Google Drive."

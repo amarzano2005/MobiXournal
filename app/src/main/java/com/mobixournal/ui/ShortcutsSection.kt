@@ -307,10 +307,9 @@ private fun CollapsibleCircuitsGroup(
     val boundInFamily = tools.count { !settings.toolShortcutKeys[it].isNullOrBlank() }
     SettingsGroup("Circuits & logic") {
         val reach = LocalSettingsCardInset.current
-        Column(Modifier.liquidGlassContentSize()) {
+        Column(Modifier.fullBleedRow(reach).fillMaxWidth().liquidGlassContentSize()) {
             Row(
                 modifier = Modifier
-                    .fullBleedRow(reach)
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
                     .padding(horizontal = reach, vertical = settingsCellInset(reach)),
@@ -328,7 +327,7 @@ private fun CollapsibleCircuitsGroup(
                 )
             }
             AnimatedVisibility(visible = expanded) {
-                Column {
+                Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
                     tools.forEach { tool ->
                         SettingsDivider()
                         ShortcutKeyRow(

@@ -594,7 +594,7 @@ internal fun PageListPreview(
             .clickable(onClick = onGoTo),
         contentAlignment = Alignment.Center,
     ) {
-        val bitmap = preview
+        val bitmap = cached ?: preview
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),

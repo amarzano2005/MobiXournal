@@ -84,27 +84,28 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         .count { !isDividerId(it.id) }
     SettingsGroup("Toolbars") {
         val reach = LocalSettingsCardInset.current
-        Column(Modifier.liquidGlassContentSize()) {
-            ControlHeader(
-                title = "Main rail side",
-                subtitle = "Keep opposite your writing hand (Left for right-handed, Right for left-handed).",
-                modifier = Modifier.settingsBlockInset(),
-            )
-            SettingsSegmentedControl(
-                options = listOf(ToolbarPosition.LEFT, ToolbarPosition.RIGHT),
-                selected = selectedSide,
-                label = { it.label },
-                onSelect = { onChange(settings.copy(toolbarPosition = it)) },
-                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-            )
-            RailSideDiagram(
-                railOnRight = selectedSide == ToolbarPosition.RIGHT,
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
-            SettingsDivider()
+        Column(Modifier.fullBleedRow(reach).fillMaxWidth().liquidGlassContentSize()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
+                ControlHeader(
+                    title = "Main rail side",
+                    subtitle = "Keep opposite your writing hand (Left for right-handed, Right for left-handed).",
+                    modifier = Modifier.settingsBlockInset(),
+                )
+                SettingsSegmentedControl(
+                    options = listOf(ToolbarPosition.LEFT, ToolbarPosition.RIGHT),
+                    selected = selectedSide,
+                    label = { it.label },
+                    onSelect = { onChange(settings.copy(toolbarPosition = it)) },
+                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
+                )
+                RailSideDiagram(
+                    railOnRight = selectedSide == ToolbarPosition.RIGHT,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                SettingsDivider()
+            }
             Row(
                 modifier = Modifier
-                    .fullBleedRow(reach)
                     .fillMaxWidth()
                     .clickable { buttonsExpanded = !buttonsExpanded }
                     .padding(horizontal = reach, vertical = settingsCellInset(reach)),
@@ -129,7 +130,9 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 )
             }
             AnimatedVisibility(visible = buttonsExpanded) {
-                ToolbarButtonSettings(settings, onChange)
+                Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
+                    ToolbarButtonSettings(settings, onChange)
+                }
             }
         }
     }

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.ShapeRecognizer
@@ -87,7 +88,7 @@ fun FiguresSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             tabletColumns = 2,
             phoneColumns = 1,
             minTabletWidth = 440.dp,
-            maxTileWidth = 380.dp,
+            maxTileWidth = Dp.Unspecified,
             horizontalSpacing = 14.dp,
             verticalSpacing = 10.dp,
             modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),

@@ -182,6 +182,8 @@ internal fun ContentsPanel(
             else if (reveal >= 0) {
                 tab.contentsList.scrollToItem(reveal)
                 editing.revealId = null
+            } else if (editing.skipAnchorRestore) {
+                editing.skipAnchorRestore = false
             } else if (rows.isNotEmpty() && at >= 0 && at != tab.contentsList.firstVisibleItemIndex) {
                 tab.contentsList.scrollToItem(at)
             }
@@ -231,7 +233,11 @@ private fun ColumnScope.ContentsListBlock(
         // moves a row among the siblings it really has.
         val moves = remember(allRows) { OutlineSiblingOrder.of(allRows) }
         ContentsDragList(allRows, rows, tab.contentsList,
-            editing.draft == null, { id, delta -> editing.submit(contentsEdits.move(id, delta)) }) { listModifier, rowModifier, dragging ->
+            editing.draft == null, { id, delta ->
+                val result = contentsEdits.move(id, delta)
+                if (result is OutlineEdits.Result.Ok) editing.skipAnchorRestore = true
+                editing.submit(result)
+            }) { listModifier, rowModifier, dragging ->
             LazyColumn(state = tab.contentsList, modifier = listModifier, userScrollEnabled = !dragging) {
                 if (adding) {
                     item(key = "add-draft") {

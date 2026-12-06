@@ -84,6 +84,10 @@ class SettingsRowFullBleedTest {
             val source = File(ui, file).readText()
             val groupBody = source.substringAfter("SettingsGroup(\"$group\") {", "").trimStart()
             assertTrue(file, groupBody.startsWith("val reach = LocalSettingsCardInset.current"))
+            assertTrue(
+                "$file animated disclosure container must reach the card edges before liquidGlassContentSize()",
+                groupBody.contains("Modifier.fullBleedRow(reach).fillMaxWidth().liquidGlassContentSize()"),
+            )
         }
     }
 

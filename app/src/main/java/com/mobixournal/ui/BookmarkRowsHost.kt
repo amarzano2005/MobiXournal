@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,17 +45,31 @@ internal fun BookmarkRowsHost(
     val pdf = pane.outline
     var retry by remember(request) { mutableIntStateOf(0) }
     val cached = document?.let { session.bookmarkRows.cached(it.pages, it.outline, pdf) }
-    val state = key(request, retry) {
-        produceState<BookmarkRowsState>(cached?.let(BookmarkRowsState::Ready) ?: BookmarkRowsState.Loading) {
+    var lastReady by remember(pane.surface) { mutableStateOf<List<OutlineRow>?>(cached) }
+    // Key on pane.surface only (never documentVersion/request) so in-place bookmark edits keep
+    // the current list mounted without flashing the full-panel loading indicator.
+    val state = key(pane.surface) {
+        produceState<BookmarkRowsState>(
+            initialValue = (cached ?: lastReady)?.let(BookmarkRowsState::Ready) ?: BookmarkRowsState.Loading,
+            request,
+            retry,
+        ) {
+            if (cached != null) {
+                lastReady = cached
+                value = BookmarkRowsState.Ready(cached)
+                return@produceState
+            }
             try {
-                value = BookmarkRowsState.Ready(document?.let {
+                val loaded = document?.let {
                     session.bookmarkRows.load(it.pages, it.outline, pdf)
-                }.orEmpty())
+                }.orEmpty()
+                lastReady = loaded
+                value = BookmarkRowsState.Ready(loaded)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 android.util.Log.w("BookmarkNavigation", "Unable to read bookmark destinations", failure)
-                value = BookmarkRowsState.Failed
+                if (lastReady == null) value = BookmarkRowsState.Failed
             }
         }.value
     }

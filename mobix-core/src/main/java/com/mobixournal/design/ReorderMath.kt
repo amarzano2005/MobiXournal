@@ -86,6 +86,59 @@ object ReorderMath {
     }
 
     /**
+     * Residual displacement in px to start the drop-settle spring from so the dropped item keeps
+     * exact visual continuity across index commit (`from -> to`), then eases smoothly to `0f`.
+     */
+    fun settleResidual(
+        from: Int,
+        to: Int,
+        releaseOffsetPx: Float,
+        sizes: List<Int>,
+        fallbackPx: Int = 0,
+    ): Float {
+        if (from < 0 || to < 0) return 0f
+        if (from == to) return releaseOffsetPx
+        val fallback = fallbackPx.takeIf { it > 0 } ?: sizes.firstOrNull { it > 0 } ?: 0
+        fun sizeAt(index: Int): Int = sizes.getOrNull(index)?.takeIf { it > 0 } ?: fallback
+        val slotDelta = when {
+            to > from -> ((from + 1)..to).sumOf { sizeAt(it) }.toFloat()
+            else -> -((to until from).sumOf { sizeAt(it) }.toFloat())
+        }
+        return releaseOffsetPx - slotDelta
+    }
+
+    /**
+     * Returns the index permutation (`newIndex -> oldIndex`) after lifting the contiguous range
+     * `first..last` so its first item lands at [target] (matching `PageOps.moveRange`).
+     */
+    fun moveRange(count: Int, first: Int, last: Int, target: Int): List<Int> {
+        if (count <= 0) return emptyList()
+        val from = first.coerceIn(0, count - 1)
+        val to = last.coerceIn(from, count - 1)
+        val at = target.coerceIn(0, count - 1)
+        val indices = (0 until count).toList()
+        if (at in from..to) return indices
+        val block = indices.subList(from, to + 1)
+        val rest = indices.filterNot { it in from..to }.toMutableList()
+        return rest.apply { addAll(at.coerceAtMost(size), block) }
+    }
+
+    /**
+     * Returns the index permutation (`newIndex -> oldIndex`) after lifting [picked] in document
+     * order so its first item lands at [target] (matching `PageOps.moveAll`).
+     */
+    fun moveGroup(count: Int, picked: Set<Int>, target: Int): List<Int> {
+        if (count <= 0) return emptyList()
+        val lift = picked.filter { it in 0 until count }.toSet()
+        val indices = (0 until count).toList()
+        if (lift.isEmpty() || lift.size >= count) return indices
+        val ordered = lift.sorted()
+        val rest = indices.filterNot { it in lift }.toMutableList()
+        val at = target.coerceIn(0, rest.size)
+        return rest.apply { addAll(at, ordered) }
+    }
+
+    /**
      * Returns a copy of [items] with the element at [from] moved to [to], or the exact [items]
      * reference unchanged when indices are out of range or `from == to`.
      */

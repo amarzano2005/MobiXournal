@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,13 +71,18 @@ internal fun ReorderableRowList(
     val latestHeights by rememberUpdatedState(heights)
     val viewport = LocalSettingsScrollViewport.current
     var drag by remember(ids) { mutableStateOf<ToolbarDrag?>(null) }
+    // Keep drop-settle state across `ids` commits so the moved row settles cleanly at its new slot.
+    var settlingId by remember { mutableStateOf<String?>(null) }
+    var settleResidual by remember { mutableFloatStateOf(0f) }
+    var settleToken by remember { mutableIntStateOf(0) }
     fun scroll() = viewport?.state?.value ?: 0
+    fun clampedOffset(active: ToolbarDrag): Float {
+        val above = latestHeights.take(active.index).sum().toFloat()
+        val below = latestHeights.drop(active.index + 1).sum().toFloat()
+        return active.offset(scroll()).coerceIn(-above, below)
+    }
 
-    val offset = drag?.let {
-        val above = heights.take(it.index).sum().toFloat()
-        val below = heights.drop(it.index + 1).sum().toFloat()
-        it.offset(scroll()).coerceIn(-above, below)
-    } ?: 0f
+    val offset = drag?.let(::clampedOffset) ?: 0f
     val from = drag?.index ?: -1
     val target = drag?.target(heights, scroll()) ?: -1
     SettingsDragAutoScroll(viewport, drag != null) {
@@ -92,65 +100,103 @@ internal fun ReorderableRowList(
 
     items.forEachIndexed { index, item ->
         key(item.id) {
-            var bounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
             val haptics = LocalHapticFeedback.current
             val carriedHeight = heights.getOrElse(from) { 0 }.toFloat()
             val shift = if (from >= 0) ReorderMath.neighborShift(index, from, target, carriedHeight) else 0f
             val isLanding = from >= 0 && index != from && target == index
+            val settling = drag == null && settlingId == item.id
             RailItemRow(
                 item = item,
                 shown = item.id !in hidden,
                 activeDrag = from >= 0,
                 dragging = index == from,
+                settling = settling,
+                settleResidual = settleResidual,
+                settleToken = settleToken,
                 landing = isLanding,
                 landingAfter = target > from,
                 carriedOffset = if (index == from) offset else 0f,
                 neighborShift = shift,
+                onSettleDone = { if (settlingId == item.id) settlingId = null },
                 onShown = { shown -> onHidden(if (shown) hidden - item.id else hidden + item.id) },
                 onDelete = if (onDelete != null && isDividerId(item.id)) ({ onDelete(item.id) }) else null,
                 onHeight = { heightsById[item.id] = it },
-                dragHandle = Modifier
-                    .semantics {
-                        contentDescription = "Drag to reorder ${item.label}"
-                        customActions = buildList {
-                            if (index > 0) {
-                                add(CustomAccessibilityAction("Move up") { latestOnOrder(moveId(ids, index, -1)); true })
-                            }
-                            if (index < ids.lastIndex) {
-                                add(CustomAccessibilityAction("Move down") { latestOnOrder(moveId(ids, index, 1)); true })
-                            }
-                        }
-                    }
-                    .onGloballyPositioned { bounds = it }
-                    .pointerInput(ids, viewport) {
-                        detectDragGestures(
-                            onDragStart = { point ->
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                bounds?.takeIf { it.isAttached }?.let {
-                                    val y = it.localToWindow(point).y
-                                    drag = ToolbarDrag(index, y, y, scroll())
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                bounds?.takeIf { it.isAttached }?.let {
-                                    drag = drag?.copy(pointerY = it.localToWindow(change.position).y)
-                                }
-                            },
-                            onDragEnd = {
-                                val finished = drag
-                                drag = null
-                                if (finished != null) {
-                                    val to = finished.target(latestHeights, scroll())
-                                    if (to != finished.index) latestOnOrder(moveId(ids, finished.index, to - finished.index))
-                                }
-                            },
-                            onDragCancel = { drag = null },
-                        )
+                dragHandle = Modifier.toolbarDragHandle(
+                    item = item,
+                    index = index,
+                    ids = ids,
+                    viewport = viewport,
+                    onMoveStep = { delta -> latestOnOrder(moveId(ids, index, delta)) },
+                    onDragStart = { y ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        settlingId = null
+                        drag = ToolbarDrag(index, y, y, scroll())
                     },
+                    onDrag = { y -> drag = drag?.copy(pointerY = y) },
+                    onDragEnd = {
+                        val finished = drag
+                        if (finished != null) {
+                            val release = clampedOffset(finished)
+                            val to = finished.target(latestHeights, scroll())
+                            settleResidual = ReorderMath.settleResidual(finished.index, to, release, latestHeights)
+                            settlingId = item.id
+                            settleToken++
+                            drag = null
+                            if (to != finished.index) latestOnOrder(moveId(ids, finished.index, to - finished.index))
+                        }
+                    },
+                    onDragCancel = {
+                        drag?.let { active ->
+                            settleResidual = clampedOffset(active)
+                            settlingId = item.id
+                            settleToken++
+                        }
+                        drag = null
+                    },
+                ),
             )
         }
     }
+}
+
+private fun Modifier.toolbarDragHandle(
+    item: RailItem,
+    index: Int,
+    ids: List<String>,
+    viewport: SettingsScrollViewport?,
+    onMoveStep: (Int) -> Unit,
+    onDragStart: (Float) -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+): Modifier = composed {
+    var bounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val latestMove by rememberUpdatedState(onMoveStep)
+    val latestStart by rememberUpdatedState(onDragStart)
+    val latestDrag by rememberUpdatedState(onDrag)
+    val latestEnd by rememberUpdatedState(onDragEnd)
+    val latestCancel by rememberUpdatedState(onDragCancel)
+    semantics {
+        contentDescription = "Drag to reorder ${item.label}"
+        customActions = buildList {
+            if (index > 0) add(CustomAccessibilityAction("Move up") { latestMove(-1); true })
+            if (index < ids.lastIndex) add(CustomAccessibilityAction("Move down") { latestMove(1); true })
+        }
+    }
+        .onGloballyPositioned { bounds = it }
+        .pointerInput(ids, viewport) {
+            detectDragGestures(
+                onDragStart = { point ->
+                    bounds?.takeIf { it.isAttached }?.let { latestStart(it.localToWindow(point).y) }
+                },
+                onDrag = { change, _ ->
+                    change.consume()
+                    bounds?.takeIf { it.isAttached }?.let { latestDrag(it.localToWindow(change.position).y) }
+                },
+                onDragEnd = { latestEnd() },
+                onDragCancel = { latestCancel() },
+            )
+        }
 }
 
 /**
@@ -163,10 +209,14 @@ private fun RailItemRow(
     shown: Boolean,
     activeDrag: Boolean,
     dragging: Boolean,
+    settling: Boolean,
+    settleResidual: Float,
+    settleToken: Int,
     landing: Boolean,
     landingAfter: Boolean,
     carriedOffset: Float,
     neighborShift: Float,
+    onSettleDone: () -> Unit,
     onShown: (Boolean) -> Unit,
     onDelete: (() -> Unit)?,
     onHeight: (Int) -> Unit,
@@ -174,38 +224,54 @@ private fun RailItemRow(
 ) {
     val reach = LocalSettingsCardInset.current
     val glide = rememberReorderGlide(activeDrag, dragging, neighborShift)
-    val animScale by animateFloatAsState(
-        targetValue = if (dragging) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
+    val settleProgress = rememberReorderSettle(settling, settleToken, onSettleDone)
+    val pickupLift by animateFloatAsState(
+        targetValue = if (dragging) 1f else 0f,
         animationSpec = reorderSpringSpec(),
-        label = "toolbarRowScale",
+        label = "toolbarRowLift",
     )
-    val animElevation by animateFloatAsState(
-        targetValue = if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f,
-        animationSpec = reorderSpringSpec(),
-        label = "toolbarRowElevation",
-    )
-    val scale = if (activeDrag) animScale else 1f
-    val elevation = if (activeDrag) animElevation else 0f
+    val lift = when {
+        dragging -> pickupLift
+        settling -> settleProgress
+        else -> 0f
+    }
+    val scale = 1f + (ReorderTokens.VERTICAL_LIFT_SCALE - 1f) * lift
+    val elevation = ReorderTokens.LIFT_ELEVATION_DP * lift
     val accent = MaterialTheme.colorScheme.primary
     val highlightShape = RoundedCornerShape(10.dp)
     val outerInset = if (reach > 0.dp) 4.dp else 0.dp
     val innerInset = (reach - outerInset).coerceAtLeast(0.dp)
+    val fill = if (lift > 0.001f) {
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lift)
+    } else {
+        Color.Transparent
+    }
+    val rim = if (lift > 0.001f) {
+        BorderStroke(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA * lift))
+    } else {
+        null
+    }
+    val translation = when {
+        dragging -> carriedOffset
+        settling -> settleResidual * settleProgress
+        else -> glide
+    }
 
     Box(
         Modifier.fullBleedRow(reach).fillMaxWidth()
-            .zIndex(if (dragging) 1f else 0f)
+            .zIndex(if (dragging || settling) 1f else 0f)
             .onSizeChanged { onHeight(it.height) },
     ) {
         Surface(
-            color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
+            color = fill,
             shape = highlightShape,
             tonalElevation = 0.dp,
             shadowElevation = elevation.dp,
-            border = if (dragging) BorderStroke(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)) else null,
+            border = rim,
             modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = outerInset)
                 .graphicsLayer {
-                    translationY = if (dragging) carriedOffset else glide
+                    translationY = translation
                     scaleY = scale
                 }
                 .drawBehind {

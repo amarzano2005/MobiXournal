@@ -1,9 +1,12 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -23,12 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
 import com.mobixournal.render.HudSlot
 import com.mobixournal.render.RadialHud
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import java.util.Locale
 
 /**
@@ -148,12 +155,39 @@ private fun ringAnswerLabel(answer: HudSlot?): String = when (answer) {
 private fun RingDrawing(faces: List<HudSlot>, picked: Int, onPick: (Int) -> Unit) {
     val board = BOARD
     val slot = RadialHud.SLOT_DIAMETER_DP.dp
+    val discFill = MaterialTheme.colorScheme.surfaceContainerLow
+    val hairline = ModernTheme.hairlineBorder(chromeIsDark())
+    val ringTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+    val nibDot = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    val pickedBorder = MaterialTheme.colorScheme.primary
     Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.size(board)) {
+            Canvas(Modifier.fillMaxSize()) {
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                val ringRadius = RadialHud.RING_RADIUS_DP.dp.toPx()
+                val slotRadius = slot.toPx() / 2f
+                val discRadius = (ringRadius + slotRadius + 10.dp.toPx()).coerceAtMost(size.minDimension / 2f)
+                val strokePx = 1.dp.toPx()
+                drawCircle(color = discFill, radius = discRadius, center = centre)
+                drawCircle(
+                    color = hairline,
+                    radius = discRadius - strokePx / 2f,
+                    center = centre,
+                    style = Stroke(width = strokePx),
+                )
+                drawCircle(
+                    color = ringTrack,
+                    radius = ringRadius,
+                    center = centre,
+                    style = Stroke(width = strokePx),
+                )
+                drawCircle(color = nibDot, radius = 3.dp.toPx(), center = centre)
+            }
             faces.forEachIndexed { index, face ->
                 val (ux, uy) = RadialHud.slotCenter(0f, 0f, index, faces.size, 1f)
                 val centreX = board / 2f + RadialHud.RING_RADIUS_DP.dp * ux
                 val centreY = board / 2f + RadialHud.RING_RADIUS_DP.dp * uy
+                val isPicked = picked == index
                 Box(
                     Modifier
                         .offset(x = centreX - slot / 2f, y = centreY - slot / 2f)
@@ -161,8 +195,12 @@ private fun RingDrawing(faces: List<HudSlot>, picked: Int, onPick: (Int) -> Unit
                         .clip(CircleShape)
                         .clickable { onPick(index) }
                         .background(
-                            if (picked == index) MaterialTheme.colorScheme.secondaryContainer
+                            if (isPicked) MaterialTheme.colorScheme.secondaryContainer
                             else Color.Transparent,
+                        )
+                        .then(
+                            if (isPicked) Modifier.border(2.dp, pickedBorder, CircleShape)
+                            else Modifier,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -181,7 +219,11 @@ private val BOARD = 292.dp
 private fun RingFaceMark(face: HudSlot) {
     when (face) {
         is HudSlot.Colour -> Box(
-            Modifier.size(32.dp).clip(CircleShape).background(Color(face.argb)),
+            Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(Color(face.argb))
+                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), CircleShape),
         )
         is HudSlot.Width -> Box(
             Modifier.size(widthDot(face.pt)).clip(CircleShape)

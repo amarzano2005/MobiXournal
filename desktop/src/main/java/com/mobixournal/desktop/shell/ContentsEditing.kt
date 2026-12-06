@@ -55,6 +55,7 @@ internal sealed interface ContentsEditState {
  */
 internal class ContentsEditHost {
     var revealId: String? = null
+    var skipAnchorRestore: Boolean = false
 
     private var edit by mutableStateOf<ContentsEditState?>(null)
     private var typedTitle by mutableStateOf("")

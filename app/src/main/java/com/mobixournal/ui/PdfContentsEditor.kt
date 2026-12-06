@@ -58,6 +58,7 @@ import com.mobixournal.render.OutlineRow
 internal class ContentsSession {
     val bookmarkRows = BookmarkRowsCache()
     var revealId: String? = null
+    var skipNextAnchorRestore: Boolean = false
 
     // Scroll changes are deliberately not Compose state: a fling must not recompose/project the whole tree.
     var scrollAnchorId: String? = null

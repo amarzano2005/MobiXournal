@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -86,6 +87,7 @@ internal class ReorderListState {
     private var startScroll by mutableIntStateOf(0)
 
     fun start(index: Int, scroll: Int = 0) {
+        clearSettle()
         from = index
         offset = 0f
         startScroll = scroll
@@ -123,12 +125,66 @@ internal class ReorderListState {
         return ReorderMath.neighborShift(index, from, landing(count, scroll), carriedSizePx())
     }
 
+    var settlingIndex by mutableIntStateOf(-1)
+        private set
+    var settlingResidual by mutableFloatStateOf(0f)
+        private set
+    var settlingToken by mutableIntStateOf(0)
+        private set
+
+    fun clearSettle() {
+        settlingIndex = -1
+        settlingResidual = 0f
+    }
+
     fun drop(count: Int, scroll: Int = startScroll): Int? {
+        val fromIndex = from
         val to = landing(count, scroll)
-        val moved = if (from >= 0 && to != from) to else null
+        val moved = if (fromIndex >= 0 && to != fromIndex) to else null
+        if (fromIndex >= 0) {
+            settlingResidual = ReorderMath.settleResidual(
+                from = fromIndex,
+                to = to,
+                releaseOffsetPx = effectiveOffset(scroll),
+                sizes = List(count) { sizes[it] ?: 0 },
+                fallbackPx = fallbackPx,
+            )
+            settlingIndex = to
+            settlingToken++
+        }
         cancel()
         return moved
     }
+}
+
+/**
+ * Animates a single dropped item's residual settle (`1f -> 0f`) over the shared critically-damped
+ * spring so offset, scale, elevation, and rim return to rest cleanly without bouncing neighbors.
+ */
+@Composable
+internal fun rememberReorderSettle(
+    settling: Boolean,
+    settleToken: Int,
+    onDone: () -> Unit = {},
+): Float {
+    val latestOnDone by rememberUpdatedState(onDone)
+    val anim = remember(settleToken) { Animatable(if (settling) 1f else 0f) }
+    LaunchedEffect(settleToken, settling) {
+        if (!settling) {
+            anim.snapTo(0f)
+        } else {
+            anim.animateTo(
+                0f,
+                spring(
+                    dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
+                    stiffness = ReorderTokens.SPRING_STIFFNESS,
+                    visibilityThreshold = 0.002f,
+                ),
+            )
+            latestOnDone()
+        }
+    }
+    return if (settling) anim.value else 0f
 }
 
 /**
@@ -151,37 +207,44 @@ internal fun ReorderableItemContainer(
 ) {
     val activeDrag = state.from >= 0
     val carried = state.from == index
+    val settling = !activeDrag && state.settlingIndex == index
     val landing = if (activeDrag) state.landing(count, scroll) else -1
     val isLanding = showLandingLine && activeDrag && !carried && landing == index
-    val targetScale = when {
-        !carried -> 1f
-        axis == ReorderAxis.Vertical -> ReorderTokens.VERTICAL_LIFT_SCALE
-        else -> ReorderTokens.HORIZONTAL_LIFT_SCALE
-    }
+    val liftScale = if (axis == ReorderAxis.Vertical) ReorderTokens.VERTICAL_LIFT_SCALE else ReorderTokens.HORIZONTAL_LIFT_SCALE
     val glide = rememberReorderGlide(activeDrag, carried, state.shift(index, count, scroll))
-    val animScale by animateFloatAsState(
-        targetValue = targetScale,
+    val settleProgress = rememberReorderSettle(settling, state.settlingToken) { state.clearSettle() }
+    val pickupLift by animateFloatAsState(
+        targetValue = if (carried) 1f else 0f,
         animationSpec = reorderSpringSpec(),
-        label = "reorderScale",
+        label = "reorderLift",
     )
-    val animElevation by animateFloatAsState(
-        targetValue = if (carried) ReorderTokens.LIFT_ELEVATION_DP else 0f,
-        animationSpec = reorderSpringSpec(),
-        label = "reorderElevation",
-    )
-    val scale = if (activeDrag) animScale else 1f
-    val elevation = if (activeDrag) animElevation else 0f
+    val lift = when {
+        carried -> pickupLift
+        settling -> settleProgress
+        else -> 0f
+    }
+    val scale = 1f + (liftScale - 1f) * lift
+    val elevation = ReorderTokens.LIFT_ELEVATION_DP * lift
     val accent = MaterialTheme.colorScheme.primary
-    val rimModifier = if (carried) {
-        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
+    val rimModifier = if (lift > 0.001f) {
+        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA * lift), shape)
     } else {
         Modifier
     }
-    val travel = if (carried) state.effectiveOffset(scroll) else glide
+    val travel = when {
+        carried -> state.effectiveOffset(scroll)
+        settling -> state.settlingResidual * settleProgress
+        else -> glide
+    }
+    val bg = when {
+        lift <= 0.001f -> restingColor
+        lift >= 0.999f -> liftedColor
+        else -> lerp(restingColor, liftedColor, lift)
+    }
 
     Box(
         modifier = modifier
-            .zIndex(if (carried) 1f else 0f)
+            .zIndex(if (carried || settling) 1f else 0f)
             .graphicsLayer {
                 if (axis == ReorderAxis.Vertical) translationY = travel else translationX = travel
                 scaleX = scale
@@ -190,7 +253,7 @@ internal fun ReorderableItemContainer(
                 this.shape = shape
                 clip = false
             }
-            .background(if (carried) liftedColor else restingColor, shape)
+            .background(bg, shape)
             .then(rimModifier)
             .drawBehind {
                 if (!isLanding) return@drawBehind

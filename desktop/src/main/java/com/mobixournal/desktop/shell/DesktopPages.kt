@@ -16,6 +16,7 @@ import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.tools.StripSide
 import com.mobixournal.desktop.tools.ToolStripMetrics
 
+import com.mobixournal.design.ReorderMath
 import com.mobixournal.render.PageRangePlan
 import com.mobixournal.render.PageRangeRequest
 import com.mobixournal.render.PageRanges
@@ -143,6 +144,8 @@ internal class DesktopPages(
     private val sizeUnit: () -> PageSizeUnit = { PageSizeUnit.MM },
     /** What a change to the page **list** invalidates: every thumbnail after the one that moved. */
     private val onStructure: (DesktopTab) -> Unit = {},
+    /** Remaps cached thumbnails when pages are purely reordered without altering page contents. */
+    private val onReorder: (DesktopTab, List<Int>) -> Unit = { tab, _ -> onStructure(tab) },
 ) {
 
     /** The tab the command acts on, or null when the window is empty. */
@@ -462,9 +465,10 @@ internal class DesktopPages(
         val before = tab.document.snapshot()
         val pages = PageOps.moveAll(tab.document.model.pages, picked, target)
         if (pages === tab.document.model.pages) return false
+        val order = ReorderMath.moveGroup(count, picked, target)
         tab.document.replacePages(pages)
         tab.record(before)
-        onStructure(tab)
+        onReorder(tab, order)
         selectPage(tab, target.coerceIn(0, tab.document.pageCount - 1))
         return true
     }
@@ -487,9 +491,10 @@ internal class DesktopPages(
         val before = tab.document.snapshot()
         val pages = PageOps.move(tab.document.model.pages, from, target)
         if (pages === tab.document.model.pages) return false
+        val order = ReorderMath.moveItem((0 until count).toList(), from, target)
         tab.document.replacePages(pages)
         tab.record(before)
-        onStructure(tab)
+        onReorder(tab, order)
         selectPage(tab, target)
         return true
     }
@@ -538,9 +543,10 @@ internal class DesktopPages(
         val before = tab.document.snapshot()
         val moved = PageOps.moveRange(tab.document.model.pages, pages.first, pages.last, target.first)
         if (moved === tab.document.model.pages) return false
+        val order = ReorderMath.moveRange(count, pages.first, pages.last, target.first)
         tab.document.replacePages(moved)
         tab.record(before)
-        onStructure(tab)
+        onReorder(tab, order)
         selectPage(tab, target.first.coerceIn(0, tab.document.pageCount - 1))
         range = null
         return true
@@ -671,5 +677,15 @@ internal val DesktopShellState.pageRefusal: String?
  */
 internal fun DesktopShellState.pagesChanged(tab: DesktopTab) {
     thumbnails[tab.key]?.clear()
+    refreshThumbnails()
+}
+
+/** Remap cached thumbnails across a pure page-order permutation so moved thumbnails stay warm. */
+internal fun DesktopShellState.pagesReordered(tab: DesktopTab, newToOld: List<Int>) {
+    thumbnails[tab.key]?.takeIf { it.isNotEmpty() }?.let { cache ->
+        val old = HashMap(cache)
+        cache.clear()
+        newToOld.forEachIndexed { next, prev -> old[prev]?.let { cache[next] = it } }
+    }
     refreshThumbnails()
 }

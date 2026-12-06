@@ -81,6 +81,32 @@ class ReorderMathTest {
     }
 
     @Test
+    fun `settleResidual preserves visual continuity across commit`() {
+        val sizes = listOf(40, 80, 50, 40)
+        // Moving down from 0 to 2: new slot sits 80+50 = 130 px below old slot.
+        assertEquals(10f, ReorderMath.settleResidual(0, 2, releaseOffsetPx = 140f, sizes = sizes), 0.001f)
+        // Moving up from 2 to 0: new slot sits 40+80 = 120 px above old slot.
+        assertEquals(20f, ReorderMath.settleResidual(2, 0, releaseOffsetPx = -100f, sizes = sizes), 0.001f)
+        // Dropped back in the same slot (or cancelled): residual equals release offset.
+        assertEquals(-18f, ReorderMath.settleResidual(1, 1, releaseOffsetPx = -18f, sizes = sizes), 0.001f)
+        // Unmeasured entries fall back to fallbackPx.
+        assertEquals(-5f, ReorderMath.settleResidual(0, 2, releaseOffsetPx = 95f, sizes = listOf(50, 0, 0), fallbackPx = 50), 0.001f)
+        assertEquals(0f, ReorderMath.settleResidual(-1, 2, releaseOffsetPx = 50f, sizes = sizes), 0.001f)
+    }
+
+    @Test
+    fun `moveRange and moveGroup compute exact index permutations`() {
+        // Range 1..2 of [0, 1, 2, 3] moved to 0 -> [1, 2, 0, 3]; moved to 3 -> [0, 3, 1, 2].
+        assertEquals(listOf(1, 2, 0, 3), ReorderMath.moveRange(count = 4, first = 1, last = 2, target = 0))
+        assertEquals(listOf(0, 3, 1, 2), ReorderMath.moveRange(count = 4, first = 1, last = 2, target = 3))
+        assertEquals(listOf(0, 1, 2, 3), ReorderMath.moveRange(count = 4, first = 1, last = 2, target = 2))
+        // Non-contiguous group {0, 3} moved to target 1 in [0, 1, 2, 3, 4] -> rest=[1, 2, 4] -> [1, 0, 3, 2, 4].
+        assertEquals(listOf(1, 0, 3, 2, 4), ReorderMath.moveGroup(count = 5, picked = setOf(0, 3), target = 1))
+        assertEquals(listOf(0, 1, 2), ReorderMath.moveGroup(count = 3, picked = setOf(0, 1, 2), target = 0))
+        assertEquals(emptyList<Int>(), ReorderMath.moveGroup(count = 0, picked = setOf(0), target = 0))
+    }
+
+    @Test
     fun `reorder tokens stay within valid design bounds`() {
         assertEquals(380f, ReorderTokens.SPRING_STIFFNESS, 0.001f)
         assertEquals(1.0f, ReorderTokens.SPRING_DAMPING_RATIO, 0.001f)
