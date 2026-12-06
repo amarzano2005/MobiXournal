@@ -197,7 +197,7 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
 - **Drag-to-reorder uses `ReorderTokens` spring physics across both shells**: neighbor gap-opening and
   carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
-  `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 0.72f`, and
+  `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and
   `ReorderMath` in `mobix-core`, with `ChromeGlyph.DRAG_HANDLE` as the sole grip glyph across Pages,
   Contents, Layers, Colours, Toolbar, Focus bar preview, and `TabStrip` on both Android and Desktop.
 

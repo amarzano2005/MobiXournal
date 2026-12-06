@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
+import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
 import com.mobixournal.desktop.tools.hoverFill
 
 /** How far a carried row sits off the page, the same lift the page list's ghost wears. */
@@ -159,6 +162,30 @@ internal class ReorderState {
  * [count] is the list's length, read for the landing index: a settings list is a `Column`, not a lazy
  * one, so the rows know their own number.
  */
+/**
+ * Animates neighbor gap-opening while [activeDrag] is true, and snaps synchronously to `0f`
+ * on drop so a stale residual offset never collides with the newly committed layout order.
+ */
+@Composable
+internal fun rememberDesktopReorderGlide(
+    activeDrag: Boolean,
+    carried: Boolean,
+    targetShift: Float,
+): Float {
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(activeDrag, carried, targetShift) {
+        if (!activeDrag || carried) {
+            anim.snapTo(0f)
+        } else {
+            anim.animateTo(
+                targetShift,
+                spring(ReorderTokens.SPRING_DAMPING_RATIO, ReorderTokens.SPRING_STIFFNESS),
+            )
+        }
+    }
+    return if (!activeDrag || carried) 0f else anim.value
+}
+
 @Composable
 internal fun ReorderRow(
     state: ReorderState,
@@ -167,29 +194,28 @@ internal fun ReorderRow(
     markLanding: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val activeDrag = state.from >= 0
     val carried = state.from == index
-    val landing = if (state.from >= 0) state.landing(count) else -1
-    val isLanding = markLanding && state.from >= 0 && !carried && landing == index
+    val landing = if (activeDrag) state.landing(count) else -1
+    val isLanding = markLanding && activeDrag && !carried && landing == index
     val springSpec = spring<Float>(
         dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
         stiffness = ReorderTokens.SPRING_STIFFNESS,
     )
     // The carried row must answer the pointer with no lag, so only the others animate.
-    val glide by animateFloatAsState(
-        targetValue = if (carried) 0f else state.shift(index, count),
-        animationSpec = springSpec,
-        label = "reorder row",
-    )
-    val scale by animateFloatAsState(
+    val glide = rememberDesktopReorderGlide(activeDrag, carried, state.shift(index, count))
+    val animScale by animateFloatAsState(
         targetValue = if (carried) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
         animationSpec = springSpec,
         label = "reorder row scale",
     )
-    val elevation by animateFloatAsState(
+    val animElevation by animateFloatAsState(
         targetValue = if (carried) ReorderTokens.LIFT_ELEVATION_DP else 0f,
         animationSpec = springSpec,
         label = "reorder row elevation",
     )
+    val scale = if (activeDrag) animScale else 1f
+    val elevation = if (activeDrag) animElevation else 0f
     val rim = if (carried) {
         Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), PropertyControlShape)
     } else Modifier

@@ -83,7 +83,7 @@ class ReorderMathTest {
     @Test
     fun `reorder tokens stay within valid design bounds`() {
         assertEquals(380f, ReorderTokens.SPRING_STIFFNESS, 0.001f)
-        assertTrue(ReorderTokens.SPRING_DAMPING_RATIO in 0.5f..1.0f)
+        assertEquals(1.0f, ReorderTokens.SPRING_DAMPING_RATIO, 0.001f)
         assertTrue(ReorderTokens.VERTICAL_LIFT_SCALE > 1f)
         assertTrue(ReorderTokens.HORIZONTAL_LIFT_SCALE > 1f)
         assertEquals(2f, ReorderTokens.LANDING_LINE_DP, 0.001f)

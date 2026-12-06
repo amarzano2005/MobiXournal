@@ -59,6 +59,7 @@ import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
+import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
 import kotlin.math.roundToInt
 
 /**
@@ -111,6 +112,7 @@ fun TabStrip(
                 TabItem(
                     tab = tab,
                     active = index == tabs.activeIndex,
+                    activeDrag = dragFrom >= 0,
                     dragging = carried,
                     landing = dragFrom >= 0 && !carried && landing == index,
                     landingAfter = landing > dragFrom,
@@ -150,6 +152,7 @@ fun TabStrip(
 private fun TabItem(
     tab: DesktopTab,
     active: Boolean,
+    activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
@@ -173,6 +176,7 @@ private fun TabItem(
             .tabItemReorderModifier(
                 tabKey = tab.key,
                 active = active,
+                activeDrag = activeDrag,
                 dragging = dragging,
                 landing = landing,
                 landingAfter = landingAfter,
@@ -232,6 +236,7 @@ private fun TabItem(
 private fun Modifier.tabItemReorderModifier(
     tabKey: String,
     active: Boolean,
+    activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
@@ -251,9 +256,11 @@ private fun Modifier.tabItemReorderModifier(
         dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
         stiffness = ReorderTokens.SPRING_STIFFNESS,
     )
-    val glide by animateFloatAsState(if (dragging) 0f else neighborShift, springSpec, label = "desktopTabGlide")
-    val liftScale by animateFloatAsState(if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f, springSpec, label = "desktopTabScale")
-    val liftElevation by animateFloatAsState(if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f, springSpec, label = "desktopTabElevation")
+    val glide = rememberDesktopReorderGlide(activeDrag, dragging, neighborShift)
+    val animScale by animateFloatAsState(if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f, springSpec, label = "desktopTabScale")
+    val animElevation by animateFloatAsState(if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f, springSpec, label = "desktopTabElevation")
+    val liftScale = if (activeDrag) animScale else 1f
+    val liftElevation = if (activeDrag) animElevation else 0f
     return this
         .zIndex(if (dragging) 1f else 0f)
         .graphicsLayer {

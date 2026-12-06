@@ -222,6 +222,7 @@ private fun PenPaletteRows(
             PaletteRow(
                 color = color,
                 canDelete = colors.size > 1,
+                activeDrag = drag.from >= 0,
                 dragging = index == drag.from,
                 landing = drag.from >= 0 && landing == index && landing != drag.from,
                 landingAfter = landing > drag.from,
@@ -243,6 +244,7 @@ private fun PenPaletteRows(
 private fun PaletteRow(
     color: Int,
     canDelete: Boolean,
+    activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
@@ -258,21 +260,19 @@ private fun PaletteRow(
 ) {
     val label = colorDisplayName(color)
     val accent = MaterialTheme.colorScheme.primary
-    val glide by animateFloatAsState(
-        targetValue = if (dragging) 0f else neighborShift,
-        animationSpec = reorderSpringSpec(),
-        label = "paletteRowGlide",
-    )
-    val scale by animateFloatAsState(
+    val glide = rememberReorderGlide(activeDrag, dragging, neighborShift)
+    val animScale by animateFloatAsState(
         targetValue = if (dragging) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
         animationSpec = reorderSpringSpec(),
         label = "paletteRowScale",
     )
-    val elevation by animateFloatAsState(
+    val animElevation by animateFloatAsState(
         targetValue = if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f,
         animationSpec = reorderSpringSpec(),
         label = "paletteRowElevation",
     )
+    val scale = if (activeDrag) animScale else 1f
+    val elevation = if (activeDrag) animElevation else 0f
     val rim = if (dragging) {
         Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
     } else Modifier

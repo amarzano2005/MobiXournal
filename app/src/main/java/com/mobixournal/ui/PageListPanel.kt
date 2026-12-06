@@ -362,6 +362,7 @@ private fun ColumnScope.PageListRows(
                     surface = surface,
                     inView = index == currentPage,
                     acting = index in acting,
+                    activeDrag = dragFrom != null,
                     carried = dragFrom == index,
                     landing = landing == index && landing != dragFrom,
                     landingAfter = dragFrom != null && landing != null && landing > dragFrom,
@@ -475,6 +476,7 @@ private fun PageListRow(
     surface: DrawingSurfaceView?,
     inView: Boolean,
     acting: Boolean,
+    activeDrag: Boolean,
     carried: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
@@ -483,11 +485,7 @@ private fun PageListRow(
     onToggle: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val glide by animateFloatAsState(
-        targetValue = if (carried) 0f else neighborShift,
-        animationSpec = reorderSpringSpec(),
-        label = "pageRowGlide",
-    )
+    val glide = rememberReorderGlide(activeDrag, carried, neighborShift)
     val rowFill = when {
         inView -> MaterialTheme.colorScheme.primaryContainer
         acting -> MaterialTheme.colorScheme.secondaryContainer

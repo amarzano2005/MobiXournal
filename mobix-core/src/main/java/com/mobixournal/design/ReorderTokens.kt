@@ -11,8 +11,8 @@ object ReorderTokens {
     /** Spring stiffness for neighbor glide and drop settle. */
     const val SPRING_STIFFNESS: Float = 380f
 
-    /** Spring damping ratio (`0.72f` ≈ `c=28` at `k=380`). */
-    const val SPRING_DAMPING_RATIO: Float = 0.72f
+    /** Spring damping ratio (`1.0f` critically damped, matching `DesignTokens.GlassMotion`). */
+    const val SPRING_DAMPING_RATIO: Float = 1.0f
 
     /** Shadow elevation of the carried item in dp. */
     const val LIFT_ELEVATION_DP: Float = 12f

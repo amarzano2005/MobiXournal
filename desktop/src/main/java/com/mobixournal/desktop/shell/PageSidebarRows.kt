@@ -59,6 +59,7 @@ import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
+import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
 import com.mobixournal.format.model.Layer
 import kotlinx.coroutines.withContext
 
@@ -195,21 +196,19 @@ private fun pageRowSurface(
     val targetShift = if (drag.active && drag.target >= 0 && rowHeightPx > 0f) {
         ReorderMath.neighborShift(index, drag.from, drag.target, rowHeightPx)
     } else 0f
-    val glide by animateFloatAsState(
-        targetValue = if (lifted) 0f else targetShift,
-        animationSpec = springSpec,
-        label = "desktopPageRowGlide",
-    )
-    val liftScale by animateFloatAsState(
+    val glide = rememberDesktopReorderGlide(drag.active, lifted, targetShift)
+    val animScale by animateFloatAsState(
         targetValue = if (lifted) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
         animationSpec = springSpec,
         label = "desktopPageRowScale",
     )
-    val liftElevation by animateFloatAsState(
+    val animElevation by animateFloatAsState(
         targetValue = if (lifted) ReorderTokens.LIFT_ELEVATION_DP else 0f,
         animationSpec = springSpec,
         label = "desktopPageRowElevation",
     )
+    val liftScale = if (drag.active) animScale else 1f
+    val liftElevation = if (drag.active) animElevation else 0f
     return Modifier
         .fillMaxWidth()
         .zIndex(if (lifted) 1f else 0f)

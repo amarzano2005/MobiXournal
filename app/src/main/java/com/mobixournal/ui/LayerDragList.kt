@@ -84,19 +84,22 @@ internal fun LayerDragList(
     ) {
         rows.forEachIndexed { index, info ->
             key(layers, info.index) {
+                val activeDrag = active != null
                 val carried = index == from
                 val shift = if (from >= 0) ReorderMath.neighborShift(index, from, to, pitch.toFloat()) else 0f
-                val glide by animateFloatAsState(shift, reorderSpringSpec(), label = "reorder row")
-                val scale by animateFloatAsState(
+                val glide = rememberReorderGlide(activeDrag, carried, shift)
+                val animScale by animateFloatAsState(
                     targetValue = if (carried) ReorderTokens.VERTICAL_LIFT_SCALE else 1f,
                     animationSpec = reorderSpringSpec(),
                     label = "layerScale",
                 )
-                val elevation by animateFloatAsState(
+                val animElevation by animateFloatAsState(
                     targetValue = if (carried) ReorderTokens.LIFT_ELEVATION_DP else 0f,
                     animationSpec = reorderSpringSpec(),
                     label = "layerElevation",
                 )
+                val scale = if (activeDrag) animScale else 1f
+                val elevation = if (activeDrag) animElevation else 0f
                 val lift = if (carried && active != null) {
                     active.offset(scroll.value).coerceIn(-index * pitch.toFloat(), (rows.lastIndex - index) * pitch.toFloat())
                 } else 0f

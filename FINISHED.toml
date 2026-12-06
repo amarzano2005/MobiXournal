@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-reorder-drop-bounce"
+title = "Eliminate end-of-drag bounce across Android and Desktop"
+description = "Set ReorderTokens.SPRING_DAMPING_RATIO = 1.0f (critically damped) in mobix-core and added rememberReorderGlide / rememberDesktopReorderGlide using Animatable(0f) with synchronous snapTo(0f) on drop across Android (ReorderKit, ToolbarReorderList, ColorsSection, LayerDragList, FocusModeSection, PageListPanel, TabStrip) and Desktop (ReorderRows, PageSidebarRows, TabStrip); updated docs/interface-contract.md and docs/ui-modernization.md; verified with ReorderMathTest, Android/Desktop reorder tests, SourceStructureTest, DocsGuardTest, :desktop:createDistributable, and signed release APK uploaded to Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "tokens: critically damped spring (stiffness=380f, dampingRatio=1.0f) eliminating overshoot; parity: synchronous drop-frame glide/lift reset across all Android and Desktop reorderable lists and strips; docs: updated interface-contract.md and ui-modernization.md"
+
+[[task]]
 id = "unify-drag-reorder"
 title = "Unify drag-to-reorder engine and spring motion across Android and Desktop"
 description = "Added ReorderTokens and ReorderMath (+ ReorderMathTest) in mobix-core; created Android ReorderKit.kt; migrated Android Pages, Bookmarks, Layers, Colors, Toolbar, Focus bar preview, and wired horizontal drag-to-reorder on Android TabStrip; migrated Desktop Pages, Contents, Layers, Colors, Toolbar, and TabStrip to shared spring physics; updated docs/interface-contract.md and docs/ui-modernization.md; verified with ReorderMathTest, targeted Android/Desktop reorder tests, SourceStructureTest, DocsGuardTest, UI guards, :desktop:createDistributable, and signed release APK uploaded to Google Drive."

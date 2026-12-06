@@ -296,14 +296,11 @@ internal fun FocusBarSlotPreviewStrip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             slots.forEachIndexed { idx, kind ->
+                val activeDrag = dragIndex >= 0
                 val dragging = dragIndex == idx
                 val selected = !addingSelected && idx == selectedIndex
                 val targetShift = previewSlotShift(idx, dragIndex, dropIndex, pitchPx)
-                val animatedShift by animateFloatAsState(
-                    targetValue = if (dragging) 0f else targetShift,
-                    animationSpec = reorderSpringSpec(),
-                    label = "FocusSlotShift",
-                )
+                val animatedShift = rememberReorderGlide(activeDrag, dragging, targetShift)
                 val shiftX = if (dragging) dragOffsetX else animatedShift
                 val landing = dragIndex >= 0 && !dragging && dropIndex == idx
                 FocusBarPreviewSlotBox(
@@ -311,6 +308,7 @@ internal fun FocusBarSlotPreviewStrip(
                     index = idx,
                     slotCount = slots.size,
                     selected = selected,
+                    activeDrag = activeDrag,
                     dragging = dragging,
                     landing = landing,
                     landingAfter = dropIndex > dragIndex,
@@ -391,6 +389,7 @@ private fun FocusBarPreviewSlotBox(
     index: Int,
     slotCount: Int,
     selected: Boolean,
+    activeDrag: Boolean,
     dragging: Boolean,
     landing: Boolean,
     landingAfter: Boolean,
@@ -412,11 +411,12 @@ private fun FocusBarPreviewSlotBox(
         Modifier
     }
 
-    val liftScale by animateFloatAsState(
+    val animScale by animateFloatAsState(
         targetValue = if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f,
         animationSpec = reorderSpringSpec(),
         label = "FocusSlotScale",
     )
+    val liftScale = if (activeDrag) animScale else 1f
     val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
