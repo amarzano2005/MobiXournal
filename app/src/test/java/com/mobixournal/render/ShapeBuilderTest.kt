@@ -153,14 +153,34 @@ class ShapeBuilderTest {
         assertEquals("vertically centred", 16.0, unique.sumOf { it.y } / unique.size, 1e-6)
     }
 
-    @Test fun nonRectangleFiguresTouchTheDragEndpointUnderPen() {
-        // ELLIPSE circumscribed around drag diagonal touches (ex, ey) on its rim.
-        val ellipse = ShapeBuilder.build(ShapeKind.ELLIPSE, 10.0, 20.0, 110.0, 100.0, widthPt = 1.5)
-        val cx = 60.0; val cy = 60.0
-        val rx = 100.0 * kotlin.math.sqrt(2.0) / 2.0
-        val ry = 80.0 * kotlin.math.sqrt(2.0) / 2.0
-        val rimVal = ((110.0 - cx) / rx) * ((110.0 - cx) / rx) + ((100.0 - cy) / ry) * ((100.0 - cy) / ry)
-        assertEquals("ellipse curve must pass through drag endpoint", 1.0, rimVal, 1e-9)
+    @Test fun everyClosedFigureTouchesTheDragEndpointUnderPen() {
+        fun minDistToOutline(pts: List<StrokePoint>, px: Double, py: Double): Double {
+            var best = Double.MAX_VALUE
+            for (i in 0 until pts.lastIndex) {
+                val a = pts[i]; val b = pts[i + 1]
+                val dx = b.x - a.x; val dy = b.y - a.y
+                val lenSq = dx * dx + dy * dy
+                val t = if (lenSq == 0.0) 0.0 else (((px - a.x) * dx + (py - a.y) * dy) / lenSq).coerceIn(0.0, 1.0)
+                best = minOf(best, hypot(px - (a.x + t * dx), py - (a.y + t * dy)))
+            }
+            return best
+        }
+
+        // General guard across every single-stroke PinFamily.FIGURE kind (present and future):
+        // dragging downward or upward must place real outline geometry directly under (endX, endY).
+        for (kind in ShapeKind.entries) {
+            if (FigurePins.familyOf(kind) != PinFamily.FIGURE || ShapeBuilder.isMultiStroke(kind)) continue
+            val down = ShapeBuilder.build(kind, 10.0, 20.0, 110.0, 100.0, widthPt = 1.5)
+            assertTrue(
+                "$kind downward drag must touch (endX, endY)",
+                minDistToOutline(down, 110.0, 100.0) < 0.5,
+            )
+            val up = ShapeBuilder.build(kind, 10.0, 100.0, 110.0, 20.0, widthPt = 1.5)
+            assertTrue(
+                "$kind upward drag must touch (endX, endY)",
+                minDistToOutline(up, 110.0, 20.0) < 0.5,
+            )
+        }
 
         // Regular POLYGON puts vertex 0 directly on (ex, ey) for every side count.
         for (sides in ShapeBuilder.MIN_POLYGON_SIDES..ShapeBuilder.MAX_POLYGON_SIDES) {
@@ -451,14 +471,12 @@ class ShapeBuilderTest {
         )
     }
 
-    @Test fun aTrapezoidDraggedBackwardsIsTheSameFigure() {
-        val forward = ShapeBuilder.build(ShapeKind.TRAPEZOID, 0.0, 0.0, 100.0, 80.0, widthPt = 1.0)
-        val backward = ShapeBuilder.build(ShapeKind.TRAPEZOID, 100.0, 80.0, 0.0, 0.0, widthPt = 1.0)
-        assertEquals(forward.size, backward.size)
-        forward.forEachIndexed { i, p ->
-            assertEquals(p.x, backward[i].x, 1e-9)
-            assertEquals(p.y, backward[i].y, 1e-9)
-        }
+    @Test fun aTrapezoidDraggedUpwardsKeepsBaseAtBottomAndAnchorsTopCornerUnderPen() {
+        val upward = ShapeBuilder.build(ShapeKind.TRAPEZOID, 100.0, 80.0, 0.0, 0.0, widthPt = 1.0)
+        assertEquals(5, upward.size)
+        // Top shorter base stays at y=0 and its left corner lands directly on (0, 0) under the pen.
+        assertTrue("top corner sits on (endX, endY)", upward.any { hypot(it.x - 0.0, it.y - 0.0) < 1e-6 })
+        assertEquals("bottom base stays at y=80", 80.0, upward.maxOf { it.y }, 1e-9)
     }
 
     @Test fun upwardDragKeepsTriangleApexOnTopForAllKinds() {

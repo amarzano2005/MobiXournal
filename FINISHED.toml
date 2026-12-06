@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "generalise-figure-drag-endpoint-rule"
+title = "Generalise pen-tip outline anchoring to all closed figures"
+description = "Updated ShapeBuilder.trapezoid to anchor the nearest top corner onto (endX, endY) when dragging upward (ISOSCELES/RIGHT) and replaced the explicit-kind check in ShapeBuilderTest with everyClosedFigureTouchesTheDragEndpointUnderPen covering every single-stroke PinFamily.FIGURE kind."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+design = "parity: shared ShapeBuilder geometry in mobix-core used identically by Android and Desktop; docs: no UI/contract doc drift (DocsGuardTest passes); tests: ShapeBuilderTest, FigurePinsTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
+
+[[task]]
 id = "drag-endpoint-on-figure-outline"
 title = "Anchor ellipse, polygon, and triangle outlines directly under drag pen tip"
 description = "Updated ShapeBuilder.ellipse (circumscribed through drag corners), ShapeBuilder.regularPolygon (radius r = hypot/2 centered on midpoint with vertex 0 at endX, endY), and ShapeBuilder.triangle/scaleneTriangle (base at bottom and a vertex anchored directly at endX, endY in both drag directions), plus updated tests in ShapeBuilderTest, FigurePinsTest, and DesktopSelectionPinsTest."

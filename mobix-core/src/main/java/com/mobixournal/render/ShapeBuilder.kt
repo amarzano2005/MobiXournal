@@ -407,7 +407,16 @@ object ShapeBuilder {
         // only needs moving onto the drag. Tracing starts at the bottom-left corner and returns to
         // it, which keeps the closed figure a single stroke.
         val out = trapezoidOutline(kind, boxW, boxH, angleA, angleB)
-        return out.map { (x, y) -> p(l + x, top + y, w) }.let { pts -> pts + pts.first() }
+        val raw = out.map { (x, y) -> p(l + x, top + y, w) }
+        val aligned = if (ey < sy && kind != TrapezoidKind.SCALENE) {
+            val anchor = raw.minBy { kotlin.math.hypot(it.x - ex, it.y - ey) }
+            val dx = ex - anchor.x
+            val dy = ey - anchor.y
+            raw.map { p(it.x + dx, it.y + dy, w) }
+        } else {
+            raw
+        }
+        return aligned + aligned.first()
     }
 
     /**
