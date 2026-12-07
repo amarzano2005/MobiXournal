@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-bookmarks-inline-page-sorted"
+title = "Redesign bookmarks with automatic page sorting and inline actions"
+description = "Sorted outline siblings automatically by resolved page order in OutlineResolution.rows, removed manual drag/move controls and overflow menus in PdfContentsSidebar and PdfContentsDialog, added direct inline Rename/Delete actions (plus double-click rename on Desktop) and 140ms AnimatedVisibility for inline add/delete prompts, and updated docs."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "parity: Desktop PdfContentsSidebar and Android PdfContentsDialog both sort automatically by page and expose direct inline Rename/Delete controls; glyph: ToolGlyph.PEN, Icons.Outlined.Edit, ChromeGlyph.CLOSE; tokens: existing 40dp ACTION_DP gutter and 140ms AnimatedVisibility; copy: English labels and delete confirmation; tests: OutlineResolutionTest, desktop.shell.*, PdfContentsBackTest"
+
+[[task]]
 id = "pdf-import-bookmark-sheet-target"
 title = "Fix imported PDF root bookmark target using sheet pageNo instead of document index"
 description = "Fixed PdfOutlineSeeding.imported firstPage argument across desktop (DesktopPdfImport, DesktopPdfImportCommands) and mobile (MainActivityDocuments, PageCommands) to use the first imported PDF page's pageNo rather than document page count or 0; added regression tests in DesktopPdfImportCommandsTest."

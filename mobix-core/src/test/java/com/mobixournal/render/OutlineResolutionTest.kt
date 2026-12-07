@@ -75,8 +75,9 @@ class OutlineResolutionTest {
 
         val rows = OutlineResolution.rows(tree, pages)
 
-        assertEquals("the sheet is page 3 of the document", 3, rows[0].page)
-        assertEquals("and the id is page 1", 1, rows[1].page)
+        assertEquals("rows are sorted by resolved page order", listOf("bkm_2", "bkm_1"), rows.map { it.id })
+        assertEquals("the id is page 1", 1, rows.first { it.id == "bkm_2" }.page)
+        assertEquals("and the sheet is page 3 of the document", 3, rows.first { it.id == "bkm_1" }.page)
     }
 
     @Test

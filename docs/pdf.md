@@ -132,7 +132,7 @@ the **active layer** in **one** undo step: Highlight writes `MagneticHighlighter
 
 - **Layout & search:** `ContentsRowLayout` (`mobix-core`) budgets title, page column, and 40 dp controls (Android 48 dp rows, 8–24 dp child indent; Desktop 8–16 dp indent, numeric-font page column, tooltip titles — tested by `ContentsRowLayoutTest`, `DesktopContentsMeasurementTest`, `DesktopPdfContentsRowTest`, `DesktopBookmarkEditorTest`). Android's 40 dp **Filter bookmarks** field and inline Add/Rename fields manage focus and IME automatically (`NavigationPanelTest`).
 
-- **Row actions & reordering:** Notebook-owned rows offer **⋯** (**Rename**, **Delete**; Desktop adds **Move up** / **Move down** and `Alt+Up`/`Alt+Down` on focused rows, keeping the row menu pointer-only per `desktop-workstation.md`). Both shells drag chapters with descendants (`OutlineDragOrder`), scroll near edges, and capture the current page when **Add bookmark** is pressed (`Enter`/check saves, cross/`Esc`/Back abandons mid-word edits first). Tested by `DesktopBookmarkNavigationTest` and `NavigationPanelTest`.
+- **Row actions & sorting:** `OutlineResolution.rows` sorts siblings automatically by resolved page order (no manual drag handles or **Move up**/**Move down**). Notebook-owned rows expose direct inline **Rename** and **Delete** actions (Desktop also supports double-clicking a row to rename), and **Add bookmark** captures the current page (`Enter`/check saves, cross/`Esc`/Back abandons mid-word edits first) with `140 ms` vertical expand/fade motion. Tested by `DesktopBookmarkNavigationTest` and `NavigationPanelTest`.
 
 ## Joined PDFs: lifetime, publishing and refusing a blank sheet
 

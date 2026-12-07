@@ -46,9 +46,10 @@ class DesktopContentsMeasurementTest {
     private fun verifyRow(name: String, number: String) {
         val titleNode = compose.onNodeWithText(name, useUnmergedTree = true)
         val pageNode = compose.onNodeWithText(number, useUnmergedTree = true)
-        val menuNode = compose.onNodeWithContentDescription("Actions for $name", useUnmergedTree = true)
+        val renameNode = compose.onNodeWithContentDescription("Rename $name", useUnmergedTree = true)
+        val deleteNode = compose.onNodeWithContentDescription("Delete $name", useUnmergedTree = true)
         val bounds = compose.onNodeWithTag("sidebar").fetchSemanticsNode().boundsInRoot
-        val parts = listOf(titleNode, pageNode, menuNode).map { it.fetchSemanticsNode().boundsInRoot }
+        val parts = listOf(titleNode, pageNode, renameNode, deleteNode).map { it.fetchSemanticsNode().boundsInRoot }
         parts.forEach {
             assertTrue("$it inside $bounds", it.left >= bounds.left && it.right <= bounds.right)
             assertTrue(it.top >= bounds.top && it.bottom <= bounds.bottom)
@@ -56,7 +57,8 @@ class DesktopContentsMeasurementTest {
         }
         assertTrue(parts[0].right <= parts[1].left)
         assertTrue(parts[1].right <= parts[2].left)
-        assertTrue("menu retains a 40 dp target", parts[2].width >= 40f)
+        assertTrue(parts[2].right <= parts[3].left)
+        assertTrue("actions retain a 40 dp gutter", parts[3].right - parts[2].left >= 40f)
         val layouts = mutableListOf<TextLayoutResult>()
         pageNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertEquals(1, layouts.single().lineCount)
@@ -78,9 +80,9 @@ class DesktopContentsMeasurementTest {
         val parent = compose.onNodeWithText("1234", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val child = compose.onNodeWithText("13", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(parent.right, child.right, 0.5f)
-        val parentMenu = compose.onNodeWithContentDescription("Actions for $title", useUnmergedTree = true)
+        val parentMenu = compose.onNodeWithContentDescription("Delete $title", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val childMenu = compose.onNodeWithContentDescription("Actions for Child section with a long title", useUnmergedTree = true)
+        val childMenu = compose.onNodeWithContentDescription("Delete Child section with a long title", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         assertEquals(parentMenu.right, childMenu.right, 0.5f)
         val arrow = compose.onNodeWithContentDescription("Collapse $title", useUnmergedTree = true)

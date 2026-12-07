@@ -77,9 +77,17 @@ object OutlineResolution {
         }
         targetsOf(tree.nodes)
         val index = targetIndex(pages, targets, checkActive)
+        fun effectivePage(node: OutlineNode): Int {
+            node.target?.let { index[it] }?.let { return it }
+            for (child in node.children) {
+                val p = effectivePage(child)
+                if (p != Int.MAX_VALUE) return p
+            }
+            return Int.MAX_VALUE
+        }
         val out = ArrayList<OutlineRow>(tree.size)
         fun walk(nodes: List<OutlineNode>, depth: Int) {
-            for (node in nodes) {
+            for (node in nodes.sortedBy(::effectivePage)) {
                 out += OutlineRow(
                     id = node.id,
                     title = node.title,

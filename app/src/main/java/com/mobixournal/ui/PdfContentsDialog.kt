@@ -1,5 +1,11 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -20,8 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +42,6 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,8 +53,6 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
 import com.mobixournal.render.OutlineEdits
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import com.mobixournal.render.OutlineSiblingOrder
 import com.mobixournal.render.OutlineRow
 import com.mobixournal.render.PdfOutlineView
 
@@ -84,13 +86,19 @@ internal fun PdfContentsPanel(
         // A delete question sits above the list, not in place of it: the rows the reader was reading
         // stay behind the answer, so cancelling costs them nothing.
         val deleting = editing.deleting
-        if (deleting != null) {
-            DeleteQuestion(
-                title = deleting.row.title,
-                error = editing.error,
-                onDelete = { editing.submit(onDelete(deleting.row.id)) },
-                onCancel = editing::cancel,
-            )
+        AnimatedVisibility(
+            visible = deleting != null,
+            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
+        ) {
+            deleting?.let { target ->
+                DeleteQuestion(
+                    title = target.row.title,
+                    error = editing.error,
+                    onDelete = { editing.submit(onDelete(target.row.id)) },
+                    onCancel = editing::cancel,
+                )
+            }
         }
         // Renaming is in the row it names and a new bookmark is a draft above its neighbours: the
         // filter and the surrounding rows stay where they were while a name is typed.
@@ -178,11 +186,10 @@ private fun ContentsRowsBlock(
     onAdd: (String, Int?) -> OutlineEdits.Result,
     onRename: (String, String) -> OutlineEdits.Result,
     onDelete: (String) -> OutlineEdits.Result,
-    onMove: (String, Int) -> OutlineEdits.Result,
+    @Suppress("UNUSED_PARAMETER") onMove: (String, Int) -> OutlineEdits.Result,
     modifier: Modifier,
 ) {
     val editing = session.editing
-    val moves = remember(rows) { OutlineSiblingOrder.of(rows) }
     val widest = remember(rows) { largestPageNumber(rows) }
     BoxWithConstraints(modifier) {
         val widthDp = maxWidth.value
@@ -191,72 +198,50 @@ private fun ContentsRowsBlock(
             rowWidthDp = widthDp,
             fontScale = LocalDensity.current.fontScale,
         )
-        BookmarkDragList(
-            all = rows, shown = shown, list = session.list, enabled = editing.draft == null,
-            onMove = { id, delta ->
-                val result = onMove(id, delta)
-                if (result is OutlineEdits.Result.Ok) session.skipNextAnchorRestore = true
-                editing.submit(result)
-            },
-            ghostRow = { ContentsRow(it, widthDp, widest, {}, {}, null, null) },
-        ) { listModifier, dragging, carriedIds, holdShift, rowShift ->
-            LazyColumn(state = session.list, modifier = listModifier, userScrollEnabled = !dragging) {
-                if (adding) {
-                    item(key = "add-draft") {
-                        AddDraftRow(
-                            page = editing.addPage,
-                            pageColumnDp = pageColumnDp,
-                            title = editing.title,
-                            error = editing.error,
-                            onTitle = editing::typed,
-                            onSave = {
-                                val result = onAdd(editing.title, editing.addPage)
-                                if (result is OutlineEdits.Result.Ok) {
-                                    session.revealId = result.tree.nodes.last().id
-                                    session.navigation = session.navigation.withQuery("")
-                                }
-                                editing.submit(result)
-                            },
-                            onCancel = editing::cancel,
-                        )
-                    }
-                }
-                items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
-                    val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
-                    val hidden = row.id in carriedIds
-                    val glide = rememberLiveSlotShift(
-                        activeDrag = holdShift,
-                        carried = hidden,
-                        targetShift = if (holdShift) rowShift(row.id) else 0f,
-                    )
-                    Box(Modifier.graphicsLayer { translationY = glide(); alpha = if (hidden) 0f else 1f }) {
-                        ContentsRow(
-                        row = row,
-                        rowWidthDp = widthDp,
-                        largestPageNumber = widest,
-                        onToggle = { session.navigation = session.navigation.toggled(row.id) },
-                        onClick = {
-                            row.page?.let(onGoToPage)
-                        },
-                        // Only the notebook's own rows can be edited: a row read out of the PDF is the file's
-                        // bookmark, and it becomes the notebook's the moment one is added.
-                        onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
-                        onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
-                        dragActions = buildList {
-                            if (row.id.startsWith("bkm_")) {
-                                if (moves[row.id]?.up == true) add(CustomAccessibilityAction("Move up") { onMove(row.id, -1) is OutlineEdits.Result.Ok })
-                                if (moves[row.id]?.down == true) add(CustomAccessibilityAction("Move down") { onMove(row.id, 1) is OutlineEdits.Result.Ok })
-                            }
-                        },
-                        renaming = renaming != null,
+        LazyColumn(state = session.list) {
+            item(key = "add-draft") {
+                AnimatedVisibility(
+                    visible = adding,
+                    enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+                    exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
+                ) {
+                    AddDraftRow(
+                        page = editing.addPage,
+                        pageColumnDp = pageColumnDp,
                         title = editing.title,
                         error = editing.error,
                         onTitle = editing::typed,
-                        onSaveDraft = { editing.submit(onRename(row.id, editing.title)) },
-                        onCancelDraft = editing::cancel,
+                        onSave = {
+                            val result = onAdd(editing.title, editing.addPage)
+                            if (result is OutlineEdits.Result.Ok) {
+                                session.revealId = result.tree.nodes.last().id
+                                session.navigation = session.navigation.withQuery("")
+                            }
+                            editing.submit(result)
+                        },
+                        onCancel = editing::cancel,
                     )
-                    }
                 }
+            }
+            items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
+                val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
+                ContentsRow(
+                    row = row,
+                    rowWidthDp = widthDp,
+                    largestPageNumber = widest,
+                    onToggle = { session.navigation = session.navigation.toggled(row.id) },
+                    onClick = { row.page?.let(onGoToPage) },
+                    // Only the notebook's own rows can be edited: a row read out of the PDF is the file's
+                    // bookmark, and it becomes the notebook's the moment one is added.
+                    onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
+                    onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
+                    renaming = renaming != null,
+                    title = editing.title,
+                    error = editing.error,
+                    onTitle = editing::typed,
+                    onSaveDraft = { editing.submit(onRename(row.id, editing.title)) },
+                    onCancelDraft = editing::cancel,
+                )
             }
         }
     }
@@ -285,7 +270,6 @@ private fun ContentsRow(
     onClick: () -> Unit,
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
-    dragActions: List<CustomAccessibilityAction> = emptyList(),
     renaming: Boolean = false,
     title: String = "",
     error: String? = null,
@@ -357,7 +341,6 @@ private fun ContentsRow(
                 onRename = onRename,
                 onDelete = onDelete,
             )
-            BookmarkDragHandle(row, dragActions)
         }
     }
 }
@@ -430,57 +413,31 @@ private fun ContentsRowTrailing(
             )
         }
     }
-    Box(Modifier.width(ContentsRowLayout.ACTION_DP.dp), contentAlignment = Alignment.TopEnd) {
-        if (onRename != null || onDelete != null) {
-            ContentsRowMenu(title = row.title, onRename = onRename, onDelete = onDelete)
-        }
-    }
-}
-
-/**
- * A row's **neutral menu**: one overflow glyph that opens **Rename** and **Delete**, and nothing else.
- *
- * The menu is the row's own, anchored under its glyph, and every answer is a separate act: opening it,
- * dismissing it or choosing Rename writes nothing and leaves the row focus where it was. Delete only
- * *asks* — the question above the list is where the removal is confirmed — so a mis-tap cannot lose a
- * bookmark.
- */
-@Composable
-private fun ContentsRowMenu(
-    title: String,
-    onRename: (() -> Unit)?,
-    onDelete: (() -> Unit)?,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp)) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = "Actions for ${title.ifBlank { "bookmark" }}",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
+    if (onRename != null || onDelete != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (onRename != null) {
-                DropdownMenuItem(
-                    text = { Text("Rename") },
-                    onClick = {
-                        open = false
-                        onRename()
-                    },
-                )
+                IconButton(onClick = onRename, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "Rename ${row.title.ifBlank { "bookmark" }}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
             if (onDelete != null) {
-                DropdownMenuItem(
-                    text = { Text("Delete") },
-                    onClick = {
-                        open = false
-                        onDelete()
-                    },
-                )
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        ChromeGlyph.CLOSE.imageVector(),
+                        contentDescription = "Delete ${row.title.ifBlank { "bookmark" }}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
+    } else {
+        Spacer(Modifier.width(ContentsRowLayout.ACTION_DP.dp))
     }
 }
 

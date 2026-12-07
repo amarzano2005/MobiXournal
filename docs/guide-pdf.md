@@ -42,7 +42,7 @@ Born-digital PDFs keep their text layer; scanned pages are images and have no se
 - **Android:** tap the **bookmark ribbon** in the top bar's **Page list** capsule, then switch to **Bookmarks**.
 - **Windows:** switch the left sidebar from **Pages** to **Bookmarks**.
 
-Use the **Filter** box to find a heading by name. Tap **+** (**Add bookmark**) to bookmark the current page, or use the row menu (**⋯**) to **Rename**, **Delete**, or reorder custom bookmarks. Every change is undoable.
+Use the **Filter** box to find a heading by name. Tap **+** (**Add bookmark**) to bookmark the current page, or use the inline **Rename** and **Delete** controls on any custom bookmark (bookmarks sort automatically by page order). Every change is undoable.
 
 ## Export to PDF
 

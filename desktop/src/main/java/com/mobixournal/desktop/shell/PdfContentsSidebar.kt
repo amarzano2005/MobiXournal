@@ -1,19 +1,25 @@
 package com.mobixournal.desktop.shell
-import com.mobixournal.desktop.navigation.ContentsDragList
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DesktopTextField
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.io.contentsResolved
 import com.mobixournal.desktop.io.visibleContentsRows
 import com.mobixournal.render.OutlineEdits
 import com.mobixournal.render.OutlineRow
-import com.mobixournal.render.OutlineSiblingOrder
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.design.ToolGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -165,16 +171,23 @@ internal fun ContentsPanel(
             ContentsHeaderAction("Add bookmark", enabled = !adding) { editing.adding(tab.page) }
         }
         val deleting = editing.deleting
-        if (deleting != null) {
-            ContentsDeleteQuestion(
-                row = deleting.row,
-                error = editing.error,
-                onDelete = { editing.submit(contentsEdits.remove(deleting.row.id)) },
-                onCancel = editing::cancel,
-            )
+        AnimatedVisibility(
+            visible = deleting != null,
+            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
+        ) {
+            deleting?.let { target ->
+                ContentsDeleteQuestion(
+                    row = target.row,
+                    error = editing.error,
+                    onDelete = { editing.submit(contentsEdits.remove(target.row.id)) },
+                    onCancel = editing::cancel,
+                )
+            }
         }
         ContentsFilterField(query = query, onQuery = { tab.contentsNavigation = tab.contentsNavigation.withQuery(it) })
         Spacer(Modifier.height(4.dp))
+        ContentsAddSection(tab, editing, adding, contentsEdits)
         LaunchedEffect(rows, adding) {
             val at = rows.indexOfFirst { it.id == tab.contentsNavigation.anchorId }
             val reveal = rows.indexOfFirst { it.id == editing.revealId }
@@ -217,10 +230,40 @@ internal fun ContentsPanel(
  * width, so the indent gives way to the title rather than the other way round, at every dp the sidebar has left.
  */
 @Composable
+private fun ContentsAddSection(
+    tab: DesktopTab,
+    editing: ContentsEditHost,
+    adding: Boolean,
+    contentsEdits: ContentsEdits,
+) {
+    AnimatedVisibility(
+        visible = adding,
+        enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+        exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
+    ) {
+        ContentsAddDraft(
+            page = editing.addPage,
+            title = editing.title,
+            error = editing.error,
+            onTitle = editing::typed,
+            onSave = {
+                val result = contentsEdits.add(editing.title, editing.addPage)
+                if (result is OutlineEdits.Result.Ok) {
+                    editing.revealId = result.tree.nodes.last().id
+                    tab.contentsNavigation = tab.contentsNavigation.withQuery("")
+                }
+                editing.submit(result)
+            },
+            onCancel = editing::cancel,
+        )
+    }
+}
+
+@Composable
 private fun ColumnScope.ContentsListBlock(
     tab: DesktopTab,
     rows: List<OutlineRow>,
-    allRows: List<OutlineRow>,
+    @Suppress("UNUSED_PARAMETER") allRows: List<OutlineRow>,
     editing: ContentsEditHost,
     adding: Boolean,
     contentsEdits: ContentsEdits,
@@ -229,59 +272,26 @@ private fun ColumnScope.ContentsListBlock(
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val widthDp = maxWidth.value
         val widest = largestPageNumber(rows)
-        // Availability comes from the whole tree, as the drag path's own actions do: a filtered list still
-        // moves a row among the siblings it really has.
-        val moves = remember(allRows) { OutlineSiblingOrder.of(allRows) }
-        ContentsDragList(allRows, rows, tab.contentsList,
-            editing.draft == null, { id, delta ->
-                val result = contentsEdits.move(id, delta)
-                if (result is OutlineEdits.Result.Ok) editing.skipAnchorRestore = true
-                editing.submit(result)
-            }) { listModifier, rowModifier, dragging ->
-            LazyColumn(state = tab.contentsList, modifier = listModifier, userScrollEnabled = !dragging) {
-                if (adding) {
-                    item(key = "add-draft") {
-                        ContentsAddDraft(
-                            page = editing.addPage,
-                            title = editing.title,
-                            error = editing.error,
-                            onTitle = editing::typed,
-                            onSave = {
-                                val result = contentsEdits.add(editing.title, editing.addPage)
-                                if (result is OutlineEdits.Result.Ok) {
-                                    editing.revealId = result.tree.nodes.last().id
-                                    tab.contentsNavigation = tab.contentsNavigation.withQuery("")
-                                }
-                                editing.submit(result)
-                            },
-                            onCancel = editing::cancel,
-                        )
-                    }
-                }
-                items(rows, key = { it.id }) { row ->
-                    val renaming = (editing.draft as? ContentsEditState.Naming)?.takeIf { it.row?.id == row.id }
-                    OutlineRowView(
-                        row = row,
-                        modifier = rowModifier(row),
-                        rowWidthDp = widthDp,
-                        largestPageNumber = widest,
-                        onSelectPage = onSelectPage,
-                        onToggle = { tab.contentsNavigation = tab.contentsNavigation.toggled(row.id) },
-                        // Only the notebook's own rows can be edited: the PDF's rows are the file's, and a first
-                        // bookmark seeds the tree from them so they stay in the list.
-                        onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
-                        onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
-                        moves = moves[row.id] ?: OutlineSiblingOrder.Moves(),
-                        onMove = if (row.id.startsWith("bkm_"))
-                            ({ delta -> editing.submit(contentsEdits.move(row.id, delta)) }) else null,
-                        renaming = renaming != null,
-                        title = editing.title,
-                        error = editing.error,
-                        onTitle = editing::typed,
-                        onSaveDraft = { editing.submit(contentsEdits.rename(row.id, editing.title)) },
-                        onCancelDraft = editing::cancel,
-                    )
-                }
+        LazyColumn(state = tab.contentsList, modifier = Modifier.fillMaxSize()) {
+            items(rows, key = { it.id }) { row ->
+                val renaming = (editing.draft as? ContentsEditState.Naming)?.takeIf { it.row?.id == row.id }
+                OutlineRowView(
+                    row = row,
+                    rowWidthDp = widthDp,
+                    largestPageNumber = widest,
+                    onSelectPage = onSelectPage,
+                    onToggle = { tab.contentsNavigation = tab.contentsNavigation.toggled(row.id) },
+                    // Only the notebook's own rows can be edited: the PDF's rows are the file's, and a first
+                    // bookmark seeds the tree from them so they stay in the list.
+                    onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
+                    onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
+                    renaming = renaming != null,
+                    title = editing.title,
+                    error = editing.error,
+                    onTitle = editing::typed,
+                    onSaveDraft = { editing.submit(contentsEdits.rename(row.id, editing.title)) },
+                    onCancelDraft = editing::cancel,
+                )
             }
         }
     }
@@ -346,8 +356,6 @@ internal fun OutlineRowView(
     onToggle: (() -> Unit)? = null,
     onRename: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    moves: OutlineSiblingOrder.Moves = OutlineSiblingOrder.Moves(),
-    onMove: ((Int) -> Unit)? = null,
     renaming: Boolean = false,
     title: String = "",
     error: String? = null,
@@ -373,19 +381,18 @@ internal fun OutlineRowView(
     Row(
         modifier
             .fillMaxWidth()
-            // The row answers the pointer as **one** control: the 4 dp corner every other row in the band
-            // wears, and the accent ring while it has the keyboard. A row that leads nowhere still answers
-            // with nothing — its own click stays disabled.
             .hoverFill(DesktopTheme.controlShape, focused = rowFocused)
-            .quietSidebarClick(enabled = target != null, interactions = interactions, role = Role.Button) {
-                if (target != null) onSelectPage(target)
-            }
-            // One announcement for the whole row: the title, the page and whether it opens at all.
+            .combinedClickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = target != null || onRename != null,
+                role = Role.Button,
+                onClick = { if (target != null) onSelectPage(target) },
+                onDoubleClick = { onRename?.invoke() },
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = ContentsRowLayout.announcement(row.title, number)
             }
-            // The indent is what the **whole** row leaves it: the branch gutter, the action gutter, the page
-            // column and the title's minimum are room the hierarchy cannot spend.
             .padding(
                 start = minOf(row.depth.coerceAtLeast(0) * 8f, 16f,
                     ContentsRowLayout.indentInRow(row.depth, rowWidthDp - 4f, pageColumnDp)).dp,
@@ -393,16 +400,12 @@ internal fun OutlineRowView(
                 bottom = 2.dp,
                 end = 4.dp,
             ),
-        // The number sits on the title's first line, as on the tablet: a wrapped title must not leave its
-        // page number floating between the two lines.
         verticalAlignment = Alignment.Top,
     ) {
         ContentsChevron(row = row, onToggle = onToggle)
         OutlineRowTitle(row = row, heading = heading, target = target)
-        // Reserved on every row, empty where there is no page, so the titles end on one line.
         Box(Modifier.width(pageColumnDp.dp), contentAlignment = Alignment.TopEnd) {
             if (number != null) {
-                // The number's line height is the title's, so it sits on the title's first baseline.
                 Text(
                     text = "$number",
                     color = DesktopTheme.inkMuted,
@@ -414,80 +417,65 @@ internal fun OutlineRowView(
                 )
             }
         }
-        // One action gutter on every row — empty on a row the file owns, so the titles still end on one
-        // edge and a source-PDF row offers no command it cannot run.
-        Box(Modifier.width(ContentsRowLayout.ACTION_DP.dp), contentAlignment = Alignment.TopEnd) {
-            if (onRename != null || onDelete != null || onMove != null) {
-                ContentsRowMenu(
-                    title = row.title, onRename = onRename, onDelete = onDelete,
-                    moves = moves, onMove = onMove,
-                )
-            }
+        if (onRename != null || onDelete != null) {
+            ContentsRowActions(title = row.title, onRename = onRename, onDelete = onDelete)
+        } else {
+            Spacer(Modifier.width(ContentsRowLayout.ACTION_DP.dp))
         }
     }
 }
 
-/**
- * A row's **neutral menu**: one overflow glyph that opens **Move up**, **Move down**, **Rename** and **Delete**.
- *
- * Anchored under its own glyph, it is a question rather than an act: dismissing it or picking Rename leaves the
- * tree untouched, and Delete only *asks* — the section's delete question is where a bookmark actually goes.
- * The two moves are shown even when they cannot run, disabled, so the menu keeps one shape wherever it opens
- * and the ends of a run are a fact the reader can see rather than a word that disappears.
- */
+/** Direct inline actions for a notebook bookmark: Rename (pencil) and Delete (close), sized to the 40 dp gutter. */
 @Composable
-private fun ContentsRowMenu(
+private fun ContentsRowActions(
     title: String,
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
-    moves: OutlineSiblingOrder.Moves,
-    onMove: ((Int) -> Unit)?,
 ) {
-    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.width(ContentsRowLayout.ACTION_DP.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.End,
+    ) {
+        if (onRename != null) {
+            ContentsGlyphAction(
+                description = "Rename ${title.ifBlank { "bookmark" }}",
+                onClick = onRename,
+            ) { color -> drawToolGlyph(ToolGlyph.PEN, color) }
+        }
+        if (onDelete != null) {
+            ContentsGlyphAction(
+                description = "Delete ${title.ifBlank { "bookmark" }}",
+                destructive = true,
+                onClick = onDelete,
+            ) { color -> drawChromeGlyph(ChromeGlyph.CLOSE, color) }
+        }
+    }
+}
+
+@Composable
+private fun ContentsGlyphAction(
+    description: String,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+    drawGlyph: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit,
+) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    Box {
-        Box(
-            Modifier
-                .size(ContentsRowLayout.ACTION_DP.dp)
-                .quietSidebarClick(interactions = interactions) { open = true }
-                .semantics { contentDescription = "Actions for ${title.ifBlank { "bookmark" }}" },
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Canvas(Modifier.size(16.dp)) { drawChromeGlyph(ChromeGlyph.MORE_HORIZ,
-                if (hovered || focused) DesktopTheme.ink else DesktopTheme.inkSecondary) }
-        }
-        val drop = with(LocalDensity.current) { ContentsRowLayout.ACTION_DP.dp.roundToPx() }
-        GlassPopup(visible = open, onDismissRequest = { open = false }, offset = IntOffset(0, drop)) {
-            Column(
-                Modifier.width(IntrinsicSize.Max).glassSurface().padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (onMove != null) {
-                    ContentsMenuRow("Move up", title, enabled = moves.up) {
-                        open = false
-                        onMove(-1)
-                    }
-                    ContentsMenuRow("Move down", title, enabled = moves.down) {
-                        open = false
-                        onMove(1)
-                    }
-                }
-                if (onRename != null) {
-                    ContentsMenuRow("Rename", title) {
-                        open = false
-                        onRename()
-                    }
-                }
-                if (onDelete != null) {
-                    ContentsMenuRow("Delete", title) {
-                        open = false
-                        onDelete()
-                    }
-                }
-            }
-        }
+    val tint = when {
+        destructive && (hovered || focused) -> DesktopTheme.danger
+        hovered || focused -> DesktopTheme.ink
+        else -> DesktopTheme.inkMuted
+    }
+    Box(
+        Modifier
+            .size(width = 20.dp, height = 24.dp)
+            .quietSidebarClick(interactions = interactions, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(12.dp)) { drawGlyph(tint) }
     }
 }
 

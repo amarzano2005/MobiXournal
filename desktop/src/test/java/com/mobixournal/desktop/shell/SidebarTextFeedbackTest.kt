@@ -67,11 +67,11 @@ class SidebarTextFeedbackTest {
         }
         // The row is the control the pointer answers, overflow glyph included (`hoverFill` on the row): the
         // glyph's own square is not a second, differently shaped state layer inside it.
-        val overflow = compose.onNodeWithContentDescription("Actions for Chapter", useUnmergedTree = true)
+        val action = compose.onNodeWithContentDescription("Rename Chapter", useUnmergedTree = true)
         val row = compose.onRoot()
-        val middle = overflow.fetchSemanticsNode().boundsInRoot.center.y.toInt()
+        val middle = action.fetchSemanticsNode().boundsInRoot.center.y.toInt()
         val resting = row.captureToImage().toPixelMap()
-        overflow.performMouseInput { enter(); moveTo(center) }
+        action.performMouseInput { enter(); moveTo(center) }
         val hovered = row.captureToImage().toPixelMap()
         assertNotEquals(
             "the row's air lights with the row, not just the glyph",
@@ -81,22 +81,6 @@ class SidebarTextFeedbackTest {
             "the rounded corner stays outside the state layer",
             resting[0, 0], hovered[0, 0],
         )
-        overflow.performClick()
-        val rename = compose.onNodeWithText("Rename")
-        val delete = compose.onNodeWithText("Delete")
-        assertEquals(rename.fetchSemanticsNode().boundsInRoot.width,
-            delete.fetchSemanticsNode().boundsInRoot.width, 0.5f)
-        for (entry in listOf(rename, delete)) {
-            val before = entry.captureToImage().toPixelMap()
-            entry.performMouseInput { enter(); moveTo(center) }
-            val after = entry.captureToImage().toPixelMap()
-            assertNotEquals("padding at far edge lights with the whole entry",
-                before[before.width - 4, before.height / 2], after[after.width - 4, after.height / 2])
-            assertEquals("rounded corner stays outside the state layer", before[0, 0], after[0, 0])
-            assertTrue(entry.fetchSemanticsNode().boundsInRoot.height >= 40f)
-            entry.performMouseInput { exit() }
-        }
     }
-
 }
 
