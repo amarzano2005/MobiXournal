@@ -284,6 +284,13 @@ object DesignTokens {
     /** The auto-dim / crossfade duration, in ms. */
     const val FADE_TRANSITION_MS: Int = 150
 
+    /** Shared timings for inline section switches and vertically expanding blocks across shells. */
+    object SectionMotion {
+        const val SIZE_MS: Int = 260
+        const val FADE_IN_MS: Int = 220
+        const val FADE_OUT_MS: Int = 180
+    }
+
     /**
      * The floating glass's **motion** — how a surface arrives and leaves. Plain Kotlin, because both
      * shells draw the same motion and the numbers are the app's motion language, not one platform's

@@ -1,10 +1,19 @@
 package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,11 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -181,5 +192,46 @@ fun Modifier.glassSpring(
         translationY = DesignTokens.GlassMotion.slideDirectionSign(role, origin.pivotFractionY) * slidePx * (1f - p)
         this.alpha = alpha.value
         transformOrigin = origin
+    }
+}
+
+/** Balanced crossfade (with optional animated height) for inline section/label transitions. */
+internal fun <S> AnimatedContentTransitionScope<S>.smoothSectionTransform(
+    animateSize: Boolean = true,
+): ContentTransform {
+    val crossfade = fadeIn(
+        tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing),
+    ) togetherWith fadeOut(
+        tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing),
+    )
+    return if (animateSize) {
+        crossfade using SizeTransform(clip = false) { _, _ ->
+            tween<IntSize>(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing)
+        }
+    } else {
+        crossfade using null
+    }
+}
+
+/** Shared top-anchored vertical expand/shrink with balanced fade for conditional form blocks. */
+@Composable
+internal fun SmoothExpandVisibility(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing)) +
+            expandVertically(
+                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                expandFrom = Alignment.Top,
+            ),
+        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing)) +
+            shrinkVertically(
+                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                shrinkTowards = Alignment.Top,
+            ),
+    ) {
+        content()
     }
 }

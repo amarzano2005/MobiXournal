@@ -14,6 +14,7 @@ import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.drawPageContent
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.sheet.rememberSelectionTap
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.OutlineEdits
 
 import androidx.compose.animation.AnimatedContent
@@ -185,7 +186,8 @@ fun PageSidebar(
             targetState = tab.contentsView,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = {
-                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith ExitTransition.None using null
+                fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing)) togetherWith
+                    ExitTransition.None using null
             },
         ) { view ->
             when (view) {

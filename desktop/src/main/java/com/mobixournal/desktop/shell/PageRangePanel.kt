@@ -9,7 +9,9 @@ import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import com.mobixournal.desktop.tools.rememberClosingValue
+import com.mobixournal.desktop.tools.smoothSectionTransform
 import com.mobixournal.render.PageManageMode
 import com.mobixournal.render.PageManageOutcome
 import com.mobixournal.render.PageManagePlans
@@ -18,25 +20,15 @@ import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -111,13 +103,7 @@ internal fun PageRangePanel(
                 currentPage = currentPage,
                 onEdit = onEdit,
             )
-            AnimatedVisibility(
-                visible = isMove,
-                enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                    expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
-                exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                    shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
-            ) {
+            SmoothExpandVisibility(visible = isMove) {
                 Column(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
                     MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
@@ -145,10 +131,7 @@ private fun ManagePagesFooter(
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = {
-            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
-                fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
-        },
+        transitionSpec = { smoothSectionTransform(animateSize = false) },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -292,13 +275,7 @@ private fun MoveDestinationSection(
     }
     val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
-    AnimatedVisibility(
-        visible = needsAnchor,
-        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-            expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
-        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-            shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
-    ) {
+    SmoothExpandVisibility(visible = needsAnchor) {
         val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
         Column {
             Spacer(Modifier.height(8.dp))
@@ -308,10 +285,7 @@ private fun MoveDestinationSection(
             ) {
                 AnimatedContent(
                     targetState = prefix,
-                    transitionSpec = {
-                        fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
-                            fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
-                    },
+                    transitionSpec = { smoothSectionTransform(animateSize = false) },
                 ) { label ->
                     Text(label, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
                 }
@@ -353,7 +327,6 @@ private fun DestinationTile(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LivePreviewBox(
     mode: PageManageMode,
@@ -384,11 +357,7 @@ private fun LivePreviewBox(
     ) {
         AnimatedContent(
             targetState = Triple(summaryGlyph, summaryColor, summaryText),
-            transitionSpec = {
-                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(180, easing = FastOutSlowInEasing)) using
-                    SizeTransform(clip = false) { _, _ -> tween<IntSize>(260, easing = FastOutSlowInEasing) }
-            },
+            transitionSpec = { smoothSectionTransform(animateSize = true) },
         ) { (glyph, color, text) ->
             Row(
                 Modifier.fillMaxWidth(),
@@ -401,11 +370,14 @@ private fun LivePreviewBox(
         }
         val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
         val selectedSet = outcome.selected.toSet()
-        val slots = PageManagePlans.previewWindow(baseOrder, selectedSet, maxVisible = 10)
+        val slots = PageManagePlans.previewWindow(baseOrder, selectedSet, maxVisible = 8)
         val insertionStart = (outcome as? PageManageOutcome.ReadyMove)?.targetIndex
-        FlowRow(
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             slots.forEach { slot ->
                 when (slot) {

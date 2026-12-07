@@ -6,14 +6,10 @@ import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.smoothSectionTransform
 import com.mobixournal.desktop.settings.DesktopTheme
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -170,10 +166,7 @@ private fun PageSetupPanel(
     ) {
         AnimatedContent(
             targetState = section,
-            transitionSpec = {
-                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
-            },
+            transitionSpec = { smoothSectionTransform(animateSize = false) },
         ) { active ->
             if (active == PageSetupSection.PAPER) {
                 PaperSection(page, onStyle, onSpacing)

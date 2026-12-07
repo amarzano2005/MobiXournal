@@ -196,17 +196,16 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
 - **A hover tooltip is not a surface that arrives**: it is the pointer's readout, so it lands with the
   pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
 - **Section switches, conditional blocks, and state tints anywhere in the UI animate smoothly by default**:
-  expanding/collapsing sections inside panels and dialogs use **one** `AnimatedVisibility`
-  (`fadeIn(tween(220, FastOutSlowInEasing)) + expandVertically(tween(260, FastOutSlowInEasing), expandFrom = Alignment.Top)` /
-  `fadeOut(tween(180, FastOutSlowInEasing)) + shrinkVertically(tween(260, FastOutSlowInEasing), shrinkTowards = Alignment.Top)`)
-  with any gap `Spacer` kept inside the animated block (never `Arrangement.spacedBy` across an
-  `AnimatedVisibility` child) and without a competing parent `animateContentSize`. On Android,
+  timing constants live in `DesignTokens.SectionMotion` (`SIZE_MS = 260`, `FADE_IN_MS = 220`,
+  `FADE_OUT_MS = 180`), exposed on both shells through `SmoothExpandVisibility` (top-anchored vertical
+  expand/shrink with `Spacer` inside the block, never `Arrangement.spacedBy` across an animated child
+  or a competing parent `animateContentSize`) and `smoothSectionTransform(animateSize)` (`using null`
+  for constant-height labels/tabs, `SizeTransform(clip = false)` for wrapping text, or
+  `ExitTransition.None using null` with `FADE_IN_MS` for heavy outgoing lists). On Android,
   dynamically resizing modals render in the root overlay (`EditorOverlays`) inside an in-window dialog
   glass surface (`ModernTheme.glassSurface` at 0.90 alpha + `floatingRim` + `ModalScrim` via
-  `DialogPresence` + `liquidGlassSpringAnimation`) rather than an OS `AlertDialog` window; text/tab
-  swaps use `AnimatedContent` (`fadeIn(tween(220, FastOutSlowInEasing)) togetherWith fadeOut(tween(180, FastOutSlowInEasing))`,
-  with `using null` for constant-height labels or `SizeTransform(clip = false)` for wrapping text, and
-  `ExitTransition.None using null` for heavy outgoing lists).
+  `DialogPresence` + `liquidGlassSpringAnimation`) rather than an OS `AlertDialog` window, and strip
+  previews stay strictly single-line (`Row` + horizontal scroll, never `FlowRow`).
 - **Drag-to-reorder uses `ReorderTokens` spring physics across both shells**: neighbor gap-opening and
   carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
   `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and

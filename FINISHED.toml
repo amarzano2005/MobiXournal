@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "single-line-preview-and-shared-section-motion"
+title = "Single-line Manage pages preview and shared section motion"
+description = "Extracted DesignTokens.SectionMotion (SIZE_MS = 260, FADE_IN_MS = 220, FADE_OUT_MS = 180) and shared SmoothExpandVisibility + smoothSectionTransform helpers in FloatingGlass.kt and GlassMotion.kt; wired PageRangeDialog.kt, PageRangePanel.kt, PageSetup.kt, and PageSidebar.kt; replaced FlowRow (maxVisible = 10) in both Manage pages preview strips with a single-line horizontally scrollable Row (maxVisible = 8) so switching At start / At end never wraps onto a second row; updated docs/interface-contract.md. Verified PageManagePlansTest, DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest, Android guard/feedback tests, desktop createDistributable, and signed release APK (SHA-256 3E0E855A3AAC258EA944B5849D0F12D632ABF29EBA5A99D69F2FE4CDA07A78E4) uploaded to Drive."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "tokens: SectionMotion timings in DesignTokens; states: SmoothExpandVisibility + smoothSectionTransform transitions + single-line horizontalScroll preview strip; parity: matching Android and Desktop single-line Row (maxVisible = 8) and motion helpers; docs: docs/interface-contract.md updated; tests: targeted core, desktop, and Android guard suites passed"
+
+[[task]]
 id = "balance-manage-pages-animation-timing-and-eliminate-box-text-snaps"
 title = "Balance Manage pages animation timing and eliminate box/text snaps"
 description = "Calibrated Manage pages (PageRangeDialog.kt, PageRangePanel.kt), PageSidebar.kt, and PageSetup.kt animations to balanced 260 ms FastOutSlowInEasing size glides and 220 ms / 180 ms fades: removed Arrangement.spacedBy across AnimatedVisibility(needsAnchor) in AndroidMoveDestinationSection (moving the 8 dp Spacer inside the animated block to remove the snap), added AnimatedContent crossfade on the Before page / After page prefix label, and wrapped the preview summary Row in AnimatedContent with SizeTransform(clip = false, 260 ms) so summary text and line count transition smoothly; updated docs/interface-contract.md §7. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ChromeGeometryGuardTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 3A186D7BB21D7ACB943AB76D39165C7801FD104B00CA41D09ED94C9CEC3B497A) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
