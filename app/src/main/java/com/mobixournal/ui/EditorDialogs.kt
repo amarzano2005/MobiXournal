@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -570,6 +571,7 @@ fun PenParametersDialog(
                     valueRange = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
                     valueDisplay = "%.2f×".format(minP),
                     enabled = pressureEnabled,
+                    modifier = Modifier.padding(top = 6.dp),
                     onValueChange = { newMinP ->
                         minP = newMinP
                         currentPresets = currentPresets.map { if (it.id == currentSelectedId) it.copy(minimumPressure = newMinP) else it }
@@ -590,7 +592,7 @@ fun PenParametersDialog(
         },
         confirmButton = {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -620,9 +622,10 @@ private fun CompactParameterSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     valueDisplay: String,
     onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

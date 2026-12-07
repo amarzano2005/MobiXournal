@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "tune-pen-parameters-spacing"
+title = "Tune PenParametersDialog presets and action spacing"
+description = "Added 6dp top padding above Sensitivity slider and -8dp offset on PenParametersDialog action row in EditorDialogs.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: balanced spacing between presets, sliders, and action buttons in PenParametersDialog; tests: DocsGuardTest and SourceStructureTest passed"
+
+[[task]]
 id = "restore-floating-dialog-pen-parameters"
 title = "Restore FloatingDialog for PenParametersDialog with compact sliders"
 description = "Restored FloatingDialog for PenParametersDialog with 32dp slider height and red left-aligned Reset in EditorDialogs.kt."
