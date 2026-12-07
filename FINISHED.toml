@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-manage-pages-and-sidebar-animation-lag-with-constant-height-gpu-crossfades"
+title = "Fix Manage pages and sidebar animation lag with constant-height GPU crossfades"
+description = "Eliminated animation lag in PageRangePanel.kt, PageRangeDialog.kt, PageSidebar.kt, and PageSetup.kt: removed animateContentSize / liquidGlassContentSize(), BoxWithConstraints subcomposition, AlertDialog OS relayouts, implicit AnimatedContent SizeTransform (using null), and 16x animateColorAsState recompositions; introduced constant-height Move/Delete middle slot (DeleteInfoSection / AndroidDeleteInfoSection) and fixed-height anchor row with plain-English At start / At end hints, plus ExitTransition.None using null for PageSidebar's outgoing thumbnail LazyColumn, and updated docs/interface-contract.md §7. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 1DAEE7054C2B943DFAE02159253FBD2FEF86D6EE4B3E9462637FD3D4BE09E6D3) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked surfaces; tokens: 140ms/110ms GPU crossfades with zero hex literals; states: constant-height Move/Delete and anchor slots with direct ink/border computation; parity: identical constant-height crossfades across Desktop and Android; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "use-plot-fade-size-transitions-in-manage-pages-and-chunky-dot-separator"
 title = "Use Plot fade/size transitions in Manage pages and chunky dot separator"
 description = "Switched Manage pages (PageRangePanel.kt, PageRangeDialog.kt), PageSidebar.kt, and PageSetup.kt to the exact Plot motion recipe: liquidGlassContentSize() / animateContentSize(spring(0.85f, 420f)) paired with AnimatedContent crossfades (fadeIn(tween(180)) togetherWith fadeOut(tween(140)) / liquidGlassFadeTransform()), replacing expandVertically/shrinkVertically, and replaced the thin middle dot beside Pages with a solid 4 dp CircleShape dot on both shells. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 C63CDBE079E6EFFAC3C662542D1E3D7E017D3C304ACF598DDCE4C9B28A662101) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."

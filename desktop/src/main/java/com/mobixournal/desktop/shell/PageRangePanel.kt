@@ -1,7 +1,6 @@
 package com.mobixournal.desktop.shell
 
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
@@ -19,9 +18,6 @@ import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +37,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,11 +96,7 @@ internal fun PageRangePanel(
             )
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)),
-        ) {
+        Column(Modifier.fillMaxWidth()) {
             ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
             Spacer(Modifier.height(12.dp))
             PagesSelectionSection(
@@ -113,17 +106,18 @@ internal fun PageRangePanel(
                 currentPage = currentPage,
                 onEdit = onEdit,
             )
+            Spacer(Modifier.height(12.dp))
             AnimatedContent(
-                targetState = isMove,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-            ) { showMove ->
-                if (showMove) {
+                targetState = request.mode,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 108.dp),
+                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
+            ) { activeMode ->
+                if (activeMode == PageManageMode.MOVE) {
                     Column(Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.height(12.dp))
                         MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
                     }
                 } else {
-                    Spacer(Modifier.height(0.dp))
+                    DeleteInfoSection(pageCount = pageCount)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -148,7 +142,7 @@ private fun ManagePagesFooter(
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+        transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -292,14 +286,14 @@ private fun MoveDestinationSection(
     }
     val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
-    AnimatedContent(
-        targetState = needsAnchor,
-        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-    ) { showAnchor ->
-        if (showAnchor) {
-            val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-            Column {
-                Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(8.dp))
+    Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
+        AnimatedContent(
+            targetState = needsAnchor,
+            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
+        ) { showAnchor ->
+            if (showAnchor) {
+                val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -312,9 +306,38 @@ private fun MoveDestinationSection(
                     )
                     Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 }
+            } else {
+                val hint = if (request.destination == PageMoveDestination.AT_START) {
+                    "Placed at the start of the document (before page 1)."
+                } else {
+                    "Placed at the end of the document (after page $pageCount)."
+                }
+                Text(hint, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             }
-        } else {
-            Spacer(Modifier.height(0.dp))
+        }
+    }
+}
+
+@Composable
+private fun DeleteInfoSection(pageCount: Int) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 16.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Remove selected pages", color = DesktopTheme.ink, style = DesktopTheme.body)
+            Text(
+                "Deletes the chosen pages in one undoable step. Any linked PDF file stays untouched ($pageCount pages currently).",
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.label,
+            )
         }
     }
 }
@@ -327,11 +350,10 @@ private fun DestinationTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
-    val bg by animateColorAsState(if (selected) DesktopTheme.activeSlot else DesktopTheme.control, fade)
-    val border by animateColorAsState(if (selected) DesktopTheme.accent else DesktopTheme.borderStrong, fade)
-    val ink by animateColorAsState(if (selected) DesktopTheme.ink else DesktopTheme.inkSecondary, fade)
-    val glyphTint by animateColorAsState(if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary, fade)
+    val bg = if (selected) DesktopTheme.activeSlot else DesktopTheme.control
+    val border = if (selected) DesktopTheme.accent else DesktopTheme.borderStrong
+    val ink = if (selected) DesktopTheme.ink else DesktopTheme.inkSecondary
+    val glyphTint = if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary
     Column(
         modifier
             .clip(DesktopTheme.controlShape)
@@ -356,10 +378,7 @@ private fun LivePreviewBox(
     onTogglePage: (Int) -> Unit,
 ) {
     val isRefused = outcome is PageManageOutcome.Refused
-    val summaryColor by animateColorAsState(
-        if (isRefused) DesktopTheme.danger else DesktopTheme.ink,
-        tween(DesignTokens.FADE_TRANSITION_MS),
-    )
+    val summaryColor = if (isRefused) DesktopTheme.danger else DesktopTheme.ink
     val summaryGlyph = when {
         isRefused -> ChromeGlyph.INFO
         mode == PageManageMode.DELETE -> ChromeGlyph.DELETE

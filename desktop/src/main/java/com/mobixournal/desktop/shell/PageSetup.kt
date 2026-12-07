@@ -169,7 +169,7 @@ private fun PageSetupPanel(
     ) {
         AnimatedContent(
             targetState = section,
-            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
         ) { active ->
             if (active == PageSetupSection.PAPER) {
                 PaperSection(page, onStyle, onSpacing)
