@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "balance-manage-pages-animation-timing-and-eliminate-box-text-snaps"
+title = "Balance Manage pages animation timing and eliminate box/text snaps"
+description = "Calibrated Manage pages (PageRangeDialog.kt, PageRangePanel.kt), PageSidebar.kt, and PageSetup.kt animations to balanced 260 ms FastOutSlowInEasing size glides and 220 ms / 180 ms fades: removed Arrangement.spacedBy across AnimatedVisibility(needsAnchor) in AndroidMoveDestinationSection (moving the 8 dp Spacer inside the animated block to remove the snap), added AnimatedContent crossfade on the Before page / After page prefix label, and wrapped the preview summary Row in AnimatedContent with SizeTransform(clip = false, 260 ms) so summary text and line count transition smoothly; updated docs/interface-contract.md §7. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ChromeGeometryGuardTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 3A186D7BB21D7ACB943AB76D39165C7801FD104B00CA41D09ED94C9CEC3B497A) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: preserved classic dialog glass and desktop popupSurface; tokens: 260ms FastOutSlowInEasing size glide + 220ms/180ms fades, zero literals; states: smooth crossfade on changing text labels and line wraps without spacing snaps; parity: matched easing and durations across Android and Desktop; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "host-android-manage-pages-in-root-overlay-with-classic-dialog-glass"
 title = "Host Android Manage pages in root overlay with classic dialog glass"
 description = "Moved PageRangeHost from EditorRegions.kt to root EditorOverlays.kt so Manage pages floats over the entire screen (above top bar, toolbar rail, and Pages/Bookmarks lane), and styled PageRangeDialog.kt with the classic FloatingDialog glass recipe (ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f), AlertDialogDefaults.shape, floatingRim(28.dp), ModalScrim, 24.dp padding) rendered in-window so dynamic height resize stays smooth; updated docs/interface-contract.md §7. Verified :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ChromeGeometryGuardTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 1B3A1816CD7E40ED49776C1454C96D66E7C1D1383EE0C6C651ED78874BAFA391) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."

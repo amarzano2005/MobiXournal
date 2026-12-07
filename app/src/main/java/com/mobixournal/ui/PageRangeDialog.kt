@@ -3,6 +3,8 @@ package com.mobixournal.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
@@ -181,8 +184,10 @@ private fun PageRangeModalBody(
     )
     AnimatedVisibility(
         visible = isMove,
-        enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
-        exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+            expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
+        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+            shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Spacer(Modifier.height(12.dp))
@@ -216,7 +221,10 @@ private fun AndroidConfirmAction(
 ) {
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
+        transitionSpec = {
+            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
+        },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -372,8 +380,9 @@ private fun AndroidMoveDestinationSection(
     pageCount: Int,
     onEdit: (PageManageRequest) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Text("Place them", style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AndroidDestTile("At start", ChromeGlyph.MOVE_TO_START, request.destination == PageMoveDestination.AT_START, Modifier.weight(1f)) {
                 onEdit(request.copy(destination = PageMoveDestination.AT_START))
@@ -392,21 +401,34 @@ private fun AndroidMoveDestinationSection(
             request.destination == PageMoveDestination.AFTER_PAGE
         AnimatedVisibility(
             visible = needsAnchor,
-            enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
-            exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
+            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
         ) {
             val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = request.anchorPage,
-                    onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.width(84.dp),
-                )
-                Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AnimatedContent(
+                        targetState = prefix,
+                        transitionSpec = {
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
+                        },
+                    ) { label ->
+                        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    OutlinedTextField(
+                        value = request.anchorPage,
+                        onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(84.dp),
+                    )
+                    Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -477,9 +499,18 @@ private fun AndroidPreviewBox(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(summaryGlyph.imageVector(), null, Modifier.size(16.dp), tint = summaryColor)
-            Text(summaryText, color = summaryColor, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+        AnimatedContent(
+            targetState = Triple(summaryGlyph, summaryColor, summaryText),
+            transitionSpec = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(tween(180, easing = FastOutSlowInEasing)) using
+                    SizeTransform(clip = false) { _, _ -> tween<IntSize>(260, easing = FastOutSlowInEasing) }
+            },
+        ) { (glyph, color, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(glyph.imageVector(), null, Modifier.size(16.dp), tint = color)
+                Text(text, color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            }
         }
         val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
         val selectedSet = outcome.selected.toSet()

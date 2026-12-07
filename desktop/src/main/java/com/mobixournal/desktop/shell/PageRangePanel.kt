@@ -19,6 +19,8 @@ import com.mobixournal.render.PagePreviewSlot
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -59,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -110,8 +113,10 @@ internal fun PageRangePanel(
             )
             AnimatedVisibility(
                 visible = isMove,
-                enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
-                exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+                enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                    expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
+                exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                    shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
             ) {
                 Column(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
@@ -140,7 +145,10 @@ private fun ManagePagesFooter(
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
+        transitionSpec = {
+            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
+        },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -286,8 +294,10 @@ private fun MoveDestinationSection(
         request.destination == PageMoveDestination.AFTER_PAGE
     AnimatedVisibility(
         visible = needsAnchor,
-        enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
-        exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+            expandVertically(tween(260, easing = FastOutSlowInEasing), expandFrom = Alignment.Top),
+        exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+            shrinkVertically(tween(260, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top),
     ) {
         val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
         Column {
@@ -296,7 +306,15 @@ private fun MoveDestinationSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                AnimatedContent(
+                    targetState = prefix,
+                    transitionSpec = {
+                        fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
+                    },
+                ) { label ->
+                    Text(label, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                }
                 PageNumberField(
                     value = request.anchorPage,
                     label = "$prefix target",
@@ -364,13 +382,22 @@ private fun LivePreviewBox(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlyphMark(summaryGlyph, summaryColor, 14.dp)
-            Text(summaryText, color = summaryColor, style = DesktopTheme.label, modifier = Modifier.weight(1f))
+        AnimatedContent(
+            targetState = Triple(summaryGlyph, summaryColor, summaryText),
+            transitionSpec = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(tween(180, easing = FastOutSlowInEasing)) using
+                    SizeTransform(clip = false) { _, _ -> tween<IntSize>(260, easing = FastOutSlowInEasing) }
+            },
+        ) { (glyph, color, text) ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlyphMark(glyph, color, 14.dp)
+                Text(text, color = color, style = DesktopTheme.label, modifier = Modifier.weight(1f))
+            }
         }
         val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
         val selectedSet = outcome.selected.toSet()

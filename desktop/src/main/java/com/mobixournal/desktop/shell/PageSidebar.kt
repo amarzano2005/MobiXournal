@@ -18,6 +18,7 @@ import com.mobixournal.render.OutlineEdits
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.togetherWith
@@ -183,7 +184,9 @@ fun PageSidebar(
         AnimatedContent(
             targetState = tab.contentsView,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = { fadeIn(tween(140)) togetherWith ExitTransition.None using null },
+            transitionSpec = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith ExitTransition.None using null
+            },
         ) { view ->
             when (view) {
                 DesktopSidebarView.CONTENTS -> ContentsPanel(

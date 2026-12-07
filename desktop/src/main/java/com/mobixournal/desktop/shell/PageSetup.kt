@@ -9,6 +9,7 @@ import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.settings.DesktopTheme
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -169,7 +170,10 @@ private fun PageSetupPanel(
     ) {
         AnimatedContent(
             targetState = section,
-            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
+            transitionSpec = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(tween(180, easing = FastOutSlowInEasing)) using null
+            },
         ) { active ->
             if (active == PageSetupSection.PAPER) {
                 PaperSection(page, onStyle, onSpacing)
