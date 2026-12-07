@@ -18,10 +18,10 @@ import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.OutlineEdits
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -186,9 +186,8 @@ fun PageSidebar(
             targetState = tab.contentsView,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = {
-                (fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) +
-                    slideInVertically(tween(DesignTokens.FADE_TRANSITION_MS)) { 8 }) togetherWith
-                    fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
+                fadeIn(tween(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)) togetherWith
+                    ExitTransition.None
             },
         ) { view ->
             when (view) {

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-manage-pages-and-sidebar-animation-jank-and-inline-page-count"
+title = "Fix Manage pages and sidebar animation jank and inline page count"
+description = "Fixed animation lag and non-linear height transitions in PageRangePanel.kt, PageRangeDialog.kt, and PageSidebar.kt: removed nested animateContentSize / liquidGlassContentSize over AnimatedVisibility, switched expand/shrink + fade to synchronized FastOutSlowInEasing DesignTokens.FADE_TRANSITION_MS, removed 40 per-sheet animatables from preview thumbnails, switched PageSidebar AnimatedContent to fadeIn + ExitTransition.None, moved x of y pages inline beside Pages with a middle dot separator, and updated docs/interface-contract.md. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 1CBB32332BF790F0DD428D2AAB2078999262CB742AB62EFBA4D5E1F78CB4C5A1) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked sidebar surfaces; tokens: FADE_TRANSITION_MS with FastOutSlowInEasing, zero literals; states: single-pass height transitions and direct sheet states; copy: inline Pages · x of y pages readout; parity: identical layout and easing across Desktop and Android; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "add-smooth-section-switch-and-dialog-transitions-across-desktop-and-android"
 title = "Add smooth section-switch and dialog transitions across Desktop and Android"
 description = "Added smooth DesignTokens.GlassMotion / FADE_TRANSITION_MS transitions across Desktop and Android: PageRangePanel.kt & PageRangeDialog.kt (animateContentSize / liquidGlassContentSize, AnimatedVisibility expand/shrink+fade on Move destination & anchor row, AnimatedContent footer crossfade, animateColorAsState & animateFloatAsState on pills, tiles, preview summary, and sheet thumbnails), Desktop PageSidebar.kt (AnimatedContent on Pages/Bookmarks switch), Desktop PageSetup.kt (AnimatedContent on Paper/Format switch), and docs/interface-contract.md (section/state smooth motion default in section 7 & Checklist). Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 5E4EC97194A4BB5BA985BF083A898F8B582DE60FF2EE366C4D39894BC442E13B) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."

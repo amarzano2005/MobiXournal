@@ -21,9 +21,7 @@ import com.mobixournal.render.PagePreviewSlot
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -87,7 +85,8 @@ internal fun PageRangePanel(
 ) {
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
+    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     DesktopDialogFrame(
         title = "Manage pages",
         width = DialogWidth.Standard,
@@ -104,11 +103,7 @@ internal fun PageRangePanel(
             )
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .animateContentSize(spring<IntSize>(spec.openDamping, spec.openStiffness)),
-        ) {
+        Column(Modifier.fillMaxWidth()) {
             ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
             Spacer(Modifier.height(12.dp))
             PagesSelectionSection(
@@ -120,8 +115,8 @@ internal fun PageRangePanel(
             )
             AnimatedVisibility(
                 visible = isMove,
-                enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) + fadeIn(tween(spec.fadeInMs)),
-                exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) + fadeOut(tween(spec.fadeOutMs)),
+                enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
+                exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
             ) {
                 Column(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
@@ -225,16 +220,12 @@ private fun PagesSelectionSection(
 ) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlyphMark(ChromeGlyph.DESCRIPTION, DesktopTheme.inkSecondary, 14.dp)
-            Text("Pages", color = DesktopTheme.ink, style = DesktopTheme.body)
-        }
+        GlyphMark(ChromeGlyph.DESCRIPTION, DesktopTheme.inkSecondary, 14.dp)
+        Text("Pages", color = DesktopTheme.ink, style = DesktopTheme.body)
+        Text("\u00b7", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         Text(
             "$selectedCount of $pageCount ${pageWord(pageCount)}",
             color = DesktopTheme.inkMuted,
@@ -271,7 +262,8 @@ private fun MoveDestinationSection(
     pageCount: Int,
     onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
 ) {
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
+    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     Text("Place them", color = DesktopTheme.ink, style = DesktopTheme.body)
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -304,8 +296,8 @@ private fun MoveDestinationSection(
         request.destination == PageMoveDestination.AFTER_PAGE
     AnimatedVisibility(
         visible = needsAnchor,
-        enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) + fadeIn(tween(spec.fadeInMs)),
-        exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) + fadeOut(tween(spec.fadeOutMs)),
+        enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
+        exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
     ) {
         val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
         Column {
@@ -442,26 +434,22 @@ private fun DesktopPreviewSheet(
     dimmed: Boolean,
     onClick: () -> Unit,
 ) {
-    val targetBg = when {
+    val bg = when {
         selected && deleteMode -> DesktopTheme.danger.copy(alpha = 0.16f)
         selected -> DesktopTheme.accent.copy(alpha = 0.18f)
         else -> DesktopTheme.control
     }
-    val targetBorder = when {
+    val border = when {
         selected && deleteMode -> DesktopTheme.danger
         selected -> DesktopTheme.accent
         else -> DesktopTheme.hairline
     }
-    val targetInk = when {
+    val ink = when {
         selected && deleteMode -> DesktopTheme.danger
         selected -> DesktopTheme.ink
         else -> DesktopTheme.inkSecondary
     }
-    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
-    val bg by animateColorAsState(targetBg, fade)
-    val border by animateColorAsState(targetBorder, fade)
-    val ink by animateColorAsState(targetInk, fade)
-    val alpha by animateFloatAsState(if (dimmed) 0.55f else 1f, tween(DesignTokens.FADE_TRANSITION_MS))
+    val alpha = if (dimmed) 0.55f else 1f
     Box(
         Modifier
             .size(width = 26.dp, height = 34.dp)

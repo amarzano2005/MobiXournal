@@ -3,8 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
@@ -62,7 +62,6 @@ import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 import com.mobixournal.ui.theme.FloatingDialog
-import com.mobixournal.ui.theme.liquidGlassContentSize
 
 /**
  * **Manage pages** — bulk page reordering or deletion in one undoable step.
@@ -85,7 +84,8 @@ internal fun PageRangeDialog(
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
     val scroll = rememberScrollState()
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
+    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -103,8 +103,7 @@ internal fun PageRangeDialog(
                 Column(
                     Modifier
                         .heightIn(max = maxHeight)
-                        .verticalScroll(scroll)
-                        .liquidGlassContentSize(),
+                        .verticalScroll(scroll),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
@@ -117,10 +116,8 @@ internal fun PageRangeDialog(
                     )
                     AnimatedVisibility(
                         visible = isMove,
-                        enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) +
-                            fadeIn(tween(spec.fadeInMs)),
-                        exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) +
-                            fadeOut(tween(spec.fadeOutMs)),
+                        enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
+                        exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
                     ) {
                         AndroidMoveDestinationSection(request, pageCount, onEdit)
                     }
@@ -271,18 +268,21 @@ private fun AndroidPagesSection(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(
-                    ChromeGlyph.DESCRIPTION.imageVector(),
-                    null,
-                    Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("Pages", style = MaterialTheme.typography.labelLarge)
-            }
+            Icon(
+                ChromeGlyph.DESCRIPTION.imageVector(),
+                null,
+                Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Pages", style = MaterialTheme.typography.labelLarge)
+            Text(
+                "\u00b7",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 "$selectedCount of $pageCount ${pageWord(pageCount)}",
                 style = MaterialTheme.typography.labelSmall,
@@ -312,7 +312,8 @@ private fun AndroidMoveDestinationSection(
     pageCount: Int,
     onEdit: (PageManageRequest) -> Unit,
 ) {
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
+    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Place them", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -333,10 +334,8 @@ private fun AndroidMoveDestinationSection(
             request.destination == PageMoveDestination.AFTER_PAGE
         AnimatedVisibility(
             visible = needsAnchor,
-            enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) +
-                fadeIn(tween(spec.fadeInMs)),
-            exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) +
-                fadeOut(tween(spec.fadeOutMs)),
+            enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
+            exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
         ) {
             val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -486,32 +485,22 @@ private fun AndroidPreviewSheet(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(5.dp)
-    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
-    val bg by animateColorAsState(
-        when {
-            selected && deleteMode -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
-            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-            else -> MaterialTheme.colorScheme.surface
-        },
-        fade,
-    )
-    val border by animateColorAsState(
-        when {
-            selected && deleteMode -> MaterialTheme.colorScheme.error
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outlineVariant
-        },
-        fade,
-    )
-    val ink by animateColorAsState(
-        when {
-            selected && deleteMode -> MaterialTheme.colorScheme.error
-            selected -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        fade,
-    )
-    val alpha by animateFloatAsState(if (dimmed) 0.55f else 1f, tween(DesignTokens.FADE_TRANSITION_MS))
+    val bg = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val border = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val ink = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val alpha = if (dimmed) 0.55f else 1f
     Box(
         Modifier
             .size(width = 28.dp, height = 36.dp)
