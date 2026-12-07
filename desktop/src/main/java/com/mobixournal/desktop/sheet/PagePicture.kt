@@ -84,8 +84,11 @@ internal class PagePicture {
      */
     private var tailElements: List<Element> = emptyList()
 
-    /** A contiguous slice of elements and its recorded Skia picture. */
-    private class ChunkRecord(val elements: List<Element>, val picture: Picture)
+    /** A contiguous slice of elements (`sliceSize` slots in the layer) and its recorded Skia picture. */
+    private class ChunkRecord(val elements: List<Element>, val picture: Picture, val sliceSize: Int = elements.size)
+
+    /** The element refs currently excluded from [layerChunks] (e.g. during a live selection drag). */
+    private var activeSkipRefs: Set<com.mobixournal.render.ElementRef> = emptySet()
 
     /** The page [layerChunks] is the record of — the line the tail's elements are measured from. */
     private var basePage: Page? = null
@@ -138,8 +141,6 @@ internal class PagePicture {
          */
         val skip: Element? = null,
         val skipPdfUnderlay: Boolean = false,
-        /** Elements temporarily hidden from the recorded sheet (e.g. during a live selection drag). */
-        val skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
     )
 
     /**
@@ -170,13 +171,15 @@ internal class PagePicture {
             backdropVersion = if (externalPdf) 0 else (backdrop?.version ?: 0),
             skip = skip,
             skipPdfUnderlay = externalPdf,
-            skipRefs = skipRefs,
         )
         val current = shown
         if (wanted != key || current == null || (underlay == null && layerChunks.isEmpty())) {
-            recordAll(wanted, page, measurer)
+            recordAll(wanted, page, measurer, skipRefs)
         } else if (page !== current) {
-            adopt(page, wanted, measurer)
+            if (skipRefs != activeSkipRefs) updateSkipRefs(wanted, current, measurer, skipRefs)
+            adopt(page, wanted, measurer, skipRefs)
+        } else if (skipRefs != activeSkipRefs) {
+            updateSkipRefs(wanted, page, measurer, skipRefs)
         }
         target.drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
@@ -249,6 +252,7 @@ internal class PagePicture {
         basePage = null
         shown = null
         key = null
+        activeSkipRefs = emptySet()
         tailElements = emptyList()
         shift?.close()
         shift = null
@@ -261,19 +265,26 @@ internal class PagePicture {
      * A new page arrived: record only what was appended on top of it, or patch only the changed
      * chunk(s) of a dense page when elements were erased or modified.
      */
-    private fun adopt(page: Page, wanted: Key, measurer: TextMeasurer) {
-        if (wanted.skip != null || wanted.skipRefs.isNotEmpty()) return recordAll(wanted, page, measurer)
-        val base = basePage ?: return recordAll(wanted, page, measurer)
+    private fun adopt(
+        page: Page,
+        wanted: Key,
+        measurer: TextMeasurer,
+        skipRefs: Set<com.mobixournal.render.ElementRef> = activeSkipRefs,
+    ) {
+        if (wanted.skip != null || skipRefs.isNotEmpty() || activeSkipRefs.isNotEmpty()) {
+            return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
+        }
+        val base = basePage ?: return recordAll(wanted, page, measurer, skipRefs)
         val added = appendedElements(base, page)
-            ?: return patchChunksOrRecordAll(wanted, page, measurer)
+            ?: return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         if (added.size > MAX_TAIL_ELEMENTS || page.layers.lastIndex in wanted.hiddenLayers) {
-            return patchChunksOrRecordAll(wanted, page, measurer)
+            return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
         if (added.size < tailCount && !dropTailsDown(added.size)) {
-            return patchChunksOrRecordAll(wanted, page, measurer)
+            return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
         if (!stillTheSameRun(added)) {
-            return patchChunksOrRecordAll(wanted, page, measurer)
+            return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
         val fresh = added.subList(tailCount, added.size)
         if (fresh.isNotEmpty()) {
@@ -314,16 +325,24 @@ internal class PagePicture {
      * Patch only the chunks whose elements changed (e.g. during an eraser drag on a dense page),
      * leaving untouched chunks and the underlay picture intact.
      */
-    private fun patchChunksOrRecordAll(wanted: Key, page: Page, measurer: TextMeasurer) {
-        val prevShown = shown ?: return recordAll(wanted, page, measurer)
+    private fun patchChunksOrRecordAll(
+        wanted: Key,
+        page: Page,
+        measurer: TextMeasurer,
+        skipRefs: Set<com.mobixournal.render.ElementRef> = activeSkipRefs,
+    ) {
+        val prevShown = shown ?: return recordAll(wanted, page, measurer, skipRefs)
+        if (wanted.skip != null || skipRefs.isNotEmpty() || activeSkipRefs.isNotEmpty()) {
+            return recordAll(wanted, page, measurer, skipRefs)
+        }
         if (page.layers.size != prevShown.layers.size || layerChunks.size != page.layers.size) {
-            return recordAll(wanted, page, measurer)
+            return recordAll(wanted, page, measurer, skipRefs)
         }
         var totalPrev = 0
         for ((li, layer) in prevShown.layers.withIndex()) {
             if (li !in wanted.hiddenLayers) totalPrev += layer.elements.size
         }
-        if (totalPrev <= CHUNK_SIZE) return recordAll(wanted, page, measurer)
+        if (totalPrev <= CHUNK_SIZE) return recordAll(wanted, page, measurer, skipRefs)
 
         if (tails.isNotEmpty()) {
             val top = page.layers.lastIndex
@@ -347,6 +366,59 @@ internal class PagePicture {
         basePage = page
         shown = page
         key = wanted
+        activeSkipRefs = skipRefs
+        chunkRecords++
+    }
+
+    /**
+     * Re-record only the chunks affected by a change in [skipRefs] (when starting or ending a live
+     * selection drag), leaving [underlay] and all other chunks untouched.
+     */
+    private fun updateSkipRefs(
+        wanted: Key,
+        page: Page,
+        measurer: TextMeasurer,
+        skipRefs: Set<com.mobixournal.render.ElementRef>,
+    ) {
+        if (layerChunks.size != page.layers.size || tails.isNotEmpty()) {
+            return recordAll(wanted, page, measurer, skipRefs)
+        }
+        var total = 0
+        for ((li, layer) in page.layers.withIndex()) {
+            if (li !in wanted.hiddenLayers) total += layer.elements.size
+        }
+        if (total <= CHUNK_SIZE) return recordAll(wanted, page, measurer, skipRefs)
+
+        for ((li, layer) in page.layers.withIndex()) {
+            if (li in wanted.hiddenLayers) continue
+            val oldSkip = activeSkipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == li) it.elementIndex else null }
+            val newSkip = skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == li) it.elementIndex else null }
+            if (oldSkip == newSkip) continue
+            val chunks = layerChunks[li]
+            val updated = ArrayList<ChunkRecord>(chunks.size)
+            var pos = 0
+            for (chunk in chunks) {
+                val end = pos + chunk.sliceSize
+                val touched = oldSkip.any { it in pos until end } || newSkip.any { it in pos until end }
+                if (!touched) {
+                    updated.add(chunk)
+                } else {
+                    chunk.picture.close()
+                    val slice = if (newSkip.isEmpty()) {
+                        layer.elements.subList(pos, end).toList()
+                    } else {
+                        val filtered = ArrayList<Element>(end - pos)
+                        for (i in pos until end) if (i !in newSkip) filtered.add(layer.elements[i])
+                        filtered
+                    }
+                    val pic = record(wanted, page) { drawElements(slice, wanted.density, measurer, wanted.skip) }
+                    updated.add(ChunkRecord(slice, pic, sliceSize = end - pos))
+                }
+                pos = end
+            }
+            layerChunks[li] = updated
+        }
+        activeSkipRefs = skipRefs
         chunkRecords++
     }
 
@@ -441,11 +513,11 @@ internal class PagePicture {
                 }
                 filtered
             }
-            if (slice.isNotEmpty()) {
+            if (slice.isNotEmpty() || skipInLayer.isNotEmpty()) {
                 val pic = record(wanted, page) {
                     drawElements(slice, wanted.density, measurer, wanted.skip)
                 }
-                chunks += ChunkRecord(slice, pic)
+                chunks += ChunkRecord(slice, pic, sliceSize = end - pos)
             }
             pos = end
         }
@@ -453,7 +525,12 @@ internal class PagePicture {
     }
 
     /** The one place the whole page becomes drawing instructions — a full record, and a new base. */
-    private fun recordAll(wanted: Key, page: Page, measurer: TextMeasurer) {
+    private fun recordAll(
+        wanted: Key,
+        page: Page,
+        measurer: TextMeasurer,
+        skipRefs: Set<com.mobixournal.render.ElementRef> = activeSkipRefs,
+    ) {
         underlay?.close()
         underlay = null
         for (chunks in layerChunks) {
@@ -477,13 +554,14 @@ internal class PagePicture {
                 layerChunks.add(emptyList())
                 continue
             }
-            val skipInLayer = if (wanted.skipRefs.isEmpty()) emptySet()
-            else wanted.skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == index) it.elementIndex else null }
+            val skipInLayer = if (skipRefs.isEmpty()) emptySet()
+            else skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == index) it.elementIndex else null }
             layerChunks.add(recordLayerChunks(wanted, page, layer.elements, skipInLayer, measurer))
         }
         basePage = page
         shown = page
         key = wanted
+        activeSkipRefs = skipRefs
         records++
     }
 

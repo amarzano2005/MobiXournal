@@ -287,6 +287,7 @@ private suspend fun AwaitPointerEventScope.transformSelection(
         tab.selection = selection
     }
     onLiveDrag(cancel)
+    if (liveSelection != null) liveSelection.value = LiveSelection(selection.refs, selection.region)
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
     var lastX = press.first * density
     var lastY = press.second * density
