@@ -234,6 +234,21 @@ enum class ChromeGlyph {
      */
     SETTINGS,
 
+    /** Two vertical arrows: swap or move a selection of pages. */
+    SWAP_VERT,
+
+    /** Left arrow into a start bar: place pages at the start of the document. */
+    MOVE_TO_START,
+
+    /** Right arrow into an end bar: place pages at the end of the document. */
+    MOVE_TO_END,
+
+    /** Arrow pointing before a page sheet: place pages before a target page. */
+    INSERT_BEFORE,
+
+    /** Arrow pointing after a page sheet: place pages after a target page. */
+    INSERT_AFTER,
+
     /**
      * The repository's own mark: the project's page, as one compact door (the About page's GitHub button).
      *
@@ -449,6 +464,16 @@ object ChromeGlyphCatalogue {
             "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z" +
                 "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4Z" +
                 "M11 7H13V9H11ZM11 11H13V17H11Z"
+        ChromeGlyph.SWAP_VERT ->
+            "M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"
+        ChromeGlyph.MOVE_TO_START ->
+            "M18.41 16.59L13.82 12l4.59-4.59L17 6l-6 6 6 6 1.41-1.41zM6 6h2v12H6V6z"
+        ChromeGlyph.MOVE_TO_END ->
+            "M5.59 7.41L10.18 12l-4.59 4.59L7 18l6-6-6-6-1.41 1.41zM16 6h2v12h-2V6z"
+        ChromeGlyph.INSERT_BEFORE ->
+            "M2 11h5.17l-2.58-2.59L6 7l5 5-5 5-1.41-1.41L7.17 13H2v-2zM14 4h7c.55 0 1 .45 1 1v14c0 .55-.45 1-1 1h-7c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1zm1 2v12h5V6h-5z"
+        ChromeGlyph.INSERT_AFTER ->
+            "M3 4h7c.55 0 1 .45 1 1v14c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1zm1 2v12h5V6H4zM22 11h-5.17l2.58-2.59L18 7l-5 5 5 5 1.41-1.41L16.83 13H22v-2z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +

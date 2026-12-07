@@ -1,21 +1,18 @@
 package com.mobixournal.desktop
 
-import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopContainer
 import com.mobixournal.desktop.io.DesktopDocument
 import com.mobixournal.desktop.io.DesktopPdfImport
 import com.mobixournal.desktop.io.DocumentLoader
-import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.PageBackdrop
 import com.mobixournal.desktop.shell.DesktopPages
 import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.desktop.shell.PageRangePanel
-import com.mobixournal.desktop.shell.settle
 
-import com.mobixournal.render.PageRangePlan
-import com.mobixournal.render.PageRangeRequest
-import com.mobixournal.render.PageRanges
+import com.mobixournal.render.PageManageMode
+import com.mobixournal.render.PageManageRequest
+import com.mobixournal.render.PageMoveDestination
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -28,9 +25,9 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.mobixournal.format.mobix.PageSource
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.Background
-import com.mobixournal.format.mobix.PageSource
 import java.io.File
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
@@ -44,12 +41,12 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * **Manage pages** — the advanced half of the page section: a whole range moved or removed at once.
+ * **Manage pages** — bulk page moves and deletions in one undoable step.
  *
- * The commands are checked against a real tab (the list they change, the undo step they record, the
- * document the next save writes), the refusals against the panel's own rules, and the surface against the
- * material it must wear: the accent on *Move pages* and the refusal red on *Delete pages* — a destructive
- * command is `DesktopTheme.danger`, never the document red, which belongs to the PDF convention.
+ * Checks smart opening defaults (never opening in an error state on page 1), contiguous and
+ * non-contiguous selections (`2,4-5`), unambiguous placement (`At start`, `Before page`, `After page`,
+ * `At end`), undo, PDF reference preservation on delete, and surface ink (`DesktopTheme.accent` for Move,
+ * `DesktopTheme.danger` for Delete).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class DesktopPageRangeTest {
@@ -67,79 +64,111 @@ class DesktopPageRangeTest {
     private fun pagesOf(tabs: DesktopTabs) =
         DesktopPages(tabs, { _, _ -> }, { 595.0 to 842.0 })
 
-    private fun DesktopPages.typed(first: String, last: String, target: String) {
-        editRange { PageRangeRequest(first, last, target) }
-    }
-
     @Test
-    fun `opening proposes the page in view and the front of the document`() {
+    fun `opening proposes a valid move from both page 1 and middle pages`() {
         val tabs = tabs()
         val tab = tabs.active!!
-        tab.page = 2
         val pages = pagesOf(tabs)
 
+        tab.page = 0
         assertTrue(pages.openRange())
+        assertEquals(
+            PageManageRequest(
+                mode = PageManageMode.MOVE,
+                pages = "1",
+                destination = PageMoveDestination.AT_END,
+                anchorPage = "6",
+            ),
+            pages.range,
+        )
 
-        assertEquals(PageRangeRequest(first = "3", last = "3", target = "1"), pages.range)
+        tab.page = 2
+        assertTrue(pages.openRange())
+        assertEquals(
+            PageManageRequest(
+                mode = PageManageMode.MOVE,
+                pages = "3",
+                destination = PageMoveDestination.AT_START,
+                anchorPage = "1",
+            ),
+            pages.range,
+        )
         pages.closeRange()
         assertEquals(null, pages.range)
     }
 
     @Test
-    fun `deleting a range takes the run out as one undo step`() {
+    fun `deleting non-contiguous pages takes them out as one undo step`() {
         val tabs = tabs(pages = 6)
         val tab = tabs.active!!
         val pages = pagesOf(tabs)
-        assertEquals(6, tab.document.pageCount)
+        val labels = (0 until 6).map { tab.document.page(it).width }
 
         assertTrue(pages.openRange())
-        pages.typed(first = "2", last = "4", target = "1")
-        assertTrue("pages 2..4 are removed", pages.deleteRange())
+        pages.editRange {
+            PageManageRequest(mode = PageManageMode.DELETE, pages = "2, 4-5")
+        }
+        assertTrue("pages 2, 4, 5 are removed", pages.deleteRange())
 
-        assertEquals("three pages left", 3, tab.document.pageCount)
+        assertEquals(listOf(labels[0], labels[2], labels[5]), (0 until 3).map { tab.document.page(it).width })
         assertEquals("the panel closed on success", null, pages.range)
         assertTrue("one step to undo", tab.undo())
-        assertEquals("and the run is back", 6, tab.document.pageCount)
+        assertEquals("all six pages are back", 6, tab.document.pageCount)
     }
 
     @Test
-    fun `moving a range lands its first page where the target says`() {
+    fun `moving a selection before or to the end lands cleanly and undoes in one step`() {
         val tabs = tabs(pages = 5)
         val tab = tabs.active!!
         val pages = pagesOf(tabs)
         val labels = (0 until 5).map { tab.document.page(it).width }
 
         assertTrue(pages.openRange())
-        pages.typed(first = "1", last = "2", target = "5")
+        pages.editRange {
+            PageManageRequest(
+                mode = PageManageMode.MOVE,
+                pages = "1-2",
+                destination = PageMoveDestination.AT_END,
+            )
+        }
         assertTrue(pages.moveRange())
 
-        assertEquals("the run moved to the end", listOf(labels[2], labels[3], labels[4], labels[0], labels[1]),
-            (0 until 5).map { tab.document.page(it).width })
-        assertEquals("the view follows the range", 4, tab.page)
+        assertEquals(
+            listOf(labels[2], labels[3], labels[4], labels[0], labels[1]),
+            (0 until 5).map { tab.document.page(it).width },
+        )
+        assertEquals(3, tab.page)
         assertTrue(tab.undo())
         assertEquals(labels, (0 until 5).map { tab.document.page(it).width })
     }
 
     @Test
-    fun `the whole document is never deleted, and a target inside the run does nothing`() {
+    fun `whole document deletion and anchor inside selection are refused`() {
         val tabs = tabs(pages = 4)
         val tab = tabs.active!!
         val pages = pagesOf(tabs)
         val before = (0 until 4).map { tab.document.page(it).width }
 
         assertTrue(pages.openRange())
-        pages.typed(first = "1", last = "4", target = "1")
+        pages.editRange { PageManageRequest(mode = PageManageMode.DELETE, pages = "1-4") }
         assertFalse("every page selected is refused", pages.deleteRange())
         assertEquals(4, tab.document.pageCount)
 
-        pages.typed(first = "2", last = "3", target = "3")
-        assertFalse("a target inside the run changes nothing", pages.moveRange())
+        pages.editRange {
+            PageManageRequest(
+                mode = PageManageMode.MOVE,
+                pages = "2-3",
+                destination = PageMoveDestination.BEFORE_PAGE,
+                anchorPage = "3",
+            )
+        }
+        assertFalse("an anchor inside the selection changes nothing", pages.moveRange())
         assertEquals(before, (0 until 4).map { tab.document.page(it).width })
     }
 
-    /** The user's own case: pruning the opening pages of a scanned PDF must not take the PDF with them. */
+    /** Pruning the opening pages of a scanned PDF must not take the PDF reference with them. */
     @Test
-    fun `deleting a range that holds the pdf reference keeps the pdf`() {
+    fun `deleting pages that hold the pdf reference keeps the pdf`() {
         val pdf = File(temp.root, "scan.pdf")
         PDDocument().use { doc ->
             repeat(4) { doc.addPage(PDPage(PDRectangle(595f, 842f))) }
@@ -154,63 +183,77 @@ class DesktopPageRangeTest {
             backdrop = PageBackdrop(bundled = { null }, documentDir = temp.root),
         )
         val tabs = DesktopTabs().also { it.open(document) }
-        val tab = tabs.active!!
         val pages = pagesOf(tabs)
 
         assertTrue(pages.openRange())
-        pages.typed(first = "1", last = "2", target = "1")
+        pages.editRange { PageManageRequest(mode = PageManageMode.DELETE, pages = "1-2") }
         assertTrue(pages.deleteRange())
 
-        assertEquals("two sheets left", 2, document.pageCount)
-        assertNotNull("the document still carries its PDF", document.pdfSource())
-        assertEquals("and the numbering follows the source", listOf(2, 3),
-            document.model.pages.map { (it.background as Background.Pdf).pageNo })
+        assertEquals(2, document.pageCount)
+        assertNotNull(document.pdfSource())
+        assertEquals(listOf(2, 3), document.model.pages.map { (it.background as Background.Pdf).pageNo })
         for (index in 0 until 2) {
             assertNotNull(document.backdrop.image(document.page(index).background))
         }
     }
 
-    /**
-     * The surface's material: the accent is the commit (*Move pages*) and the refusal red the destructive
-     * answer (*Delete pages*), on the family's glass, with English words.
-     */
+    /** Move mode wears the accent and Delete mode wears the refusal red (`DesktopTheme.danger`). */
     @Test
     fun `move wears the accent and delete the refusal red`() {
-        val scene = ImageComposeScene(460, 420, Density(1f)) {
-            Box(Modifier.size(460.dp, 420.dp)) {
+        val movePixels = renderPanelPixels(
+            PageManageRequest(
+                mode = PageManageMode.MOVE,
+                pages = "2-4",
+                destination = PageMoveDestination.AT_START,
+            ),
+        )
+        val deletePixels = renderPanelPixels(
+            PageManageRequest(
+                mode = PageManageMode.DELETE,
+                pages = "2-4",
+            ),
+        )
+        val accent = countNear(movePixels, DesktopTheme.accent)
+        val red = countNear(deletePixels, DesktopTheme.danger)
+        assertTrue("the move commit is written in the accent ($accent px)", accent > 40)
+        assertTrue("the destructive answer in the refusal red ($red px)", red > 40)
+    }
+
+    private fun renderPanelPixels(request: PageManageRequest) =
+        ImageComposeScene(520, 560, Density(1f)) {
+            Box(Modifier.size(520.dp, 560.dp)) {
                 PageRangePanel(
-                    request = PageRangeRequest(first = "2", last = "4", target = "1"),
+                    request = request,
                     pageCount = 6,
+                    currentPage = 1,
                     onEdit = {},
                     onMove = { counters[0]++ },
                     onDelete = { counters[1]++ },
                     onClose = {},
                 )
             }
-        }
-        try {
-            Snapshot.sendApplyNotifications()
-            // The surface arrives on the family's spring: let it settle before reading its ink.
-            var nanos = 0L
-            repeat(60) {
-                nanos += 16_000_000L
-                scene.render(nanos)
-            }
-            val pixels = scene.render(nanos).toComposeImageBitmap().toPixelMap()
-            var accent = 0
-            var red = 0
-            for (x in 0 until pixels.width) {
-                for (y in 0 until pixels.height) {
-                    val colour = pixels[x, y]
-                    if (near(colour, DesktopTheme.accent)) accent++
-                    if (near(colour, DesktopTheme.danger)) red++
+        }.let { scene ->
+            try {
+                Snapshot.sendApplyNotifications()
+                var nanos = 0L
+                repeat(60) {
+                    nanos += 16_000_000L
+                    scene.render(nanos)
                 }
+                scene.render(nanos).toComposeImageBitmap().toPixelMap()
+            } finally {
+                scene.close()
             }
-            assertTrue("the commit is written in the accent ($accent px)", accent > 40)
-            assertTrue("the destructive answer in the refusal red ($red px)", red > 40)
-        } finally {
-            scene.close()
         }
+
+    private fun countNear(pixels: androidx.compose.ui.graphics.PixelMap, target: Color): Int {
+        var count = 0
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) {
+                if (near(pixels[x, y], target)) count++
+            }
+        }
+        return count
     }
 
     private fun near(colour: Color, target: Color): Boolean =

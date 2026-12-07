@@ -132,7 +132,7 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
      * The **Manage pages** card's typed answer, or null while it is closed. A range is a question about
      * the page list rather than about one page, so it sits with the chrome that asked it.
      */
-    var pageRange by mutableStateOf<com.mobixournal.render.PageRangeRequest?>(null)
+    var pageRange by mutableStateOf<com.mobixournal.render.PageManageRequest?>(null)
 
     /** Whether the lateral **page list** is showing, down the same edge the rail is docked on. */
     var pageListOpen by mutableStateOf(false)

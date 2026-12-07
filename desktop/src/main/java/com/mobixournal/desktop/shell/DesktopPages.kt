@@ -17,9 +17,9 @@ import com.mobixournal.desktop.tools.StripSide
 import com.mobixournal.desktop.tools.ToolStripMetrics
 
 import com.mobixournal.design.ReorderMath
-import com.mobixournal.render.PageRangePlan
-import com.mobixournal.render.PageRangeRequest
-import com.mobixournal.render.PageRanges
+import com.mobixournal.render.PageManageOutcome
+import com.mobixournal.render.PageManagePlans
+import com.mobixournal.render.PageManageRequest
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -505,15 +505,15 @@ internal class DesktopPages(
      * It lives with the page commands rather than in the shell because it is one more way to change the
      * **list**, and every one of those goes through this class.
      */
-    var range by mutableStateOf<PageRangeRequest?>(null)
+    var range by mutableStateOf<PageManageRequest?>(null)
         private set
 
-    /** Open the panel on the page in view — a range of one, which the reader widens by typing. */
+    /** Open the panel on the page in view, proposing a move that stays valid out of the box. */
     fun openRange(): Boolean {
         val tab = active() ?: return false
         val count = tab.document.pageCount
         if (count <= 0) return false
-        range = PageRanges.opening(count, tab.page)
+        range = PageManagePlans.opening(count, tab.page)
         return true
     }
 
@@ -521,55 +521,53 @@ internal class DesktopPages(
         range = null
     }
 
-    /** Retype one field of the open question. */
-    fun editRange(transform: (PageRangeRequest) -> PageRangeRequest) {
+    /** Retype or toggle one part of the open Manage pages question. */
+    fun editRange(transform: (PageManageRequest) -> PageManageRequest) {
         range = range?.let(transform)
     }
 
     /**
-     * **Move** the typed range so that its first page lands where the target field says — one undo step.
+     * **Move** the selected pages to the chosen destination as one undo step.
      *
      * The list is the document's order, so a PDF-backed document reorders which source page is drawn where
-     * without touching the PDF, and the reference stays wherever it was (a reference is a fact about the
-     * file, not about a position in the list).
+     * without touching the PDF, and the reference stays wherever it was.
      */
     fun moveRange(): Boolean {
         val tab = active() ?: return false
         val count = tab.document.pageCount
         val typed = range ?: return false
-        val pages = PageRanges.pages(typed, count) as? PageRangePlan.Pages ?: return false
-        val target = PageRanges.target(typed, count) as? PageRangePlan.Pages ?: return false
-        if (PageRanges.moveRefusal(pages, target) != null) return false
+        val outcome = PageManagePlans.evaluate(typed, count) as? PageManageOutcome.ReadyMove ?: return false
+        val selected = outcome.selected.toSet()
         val before = tab.document.snapshot()
-        val moved = PageOps.moveRange(tab.document.model.pages, pages.first, pages.last, target.first)
+        val moved = PageOps.moveAll(tab.document.model.pages, selected, outcome.targetIndex)
         if (moved === tab.document.model.pages) return false
-        val order = ReorderMath.moveRange(count, pages.first, pages.last, target.first)
+        val order = ReorderMath.moveGroup(count, selected, outcome.targetIndex)
         tab.document.replacePages(moved)
         tab.record(before)
         onReorder(tab, order)
-        selectPage(tab, target.first.coerceIn(0, tab.document.pageCount - 1))
+        selectPage(tab, outcome.targetIndex.coerceIn(0, tab.document.pageCount - 1))
         range = null
         return true
     }
 
     /**
-     * **Delete** the typed range as one undo step, keeping the document's PDF reference when the run
+     * **Delete** the selected pages as one undo step, keeping the document's PDF reference when the selection
      * happens to hold the page that carries it ([PdfPageReferences.keep]).
      */
     fun deleteRange(): Boolean {
         val tab = active() ?: return false
         val count = tab.document.pageCount
         val typed = range ?: return false
-        val pages = PageRanges.pages(typed, count) as? PageRangePlan.Pages ?: return false
-        if (PageRanges.deleteRefusal(pages, count) != null) return false
+        val outcome = PageManagePlans.evaluate(typed, count) as? PageManageOutcome.ReadyDelete ?: return false
+        val selected = outcome.selected.toSet()
         val before = tab.document.snapshot()
-        val kept = PageOps.removeAll(tab.document.model.pages, (pages.first..pages.last).toSet())
+        val kept = PageOps.removeAll(tab.document.model.pages, selected)
         if (kept === tab.document.model.pages) return false
         val remaining = PdfPageReferences.keep(tab.document.model.pages, kept)
         tab.document.replacePages(remaining, removedTargets(tab, kept))
         tab.record(before)
         onStructure(tab)
-        selectPage(tab, pages.first.coerceIn(0, tab.document.pageCount - 1))
+        selectPage(tab, outcome.selected.first().coerceIn(0, tab.document.pageCount - 1))
         range = null
         return true
     }

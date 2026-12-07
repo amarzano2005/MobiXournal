@@ -88,8 +88,9 @@ What it does today:
   menu reorder them, and a thumbnail **dragged** onto another row lands there (the pointer's row, with the
   list scrolling under it while the pointer rests against an edge — `PageReorder`,
   `PageSidebarDragTest`); each is one `PageOps` edit and one undo step (`DesktopPdfPageListTest`).
-  **Manage pages…** takes a run at once: *pages 3 to 7* moved so its first page starts where you type, or
-  removed, refused when that would empty the document (`PageRanges`, `DesktopPageRangeTest`). Several rows
+  **Manage pages…** separates **Move** and **Delete** over a unified selection (`3-5`, `2, 4-6`), with
+  explicit *At start / Before page / After page / At end* placement, a clickable sheet preview, and refusal
+  guards (`PageManagePlans`, `DesktopPageRangeTest`). Several rows
   are also picked **in the list itself** — a plain click picks one, **Ctrl** adds or drops one, **Shift**
   takes the run from the last one clicked — and the pick is what a drag then carries, as one block, and
   what the bar that replaces the layers list deletes, in a single undo step either way

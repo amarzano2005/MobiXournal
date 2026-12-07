@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-manage-pages-with-move-delete-modes-icons-and-live-preview"
+title = "Redesign Manage pages with Move/Delete modes, icons, and live preview"
+description = "Redesigned Manage pages across mobix-core (ChromeGlyphs.kt, PageManagePlans.kt, PageManagePlansTest.kt), Desktop (DesktopPages.kt, PageRangePanel.kt, DesktopPageRangeTest.kt), Android (EditorUiState.kt, DocumentNavigationPanel.kt, EditorRegions.kt, PageRangeHost.kt, PageRangeDialog.kt), and docs (docs/pages-and-paper.md, docs/desktop-workstation.md): separated Move and Delete modes, unified selection syntax (3-5, 2, 4-6), unambiguous At start / Before page / After page / At end placement with shared schematic ChromeGlyph icons, and a clickable miniature sheet preview. Verified :mobix-core:test (PageManagePlansTest, PageRangesSelectionTest), :desktop:test (DesktopPageRangeTest, ChromeGlyphsTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest), :app:testDebugUnitTest (ChromeGlyphPathsTest, ShapeFeedbackTest, ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest), 140/141 guards in verify.cmd --ui-guards (only pre-existing PackageStructureTest desktop package cap failure on HEAD), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 12D801A459A3DBC1C31E4569F4323C3F5C6ECF69891105D6ABF28E663F8C32E2) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: DesktopDialogFrame opaque popupSurface on desktop and FloatingDialog glass on Android; tokens: DesktopTheme tokens on desktop and MaterialTheme.colorScheme on Android with zero hex literals; glyph: shared ChromeGlyph catalogue entries (SWAP_VERT, MOVE_TO_START, MOVE_TO_END, INSERT_BEFORE, INSERT_AFTER, DELETE, DESCRIPTION, INFO); states: active Move accent, active Delete danger red, disabled action buttons when refused, live clickable sheet preview; copy: English labels, explicit Cancel + Move/Delete N pages; parity: both shells evaluate PageManagePlans identically; docs: pages-and-paper.md and desktop-workstation.md updated; tests: PageManagePlansTest, DesktopPageRangeTest, ChromeGlyphsTest, ChromeGlyphPathsTest, ColorContractGuardTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest."
+
+[[task]]
 id = "tune-pen-parameters-spacing"
 title = "Tune PenParametersDialog presets and action spacing"
 description = "Added 6dp top padding above Sensitivity slider and -8dp offset on PenParametersDialog action row in EditorDialogs.kt."

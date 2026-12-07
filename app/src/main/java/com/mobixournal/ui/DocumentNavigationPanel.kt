@@ -64,7 +64,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
 import com.mobixournal.design.DocumentNavigationLayout
 import com.mobixournal.render.OutlineEdits
-import com.mobixournal.render.PageRanges
+import com.mobixournal.render.PageManagePlans
 import com.mobixournal.render.PdfOutlineSeeding
 import com.mobixournal.ui.theme.PanelEdgeAir
 import com.mobixournal.ui.theme.rememberChromeColor
@@ -368,7 +368,7 @@ private fun NavigationTabs(ui: EditorUiState, pane: PaneState, onClose: () -> Un
         // list rather than opening one of the views, so it stands beside them instead of inside them
         // (`PageRangeHost` draws the card the window's own *Manage pages* panel answers).
         IconButton(
-            onClick = { ui.pageRange = PageRanges.opening(pane.pageCount, pane.currentPage) },
+            onClick = { ui.pageRange = PageManagePlans.opening(pane.pageCount, pane.currentPage) },
             enabled = pane.pageCount > 1,
             modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp),
         ) {

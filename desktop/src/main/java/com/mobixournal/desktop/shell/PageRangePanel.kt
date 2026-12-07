@@ -1,153 +1,458 @@
 package com.mobixournal.desktop.shell
 
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.rememberClosingValue
-import com.mobixournal.desktop.sheet.number
-import com.mobixournal.desktop.ink.of
+import com.mobixournal.render.PageManageMode
+import com.mobixournal.render.PageManageOutcome
+import com.mobixournal.render.PageManagePlans
+import com.mobixournal.render.PageManageRequest
+import com.mobixournal.render.PageMoveDestination
+import com.mobixournal.render.PagePreviewSlot
 
-import com.mobixournal.render.PageRangePlan
-import com.mobixournal.render.PageRangeRequest
-import com.mobixournal.render.PageRanges
-
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * **Manage pages** — the page section's advanced half: a range of pages moved at once, or removed at once.
+ * **Manage pages** — bulk page reordering or deletion in one undoable step.
  *
- * The page list's one-step rows (move up, move down, remove) are the right tools for a sheet or two; a
- * forty-page scan reordered or pruned a chapter at a time is not a place for forty presses. So this panel
- * asks the question in the list's own numbering — *pages 3 to 7* — and acts on the whole run as **one**
- * undo step, through the same `PageOps` edits the rest of the list uses.
- *
- * It is a modal like every other question here ([DesktopDialogFrame]): the window's scrim, the opaque popup
- * surface, English copy, the accent on the move, the refusal red on the destructive answer, and a plain
- * *Done*. A refusal is stated under the fields rather than hidden behind a dead button, so the reader knows
- * why the answer is not available — and it is written in [DesktopTheme.danger], the refusal red, never the
- * PDF's document red.
+ * Separates Move and Delete into distinct modes so deletion never displays an unrelated destination
+ * field, uses the same range syntax as Import PDF (`3-5`, `2, 4-6`), offers unambiguous move anchors
+ * (*At start*, *Before page*, *After page*, *At end*), and renders a clickable miniature sheet preview.
  */
 @Composable
 internal fun PageRangePanel(
-    request: PageRangeRequest,
+    request: PageManageRequest,
     pageCount: Int,
-    onEdit: ((PageRangeRequest) -> PageRangeRequest) -> Unit,
+    currentPage: Int = 0,
+    onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
     onMove: () -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pages = PageRanges.pages(request, pageCount)
-    val target = PageRanges.target(request, pageCount)
-    val moveRefusal = PageRanges.moveRefusal(pages, target)
-    val deleteRefusal = PageRanges.deleteRefusal(pages, pageCount)
-    val canMove = pages is PageRangePlan.Pages && target is PageRangePlan.Pages && moveRefusal == null
-    val canDelete = pages is PageRangePlan.Pages && deleteRefusal == null
-
+    val outcome = PageManagePlans.evaluate(request, pageCount)
+    val isMove = request.mode == PageManageMode.MOVE
     DesktopDialogFrame(
         title = "Manage pages",
         width = DialogWidth.Standard,
-        subtitle = "Act on a whole run of pages at once, in one step you can undo.",
+        subtitle = "One undoable step \u00b7 $pageCount ${if (pageCount == 1) "page" else "pages"} in document",
         onDismiss = onClose,
         modifier = modifier,
-        // One row of answers, in the order they are read: what takes pages away, what moves them, and the
-        // plain word that closes the card.
         footer = {
-            PanelButton(
-                label = "Delete pages",
-                primary = false,
-                enabled = canDelete,
-                destructive = true,
-                onClick = onDelete,
+            ManagePagesFooter(
+                isMove = isMove,
+                outcome = outcome,
+                onClose = onClose,
+                onMove = onMove,
+                onDelete = onDelete,
             )
-            PanelButton(label = "Move pages", primary = true, enabled = canMove, onClick = onMove)
-            PanelButton(label = "Done", primary = false, enabled = true, onClick = onClose)
         },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Pages", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-            Spacer(Modifier.width(10.dp))
-            PageNumberField(
-                value = request.first,
-                label = "First page of the range",
-                onValue = { typed -> onEdit { it.copy(first = typed) } },
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("to", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-            Spacer(Modifier.width(8.dp))
-            PageNumberField(
-                value = request.last,
-                label = "Last page of the range",
-                onValue = { typed -> onEdit { it.copy(last = typed) } },
-            )
-            Spacer(Modifier.width(10.dp))
-            Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Start them on page", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-            Spacer(Modifier.width(10.dp))
-            PageNumberField(
-                value = request.target,
-                label = "Page the range should start on",
-                onValue = { typed -> onEdit { it.copy(target = typed) } },
+        ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
+        Spacer(Modifier.height(12.dp))
+        PagesSelectionSection(
+            request = request,
+            selectedCount = outcome.selected.size,
+            pageCount = pageCount,
+            currentPage = currentPage,
+            onEdit = onEdit,
+        )
+        if (isMove) {
+            Spacer(Modifier.height(12.dp))
+            MoveDestinationSection(
+                request = request,
+                pageCount = pageCount,
+                onEdit = onEdit,
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text(
-            noteFor(pages, target, moveRefusal, deleteRefusal),
-            color = if (pages is PageRangePlan.Invalid) DesktopTheme.danger else DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
+        LivePreviewBox(
+            mode = request.mode,
+            pageCount = pageCount,
+            outcome = outcome,
+            onTogglePage = { index -> onEdit { PageManagePlans.togglePage(it, index, pageCount) } },
         )
-        Spacer(Modifier.height(2.dp))
     }
 }
 
-/** The one sentence under the fields: what is wrong, in the order the reader would fix it. */
-private fun noteFor(
-    pages: PageRangePlan,
-    target: PageRangePlan,
-    moveRefusal: String?,
-    deleteRefusal: String?,
-): String = when {
-    pages is PageRangePlan.Invalid -> pages.message
-    deleteRefusal != null -> deleteRefusal
-    target is PageRangePlan.Invalid -> target.message
-    moveRefusal != null -> moveRefusal
-    else -> "Moving keeps every page; deleting takes the run out of the document. The PDF itself is untouched."
+@Composable
+private fun ManagePagesFooter(
+    isMove: Boolean,
+    outcome: PageManageOutcome,
+    onClose: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
+    if (isMove) {
+        val ready = outcome as? PageManageOutcome.ReadyMove
+        val count = ready?.selected?.size ?: 0
+        val label = if (ready != null) "Move $count ${pageWord(count)}" else "Move pages"
+        DesktopButton(
+            label = label,
+            variant = DesktopButtonVariant.Primary,
+            enabled = ready != null,
+            leadingIcon = { GlyphMark(ChromeGlyph.SWAP_VERT, DesktopTheme.onAccent, 14.dp) },
+            onClick = onMove,
+        )
+    } else {
+        val ready = outcome as? PageManageOutcome.ReadyDelete
+        val count = ready?.selected?.size ?: 0
+        val label = if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages"
+        DesktopButton(
+            label = label,
+            variant = DesktopButtonVariant.Destructive,
+            enabled = ready != null,
+            leadingIcon = { GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 14.dp) },
+            onClick = onDelete,
+        )
+    }
 }
 
+@Composable
+private fun ModeSwitcherRow(mode: PageManageMode, onSelect: (PageManageMode) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val moveActive = mode == PageManageMode.MOVE
+        DesktopButton(
+            label = "Move",
+            variant = if (moveActive) DesktopButtonVariant.Primary else DesktopButtonVariant.Secondary,
+            modifier = Modifier.weight(1f),
+            leadingIcon = {
+                GlyphMark(
+                    ChromeGlyph.SWAP_VERT,
+                    if (moveActive) DesktopTheme.onAccent else DesktopTheme.inkSecondary,
+                    14.dp,
+                )
+            },
+            onClick = { onSelect(PageManageMode.MOVE) },
+        )
+        val deleteActive = mode == PageManageMode.DELETE
+        DesktopButton(
+            label = "Delete",
+            variant = if (deleteActive) DesktopButtonVariant.Destructive else DesktopButtonVariant.Secondary,
+            modifier = Modifier.weight(1f),
+            leadingIcon = {
+                GlyphMark(
+                    ChromeGlyph.DELETE,
+                    if (deleteActive) DesktopTheme.danger else DesktopTheme.inkSecondary,
+                    14.dp,
+                )
+            },
+            onClick = { onSelect(PageManageMode.DELETE) },
+        )
+    }
+}
+
+@Composable
+private fun PagesSelectionSection(
+    request: PageManageRequest,
+    selectedCount: Int,
+    pageCount: Int,
+    currentPage: Int,
+    onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphMark(ChromeGlyph.DESCRIPTION, DesktopTheme.inkSecondary, 14.dp)
+            Text("Pages", color = DesktopTheme.ink, style = DesktopTheme.body)
+        }
+        Text(
+            "$selectedCount of $pageCount ${pageWord(pageCount)}",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+        )
+    }
+    Spacer(Modifier.height(6.dp))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DesktopTextField(
+            value = request.pages,
+            onValueChange = { typed -> onEdit { it.copy(pages = typed) } },
+            placeholder = "e.g. 3-5 or 2, 4-6",
+            description = "Pages to manage",
+            typing = true,
+            modifier = Modifier.weight(1f),
+            height = 32.dp,
+        )
+        val currentLabel = "${(currentPage + 1).coerceIn(1, pageCount.coerceAtLeast(1))}"
+        DesktopButton(
+            label = "Current",
+            variant = DesktopButtonVariant.Secondary,
+            onClick = { onEdit { it.copy(pages = currentLabel) } },
+        )
+    }
+}
+
+@Composable
+private fun MoveDestinationSection(
+    request: PageManageRequest,
+    pageCount: Int,
+    onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
+) {
+    Text("Place them", color = DesktopTheme.ink, style = DesktopTheme.body)
+    Spacer(Modifier.height(6.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DestinationTile(
+            label = "At start",
+            glyph = ChromeGlyph.MOVE_TO_START,
+            selected = request.destination == PageMoveDestination.AT_START,
+            modifier = Modifier.weight(1f),
+        ) { onEdit { it.copy(destination = PageMoveDestination.AT_START) } }
+        DestinationTile(
+            label = "Before page",
+            glyph = ChromeGlyph.INSERT_BEFORE,
+            selected = request.destination == PageMoveDestination.BEFORE_PAGE,
+            modifier = Modifier.weight(1f),
+        ) { onEdit { it.copy(destination = PageMoveDestination.BEFORE_PAGE) } }
+        DestinationTile(
+            label = "After page",
+            glyph = ChromeGlyph.INSERT_AFTER,
+            selected = request.destination == PageMoveDestination.AFTER_PAGE,
+            modifier = Modifier.weight(1f),
+        ) { onEdit { it.copy(destination = PageMoveDestination.AFTER_PAGE) } }
+        DestinationTile(
+            label = "At end",
+            glyph = ChromeGlyph.MOVE_TO_END,
+            selected = request.destination == PageMoveDestination.AT_END,
+            modifier = Modifier.weight(1f),
+        ) { onEdit { it.copy(destination = PageMoveDestination.AT_END) } }
+    }
+    if (request.destination == PageMoveDestination.BEFORE_PAGE ||
+        request.destination == PageMoveDestination.AFTER_PAGE
+    ) {
+        Spacer(Modifier.height(8.dp))
+        val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+            PageNumberField(
+                value = request.anchorPage,
+                label = "$prefix target",
+                onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
+            )
+            Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        }
+    }
+}
+
+@Composable
+private fun DestinationTile(
+    label: String,
+    glyph: ChromeGlyph,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val bg = if (selected) DesktopTheme.activeSlot else DesktopTheme.control
+    val border = if (selected) DesktopTheme.accent else DesktopTheme.borderStrong
+    val ink = if (selected) DesktopTheme.ink else DesktopTheme.inkSecondary
+    Column(
+        modifier
+            .clip(DesktopTheme.controlShape)
+            .background(bg, DesktopTheme.controlShape)
+            .border(1.dp, border, DesktopTheme.controlShape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        GlyphMark(glyph, if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary, 16.dp)
+        Text(label, color = ink, style = DesktopTheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LivePreviewBox(
+    mode: PageManageMode,
+    pageCount: Int,
+    outcome: PageManageOutcome,
+    onTogglePage: (Int) -> Unit,
+) {
+    val isRefused = outcome is PageManageOutcome.Refused
+    val summaryColor = if (isRefused) DesktopTheme.danger else DesktopTheme.ink
+    val summaryGlyph = when {
+        isRefused -> ChromeGlyph.INFO
+        mode == PageManageMode.DELETE -> ChromeGlyph.DELETE
+        else -> ChromeGlyph.SWAP_VERT
+    }
+    val summaryText = when (outcome) {
+        is PageManageOutcome.ReadyMove -> outcome.summary
+        is PageManageOutcome.ReadyDelete -> outcome.summary
+        is PageManageOutcome.Refused -> outcome.message
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphMark(summaryGlyph, summaryColor, 14.dp)
+            Text(summaryText, color = summaryColor, style = DesktopTheme.label, modifier = Modifier.weight(1f))
+        }
+        val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
+        val selectedSet = outcome.selected.toSet()
+        val slots = PageManagePlans.previewWindow(baseOrder, selectedSet, maxVisible = 10)
+        val insertionStart = (outcome as? PageManageOutcome.ReadyMove)?.targetIndex
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            slots.forEach { slot ->
+                when (slot) {
+                    PagePreviewSlot.Ellipsis -> Text(
+                        "\u2026",
+                        color = DesktopTheme.inkMuted,
+                        style = DesktopTheme.label,
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp),
+                    )
+                    is PagePreviewSlot.Sheet -> {
+                        val posInOrder = baseOrder.indexOf(slot.pageIndex)
+                        if (insertionStart != null && posInOrder == insertionStart) {
+                            Box(
+                                Modifier
+                                    .width(2.dp)
+                                    .height(34.dp)
+                                    .background(DesktopTheme.accent, DesktopTheme.controlShape),
+                            )
+                        }
+                        DesktopPreviewSheet(
+                            pageIndex = slot.pageIndex,
+                            selected = slot.pageIndex in selectedSet,
+                            deleteMode = mode == PageManageMode.DELETE,
+                            dimmed = isRefused && slot.pageIndex !in selectedSet,
+                            onClick = { onTogglePage(slot.pageIndex) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopPreviewSheet(
+    pageIndex: Int,
+    selected: Boolean,
+    deleteMode: Boolean,
+    dimmed: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg: Color
+    val border: Color
+    val ink: Color
+    when {
+        selected && deleteMode -> {
+            bg = DesktopTheme.danger.copy(alpha = 0.16f)
+            border = DesktopTheme.danger
+            ink = DesktopTheme.danger
+        }
+        selected -> {
+            bg = DesktopTheme.accent.copy(alpha = 0.18f)
+            border = DesktopTheme.accent
+            ink = DesktopTheme.ink
+        }
+        else -> {
+            bg = DesktopTheme.control
+            border = DesktopTheme.hairline
+            ink = DesktopTheme.inkSecondary
+        }
+    }
+    Box(
+        Modifier
+            .size(width = 26.dp, height = 34.dp)
+            .alpha(if (dimmed) 0.55f else 1f)
+            .clip(DesktopTheme.controlShape)
+            .background(bg, DesktopTheme.controlShape)
+            .border(1.dp, border, DesktopTheme.controlShape)
+            .clickable(role = Role.Checkbox, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "${pageIndex + 1}",
+            color = ink,
+            style = DesktopTheme.label.copy(
+                textDecoration = if (selected && deleteMode) TextDecoration.LineThrough else TextDecoration.None,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun GlyphMark(glyph: ChromeGlyph, color: Color, size: Dp) {
+    Canvas(Modifier.size(size)) { drawChromeGlyph(glyph, color) }
+}
+
+private fun pageWord(count: Int): String = if (count == 1) "page" else "pages"
+
 /**
- * One page number, typed: the window's one field ([DesktopTextField]) that takes digits only.
- *
- * Digits and a length cap, so a paste of prose cannot become a page number; the panel's own validation
- * still owns what the number means. Its spoken name and its refusal travel with the field, so a reader who
- * never sees the sentence under the row still meets it.
+ * One page number, typed: digits only, four characters at most — so a paste of prose cannot become a
+ * page number.
  */
 @Composable
 internal fun PageNumberField(
     value: String,
     label: String,
     onValue: (String) -> Unit,
-    /** The sentence that makes this field unusable, if any — carried to a screen reader with the field. */
     errorText: String? = null,
 ) {
     Box(
@@ -167,8 +472,7 @@ internal fun PageNumberField(
 }
 
 /**
- * The shell's overlay for the panel: the card, on the family's spring, held for its exit. The frame
- * supplies the blocker — no stroke lands on the page behind a question.
+ * The shell's overlay for the panel: the card, on the family's spring, held for its exit.
  */
 @Composable
 internal fun BoxScope.PageRangeHost(state: DesktopShellState) {
@@ -180,6 +484,7 @@ internal fun BoxScope.PageRangeHost(state: DesktopShellState) {
                 PageRangePanel(
                     request = request,
                     pageCount = state.active?.document?.pageCount ?: 0,
+                    currentPage = state.active?.page ?: 0,
                     onEdit = pages::editRange,
                     onMove = { pages.moveRange() },
                     onDelete = { pages.deleteRange() },

@@ -1,142 +1,462 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mobixournal.render.PageRangePlan
-import com.mobixournal.render.PageRangeRequest
-import com.mobixournal.render.PageRanges
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.render.PageManageMode
+import com.mobixournal.render.PageManageOutcome
+import com.mobixournal.render.PageManagePlans
+import com.mobixournal.render.PageManageRequest
+import com.mobixournal.render.PageMoveDestination
+import com.mobixournal.render.PagePreviewSlot
 import com.mobixournal.ui.theme.FloatingDialog
 
 /**
- * **Manage pages** — the tablet's half of the window's `PageRangePanel`: a run of pages moved to
- * another place in the document, or taken out of it, as **one** undoable step.
+ * **Manage pages** — bulk page reordering or deletion in one undoable step.
  *
- * The one-step rows in the Pages menu are the right tools for a sheet or two; a forty-page scan
- * reordered or pruned a chapter at a time is not a place for forty presses. So the question is asked
- * in the page list's own numbering — *pages 3 to 7, starting on page 1* — and answered by the whole run
- * at once.
- *
- * Every rule lives in the shared `PageRanges`: what the fields mean, what a dead button means, and the
- * sentence under them. The window's panel reads the same three functions, so "pages 3 to 7" is the same
- * range on both shells and a refusal is never one shell's opinion.
+ * Mirrors the desktop panel through the shared [PageManagePlans]: separate *Move* and *Delete* modes,
+ * unified range syntax (`3-5`, `2, 4-6`), unambiguous move placement (*At start*, *Before page*, *After
+ * page*, *At end*), and a clickable miniature sheet preview.
  */
 @Composable
 internal fun PageRangeDialog(
-    request: PageRangeRequest,
+    request: PageManageRequest,
     pageCount: Int,
-    onEdit: (PageRangeRequest) -> Unit,
-    onMove: (first: Int, last: Int, target: Int) -> Unit,
-    onDelete: (first: Int, last: Int) -> Unit,
+    currentPage: Int,
+    onEdit: (PageManageRequest) -> Unit,
+    onMove: (selected: List<Int>, target: Int) -> Unit,
+    onDelete: (selected: List<Int>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val pages = PageRanges.pages(request, pageCount)
-    val target = PageRanges.target(request, pageCount)
-    val moveRefusal = PageRanges.moveRefusal(pages, target)
-    val deleteRefusal = PageRanges.deleteRefusal(pages, pageCount)
-    val canMove = pages is PageRangePlan.Pages && target is PageRangePlan.Pages && moveRefusal == null
-    val canDelete = pages is PageRangePlan.Pages && deleteRefusal == null
+    val outcome = PageManagePlans.evaluate(request, pageCount)
+    val isMove = request.mode == PageManageMode.MOVE
+    val scroll = rememberScrollState()
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Manage pages") },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Manage pages")
+                Text(
+                    "One undoable step \u00b7 $pageCount ${pageWord(pageCount)} in document",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Act on a whole run of pages at once, in one step you can undo.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            BoxWithConstraints {
+                Column(
+                    Modifier
+                        .heightIn(max = maxHeight)
+                        .verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("Pages", style = MaterialTheme.typography.bodyMedium)
-                    RangeField(request.first, "First page of the range") { onEdit(request.copy(first = it)) }
-                    Text("to", style = MaterialTheme.typography.bodyMedium)
-                    RangeField(request.last, "Last page of the range") { onEdit(request.copy(last = it)) }
-                }
-                Text("of $pageCount", style = MaterialTheme.typography.labelSmall)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("Start them on page", style = MaterialTheme.typography.bodyMedium)
-                    RangeField(request.target, "Page the range should start on") {
-                        onEdit(request.copy(target = it))
+                    AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
+                    AndroidPagesSection(
+                        request = request,
+                        selectedCount = outcome.selected.size,
+                        pageCount = pageCount,
+                        currentPage = currentPage,
+                        onEdit = onEdit,
+                    )
+                    if (isMove) {
+                        AndroidMoveDestinationSection(request, pageCount, onEdit)
                     }
+                    AndroidPreviewBox(
+                        mode = request.mode,
+                        pageCount = pageCount,
+                        outcome = outcome,
+                        onTogglePage = { idx -> onEdit(PageManagePlans.togglePage(request, idx, pageCount)) },
+                    )
                 }
-                // A refusal is stated under the fields rather than hidden behind a dead button, so the
-                // reader knows why the answer they typed cannot be used.
-                Text(
-                    rangeNote(pages, target, moveRefusal, deleteRefusal),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (pages is PageRangePlan.Invalid) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
-                    enabled = canDelete,
-                    onClick = {
-                        if (pages is PageRangePlan.Pages) onDelete(pages.first, pages.last)
-                    },
-                ) { Text("Delete pages") }
-                TextButton(
-                    enabled = canMove,
-                    onClick = {
-                        if (pages is PageRangePlan.Pages && target is PageRangePlan.Pages) {
-                            onMove(pages.first, pages.last, target.first)
-                        }
-                    },
-                ) { Text("Move pages") }
-            }
+            AndroidConfirmAction(isMove, outcome, onMove, onDelete)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
-/** The one sentence under the fields: what is wrong, in the order the reader would fix it. */
-private fun rangeNote(
-    pages: PageRangePlan,
-    target: PageRangePlan,
-    moveRefusal: String?,
-    deleteRefusal: String?,
-): String = when {
-    pages is PageRangePlan.Invalid -> pages.message
-    deleteRefusal != null -> deleteRefusal
-    target is PageRangePlan.Invalid -> target.message
-    moveRefusal != null -> moveRefusal
-    else -> "Moving keeps every page; deleting takes the run out of the document."
-}
-
-/**
- * One page number, typed: digits only, four characters at most — so a paste of prose cannot become a
- * page number, while the shared rules above still own what the number means.
- */
 @Composable
-private fun RangeField(value: String, label: String, onValue: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { typed -> onValue(typed.filter(Char::isDigit).take(4)) },
-        singleLine = true,
-        placeholder = { Text(label, style = MaterialTheme.typography.labelSmall) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        textStyle = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.width(110.dp),
-    )
+private fun AndroidConfirmAction(
+    isMove: Boolean,
+    outcome: PageManageOutcome,
+    onMove: (List<Int>, Int) -> Unit,
+    onDelete: (List<Int>) -> Unit,
+) {
+    if (isMove) {
+        val ready = outcome as? PageManageOutcome.ReadyMove
+        val count = ready?.selected?.size ?: 0
+        Button(
+            enabled = ready != null,
+            onClick = { if (ready != null) onMove(ready.selected, ready.targetIndex) },
+        ) {
+            Icon(ChromeGlyph.SWAP_VERT.imageVector(), null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (ready != null) "Move $count ${pageWord(count)}" else "Move pages")
+        }
+    } else {
+        val ready = outcome as? PageManageOutcome.ReadyDelete
+        val count = ready?.selected?.size ?: 0
+        Button(
+            enabled = ready != null,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+            onClick = { if (ready != null) onDelete(ready.selected) },
+        ) {
+            Icon(ChromeGlyph.DELETE.imageVector(), null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages")
+        }
+    }
 }
+
+@Composable
+private fun AndroidModeSwitcher(mode: PageManageMode, onSelect: (PageManageMode) -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ModePill(
+            label = "Move",
+            glyph = ChromeGlyph.SWAP_VERT,
+            selected = mode == PageManageMode.MOVE,
+            destructive = false,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(PageManageMode.MOVE) }
+        ModePill(
+            label = "Delete",
+            glyph = ChromeGlyph.DELETE,
+            selected = mode == PageManageMode.DELETE,
+            destructive = true,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(PageManageMode.DELETE) }
+    }
+}
+
+@Composable
+private fun ModePill(
+    label: String,
+    glyph: ChromeGlyph,
+    selected: Boolean,
+    destructive: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val bg = when {
+        selected && destructive -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+    }
+    val ink = when {
+        selected && destructive -> MaterialTheme.colorScheme.onError
+        selected -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier
+            .clip(shape)
+            .background(bg, shape)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(glyph.imageVector(), null, Modifier.size(16.dp), tint = ink)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label,
+            color = ink,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+private fun AndroidPagesSection(
+    request: PageManageRequest,
+    selectedCount: Int,
+    pageCount: Int,
+    currentPage: Int,
+    onEdit: (PageManageRequest) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(
+                    ChromeGlyph.DESCRIPTION.imageVector(),
+                    null,
+                    Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("Pages", style = MaterialTheme.typography.labelLarge)
+            }
+            Text(
+                "$selectedCount of $pageCount ${pageWord(pageCount)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = request.pages,
+                onValueChange = { onEdit(request.copy(pages = it)) },
+                singleLine = true,
+                placeholder = { Text("e.g. 3-5 or 2, 4-6", style = MaterialTheme.typography.bodySmall) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            val currentLabel = "${(currentPage + 1).coerceIn(1, pageCount.coerceAtLeast(1))}"
+            OutlinedButton(onClick = { onEdit(request.copy(pages = currentLabel)) }) {
+                Text("Current")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AndroidMoveDestinationSection(
+    request: PageManageRequest,
+    pageCount: Int,
+    onEdit: (PageManageRequest) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Place them", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AndroidDestTile("At start", ChromeGlyph.MOVE_TO_START, request.destination == PageMoveDestination.AT_START, Modifier.weight(1f)) {
+                onEdit(request.copy(destination = PageMoveDestination.AT_START))
+            }
+            AndroidDestTile("Before", ChromeGlyph.INSERT_BEFORE, request.destination == PageMoveDestination.BEFORE_PAGE, Modifier.weight(1f)) {
+                onEdit(request.copy(destination = PageMoveDestination.BEFORE_PAGE))
+            }
+            AndroidDestTile("After", ChromeGlyph.INSERT_AFTER, request.destination == PageMoveDestination.AFTER_PAGE, Modifier.weight(1f)) {
+                onEdit(request.copy(destination = PageMoveDestination.AFTER_PAGE))
+            }
+            AndroidDestTile("At end", ChromeGlyph.MOVE_TO_END, request.destination == PageMoveDestination.AT_END, Modifier.weight(1f)) {
+                onEdit(request.copy(destination = PageMoveDestination.AT_END))
+            }
+        }
+        if (request.destination == PageMoveDestination.BEFORE_PAGE ||
+            request.destination == PageMoveDestination.AFTER_PAGE
+        ) {
+            val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = request.anchorPage,
+                    onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.width(84.dp),
+                )
+                Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AndroidDestTile(
+    label: String,
+    glyph: ChromeGlyph,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface
+    val border = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val ink = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier
+            .clip(shape)
+            .background(bg, shape)
+            .border(1.dp, border, shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(glyph.imageVector(), null, Modifier.size(18.dp), tint = ink)
+        Text(
+            label,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AndroidPreviewBox(
+    mode: PageManageMode,
+    pageCount: Int,
+    outcome: PageManageOutcome,
+    onTogglePage: (Int) -> Unit,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    val isRefused = outcome is PageManageOutcome.Refused
+    val summaryColor = if (isRefused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val summaryGlyph = when {
+        isRefused -> ChromeGlyph.INFO
+        mode == PageManageMode.DELETE -> ChromeGlyph.DELETE
+        else -> ChromeGlyph.SWAP_VERT
+    }
+    val summaryText = when (outcome) {
+        is PageManageOutcome.ReadyMove -> outcome.summary
+        is PageManageOutcome.ReadyDelete -> outcome.summary
+        is PageManageOutcome.Refused -> outcome.message
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(summaryGlyph.imageVector(), null, Modifier.size(16.dp), tint = summaryColor)
+            Text(summaryText, color = summaryColor, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+        }
+        val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
+        val selectedSet = outcome.selected.toSet()
+        val slots = PageManagePlans.previewWindow(baseOrder, selectedSet, maxVisible = 10)
+        val insertionStart = (outcome as? PageManageOutcome.ReadyMove)?.targetIndex
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            slots.forEach { slot ->
+                when (slot) {
+                    PagePreviewSlot.Ellipsis -> Text(
+                        "\u2026",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp),
+                    )
+                    is PagePreviewSlot.Sheet -> {
+                        val posInOrder = baseOrder.indexOf(slot.pageIndex)
+                        if (insertionStart != null && posInOrder == insertionStart) {
+                            Box(
+                                Modifier
+                                    .width(2.dp)
+                                    .height(36.dp)
+                                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(1.dp)),
+                            )
+                        }
+                        AndroidPreviewSheet(
+                            pageIndex = slot.pageIndex,
+                            selected = slot.pageIndex in selectedSet,
+                            deleteMode = mode == PageManageMode.DELETE,
+                            dimmed = isRefused && slot.pageIndex !in selectedSet,
+                            onClick = { onTogglePage(slot.pageIndex) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AndroidPreviewSheet(
+    pageIndex: Int,
+    selected: Boolean,
+    deleteMode: Boolean,
+    dimmed: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(5.dp)
+    val bg = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val border = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val ink = when {
+        selected && deleteMode -> MaterialTheme.colorScheme.error
+        selected -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box(
+        Modifier
+            .size(width = 28.dp, height = 36.dp)
+            .alpha(if (dimmed) 0.55f else 1f)
+            .clip(shape)
+            .background(bg, shape)
+            .border(1.dp, border, shape)
+            .clickable(role = Role.Checkbox, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "${pageIndex + 1}",
+            color = ink,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                textDecoration = if (selected && deleteMode) TextDecoration.LineThrough else TextDecoration.None,
+            ),
+        )
+    }
+}
+
+private fun pageWord(count: Int): String = if (count == 1) "page" else "pages"
