@@ -14,14 +14,12 @@ import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.drawPageContent
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.sheet.rememberSelectionTap
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.OutlineEdits
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -185,10 +183,7 @@ fun PageSidebar(
         AnimatedContent(
             targetState = tab.contentsView,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = {
-                fadeIn(tween(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)) togetherWith
-                    ExitTransition.None
-            },
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
         ) { view ->
             when (view) {
                 DesktopSidebarView.CONTENTS -> ContentsPanel(

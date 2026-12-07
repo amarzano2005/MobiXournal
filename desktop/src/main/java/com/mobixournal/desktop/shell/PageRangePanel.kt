@@ -19,14 +19,12 @@ import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -46,6 +44,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +60,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -85,8 +83,6 @@ internal fun PageRangePanel(
 ) {
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
-    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
-    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     DesktopDialogFrame(
         title = "Manage pages",
         width = DialogWidth.Standard,
@@ -103,7 +99,11 @@ internal fun PageRangePanel(
             )
         },
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)),
+        ) {
             ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
             Spacer(Modifier.height(12.dp))
             PagesSelectionSection(
@@ -113,14 +113,17 @@ internal fun PageRangePanel(
                 currentPage = currentPage,
                 onEdit = onEdit,
             )
-            AnimatedVisibility(
-                visible = isMove,
-                enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
-                exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.height(12.dp))
-                    MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
+            AnimatedContent(
+                targetState = isMove,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+            ) { showMove ->
+                if (showMove) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.height(12.dp))
+                        MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
+                    }
+                } else {
+                    Spacer(Modifier.height(0.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -145,10 +148,7 @@ private fun ManagePagesFooter(
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = {
-            fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
-                fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
-        },
+        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -225,7 +225,7 @@ private fun PagesSelectionSection(
     ) {
         GlyphMark(ChromeGlyph.DESCRIPTION, DesktopTheme.inkSecondary, 14.dp)
         Text("Pages", color = DesktopTheme.ink, style = DesktopTheme.body)
-        Text("\u00b7", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        Box(Modifier.size(4.dp).background(DesktopTheme.inkSecondary, CircleShape))
         Text(
             "$selectedCount of $pageCount ${pageWord(pageCount)}",
             color = DesktopTheme.inkMuted,
@@ -262,8 +262,6 @@ private fun MoveDestinationSection(
     pageCount: Int,
     onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
 ) {
-    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
-    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     Text("Place them", color = DesktopTheme.ink, style = DesktopTheme.body)
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -294,26 +292,29 @@ private fun MoveDestinationSection(
     }
     val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
-    AnimatedVisibility(
-        visible = needsAnchor,
-        enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
-        exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
-    ) {
-        val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-        Column {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-                PageNumberField(
-                    value = request.anchorPage,
-                    label = "$prefix target",
-                    onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
-                )
-                Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+    AnimatedContent(
+        targetState = needsAnchor,
+        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+    ) { showAnchor ->
+        if (showAnchor) {
+            val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+            Column {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                    PageNumberField(
+                        value = request.anchorPage,
+                        label = "$prefix target",
+                        onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
+                    )
+                    Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                }
             }
+        } else {
+            Spacer(Modifier.height(0.dp))
         }
     }
 }

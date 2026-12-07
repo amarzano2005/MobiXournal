@@ -1,7 +1,6 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.mobixournal.desktop.shell
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DialogWidth
@@ -170,10 +169,7 @@ private fun PageSetupPanel(
     ) {
         AnimatedContent(
             targetState = section,
-            transitionSpec = {
-                fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
-                    fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
-            },
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
         ) { active ->
             if (active == PageSetupSection.PAPER) {
                 PaperSection(page, onStyle, onSpacing)

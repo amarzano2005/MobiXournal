@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "use-plot-fade-size-transitions-in-manage-pages-and-chunky-dot-separator"
+title = "Use Plot fade/size transitions in Manage pages and chunky dot separator"
+description = "Switched Manage pages (PageRangePanel.kt, PageRangeDialog.kt), PageSidebar.kt, and PageSetup.kt to the exact Plot motion recipe: liquidGlassContentSize() / animateContentSize(spring(0.85f, 420f)) paired with AnimatedContent crossfades (fadeIn(tween(180)) togetherWith fadeOut(tween(140)) / liquidGlassFadeTransform()), replacing expandVertically/shrinkVertically, and replaced the thin middle dot beside Pages with a solid 4 dp CircleShape dot on both shells. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 C63CDBE079E6EFFAC3C662542D1E3D7E017D3C304ACF598DDCE4C9B28A662101) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked surfaces; tokens: Plot spring(0.85f, 420f) + 180ms/140ms fade, zero hex literals; states: 4 dp CircleShape dot separator and smooth crossfades; parity: Desktop and Android share the exact Plot transition timing and layout; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "fix-manage-pages-and-sidebar-animation-jank-and-inline-page-count"
 title = "Fix Manage pages and sidebar animation jank and inline page count"
 description = "Fixed animation lag and non-linear height transitions in PageRangePanel.kt, PageRangeDialog.kt, and PageSidebar.kt: removed nested animateContentSize / liquidGlassContentSize over AnimatedVisibility, switched expand/shrink + fade to synchronized FastOutSlowInEasing DesignTokens.FADE_TRANSITION_MS, removed 40 per-sheet animatables from preview thumbnails, switched PageSidebar AnimatedContent to fadeIn + ExitTransition.None, moved x of y pages inline beside Pages with a middle dot separator, and updated docs/interface-contract.md. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 1CBB32332BF790F0DD428D2AAB2078999262CB742AB62EFBA4D5E1F78CB4C5A1) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."

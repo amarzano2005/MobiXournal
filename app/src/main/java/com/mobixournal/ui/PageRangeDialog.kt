@@ -1,15 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
@@ -62,6 +55,8 @@ import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.liquidGlassFadeTransform
 
 /**
  * **Manage pages** — bulk page reordering or deletion in one undoable step.
@@ -84,8 +79,6 @@ internal fun PageRangeDialog(
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
     val scroll = rememberScrollState()
-    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
-    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -103,7 +96,8 @@ internal fun PageRangeDialog(
                 Column(
                     Modifier
                         .heightIn(max = maxHeight)
-                        .verticalScroll(scroll),
+                        .verticalScroll(scroll)
+                        .liquidGlassContentSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
@@ -114,12 +108,15 @@ internal fun PageRangeDialog(
                         currentPage = currentPage,
                         onEdit = onEdit,
                     )
-                    AnimatedVisibility(
-                        visible = isMove,
-                        enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
-                        exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
-                    ) {
-                        AndroidMoveDestinationSection(request, pageCount, onEdit)
+                    AnimatedContent(
+                        targetState = isMove,
+                        transitionSpec = { liquidGlassFadeTransform() },
+                    ) { showMove ->
+                        if (showMove) {
+                            AndroidMoveDestinationSection(request, pageCount, onEdit)
+                        } else {
+                            Spacer(Modifier.height(0.dp))
+                        }
                     }
                     AndroidPreviewBox(
                         mode = request.mode,
@@ -146,10 +143,7 @@ private fun AndroidConfirmAction(
 ) {
     AnimatedContent(
         targetState = isMove,
-        transitionSpec = {
-            fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
-                fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
-        },
+        transitionSpec = { liquidGlassFadeTransform() },
     ) { move ->
         if (move) {
             val ready = outcome as? PageManageOutcome.ReadyMove
@@ -278,10 +272,10 @@ private fun AndroidPagesSection(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text("Pages", style = MaterialTheme.typography.labelLarge)
-            Text(
-                "\u00b7",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(
+                Modifier
+                    .size(4.dp)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
             )
             Text(
                 "$selectedCount of $pageCount ${pageWord(pageCount)}",
@@ -312,8 +306,6 @@ private fun AndroidMoveDestinationSection(
     pageCount: Int,
     onEdit: (PageManageRequest) -> Unit,
 ) {
-    val sizeAnim = tween<IntSize>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
-    val fadeAnim = tween<Float>(DesignTokens.FADE_TRANSITION_MS, easing = FastOutSlowInEasing)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Place them", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -332,23 +324,26 @@ private fun AndroidMoveDestinationSection(
         }
         val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
             request.destination == PageMoveDestination.AFTER_PAGE
-        AnimatedVisibility(
-            visible = needsAnchor,
-            enter = expandVertically(sizeAnim) + fadeIn(fadeAnim),
-            exit = shrinkVertically(sizeAnim) + fadeOut(fadeAnim),
-        ) {
-            val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = request.anchorPage,
-                    onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.width(84.dp),
-                )
-                Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AnimatedContent(
+            targetState = needsAnchor,
+            transitionSpec = { liquidGlassFadeTransform() },
+        ) { showAnchor ->
+            if (showAnchor) {
+                val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = request.anchorPage,
+                        onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(84.dp),
+                    )
+                    Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Spacer(Modifier.height(0.dp))
             }
         }
     }
