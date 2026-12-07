@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "add-smooth-section-switch-and-dialog-transitions-across-desktop-and-android"
+title = "Add smooth section-switch and dialog transitions across Desktop and Android"
+description = "Added smooth DesignTokens.GlassMotion / FADE_TRANSITION_MS transitions across Desktop and Android: PageRangePanel.kt & PageRangeDialog.kt (animateContentSize / liquidGlassContentSize, AnimatedVisibility expand/shrink+fade on Move destination & anchor row, AnimatedContent footer crossfade, animateColorAsState & animateFloatAsState on pills, tiles, preview summary, and sheet thumbnails), Desktop PageSidebar.kt (AnimatedContent on Pages/Bookmarks switch), Desktop PageSetup.kt (AnimatedContent on Paper/Format switch), and docs/interface-contract.md (section/state smooth motion default in section 7 & Checklist). Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 5E4EC97194A4BB5BA985BF083A898F8B582DE60FF2EE366C4D39894BC442E13B) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: preserved DesktopDialogFrame opaque surface, FloatingDialog glass, and docked band surfaces; tokens: zero literals, all motion timings read DesignTokens.GlassMotion and DesignTokens.FADE_TRANSITION_MS; states: smooth colour/alpha transitions for active, refused, and dimmed states; parity: both shells animate Manage pages and section switches with matching curves; docs: docs/interface-contract.md section 7 and Checklist updated; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "redesign-manage-pages-with-move-delete-modes-icons-and-live-preview"
 title = "Redesign Manage pages with Move/Delete modes, icons, and live preview"
 description = "Redesigned Manage pages across mobix-core (ChromeGlyphs.kt, PageManagePlans.kt, PageManagePlansTest.kt), Desktop (DesktopPages.kt, PageRangePanel.kt, DesktopPageRangeTest.kt), Android (EditorUiState.kt, DocumentNavigationPanel.kt, EditorRegions.kt, PageRangeHost.kt, PageRangeDialog.kt), and docs (docs/pages-and-paper.md, docs/desktop-workstation.md): separated Move and Delete modes, unified selection syntax (3-5, 2, 4-6), unambiguous At start / Before page / After page / At end placement with shared schematic ChromeGlyph icons, and a clickable miniature sheet preview. Verified :mobix-core:test (PageManagePlansTest, PageRangesSelectionTest), :desktop:test (DesktopPageRangeTest, ChromeGlyphsTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest), :app:testDebugUnitTest (ChromeGlyphPathsTest, ShapeFeedbackTest, ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest), 140/141 guards in verify.cmd --ui-guards (only pre-existing PackageStructureTest desktop package cap failure on HEAD), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 12D801A459A3DBC1C31E4569F4323C3F5C6ECF69891105D6ABF28E663F8C32E2) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."

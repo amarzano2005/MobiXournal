@@ -14,8 +14,15 @@ import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.drawPageContent
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.sheet.rememberSelectionTap
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.OutlineEdits
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +39,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -174,38 +182,48 @@ fun PageSidebar(
         // Pages or Contents: one persistent switch, and the view it names fills the sidebar. The choice lives
         // on the tab, so two tabs can read two different views and neither loses its own.
         SidebarViewSwitch(view = tab.contentsView, onView = { tab.contentsView = it })
-        when (tab.contentsView) {
-            DesktopSidebarView.CONTENTS -> ContentsPanel(
-                tab = tab,
-                onSelectPage = onSelectPage,
-                contentsEdits = contentsEdits,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-            DesktopSidebarView.PAGES -> {
-        PageThumbnailList(
-            tab = tab,
-            listState = listState,
-            current = current,
-            selection = selection,
-            revision = revision,
-            cache = cache,
-            drag = drag,
-            onSelectPage = onSelectPage,
-            onRemovePage = onRemovePage,
-            onMovePage = onMovePage,
-            onMovePages = onMovePages,
-            onInsertPage = onInsertPage,
-        )
-        SidebarSections(
-            tab = tab,
-            selection = selection,
-            onSelectPage = onSelectPage,
-            onRemovePages = onRemovePages,
-            onCopyPages = onCopyPages,
-            onCutPages = onCutPages,
-            onPastePages = onPastePages,
-            onSearchHit = onSearchHit,
-        )
+        AnimatedContent(
+            targetState = tab.contentsView,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                (fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) +
+                    slideInVertically(tween(DesignTokens.FADE_TRANSITION_MS)) { 8 }) togetherWith
+                    fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
+            },
+        ) { view ->
+            when (view) {
+                DesktopSidebarView.CONTENTS -> ContentsPanel(
+                    tab = tab,
+                    onSelectPage = onSelectPage,
+                    contentsEdits = contentsEdits,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                DesktopSidebarView.PAGES -> Column(Modifier.fillMaxSize()) {
+                    PageThumbnailList(
+                        tab = tab,
+                        listState = listState,
+                        current = current,
+                        selection = selection,
+                        revision = revision,
+                        cache = cache,
+                        drag = drag,
+                        onSelectPage = onSelectPage,
+                        onRemovePage = onRemovePage,
+                        onMovePage = onMovePage,
+                        onMovePages = onMovePages,
+                        onInsertPage = onInsertPage,
+                    )
+                    SidebarSections(
+                        tab = tab,
+                        selection = selection,
+                        onSelectPage = onSelectPage,
+                        onRemovePages = onRemovePages,
+                        onCopyPages = onCopyPages,
+                        onCutPages = onCutPages,
+                        onPastePages = onPastePages,
+                        onSearchHit = onSearchHit,
+                    )
+                }
             }
         }
     }

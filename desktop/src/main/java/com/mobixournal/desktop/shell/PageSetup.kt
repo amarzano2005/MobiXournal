@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.mobixournal.desktop.shell
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DialogWidth
@@ -8,6 +9,11 @@ import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.settings.DesktopTheme
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -162,10 +168,18 @@ private fun PageSetupPanel(
             PanelButton(label = "Done", primary = true, enabled = true, onClick = onDone)
         },
     ) {
-        if (section == PageSetupSection.PAPER) {
-            PaperSection(page, onStyle, onSpacing)
-        } else {
-            FormatSection(page, onSize, defaultSize, unit, onUnit, onDefault = onSetDefault)
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = {
+                fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
+                    fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
+            },
+        ) { active ->
+            if (active == PageSetupSection.PAPER) {
+                PaperSection(page, onStyle, onSpacing)
+            } else {
+                FormatSection(page, onSize, defaultSize, unit, onUnit, onDefault = onSetDefault)
+            }
         }
     }
 }

@@ -195,6 +195,7 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   geometry and interaction states. The contact marks follow the gesture's timing inside the illustration.
 - **A hover tooltip is not a surface that arrives**: it is the pointer's readout, so it lands with the
   pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
+- **Section switches, conditional blocks, and state tints anywhere in the UI animate smoothly by default** — including docked sidebars, panels, and dialogs, not only floating glass: use `AnimatedContent` (`fadeIn`/`fadeOut` on `DesignTokens.FADE_TRANSITION_MS` / `GlassMotion`, or `liquidGlassFadeTransform()` on Android) instead of bare `when`/`if` swaps, wrap expanding blocks in `AnimatedVisibility` (`expandVertically`/`shrinkVertically` + fade) with `liquidGlassContentSize()` (Android) or `animateContentSize` (Desktop) on the body, and transition selection/error colours with `animateColorAsState` on `DesignTokens.FADE_TRANSITION_MS`.
 - **Drag-to-reorder uses `ReorderTokens` spring physics across both shells**: neighbor gap-opening and
   carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
   `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and
@@ -239,6 +240,7 @@ Before a UI change is called done, every line is true — and `todo.py done` wil
 - [ ] every desktop action has a documented shortcut
 - [ ] both shells agree, or the element is deliberately absent from one
 - [ ] the owning doc is updated and the guard suite is green
+- [ ] section/tab switches, conditional sections, and state tints use `AnimatedContent` / `AnimatedVisibility` / `animateColorAsState` on `DesignTokens.GlassMotion` / `FADE_TRANSITION_MS`
 - [ ] the test that would catch its removal exists
 
 ## Air at a rounded edge

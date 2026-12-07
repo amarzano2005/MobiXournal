@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.shell
 
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
@@ -17,6 +18,18 @@ import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +50,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -56,7 +71,8 @@ import androidx.compose.ui.unit.dp
  *
  * Separates Move and Delete into distinct modes so deletion never displays an unrelated destination
  * field, uses the same range syntax as Import PDF (`3-5`, `2, 4-6`), offers unambiguous move anchors
- * (*At start*, *Before page*, *After page*, *At end*), and renders a clickable miniature sheet preview.
+ * (*At start*, *Before page*, *After page*, *At end*), and renders a clickable miniature sheet preview
+ * with smooth `DesignTokens.GlassMotion` transitions.
  */
 @Composable
 internal fun PageRangePanel(
@@ -71,6 +87,7 @@ internal fun PageRangePanel(
 ) {
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
+    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
     DesktopDialogFrame(
         title = "Manage pages",
         width = DialogWidth.Standard,
@@ -87,30 +104,38 @@ internal fun PageRangePanel(
             )
         },
     ) {
-        ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
-        Spacer(Modifier.height(12.dp))
-        PagesSelectionSection(
-            request = request,
-            selectedCount = outcome.selected.size,
-            pageCount = pageCount,
-            currentPage = currentPage,
-            onEdit = onEdit,
-        )
-        if (isMove) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(spring<IntSize>(spec.openDamping, spec.openStiffness)),
+        ) {
+            ModeSwitcherRow(mode = request.mode) { next -> onEdit { it.copy(mode = next) } }
             Spacer(Modifier.height(12.dp))
-            MoveDestinationSection(
+            PagesSelectionSection(
                 request = request,
+                selectedCount = outcome.selected.size,
                 pageCount = pageCount,
+                currentPage = currentPage,
                 onEdit = onEdit,
             )
+            AnimatedVisibility(
+                visible = isMove,
+                enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) + fadeIn(tween(spec.fadeInMs)),
+                exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) + fadeOut(tween(spec.fadeOutMs)),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(12.dp))
+                    MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            LivePreviewBox(
+                mode = request.mode,
+                pageCount = pageCount,
+                outcome = outcome,
+                onTogglePage = { index -> onEdit { PageManagePlans.togglePage(it, index, pageCount) } },
+            )
         }
-        Spacer(Modifier.height(12.dp))
-        LivePreviewBox(
-            mode = request.mode,
-            pageCount = pageCount,
-            outcome = outcome,
-            onTogglePage = { index -> onEdit { PageManagePlans.togglePage(it, index, pageCount) } },
-        )
     }
 }
 
@@ -123,28 +148,36 @@ private fun ManagePagesFooter(
     onDelete: () -> Unit,
 ) {
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
-    if (isMove) {
-        val ready = outcome as? PageManageOutcome.ReadyMove
-        val count = ready?.selected?.size ?: 0
-        val label = if (ready != null) "Move $count ${pageWord(count)}" else "Move pages"
-        DesktopButton(
-            label = label,
-            variant = DesktopButtonVariant.Primary,
-            enabled = ready != null,
-            leadingIcon = { GlyphMark(ChromeGlyph.SWAP_VERT, DesktopTheme.onAccent, 14.dp) },
-            onClick = onMove,
-        )
-    } else {
-        val ready = outcome as? PageManageOutcome.ReadyDelete
-        val count = ready?.selected?.size ?: 0
-        val label = if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages"
-        DesktopButton(
-            label = label,
-            variant = DesktopButtonVariant.Destructive,
-            enabled = ready != null,
-            leadingIcon = { GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 14.dp) },
-            onClick = onDelete,
-        )
+    AnimatedContent(
+        targetState = isMove,
+        transitionSpec = {
+            fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
+                fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
+        },
+    ) { move ->
+        if (move) {
+            val ready = outcome as? PageManageOutcome.ReadyMove
+            val count = ready?.selected?.size ?: 0
+            val label = if (ready != null) "Move $count ${pageWord(count)}" else "Move pages"
+            DesktopButton(
+                label = label,
+                variant = DesktopButtonVariant.Primary,
+                enabled = ready != null,
+                leadingIcon = { GlyphMark(ChromeGlyph.SWAP_VERT, DesktopTheme.onAccent, 14.dp) },
+                onClick = onMove,
+            )
+        } else {
+            val ready = outcome as? PageManageOutcome.ReadyDelete
+            val count = ready?.selected?.size ?: 0
+            val label = if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages"
+            DesktopButton(
+                label = label,
+                variant = DesktopButtonVariant.Destructive,
+                enabled = ready != null,
+                leadingIcon = { GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 14.dp) },
+                onClick = onDelete,
+            )
+        }
     }
 }
 
@@ -238,6 +271,7 @@ private fun MoveDestinationSection(
     pageCount: Int,
     onEdit: ((PageManageRequest) -> PageManageRequest) -> Unit,
 ) {
+    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
     Text("Place them", color = DesktopTheme.ink, style = DesktopTheme.body)
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -266,22 +300,28 @@ private fun MoveDestinationSection(
             modifier = Modifier.weight(1f),
         ) { onEdit { it.copy(destination = PageMoveDestination.AT_END) } }
     }
-    if (request.destination == PageMoveDestination.BEFORE_PAGE ||
+    val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
+    AnimatedVisibility(
+        visible = needsAnchor,
+        enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) + fadeIn(tween(spec.fadeInMs)),
+        exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) + fadeOut(tween(spec.fadeOutMs)),
     ) {
-        Spacer(Modifier.height(8.dp))
         val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-            PageNumberField(
-                value = request.anchorPage,
-                label = "$prefix target",
-                onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
-            )
-            Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        Column {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                PageNumberField(
+                    value = request.anchorPage,
+                    label = "$prefix target",
+                    onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
+                )
+                Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            }
         }
     }
 }
@@ -294,9 +334,11 @@ private fun DestinationTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val bg = if (selected) DesktopTheme.activeSlot else DesktopTheme.control
-    val border = if (selected) DesktopTheme.accent else DesktopTheme.borderStrong
-    val ink = if (selected) DesktopTheme.ink else DesktopTheme.inkSecondary
+    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
+    val bg by animateColorAsState(if (selected) DesktopTheme.activeSlot else DesktopTheme.control, fade)
+    val border by animateColorAsState(if (selected) DesktopTheme.accent else DesktopTheme.borderStrong, fade)
+    val ink by animateColorAsState(if (selected) DesktopTheme.ink else DesktopTheme.inkSecondary, fade)
+    val glyphTint by animateColorAsState(if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary, fade)
     Column(
         modifier
             .clip(DesktopTheme.controlShape)
@@ -307,7 +349,7 @@ private fun DestinationTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        GlyphMark(glyph, if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary, 16.dp)
+        GlyphMark(glyph, glyphTint, 16.dp)
         Text(label, color = ink, style = DesktopTheme.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -321,7 +363,10 @@ private fun LivePreviewBox(
     onTogglePage: (Int) -> Unit,
 ) {
     val isRefused = outcome is PageManageOutcome.Refused
-    val summaryColor = if (isRefused) DesktopTheme.danger else DesktopTheme.ink
+    val summaryColor by animateColorAsState(
+        if (isRefused) DesktopTheme.danger else DesktopTheme.ink,
+        tween(DesignTokens.FADE_TRANSITION_MS),
+    )
     val summaryGlyph = when {
         isRefused -> ChromeGlyph.INFO
         mode == PageManageMode.DELETE -> ChromeGlyph.DELETE
@@ -397,30 +442,30 @@ private fun DesktopPreviewSheet(
     dimmed: Boolean,
     onClick: () -> Unit,
 ) {
-    val bg: Color
-    val border: Color
-    val ink: Color
-    when {
-        selected && deleteMode -> {
-            bg = DesktopTheme.danger.copy(alpha = 0.16f)
-            border = DesktopTheme.danger
-            ink = DesktopTheme.danger
-        }
-        selected -> {
-            bg = DesktopTheme.accent.copy(alpha = 0.18f)
-            border = DesktopTheme.accent
-            ink = DesktopTheme.ink
-        }
-        else -> {
-            bg = DesktopTheme.control
-            border = DesktopTheme.hairline
-            ink = DesktopTheme.inkSecondary
-        }
+    val targetBg = when {
+        selected && deleteMode -> DesktopTheme.danger.copy(alpha = 0.16f)
+        selected -> DesktopTheme.accent.copy(alpha = 0.18f)
+        else -> DesktopTheme.control
     }
+    val targetBorder = when {
+        selected && deleteMode -> DesktopTheme.danger
+        selected -> DesktopTheme.accent
+        else -> DesktopTheme.hairline
+    }
+    val targetInk = when {
+        selected && deleteMode -> DesktopTheme.danger
+        selected -> DesktopTheme.ink
+        else -> DesktopTheme.inkSecondary
+    }
+    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
+    val bg by animateColorAsState(targetBg, fade)
+    val border by animateColorAsState(targetBorder, fade)
+    val ink by animateColorAsState(targetInk, fade)
+    val alpha by animateFloatAsState(if (dimmed) 0.55f else 1f, tween(DesignTokens.FADE_TRANSITION_MS))
     Box(
         Modifier
             .size(width = 26.dp, height = 34.dp)
-            .alpha(if (dimmed) 0.55f else 1f)
+            .alpha(alpha)
             .clip(DesktopTheme.controlShape)
             .background(bg, DesktopTheme.controlShape)
             .border(1.dp, border, DesktopTheme.controlShape)

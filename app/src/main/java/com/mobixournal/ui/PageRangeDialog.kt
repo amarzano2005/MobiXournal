@@ -1,5 +1,16 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,10 +41,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +54,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.PageManageMode
 import com.mobixournal.render.PageManageOutcome
 import com.mobixournal.render.PageManagePlans
@@ -48,13 +62,15 @@ import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.liquidGlassContentSize
 
 /**
  * **Manage pages** — bulk page reordering or deletion in one undoable step.
  *
  * Mirrors the desktop panel through the shared [PageManagePlans]: separate *Move* and *Delete* modes,
  * unified range syntax (`3-5`, `2, 4-6`), unambiguous move placement (*At start*, *Before page*, *After
- * page*, *At end*), and a clickable miniature sheet preview.
+ * page*, *At end*), and a clickable miniature sheet preview with smooth `DesignTokens.GlassMotion`
+ * transitions.
  */
 @Composable
 internal fun PageRangeDialog(
@@ -69,6 +85,7 @@ internal fun PageRangeDialog(
     val outcome = PageManagePlans.evaluate(request, pageCount)
     val isMove = request.mode == PageManageMode.MOVE
     val scroll = rememberScrollState()
+    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
     FloatingDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -86,7 +103,8 @@ internal fun PageRangeDialog(
                 Column(
                     Modifier
                         .heightIn(max = maxHeight)
-                        .verticalScroll(scroll),
+                        .verticalScroll(scroll)
+                        .liquidGlassContentSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
@@ -97,7 +115,13 @@ internal fun PageRangeDialog(
                         currentPage = currentPage,
                         onEdit = onEdit,
                     )
-                    if (isMove) {
+                    AnimatedVisibility(
+                        visible = isMove,
+                        enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) +
+                            fadeIn(tween(spec.fadeInMs)),
+                        exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) +
+                            fadeOut(tween(spec.fadeOutMs)),
+                    ) {
                         AndroidMoveDestinationSection(request, pageCount, onEdit)
                     }
                     AndroidPreviewBox(
@@ -123,31 +147,39 @@ private fun AndroidConfirmAction(
     onMove: (List<Int>, Int) -> Unit,
     onDelete: (List<Int>) -> Unit,
 ) {
-    if (isMove) {
-        val ready = outcome as? PageManageOutcome.ReadyMove
-        val count = ready?.selected?.size ?: 0
-        Button(
-            enabled = ready != null,
-            onClick = { if (ready != null) onMove(ready.selected, ready.targetIndex) },
-        ) {
-            Icon(ChromeGlyph.SWAP_VERT.imageVector(), null, Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (ready != null) "Move $count ${pageWord(count)}" else "Move pages")
-        }
-    } else {
-        val ready = outcome as? PageManageOutcome.ReadyDelete
-        val count = ready?.selected?.size ?: 0
-        Button(
-            enabled = ready != null,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-            onClick = { if (ready != null) onDelete(ready.selected) },
-        ) {
-            Icon(ChromeGlyph.DELETE.imageVector(), null, Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages")
+    AnimatedContent(
+        targetState = isMove,
+        transitionSpec = {
+            fadeIn(tween(DesignTokens.FADE_TRANSITION_MS)) togetherWith
+                fadeOut(tween(DesignTokens.GlassMotion.FADE_OUT_MS))
+        },
+    ) { move ->
+        if (move) {
+            val ready = outcome as? PageManageOutcome.ReadyMove
+            val count = ready?.selected?.size ?: 0
+            Button(
+                enabled = ready != null,
+                onClick = { if (ready != null) onMove(ready.selected, ready.targetIndex) },
+            ) {
+                Icon(ChromeGlyph.SWAP_VERT.imageVector(), null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (ready != null) "Move $count ${pageWord(count)}" else "Move pages")
+            }
+        } else {
+            val ready = outcome as? PageManageOutcome.ReadyDelete
+            val count = ready?.selected?.size ?: 0
+            Button(
+                enabled = ready != null,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+                onClick = { if (ready != null) onDelete(ready.selected) },
+            ) {
+                Icon(ChromeGlyph.DELETE.imageVector(), null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages")
+            }
         }
     }
 }
@@ -191,16 +223,23 @@ private fun ModePill(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val bg = when {
-        selected && destructive -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-    }
-    val ink = when {
-        selected && destructive -> MaterialTheme.colorScheme.onError
-        selected -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
+    val bg by animateColorAsState(
+        when {
+            selected && destructive -> MaterialTheme.colorScheme.error
+            selected -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+        },
+        fade,
+    )
+    val ink by animateColorAsState(
+        when {
+            selected && destructive -> MaterialTheme.colorScheme.onError
+            selected -> MaterialTheme.colorScheme.onPrimary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        fade,
+    )
     Row(
         modifier
             .clip(shape)
@@ -273,6 +312,7 @@ private fun AndroidMoveDestinationSection(
     pageCount: Int,
     onEdit: (PageManageRequest) -> Unit,
 ) {
+    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.DIALOG)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Place them", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -289,8 +329,14 @@ private fun AndroidMoveDestinationSection(
                 onEdit(request.copy(destination = PageMoveDestination.AT_END))
             }
         }
-        if (request.destination == PageMoveDestination.BEFORE_PAGE ||
+        val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
             request.destination == PageMoveDestination.AFTER_PAGE
+        AnimatedVisibility(
+            visible = needsAnchor,
+            enter = expandVertically(spring(spec.openDamping, spec.openStiffness)) +
+                fadeIn(tween(spec.fadeInMs)),
+            exit = shrinkVertically(spring(spec.closeDamping, spec.closeStiffness)) +
+                fadeOut(tween(spec.fadeOutMs)),
         ) {
             val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -318,9 +364,23 @@ private fun AndroidDestTile(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface
-    val border = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    val ink = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
+    val bg by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+        fade,
+    )
+    val border by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        fade,
+    )
+    val iconTint by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        fade,
+    )
+    val labelColor by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        fade,
+    )
     Column(
         modifier
             .clip(shape)
@@ -331,10 +391,10 @@ private fun AndroidDestTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(glyph.imageVector(), null, Modifier.size(18.dp), tint = ink)
+        Icon(glyph.imageVector(), null, Modifier.size(18.dp), tint = iconTint)
         Text(
             label,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = labelColor,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1,
@@ -353,7 +413,10 @@ private fun AndroidPreviewBox(
 ) {
     val shape = RoundedCornerShape(10.dp)
     val isRefused = outcome is PageManageOutcome.Refused
-    val summaryColor = if (isRefused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val summaryColor by animateColorAsState(
+        if (isRefused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        tween(DesignTokens.FADE_TRANSITION_MS),
+    )
     val summaryGlyph = when {
         isRefused -> ChromeGlyph.INFO
         mode == PageManageMode.DELETE -> ChromeGlyph.DELETE
@@ -423,25 +486,36 @@ private fun AndroidPreviewSheet(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(5.dp)
-    val bg = when {
-        selected && deleteMode -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val border = when {
-        selected && deleteMode -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
-    val ink = when {
-        selected && deleteMode -> MaterialTheme.colorScheme.error
-        selected -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val fade = tween<Color>(DesignTokens.FADE_TRANSITION_MS)
+    val bg by animateColorAsState(
+        when {
+            selected && deleteMode -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+            else -> MaterialTheme.colorScheme.surface
+        },
+        fade,
+    )
+    val border by animateColorAsState(
+        when {
+            selected && deleteMode -> MaterialTheme.colorScheme.error
+            selected -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.outlineVariant
+        },
+        fade,
+    )
+    val ink by animateColorAsState(
+        when {
+            selected && deleteMode -> MaterialTheme.colorScheme.error
+            selected -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        fade,
+    )
+    val alpha by animateFloatAsState(if (dimmed) 0.55f else 1f, tween(DesignTokens.FADE_TRANSITION_MS))
     Box(
         Modifier
             .size(width = 28.dp, height = 36.dp)
-            .alpha(if (dimmed) 0.55f else 1f)
+            .alpha(alpha)
             .clip(shape)
             .background(bg, shape)
             .border(1.dp, border, shape)
