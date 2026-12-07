@@ -96,7 +96,7 @@ internal class PageCommands(
      * undo history, so an accidental import is one undo away.
      */
     fun appendPages(pages: List<Page>, outline: OutlineTree? = null, importedTitle: String = "") =
-        editPages(PageOps.appendPages(document().pages, pages), seeded(outline, importedTitle))
+        editPages(PageOps.appendPages(document().pages, pages), seeded(pages, outline, importedTitle))
 
     /**
      * Append [pages] *and* re-point the document's PDF background reference at [reference] in one
@@ -111,23 +111,18 @@ internal class PageCommands(
         importedTitle: String = "",
     ) {
         val retargeted = documentWithPdfReference(document(), reference, ABSOLUTE_DOMAIN)
-        editPages(PageOps.appendPages(retargeted.pages, pages), seeded(outline, importedTitle))
+        editPages(PageOps.appendPages(retargeted.pages, pages), seeded(pages, outline, importedTitle))
     }
 
     /**
      * The Contents tree an appended import leaves behind: one row named after the file, pointing at the first
-     * page that arrived, with the PDF's own rows under it ([PdfOutlineSeeding.imported]).
-     *
-     * The row is offered even when the PDF has no bookmarks ([outline] null) — a shelf of scans is navigable
-     * by file even when not one of them is bookmarked. A blank [importedTitle] is the reader turning the option
-     * off: the PDF's rows then join the tree as they are, and an outline-less import leaves it alone.
+     * PDF sheet that arrived, with the PDF's own rows under it ([PdfOutlineSeeding.imported]).
      */
-    private fun seeded(outline: OutlineTree?, importedTitle: String): OutlineTree? {
+    private fun seeded(pages: List<Page>, outline: OutlineTree?, importedTitle: String): OutlineTree? {
         if (outline == null && importedTitle.isBlank()) return null
         val doc = document()
-        // The first page that actually arrived: an append starts at the count the document has now, whatever
-        // subset of the file was picked.
-        return PdfOutlineSeeding.imported(doc.outline, outline, importedTitle, firstPage = doc.pages.size)
+        val firstSheet = (pages.firstOrNull()?.background as? com.mobixournal.format.model.Background.Pdf)?.pageNo ?: 0
+        return PdfOutlineSeeding.imported(doc.outline, outline, importedTitle, firstPage = firstSheet)
     }
 
     /**

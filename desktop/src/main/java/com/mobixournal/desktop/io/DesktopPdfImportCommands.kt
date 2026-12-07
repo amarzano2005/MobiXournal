@@ -253,13 +253,14 @@ private fun DesktopShellState.appendImported(
     // The arriving PDF's bookmarks seed the Contents too, inside the same undo step as its pages. A joined
     // import's rows are shifted into the joined file's numbering, exactly as its pages were.
     val pageOffset = if (base != null) DesktopPdfImport.pageCount(base) else 0
-    // The file's own row opens the first page that arrived — the count before the append, not the file's
-    // page 1, so a subset still lands on what the reader picked.
+    // The file's own row opens the first PDF sheet that arrived, not the document's page count
+    // (paper pages before it do not shift PDF `pageNo`s).
+    val firstSheet = (landing.second.firstOrNull()?.background as? com.mobixournal.format.model.Background.Pdf)?.pageNo ?: 0
     val seeded = PdfOutlineSeeding.imported(
         existing = tab.document.model.outline,
         chapters = PdfOutlineSeeding.tree(DesktopPdfOutline.of(pdf), pageOffset = pageOffset),
         title = bookmark,
-        firstPage = landing.first.size,
+        firstPage = firstSheet,
     )
     tab.document.replacePages(pages, seeded)
     tab.record(before)

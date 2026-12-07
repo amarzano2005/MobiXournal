@@ -524,7 +524,8 @@ internal fun MainActivity.preparePdfImport(
             // Original chapter roots stay at the top unless the reader explicitly asks for a file marker.
             val document = PdfPageCache(copy).use { cache -> PdfImport.documentFor(cache, reference, indices) }
             val chapters = PdfOutlineSeeding.tree(pdfOutline)
-            val outline = PdfOutlineSeeding.imported(com.mobixournal.format.model.OutlineTree.EMPTY, chapters, groupTitle.takeIf { bookmark }, 0)
+            val firstSheet = (document.pages.firstOrNull()?.background as? com.mobixournal.format.model.Background.Pdf)?.pageNo ?: 0
+            val outline = PdfOutlineSeeding.imported(com.mobixournal.format.model.OutlineTree.EMPTY, chapters, groupTitle.takeIf { bookmark }, firstSheet)
             val seeded = document.copy(outline = outline)
             PdfTextIndexCache.forget(copy)
             return PdfImportPlan(mode, copy, document = seeded)

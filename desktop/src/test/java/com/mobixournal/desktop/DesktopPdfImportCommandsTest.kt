@@ -177,6 +177,55 @@ class DesktopPdfImportCommandsTest {
     }
 
     @Test
+    fun `appending a PDF with a file bookmark onto paper pages targets the first PDF sheet, not document count`() {
+        val state = DesktopShellState()
+        try {
+            state.newDocument()
+            val tab = state.tabs.active!!
+            val blank = tab.document.page(0)
+            tab.document.replacePages(listOf(blank, blank.copy(), blank.copy()))
+            assertEquals(3, tab.document.pageCount)
+
+            assertTrue(state.importPdf(pdfWithOutline(2, name = "notes"), ImportPdfMode.APPEND, bookmark = "Lecture"))
+            val marker = tab.document.model.outline.nodes.single()
+            assertEquals("marker targets PDF sheet 0, not page count 3", OutlineTarget.Sheet(0), marker.target)
+            assertEquals(
+                "resolves to the first appended PDF page at index 3",
+                3,
+                com.mobixournal.render.OutlineResolution.pageOf(tab.document.model.pages, marker.target!!),
+            )
+        } finally {
+            state.tabs.closeAll()
+        }
+    }
+
+    @Test
+    fun `replacing with a subset of pages targets the first imported PDF sheet`() {
+        val state = DesktopShellState()
+        try {
+            state.newDocument()
+            assertTrue(
+                state.importPdf(
+                    pdfWithOutline(3, name = "subset"),
+                    ImportPdfMode.REPLACE,
+                    indices = listOf(1, 2),
+                    bookmark = "Part 2",
+                ),
+            )
+            val tab = state.tabs.active!!
+            val marker = tab.document.model.outline.nodes.single()
+            assertEquals("marker targets PDF sheet 1, not 0", OutlineTarget.Sheet(1), marker.target)
+            assertEquals(
+                "resolves to the first imported page at index 0",
+                0,
+                com.mobixournal.render.OutlineResolution.pageOf(tab.document.model.pages, marker.target!!),
+            )
+        } finally {
+            state.tabs.closeAll()
+        }
+    }
+
+    @Test
     fun `a save and reopen keeps the seeded ids and destinations`() {
         val state = DesktopShellState()
         try {

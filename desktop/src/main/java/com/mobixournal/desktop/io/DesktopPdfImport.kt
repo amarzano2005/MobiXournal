@@ -107,16 +107,20 @@ internal object DesktopPdfImport {
         indices: List<Int>? = null,
         /** The file's own Contents row, or null when the reader turned it off. */
         bookmark: String? = null,
-    ): Document = Document(
-        pages = pages(pdf, reference, indices = indices),
-        // Original chapters are roots; an explicitly requested file marker groups them and opens the first page.
-        outline = PdfOutlineSeeding.imported(
-            existing = com.mobixournal.format.model.OutlineTree.EMPTY,
-            chapters = PdfOutlineSeeding.tree(DesktopPdfOutline.of(pdf)),
-            title = bookmark,
-            firstPage = 0,
-        ),
-    )
+    ): Document {
+        val importedPages = pages(pdf, reference, indices = indices)
+        val firstSheet = (importedPages.firstOrNull()?.background as? Background.Pdf)?.pageNo ?: 0
+        return Document(
+            pages = importedPages,
+            // Original chapters are roots; an explicitly requested file marker groups them and opens the first page.
+            outline = PdfOutlineSeeding.imported(
+                existing = com.mobixournal.format.model.OutlineTree.EMPTY,
+                chapters = PdfOutlineSeeding.tree(DesktopPdfOutline.of(pdf)),
+                title = bookmark,
+                firstPage = firstSheet,
+            ),
+        )
+    }
 
     /** How many pages [file] has, without building anything — the question card's readout. */
     fun pageCount(file: File): Int = open(file).use { it.numberOfPages }
