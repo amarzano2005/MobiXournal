@@ -193,6 +193,7 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
                     liftedColor = Color.Transparent,
                     restingColor = Color.Transparent,
                     showLiftRim = false,
+                    showLiftShadow = false,
                 ) {
                     TabChip(
                         title = title,

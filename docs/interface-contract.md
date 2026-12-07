@@ -210,7 +210,8 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
   `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and
   `ReorderMath` in `mobix-core`, with `ChromeGlyph.DRAG_HANDLE` as the sole grip glyph across Pages,
-  Contents, Layers, Colours, Toolbar, Focus bar preview, and `TabStrip` on both Android and Desktop.
+  Contents, Layers, Colours, Toolbar, Focus bar preview, and `TabStrip` on both Android and Desktop
+  (`TabStrip` omits `showLiftShadow` on Android so translucent chips never cast a dark box shadow).
 
 ## 8. Keyboard (desktop)
 

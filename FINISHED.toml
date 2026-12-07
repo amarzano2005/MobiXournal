@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "disable-tabstrip-lift-shadow"
+title = "Disable lift shadow on transparent TabStrip drag"
+description = "Added showLiftShadow to ReorderableItemContainer in ReorderKit and set showLiftShadow = false in TabStrip; updated docs/interface-contract.md. Verified Android guard/feedback tests, desktop createDistributable, and signed release APK (SHA-256 9A4C923673F21CAB7E5645C35359DA26BE00119BF64BB1B277284470CB0380C5)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: TabStrip disables showLiftShadow on transparent pills; docs: docs/interface-contract.md updated; tests: Android guard/feedback suites passed"
+
+[[task]]
 id = "fill-bandedge-corner-shadow-join"
 title = "Fill 3dp corner shadow join in BandEdge"
 description = "Added radial corner shadow join in BandEdge.bandClosingEdge for startInset/endInset > 0 and updated docs/chrome.md. Verified Android guard tests, desktop createDistributable, and signed release APK (SHA-256 AED8AD700C96FFD0419C7E703630ED63EC7B400F8330BC5F0A36F41FD37B2459) uploaded to Drive."
