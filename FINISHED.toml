@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fill-bandedge-corner-shadow-join"
+title = "Fill 3dp corner shadow join in BandEdge"
+description = "Added radial corner shadow join in BandEdge.bandClosingEdge for startInset/endInset > 0 and updated docs/chrome.md. Verified Android guard tests, desktop createDistributable, and signed release APK (SHA-256 AED8AD700C96FFD0419C7E703630ED63EC7B400F8330BC5F0A36F41FD37B2459) uploaded to Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: continuous radial corner shadow join in BandEdge.bandClosingEdge; docs: docs/chrome.md updated; tests: Android guard suites passed"
+
+[[task]]
 id = "align-band-closing-edge-to-round-px"
 title = "Align BandEdge closing-edge inset to integer pixels"
 description = "Updated BandEdge.bandClosingEdge to use roundToPx().toFloat() for startInset/endInset and updated docs/chrome.md. Verified Android guard tests, desktop createDistributable, and signed release APK (SHA-256 BE2800FCA14D6442483846EB2B0489A5FC4B5C442B2B13C851ABFD57908C6ADF) uploaded to Drive."

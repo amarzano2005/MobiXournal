@@ -50,6 +50,28 @@ fun Modifier.bandClosingEdge(startInset: Dp = 0.dp, endInset: Dp = 0.dp): Modifi
             topLeft = Offset(left, size.height - strip),
             size = Size(right - left, strip),
         )
+        if (startInset > 0.dp && left >= strip) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(ink, Color.Transparent),
+                    center = Offset(left, size.height),
+                    radius = strip,
+                ),
+                topLeft = Offset(left - strip, size.height - strip),
+                size = Size(strip, strip),
+            )
+        }
+        if (endInset > 0.dp && right + strip <= size.width) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(ink, Color.Transparent),
+                    center = Offset(right, size.height),
+                    radius = strip,
+                ),
+                topLeft = Offset(right, size.height - strip),
+                size = Size(strip, strip),
+            )
+        }
     }
 }
 
