@@ -38,8 +38,8 @@ fun Modifier.bandClosingEdge(startInset: Dp = 0.dp, endInset: Dp = 0.dp): Modifi
     return drawWithContent {
         drawContent()
         val strip = depth.toPx()
-        val left = startInset.toPx()
-        val right = size.width - endInset.toPx()
+        val left = startInset.roundToPx().toFloat()
+        val right = size.width - endInset.roundToPx().toFloat()
         if (right <= left) return@drawWithContent
         drawRect(
             brush = Brush.verticalGradient(
