@@ -132,7 +132,7 @@ internal fun PageSheet(
         onEdited = onEdited,
         hud = hud,
     )
-    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited)
+    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, pointer.liveSelection.value?.region?.bounds)
 }
 
 /**
@@ -152,6 +152,7 @@ private fun SheetOverlaysOf(
     highlightInk: DesktopInk,
     penInk: DesktopInk,
     onEdited: (Int) -> Unit,
+    liveSelectionBounds: Bounds? = null,
 ) {
     SheetOverlays(
         text = text,
@@ -159,7 +160,7 @@ private fun SheetOverlaysOf(
         density = density,
         offsetX = sheet.viewport.offsetX,
         offsetY = sheet.viewport.offsetY,
-        selectionBounds = tab.selection?.bounds,
+        selectionBounds = liveSelectionBounds ?: tab.selection?.bounds,
         selectionBar = selectionBar,
         canvas = extent(),
         viewW = sheet.viewW,
