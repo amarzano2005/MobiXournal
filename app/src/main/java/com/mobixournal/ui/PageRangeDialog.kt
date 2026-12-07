@@ -34,15 +34,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,8 +68,11 @@ import com.mobixournal.render.PageManagePlans
 import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
-import com.mobixournal.ui.theme.FloatingSurface
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
+import com.mobixournal.ui.theme.ModalScrim
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 
 /**
@@ -89,86 +95,115 @@ internal fun PageRangeDialog(
 ) {
     val outcome = remember(request, pageCount) { PageManagePlans.evaluate(request, pageCount) }
     val isMove = request.mode == PageManageMode.MOVE
-    val scroll = rememberScrollState()
     val closing = LocalFloatingSurfaceClosing.current
     val scrimAlpha by animateFloatAsState(
-        targetValue = if (closing) 0f else 0.32f,
+        targetValue = if (closing) 0f else ModalScrim.alpha,
         animationSpec = tween(
             if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
         ),
     )
+    val scheme = MaterialTheme.colorScheme
+    val dialogGlass = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
+    val cardShape = AlertDialogDefaults.shape
     BackHandler(onBack = onDismiss)
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = scrimAlpha))
+            .background(ModalScrim.copy(alpha = scrimAlpha))
             .pointerInput(Unit) { detectTapGestures { onDismiss() } }
             .imePadding(),
         contentAlignment = Alignment.Center,
     ) {
-        FloatingSurface(
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .liquidGlassSpringAnimation(
-                    expanded = !closing,
-                    origin = TransformOrigin(0.5f, 0.5f),
-                    role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
-                )
-                .pointerInput(Unit) { detectTapGestures { } },
-        ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp)
-                    .verticalScroll(scroll),
-            ) {
-                Text("Manage pages", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    "One undoable step \u00b7 $pageCount ${pageWord(pageCount)} in document",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
-                Spacer(Modifier.height(12.dp))
-                AndroidPagesSection(
-                    request = request,
-                    selectedCount = outcome.selected.size,
-                    pageCount = pageCount,
-                    currentPage = currentPage,
-                    onEdit = onEdit,
-                )
-                AnimatedVisibility(
-                    visible = isMove,
-                    enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
-                    exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+        MaterialTheme(colorScheme = scheme.copy(surface = dialogGlass, surfaceTint = dialogGlass)) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+                Column(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth()
+                        .liquidGlassSpringAnimation(
+                            expanded = !closing,
+                            origin = TransformOrigin(0.5f, 0.5f),
+                            role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
+                        )
+                        .clip(cardShape)
+                        .background(dialogGlass, cardShape)
+                        .floatingRim(28.dp)
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .padding(24.dp)
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.height(12.dp))
-                        AndroidMoveDestinationSection(request, pageCount, onEdit)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                AndroidPreviewBox(
-                    mode = request.mode,
-                    pageCount = pageCount,
-                    outcome = outcome,
-                    onTogglePage = { idx -> onEdit(PageManagePlans.togglePage(request, idx, pageCount)) },
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    AndroidConfirmAction(isMove, outcome, onMove, onDelete)
+                    PageRangeModalBody(
+                        request = request,
+                        outcome = outcome,
+                        isMove = isMove,
+                        pageCount = pageCount,
+                        currentPage = currentPage,
+                        onEdit = onEdit,
+                        onMove = onMove,
+                        onDelete = onDelete,
+                        onDismiss = onDismiss,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PageRangeModalBody(
+    request: PageManageRequest,
+    outcome: PageManageOutcome,
+    isMove: Boolean,
+    pageCount: Int,
+    currentPage: Int,
+    onEdit: (PageManageRequest) -> Unit,
+    onMove: (selected: List<Int>, target: Int) -> Unit,
+    onDelete: (selected: List<Int>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Text("Manage pages", style = MaterialTheme.typography.headlineSmall)
+    Spacer(Modifier.height(4.dp))
+    Text(
+        "One undoable step \u00b7 $pageCount ${pageWord(pageCount)} in document",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(14.dp))
+    AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
+    Spacer(Modifier.height(12.dp))
+    AndroidPagesSection(
+        request = request,
+        selectedCount = outcome.selected.size,
+        pageCount = pageCount,
+        currentPage = currentPage,
+        onEdit = onEdit,
+    )
+    AnimatedVisibility(
+        visible = isMove,
+        enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
+        exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(12.dp))
+            AndroidMoveDestinationSection(request, pageCount, onEdit)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    AndroidPreviewBox(
+        mode = request.mode,
+        pageCount = pageCount,
+        outcome = outcome,
+        onTogglePage = { idx -> onEdit(PageManagePlans.togglePage(request, idx, pageCount)) },
+    )
+    Spacer(Modifier.height(18.dp))
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onDismiss) { Text("Cancel") }
+        AndroidConfirmAction(isMove, outcome, onMove, onDelete)
     }
 }
 

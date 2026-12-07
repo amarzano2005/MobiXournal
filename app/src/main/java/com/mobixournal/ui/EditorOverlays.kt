@@ -316,6 +316,7 @@ fun BoxScope.EditorOverlays(
             onDismiss = { ui.showPenParametersDialog = false },
         )
     }
+    PageRangeHost(ui, surface, pane.pageCount, pane.currentPage)
 }
 
 /**

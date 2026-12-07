@@ -1304,8 +1304,6 @@ fun EditorPaneView(
             DialogPresence(ui.editingShape != null) {
                 ShapeEditorHost(ui, state, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
-            // The **Manage pages** card (its own file: the flag, the card and its two commands).
-            PageRangeHost(ui, state.surface, state.pageCount, state.currentPage)
             DialogPresence(ui.editingCircuit != null) {
                 CircuitInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
