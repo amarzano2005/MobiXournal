@@ -40,7 +40,7 @@ internal object StrokePathCache {
 
     private val smoothing = IdentityLruCache<Any, IncrementalSmoothing>(32, 200_000) { it.points.size.toLong() }
     private class Cached(val shapes: Shapes, val weight: Long)
-    private val byStroke = IdentityLruCache<Stroke, Map<Float, Cached>>(4096, 250_000) { values ->
+    private val byStroke = IdentityLruCache<Stroke, Map<Float, Cached>>(16_384, 1_000_000) { values ->
         values.values.sumOf { it.weight }
     }
     private val byDraft = IdentityLruCache<Any, Map<DraftKey, Cached>>(32, 200_000) { values ->
@@ -118,6 +118,10 @@ internal object StrokePathCache {
         }
         return shapes
     }
+
+    /** Build stroke geometry without polluting [byStroke] (used for sidebar thumbnails). */
+    fun uncached(stroke: Stroke, scale: Float): Shapes =
+        build(stroke.points, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
 
     /**
      * The shapes of a **draft** in progress.

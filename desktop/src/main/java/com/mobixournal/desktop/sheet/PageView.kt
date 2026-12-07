@@ -95,6 +95,7 @@ internal fun DrawScope.drawPageContent(
     asyncBackdrop: Boolean = false,
     skipPdfUnderlay: Boolean = false,
     skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
+    cachePaths: Boolean = true,
 ) {
     // The sheet is the *page's* box, not the canvas': a zoomed page is drawn inside a clip that is the
     // window, so `size` here would paint the paper across the whole viewport.
@@ -108,7 +109,7 @@ internal fun DrawScope.drawPageContent(
         if (index in hiddenLayers) continue
         val skipInLayer = if (skipRefs.isEmpty()) emptySet()
         else skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == index) it.elementIndex else null }
-        drawElements(layer.elements, pxPerPt, textMeasurer, skip, karaoke, skipInLayer)
+        drawElements(layer.elements, pxPerPt, textMeasurer, skip, karaoke, skipInLayer, cachePaths)
     }
 }
 
@@ -264,6 +265,7 @@ internal fun DrawScope.drawElements(
     /** The clip sounding over the page, or null when every stroke is drawn as finished. */
     karaoke: KaraokeStrokeAnimator.State? = null,
     skipIndices: Set<Int> = emptySet(),
+    cachePaths: Boolean = true,
 ) {
     for (index in elements.indices) {
         if (index in skipIndices) continue
@@ -271,7 +273,7 @@ internal fun DrawScope.drawElements(
         // Identity: the field holds the very element the page holds, so "the box being retyped" is one
         // reference, not a search for an element that looks the same.
         if (element === skip) continue
-        drawElement(element, pxPerPt, textMeasurer, karaoke)
+        drawElement(element, pxPerPt, textMeasurer, karaoke, cachePaths)
     }
 }
 
@@ -333,9 +335,10 @@ private fun DrawScope.drawElement(
     scale: Float,
     textMeasurer: TextMeasurer,
     karaoke: KaraokeStrokeAnimator.State? = null,
+    cachePaths: Boolean = true,
 ) {
     when (element) {
-        is InkStroke -> drawKaraokeInk(element, scale, karaoke)
+        is InkStroke -> drawKaraokeInk(element, scale, karaoke, cachePaths)
         is TextElement -> drawTextBox(element, scale, textMeasurer)
         // A formula: a `<teximage>` read from a `.xopp`, and the one a living math block compiles to
         // (`LivingInk`). Typeset from its source through the shared layout, never left blank.
@@ -351,7 +354,7 @@ private fun DrawScope.drawElement(
             // text carries its own x, so a centred cell has to be placed on what this shell actually
             // draws (`livingTextWidth`), not on the per-character estimate an export falls back to.
             val ink = LivingInk.of(element, livingTextWidth(textMeasurer, scale, this))
-            for (item in ink.elements) drawElement(item, scale, textMeasurer, karaoke)
+            for (item in ink.elements) drawElement(item, scale, textMeasurer, karaoke, cachePaths)
         }
     }
 }
@@ -360,8 +363,9 @@ private fun DrawScope.drawElement(
  * One stroke at [scale] — shared with the canvas's **live preview** in `PageCanvas`, so the ink being
  * drawn and the ink the lift commits are painted by the same rule (highlighter band, taper, dash).
  */
-internal fun DrawScope.drawInkStroke(stroke: InkStroke, scale: Float) {
-    drawStrokeShapes(stroke, StrokePathCache.of(stroke, scale), scale)
+internal fun DrawScope.drawInkStroke(stroke: InkStroke, scale: Float, cachePaths: Boolean = true) {
+    val shapes = if (cachePaths) StrokePathCache.of(stroke, scale) else StrokePathCache.uncached(stroke, scale)
+    drawStrokeShapes(stroke, shapes, scale)
 }
 
 /**
@@ -393,13 +397,14 @@ private fun DrawScope.drawKaraokeInk(
     stroke: InkStroke,
     scale: Float,
     karaoke: KaraokeStrokeAnimator.State?,
+    cachePaths: Boolean = true,
 ) {
     if (karaoke == null) {
-        drawInkStroke(stroke, scale)
+        drawInkStroke(stroke, scale, cachePaths)
         return
     }
     when (val directive = KaraokeStrokeAnimator.resolve(stroke, karaoke)) {
-        KaraokeStrokeAnimator.RenderDirective.Normal -> drawInkStroke(stroke, scale)
+        KaraokeStrokeAnimator.RenderDirective.Normal -> drawInkStroke(stroke, scale, cachePaths)
         is KaraokeStrokeAnimator.RenderDirective.Dimmed ->
             drawStrokeShapes(stroke, StrokePathCache.of(stroke, scale), scale, Color(directive.colorArgb))
         is KaraokeStrokeAnimator.RenderDirective.Animating -> {

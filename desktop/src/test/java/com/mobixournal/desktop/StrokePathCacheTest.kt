@@ -84,12 +84,20 @@ class StrokePathCacheTest {
 
     @Test
     fun `global identity retention is bounded across many documents`() {
-        repeat(6000) { index ->
+        repeat(20_000) { index ->
             val stroke = Stroke(Tool.PEN, 0, null, listOf(StrokePoint(index.toDouble(), 0.0, 1.0)), true)
             StrokePathCache.of(stroke, 1f)
         }
-        assertTrue(StrokePathCache.cachedIdentities <= 4096)
-        assertTrue(StrokePathCache.cachedGeometryPoints <= 450_000L)
+        assertTrue(StrokePathCache.cachedIdentities <= 16_384)
+        assertTrue(StrokePathCache.cachedGeometryPoints <= 1_000_000L)
+    }
+
+    @Test
+    fun `uncached build does not evict or populate global cache`() {
+        val before = StrokePathCache.cachedIdentities
+        val stroke = Stroke(Tool.PEN, 0, null, listOf(StrokePoint(0.0, 0.0, 1.0), StrokePoint(10.0, 10.0, 1.0)), true)
+        StrokePathCache.uncached(stroke, 0.25f)
+        assertEquals(before, StrokePathCache.cachedIdentities)
     }
 
     private companion object {

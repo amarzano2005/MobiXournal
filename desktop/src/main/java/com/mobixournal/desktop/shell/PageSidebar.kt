@@ -393,6 +393,7 @@ internal fun renderPageBitmap(
                 textMeasurer = measurer,
                 backdrop = backdrop,
                 hiddenLayers = hiddenLayers,
+                cachePaths = false,
             )
         }
         surface.makeImageSnapshot().toComposeImageBitmap()

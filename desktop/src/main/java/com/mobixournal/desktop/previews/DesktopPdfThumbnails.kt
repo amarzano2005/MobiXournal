@@ -4,11 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
-import javax.imageio.ImageIO
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +13,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.rendering.PDFRenderer
-import org.jetbrains.skia.Image as SkiaImage
 
 /** How many page previews the card keeps: a screened grid's worth, never a scan's worth. */
 internal const val DESKTOP_THUMBNAILS_KEPT = 60
@@ -69,15 +65,14 @@ internal class DesktopPdfThumbnails(file: File) : Closeable {
     fun request(page: Int) {
         if (closed || renderer == null || images.containsKey(page) || !pending.add(page)) return
         scope.launch {
-            val bitmaps = runCatching {
+            val bitmap = runCatching {
                 // The scale is a *width*: a page is 595 pt wide in A4 portrait and far wider in a drawing.
                 val box = pdf!!.getPage(page).cropBox
                 val scale = (THUMBNAIL_TARGET_PX / box.width).coerceIn(0.02f, 1f)
                 // A file that does not carry the font programs it names reads as nonsense in a preview too.
                 runCatching { PdfFontRepair.repair(pdf, pdf.getPage(page)) }
-                PdfRenderGate.png { renderer.renderImage(page, scale).toPng() }
+                PdfRenderGate.page { renderer.renderImage(page, scale).toComposeImageBitmap() }
             }.getOrNull()
-            val bitmap = bitmaps?.let { runCatching { SkiaImage.makeFromEncoded(it).toComposeImageBitmap() }.getOrNull() }
             pending.remove(page)
             if (closed || bitmap == null) return@launch
             while (order.size >= DESKTOP_THUMBNAILS_KEPT) {
@@ -98,12 +93,5 @@ internal class DesktopPdfThumbnails(file: File) : Closeable {
         images.clear()
         order.clear()
         pending.clear()
-    }
-
-    /** The rendered preview as PNG, for the Skia decoder — the same bridge [PageBackdrop] draws through. */
-    private fun BufferedImage.toPng(): ByteArray {
-        val out = ByteArrayOutputStream()
-        ImageIO.write(this, "png", out)
-        return out.toByteArray()
     }
 }

@@ -157,7 +157,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     val second = taps.isSecond(start.uptimeMillis, (x0 * pxPerPt), (y0 * pxPerPt))
     if (living != null && grip != null) {
         val editsBefore = tab.document.edits
-        dragLivingGrip(start.id, living, grip, x0, y0, tab, view, density, onLiveDrag, onEdited, snapVertices)
+        dragLivingGrip(start.id, living, grip, x0, y0, tab, view, density, onLiveDrag, onEdited, snapVertices, liveSelection)
         if (second && tab.document.edits == editsBefore) onEditLiving?.invoke()
         return
     }
@@ -357,21 +357,11 @@ private fun LiveSelection.hasTransform(): Boolean =
     dx != 0.0 || dy != 0.0 || angleRad != 0.0 || sx != 1.0 || sy != 1.0 || overrideElements != null
 
 private fun commitLiveSelection(
-    original: Page,
-    selection: PageSelection,
-    handle: SelectionHandle,
-    x0: Double,
-    y0: Double,
-    lastX: Float,
-    lastY: Float,
-    lastShift: Boolean,
-    tab: DesktopTab,
-    view: DragView,
-    density: Float,
+    original: Page, selection: PageSelection, handle: SelectionHandle,
+    x0: Double, y0: Double, lastX: Float, lastY: Float, lastShift: Boolean,
+    tab: DesktopTab, view: DragView, density: Float,
     before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
-    magnet: PinMagnet,
-    endMagnet: PointMagnet,
-    index: Int,
+    magnet: PinMagnet, endMagnet: PointMagnet, index: Int,
 ): Boolean {
     val (x1, y1) = pagePointOf(lastX, lastY, density, view.current())
     val (edited, next) = transformPageSelection(
@@ -387,18 +377,10 @@ private fun commitLiveSelection(
 }
 
 private fun computeLiveSelection(
-    original: Page,
-    selection: PageSelection,
-    handle: SelectionHandle,
-    x0: Double,
-    y0: Double,
-    x1: Double,
-    y1: Double,
-    isShiftPressed: Boolean,
-    scale: Float,
-    magnet: PinMagnet,
-    endMagnet: PointMagnet,
-    hiddenLayers: Set<Int>,
+    original: Page, selection: PageSelection, handle: SelectionHandle,
+    x0: Double, y0: Double, x1: Double, y1: Double,
+    isShiftPressed: Boolean, scale: Float,
+    magnet: PinMagnet, endMagnet: PointMagnet, hiddenLayers: Set<Int>,
 ): LiveSelection = when (handle) {
     SelectionHandle.BODY -> {
         val (dx, dy) = if (x1 == x0 && y1 == y0) {
@@ -551,6 +533,7 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onEdited: (Int) -> Unit,
     snapVertices: Boolean,
+    liveSelection: MutableState<LiveSelection?>? = null,
 ) {
     val index = tab.page
     val original = runCatching { tab.document.page(index) }.getOrNull() ?: return
@@ -565,6 +548,7 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
     var cancelled = false
     val cancel = CancelSelectionDrag {
         cancelled = true
+        liveSelection?.value = null
         if (recorded) {
             tab.document.restore(before)
             tab.noteSelectionFrame()
@@ -573,6 +557,9 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
         tab.selection = selectionOf(element, ref)
     }
     onLiveDrag(cancel)
+    if (liveSelection != null) {
+        liveSelection.value = LiveSelection(setOf(ref), selectionOf(element, ref).region, overrideElements = listOf(element))
+    }
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
     var lastX = press.first * density
     var lastY = press.second * density
@@ -585,10 +572,14 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
             grip = grip,
             dx = x1 - (pointGrip?.x ?: x0),
             dy = y1 - (pointGrip?.y ?: y0),
-            // Free by default: Shift is the one way to ask for a side pulled onto a guided direction.
             snap = snapVertices || currentEvent.keyboardModifiers.isShiftPressed,
         )
         if (edited == lastElement) return
+        lastElement = edited
+        if (liveSelection != null) {
+            liveSelection.value = LiveSelection(setOf(ref), selectionOf(edited, ref).region, overrideElements = listOf(edited))
+            return
+        }
         if (!recorded) {
             tab.record(before)
             recorded = true
@@ -596,12 +587,9 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
         val page = withElement(original, ref, edited) ?: return
         tab.document.editPage(index) { page }
         tab.noteSelectionFrame()
-        lastElement = edited
         tab.selection = selectionOf(edited, ref)
     }
 
-    // The edge scroll's ticker re-applies the drag while the sheet travels, so a corner keeps following
-    // the pointer past the window's edge.
     view.beginDrag(lastX, lastY) { px, py -> apply(px, py) }
     try {
         while (!cancelled) {
@@ -615,7 +603,17 @@ private suspend fun AwaitPointerEventScope.dragLivingGrip(
         }
     } finally {
         view.endDrag()
+        liveSelection?.value = null
         onLiveDrag(null)
+        if (liveSelection != null && !cancelled && lastElement != element) {
+            withElement(original, ref, lastElement)?.let { page ->
+                tab.record(before)
+                tab.document.editPage(index) { page }
+                tab.noteSelectionFrame()
+                tab.selection = selectionOf(lastElement, ref)
+                recorded = true
+            }
+        }
         if (recorded && !cancelled) onEdited(index)
     }
 }

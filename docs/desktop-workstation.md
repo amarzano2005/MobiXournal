@@ -235,10 +235,11 @@ The page is a Skia picture (PagePicture), and a picture is immutable. The pictur
 plus **chunked layer pictures** (256 elements per chunk) and **one tail picture per lift**: each tail holds
 elements appended to the last layer, so a long word does not stutter, and edits to existing ink on a dense
 page (erase) patch only the affected chunk(s) (`chunkRecords`) rather than re-recording the whole sheet.
-Live selection transforms (`LiveSelection`) hide selected elements via `skipRefs` and draw them in the
-overlay through a GPU matrix, committing to the document once on lift. Every stroke's outline is cached by
-identity (StrokePathCache), and the tail run folds into chunks every 160 elements. PagePictureTest pins
-counters, chunk patching, and direct-paint parity; DesktopWritingCostTest pins frame costs.
+Live selection transforms (`LiveSelection`, including living-element grip drags) hide selected elements via
+`skipRefs` and draw them in the overlay through a GPU matrix, committing to the document once on lift. Every
+stroke's outline is cached by identity (`StrokePathCache`, up to 16,384 strokes), while sidebar thumbnails
+render uncached so they never evict main-canvas paths. The tail run folds into chunks every 160 elements.
+PagePictureTest pins counters, chunk patching, and direct-paint parity; DesktopWritingCostTest pins frame costs.
 
 ### Scrolling and zooming a dense page
 

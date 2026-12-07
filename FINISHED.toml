@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-cache-pdf-grip-perf"
+title = "Isolate thumbnail paths, drop PDF PNG round-trip, raise cache cap, and preview grip drags"
+description = "Isolated StrokePathCache from sidebar thumbnails via uncached builds; removed PNG round-trip in DesktopPdfThumbnails; raised StrokePathCache capacity to 16384 identities / 1M points; routed dragLivingGrip through LiveSelection GPU overlay."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "none: internal rendering and caching optimizations with no UI chrome or interaction contract changes"
+
+[[task]]
 id = "desktop-dense-ink-selection-erase-perf"
 title = "Eliminate dense-ink selection and erase stuttering on desktop"
 description = "Added AABB fast-rejects in StrokeEraser, StrokeHitTester, and SelectionTester.inPolygon; decimated lasso vertices in SelectionGesture; chunked PagePicture (256 elements/chunk) to patch only modified slices during erasing; added LiveSelection GPU overlay transform so selection drags replay the static sheet and commit once on lift."

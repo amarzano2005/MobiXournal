@@ -120,7 +120,8 @@ internal fun DrawScope.paintLiveOverlay(
     // (preserving Stroke object identities so StrokePathCache stays 100% warm).
     liveSelection?.let { paintLiveSelectionElements(page, it, pxPerPt, measurer) }
     val shownSelection = liveSelection?.let { PageSelection(it.region, it.refs) } ?: selection
-    shownSelection?.let { drawSelection(it, pxPerPt, living = livingElement, selectedSplineNodeIndex = selectedSplineNodeIndex, canRotate = canRotateSelection(page, it)) }
+    val shownLiving = liveSelection?.overrideElements?.singleOrNull() ?: livingElement
+    shownSelection?.let { drawSelection(it, pxPerPt, living = shownLiving, selectedSplineNodeIndex = selectedSplineNodeIndex, canRotate = canRotateSelection(page, it)) }
     // Above the outline: *what* the move will join, while the hand is still down. The tablet paints the
     // same ring from the same target (`drawMagnetTarget`), so the two shells answer one question.
     magnetTargets.distinctBy { it.absX to it.absY }.forEach { drawMagnetTarget(it, pxPerPt) }
