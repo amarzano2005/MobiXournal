@@ -80,7 +80,7 @@ internal fun PageRangePanel(
     DesktopDialogFrame(
         title = "Manage pages",
         width = DialogWidth.Standard,
-        subtitle = "One undoable step \u00b7 $pageCount ${if (pageCount == 1) "page" else "pages"} in document",
+        subtitle = "$pageCount ${if (pageCount == 1) "page" else "pages"} in document",
         onDismiss = onClose,
         modifier = modifier,
         footer = {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +39,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class BookmarkSettle(
     val row: OutlineRow,
+    val blockRows: List<OutlineRow>,
+    val blockIds: Set<String>,
     val heightPx: Int,
     val startTopPx: Float,
     val targetTopPx: Float,
@@ -57,7 +58,8 @@ internal fun BookmarkDragList(
     list: LazyListState,
     enabled: Boolean,
     onMove: (String, Int) -> Unit,
-    content: @Composable (Modifier, Boolean, String?, Boolean, (String) -> Float) -> Unit,
+    ghostRow: @Composable (OutlineRow) -> Unit,
+    content: @Composable (Modifier, Boolean, Set<String>, Boolean, (String) -> Float) -> Unit,
 ) {
     val order = remember(all) { OutlineDragOrder(all) }
     var carried by remember { mutableStateOf<OutlineRow?>(null) }
@@ -94,6 +96,8 @@ internal fun BookmarkDragList(
     val holdShift = carried != null || holdingOldList
     val shiftSourceId = carried?.id ?: if (holdingOldList) settling?.row?.id else null
     val shiftAnchor = if (carried != null) liveAnchor else if (holdingOldList) settling?.lastAnchor else null
+    val carriedBlock = remember(carried, shown) { bookmarkCarriedBlock(shown, carried) }
+    val hiddenIds = remember(carriedBlock, settling) { bookmarkHiddenIds(carriedBlock, settling) }
     val shiftHeightPx = if (carried != null) {
         carried?.let { bookmarkBlockHeightPx(latestShown, it.id, list, height) } ?: height.toFloat()
     } else settling?.blockHeightPx ?: 0f
@@ -117,7 +121,7 @@ internal fun BookmarkDragList(
                 },
             ),
             carried != null,
-            carried?.id ?: settling?.row?.id,
+            hiddenIds,
             holdShift,
             { rowId ->
                 if (shiftSourceId != null && shiftAnchor != null) {
@@ -126,11 +130,23 @@ internal fun BookmarkDragList(
             },
         )
         BookmarkOverlayGhost(
-            carried = carried, settling = settling, heightPx = height, dragTopPx = { y - grab },
-            list = list, currentShown = { latestShown },
+            carried = carried, carriedBlock = carriedBlock, settling = settling, dragTopPx = { y - grab },
+            list = list, currentShown = { latestShown }, ghostRow = ghostRow,
             onSettleDone = { done -> if (settling?.token == done) settling = null },
         )
     }
+}
+
+private fun bookmarkCarriedBlock(shown: List<OutlineRow>, carried: OutlineRow?): List<OutlineRow> {
+    val active = carried ?: return emptyList()
+    val fromIdx = shown.indexOfFirst { it.id == active.id }
+    return if (fromIdx < 0) listOf(active) else shown.subList(fromIdx, bookmarkSubtreeEnd(shown, fromIdx) + 1)
+}
+
+private fun bookmarkHiddenIds(carriedBlock: List<OutlineRow>, settling: BookmarkSettle?): Set<String> = when {
+    carriedBlock.isNotEmpty() -> carriedBlock.mapTo(HashSet()) { it.id }
+    settling != null -> settling.blockIds
+    else -> emptySet()
 }
 
 private fun bookmarkBlockHeightPx(
@@ -198,6 +214,8 @@ private fun bookmarkDropSettle(
     val visible = list.layoutInfo.visibleItemsInfo
     val fromIdx = shown.indexOfFirst { it.id == row.id }
     val blockEnd = if (fromIdx >= 0) bookmarkSubtreeEnd(shown, fromIdx) else fromIdx
+    val blockRows = if (fromIdx >= 0) shown.subList(fromIdx, blockEnd + 1).toList() else listOf(row)
+    val blockIds = blockRows.mapTo(HashSet()) { it.id }
     val blockH = bookmarkBlockHeightPx(shown, row.id, list, heightPx)
     val targetTop = if (anchor != null) {
         val anchorIdx = shown.indexOfFirst { it.id == anchor.rowId }
@@ -210,7 +228,8 @@ private fun bookmarkDropSettle(
         visible.firstOrNull { it.key == row.id }?.let { (pad + it.offset).toFloat() } ?: startTop
     }
     return BookmarkSettle(
-        row = row, heightPx = heightPx, startTopPx = startTop, targetTopPx = targetTop,
+        row = row, blockRows = blockRows, blockIds = blockIds,
+        heightPx = heightPx, startTopPx = startTop, targetTopPx = targetTop,
         lastAnchor = anchor, blockHeightPx = blockH,
         previousShown = if (anchor != null) shown else emptyList(), token = token,
     )
@@ -257,17 +276,17 @@ private fun Modifier.bookmarkDragGesture(
 @Composable
 private fun BookmarkOverlayGhost(
     carried: OutlineRow?,
+    carriedBlock: List<OutlineRow>,
     settling: BookmarkSettle?,
-    heightPx: Int,
     dragTopPx: () -> Float,
     list: LazyListState,
     currentShown: () -> List<OutlineRow>,
+    ghostRow: @Composable (OutlineRow) -> Unit,
     onSettleDone: (Int) -> Unit,
 ) {
     val activeSettle = if (carried == null) settling else null
     if (carried == null && activeSettle == null) return
-    val row = carried ?: activeSettle!!.row
-    val hPx = if (carried != null) heightPx else activeSettle!!.heightPx
+    val rowsToDraw = if (carried != null) carriedBlock.ifEmpty { listOf(carried) } else activeSettle!!.blockRows
     val settleProgress = remember(activeSettle?.token) { Animatable(0f) }
     val pickupScale = remember { Animatable(1f) }
     val latestShown by rememberUpdatedState(currentShown)
@@ -298,7 +317,6 @@ private fun BookmarkOverlayGhost(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(with(density) { hPx.toDp() })
             .graphicsLayer {
                 val scale = if (carried != null) pickupScale.value else 1.03f - 0.03f * progress
                 scaleX = scale
@@ -333,24 +351,9 @@ private fun BookmarkOverlayGhost(
                 }
             },
     ) {
-        BookmarkOverlayGhostRow(row)
-    }
-}
-
-@Composable
-private fun BookmarkOverlayGhostRow(row: OutlineRow) {
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            row.title,
-            modifier = Modifier.weight(1f),
-            maxLines = 2,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        row.page?.let { Text("${it + 1}", style = MaterialTheme.typography.labelMedium) }
-        Icon(ChromeGlyph.DRAG_HANDLE.imageVector(), null, Modifier.size(DRAG_HANDLE_SIZE))
+        Column(Modifier.fillMaxWidth()) {
+            rowsToDraw.forEach { blockRow -> ghostRow(blockRow) }
+        }
     }
 }
 

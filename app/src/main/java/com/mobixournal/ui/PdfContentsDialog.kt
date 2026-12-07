@@ -191,12 +191,15 @@ private fun ContentsRowsBlock(
             rowWidthDp = widthDp,
             fontScale = LocalDensity.current.fontScale,
         )
-        BookmarkDragList(rows, shown, session.list, editing.draft == null,
-            { id, delta ->
+        BookmarkDragList(
+            all = rows, shown = shown, list = session.list, enabled = editing.draft == null,
+            onMove = { id, delta ->
                 val result = onMove(id, delta)
                 if (result is OutlineEdits.Result.Ok) session.skipNextAnchorRestore = true
                 editing.submit(result)
-            }) { listModifier, dragging, carriedId, holdShift, rowShift ->
+            },
+            ghostRow = { ContentsRow(it, widthDp, widest, {}, {}, null, null) },
+        ) { listModifier, dragging, carriedIds, holdShift, rowShift ->
             LazyColumn(state = session.list, modifier = listModifier, userScrollEnabled = !dragging) {
                 if (adding) {
                     item(key = "add-draft") {
@@ -220,7 +223,7 @@ private fun ContentsRowsBlock(
                 }
                 items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
                     val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
-                    val hidden = carriedId == row.id
+                    val hidden = row.id in carriedIds
                     val glide = rememberLiveSlotShift(
                         activeDrag = holdShift,
                         carried = hidden,

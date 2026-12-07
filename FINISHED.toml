@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-manage-pages-sidebar-and-bookmark-drop"
+title = "Polish Manage pages placement, corners, footer, and bookmark drop"
+description = "Matched PageRangeDialog rim to 20 dp default, removed 'One undoable step' subtitle in PageRangeDialog and PageRangePanel, moved Android Manage pages to PagesSubHeader inside the Pages tab using ChromeGlyph.SWAP_VERT, compacted PageListCommands to one row, rendered pixel-identical ContentsRow ghosts with full expanded subtrees in BookmarkDragList/PdfContentsDialog, and updated docs/pages-and-paper.md. Verified DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, Android guard/feedback tests (67 passed), desktop createDistributable, and signed release APK (SHA-256 44746B0BBDF8ED38E7DECFBC4A493363D0CD1406AF9DC02D5D7BAD5C6A4389B7) uploaded to Drive."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: aligned 20 dp floatingRim on PageRangeDialog; glyph: ChromeGlyph.SWAP_VERT on Manage pill; states: single-row PageListCommands + Pages-only PagesSubHeader + pixel-identical BookmarkOverlayGhost subtree settle; copy: removed 'One undoable step' subtitle on both shells; docs: docs/pages-and-paper.md updated; tests: desktop tests and 67 Android guard/feedback tests passed"
+
+[[task]]
 id = "single-line-preview-and-shared-section-motion"
 title = "Single-line Manage pages preview and shared section motion"
 description = "Extracted DesignTokens.SectionMotion (SIZE_MS = 260, FADE_IN_MS = 220, FADE_OUT_MS = 180) and shared SmoothExpandVisibility + smoothSectionTransform helpers in FloatingGlass.kt and GlassMotion.kt; wired PageRangeDialog.kt, PageRangePanel.kt, PageSetup.kt, and PageSidebar.kt; replaced FlowRow (maxVisible = 10) in both Manage pages preview strips with a single-line horizontally scrollable Row (maxVisible = 8) so switching At start / At end never wraps onto a second row; updated docs/interface-contract.md. Verified PageManagePlansTest, DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest, Android guard/feedback tests, desktop createDistributable, and signed release APK (SHA-256 3E0E855A3AAC258EA944B5849D0F12D632ABF29EBA5A99D69F2FE4CDA07A78E4) uploaded to Drive."

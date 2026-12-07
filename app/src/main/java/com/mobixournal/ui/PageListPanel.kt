@@ -248,6 +248,7 @@ internal fun PageListPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     showHeader: Boolean = true,
+    onManagePages: (() -> Unit)? = null,
 ) {
     val picked = selection.filter { it in 0 until pageCount }.toSet()
     val acting = actedPages(picked, currentPage, pageCount)
@@ -264,6 +265,7 @@ internal fun PageListPanel(
     ) {
         Column(Modifier.fillMaxHeight()) {
             if (showHeader) PageListHeader(pageCount = pageCount, onClose = onClose)
+            if (onManagePages != null) PagesSubHeader(pageCount = pageCount, onManagePages = onManagePages)
             PageListRows(pages, surface, pageCount, currentPage, onToggle = toggle, acting, carryTo, onReorder, onSelection, onGoToPage)
             PageListCommands(picked, acting, currentPage, pageCount, onMove = carry, onDelete = removeRun)
         }

@@ -123,7 +123,7 @@ internal fun PageRangeDialog(
                         )
                         .clip(cardShape)
                         .background(dialogGlass, cardShape)
-                        .floatingRim(28.dp)
+                        .floatingRim()
                         .pointerInput(Unit) { detectTapGestures { } }
                         .padding(24.dp)
                         .verticalScroll(rememberScrollState()),
@@ -160,7 +160,7 @@ private fun PageRangeModalBody(
     Text("Manage pages", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(4.dp))
     Text(
-        "One undoable step \u00b7 $pageCount ${pageWord(pageCount)} in document",
+        "$pageCount ${pageWord(pageCount)} in document",
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

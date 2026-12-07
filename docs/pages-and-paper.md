@@ -157,11 +157,17 @@ them. The top bar's bookmark ribbon opens the inline **Bookmarks** view; [pdf.md
 The box at a row's end wears the accent for **what the commands act on** — the pick, or the page in
 view while nothing is picked — so the dot and the highlighted row move together and the foot names
 the same page.
-The foot reaches the lane's bottom edge, in the lane's own 6 dp of air rather than above a reserved
-system strip: the app draws edge to edge with transparent bars, so nothing opaque sits under the
-commands, and its three buttons are 48 dp — a 36 dp target is a target a thumb misses. The typed selection is the tablet's own *Manage pages* card (`PageRangeDialog`, opened by the lane's gear), which
-shares `PageManagePlans` and `PageRanges` with the window's panel (`PageRangePanel`), so selections,
-placement anchors, live previews, and refusals agree on both shells. The Android rows now reserve a 40 dp number column, a centred paper preview and 40 dp selection/drag targets. `DocumentNavigationLayout` sets a 104 dp row and fits each preview within 132 × 88 dp without changing its aspect ratio. `PageListPreview` renders on a worker; its raster never blocks list composition. `NavigationPanelTest` captures portrait and landscape pages in tablet/phone layouts and both themes.
+The foot reaches the lane's bottom edge as a compact single-row `PageListCommands` bar (`36 dp`
+move-up/down/delete buttons beside a concise `current / total` or `N sel.` counter), while
+`PagesSubHeader` places the page count and the `Manage` pill (`ChromeGlyph.SWAP_VERT`) inside the
+`Pages` tab so it stays hidden in `Bookmarks` and away from the Close button. Its typed selection
+opens `PageRangeDialog`, which shares `PageManagePlans` and `PageRanges` with the window's panel
+(`PageRangePanel`), so selections, placement anchors, live previews, and refusals agree on both
+shells. The Android rows reserve a 40 dp number column, a centred paper preview and 40 dp
+selection/drag targets. `DocumentNavigationLayout` sets a 104 dp row and fits each preview within
+132 × 88 dp without changing its aspect ratio. `PageListPreview` renders on a worker; its raster
+never blocks list composition. `NavigationPanelTest` captures portrait and landscape pages in
+tablet/phone layouts and both themes.
 
 **Add/remove page** edit the page list through the pure, tested `PageOps` (`mobix-core`, the one the
 window's Pages menu also calls, so neither shell can invent its own rules for a new sheet; a new page is born at the

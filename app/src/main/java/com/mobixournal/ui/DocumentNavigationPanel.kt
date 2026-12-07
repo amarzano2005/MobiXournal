@@ -364,19 +364,6 @@ private fun NavigationTabs(ui: EditorUiState, pane: PaneState, onClose: () -> Un
                 }
             }
         }
-        // The typed range's door, between the two views and the close: it asks something of the whole page
-        // list rather than opening one of the views, so it stands beside them instead of inside them
-        // (`PageRangeHost` draws the card the window's own *Manage pages* panel answers).
-        IconButton(
-            onClick = { ui.pageRange = PageManagePlans.opening(pane.pageCount, pane.currentPage) },
-            enabled = pane.pageCount > 1,
-            modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp),
-        ) {
-            Icon(
-                ChromeGlyph.PAGE_RANGE.imageVector(), "Manage pages",
-                tint = rememberChromeInk(), modifier = Modifier.size(20.dp),
-            )
-        }
         IconButton(onClick = onClose, modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp)) {
             Icon(ChromeGlyph.CLOSE.imageVector(), "Close navigation")
         }
@@ -441,6 +428,7 @@ private fun NavigationPages(ui: EditorUiState, pane: PaneState, onGoToPage: (Int
             pane.documentVersion++
         },
         onClose = { ui.closeNavigation() },
+        onManagePages = { ui.pageRange = PageManagePlans.opening(pane.pageCount, pane.currentPage) },
         showHeader = false, modifier = modifier.fillMaxWidth(),
     )
 }
