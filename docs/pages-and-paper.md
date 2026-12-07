@@ -157,9 +157,9 @@ them. The top bar's bookmark ribbon opens the inline **Bookmarks** view; [pdf.md
 The box at a row's end wears the accent for **what the commands act on** — the pick, or the page in
 view while nothing is picked — so the dot and the highlighted row move together and the foot names
 the same page.
-The foot reaches the lane's bottom edge as a compact single-row `PageListCommands` bar (`36 dp`
-move-up/down/delete buttons beside a concise `current / total` or `N sel.` counter), while
-`PagesSubHeader` places the page count and the `Manage` pill (`ChromeGlyph.SWAP_VERT`) inside the
+The foot sits above the system navigation bar (`navigationBarsPadding`) as a compact single-row
+`PageListCommands` bar (`42 dp` move-up/down/delete buttons beside a concise `current / total` or
+`N sel.` counter), while `PagesSubHeader` places the page count and the `Manage` pill (`ChromeGlyph.SWAP_VERT`) inside the
 `Pages` tab so it stays hidden in `Bookmarks` and away from the Close button. Its typed selection
 opens `PageRangeDialog`, which shares `PageManagePlans` and `PageRanges` with the window's panel
 (`PageRangePanel`), so selections, placement anchors, live previews, and refusals agree on both

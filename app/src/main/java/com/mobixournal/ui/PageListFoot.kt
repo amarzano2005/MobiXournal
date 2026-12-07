@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +56,10 @@ internal fun PageListCommands(
         else -> "\u2014"
     }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -69,21 +73,21 @@ internal fun PageListCommands(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { onMove(acting, -1) }, enabled = canMoveUp, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { onMove(acting, -1) }, enabled = canMoveUp, modifier = Modifier.size(42.dp)) {
                 Icon(
                     Icons.Outlined.ArrowUpward,
                     contentDescription = "Move pages up",
                     modifier = Modifier.size(18.dp),
                 )
             }
-            IconButton(onClick = { onMove(acting, 1) }, enabled = canMoveDown, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { onMove(acting, 1) }, enabled = canMoveDown, modifier = Modifier.size(42.dp)) {
                 Icon(
                     Icons.Outlined.ArrowDownward,
                     contentDescription = "Move pages down",
                     modifier = Modifier.size(18.dp),
                 )
             }
-            IconButton(onClick = { onDelete(acting) }, enabled = canDelete, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { onDelete(acting) }, enabled = canDelete, modifier = Modifier.size(42.dp)) {
                 Icon(
                     Icons.Outlined.Delete,
                     contentDescription = "Delete pages",

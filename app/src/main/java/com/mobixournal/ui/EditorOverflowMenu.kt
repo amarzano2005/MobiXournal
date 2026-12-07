@@ -562,20 +562,14 @@ private fun OverflowSheetRootView(
                     settings = settings,
                     fullPage = fullPage,
                     penDiagnostics = penDiagnostics,
-                    onSelectPenPreset = { preset ->
-                        onSelectPenPreset(preset)
-                        onDismiss()
-                    },
+                    onSelectPenPreset = onSelectPenPreset,
                     onToggleFingerDraws = onToggleFingerDraws,
                     onToggleFullPage = {
                         onToggleFullPage()
                         onDismiss()
                     },
                     onToggleToolbarPosition = onToggleToolbarPosition,
-                    onTogglePenDiagnostics = {
-                        onTogglePenDiagnostics()
-                        onDismiss()
-                    },
+                    onTogglePenDiagnostics = onTogglePenDiagnostics,
                 )
             }
         }

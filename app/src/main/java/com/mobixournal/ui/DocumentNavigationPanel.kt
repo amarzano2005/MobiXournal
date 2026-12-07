@@ -205,12 +205,6 @@ internal fun DocumentNavigationWorkspace(
                         toolbar = toolbar,
                     )
                 }
-                ChromeCornerFillet(
-                    railOnLeft = railOnLeft,
-                    railProgressProvider = { railProgress.value },
-                    laneProgressProvider = { laneProgress.value },
-                    railFullPx = railFullPx,
-                )
             }
         }
     }

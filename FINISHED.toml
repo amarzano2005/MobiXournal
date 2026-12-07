@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "remove-corner-fillet-fix-page-arrows-and-keep-menu-open"
+title = "Remove corner fillet, fix Pages arrows, and keep overflow menu open"
+description = "Removed ChromeCornerFillet from DocumentNavigationPanel, added navigationBarsPadding and 42 dp targets to PageListCommands in PageListFoot, kept EditorOverflowMenu open when selecting pen presets or toggling Pen diagnostics, and updated docs/chrome.md and docs/pages-and-paper.md. Verified Android guard/feedback tests, desktop createDistributable, and signed release APK (SHA-256 44E0013E1C4025FA61697FB7D6E5E3E7FA61E44A59034D2969EA31A2A09D800A) uploaded to Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "states: PageListCommands respects navigationBarsPadding with 42 dp targets and StudioTabView keeps overflow menu open for presets/diagnostics; docs: docs/chrome.md and docs/pages-and-paper.md updated; tests: Android guard/feedback suites passed"
+
+[[task]]
 id = "polish-manage-pages-sidebar-and-bookmark-drop"
 title = "Polish Manage pages placement, corners, footer, and bookmark drop"
 description = "Matched PageRangeDialog rim to 20 dp default, removed 'One undoable step' subtitle in PageRangeDialog and PageRangePanel, moved Android Manage pages to PagesSubHeader inside the Pages tab using ChromeGlyph.SWAP_VERT, compacted PageListCommands to one row, rendered pixel-identical ContentsRow ghosts with full expanded subtrees in BookmarkDragList/PdfContentsDialog, and updated docs/pages-and-paper.md. Verified DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, Android guard/feedback tests (67 passed), desktop createDistributable, and signed release APK (SHA-256 44746B0BBDF8ED38E7DECFBC4A493363D0CD1406AF9DC02D5D7BAD5C6A4389B7) uploaded to Drive."
