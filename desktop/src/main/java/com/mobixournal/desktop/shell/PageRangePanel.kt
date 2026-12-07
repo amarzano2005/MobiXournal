@@ -18,9 +18,12 @@ import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -37,14 +40,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -78,7 +80,7 @@ internal fun PageRangePanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val outcome = PageManagePlans.evaluate(request, pageCount)
+    val outcome = remember(request, pageCount) { PageManagePlans.evaluate(request, pageCount) }
     val isMove = request.mode == PageManageMode.MOVE
     DesktopDialogFrame(
         title = "Manage pages",
@@ -106,18 +108,14 @@ internal fun PageRangePanel(
                 currentPage = currentPage,
                 onEdit = onEdit,
             )
-            Spacer(Modifier.height(12.dp))
-            AnimatedContent(
-                targetState = request.mode,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 108.dp),
-                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
-            ) { activeMode ->
-                if (activeMode == PageManageMode.MOVE) {
-                    Column(Modifier.fillMaxWidth()) {
-                        MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
-                    }
-                } else {
-                    DeleteInfoSection(pageCount = pageCount)
+            AnimatedVisibility(
+                visible = isMove,
+                enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
+                exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(12.dp))
+                    MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -286,58 +284,26 @@ private fun MoveDestinationSection(
     }
     val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
-    Spacer(Modifier.height(8.dp))
-    Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
-        AnimatedContent(
-            targetState = needsAnchor,
-            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
-        ) { showAnchor ->
-            if (showAnchor) {
-                val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-                    PageNumberField(
-                        value = request.anchorPage,
-                        label = "$prefix target",
-                        onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
-                    )
-                    Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-                }
-            } else {
-                val hint = if (request.destination == PageMoveDestination.AT_START) {
-                    "Placed at the start of the document (before page 1)."
-                } else {
-                    "Placed at the end of the document (after page $pageCount)."
-                }
-                Text(hint, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeleteInfoSection(pageCount: Int) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    AnimatedVisibility(
+        visible = needsAnchor,
+        enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
+        exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
-        GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 16.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Remove selected pages", color = DesktopTheme.ink, style = DesktopTheme.body)
-            Text(
-                "Deletes the chosen pages in one undoable step. Any linked PDF file stays untouched ($pageCount pages currently).",
-                color = DesktopTheme.inkSecondary,
-                style = DesktopTheme.label,
-            )
+        val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+        Column {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                PageNumberField(
+                    value = request.anchorPage,
+                    label = "$prefix target",
+                    onValue = { typed -> onEdit { it.copy(anchorPage = typed) } },
+                )
+                Text("of $pageCount", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            }
         }
     }
 }

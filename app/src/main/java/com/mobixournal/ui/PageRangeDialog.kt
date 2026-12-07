@@ -1,13 +1,19 @@
 package com.mobixournal.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +21,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,10 +44,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,13 +58,16 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.PageManageMode
 import com.mobixournal.render.PageManageOutcome
 import com.mobixournal.render.PageManagePlans
 import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
-import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 
 /**
  * **Manage pages** — bulk page reordering or deletion in one undoable step.
@@ -73,29 +87,53 @@ internal fun PageRangeDialog(
     onDelete: (selected: List<Int>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val outcome = PageManagePlans.evaluate(request, pageCount)
+    val outcome = remember(request, pageCount) { PageManagePlans.evaluate(request, pageCount) }
     val isMove = request.mode == PageManageMode.MOVE
     val scroll = rememberScrollState()
-    FloatingDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Manage pages")
+    val closing = LocalFloatingSurfaceClosing.current
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (closing) 0f else 0.32f,
+        animationSpec = tween(
+            if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
+        ),
+    )
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = scrimAlpha))
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+            .imePadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingSurface(
+            modifier = Modifier
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .liquidGlassSpringAnimation(
+                    expanded = !closing,
+                    origin = TransformOrigin(0.5f, 0.5f),
+                    role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
+                )
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp)
+                    .verticalScroll(scroll),
+            ) {
+                Text("Manage pages", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(2.dp))
                 Text(
                     "One undoable step \u00b7 $pageCount ${pageWord(pageCount)} in document",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        },
-        text = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(scroll),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+                Spacer(Modifier.height(12.dp))
                 AndroidModeSwitcher(request.mode) { next -> onEdit(request.copy(mode = next)) }
+                Spacer(Modifier.height(12.dp))
                 AndroidPagesSection(
                     request = request,
                     selectedCount = outcome.selected.size,
@@ -103,30 +141,35 @@ internal fun PageRangeDialog(
                     currentPage = currentPage,
                     onEdit = onEdit,
                 )
-                AnimatedContent(
-                    targetState = request.mode,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 126.dp),
-                    transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
-                ) { activeMode ->
-                    if (activeMode == PageManageMode.MOVE) {
+                AnimatedVisibility(
+                    visible = isMove,
+                    enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
+                    exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.height(12.dp))
                         AndroidMoveDestinationSection(request, pageCount, onEdit)
-                    } else {
-                        AndroidDeleteInfoSection(pageCount)
                     }
                 }
+                Spacer(Modifier.height(12.dp))
                 AndroidPreviewBox(
                     mode = request.mode,
                     pageCount = pageCount,
                     outcome = outcome,
                     onTogglePage = { idx -> onEdit(PageManagePlans.togglePage(request, idx, pageCount)) },
                 )
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    AndroidConfirmAction(isMove, outcome, onMove, onDelete)
+                }
             }
-        },
-        confirmButton = {
-            AndroidConfirmAction(isMove, outcome, onMove, onDelete)
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+    }
 }
 
 @Composable
@@ -312,59 +355,24 @@ private fun AndroidMoveDestinationSection(
         }
         val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
             request.destination == PageMoveDestination.AFTER_PAGE
-        Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.CenterStart) {
-            AnimatedContent(
-                targetState = needsAnchor,
-                transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) using null },
-            ) { showAnchor ->
-                if (showAnchor) {
-                    val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedTextField(
-                            value = request.anchorPage,
-                            onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            textStyle = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.width(84.dp),
-                        )
-                        Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    val hint = if (request.destination == PageMoveDestination.AT_START) {
-                        "Placed at the start of the document (before page 1)."
-                    } else {
-                        "Placed at the end of the document (after page $pageCount)."
-                    }
-                    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        AnimatedVisibility(
+            visible = needsAnchor,
+            enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut(tween(140)) + shrinkVertically(shrinkTowards = Alignment.Top),
+        ) {
+            val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(prefix, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = request.anchorPage,
+                    onValueChange = { typed -> onEdit(request.copy(anchorPage = typed.filter(Char::isDigit).take(4))) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.width(84.dp),
+                )
+                Text("of $pageCount", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-    }
-}
-
-@Composable
-private fun AndroidDeleteInfoSection(pageCount: Int) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(ChromeGlyph.DELETE.imageVector(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Remove selected pages", style = MaterialTheme.typography.labelLarge)
-            Text(
-                "Deletes the chosen pages in one undoable step. Any linked PDF file stays untouched ($pageCount pages currently).",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

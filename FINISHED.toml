@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-manage-pages-dynamic-resize-smoothly-without-filler-boxes"
+title = "Fix Manage pages dynamic resize smoothly without filler boxes"
+description = "Removed filler DeleteInfoSection and At-start/At-end hint boxes in PageRangePanel.kt and PageRangeDialog.kt so Manage pages genuinely expands and shrinks dynamically. Replaced Android FloatingDialog (OS AlertDialog window) with an in-window FloatingSurface modal overlay (BackHandler, animated scrim, liquidGlassSpringAnimation) to eliminate WindowManager.relayoutWindow IPC during resizing, and used single-pass AnimatedVisibility (expandVertically/shrinkVertically anchored to Alignment.Top + fadeIn/fadeOut) with remember-cached PageManagePlans evaluation on both shells; updated docs/interface-contract.md §7. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ChromeGeometryGuardTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 C40A7055D17411B448A0929E7EB6B496D43C165774A3F0D83C9508886D2ECFF3) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-07
+completed = 2026-12-07
+tags = []
+design = "material: DesktopDialogFrame opaque popupSurface on desktop and in-window FloatingSurface modal with rim and scrim on Android; tokens: GlassMotion spring and fade durations, zero hex literals; states: true dynamic expand/shrink without filler boxes; parity: single-pass AnimatedVisibility top-anchored on both shells; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
+
+[[task]]
 id = "fix-manage-pages-and-sidebar-animation-lag-with-constant-height-gpu-crossfades"
 title = "Fix Manage pages and sidebar animation lag with constant-height GPU crossfades"
 description = "Eliminated animation lag in PageRangePanel.kt, PageRangeDialog.kt, PageSidebar.kt, and PageSetup.kt: removed animateContentSize / liquidGlassContentSize(), BoxWithConstraints subcomposition, AlertDialog OS relayouts, implicit AnimatedContent SizeTransform (using null), and 16x animateColorAsState recompositions; introduced constant-height Move/Delete middle slot (DeleteInfoSection / AndroidDeleteInfoSection) and fixed-height anchor row with plain-English At start / At end hints, plus ExitTransition.None using null for PageSidebar's outgoing thumbnail LazyColumn, and updated docs/interface-contract.md §7. Verified :desktop:test (DesktopPageRangeTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest, PageSidebarDragTest), :app:testDebugUnitTest (ColorContractGuardTest, TypeContractGuardTest, DocsGuardTest, SourceStructureTest, ShapeFeedbackTest), :desktop:createDistributable refreshed, signed release MobiXournal-2.6.0.apk (60301094 bytes, SHA-256 1DAEE7054C2B943DFAE02159253FBD2FEF86D6EE4B3E9462637FD3D4BE09E6D3) updated on Google Drive (https://drive.google.com/file/d/1rEl3HJx0Cf2-wCEkS4nw4owbG5-jStN3/view)."
