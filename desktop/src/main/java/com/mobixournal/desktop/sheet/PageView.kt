@@ -94,6 +94,7 @@ internal fun DrawScope.drawPageContent(
     karaoke: KaraokeStrokeAnimator.State? = null,
     asyncBackdrop: Boolean = false,
     skipPdfUnderlay: Boolean = false,
+    skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     // The sheet is the *page's* box, not the canvas': a zoomed page is drawn inside a clip that is the
     // window, so `size` here would paint the paper across the whole viewport.
@@ -105,7 +106,9 @@ internal fun DrawScope.drawPageContent(
     // not paint them (the same view state that hides it in the sidebar's list).
     for ((index, layer) in page.layers.withIndex()) {
         if (index in hiddenLayers) continue
-        drawElements(layer.elements, pxPerPt, textMeasurer, skip, karaoke)
+        val skipInLayer = if (skipRefs.isEmpty()) emptySet()
+        else skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == index) it.elementIndex else null }
+        drawElements(layer.elements, pxPerPt, textMeasurer, skip, karaoke, skipInLayer)
     }
 }
 
@@ -212,6 +215,7 @@ internal fun DrawScope.paintRecordedSheetBody(
     measurer: TextMeasurer,
     skip: Element?,
     karaokeState: KaraokeStrokeAnimator.State?,
+    skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     val isPdf = page.background is com.mobixournal.format.model.Background.Pdf && backdrop != null
     if (isPdf) {
@@ -221,6 +225,7 @@ internal fun DrawScope.paintRecordedSheetBody(
         sheetPicture.draw(
             this, page, viewport, zoom, density, backdrop, hiddenLayers, measurer, skip,
             skipPdfUnderlay = isPdf,
+            skipRefs = skipRefs,
         )
         return
     }
@@ -237,6 +242,7 @@ internal fun DrawScope.paintRecordedSheetBody(
             skip = skip,
             karaoke = karaokeState,
             skipPdfUnderlay = isPdf,
+            skipRefs = skipRefs,
         )
     }
 }
@@ -257,8 +263,11 @@ internal fun DrawScope.drawElements(
     skip: Element? = null,
     /** The clip sounding over the page, or null when every stroke is drawn as finished. */
     karaoke: KaraokeStrokeAnimator.State? = null,
+    skipIndices: Set<Int> = emptySet(),
 ) {
-    for (element in elements) {
+    for (index in elements.indices) {
+        if (index in skipIndices) continue
+        val element = elements[index]
         // Identity: the field holds the very element the page holds, so "the box being retyped" is one
         // reference, not a search for an element that looks the same.
         if (element === skip) continue

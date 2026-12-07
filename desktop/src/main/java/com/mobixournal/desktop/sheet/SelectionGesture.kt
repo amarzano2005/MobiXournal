@@ -71,6 +71,7 @@ internal suspend fun AwaitPointerEventScope.selectionPress(
     /** The presses so far, so the second one can be told apart from two separate clicks. */
     taps: TapTracker = TapTracker(),
     snapVertices: Boolean = false,
+    liveSelection: MutableState<LiveSelection?>? = null,
 ): Boolean {
     val selection = selectionToolOf(tool) ?: return false
     selectionDrag(
@@ -84,6 +85,7 @@ internal suspend fun AwaitPointerEventScope.selectionPress(
         onEdited = onEdited,
         onEditLiving = onEditLiving,
         taps = taps, snapVertices = snapVertices,
+        liveSelection = liveSelection,
     )
     return true
 }
@@ -135,6 +137,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     onEditLiving: (() -> Unit)? = null,
     taps: TapTracker = TapTracker(),
     snapVertices: Boolean = false,
+    liveSelection: MutableState<LiveSelection?>? = null,
 ) {
     val viewport = view.current()
     val (x0, y0) = pagePointOf(start.position.x, start.position.y, density, viewport)
@@ -166,7 +169,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     }
     val selection = requireNotNull(live)
     val editsBefore = tab.document.edits
-    transformSelection(selection, grabbed, x0, y0, tab, view, density, onLiveDrag, onEdited)
+    transformSelection(selection, grabbed, x0, y0, tab, view, density, onLiveDrag, onEdited, liveSelection)
     if (second && living != null && tab.document.edits == editsBefore) onEditLiving?.invoke()
 }
 
@@ -229,10 +232,16 @@ private suspend fun AwaitPointerEventScope.traceRegion(
                 }
                 break
             }
-            // The loop is what the lasso commits; a rectangle reads its corners off the pointer.
+            // The loop is what the lasso commits; decimate by screen distance so high-rate mice/pens
+            // don't inflate the polygon with thousands of sub-pixel vertices.
             if (tool == SelectionTool.LASSO) {
-                val (x1, y1) = pagePointOf(lastX, lastY, density, view.current())
-                points += Vec2(x1, y1)
+                val vp = view.current()
+                val (x1, y1) = pagePointOf(lastX, lastY, density, vp)
+                val last = points.last()
+                val pxPerPt = (vp.zoom * density).toDouble().coerceAtLeast(1e-3)
+                if (hypot(x1 - last.x, y1 - last.y) * pxPerPt >= LASSO_MIN_STEP_PX) {
+                    points += Vec2(x1, y1)
+                }
             }
             change.consume()
         }
@@ -254,23 +263,22 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     density: Float,
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onEdited: (Int) -> Unit,
+    liveSelection: MutableState<LiveSelection?>? = null,
 ) {
     val pointerId = (currentEvent.changes.firstOrNull { it.changedToDownIgnoreConsumed() }
         ?: currentEvent.changes.firstOrNull { it.pressed })?.id ?: return
     val index = tab.page
-    // The page at grab time: every move is applied to this, never to the result of the last move, so a
-    // round trip returns the ink exactly where it started.
     val original = runCatching { tab.document.page(index) }.getOrNull() ?: return
     val before = tab.document.snapshot()
-    // The magnet of **this** drag: it holds the pin a frame caught, so a hand resting on the edge of the
-    // reach does not make the part twitch, and it is what the sheet lights below.
     val magnet = PinMagnet()
     val endMagnet = PointMagnet()
     var lastPage = original
     var recorded = false
+    var hasMoved = false
     var cancelled = false
     val cancel = CancelSelectionDrag {
         cancelled = true
+        liveSelection?.value = null
         if (recorded) {
             tab.document.restore(before)
             tab.noteSelectionFrame()
@@ -282,43 +290,41 @@ private suspend fun AwaitPointerEventScope.transformSelection(
     val press = view.current().toScreen(x0.toFloat(), y0.toFloat())
     var lastX = press.first * density
     var lastY = press.second * density
+    var lastShift = false
 
-    /** Move, scale or turn the selection so it answers the pointer at ([px], [py]). */
     fun apply(px: Float, py: Float) {
         if (cancelled || !px.isFinite() || !py.isFinite()) return
         val (x1, y1) = pagePointOf(px, py, density, view.current())
         if (handle == SelectionHandle.BODY || handle == SelectionHandle.SHAFT_TAIL || handle == SelectionHandle.SHAFT_TIP) {
             tab.selectionPinPointer = Vec2(x1, y1)
         }
-        val (edited, next) = transformPageSelection(
-            original = original,
-            selection = selection,
-            handle = handle,
-            x0 = x0,
-            y0 = y0,
-            x1 = x1,
-            y1 = y1,
-            isShiftPressed = currentEvent.keyboardModifiers.isShiftPressed,
-            scale = view.current().zoom * density,
-            magnet = magnet,
-            endMagnet = endMagnet,
-            hiddenLayers = tab.hiddenOn(index),
-        )
-        if (edited != lastPage) {
-            if (!recorded) {
-                tab.record(before)
-                recorded = true
+        lastShift = currentEvent.keyboardModifiers.isShiftPressed
+        val scale = view.current().zoom * density
+        val hidden = tab.hiddenOn(index)
+        if (liveSelection != null) {
+            val preview = computeLiveSelection(
+                original, selection, handle, x0, y0, x1, y1, lastShift, scale, magnet, endMagnet, hidden,
+            )
+            if (preview.hasTransform()) hasMoved = true
+            liveSelection.value = preview
+        } else {
+            val (edited, next) = transformPageSelection(
+                original, selection, handle, x0, y0, x1, y1, lastShift, scale, magnet, endMagnet, hidden,
+            )
+            if (edited != lastPage) {
+                if (!recorded) {
+                    tab.record(before)
+                    recorded = true
+                }
+                tab.document.editPage(index) { edited }
+                tab.noteSelectionFrame()
+                lastPage = edited
+                tab.selection = next
             }
-            tab.document.editPage(index) { edited }
-            tab.noteSelectionFrame()
-            lastPage = edited
-            tab.selection = next
         }
         tab.magnetTargets = listOfNotNull(magnet.caught, endMagnet.caught)
     }
 
-    // The canvas's ticker re-applies the transform while the sheet scrolls at the border, so the element
-    // keeps following the pointer past the window's edge without the pointer moving at all.
     view.beginDrag(lastX, lastY) { px, py -> apply(px, py) }
     try {
         while (!cancelled) {
@@ -332,10 +338,111 @@ private suspend fun AwaitPointerEventScope.transformSelection(
         }
     } finally {
         view.endDrag()
+        liveSelection?.value = null
         tab.magnetTargets = emptyList()
         tab.selectionPinPointer = null
         onLiveDrag(null)
+        if (liveSelection != null && hasMoved && !cancelled) {
+            recorded = commitLiveSelection(
+                original, selection, handle, x0, y0, lastX, lastY, lastShift,
+                tab, view, density, before, magnet, endMagnet, index,
+            )
+        }
         if (recorded && !cancelled) onEdited(index)
+    }
+}
+
+private fun LiveSelection.hasTransform(): Boolean =
+    dx != 0.0 || dy != 0.0 || angleRad != 0.0 || sx != 1.0 || sy != 1.0 || overrideElements != null
+
+private fun commitLiveSelection(
+    original: Page,
+    selection: PageSelection,
+    handle: SelectionHandle,
+    x0: Double,
+    y0: Double,
+    lastX: Float,
+    lastY: Float,
+    lastShift: Boolean,
+    tab: DesktopTab,
+    view: DragView,
+    density: Float,
+    before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
+    magnet: PinMagnet,
+    endMagnet: PointMagnet,
+    index: Int,
+): Boolean {
+    val (x1, y1) = pagePointOf(lastX, lastY, density, view.current())
+    val (edited, next) = transformPageSelection(
+        original, selection, handle, x0, y0, x1, y1, lastShift,
+        view.current().zoom * density, magnet, endMagnet, tab.hiddenOn(index),
+    )
+    if (edited == original) return false
+    tab.record(before)
+    tab.document.editPage(index) { edited }
+    tab.noteSelectionFrame()
+    tab.selection = next
+    return true
+}
+
+private fun computeLiveSelection(
+    original: Page,
+    selection: PageSelection,
+    handle: SelectionHandle,
+    x0: Double,
+    y0: Double,
+    x1: Double,
+    y1: Double,
+    isShiftPressed: Boolean,
+    scale: Float,
+    magnet: PinMagnet,
+    endMagnet: PointMagnet,
+    hiddenLayers: Set<Int>,
+): LiveSelection = when (handle) {
+    SelectionHandle.BODY -> {
+        val (dx, dy) = if (x1 == x0 && y1 == y0) {
+            magnet.reset()
+            0.0 to 0.0
+        } else {
+            magnet.translation(
+                original, selection.refs, x1 - x0, y1 - y0,
+                CircuitSnapping.thresholdFor(scale), grab = x0 to y0, hiddenLayers = hiddenLayers,
+            )
+        }
+        LiveSelection(selection.refs, selection.region.translate(dx, dy), dx = dx, dy = dy)
+    }
+    SelectionHandle.ROTATE -> {
+        val turn = shaftOf(singleElementOf(original, selection))?.let { shaftTurn(it, 0.0) }
+        val pivotX = turn?.pivotX ?: selection.bounds.let { (it.left + it.right) / 2 }
+        val pivotY = turn?.pivotY ?: selection.bounds.let { (it.top + it.bottom) / 2 }
+        val angle = rotationBetween(selection, x0, y0, x1, y1, snap = isShiftPressed, pivotX = pivotX, pivotY = pivotY)
+        LiveSelection(
+            selection.refs, selection.region.rotate(angle, pivotX, pivotY),
+            angleRad = angle, pivotX = pivotX, pivotY = pivotY,
+        )
+    }
+    SelectionHandle.SHAFT_TAIL, SelectionHandle.SHAFT_TIP -> {
+        val (edited, next) = shaftStretch(original, selection, handle, x0, y0, x1, y1, scale, endMagnet, hiddenLayers)
+        val overrides = selection.refs.mapNotNull { ref ->
+            edited.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+        }
+        LiveSelection(selection.refs, next.region, overrideElements = overrides)
+    }
+    else -> {
+        val isCorner = handle in setOf(
+            SelectionHandle.TOP_LEFT, SelectionHandle.TOP_RIGHT,
+            SelectionHandle.BOTTOM_LEFT, SelectionHandle.BOTTOM_RIGHT,
+        )
+        val own = selection.refs.singleOrNull()?.let { ref ->
+            original.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+        }
+        val lockAspect = isCorner && cornerLocksAspect(own, isShiftPressed || selection.refs.size > 1)
+        val (sx, sy) = scaleFactors(selection.bounds, handle, x1, y1, lockAspect, grab = Vec2(x0, y0))
+        val (anchorX, anchorY) = anchorOf(selection.bounds, handle)
+        LiveSelection(
+            selection.refs, selection.region.scale(sx, sy, anchorX, anchorY),
+            sx = sx, sy = sy, anchorX = anchorX, anchorY = anchorY,
+        )
     }
 }
 
@@ -420,6 +527,9 @@ internal const val DOUBLE_TAP_MS = 400L
 
 /** How far the second click may land from the first, in screen pixels. */
 internal const val DOUBLE_TAP_SLOP_PX = 8.0
+
+/** Minimum screen-pixel distance between consecutive lasso vertices to avoid redundant polygon density. */
+internal const val LASSO_MIN_STEP_PX = 2.5
 
 /**
  * The grip half: drag a figure's corner or a table's divider, live, from the element as it was at grab

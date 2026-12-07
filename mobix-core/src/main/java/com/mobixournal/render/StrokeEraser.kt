@@ -33,6 +33,26 @@ object StrokeEraser {
             return if (dist(cx, cy, p.x, p.y) <= radius + p.width / 2.0) emptyList() else null
         }
 
+        // Fast AABB reject so dense pages skip untouched strokes without scanning segments.
+        var minX = Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        var maxHalfW = 0.0
+        for (p in pts) {
+            if (p.x < minX) minX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.x > maxX) maxX = p.x
+            if (p.y > maxY) maxY = p.y
+            val hw = p.width * 0.5
+            if (hw > maxHalfW) maxHalfW = hw
+        }
+        val strokeReach = radius + maxHalfW
+        if (cx < minX - strokeReach || cx > maxX + strokeReach ||
+            cy < minY - strokeReach || cy > maxY + strokeReach) {
+            return null
+        }
+
         var pieces: MutableList<Stroke>? = null
         var run: MutableList<StrokePoint>? = null
         fun flush() {

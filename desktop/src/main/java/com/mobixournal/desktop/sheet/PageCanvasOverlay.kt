@@ -14,6 +14,7 @@ import com.mobixournal.desktop.tools.DesktopTool
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.Element
@@ -61,6 +62,7 @@ internal fun DrawScope.paintLiveOverlay(
      */
     pdfBands: List<MagneticHighlighter.Band> = emptyList(),
     selection: PageSelection?,
+    liveSelection: LiveSelection? = null,
     /**
      * The pins the gesture has magnetically caught — one for a move, one per end for a wire being drawn or a
      * part being placed — the targets the release will join.
@@ -72,12 +74,7 @@ internal fun DrawScope.paintLiveOverlay(
     hiddenLayers: Set<Int> = emptySet(),
     previewRegion: SelectionRegion?,
     grabLineY: Double?,
-    /**
-     * The instrument standing on **this** page, or null — the caller filters the tab's pose by its page.
-     *
-     * A guide is view state, so it is painted here rather than in the recorded picture: the sheet holds no
-     * element for it, and undoing an edit never has to restore it.
-     */
+    /** The instrument standing on **this** page, or null — the caller filters the tab's pose by its page. */
     guide: DesktopGuidePose? = null,
     /** The instrument a pose drag is holding right now, for the snap tick (null when nothing is posed). */
     guideAim: GuideAim? = null,
@@ -119,9 +116,11 @@ internal fun DrawScope.paintLiveOverlay(
     for (target in visiblePins) {
         if (magnetTargets.none { it.absX == target.absX && it.absY == target.absY }) drawPinTarget(target, pxPerPt)
     }
-    // The selection's marching outline and its handles, above the ink: what is caught stays visible.
-    // A single living element also wears its own grips (a figure's corners, a table's dividers).
-    selection?.let { drawSelection(it, pxPerPt, living = livingElement, selectedSplineNodeIndex = selectedSplineNodeIndex, canRotate = canRotateSelection(page, it)) }
+    // During a live selection drag, draw the selected elements in overlay via a GPU transform
+    // (preserving Stroke object identities so StrokePathCache stays 100% warm).
+    liveSelection?.let { paintLiveSelectionElements(page, it, pxPerPt, measurer) }
+    val shownSelection = liveSelection?.let { PageSelection(it.region, it.refs) } ?: selection
+    shownSelection?.let { drawSelection(it, pxPerPt, living = livingElement, selectedSplineNodeIndex = selectedSplineNodeIndex, canRotate = canRotateSelection(page, it)) }
     // Above the outline: *what* the move will join, while the hand is still down. The tablet paints the
     // same ring from the same target (`drawMagnetTarget`), so the two shells answer one question.
     magnetTargets.distinctBy { it.absX to it.absY }.forEach { drawMagnetTarget(it, pxPerPt) }
@@ -277,3 +276,45 @@ private const val PIN_DOT_PX = 9f
 
 /** Padding around a pin marker in screen pixels. */
 private const val PIN_HALO_PX = 2.5f
+
+private fun DrawScope.paintLiveSelectionElements(
+    page: Page,
+    live: LiveSelection,
+    pxPerPt: Float,
+    measurer: TextMeasurer,
+) {
+    val overrides = live.overrideElements
+    if (overrides != null) {
+        drawElements(overrides, pxPerPt, measurer)
+        return
+    }
+    val selected = ArrayList<Element>(live.refs.size)
+    for ((li, layer) in page.layers.withIndex()) {
+        for (ei in layer.elements.indices) {
+            if (com.mobixournal.render.ElementRef(li, ei) in live.refs) {
+                selected.add(layer.elements[ei])
+            }
+        }
+    }
+    if (selected.isEmpty()) return
+    withTransform({
+        if (live.dx != 0.0 || live.dy != 0.0) {
+            translate((live.dx * pxPerPt).toFloat(), (live.dy * pxPerPt).toFloat())
+        }
+        if (live.angleRad != 0.0) {
+            rotate(
+                degrees = Math.toDegrees(live.angleRad).toFloat(),
+                pivot = Offset((live.pivotX * pxPerPt).toFloat(), (live.pivotY * pxPerPt).toFloat()),
+            )
+        }
+        if (live.sx != 1.0 || live.sy != 1.0) {
+            scale(
+                scaleX = live.sx.toFloat(),
+                scaleY = live.sy.toFloat(),
+                pivot = Offset((live.anchorX * pxPerPt).toFloat(), (live.anchorY * pxPerPt).toFloat()),
+            )
+        }
+    }) {
+        drawElements(selected, pxPerPt, measurer)
+    }
+}

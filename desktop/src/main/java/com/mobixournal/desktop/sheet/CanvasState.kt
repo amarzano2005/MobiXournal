@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.unit.toSize
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
+import com.mobixournal.render.ElementRef
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.SelectionRegion
 
@@ -72,6 +73,12 @@ internal class PenPointer {
      * else, including every other tool.
      */
     val liveShift = mutableStateOf<LiveShift?>(null)
+
+    /**
+     * Live visual transform of the active selection during a drag, so the page picture is not
+     * re-recorded per pointer sample; committed to the document once on lift.
+     */
+    val liveSelection = mutableStateOf<LiveSelection?>(null)
 
     /** The region a selection drag is tracing right now: the sheet paints it, the gesture writes it. */
     val previewRegion = mutableStateOf<SelectionRegion?>(null)
@@ -134,6 +141,26 @@ internal class CanvasMemory {
         extent = coordinates.size.toSize()
     }
 }
+
+/**
+ * Live transform of a selection drag in page-point space, painted in the overlay via a GPU matrix
+ * while the selected elements are temporarily hidden from [PagePicture].
+ */
+internal data class LiveSelection(
+    val refs: Set<ElementRef>,
+    val region: SelectionRegion,
+    val dx: Double = 0.0,
+    val dy: Double = 0.0,
+    val sx: Double = 1.0,
+    val sy: Double = 1.0,
+    val anchorX: Double = 0.0,
+    val anchorY: Double = 0.0,
+    val angleRad: Double = 0.0,
+    val pivotX: Double = 0.0,
+    val pivotY: Double = 0.0,
+    /** Pre-computed elements for non-affine shaft stretch, when a matrix alone cannot express it. */
+    val overrideElements: List<Element>? = null,
+)
 
 /** The page the tab is on, re-read when the document is edited; a failure is why it could not be read. */
 @Composable

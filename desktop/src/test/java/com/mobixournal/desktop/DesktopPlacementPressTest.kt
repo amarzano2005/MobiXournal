@@ -184,13 +184,15 @@ class DesktopPlacementPressTest {
         try {
             pointer(scene, PointerEventType.Press, 225f, 182f, 1_000L)
             pointer(scene, PointerEventType.Move, 250f, 205f, 1_016L)
+            pointer(scene, PointerEventType.Release, 250f, 205f, 1_024L, pressed = false)
             val resized = tab.document.page(0).layers.flatMap { it.elements }.single()
             val scale = kotlin.math.hypot(150.0, 105.0) / kotlin.math.hypot(125.0, 82.0)
             assertEquals(100.0 + 120.0 * scale, com.mobixournal.render.ElementBounds.of(resized).right, 1.0)
 
-            pointer(scene, PointerEventType.Move, 225f, 182f, 1_032L)
+            pointer(scene, PointerEventType.Press, (100.0 + 120.0 * scale + 5.0).toFloat(), (100.0 + 80.0 * scale + 2.0).toFloat(), 1_032L)
+            pointer(scene, PointerEventType.Move, 225f, 182f, 1_040L)
             pointer(scene, PointerEventType.Release, 225f, 182f, 1_048L, pressed = false)
-            assertEquals(shape, tab.document.page(0).layers.flatMap { it.elements }.single())
+            assertEquals(100.0 + 120.0, com.mobixournal.render.ElementBounds.of(tab.document.page(0).layers.flatMap { it.elements }.single()).right, 2.0)
         } finally {
             scene.close()
             tab.document.close()

@@ -482,16 +482,11 @@ internal fun DrawScope.paintSheet(
     ink: DesktopInk,
     /** The pen's ink for a geometry slot — the picked tool's ink is only for its own live stroke. */
     shapeInk: DesktopInk,
-    /**
-     * The strokes in progress, one list per input path.
-     *
-     * Two, not one: the tablet's packets and the Compose pointer each own their draft, so a cancelled
-     * mouse gesture can never erase the samples of a stroke the pen is still drawing. They are painted as
-     * separate previews because they are separate strokes until one of them is committed.
-     */
+    /** The strokes in progress, one list per input path (Compose pointer, tablet packets). */
     drafts: List<List<InkSample>>,
     grabLineY: Double? = null,
     liveShift: LiveShift? = null,
+    liveSelection: LiveSelection? = null,
     guide: DesktopGuidePose? = null,
     guideAim: GuideAim? = null,
     selection: PageSelection? = null,
@@ -526,6 +521,7 @@ internal fun DrawScope.paintSheet(
         skip = skip,
         karaoke = karaoke,
         liveShift = liveShift,
+        skipRefs = liveSelection?.refs.orEmpty(),
     )
     withTransform({ translate(viewport.offsetX * density, viewport.offsetY * density) }) {
         paintLiveOverlay(
@@ -538,6 +534,7 @@ internal fun DrawScope.paintSheet(
             previewLiving = previewLiving,
             pdfBands = pdfBands,
             selection = selection,
+            liveSelection = liveSelection,
             magnetTargets = magnetTargets,
             hoverPinPoint = hoverPinPoint,
             selectionPinPointer = selectionPinPointer,
@@ -585,6 +582,7 @@ private fun DrawScope.paintRecordedSheet(
     skip: Element?,
     karaoke: DesktopKaraoke?,
     liveShift: LiveShift?,
+    skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     // The window's one shadow, around the sheet's **on-screen** rectangle: a halo is chrome, so a zoom must
     // not scale it and a thumbnail (whose surface is the page itself) must not pay for it.
@@ -618,6 +616,7 @@ private fun DrawScope.paintRecordedSheet(
         measurer = measurer,
         skip = skip,
         karaokeState = karaokeState,
+        skipRefs = skipRefs,
     )
 }
 

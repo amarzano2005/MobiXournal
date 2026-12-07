@@ -32,8 +32,28 @@ object StrokeHitTester {
      * @param radius Eraser disc radius in points.
      * @return true if eraser touches any segment of the stroke.
      */
-    fun hits(stroke: Stroke, px: Double, py: Double, radius: Double): Boolean =
-        distance(stroke, px, py) <= radius
+    fun hits(stroke: Stroke, px: Double, py: Double, radius: Double): Boolean {
+        val pts = stroke.points
+        if (pts.isEmpty()) return false
+        var minX = Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        var maxHalfW = 0.0
+        for (p in pts) {
+            if (p.x < minX) minX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.x > maxX) maxX = p.x
+            if (p.y > maxY) maxY = p.y
+            val hw = p.width * 0.5
+            if (hw > maxHalfW) maxHalfW = hw
+        }
+        val reach = radius + maxHalfW
+        if (px < minX - reach || px > maxX + reach || py < minY - reach || py > maxY + reach) {
+            return false
+        }
+        return distance(stroke, px, py) <= radius
+    }
 
     /**
      * Shortest distance in page points from ([px], [py]) to [stroke]'s rendered ink (segment distance

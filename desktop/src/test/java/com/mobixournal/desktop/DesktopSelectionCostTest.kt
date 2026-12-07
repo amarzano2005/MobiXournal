@@ -144,7 +144,7 @@ class DesktopSelectionCostTest {
         val picture = PagePicture()
         try {
             frame(page, picture, tab.viewport)
-            val afterFirst = picture.records
+            val afterFirst = picture.records + picture.chunkRecords
 
             // One frame per sample: what the drag does, drawn as the window draws it.
             val changing = (0 until 30).map { index ->
@@ -153,9 +153,9 @@ class DesktopSelectionCostTest {
                 frame(moved, picture, tab.viewport)
                 (System.nanoTime() - started) / 1e6
             }
-            val records = picture.records - afterFirst
+            val records = (picture.records + picture.chunkRecords) - afterFirst
             assertTrue(
-                "the page changed every frame, so every frame recorded it once — got $records records " +
+                "the page changed every frame, so every frame recorded the affected chunk once — got $records records " +
                     "for 30 frames",
                 records in 30..31,
             )
@@ -166,9 +166,9 @@ class DesktopSelectionCostTest {
                 (System.nanoTime() - started) / 1e6
             }
             assertTrue(
-                "a still page replays instead of recording — got ${picture.records - afterFirst - records} " +
+                "a still page replays instead of recording — got ${(picture.records + picture.chunkRecords) - afterFirst - records} " +
                     "records for 30 still frames",
-                picture.records - afterFirst - records <= 1,
+                (picture.records + picture.chunkRecords) - afterFirst - records <= 1,
             )
 
             val recordCost = median(changing)

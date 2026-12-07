@@ -231,12 +231,14 @@ the window's editing surface and read as one topic, which is why they no longer 
 
 ### A stroke costs the stroke
 
-The page is a Skia picture (PagePicture), and a picture is immutable. The picture is a **base**
-plus **one tail picture per lift**: each tail holds elements appended to the last layer, so a long word
-does not stutter. Edits to existing ink (erase, reflow, moved stroke) re-record the sheet and start a new
-base; every stroke's outline is cached by identity (StrokePathCache), and the run folds into a base every
-160 elements. PagePictureTest pins counters, proves base plus tails matches direct paint, and checks append
-rules; DesktopWritingCostTest pins frame costs.
+The page is a Skia picture (PagePicture), and a picture is immutable. The picture is an **underlay**
+plus **chunked layer pictures** (256 elements per chunk) and **one tail picture per lift**: each tail holds
+elements appended to the last layer, so a long word does not stutter, and edits to existing ink on a dense
+page (erase) patch only the affected chunk(s) (`chunkRecords`) rather than re-recording the whole sheet.
+Live selection transforms (`LiveSelection`) hide selected elements via `skipRefs` and draw them in the
+overlay through a GPU matrix, committing to the document once on lift. Every stroke's outline is cached by
+identity (StrokePathCache), and the tail run folds into chunks every 160 elements. PagePictureTest pins
+counters, chunk patching, and direct-paint parity; DesktopWritingCostTest pins frame costs.
 
 ### Scrolling and zooming a dense page
 

@@ -53,6 +53,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     guideAim: MutableState<GuideAim?>?,
     grabLine: MutableState<Double?>?,
     liveShift: MutableState<LiveShift?>?,
+    liveSelection: MutableState<LiveSelection?>? = null,
     previewRegion: MutableState<SelectionRegion?>?,
     onEdited: (Int) -> Unit,
     taps: TapTracker,
@@ -95,7 +96,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     // page, not a tool that inks, and this is the gesture the guides slot exists for (`GuideGesture`).
     if (guideDrag(down, tool, tab, dragView, targets.onLiveDrag, guideAim)) return
     // A selection, a living element or a figure takes the drag before the ink sees it.
-    if (preInkPress(down, tool, tab, dragView, pageW, pageH, previewRegion, onEdited, taps, targets)) return
+    if (preInkPress(down, tool, tab, dragView, pageW, pageH, previewRegion, onEdited, taps, targets, liveSelection)) return
     if (splinePress(down, tool, tab, shapeInk, dragView, density, onEdited, targets.onLiveDrag, targets.onEditLiving, taps)) return
     tool.shapeKind()?.let { kind ->
         shapeDrag(

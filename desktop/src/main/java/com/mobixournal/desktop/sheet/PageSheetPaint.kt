@@ -73,6 +73,7 @@ internal fun DrawScope.paintSheetOf(
         drafts = listOf(draft, penDraft),
         grabLineY = pointer.grabLine.value,
         liveShift = pointer.liveShift.value,
+        liveSelection = pointer.liveSelection.value,
         guide = tab.guide?.takeIf { it.page == tab.page },
         guideAim = pointer.guideAim.value?.takeIf { it.pose.page == tab.page },
         selection = tab.selection,

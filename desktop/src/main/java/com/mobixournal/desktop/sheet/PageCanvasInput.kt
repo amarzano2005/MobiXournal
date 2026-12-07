@@ -110,6 +110,7 @@ internal suspend fun PointerInputScope.pageGestures(
     grabLine: MutableState<Double?>? = null,
     /** Where a vertical-space drag is drawing the block, or null — see [LiveShift]. */
     liveShift: MutableState<LiveShift?>? = null,
+    liveSelection: MutableState<LiveSelection?>? = null,
     previewRegion: MutableState<SelectionRegion?>? = null,
     /** The magnetic highlighter's live bands (`PenPointer.pdfBands`), painted in place of the freehand path. */
     pdfBands: MutableState<List<MagneticHighlighter.Band>>? = null,
@@ -156,8 +157,8 @@ internal suspend fun PointerInputScope.pageGestures(
         pageGestureLoop(
             tab = tab, panMode = panMode, tool = tool, ink = ink, shapeInk = shapeInk, targets = targets,
             taps = taps, pdfTaps = pdfTaps, handClicks = handClicks, dragView = dragView, gesture = gesture,
-            draft = draft, grabLine = grabLine, liveShift = liveShift, previewRegion = previewRegion,
-            guideAim = guideAim, onEdited = onEdited,
+            draft = draft, grabLine = grabLine, liveShift = liveShift, liveSelection = liveSelection,
+            previewRegion = previewRegion, guideAim = guideAim, onEdited = onEdited,
             penActive = penActive, pageW = pageW, pageH = pageH,
             viewW = viewW, viewH = viewH, onViewport = onViewport, viewport = viewport,
             hud = hud, penVoice = penVoice, cancelGlide = cancelGlide,
@@ -182,6 +183,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
     draft: SnapshotStateList<InkSample>,
     grabLine: MutableState<Double?>?,
     liveShift: MutableState<LiveShift?>?,
+    liveSelection: MutableState<LiveSelection?>? = null,
     previewRegion: MutableState<SelectionRegion?>?,
     guideAim: MutableState<GuideAim?>?,
     onEdited: (Int) -> Unit,
@@ -252,7 +254,7 @@ private suspend fun PointerInputScope.pageGestureLoop(
         pressAfterPan(
             down = down, tool = tool, tab = tab, viewport = vp, density = density,
             pageW = pageW, pageH = pageH, shapeInk = shapeInk, dragView = dragView, targets = targets,
-            guideAim = guideAim, grabLine = grabLine, liveShift = liveShift,
+            guideAim = guideAim, grabLine = grabLine, liveShift = liveShift, liveSelection = liveSelection,
             previewRegion = previewRegion, onEdited = onEdited, taps = taps, pdfTaps = pdfTaps, draft = draft,
             gesture = gesture, packetsOwn = packetsOwn,
         )
@@ -406,9 +408,10 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     onEdited: (Int) -> Unit,
     taps: TapTracker = TapTracker(),
     targets: PagePressTargets = PagePressTargets(),
+    liveSelection: MutableState<LiveSelection?>? = null,
 ): Boolean {
     if (selectionPress(
-            down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid,
+            down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid, liveSelection,
         )
     ) {
         return true

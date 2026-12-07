@@ -67,36 +67,33 @@ import org.jetbrains.skia.Rect
  */
 internal class PagePicture {
 
-    /** Everything as of the last full record — the page's paper, backdrop and ink. */
-    private var base: Picture? = null
+    /** Paper and backdrop as of the last full record. */
+    private var underlay: Picture? = null
 
-    /** One picture per lift since [base], with how many elements it holds. */
-    private var tails: MutableList<TailRecord> = mutableListOf()
+    /** Per-visible-layer element chunks, each holding up to [CHUNK_SIZE] elements. */
+    private var layerChunks: MutableList<List<ChunkRecord>> = mutableListOf()
 
-    /** How many elements the [tails] hold together — the run appended since [base]. */
+    /** One picture per lift since [basePage], with the elements it holds. */
+    private var tails: MutableList<ChunkRecord> = mutableListOf()
+
+    /** How many elements the [tails] hold together — the run appended since [basePage]. */
     private var tailCount: Int = 0
 
     /**
      * The very element objects the [tails] drew, in the page's own order — the run's identity.
-     *
-     * Without it the run was only compared against [base], so the elements the tails hold were never
-     * checked: a component placed a moment ago lives in a tail, and dragging it left the run the same
-     * *length* with the same objects before it. That read as "nothing was appended", the sheet kept the
-     * tail's old picture, and the part on screen stayed where it was first placed while the page — and
-     * the selection outline around it — moved: exactly the "the pin never attaches" report.
      */
     private var tailElements: List<Element> = emptyList()
 
-    /** The elements one tail picture drew; a lift appends one, a paste may append several. */
-    private class TailRecord(val elements: Int, val picture: Picture)
+    /** A contiguous slice of elements and its recorded Skia picture. */
+    private class ChunkRecord(val elements: List<Element>, val picture: Picture)
 
-    /** The page [base] is the **full** record of — the line the tail's elements are measured from. */
+    /** The page [layerChunks] is the record of — the line the tail's elements are measured from. */
     private var basePage: Page? = null
 
-    /** The page [base] plus [tail] reflect: the newest page this picture has drawn. */
+    /** The page [layerChunks] plus [tails] reflect: the newest page this picture has drawn. */
     private var shown: Page? = null
 
-    /** What [base] depends on besides the page's elements: changing any of it is a full record. */
+    /** What [underlay] and [layerChunks] depend on besides the page's elements. */
     private var key: Key? = null
 
     /** The two halves a live vertical-space drag replays, or null when no such drag has been previewed. */
@@ -113,6 +110,10 @@ internal class PagePicture {
 
     /** How many times only the appended strokes were recorded — what a lift costs during writing. */
     var tailRecords: Int = 0
+        private set
+
+    /** How many times a partial chunk update re-recorded only the edited slice of a dense page. */
+    var chunkRecords: Int = 0
         private set
 
     /** How many frames were served by replaying it. */
@@ -134,13 +135,11 @@ internal class PagePicture {
         val backdropVersion: Int = 0,
         /**
          * The element the in-place Text field has taken over, if any.
-         *
-         * The field draws the box being retyped; the sheet must not draw it underneath as well, or the
-         * old words show through the new. It is part of the key because the pixels differ: a box opens
-         * (one full record) and closes (one more) around an edit that changes nothing else.
          */
         val skip: Element? = null,
         val skipPdfUnderlay: Boolean = false,
+        /** Elements temporarily hidden from the recorded sheet (e.g. during a live selection drag). */
+        val skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
     )
 
     /**
@@ -158,6 +157,7 @@ internal class PagePicture {
         /** The element the in-place field is retyping: painted by the field, not by the sheet. */
         skip: Element? = null,
         skipPdfUnderlay: Boolean = false,
+        skipRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
     ) {
         val externalPdf = skipPdfUnderlay && page.background is Background.Pdf
         val wanted = Key(
@@ -170,20 +170,23 @@ internal class PagePicture {
             backdropVersion = if (externalPdf) 0 else (backdrop?.version ?: 0),
             skip = skip,
             skipPdfUnderlay = externalPdf,
+            skipRefs = skipRefs,
         )
         val current = shown
-        if (wanted != key || current == null || base == null) {
+        if (wanted != key || current == null || (underlay == null && layerChunks.isEmpty())) {
             recordAll(wanted, page, measurer)
         } else if (page !== current) {
             adopt(page, wanted, measurer)
         }
-        val sheet = base ?: return
         target.drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
             native.save()
             native.translate(viewport.offsetX * density, viewport.offsetY * density)
             native.scale(zoom, zoom)
-            native.drawPicture(sheet)
+            underlay?.let { native.drawPicture(it) }
+            for (chunks in layerChunks) {
+                for (chunk in chunks) native.drawPicture(chunk.picture)
+            }
             for (tail in tails) native.drawPicture(tail.picture)
             native.restore()
         }
@@ -234,11 +237,15 @@ internal class PagePicture {
 
     /** Release the native pictures — a canvased page holds a few megabytes of drawing instructions. */
     fun close() {
-        base?.close()
+        underlay?.close()
+        underlay = null
+        for (chunks in layerChunks) {
+            for (chunk in chunks) chunk.picture.close()
+        }
+        layerChunks.clear()
         for (tail in tails) tail.picture.close()
         tails.clear()
         tailCount = 0
-        base = null
         basePage = null
         shown = null
         key = null
@@ -251,103 +258,228 @@ internal class PagePicture {
     }
 
     /**
-     * A new page arrived: record only what was appended on top of it, when that is all that changed.
-     *
-     * The test is on **identity**, not equality: the elements a page edit did not touch are the very
-     * objects the base page holds, so "same prefix, longer top layer" is a couple of reference comparisons
-     * per element and an edit is never mistaken for an append.
-     *
-     * The diff is taken against the **base**, not against the previous frame's page: the tail has to hold
-     * every element appended since the base was recorded, or each new stroke would replace the tail and the
-     * ones before it would vanish from the sheet until something forced a full record. So the tail is
-     * recorded again from the whole run each time — a run bounded by [MAX_TAIL_ELEMENTS], so it stays a
-     * fraction of a millisecond. The base is the expensive half (paper, ruling, every old stroke, every
-     * measured text box) and it is never touched by an append.
+     * A new page arrived: record only what was appended on top of it, or patch only the changed
+     * chunk(s) of a dense page when elements were erased or modified.
      */
     private fun adopt(page: Page, wanted: Key, measurer: TextMeasurer) {
-        // A box hidden from the sheet is not a pure append of ink: the base has to lose it, and only a
-        // full record can take a pixel back.
-        if (wanted.skip != null) return recordAll(wanted, page, measurer)
+        if (wanted.skip != null || wanted.skipRefs.isNotEmpty()) return recordAll(wanted, page, measurer)
         val base = basePage ?: return recordAll(wanted, page, measurer)
-        val added = appendedElements(base, page) ?: return recordAll(wanted, page, measurer)
-        // An append to a hidden top layer changes no pixel and complicates the run's bookkeeping for
-        // nothing; the key changes the moment the layer comes back, which records the sheet in full.
+        val added = appendedElements(base, page)
+            ?: return patchChunksOrRecordAll(wanted, page, measurer)
         if (added.size > MAX_TAIL_ELEMENTS || page.layers.lastIndex in wanted.hiddenLayers) {
-            recordAll(wanted, page, measurer)
-            return
+            return patchChunksOrRecordAll(wanted, page, measurer)
         }
-        // A shorter run is an undo of ink the base never held: drop the pictures it took back.
-        if (added.size < tailCount && !dropTailsDown(added.size)) return recordAll(wanted, page, measurer)
-        // ...and a run whose elements are not the ones the tails drew is a **modification**, not an append:
-        // the tail's picture holds the old ink and cannot be patched, so the sheet is recorded again.
-        if (!stillTheSameRun(added)) return recordAll(wanted, page, measurer)
+        if (added.size < tailCount && !dropTailsDown(added.size)) {
+            return patchChunksOrRecordAll(wanted, page, measurer)
+        }
+        if (!stillTheSameRun(added)) {
+            return patchChunksOrRecordAll(wanted, page, measurer)
+        }
         val fresh = added.subList(tailCount, added.size)
         if (fresh.isNotEmpty()) {
-            tails += TailRecord(
-                elements = fresh.size,
+            val freshCopy = fresh.toList()
+            tails += ChunkRecord(
+                elements = freshCopy,
                 picture = record(wanted, page) {
-                    drawElements(fresh, wanted.density, measurer, wanted.skip)
+                    drawElements(freshCopy, wanted.density, measurer, wanted.skip)
                 },
             )
             tailRecords++
         }
         tailCount = added.size
-        // The run's own identity, kept for the next frame's check (`stillTheSameRun`).
         tailElements = added.toList()
         shown = page
     }
 
-    /**
-     * Whether [added] still starts with the elements the tails drew.
-     *
-     * Identity, not equality, for the same reason [appendedElements] uses it: an untouched element is the
-     * object the base and the tails already hold, so a replaced one is a changed element. A run that is
-     * *shorter* than the tails is compared over the part that remains — that is an undo of ink the base
-     * never held, which [dropTailsDown] can take back exactly.
-     */
     private fun stillTheSameRun(added: List<Element>): Boolean {
         val shared = minOf(tailCount, added.size)
         for (position in 0 until shared) if (tailElements[position] !== added[position]) return false
         return true
     }
 
-    /**
-     * Take the run back down to [target] elements, newest picture first.
-     *
-     * False when a picture would have to be split — one lift's several elements (a paste) cannot be
-     * taken back halfway by a picture — and the caller then records the sheet again instead.
-     */
     private fun dropTailsDown(target: Int): Boolean {
         var total = tailCount
         while (total > target) {
             val last = tails.lastOrNull() ?: return false
-            if (total - last.elements < target) return false
+            if (total - last.elements.size < target) return false
             tails.removeAt(tails.lastIndex).picture.close()
-            total -= last.elements
+            total -= last.elements.size
         }
         tailCount = total
         tailElements = tailElements.take(total)
         return true
     }
 
+    /**
+     * Patch only the chunks whose elements changed (e.g. during an eraser drag on a dense page),
+     * leaving untouched chunks and the underlay picture intact.
+     */
+    private fun patchChunksOrRecordAll(wanted: Key, page: Page, measurer: TextMeasurer) {
+        val prevShown = shown ?: return recordAll(wanted, page, measurer)
+        if (page.layers.size != prevShown.layers.size || layerChunks.size != page.layers.size) {
+            return recordAll(wanted, page, measurer)
+        }
+        var totalPrev = 0
+        for ((li, layer) in prevShown.layers.withIndex()) {
+            if (li !in wanted.hiddenLayers) totalPrev += layer.elements.size
+        }
+        if (totalPrev <= CHUNK_SIZE) return recordAll(wanted, page, measurer)
+
+        if (tails.isNotEmpty()) {
+            val top = page.layers.lastIndex
+            if (top >= 0 && top !in wanted.hiddenLayers) {
+                layerChunks[top] = layerChunks[top] + tails
+            } else {
+                for (tail in tails) tail.picture.close()
+            }
+            tails.clear()
+            tailCount = 0
+            tailElements = emptyList()
+        }
+
+        for (li in page.layers.indices) {
+            if (li in wanted.hiddenLayers) continue
+            val oldEls = prevShown.layers[li].elements
+            val newEls = page.layers[li].elements
+            if (oldEls === newEls) continue
+            layerChunks[li] = patchLayerChunks(wanted, page, layerChunks[li], oldEls, newEls, measurer)
+        }
+        basePage = page
+        shown = page
+        key = wanted
+        chunkRecords++
+    }
+
+    private fun patchLayerChunks(
+        wanted: Key,
+        page: Page,
+        oldChunks: List<ChunkRecord>,
+        oldEls: List<Element>,
+        newEls: List<Element>,
+        measurer: TextMeasurer,
+    ): List<ChunkRecord> {
+        val minLen = minOf(oldEls.size, newEls.size)
+        var firstDiff = 0
+        while (firstDiff < minLen && oldEls[firstDiff] === newEls[firstDiff]) firstDiff++
+        var suffix = 0
+        val maxSuffix = minOf(oldEls.size - firstDiff, newEls.size - firstDiff)
+        while (suffix < maxSuffix &&
+            oldEls[oldEls.size - 1 - suffix] === newEls[newEls.size - 1 - suffix]
+        ) {
+            suffix++
+        }
+        val oldEnd = oldEls.size - suffix
+        val newEnd = newEls.size - suffix
+        if (firstDiff == oldEnd && firstDiff == newEnd) return oldChunks
+
+        val result = ArrayList<ChunkRecord>(oldChunks.size + 2)
+        var offset = 0
+        var replaceStart = -1
+        var lastOverlapEnd = -1
+        var emitted = false
+
+        fun emitReplacement(from: Int, to: Int) {
+            var pos = from
+            while (pos < to) {
+                val end = minOf(pos + CHUNK_SIZE, to)
+                val slice = newEls.subList(pos, end).toList()
+                val pic = record(wanted, page) { drawElements(slice, wanted.density, measurer, wanted.skip) }
+                result += ChunkRecord(slice, pic)
+                pos = end
+            }
+        }
+
+        for (chunk in oldChunks) {
+            val chunkEnd = offset + chunk.elements.size
+            if (chunkEnd <= firstDiff) {
+                result += chunk
+            } else if (offset >= oldEnd) {
+                if (!emitted && replaceStart >= 0) {
+                    emitReplacement(replaceStart, lastOverlapEnd + (newEls.size - oldEls.size))
+                    emitted = true
+                }
+                result += chunk
+            } else {
+                if (replaceStart < 0) replaceStart = offset
+                lastOverlapEnd = chunkEnd
+                chunk.picture.close()
+            }
+            offset = chunkEnd
+        }
+        if (!emitted) {
+            if (replaceStart >= 0) {
+                emitReplacement(replaceStart, lastOverlapEnd + (newEls.size - oldEls.size))
+            } else if (newEnd > firstDiff) {
+                emitReplacement(firstDiff, newEnd)
+            }
+        }
+        if (result.size > MAX_CHUNKS_PER_LAYER) {
+            for (chunk in result) chunk.picture.close()
+            return recordLayerChunks(wanted, page, newEls, emptySet(), measurer)
+        }
+        return result
+    }
+
+    private fun recordLayerChunks(
+        wanted: Key,
+        page: Page,
+        elements: List<Element>,
+        skipInLayer: Set<Int>,
+        measurer: TextMeasurer,
+    ): List<ChunkRecord> {
+        if (elements.isEmpty()) return emptyList()
+        val chunks = ArrayList<ChunkRecord>((elements.size + CHUNK_SIZE - 1) / CHUNK_SIZE)
+        var pos = 0
+        while (pos < elements.size) {
+            val end = minOf(pos + CHUNK_SIZE, elements.size)
+            val slice = if (skipInLayer.isEmpty()) {
+                elements.subList(pos, end).toList()
+            } else {
+                val filtered = ArrayList<Element>(end - pos)
+                for (i in pos until end) {
+                    if (i !in skipInLayer) filtered.add(elements[i])
+                }
+                filtered
+            }
+            if (slice.isNotEmpty()) {
+                val pic = record(wanted, page) {
+                    drawElements(slice, wanted.density, measurer, wanted.skip)
+                }
+                chunks += ChunkRecord(slice, pic)
+            }
+            pos = end
+        }
+        return chunks
+    }
+
     /** The one place the whole page becomes drawing instructions — a full record, and a new base. */
     private fun recordAll(wanted: Key, page: Page, measurer: TextMeasurer) {
-        base?.close()
+        underlay?.close()
+        underlay = null
+        for (chunks in layerChunks) {
+            for (chunk in chunks) chunk.picture.close()
+        }
+        layerChunks.clear()
         for (tail in tails) tail.picture.close()
         tails.clear()
         tailCount = 0
         tailElements = emptyList()
-        base = record(wanted, page) {
-            drawPageContent(
-                page = page,
-                pxPerPt = wanted.density,
-                textMeasurer = measurer,
-                backdrop = wanted.backdrop,
-                hiddenLayers = wanted.hiddenLayers,
-                skip = wanted.skip,
-                asyncBackdrop = true,
-                skipPdfUnderlay = wanted.skipPdfUnderlay,
-            )
+
+        val skipUnderlay = wanted.skipPdfUnderlay && page.background is Background.Pdf
+        if (!skipUnderlay) {
+            val sheet = Size((page.width * wanted.density).toFloat(), (page.height * wanted.density).toFloat())
+            underlay = record(wanted, page) {
+                drawSheetUnderlay(page, wanted.density, sheet, wanted.backdrop, asyncBackdrop = true)
+            }
+        }
+        for ((index, layer) in page.layers.withIndex()) {
+            if (index in wanted.hiddenLayers) {
+                layerChunks.add(emptyList())
+                continue
+            }
+            val skipInLayer = if (wanted.skipRefs.isEmpty()) emptySet()
+            else wanted.skipRefs.mapNotNullTo(HashSet()) { if (it.layerIndex == index) it.elementIndex else null }
+            layerChunks.add(recordLayerChunks(wanted, page, layer.elements, skipInLayer, measurer))
         }
         basePage = page
         shown = page
@@ -357,23 +489,15 @@ internal class PagePicture {
 
     /**
      * The page's commands, recorded at **document scale** (one point is `density` pixels) and anchored at
-     * its own origin, so the same picture serves every scroll position and every zoom. The cull rect is
-     * the page plus a margin: ink can be drawn past the sheet's edge, and a recorder's bounds are what
-     * playback is allowed to skip.
+     * its own origin, so the same picture serves every scroll position and every zoom.
      */
     private fun record(wanted: Key, page: Page, body: DrawScope.() -> Unit): Picture =
         recordPicture(page, wanted.density, body)
 
     private companion object {
-        /** How far past the sheet the recording still accepts commands — a fifth of its long side. */
-        /**
-         * How many appended elements the tails may hold before the sheet is recorded again.
-         *
-         * A lift no longer costs the run (one picture per append), so the cap is only about how many
-         * pictures a frame replays and how far a fold's 3–7 ms of recording falls from the writer's
-         * attention: a pageful of handwriting, not a paragraph.
-         */
         const val MAX_TAIL_ELEMENTS = 160
+        const val CHUNK_SIZE = 256
+        const val MAX_CHUNKS_PER_LAYER = 64
     }
 }
 

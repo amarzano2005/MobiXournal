@@ -118,40 +118,55 @@ object SelectionTester {
      */
     fun inPolygon(page: Page, polygon: List<Vec2>, onlyLayer: Int? = null): Set<ElementRef> {
         if (polygon.size < 3) return emptySet()
+        val polyBounds = polygonBounds(polygon).expand(TAP_PAD)
         val hits = LinkedHashSet<ElementRef>()
         for (li in layerRange(page, onlyLayer)) {
             page.layers[li].elements.forEachIndexed { ei, el ->
-                if (enclosedBy(polygon, el)) hits += ElementRef(li, ei)
+                if (enclosedBy(polygon, polyBounds, el)) hits += ElementRef(li, ei)
             }
         }
         return hits
     }
 
+    private fun polygonBounds(poly: List<Vec2>): Bounds {
+        var minX = Double.MAX_VALUE
+        var minY = Double.MAX_VALUE
+        var maxX = -Double.MAX_VALUE
+        var maxY = -Double.MAX_VALUE
+        for (p in poly) {
+            if (p.x < minX) minX = p.x
+            if (p.y < minY) minY = p.y
+            if (p.x > maxX) maxX = p.x
+            if (p.y > maxY) maxY = p.y
+        }
+        return Bounds(minX, minY, maxX, maxY)
+    }
+
     /** True when every part of [el] we can test lies inside [poly]. */
-    private fun enclosedBy(poly: List<Vec2>, el: Element): Boolean = when {
+    private fun enclosedBy(poly: List<Vec2>, polyBounds: Bounds, el: Element): Boolean = when {
         // No trustworthy geometry (unmodelled element, empty stroke) — never enclosed.
         !ElementBounds.isHitTestable(el) -> false
         el is ParametricShapeElement -> {
             val outline = if (ParametricShapes.isConic(el)) ParametricShapes.conicOutlinePoints(el) else el.vertices
-            enclosesOutline(poly, outline.map { Vec2(it.x, it.y) }, closed = true)
+            enclosesOutline(poly, polyBounds, outline.map { Vec2(it.x, it.y) }, closed = true)
         }
         el is SplineElement -> {
             SplineInk.samplePoints(el.nodes, el.closed)?.let { outline ->
-                enclosesOutline(poly, outline.map { Vec2(it.x, it.y) }, closed = el.closed)
+                enclosesOutline(poly, polyBounds, outline.map { Vec2(it.x, it.y) }, closed = el.closed)
             } == true
         }
-        el is Stroke -> el.points.all { contains(poly, it.x, it.y) }
+        el is Stroke -> el.points.all { contains(poly, polyBounds, it.x, it.y) }
         else -> {
             val b = ElementBounds.of(el)
-            contains(poly, b.left, b.top) && contains(poly, b.right, b.top) &&
-                contains(poly, b.right, b.bottom) && contains(poly, b.left, b.bottom)
+            contains(poly, polyBounds, b.left, b.top) && contains(poly, polyBounds, b.right, b.top) &&
+                contains(poly, polyBounds, b.right, b.bottom) && contains(poly, polyBounds, b.left, b.bottom)
         }
     }
 
     /** Sample the edges as well as the vertices so a concave loop cannot cut across a long side. */
-    private fun enclosesOutline(poly: List<Vec2>, outline: List<Vec2>, closed: Boolean): Boolean {
+    private fun enclosesOutline(poly: List<Vec2>, polyBounds: Bounds, outline: List<Vec2>, closed: Boolean): Boolean {
         if (outline.size < 2) return false
-        if (!outline.all { contains(poly, it.x, it.y) }) return false
+        if (!outline.all { contains(poly, polyBounds, it.x, it.y) }) return false
         val edgeCount = if (closed) outline.size else outline.lastIndex
         return (0 until edgeCount).all { i ->
             val start = outline[i]
@@ -161,7 +176,7 @@ object SelectionTester {
             val steps = ceil(hypot(dx, dy) / TAP_PAD).toInt().coerceIn(1, 4096)
             (1 until steps).all { step ->
                 val t = step.toDouble() / steps
-                contains(poly, start.x + t * dx, start.y + t * dy)
+                contains(poly, polyBounds, start.x + t * dx, start.y + t * dy)
             }
         }
     }
@@ -170,8 +185,8 @@ object SelectionTester {
      * True when (x, y) is inside [poly] or within [TAP_PAD] of its boundary — the tolerant
      * containment rule shared by every lasso test.
      */
-    private fun contains(poly: List<Vec2>, x: Double, y: Double): Boolean =
-        ElementHitTester.containsInPolygon(poly, x, y, TAP_PAD)
+    private fun contains(poly: List<Vec2>, polyBounds: Bounds, x: Double, y: Double): Boolean =
+        polyBounds.contains(x, y) && ElementHitTester.containsInPolygon(poly, x, y, TAP_PAD)
 
     /**
      * The topmost (last-drawn) element the point ([x], [y]) lands **on**, or null.

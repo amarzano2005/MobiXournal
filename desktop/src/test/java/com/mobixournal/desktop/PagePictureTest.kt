@@ -488,6 +488,79 @@ class PagePictureTest {
         uniformWidth = true,
     )
 
+    @Test
+    fun `a dense page removal patches only the affected chunk without full re-record`() {
+        val dense = page(strokes = 600)
+        val shot = mutableStateOf(dense)
+        val picture = PagePicture()
+        val scene = ImageComposeScene(width, height, Density(1f)) {
+            val measurer = rememberTextMeasurer()
+            Canvas(Modifier.fillMaxSize()) {
+                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+            }
+        }
+        try {
+            frame(scene)
+            assertEquals("initial record", 1, picture.records)
+            assertEquals("no chunk patches yet", 0, picture.chunkRecords)
+
+            val edited = dense.copy(
+                layers = listOf(
+                    Layer(dense.layers[0].elements.filterIndexed { i, _ -> i != 300 }, dense.layers[0].name),
+                ),
+            )
+            shot.value = edited
+            val patchedPixels = frame(scene)
+            assertEquals("dense removal does not re-record the whole sheet", 1, picture.records)
+            assertEquals("only the affected chunk was patched", 1, picture.chunkRecords)
+
+            val directPixels = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawPageContent(edited, 1f, measurer)
+                }
+            }
+            assertTrue("patched pixels match direct paint", patchedPixels.contentEquals(directPixels))
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun `skipRefs excludes elements for live selection without re-recording on replay`() {
+        val page = page(strokes = 20)
+        val picture = PagePicture()
+        val skip = setOf(com.mobixournal.render.ElementRef(0, 0))
+        val tick = mutableStateOf(0)
+        val scene = ImageComposeScene(width, height, Density(1f)) {
+            val measurer = rememberTextMeasurer()
+            tick.value
+            Canvas(Modifier.fillMaxSize()) {
+                picture.draw(this, page, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer, skipRefs = skip)
+            }
+        }
+        try {
+            val skippedPixels = frame(scene)
+            assertEquals(1, picture.records)
+            tick.value = 1
+            frame(scene)
+            assertEquals("replaying with same skipRefs does not re-record", 1, picture.records)
+
+            val expectedPage = page.copy(
+                layers = listOf(Layer(page.layers[0].elements.drop(1), page.layers[0].name)),
+            )
+            val directPixels = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawPageContent(expectedPage, 1f, measurer)
+                }
+            }
+            assertTrue("skipRefs pixels match page without skipped element", skippedPixels.contentEquals(directPixels))
+        } finally {
+            scene.close()
+        }
+    }
+
     /** One frame of a scene, as ARGB pixels. */
     private fun headless(width: Int, height: Int, content: @androidx.compose.runtime.Composable () -> Unit): IntArray {
         val scene = ImageComposeScene(width, height, Density(1f)) { content() }
