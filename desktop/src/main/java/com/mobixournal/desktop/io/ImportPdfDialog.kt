@@ -6,11 +6,11 @@ import com.mobixournal.desktop.settings.PropertyCheckboxRow
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.DesktopDialogFrame
+import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.PanelButton
-import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.rememberClosingValue
 
 import com.mobixournal.render.PageRangePlan
@@ -258,14 +258,14 @@ private fun ModeChoices(picked: ImportPdfMode, onPick: (ImportPdfMode) -> Unit) 
         Modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        ImportModeRow(
-            title = "Add to this document",
+        DesktopRadioRow(
+            label = "Add to this document",
             note = "Continues after the page in view, as one step you can undo.",
             picked = picked == ImportPdfMode.APPEND,
             onPick = { onPick(ImportPdfMode.APPEND) },
         )
-        ImportModeRow(
-            title = "Open in a new tab",
+        DesktopRadioRow(
+            label = "Open in a new tab",
             note = "The PDF's pages become a document of their own; the open one is left alone.",
             picked = picked == ImportPdfMode.REPLACE,
             onPick = { onPick(ImportPdfMode.REPLACE) },
@@ -284,78 +284,6 @@ private fun pages(count: Int): String = if (count == 1) "1 page" else "$count pa
 private fun confirmLabel(mode: ImportPdfMode): String = when (mode) {
     ImportPdfMode.APPEND -> "Add pages"
     ImportPdfMode.REPLACE -> "Open in a new tab"
-}
-
-/**
- * One answer of [ImportPdfDialog]: its name, its sentence, and the mark that says it is the picked one.
- *
- * It is a **radio**, not a row that watches for taps: `selectable` gives it the radio's role and its
- * selected state in the semantics tree (so a screen reader reads the answer, the sentence and whether it is
- * the picked one), makes it reachable with Tab, and answers Space and Enter the way every other radio does.
- * [WindowKeys.focusControl] tells the window that this control owns Enter, Space and the arrows while it is
- * focused, so pressing Space selects the answer instead of panning the page behind the card.
- *
- * The row wears the contract's control corner (4 dp) and the accent ring on its own rim while it has the
- * keyboard, like every other control in a card.
- */
-@Composable
-private fun ImportModeRow(title: String, note: String, picked: Boolean, onPick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    var focused by remember { mutableStateOf(false) }
-    val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .hoverFill(
-                DesktopTheme.controlShape,
-                active = picked,
-                base = if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                focused = focused,
-            )
-            .onFocusChanged {
-                focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
-            }
-            .selectable(
-                selected = picked,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onPick,
-            )
-            // The whole answer reads as one sentence to a screen reader — name, then its note — instead of
-            // the two text runs and a radio between them.
-            .semantics(mergeDescendants = true) {
-                contentDescription = "$title. $note"
-            }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
-                style = DesktopTheme.body,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier
-                .size(12.dp)
-                .background(
-                    if (picked) DesktopTheme.accent else Color.Transparent,
-                    DesktopTheme.capsuleShape,
-                )
-                .border(
-                    1.dp,
-                    if (picked) DesktopTheme.accent else DesktopTheme.hairline,
-                    DesktopTheme.capsuleShape,
-                ),
-        )
-    }
 }
 
 /**

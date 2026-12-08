@@ -1,25 +1,18 @@
 package com.mobixournal.desktop.shell
 
-import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopDialogFrame
+import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.PanelButton
-import com.mobixournal.desktop.tools.hoverFill
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /**
@@ -40,7 +31,10 @@ import androidx.compose.ui.unit.dp
  * ([DesktopDialogFrame]): the scrim, the opaque popup surface, the accent on the primary answer, English
  * copy (`docs/interface-contract.md`).
  *
- * The two answers are the page as a **raster** (PNG) and the page as a **vector** (SVG).
+ * The two answers are the page as a **raster** (PNG) and the page as a **vector** (SVG). They are a
+ * **choice**, so they are the shared radio row and the footer commits the picked one — a row that wrote a
+ * file the moment it was clicked would be a command with no confirmation, beside a footer that only said
+ * `Cancel` (`docs/interface-contract.md`, the dialog action model).
  */
 @Composable
 internal fun ExportAsDialog(
@@ -48,6 +42,7 @@ internal fun ExportAsDialog(
     onSvg: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    var picked by remember { mutableStateOf(ExportAsFormat.PNG) }
     DesktopDialogFrame(
         title = "Export As",
         width = DialogWidth.Standard,
@@ -55,59 +50,36 @@ internal fun ExportAsDialog(
         onDismiss = onCancel,
         footer = {
             PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
+            PanelButton(
+                label = "Export",
+                primary = true,
+                enabled = true,
+                onClick = { if (picked == ExportAsFormat.PNG) onPng() else onSvg() },
+            )
         },
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ExportAnswerRow("PNG", "One raster image per page, 2 px per point.", onPng)
-            ExportAnswerRule()
-            ExportAnswerRow("SVG", "One vector file per page.", onSvg)
+        Column(
+            Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            DesktopRadioRow(
+                label = "PNG",
+                note = "One raster image per page, 2 px per point.",
+                picked = picked == ExportAsFormat.PNG,
+                onPick = { picked = ExportAsFormat.PNG },
+            )
+            DesktopRadioRow(
+                label = "SVG",
+                note = "One vector file per page.",
+                picked = picked == ExportAsFormat.SVG,
+                onPick = { picked = ExportAsFormat.SVG },
+            )
         }
     }
 }
 
-/**
- * The hairline between two answers — the rule the Settings pages draw between their rows, so the three
- * formats read as three separate commands instead of one list of text.
- */
-@Composable
-private fun ExportAnswerRule() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp)
-            .height(1.dp)
-            .background(DesktopTheme.hairline),
-    )
-}
-
-/**
- * One answer of [ExportAsDialog]: its name and the one sentence that tells it from the other two.
- *
- * It is a control, so it wears the contract's control corner (4 dp, [DesktopTheme.controlShape]) rather
- * than the popup row's, and its focus ring is the accent hairline a keyboard reader needs to see which
- * answer a press would take.
- */
-@Composable
-private fun ExportAnswerRow(title: String, note: String, onPick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            // The light follows the row's shape and nothing is *picked* here: an answer is a command, so
-            // the row is lit by the pointer alone (never the steel the picked tools wear).
-            .hoverFill(DesktopTheme.controlShape, focused = focused)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(role = Role.Button, onClick = onPick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = DesktopTheme.ink, style = DesktopTheme.body)
-            Spacer(Modifier.height(2.dp))
-            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-    }
-}
+/** The two formats this card writes: the page as pixels, or the page as vectors. */
+private enum class ExportAsFormat { PNG, SVG }
 
 /**
  * The shell's overlay for the card: the card itself, on the family's spring. The frame supplies the

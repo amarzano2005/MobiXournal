@@ -3,11 +3,11 @@ package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopDialogFrame
+import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.PanelButton
-import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.render.ExportPageScope
 import com.mobixournal.render.ExportPages
@@ -118,8 +118,8 @@ internal fun ExportPdfDialog(
             Modifier.fillMaxWidth().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ScopeRow(
-                title = "All pages",
+            DesktopRadioRow(
+                label = "All pages",
                 note = if (request.pageCount == 1) {
                     "The one page this document has."
                 } else {
@@ -128,14 +128,14 @@ internal fun ExportPdfDialog(
                 picked = request.scope == ExportPageScope.ALL,
                 onPick = { onEdit { it.copy(scope = ExportPageScope.ALL) } },
             )
-            ScopeRow(
-                title = "This page",
+            DesktopRadioRow(
+                label = "This page",
                 note = "Only page ${pageInView(request)}, the one in view.",
                 picked = request.scope == ExportPageScope.CURRENT,
                 onPick = { onEdit { it.copy(scope = ExportPageScope.CURRENT) } },
             )
-            ScopeRow(
-                title = "Pages…",
+            DesktopRadioRow(
+                label = "Pages…",
                 note = "The pages you name, like 2,4-6,9.",
                 picked = request.scope == ExportPageScope.SELECTED,
                 onPick = { onEdit { it.copy(scope = ExportPageScope.SELECTED) } },
@@ -169,73 +169,6 @@ internal fun ExportPdfDialog(
 /** The page number the *This page* answer names, 1-based and inside the document. */
 private fun pageInView(request: ExportPdfScope): Int =
     (request.current + 1).coerceIn(1, request.pageCount.coerceAtLeast(1))
-
-/**
- * One answer of the card: its name, its sentence, and the mark that says it is the picked one.
- *
- * A **radio**, not a row that watches for taps: `selectable` gives it the role and the selected state in the
- * semantics tree, makes it reachable with Tab, and answers Space and Enter as every other radio does — and
- * [WindowKeys.focusControl] tells the window that this control owns those keys while focused, so Space
- * selects the answer instead of panning the page behind the card. The 12 dp dot is the mark the import card
- * draws on its own answers, so the two cards cannot disagree about what a picked answer looks like.
- */
-@Composable
-private fun ScopeRow(title: String, note: String, picked: Boolean, onPick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    var focused by remember { mutableStateOf(false) }
-    val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .hoverFill(
-                DesktopTheme.controlShape,
-                active = picked,
-                base = if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                focused = focused,
-            )
-            .onFocusChanged { state ->
-                focused = state.isFocused
-                WindowKeys.focusControl(owner, state.isFocused)
-            }
-            .selectable(
-                selected = picked,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onPick,
-            )
-            .semantics(mergeDescendants = true) { contentDescription = "$title. $note" }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
-                style = DesktopTheme.body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier
-                .size(12.dp)
-                .background(
-                    if (picked) DesktopTheme.accent else Color.Transparent,
-                    DesktopTheme.capsuleShape,
-                )
-                .border(
-                    1.dp,
-                    if (picked) DesktopTheme.accent else DesktopTheme.hairline,
-                    DesktopTheme.capsuleShape,
-                ),
-        )
-    }
-}
 
 /**
  * The selection's field: it holds a sentence the reader types rather than one number, it says its own name to a

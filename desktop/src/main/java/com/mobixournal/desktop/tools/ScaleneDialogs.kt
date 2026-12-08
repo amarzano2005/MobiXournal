@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -153,7 +152,7 @@ private fun TrianglePreviewCanvas(a: Float, b: Float, c: Float) {
         modifier = Modifier
             .fillMaxWidth()
             .height(96.dp)
-            .background(DesktopTheme.activeSlot, RoundedCornerShape(8.dp))
+            .background(DesktopTheme.activeSlot, DesktopTheme.surfaceShape)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -204,7 +203,7 @@ private fun TrapezoidPreviewCanvas(a: Double, b: Double) {
         modifier = Modifier
             .fillMaxWidth()
             .height(96.dp)
-            .background(DesktopTheme.activeSlot, RoundedCornerShape(8.dp))
+            .background(DesktopTheme.activeSlot, DesktopTheme.surfaceShape)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -304,8 +303,12 @@ private fun ScaleneAngleSliderRow(
         modifier = Modifier.fillMaxWidth().height(36.dp),
     ) {
         Text(label, color = DesktopTheme.ink, style = DesktopTheme.body, modifier = Modifier.width(96.dp))
-        StepButton("−", enabled = value > range.start) {
-            onValueChange((value - 1f).coerceIn(range))
+        DesktopIconButton(
+            description = "Decrease $label",
+            onClick = { onValueChange((value - 1f).coerceIn(range)) },
+            enabled = value > range.start,
+        ) {
+            Text("−", color = DesktopTheme.ink, style = DesktopTheme.body)
         }
         Slider(
             value = value.coerceIn(range),
@@ -318,8 +321,12 @@ private fun ScaleneAngleSliderRow(
                 inactiveTrackColor = DesktopTheme.inkMuted.copy(alpha = 0.3f),
             ),
         )
-        StepButton("+", enabled = value < range.endInclusive) {
-            onValueChange((value + 1f).coerceIn(range))
+        DesktopIconButton(
+            description = "Increase $label",
+            onClick = { onValueChange((value + 1f).coerceIn(range)) },
+            enabled = value < range.endInclusive,
+        ) {
+            Text("+", color = DesktopTheme.ink, style = DesktopTheme.body)
         }
         Text(
             "${value.roundToInt()}°",
@@ -328,12 +335,6 @@ private fun ScaleneAngleSliderRow(
             modifier = Modifier.width(36.dp),
         )
     }
-}
-
-@Composable
-private fun StepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    DesktopTextAction(text, onClick, enabled = enabled, style = DesktopTheme.body)
-
 }
 
 @Composable

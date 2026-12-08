@@ -26,7 +26,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -323,19 +322,18 @@ private fun MenuPenSection(
  * read from stays on the Stylus page — that is a fact about the driver on this machine, not about the
  * stroke being made. The presets are the page's own carousel, so a preset deleted here is deleted there.
  */
-private val PenBlockCardShape = RoundedCornerShape(10.dp)
-
 @Composable
 private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
+    // A flat group, not a card: one hairline opens it and the sections inside own the rest, so the
+    // opened block is the same list as the menu that holds it (`docs/interface-contract.md`).
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = MenuMetrics.rowInset, vertical = 6.dp)
-            .clip(PenBlockCardShape)
-            .background(DesktopTheme.card)
-            .border(1.dp, DesktopTheme.hairline, PenBlockCardShape)
-            .padding(10.dp),
+            .padding(horizontal = MenuMetrics.rowInset),
     ) {
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        Spacer(Modifier.height(6.dp))
         Row(
             Modifier
                 .fillMaxWidth()

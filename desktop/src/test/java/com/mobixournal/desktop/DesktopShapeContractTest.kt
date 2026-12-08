@@ -26,19 +26,14 @@ class DesktopShapeContractTest {
         "settings/SettingsSections.kt",
         "settings/SettingsSelect.kt",
         "shell/ContentsEditing.kt",
-        "shell/DesktopMenu.kt",
         "shell/DesktopStatus.kt",
         "shell/HeaderAudioPill.kt",
-        "tools/ScaleneDialogs.kt",
     )
 
     private val legacyCapsuleOrRailShapeAllowlist = setOf(
         "io/DesktopImageSlot.kt",
-        "io/ImportPdfDialog.kt",
         "previews/ImportPdfPagesGrid.kt",
         "settings/ColourSettingsPage.kt",
-        "settings/FirstRunFormatDialog.kt",
-        "shell/ExportPdfDialog.kt",
         "tools/MathPreview.kt",
     )
 

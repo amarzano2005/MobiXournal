@@ -77,8 +77,9 @@ What it does today:
   A save writes the document **with its edits** and a `.mobix` repack streams untouched pages out of the
   archive it opened from, so only the pages that changed are rebuilt. The tab is re-homed onto the file it wrote.
 - **Exports it too** — `Ctrl + E` (or the menu's *Export PDF…*) writes one PDF; the menu's **Export As**
-  writes one PNG per page (2 px per point, painted by the canvas's own painter), one SVG per page, or the
-  notebook as a `.pmobix`; all use the shared plan and see the window's unsaved pages.
+  asks **PNG** or **SVG** and writes the picked one per page (one raster at 2 px per point, painted by the
+  canvas's own painter, or one vector file), so the format is a choice with an **Export** commit rather
+  than a row that writes on click; all use the shared plan and see the window's unsaved pages.
 - **Reads a PDF's text and outline** — one `PDDocument.load` per file feeds `DesktopPdfText`/`DesktopPdfOutline`
   off the UI thread, cached by reference and length (`DesktopPdfIndexCache`, soft-referenced), and published on
   the tab as `DesktopPdfIndex`: the words a double click selects (Shift+S names the entry) and the magnetic highlighter snaps to,
@@ -182,10 +183,11 @@ previewed while it is drawn and committed on lift as **one edit** through the ta
   hairline, and every command in it is the **same row** — a 16 dp catalogue glyph, its name, and its
   accelerator in the muted ink, lighting a 4 dp corner under the pointer. Three groups, two rules: the
   document's bytes (**New**, **Open**, **Save**, **Save As**), the PDFs and exports (**Import PDF** and
-  **Export PDF** with their glyph in the document red, **Export As** raising a card of its own with **PNG**,
-  **SVG** and **`.pmobix`**), then the pen and the window. The **Pen** row folds and stays shut at rest: open,
-  it carries the page's own answers in the page's order — **Pressure sensitivity**, the preset carousel
-  with its × and `+`, **Minimum pressure**, **Multiplier**, **Reset to defaults** — and the row's gear opens
+  **Export PDF** with their glyph in the document red, **Export As** raising a card of its own with **PNG**
+  and **SVG**), then the pen and the window. The **Pen** row folds and stays shut at rest: open, it is a flat
+  group under one hairline — not a card — carrying the page's own answers in the page's order — **Pressure
+  sensitivity**, the preset carousel with its × and `+`, **Minimum pressure**, **Multiplier**, **Reset to
+  defaults** — and the row's gear opens
   the Stylus page, where which **stream** the pen is read from belongs. Picking a preset applies it and
   closes the panel (the hand was mid-drawing), and the name field the `+` opens is the page's own, so the
   menu stays the only popup that takes the keyboard. A second rule, then the **page list** and **Settings**.

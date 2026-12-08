@@ -20,7 +20,7 @@ class DesktopTextFeedbackContractTest {
     /** Textual labels, tabs, presets and status links: ink and one underline, never a filled box. */
     private val textOwners = mapOf(
         "tools/InspectorControls.kt" to listOf("ChoiceRow", "SectionCard"),
-        "tools/ScaleneDialogs.kt" to listOf("StepButton", "PresetChip", "TriangleSumRow"),
+        "tools/ScaleneDialogs.kt" to listOf("PresetChip", "TriangleSumRow"),
         // The Settings rail row and the command row are no longer text labels: the rail's selection is one
         // static steel fill under one accent stripe (`SettingsSectionRow`), and a command is the window's
         // own button (`SettingsCommand`). Both used to pair an accent word with an underline, and on the

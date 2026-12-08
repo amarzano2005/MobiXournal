@@ -233,11 +233,12 @@ private fun DialogOptionRow(
             .fillMaxWidth()
             .heightIn(min = 32.dp)
             .clip(DesktopTheme.controlShape)
-            // One background for both pointer states, as in [DesktopButton]: a stacked press fill under a
-            // hover overlay leaves a held row looking merely hovered.
+            // One background, as in [DesktopButton]: a stacked press fill under a hover overlay leaves a
+            // held row looking merely hovered. The picked answer keeps the steel, which is the mark the
+            // window's dialogs have always worn on the row that is in hand.
             .background(
                 when {
-                    pressed -> DesktopTheme.activeSlot
+                    pressed || picked -> DesktopTheme.activeSlot
                     hovered -> DesktopTheme.hoverSlot
                     else -> Color.Transparent
                 },
