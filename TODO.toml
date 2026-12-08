@@ -180,6 +180,56 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
+id = "shared-settings-registry-in-core"
+title = "Shared SettingsRegistry in mobix-core: unify keys, defaults, and platform scope"
+description = "Create SharedSettingsRegistry in mobix-core declaring every shared setting key, type, default value, and explicit platform-only exceptions (androidOnly / desktopOnly). Point AppSettings and DesktopSettings shared defaults at the registry. Verify with :mobix-core:test, :desktop:test, and :app:testDebugUnitTest."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "high"
+order = 131
+created = 2026-12-08
+tags = ["parity", "settings"]
+targets = ["mobix-core/src/main/java/com/mobixournal/design/DesignTokens.kt", "app/src/main/java/com/mobixournal/ui/SettingsScreen.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettingsState.kt"]
+reviewed = 2026-12-08
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "cross-shell-settings-parity-audit"
+title = "Reconcile settings gaps (FOCUS_MODE, AUDIO, and row-level options)"
+description = "Reconcile unmapped settings sections (FOCUS_MODE on Android, AUDIO on Desktop) and missing row-level settings between SettingsScreen.kt and SettingsSections.kt. Shrink legacyUnmappedSections in CrossShellParityGuardTest.kt to empty and add key-level parity checks against SharedSettingsRegistry. Verify with CrossShellParityGuardTest, SettingsCopyParityTest, and :desktop:test."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "high"
+order = 132
+created = 2026-12-08
+tags = ["parity", "settings"]
+depends_on = ["shared-settings-registry-in-core"]
+targets = ["mobix-core/src/test/java/com/mobixournal/design/CrossShellParityGuardTest.kt", "app/src/main/java/com/mobixournal/ui/SettingsScreen.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt"]
+reviewed = 2026-12-08
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "cross-shell-capability-parity-registry"
+title = "Unify EditorTool/DesktopTool gaps (IMAGE, DIMENSION, BG_SELECT) and capability guard"
+description = "Close or explicitly document remaining unmapped tools (IMAGE, DIMENSION, BG_SELECT) in legacyUnmappedTools of CrossShellParityGuardTest.kt and sync docs/guide-limitations.md so tool/capability parity is enforced automatically. Verify with CrossShellParityGuardTest and DocsGuardTest."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "normal"
+order = 133
+created = 2026-12-08
+tags = ["parity", "tools"]
+depends_on = ["shared-settings-registry-in-core"]
+targets = ["mobix-core/src/test/java/com/mobixournal/design/CrossShellParityGuardTest.kt", "docs/guide-limitations.md", "desktop/src/main/java/com/mobixournal/desktop/tools/ToolSelection.kt"]
+reviewed = 2026-12-08
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "scope-library-homepage-and-local-folders"
 title = "Scope: file-first Library homepage with Recents, Notebooks, and device folders"
 description = "Redesign the start screen on Android and Windows Desktop as a file-first library backed by a shared LibrarySource abstraction in mobix-core: Recents, Notebooks/Collections mapped to real folders (no opaque lock-in database) with cached first-page thumbnails, search/filter/sort, and direct device folder browsing (Android SAF ACTION_OPEN_DOCUMENT_TREE with persistable URI permissions and fast DocumentsContract queries; Windows native filesystem folders). Investigate existing start and recents surfaces on both shells and break into atomic child tasks."

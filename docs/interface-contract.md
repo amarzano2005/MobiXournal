@@ -227,6 +227,7 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   something yet (a submenu, a ring), it is **absent**, not approximated in a second visual language.
 - The parity is measured, not asserted: a pixel test compares the fill and the ink against the shared
   tokens (`ChromeMaterialRenderTest`, `ToolStripsTest`), and a colour test compares the two themes.
+- **Settings and capability parity (`CrossShellParityGuardTest`):** every new `SettingsSection`, shared setting, or editor tool (`EditorTool` / `DesktopTool`) must be declared for both shells in `mobix-core` or explicitly recorded as platform-only in `CrossShellParityGuardTest` and [`guide-limitations.md`](guide-limitations.md). Neither shell may silently add settings or tools that drift from the other.
 
 ## 10. Documentation and tests in the same change
 

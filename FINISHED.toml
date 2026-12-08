@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-cross-shell-settings-and-capability-parity"
+title = "Scope: enforce shared settings registry and cross-shell capability parity"
+description = "Aligned docs/desktop-settings.md with flat property groups, added cross-shell parity rule in docs/interface-contract.md, created CrossShellParityGuardTest in mobix-core, and broke the work into 3 atomic tasks: shared-settings-registry-in-core, cross-shell-settings-parity-audit, cross-shell-capability-parity-registry."
+status = "finished"
+level = "scope"
+category = "refactor"
+created = 2026-12-08
+completed = 2026-12-08
+tags = ["parity", "settings"]
+design = "parity: added CrossShellParityGuardTest for SettingsSection and EditorTool/DesktopTool; docs: aligned docs/desktop-settings.md and docs/interface-contract.md; tests: CrossShellParityGuardTest, SettingsCopyParityTest, DocsGuardTest, SourceStructureTest passed"
+
+[[task]]
 id = "scope-desktop-ui-consistency"
 title = "Scope: realign desktop UI to flat workstation contract and enforce shape/action rules"
 description = "Added binding desktop shape and action-control rules in docs/interface-contract.md, created DesktopShapeContractTest with shrinking legacy allowlist, and broke the cleanup into 4 atomic tasks: desktop-ui-tokens-and-primitives, desktop-ui-dialogs-and-menu, desktop-ui-settings-flat-realignment, desktop-ui-inspector-entry-and-tabs."

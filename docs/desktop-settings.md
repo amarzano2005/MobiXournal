@@ -18,7 +18,7 @@ The index lists **twelve sections** using shared Settings glyphs and four areas.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
-Desktop groups follow the mobile card grammar: an accent-marked heading (`15 sp` Medium) over a rounded tonal card (`SettingsCard`) holding aligned property rows. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
+Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): an accent-marked heading (`15 sp` Medium) with whitespace and hairlines separating aligned property rows (legacy `SettingsCard` 12 dp wrappers are being retired under `desktop-ui-settings-flat-realignment`). The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
 
 The index row shows the section's glyph, name and concise live readout (`sectionLiveValue`), so current values are readable without opening every page.
 The selected section is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet steel
@@ -40,7 +40,7 @@ Rows keep a 48 dp hit area, the name and its note on the left and the control at
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
 visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts
 with its title, and its one-line summary is shown beneath the title and in the help footer while the pointer is on the index row. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
-never copied under every row. Groups wrap their rows in rounded tonal cards (`SettingsCard`) with a 12 dp corner.
+never copied under every row. Groups use flat property sections with inset hairlines (retiring the legacy 12 dp `SettingsCard`).
 
 ### The page's grammar
 
