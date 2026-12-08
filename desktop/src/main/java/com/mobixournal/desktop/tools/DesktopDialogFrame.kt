@@ -126,12 +126,15 @@ internal fun DesktopDialogFrame(
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(20.dp),
         ) {
+            // The window's ladder, at the same three steps as a panel: the title at 20 sp, its line at 12 sp
+            // one [LANE_LABEL_GAP] under it, and the body one group-gap down. It was 12 sp away at the body's
+            // 13 sp, so a dialog's second line read as more of its title than as a note under it.
             Text(title, color = DesktopTheme.ink, style = DesktopTheme.title)
             if (subtitle != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(subtitle, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+                Spacer(Modifier.height(LANE_LABEL_GAP))
+                Text(subtitle, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(LANE_GROUP_GAP))
             content()
             Spacer(Modifier.height(16.dp))
             Row(

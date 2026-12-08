@@ -43,7 +43,7 @@ internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit)
             }
         }
         if (shape.fillColor != null) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(LANE_ROW_GAP))
             InspectorButton(
                 label = "None (clear fill)",
                 primary = false,
@@ -73,7 +73,7 @@ private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element
                 },
             )
             if (shape.shape == ParametricShapes.ELLIPSE) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(LANE_ROW_GAP))
                 val avgR = (frame.rx + frame.ry) / 2.0
                 InspectorButton(
                     label = "Make circle",

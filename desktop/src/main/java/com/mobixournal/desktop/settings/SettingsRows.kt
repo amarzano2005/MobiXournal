@@ -3,6 +3,9 @@ import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.GroupHeading
+import com.mobixournal.desktop.tools.LANE_GROUP_GAP
+import com.mobixournal.desktop.tools.LANE_HEADING_GAP
+import com.mobixournal.desktop.tools.LANE_NAME_TO_FIELD
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -135,8 +138,15 @@ private class CardDividerPositions {
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    Spacer(Modifier.height(26.dp))
-    GroupHeading(title, Modifier.padding(start = 5.dp, end = ROW_INSET, bottom = 10.dp), summary)
+    // The lane's own measures, so a settings page and a properties panel have one rhythm: 20 dp between two
+    // groups, 12 dp over a name, 8 dp under it. The name's bar starts on the edge the rows start on, which is
+    // what the lane does too — the page used to indent its rows 15 dp past the bar.
+    Spacer(Modifier.height(LANE_GROUP_GAP))
+    GroupHeading(
+        title,
+        Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
+        summary,
+    )
     val dividers = remember { CardDividerPositions() }
     val hairline = DesktopTheme.hairline
     androidx.compose.ui.layout.Layout(

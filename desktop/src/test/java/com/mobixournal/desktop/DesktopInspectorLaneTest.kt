@@ -107,6 +107,21 @@ class DesktopInspectorLaneTest {
         } finally { DesktopTheme.use(false); state.tabs.closeAll() }
     }
 
+    /** The component's editor, filed beside the others: the group the user reads fields in. */
+    @Test fun circuitInspectorLayoutFixture() {
+        val state = shell()
+        try {
+            val tab = state.tabs.active!!
+            state.selectTool(DesktopTool.CIRCUIT)
+            state.placeOrAsk(tab, LivingSlot.CIRCUIT, Bounds(100.0, 120.0, 300.0, 220.0))
+            state.runSelection(SelectionAction.EDIT)
+            val image = render(state)
+            val file = File("build/desktop-render/inspector-circuit.png").also { it.parentFile.mkdirs() }
+            ImageIO.write(image, "png", file)
+            assertNearLane("the component lane is visible", image)
+        } finally { state.tabs.closeAll() }
+    }
+
     /** The table's question, filed beside the plot's: its header and its Grid group are the same two bands. */
     @Test fun tableInspectorLayoutFixture() {
         val state = shell()

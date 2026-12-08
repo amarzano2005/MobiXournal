@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,7 +150,11 @@ internal fun LaneHeader(
                 .padding(start = LANE_BODY_INSET, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            // **Its ink is balanced, not its box.** A 20 sp line carries more space over its capitals than a
+            // 12 sp line carries under its baseline, so a block centred by measurement still looks high:
+            // 12 dp of air over the title against 8 under it. Two dp up makes the two 10 and 10, which is
+            // what the eye reads as centred.
+            Column(Modifier.weight(1f).offset(y = (-2).dp)) {
                 // The panel's **title**, at the role the Settings page, the dialogs and the page sections
                 // already wear. It was the body's own `heading` role — 13 sp, the size of a field's value — so
                 // a lane read as one flat list: its title was smaller than the group headings under it and
@@ -400,7 +405,8 @@ internal fun ChoiceRow(options: List<String>, picked: String, onPick: (String) -
 internal fun ColourRow(current: Int? = null, onPick: (Int) -> Unit) {
     // And here: a swatch tapped after another field changed must write into the element as it is now.
     val answer = rememberUpdatedState(onPick)
-    Spacer(Modifier.height(4.dp))
+    // The row carries no air of its own: the [Field] around it owns the gap to its label and the gap to the
+    // next row, and the two 4 dp spacers that used to sit here made a swatch row 8 dp looser than a field.
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
         for (colour in PenPalette.COLORS.take(COLOUR_SWATCHES)) {
             var hovered by remember(colour) { mutableStateOf(false) }
@@ -425,7 +431,6 @@ internal fun ColourRow(current: Int? = null, onPick: (Int) -> Unit) {
             )
         }
     }
-    Spacer(Modifier.height(4.dp))
 }
 
 /** How many of the palette's swatches a colour row offers: the eight the factory palette starts with. */

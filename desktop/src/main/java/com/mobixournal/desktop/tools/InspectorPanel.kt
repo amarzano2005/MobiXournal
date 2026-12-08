@@ -224,7 +224,7 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
                 onRemove = { pending.removeFormula(index) },
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(LANE_ROW_GAP))
         InspectorButton(
             label = "+ Add equation",
             primary = false,
@@ -451,7 +451,7 @@ private fun PlotEquations(plot: PlotElement, commit: (Element) -> Unit) {
             onRemove = { commit(plotWithoutEquation(plot, index)) },
         )
     }
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(LANE_ROW_GAP))
     InspectorButton(
         label = "Add equation",
         primary = false,
@@ -640,7 +640,7 @@ private fun SplineBody(
                 commit(spline.copy(nodes = spline.nodes.toMutableList().apply { add(insertAt, mid) }))
             },
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(LANE_ROW_GAP))
         InspectorButton(
             label = if (selectedNode?.smooth != false) "Make corner knot" else "Make smooth knot",
             primary = false,
@@ -648,7 +648,7 @@ private fun SplineBody(
             quiet = true,
             onClick = { commit(com.mobixournal.render.SplineInk.toggleNodeSmooth(spline, selectedIdx)) },
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(LANE_ROW_GAP))
         InspectorButton(
             label = "Remove selected node",
             primary = false,
