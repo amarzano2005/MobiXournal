@@ -113,23 +113,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "desktop-ui-settings-flat-realignment"
-title = "Desktop Settings: remove 12 dp mobile cards, pill radii, and 56 dp backup buttons"
-description = "In SettingsRows.kt, SettingsInteractiveControls.kt, SettingsSections.kt, and ColourSettingsPage.kt remove SettingsCardShape (12.dp), SegmentedTrackShape/SchematicTileShape (10.dp), SegmentedPillShape (7.dp), capsuleShape swatches, and 2.dp/3.dp hardcoded corners; use flat groups with hairlines and controlShape/surfaceShape per docs/interface-contract.md. In BackupSettings.kt replace minHeight = 56.dp on BackupButton with standard DesktopButton height (32.dp/36.dp). Remove cleaned files from DesktopShapeContractTest allowlists. Verify with DesktopSettingsStyleTest, DesktopShapeContractTest, and :desktop:test."
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "high"
-order = 123
-created = 2026-12-08
-tags = ["desktop", "ui"]
-depends_on = ["desktop-ui-tokens-and-primitives"]
-targets = ["desktop/src/main/java/com/mobixournal/desktop/settings/SettingsRows.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsInteractiveControls.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/BackupSettings.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/ColourSettingsPage.kt"]
-reviewed = 2026-12-08
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "desktop-ui-inspector-entry-and-tabs"
 title = "Desktop Inspector, EntryScreen, and remaining shape cleanups"
 description = "In InspectorPanel.kt clarify footer semantics (Cancel+Place for placement vs Close for live-edited elements) and align action button layout. In EntryScreen.kt keep SessionBadge visible on card hover instead of hiding on !hovered. Clean remaining literal RoundedCornerShape / railSlotShape entries in DesktopShapeContractTest allowlists (ContentsEditing, DesktopStatus, HeaderAudioPill, OpenFailureCard, SettingsSelect, DesktopImageSlot, ImportPdfPagesGrid, MathPreview). Verify with :desktop:test and :desktop:createDistributable."

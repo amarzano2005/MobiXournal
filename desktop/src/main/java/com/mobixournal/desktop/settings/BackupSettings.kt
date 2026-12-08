@@ -67,7 +67,6 @@ private fun BackupButton(action: SettingsCommandAction, modifier: Modifier) {
         onClick = action.onClick,
         variant = action.variant,
         modifier = modifier.reportHelp(action.note),
-        minHeight = 56.dp,
     )
 }
 

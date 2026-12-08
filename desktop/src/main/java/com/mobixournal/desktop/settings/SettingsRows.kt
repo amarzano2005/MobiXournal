@@ -11,7 +11,6 @@ import com.mobixournal.desktop.shell.search.find
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -121,16 +120,17 @@ internal object SettingsMetrics {
     val INDEX_ROW_HEIGHT = 40.dp
 }
 
-/** Mobile-style rounded card container for a group of desktop settings. */
-private val SettingsCardShape = RoundedCornerShape(12.dp)
-
 private class CardDividerPositions {
     var ys: List<Float> = emptyList()
 }
 
 /**
- * Desktop property group: an accent-marked heading and aligned summary over a rounded tonal card
- * holding the group's rows, separated by inset hairlines.
+ * Desktop property group: an accent-marked heading and aligned summary, then the group's rows separated
+ * by inset hairlines.
+ *
+ * Flat, not a card: a group is its heading, its whitespace and one rule between two rows, with no nested
+ * fill or rim of its own (`docs/interface-contract.md`). A 12 dp mobile card around a settings group made
+ * every page a stack of boxes and told the reader that four rows were an object.
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
@@ -145,7 +145,7 @@ internal fun SettingsGroup(title: String, summary: String? = null, content: @Com
                 .padding(top = 3.dp)
                 .width(3.dp)
                 .height(14.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(DesktopTheme.controlShape)
                 .background(DesktopTheme.accent),
         )
         Column {
@@ -162,9 +162,6 @@ internal fun SettingsGroup(title: String, summary: String? = null, content: @Com
         content = content,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(SettingsCardShape)
-            .background(DesktopTheme.card)
-            .border(1.dp, hairline, SettingsCardShape)
             .drawBehind {
                 val inset = ROW_INSET.toPx()
                 val stroke = 1.dp.toPx()

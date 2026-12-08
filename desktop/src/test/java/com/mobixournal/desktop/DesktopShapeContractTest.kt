@@ -21,9 +21,6 @@ class DesktopShapeContractTest {
     private val legacyLiteralShapeAllowlist = setOf(
         "io/OpenFailureCard.kt",
         "settings/PropertyControls.kt",
-        "settings/SettingsInteractiveControls.kt",
-        "settings/SettingsRows.kt",
-        "settings/SettingsSections.kt",
         "settings/SettingsSelect.kt",
         "shell/ContentsEditing.kt",
         "shell/DesktopStatus.kt",
@@ -33,7 +30,6 @@ class DesktopShapeContractTest {
     private val legacyCapsuleOrRailShapeAllowlist = setOf(
         "io/DesktopImageSlot.kt",
         "previews/ImportPdfPagesGrid.kt",
-        "settings/ColourSettingsPage.kt",
         "tools/MathPreview.kt",
     )
 

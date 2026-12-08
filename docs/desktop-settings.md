@@ -18,7 +18,7 @@ The index lists **twelve sections** using shared Settings glyphs and four areas.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
-Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): an accent-marked heading (`15 sp` Medium) with whitespace and hairlines separating aligned property rows (legacy `SettingsCard` 12 dp wrappers are being retired under `desktop-ui-settings-flat-realignment`). The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
+Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): an accent-marked heading (`15 sp` Medium) with whitespace and hairlines separating aligned property rows, with no 12 dp card around them. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
 
 The index row shows the section's glyph, name and concise live readout (`sectionLiveValue`), so current values are readable without opening every page.
 The selected section is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet steel
@@ -40,14 +40,14 @@ Rows keep a 48 dp hit area, the name and its note on the left and the control at
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
 visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts
 with its title, and its one-line summary is shown beneath the title and in the help footer while the pointer is on the index row. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
-never copied under every row. Groups use flat property sections with inset hairlines (retiring the legacy 12 dp `SettingsCard`).
+never copied under every row. Groups use flat property sections with inset hairlines: a heading, whitespace and one rule between two rows, with no card, fill or rim of their own.
 
 ### The page's grammar
 
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
 - a **value** uses a full-width slider with its label and numeric readout above (`Minimum pressure`, `Multiplier`, `SettingsFullSliderRow`);
-- a **choice** with 2–4 options uses a segmented pill bar (`SettingsSegmentedRow`: `Stream`, `Theme`, `Placement`), a visual tile grid (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format cards under `Documents`), or for longer lists (`Microphone`, `Output`) a **select** (`SettingsSelect`);
+- a **choice** with 2–4 options uses a segmented bar on the 4 dp control corner (`SettingsSegmentedRow`: `Stream`, `Theme`, `Placement`), a visual tile grid at the 8 dp surface corner (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format tiles under `Documents`), or for longer lists (`Microphone`, `Output`) a **select** (`SettingsSelect`);
 - **Presets** (`StylusPresetCarousel`) group the preset chips with integrated delete marks (`×`), `+` for creating a new preset, and `Rename` for editing the active preset's name in place (shared with the header menu's `Pen` card);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits

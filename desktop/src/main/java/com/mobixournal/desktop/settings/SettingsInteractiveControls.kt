@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,10 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-private val SegmentedTrackShape = RoundedCornerShape(10.dp)
-private val SegmentedPillShape = RoundedCornerShape(7.dp)
-private val SchematicTileShape = RoundedCornerShape(10.dp)
 
 /**
  * Mobile-style segmented pill selector: all options stay visible and directly clickable in one bar,
@@ -54,9 +49,9 @@ internal fun <T> SettingsSegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(SegmentedTrackShape)
+            .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.panelField)
-            .border(1.dp, DesktopTheme.hairline, SegmentedTrackShape)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -74,10 +69,10 @@ internal fun <T> SettingsSegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(SegmentedPillShape)
+                    .clip(DesktopTheme.controlShape)
                     .background(fill)
-                    .border(1.dp, rim, SegmentedPillShape)
-                    .then(if (picked) Modifier else Modifier.hoverFill(SegmentedPillShape))
+                    .border(1.dp, rim, DesktopTheme.controlShape)
+                    .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -236,10 +231,10 @@ internal fun SettingsSchematicTile(
     val rim = if (selected) DesktopTheme.accent else DesktopTheme.hairline
     val base = modifier
         .fillMaxWidth()
-        .clip(SchematicTileShape)
+        .clip(DesktopTheme.surfaceShape)
         .background(fill)
-        .border(1.dp, rim, SchematicTileShape)
-        .then(if (onClick != null && !selected) Modifier.hoverFill(SchematicTileShape) else Modifier)
+        .border(1.dp, rim, DesktopTheme.surfaceShape)
+        .then(if (onClick != null && !selected) Modifier.hoverFill(DesktopTheme.surfaceShape) else Modifier)
         .then(
             if (onClick != null) {
                 Modifier.clickable(

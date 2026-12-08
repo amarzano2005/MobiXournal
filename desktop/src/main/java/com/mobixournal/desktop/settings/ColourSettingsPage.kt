@@ -163,8 +163,8 @@ private fun PaletteRow(
             Box(
                 Modifier
                     .size(18.dp)
-                    .background(Color(colour), DesktopTheme.capsuleShape)
-                    .border(1.dp, DesktopTheme.inkMuted, DesktopTheme.capsuleShape),
+                    .background(Color(colour), DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.inkMuted, DesktopTheme.controlShape),
             )
             Spacer(Modifier.width(10.dp))
             DesktopButton(
