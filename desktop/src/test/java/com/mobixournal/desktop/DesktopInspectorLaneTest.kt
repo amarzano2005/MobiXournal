@@ -397,39 +397,38 @@ class DesktopInspectorLaneTest {
     @Test
     fun `the lane's controls compose with each other`() {
         val state = shell()
+        // The lane is opened **before** the scene exists: it enters with a 140 ms fade, and a scene built on
+        // a closed lane paints an invisible one whose rows no picture can be read from.
+        val tab = state.tabs.active!!
+        placeLivingElement(
+            tab,
+            TextElement("Sans", 18.0, 120.0, 200.0, 0xFF112233.toInt(), "words here", id = "txt_controls"),
+        )
+        state.runSelection(SelectionAction.EDIT)
+        Snapshot.sendApplyNotifications()
         val scene = ImageComposeScene(1000, 700, Density(1f)) {
             DesktopShell(state = state, onOpenPicker = {})
         }
         try {
-            val tab = state.tabs.active!!
-            placeLivingElement(
-                tab,
-                TextElement("Sans", 18.0, 120.0, 200.0, 0xFF112233.toInt(), "words here", id = "txt_controls"),
-            )
-            state.runSelection(SelectionAction.EDIT)
-            Snapshot.sendApplyNotifications()
-            scene.render()
-
-            // Two frames: the first one opens the lane, so a single render would file the window before it.
             scene.render()
             val preview = File("build/desktop-render/inspector-text.png").also { it.parentFile.mkdirs() }
             preview.writeBytes(scene.render().encodeToData()!!.bytes)
 
             // The rows sit under the card's new settings heading (`SectionCard`), so the clicks are read
             // off the lane as the window draws it rather than carried over from the older card.
-            click(scene, 750, 213)
+            click(scene, 750, 206)
             assertEquals("Bold is set", "Sans Bold", textBox(tab).font)
-            click(scene, 750, 213)
+            click(scene, 750, 206)
             assertEquals("and the same switch takes it away again", "Sans", textBox(tab).font)
 
-            click(scene, 750, 213)
-            click(scene, 750, 245)
+            click(scene, 750, 206)
+            click(scene, 750, 246)
             assertEquals("the italic switch adds to the bold, not over it", "Sans Bold Italic", textBox(tab).font)
 
-            click(scene, 795, 175)
+            click(scene, 795, 168)
             assertEquals("the family chip keeps the two styles", "Serif Bold Italic", textBox(tab).font)
 
-            click(scene, 710, 483)
+            click(scene, 712, 528)
             assertEquals("the ink keeps the face", "Serif Bold Italic", textBox(tab).font)
             assertEquals("and is the swatch that was clicked", 0xFFFF0000.toInt(), textBox(tab).color)
             assertEquals("the size was never touched", 18.0, textBox(tab).size, 1e-9)

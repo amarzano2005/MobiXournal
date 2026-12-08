@@ -225,12 +225,19 @@ internal fun SectionCard(title: String? = null, content: @Composable () -> Unit)
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET)) { content() }
 }
 
-/** A value the panel only reports (a side's length, a component's symbol). */
+/**
+ * A value the panel only reports (a side's length, a component's symbol).
+ *
+ * It is a **field with no box**, not a label on the left and a number on the right. The lane printed a
+ * reported value beside its label and an editable one under it, so one group held two shapes and its rows
+ * read as if they had been placed by hand — the component's `symbol` sat level with its word while `value`
+ * stood above its box. Every row of a group is a label over its content now, reported or editable.
+ */
 @Composable
 internal fun Readout(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
         Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(LANE_LABEL_GAP))
         Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric)
     }
 }

@@ -516,7 +516,9 @@ private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
         NumberField("border pt", table.borderWidth) { value ->
             if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
         }
-        ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
+        Field("colour") {
+            ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
+        }
     }
     // The tablet writes a cell's content by tapping it; the lane writes it by naming it, with the same
     // cell in the same grid, so the two shells keep one table and one meaning per cell.
@@ -547,7 +549,9 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
                 commit(circuit.copy(value = entered.ifBlank { null }))
             })
         }
-        ColourRow(current = circuit.strokeColor) { colour -> commit(circuit.copy(strokeColor = colour)) }
+        Field("colour") {
+            ColourRow(current = circuit.strokeColor) { colour -> commit(circuit.copy(strokeColor = colour)) }
+        }
     }
     // The tablet's own two placement controls, as words, and the side a label is written on as a choice of
     // four — the same chips the Face row uses. They were three filled boxes in one group, which is why the
@@ -596,7 +600,9 @@ private fun MathBody(block: MathBlockElement, commit: (Element) -> Unit) {
         }
     }
     SectionCard("Look") {
-        ColourRow(current = block.color) { colour -> commit(block.copy(color = colour)) }
+        Field("colour") {
+            ColourRow(current = block.color) { colour -> commit(block.copy(color = colour)) }
+        }
     }
 }
 
@@ -658,7 +664,9 @@ private fun SplineBody(
         )
     }
     SectionCard("Look") {
-        ColourRow(current = spline.color) { colour -> commit(spline.copy(color = colour)) }
+        Field("colour") {
+            ColourRow(current = spline.color) { colour -> commit(spline.copy(color = colour)) }
+        }
     }
 }
 

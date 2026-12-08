@@ -239,7 +239,7 @@ class DesktopThemeTest {
         assertEquals(13.sp, DesktopTheme.body.fontSize)
         assertEquals(13.sp, DesktopTheme.heading.fontSize)
         assertEquals(15.sp, DesktopTheme.subtitle.fontSize)
-        assertEquals(18.sp, DesktopTheme.title.fontSize)
+        assertEquals(20.sp, DesktopTheme.title.fontSize)
         assertEquals(11.sp, DesktopTheme.eyebrow.fontSize)
         assertNotEquals(
             "a weight the family does not ship is not asked for",

@@ -416,10 +416,12 @@ object DesktopTheme {
 
     /**
      * A panel's title — the lane's header, a dialog's, the Settings page's, a section's, the picker's — and
-     * the empty state's: 18 sp Medium at 24 sp leading. The first step of the window's ladder; a group's
-     * heading is the second ([com.mobixournal.desktop.tools.GroupHeading]) and a field's label the third.
+     * the empty state's: **20 sp Medium at 26 sp leading**. The first step of the window's ladder, and the
+     * step is what makes it one: a group's heading is 15 sp ([com.mobixournal.desktop.tools.GroupHeading])
+     * and a field's label 12 sp, so each step is at least a quarter larger than the one under it. 18 sp made
+     * a panel title and a group's name differ by three points, which read as the same level.
      */
-    val title = desktopStyle(18, FontWeight.Medium, 24)
+    val title = desktopStyle(20, FontWeight.Medium, 26)
 
     /** The empty state's explanation: 13 sp regular at 18 sp leading. */
     val body = desktopStyle(13, FontWeight.Normal, 18)

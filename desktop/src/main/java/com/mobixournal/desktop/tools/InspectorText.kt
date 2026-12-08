@@ -47,6 +47,8 @@ internal fun TextBody(text: TextElement, commit: (Element) -> Unit) {
         Readout("face", face.compose())
     }
     SectionCard("Ink") {
-        ColourRow(current = text.color) { colour -> commit(text.copy(color = colour)) }
+        Field("colour") {
+            ColourRow(current = text.color) { colour -> commit(text.copy(color = colour)) }
+        }
     }
 }

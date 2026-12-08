@@ -30,13 +30,17 @@ internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit)
                 commit(shape.copy(strokeWidth = value))
             }
         }
-        ColourRow(current = shape.strokeColor) { colour ->
-            commit(shape.copy(strokeColor = colour))
+        Field("colour") {
+            ColourRow(current = shape.strokeColor) { colour ->
+                commit(shape.copy(strokeColor = colour))
+            }
         }
     }
     SectionCard("Fill") {
-        ColourRow(current = shape.fillColor?.let { it or 0xFF000000.toInt() }) { colour ->
-            commit(shape.copy(fillColor = colour.withAlpha(SHAPE_FILL_ALPHA)))
+        Field("colour") {
+            ColourRow(current = shape.fillColor?.let { it or 0xFF000000.toInt() }) { colour ->
+                commit(shape.copy(fillColor = colour.withAlpha(SHAPE_FILL_ALPHA)))
+            }
         }
         if (shape.fillColor != null) {
             Spacer(Modifier.height(4.dp))
