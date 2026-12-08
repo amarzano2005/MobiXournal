@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -238,6 +239,8 @@ private fun SheetActionRow(
 
 @Composable
 internal fun StudioTabView(
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
     settings: AppSettings?,
     fullPage: Boolean,
     penDiagnostics: Boolean,
@@ -283,6 +286,16 @@ internal fun StudioTabView(
                 ink = ink,
                 accent = accent,
                 onClick = onToggleFullPage,
+                iconSize = 20.dp,
+            )
+            SheetSwitchRow(
+                icon = Icons.Outlined.LightMode,
+                label = "Keep screen on",
+                subtitle = "The display stays awake while you write",
+                checked = keepScreenOn,
+                ink = ink,
+                accent = accent,
+                onClick = onToggleKeepScreenOn,
                 iconSize = 20.dp,
             )
             SheetSwitchRow(

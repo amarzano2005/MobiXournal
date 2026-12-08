@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "keep-screen-on-switch-in-the-command-sheet-s-pen-view-tab"
+title = "Keep screen on switch in the Command Sheet's Pen & View tab"
+description = "Added a \"Keep screen on\" switch to the Android editor's Command Sheet, directly below \"Focus mode\" in the Pen & View tab (EditorOverflowViews.kt StudioTabView, SheetSwitchRow with Icons.Outlined.LightMode and the subtitle \"The display stays awake while you write\"). The state is EditorUiState.keepScreenOn: session-only, off at every launch, deliberately not an AppSettings preference because it spends battery. KeepScreenOnEffect (FocusMode.kt) sets LocalView.current.keepScreenOn; EditorWindowEffect is the single call site that applies it together with FocusModeEffect from EditorScreen.kt, which keeps EditorScreen at its 700-line budget. Both values are plumbed through EditorOverflowMenu -> OverflowMenu -> OverflowSheetBody -> OverflowSheetContent -> OverflowSheetRootView -> StudioTabView, with the two parameters joined on one line where OverflowMenu and OverflowSheetBody were at their 100-line function budget. Documented in docs/chrome.md (the Pen & View list and the Focus mode bullet, wrapped so no doc line passes 1000 characters). Verified: :app:testDebugUnitTest (DocsGuardTest, SourceStructureTest, SettingsBackupGuardTest and the rest pass; PackageStructureTest fails on a pre-existing desktop.settings file count of 53, untouched by this task), :desktop:createDistributable, scripts/release-apk.sh (signed MobiXournal-2.6.0.apk), and the Pixel_Tablet emulator: the row renders under Focus mode and toggling it on made dumpsys window windows report fl=KEEP_SCREEN_ON with mHoldingDisplaySuspendBlocker=true, while toggling it off removed the flag. Deliberately did not: persist the setting across launches, add it to Settings, or add a desktop equivalent (the window never sleeps by itself). The system-level Always-on Display cannot be enabled by an app, so this keeps the display awake instead."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-08
+completed = 2026-12-08
+tags = []
+design = "material: reused SheetSwitchRow inside the Command Sheet's settings card (existing sheet surface fill, 20 dp glyph, no new token or surface class); glyph: Icons.Outlined.LightMode at 20 dp, the same Material family the neighbouring switch rows already use; states: on (accent track, thumb right), off (ink track at 16%, thumb left), press feedback from the row's own clickable; copy: English, \"Keep screen on\" with \"The display stays awake while you write\"; parity: Android-only by design, like Finger drawing, because the desktop window has no display timeout to hold off; docs: docs/chrome.md names the switch in the Pen & View list and the Focus mode bullet; tests: :app:testDebugUnitTest guards plus the emulator run that showed fl=KEEP_SCREEN_ON appearing and disappearing with the toggle."
+
+[[task]]
 id = "redesign-bookmarks-inline-page-sorted"
 title = "Redesign bookmarks with automatic page sorting and inline actions"
 description = "Sorted outline siblings automatically by resolved page order in OutlineResolution.rows, removed manual drag/move controls and overflow menus in PdfContentsSidebar and PdfContentsDialog, added direct inline Rename/Delete actions (plus double-click rename on Desktop) and 140ms AnimatedVisibility for inline add/delete prompts, and updated docs."

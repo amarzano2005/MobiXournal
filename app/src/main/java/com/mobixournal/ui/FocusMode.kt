@@ -78,6 +78,36 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
 }
 
 /**
+ * Keeps the screen awake while [enabled], through `View.keepScreenOn` — the window-level
+ * `FLAG_KEEP_SCREEN_ON` a page of notes needs when the writing session outlasts the display
+ * timeout. This is the only "always on" an app can ask for: the system's Always-on Display is
+ * the display's own setting and no app can turn it on. Not persisted; the caller owns the state.
+ */
+@Composable
+internal fun KeepScreenOnEffect(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(enabled, view) {
+        view.keepScreenOn = enabled
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+/**
+ * The one place the editor screen hands the window its system state: the immersive bars of Focus
+ * mode ([FocusModeEffect]) and the awake display ([KeepScreenOnEffect]). The two stay separate
+ * effects; this is their shared call site.
+ */
+@Composable
+internal fun EditorWindowEffect(
+    active: Boolean,
+    keepScreenOn: Boolean = false,
+    onRepaint: () -> Unit = {},
+) {
+    FocusModeEffect(active = active, onRepaint = onRepaint)
+    KeepScreenOnEffect(enabled = keepScreenOn)
+}
+
+/**
  * Floating frosted-glass pill shown while Focus mode is active so touch/stylus users can exit
  * immersive view with a single tap without relying on hardware keys or the system Back gesture.
  */

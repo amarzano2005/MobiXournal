@@ -557,8 +557,8 @@ fun EditorScreen(
             )
         }
 
-        FocusModeEffect(
-            active = ui.fullPage,
+        EditorWindowEffect(
+            active = ui.fullPage, keepScreenOn = ui.keepScreenOn,
             onRepaint = { ui.panes.forEach { it.surface?.repaintAfterResize() } },
         )
         FocusModeExitButton(

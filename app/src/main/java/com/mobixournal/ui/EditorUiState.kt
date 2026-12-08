@@ -150,6 +150,13 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     var fullPage by mutableStateOf(false)
 
     /**
+     * Whether the screen is kept awake while the editor is open (`View.keepScreenOn`). A mode for a
+     * writing session, not a preference: it spends battery, so like pen diagnostics it is
+     * deliberately not persisted and starts off on every launch.
+     */
+    var keepScreenOn by mutableStateOf(false)
+
+    /**
      * Whether the live **pen diagnostics** panel is showing over the canvas: the raw stylus stream
      * (tool type, buttons, key codes, input devices) as the app receives it, for working out what a
      * particular pen actually sends. A debugging aid, not a preference — so it is deliberately not

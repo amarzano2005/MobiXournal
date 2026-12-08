@@ -157,6 +157,7 @@ internal fun EditorOverflowMenu(
         currentEmbedPdf = pane.surface?.embedPdf ?: pane.embedPdf,
         onSetEmbedPdf = { embed -> pane.embedPdf = embed; pane.surface?.embedPdf = embed },
         fullPage = ui.fullPage,
+        keepScreenOn = ui.keepScreenOn,
         settings = settings,
         onSelectPenPreset = { preset ->
             if (settings != null && onSettingsChange != null) {
@@ -184,6 +185,7 @@ internal fun EditorOverflowMenu(
         onOpenNavigation = { tab -> ui.toggleNavigation(tab) },
         onExportAs = { ui.exportAsOpen = true },
         onToggleFullPage = { ui.fullPage = !ui.fullPage },
+        onToggleKeepScreenOn = { ui.keepScreenOn = !ui.keepScreenOn },
         onToggleFingerDraws = {
             if (settings != null && onSettingsChange != null) {
                 val updated = settings.copy(fingerDraws = !settings.fingerDraws)
@@ -223,7 +225,7 @@ internal fun OverflowMenu(
     documentTitle: String = "Untitled", documentFormat: SaveFormat = SaveFormat.MOBIX,
     pageLabel: String = "",
     hasUnsavedChanges: Boolean = false,
-    fullPage: Boolean = false,
+    fullPage: Boolean = false, keepScreenOn: Boolean = false,
     settings: AppSettings?,
     onSelectPenPreset: (PenPreset) -> Unit,
     onOpen: () -> Unit,
@@ -242,7 +244,7 @@ internal fun OverflowMenu(
     onSetEmbedPdf: (Boolean) -> Unit = {},
     onOpenSearch: () -> Unit = {}, onOpenNavigation: (NavigationTab) -> Unit = {},
     onExportAs: () -> Unit = {},
-    onToggleFullPage: () -> Unit = {},
+    onToggleFullPage: () -> Unit = {}, onToggleKeepScreenOn: () -> Unit = {},
     onToggleFingerDraws: () -> Unit = {},
     onToggleToolbarPosition: () -> Unit = {},
     onSettings: () -> Unit,
@@ -283,7 +285,7 @@ internal fun OverflowMenu(
                 documentTitle = documentTitle, documentFormat = documentFormat,
                 pageLabel = pageLabel,
                 hasUnsavedChanges = hasUnsavedChanges,
-                fullPage = fullPage,
+                fullPage = fullPage, keepScreenOn = keepScreenOn,
                 settings = settings,
                 penDiagnostics = penDiagnostics,
                 activeTab = activeTab,
@@ -307,7 +309,7 @@ internal fun OverflowMenu(
                 onShare = onShare,
                 onSelectPenPreset = onSelectPenPreset,
                 onToggleFingerDraws = onToggleFingerDraws,
-                onToggleFullPage = onToggleFullPage,
+                onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
                 onToggleToolbarPosition = onToggleToolbarPosition,
                 onTogglePenDiagnostics = onTogglePenDiagnostics,
                 onOpenPenParameters = onOpenPenParameters,
@@ -354,6 +356,7 @@ private fun OverflowSheetBody(
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onOpen: () -> Unit,
+    keepScreenOn: Boolean, onToggleKeepScreenOn: () -> Unit,
     onSaveAsFormat: (SaveFormat) -> Unit, hasPdfBackground: Boolean, currentEmbedPdf: Boolean, onSetEmbedPdf: (Boolean) -> Unit,
     onOpenSearch: () -> Unit, onOpenNavigation: (NavigationTab) -> Unit,
     onImportPdf: () -> Unit,
@@ -403,7 +406,7 @@ private fun OverflowSheetBody(
             subView = subView,
             onSelectTab = onSelectTab,
             isReadOnly = isReadOnly,
-            fullPage = fullPage,
+            fullPage = fullPage, keepScreenOn = keepScreenOn,
             settings = settings,
             penDiagnostics = penDiagnostics,
             onOpenSubView = onOpenSubView,
@@ -424,7 +427,7 @@ private fun OverflowSheetBody(
             onShare = onShare,
             onSelectPenPreset = onSelectPenPreset,
             onToggleFingerDraws = onToggleFingerDraws,
-            onToggleFullPage = onToggleFullPage,
+            onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
             onToggleToolbarPosition = onToggleToolbarPosition,
             onTogglePenDiagnostics = onTogglePenDiagnostics,
         )
@@ -450,6 +453,8 @@ private fun OverflowSheetContent(
     onNewTab: () -> Unit,
     onOpen: () -> Unit,
     onSaveAsFormat: (SaveFormat) -> Unit,
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
     hasPdfBackground: Boolean,
     currentEmbedPdf: Boolean,
     onSetEmbedPdf: (Boolean) -> Unit,
@@ -476,6 +481,8 @@ private fun OverflowSheetContent(
     ) { targetSubView ->
         when (targetSubView) {
             null -> OverflowSheetRootView(
+                keepScreenOn = keepScreenOn,
+                onToggleKeepScreenOn = onToggleKeepScreenOn,
                 activeTab = activeTab,
                 onSelectTab = onSelectTab,
                 isReadOnly = isReadOnly,
@@ -520,6 +527,8 @@ private fun OverflowSheetContent(
 
 @Composable
 private fun OverflowSheetRootView(
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
     activeTab: SheetTab,
     onSelectTab: (SheetTab) -> Unit,
     isReadOnly: Boolean,
@@ -559,6 +568,8 @@ private fun OverflowSheetRootView(
                     onOpenNavigation = { navTab -> onDismiss(); onOpenNavigation(navTab) },
                 )
                 SheetTab.STUDIO -> StudioTabView(
+                    keepScreenOn = keepScreenOn,
+                    onToggleKeepScreenOn = onToggleKeepScreenOn,
                     settings = settings,
                     fullPage = fullPage,
                     penDiagnostics = penDiagnostics,
