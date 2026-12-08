@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
-import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.LightMode
@@ -243,12 +242,10 @@ internal fun StudioTabView(
     onToggleKeepScreenOn: () -> Unit,
     settings: AppSettings?,
     fullPage: Boolean,
-    penDiagnostics: Boolean,
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
-    onTogglePenDiagnostics: () -> Unit,
 ) {
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
@@ -297,14 +294,6 @@ internal fun StudioTabView(
                 accent = accent,
                 onClick = onToggleKeepScreenOn,
                 iconSize = 20.dp,
-            )
-            SheetSwitchRow(
-                icon = Icons.Outlined.BugReport,
-                label = "Pen diagnostics",
-                checked = penDiagnostics,
-                ink = ink,
-                accent = accent,
-                onClick = onTogglePenDiagnostics,
             )
         }
     }

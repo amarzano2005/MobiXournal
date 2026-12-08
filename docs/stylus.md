@@ -128,8 +128,10 @@ toolbar":
 
 **Pen diagnostics — measuring instead of guessing.** Because `PointerKind.UNKNOWN` and the key-code
 paths above are claims about hardware the app cannot see, the input layer carries its own instrument
-— and it is what settled the Honor pen rather than a guess: **☰ menu → Pen diagnostics** floats a live log over the canvas
-(`ui/PenDiagnosticsPanel.kt`), fed by the pure, JVM-tested **`PenInputLog`** (`PenInputLogTest`) whose
+— and it is what settled the Honor pen rather than a guess: **Pen diagnostics** floats a live log over the
+canvas (`ui/PenDiagnosticsPanel.kt`) whenever `EditorUiState.penDiagnostics` is on — a switch kept in editor
+state for diagnosing a pen, with no menu entry since the Command Sheet dropped it — fed by the pure,
+JVM-tested **`PenInputLog`** (`PenInputLogTest`) whose
 lines are formatted by **`PenEventText`** — tool types, actions, button bits, the **raw pressure**
 the tablet reports for the pointer, the **tilt and azimuth axes shown in degrees** (a spec sheet quotes
 degrees; the document stores the platform's radians), key codes with their names, and the input-device

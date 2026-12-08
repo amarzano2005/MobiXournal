@@ -204,8 +204,6 @@ internal fun EditorOverflowMenu(
             }
         },
         onSettings = { ui.showSettings = true },
-        penDiagnostics = ui.penDiagnostics,
-        onTogglePenDiagnostics = { ui.penDiagnostics = !ui.penDiagnostics },
         onOpenPenParameters = { ui.showPenParametersDialog = true },
     )
 }
@@ -248,8 +246,6 @@ internal fun OverflowMenu(
     onToggleFingerDraws: () -> Unit = {},
     onToggleToolbarPosition: () -> Unit = {},
     onSettings: () -> Unit,
-    penDiagnostics: Boolean,
-    onTogglePenDiagnostics: () -> Unit,
     onOpenPenParameters: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -287,7 +283,6 @@ internal fun OverflowMenu(
                 hasUnsavedChanges = hasUnsavedChanges,
                 fullPage = fullPage, keepScreenOn = keepScreenOn,
                 settings = settings,
-                penDiagnostics = penDiagnostics,
                 activeTab = activeTab,
                 subView = subView,
                 onSelectTab = { tab -> activeTab = tab; subView = null },
@@ -311,7 +306,6 @@ internal fun OverflowMenu(
                 onToggleFingerDraws = onToggleFingerDraws,
                 onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
                 onToggleToolbarPosition = onToggleToolbarPosition,
-                onTogglePenDiagnostics = onTogglePenDiagnostics,
                 onOpenPenParameters = onOpenPenParameters,
                 onSettings = onSettings,
             )
@@ -347,7 +341,6 @@ private fun OverflowSheetBody(
     hasUnsavedChanges: Boolean,
     fullPage: Boolean,
     settings: AppSettings?,
-    penDiagnostics: Boolean,
     activeTab: SheetTab,
     subView: SheetView?,
     onSelectTab: (SheetTab) -> Unit,
@@ -369,7 +362,6 @@ private fun OverflowSheetBody(
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
-    onTogglePenDiagnostics: () -> Unit,
     onOpenPenParameters: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -408,7 +400,6 @@ private fun OverflowSheetBody(
             isReadOnly = isReadOnly,
             fullPage = fullPage, keepScreenOn = keepScreenOn,
             settings = settings,
-            penDiagnostics = penDiagnostics,
             onOpenSubView = onOpenSubView,
             onBackFromSubView = onBackFromSubView,
             onDismiss = onDismiss,
@@ -429,7 +420,6 @@ private fun OverflowSheetBody(
             onToggleFingerDraws = onToggleFingerDraws,
             onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
             onToggleToolbarPosition = onToggleToolbarPosition,
-            onTogglePenDiagnostics = onTogglePenDiagnostics,
         )
         SheetFooterRow(
             onPenTuning = { onDismiss(); onOpenPenParameters() },
@@ -446,7 +436,6 @@ private fun OverflowSheetContent(
     isReadOnly: Boolean,
     fullPage: Boolean,
     settings: AppSettings?,
-    penDiagnostics: Boolean,
     onOpenSubView: (SheetView) -> Unit,
     onBackFromSubView: () -> Unit,
     onDismiss: () -> Unit,
@@ -469,7 +458,6 @@ private fun OverflowSheetContent(
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
-    onTogglePenDiagnostics: () -> Unit,
 ) {
     // Keep the mode switcher inside the root branch so entering a drilldown (Share / Save As /
     // Export) runs a single AnimatedContent transition and SizeTransform without animateContentSize
@@ -488,7 +476,6 @@ private fun OverflowSheetContent(
                 isReadOnly = isReadOnly,
                 fullPage = fullPage,
                 settings = settings,
-                penDiagnostics = penDiagnostics,
                 onOpenSubView = onOpenSubView,
                 onDismiss = onDismiss,
                 onNewTab = onNewTab,
@@ -499,7 +486,6 @@ private fun OverflowSheetContent(
                 onToggleFingerDraws = onToggleFingerDraws,
                 onToggleFullPage = onToggleFullPage,
                 onToggleToolbarPosition = onToggleToolbarPosition,
-                onTogglePenDiagnostics = onTogglePenDiagnostics,
             )
             SheetView.EXPORT -> ExportDrilldownView(
                 isReadOnly = isReadOnly,
@@ -534,7 +520,6 @@ private fun OverflowSheetRootView(
     isReadOnly: Boolean,
     fullPage: Boolean,
     settings: AppSettings?,
-    penDiagnostics: Boolean,
     onOpenSubView: (SheetView) -> Unit,
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
@@ -545,7 +530,6 @@ private fun OverflowSheetRootView(
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
-    onTogglePenDiagnostics: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SheetModeSwitcher(activeTab = activeTab, onSelectTab = onSelectTab)
@@ -572,7 +556,6 @@ private fun OverflowSheetRootView(
                     onToggleKeepScreenOn = onToggleKeepScreenOn,
                     settings = settings,
                     fullPage = fullPage,
-                    penDiagnostics = penDiagnostics,
                     onSelectPenPreset = onSelectPenPreset,
                     onToggleFingerDraws = onToggleFingerDraws,
                     onToggleFullPage = {
@@ -580,7 +563,6 @@ private fun OverflowSheetRootView(
                         onDismiss()
                     },
                     onToggleToolbarPosition = onToggleToolbarPosition,
-                    onTogglePenDiagnostics = onTogglePenDiagnostics,
                 )
             }
         }
