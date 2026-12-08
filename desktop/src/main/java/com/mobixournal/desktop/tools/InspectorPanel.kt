@@ -231,6 +231,7 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
             primary = false,
             enabled = pending.formulas.size < MAX_EQUATIONS,
             onClick = { pending.addFormula() },
+            quiet = true,
         )
     }
     SectionCard("Domain") {
@@ -456,6 +457,7 @@ private fun PlotEquations(plot: PlotElement, commit: (Element) -> Unit) {
         label = "Add equation",
         primary = false,
         enabled = plot.curves.size < MAX_EQUATIONS,
+        quiet = true,
         onClick = {
             commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
         },
@@ -547,24 +549,28 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
         }
         ColourRow(current = circuit.strokeColor) { colour -> commit(circuit.copy(strokeColor = colour)) }
     }
-    // The tablet's own two placement controls, as words: a quarter turn and a straighten, then the side
-    // its label is written on (a four-way cycle, exactly the enum's four sides).
+    // The tablet's own two placement controls, as words, and the side a label is written on as a choice of
+    // four — the same chips the Face row uses. They were three filled boxes in one group, which is why the
+    // group read as a dialog rather than as four properties.
     SectionCard("Placement") {
         Readout("rotation", "${formatNumber(circuit.rotation)}°")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            InspectorButton("Rotate 90°", primary = false, enabled = true, onClick = {
+            InspectorButton("Quarter turn", primary = false, enabled = true, quiet = true, onClick = {
                 commit(circuit.copy(rotation = (circuit.rotation + 90.0) % 360.0))
             })
-            InspectorButton("Straighten", primary = false, enabled = true, onClick = {
+            InspectorButton("Straighten", primary = false, enabled = true, quiet = true, onClick = {
                 val straight = (kotlin.math.round(circuit.rotation / 90.0) * 90.0) % 360.0
                 commit(circuit.copy(rotation = if (straight < 0.0) straight + 360.0 else straight))
             })
         }
-        Spacer(Modifier.height(6.dp))
-        InspectorButton("Label: ${labelSideName(circuit.labelSide)}", primary = false, enabled = true, onClick = {
+        Field("label") {
             val sides = CircuitLabelSide.entries
-            commit(circuit.copy(labelSide = sides[(circuit.labelSide.ordinal + 1) % sides.size]))
-        })
+            ChoiceRow(sides.map(::labelSideName), labelSideName(circuit.labelSide)) { picked ->
+                sides.firstOrNull { labelSideName(it) == picked }?.let { side ->
+                    commit(circuit.copy(labelSide = side))
+                }
+            }
+        }
     }
     SectionCard("Stroke") {
         NumberField("width pt", circuit.strokeWidth) { width ->
@@ -617,6 +623,7 @@ private fun SplineBody(
             label = "Add midpoint node",
             primary = false,
             enabled = nodeCount >= 2,
+            quiet = true,
             onClick = {
                 val n = spline.nodes.size
                 val nextIdx = if (selectedIdx < n - 1) selectedIdx + 1 else if (spline.closed) 0 else (selectedIdx - 1).coerceAtLeast(0)
@@ -633,6 +640,7 @@ private fun SplineBody(
             label = if (selectedNode?.smooth != false) "Make corner knot" else "Make smooth knot",
             primary = false,
             enabled = selectedNode != null,
+            quiet = true,
             onClick = { commit(com.mobixournal.render.SplineInk.toggleNodeSmooth(spline, selectedIdx)) },
         )
         Spacer(Modifier.height(4.dp))
@@ -640,6 +648,7 @@ private fun SplineBody(
             label = "Remove selected node",
             primary = false,
             enabled = nodeCount > 2,
+            quiet = true,
             onClick = {
                 com.mobixournal.render.SplineInk.removeNode(spline, selectedIdx)?.let { updated ->
                     tab?.selectedSplineNodeIndex = (selectedIdx - 1).coerceAtLeast(0)
