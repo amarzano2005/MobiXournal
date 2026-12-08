@@ -285,6 +285,8 @@ fun SettingsScreen(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
     onBack: () -> Unit,
+    penDiagnostics: Boolean = false,
+    onPenDiagnostics: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedDestination by remember { mutableStateOf<SettingsDestination?>(null) }
@@ -316,6 +318,8 @@ fun SettingsScreen(
                 settings = settings,
                 onChange = onChange,
                 onBack = onBack,
+                penDiagnostics = penDiagnostics,
+                onPenDiagnostics = onPenDiagnostics,
             )
         } else {
             StackedSettings(
@@ -327,6 +331,8 @@ fun SettingsScreen(
                 settings = settings,
                 onChange = onChange,
                 onBack = onBack,
+                penDiagnostics = penDiagnostics,
+                onPenDiagnostics = onPenDiagnostics,
             )
         }
     }
@@ -343,6 +349,8 @@ private fun TwoPaneSettings(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
     onBack: () -> Unit,
+    penDiagnostics: Boolean,
+    onPenDiagnostics: (Boolean) -> Unit,
 ) {
     val visibleDestinations = remember(query, results) {
         if (query.isBlank()) SettingsDestination.entries
@@ -381,6 +389,8 @@ private fun TwoPaneSettings(
                 query = query,
                 settings = settings,
                 onChange = onChange,
+                penDiagnostics = penDiagnostics,
+                onPenDiagnostics = onPenDiagnostics,
                 onNavigate = onSelect,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
@@ -394,6 +404,8 @@ private fun TwoPaneDetailPane(
     query: String,
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
+    penDiagnostics: Boolean,
+    onPenDiagnostics: (Boolean) -> Unit,
     onNavigate: (SettingsDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -427,7 +439,7 @@ private fun TwoPaneDetailPane(
                     ) { dest ->
                         Column(Modifier.fillMaxWidth()) {
                             TabletSectionHeader(dest)
-                            DestinationBody(dest, settings, onChange, onNavigate)
+                            DestinationBody(dest, settings, onChange, penDiagnostics, onPenDiagnostics, onNavigate)
                         }
                     }
                 }
@@ -472,6 +484,8 @@ private fun StackedSettings(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
     onBack: () -> Unit,
+    penDiagnostics: Boolean,
+    onPenDiagnostics: (Boolean) -> Unit,
 ) {
     SettingsChrome(
         title = destination?.title ?: "Settings",
@@ -501,7 +515,7 @@ private fun StackedSettings(
                 ) { openDest ->
                     if (openDest != null) {
                         Column(Modifier.fillMaxWidth()) {
-                            DestinationBody(openDest, settings, onChange) { onDestination(it) }
+                            DestinationBody(openDest, settings, onChange, penDiagnostics, onPenDiagnostics) { onDestination(it) }
                         }
                     } else {
                         Column(Modifier.fillMaxWidth()) {
@@ -528,12 +542,16 @@ private fun DestinationBody(
     destination: SettingsDestination,
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
+    penDiagnostics: Boolean,
+    onPenDiagnostics: (Boolean) -> Unit,
     onNavigate: (SettingsDestination) -> Unit = {},
 ) {
     when (destination) {
         SettingsDestination.PEN_INPUT -> PenInputSection(
             settings = settings,
             onChange = onChange,
+            penDiagnostics = penDiagnostics,
+            onPenDiagnostics = onPenDiagnostics,
             onOpenFocusMode = { onNavigate(SettingsDestination.FOCUS_MODE) },
         )
         SettingsDestination.CANVAS_TOOLS -> CanvasToolsSection(settings, onChange)

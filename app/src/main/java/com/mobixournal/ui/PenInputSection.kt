@@ -69,6 +69,8 @@ import kotlin.math.max
 fun PenInputSection(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
+    penDiagnostics: Boolean = false,
+    onPenDiagnostics: (Boolean) -> Unit = {},
     onOpenFocusMode: () -> Unit = {},
 ) {
     PressureGroup(settings, onChange)
@@ -83,6 +85,14 @@ fun PenInputSection(
     }
     PenSideButtonGroup(settings, onChange)
     TouchInputGroup(settings, onChange, onOpenFocusMode)
+    SettingsGroup("Diagnostics") {
+        SwitchRow(
+            title = "Pen diagnostics",
+            subtitle = "Float the raw stylus stream over the page: tool types, buttons, pressure, tilt, azimuth and input devices.",
+            checked = penDiagnostics,
+            onCheckedChange = { onPenDiagnostics(it) },
+        )
+    }
 }
 
 @Composable

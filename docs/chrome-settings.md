@@ -29,7 +29,7 @@ Each destination adapts its controls to the active subsection: `PenInputSection`
 **Ink** (4-column/2-column schematic `Stroke precision` tiles with curve sampling previews and animated inline detail/size bars on the selected tile for `Economy`,
 `Balanced`, `High`, and `Maximum`), **Hover** (stylus hover preview), **Pen side button** (2-column held and double-click tiles with
 an independent `Partial` / `Whole stroke` eraser mode when held is `Erase`), and **Touch & gestures**
-(segmented `Pan only` / `Draw` control and 3-column finger-count tiles); `CanvasToolsSection` groups
+(segmented `Pan only` / `Draw` control and 3-column finger-count tiles), and **Diagnostics** (the **Pen diagnostics** switch that floats the raw stylus log over the canvas); `CanvasToolsSection` groups
 settings into **Page** (`PaperSection` with `A4`, `A5`, `Letter`, `Legal`, and `Custom` tabs — locking standard
 dimension fields while `Custom` unlocks editing — plus compact `Width`, `Height`, and `Step (mm)` inputs),
 **Snapping & recognition** (`Snap to grid` / `Snap rotation`, plus an inline row pairing `Snap when` underline tabs with the `Recognition sensitivity` slider), **Figures** (a `Default proportion lock` underline-tab selector with a live `Locked` / `Unlocked` vertex-editing schematic plus side-by-side

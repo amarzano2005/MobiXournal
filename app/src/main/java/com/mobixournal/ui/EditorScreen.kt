@@ -478,9 +478,9 @@ fun EditorScreen(
         // was a snap, which read as a surface that animates one way only.
         DialogPresence(ui.showSettings) {
             SettingsScreen(
-                settings = settings,
-                onChange = onSettingsChange,
+                settings = settings, onChange = onSettingsChange,
                 onBack = { ui.showSettings = false },
+                penDiagnostics = ui.penDiagnostics, onPenDiagnostics = { ui.penDiagnostics = it },
                 // The same opening every other surface the chrome puts on screen wears — the spring
                 // scale and fade of `liquidGlassSpringAnimation` — so Settings does not snap in while
                 // every menu and inspector around it springs.
