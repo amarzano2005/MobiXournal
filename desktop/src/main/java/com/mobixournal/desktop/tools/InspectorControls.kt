@@ -141,34 +141,42 @@ internal fun LaneHeader(
     summary: String?,
     onClose: (() -> Unit)?,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(LANE_HEADER_HEIGHT)
-            .padding(start = LANE_BODY_INSET, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            // The panel's **title**, at the role the Settings page, the dialogs and the page sections already
-            // wear. It was the body's own `heading` role — 13 sp, the size of a field's value — so a lane read
-            // as one flat list: its title was smaller than the group headings under it and could not be told
-            // from the numbers below them. A window has one ladder — title, group heading, field — and this
-            // line is its first step.
-            Text(title, color = DesktopTheme.ink, style = DesktopTheme.title)
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    color = DesktopTheme.inkSecondary,
-                    style = DesktopTheme.label,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(LANE_HEADER_HEIGHT)
+                .padding(start = LANE_BODY_INSET, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                // The panel's **title**, at the role the Settings page, the dialogs and the page sections
+                // already wear. It was the body's own `heading` role — 13 sp, the size of a field's value — so
+                // a lane read as one flat list: its title was smaller than the group headings under it and
+                // could not be told from the numbers below them. A window has one ladder — title, group
+                // heading, field — and this line is its first step.
+                Text(title, color = DesktopTheme.ink, style = DesktopTheme.title)
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        color = DesktopTheme.inkSecondary,
+                        style = DesktopTheme.label,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (onClose != null) {
+                Spacer(Modifier.width(6.dp))
+                LaneClose(onClose)
             }
         }
-        if (onClose != null) {
-            Spacer(Modifier.width(6.dp))
-            LaneClose(onClose)
-        }
+        // **The header's own bottom line**, at its own 52 dp. The first group's rule used to be the only line
+        // under the title, so the band a reader saw ran from the panel's top to that rule — 73 dp — and the
+        // title stood high in it with 11 dp over and 28 under. The band closes here now: the title has the
+        // same air above and below, and the first group starts [LANE_GROUP_GAP] under this line with no rule
+        // of its own.
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     }
 }
 
@@ -205,11 +213,15 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
  * The heading used to fold, with a chevron that promised a behaviour the window's other four group headings
  * did not have. A group is a sign now and never a control, so the line reads the same everywhere
  * ([GroupHeading]) and its fields are never hidden from a reader who is looking for one.
+ *
+ * [divider] is false for the lane's **first** group: the header owns the line above it, and two rules 20 dp
+ * apart would read as a mistake. The air between groups is kept, so the first name stands the same distance
+ * under the header's line as every later name stands under its own.
  */
 @Composable
-internal fun SectionCard(title: String? = null, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String? = null, divider: Boolean = true, content: @Composable () -> Unit) {
     Spacer(Modifier.height(LANE_GROUP_GAP))
-    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+    if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     if (title != null) {
         GroupHeading(
             title,

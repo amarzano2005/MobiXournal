@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-lane-header-own-divider"
+title = "Desktop: the lane header closes with its own line"
+description = "The lane header now closes with its own hairline at its 52 dp height, and the first group starts one group-gap under it without a rule of its own, so the title has the same air above and below. Before, the first group's rule was the only line under the title: the band a reader saw ran 73 dp from the panel's top and the title hung high in it (11 dp over, 28 under, measured on the table lane). LaneHeader draws the line, SectionCard gained a divider flag that a lane's first group sets to false, and every body uses it — the plot, table, math questions, the circuit question, and the plot, table, circuit, math, spline, shape and text bodies — so no group gets two rules 20 dp apart. A new tableInspectorLayoutFixture files build/desktop-render/inspector-table.png beside the plot's and the text's, so the table lane now has a picture of its own. docs/selection-actions.md and docs/interface-contract.md state the header line and the first group's missing rule. :desktop:test ran 1263 tests with only the known DesktopDwellTest failure; DocsGuardTest and SourceStructureTest pass; :desktop:createDistributable builds. Looked at inspector-table.png, inspector-plot-light.png and inspector-text.png: one line under the title in each, and the first group name standing under it at the same distance as the later groups."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "tokens: the header keeps its 52 dp band and adds one hairline at its foot, and the first group starts on the existing LANE_GROUP_GAP with no rule.; states: nothing folds, and the header line is a divider only, so the panel header and the groups stay signs.; docs: selection-actions.md and interface-contract.md state the header's own line and the first group without one.; tests: a new tableInspectorLayoutFixture files inspector-table.png, and :desktop:test ran 1263 tests with only the known dwell failure."
+
+[[task]]
 id = "desktop-lane-header-one-left-edge"
 title = "Desktop: the lane header shares the panel's one left edge"
 description = "The lane header shares the panel's one left edge. It opened with a 30 dp glyph card at 12 dp, so the title \"New plot\" started 40 dp right of the group bars and 13 dp right of their names — three left edges in a 380 dp column, which is what made a panel title look off-centre against the list under it. The card is gone: LaneHeader lost its tool parameter and the card, and the title now starts on LANE_BODY_INSET, a new token that is the body's 12 dp air plus the 16 dp a group takes. The header, every group's bar, every field box and every label of the lane now stand on one line, measured in build/desktop-render/inspector-plot-light.png (title 653, bar 653, labels 653) and inspector-text.png. The family is still named in words (\"New plot\", \"Text\", \"Component\"), which is where it was named anyway. docs/selection-actions.md no longer claims a header glyph and now says the groups never fold. :desktop:test ran 1262 tests with only the known DesktopDwellTest failure; DocsGuardTest and SourceStructureTest pass; :desktop:createDistributable builds."

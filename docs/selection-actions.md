@@ -102,7 +102,9 @@ box's first line and its size) from `livingSummary`, because three plots on a pa
 fields below write into exactly one of them, and its close is the band's 28 dp header command — one measure
 for every icon command in the two lanes, the sidebar's page `×` included. The title starts on the panel's
 inset — the edge of every group's bar and every field — so the header and the list under it share one left
-edge, and the family is said in words rather than in a second mark beside the bar. The body uses flat
+edge, and the family is said in words rather than in a second mark beside the bar. The header **closes with
+its own hairline at its 52 dp**, so the band a reader sees ends there and the title has the same air above
+and below; the first group starts one group-gap under that line and draws no rule of its own. The body uses flat
 groups that never fold, with aligned fields and quiet dividers. Settings and inspectors share typography, colours and control states while each
 keeps the space its desktop task needs.
 

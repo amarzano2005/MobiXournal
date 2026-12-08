@@ -172,7 +172,7 @@ private fun PlacementBody(pending: PendingPlacement, shapeInk: DesktopInk) {
         LivingSlot.PLOT -> PlotQuestion(pending, shapeInk)
         LivingSlot.TABLE -> TableQuestion(pending)
         // A component's part was the palette's question, so a circuit never reaches this card.
-        LivingSlot.CIRCUIT -> SectionCard("Component") { Readout("part", pending.slot.label()) }
+        LivingSlot.CIRCUIT -> SectionCard("Component", divider = false) { Readout("part", pending.slot.label()) }
         LivingSlot.MATH -> MathQuestion(pending)
     }
 }
@@ -186,7 +186,7 @@ private fun PlacementBody(pending: PendingPlacement, shapeInk: DesktopInk) {
  */
 @Composable
 private fun MathQuestion(pending: PendingPlacement) {
-    SectionCard("Preview") {
+    SectionCard("Preview", divider = false) {
         MathQuestionPreview(pending)
     }
     SectionCard("Formula") {
@@ -211,7 +211,7 @@ private fun MathQuestion(pending: PendingPlacement) {
 @Composable
 private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     LaunchedEffect(shapeInk.colour) { pending.syncDefaultColour(shapeInk.colour) }
-    SectionCard("Preview") { PlotQuestionPreview(pending, shapeInk) }
+    SectionCard("Preview", divider = false) { PlotQuestionPreview(pending, shapeInk) }
     SectionCard("Equations") {
         for (index in pending.formulas.indices) {
             EquationRow(
@@ -301,7 +301,7 @@ private const val MAX_EQUATIONS = 6
 /** The table's questions: how many columns and rows, and whether the first row is a header. */
 @Composable
 private fun TableQuestion(pending: PendingPlacement) {
-    SectionCard("Grid") {
+    SectionCard("Grid", divider = false) {
         NumberRow(
             left = {
                 NumberField("columns", pending.columns.toDouble()) { value ->
@@ -344,7 +344,7 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
     // The graph the equations draw, in the lane, while they are edited: the placement card's own preview,
     // for the element that already exists. Without it an equation was committed blind and the only way to
     // see what it drew was to close the lane and look at the sheet.
-    SectionCard("Preview") {
+    SectionCard("Preview", divider = false) {
         PlotInkPreview(plot, "Type an equation to draw it here")
     }
     SectionCard("Function") {
@@ -494,7 +494,7 @@ private fun withFlags(
 
 @Composable
 private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
-    SectionCard("Grid") {
+    SectionCard("Grid", divider = false) {
         NumberRow(
             left = {
                 NumberField("columns", table.colWidths.size.toDouble()) { value ->
@@ -539,7 +539,7 @@ private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
 
 @Composable
 private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
-    SectionCard("Component") {
+    SectionCard("Component", divider = false) {
         Readout("symbol", circuit.symbol.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
         var value by remember(circuit) { mutableStateOf(circuit.value.orEmpty()) }
         Field("value") {
@@ -588,7 +588,7 @@ private fun labelSideName(side: CircuitLabelSide): String =
 
 @Composable
 private fun MathBody(block: MathBlockElement, commit: (Element) -> Unit) {
-    SectionCard("Source") {
+    SectionCard("Source", divider = false) {
         var source by remember(block) { mutableStateOf(block.source) }
         ValueField(source, onCommit = { entered ->
             source = entered
@@ -614,7 +614,7 @@ private fun SplineBody(
     val nodeCount = spline.nodes.size
     val selectedIdx = (tab?.selectedSplineNodeIndex ?: 0).coerceIn(0, (nodeCount - 1).coerceAtLeast(0))
     val selectedNode = spline.nodes.getOrNull(selectedIdx)
-    SectionCard("Curve") {
+    SectionCard("Curve", divider = false) {
         Readout("knots", "$nodeCount (selected #${selectedIdx + 1})")
         SwitchRow("Closed loop", spline.closed) { closed ->
             if (spline.nodes.size >= 3 || !closed) commit(spline.copy(closed = closed))

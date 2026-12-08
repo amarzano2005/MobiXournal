@@ -107,6 +107,19 @@ class DesktopInspectorLaneTest {
         } finally { DesktopTheme.use(false); state.tabs.closeAll() }
     }
 
+    /** The table's question, filed beside the plot's: its header and its Grid group are the same two bands. */
+    @Test fun tableInspectorLayoutFixture() {
+        val state = shell()
+        try {
+            state.selectTool(DesktopTool.TABLE)
+            state.placeOrAsk(state.active!!, LivingSlot.TABLE, Bounds(100.0, 120.0, 340.0, 264.0))
+            val image = render(state)
+            val file = File("build/desktop-render/inspector-table.png").also { it.parentFile.mkdirs() }
+            ImageIO.write(image, "png", file)
+            assertNearLane("the table question's lane is visible", image)
+        } finally { state.tabs.closeAll() }
+    }
+
     @Test
     fun `the lane is closed until there is something to edit`() {
         val state = shell()
