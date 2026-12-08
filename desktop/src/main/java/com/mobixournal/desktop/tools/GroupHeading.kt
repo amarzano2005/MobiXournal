@@ -27,8 +27,8 @@ private val GROUP_BAR_GAP = 8.dp
  * **A group's heading — the window's one recipe**, used by the Settings page, the inspector lane, the
  * Pages menu, the dialogs that hold a group of answers, and the entry screen.
  *
- * It is the accent's word at the subtitle role, introduced by a 3 dp accent bar: the accent marks *this is
- * a named group*, and it is the only place it does. The window had five recipes for this line — an accent
+ * It is the accent's word at the group role (`13 sp` Medium, one point over a field's label), introduced by a
+ * 3 dp accent bar: the accent marks *this is a named group*, and it is the only place it does. The window had five recipes for this line — an accent
  * title with a bar in Settings, an ink title with a chevron in the inspector, a grey eyebrow in the Pages
  * menu, a grey label in the dialogs and a plain ink title on the entry screen — so the same kind of line
  * read as five different things. Each surface chose its own because each was built in its own week.
@@ -60,7 +60,11 @@ internal fun GroupHeading(
                 .background(DesktopTheme.accent),
         )
         Column {
-            Text(title, color = DesktopTheme.accent, style = DesktopTheme.subtitle)
+            // 13 sp: the group's name is the second step of the window's ladder, a quarter under the 20 sp
+            // panel title and one point over the 12 sp field label. It was 15 sp, which sat two thirds of the
+            // way up to the title and made a name read as another title. The recipe is unchanged — the accent
+            // and the 3 dp bar are what mark a group; only the size takes its step.
+            Text(title, color = DesktopTheme.accent, style = DesktopTheme.heading)
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)

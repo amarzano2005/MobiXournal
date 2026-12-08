@@ -151,9 +151,9 @@ class DesktopTextFeedbackContractTest {
         val heading = File(source, "tools/GroupHeading.kt").readText()
         assertTrue("the heading is one composable", heading.contains("internal fun GroupHeading("))
         assertTrue(
-            "it is the accent's word at the subtitle role, behind its bar",
+            "it is the accent's word at the group role (13 sp), behind its bar",
             heading.contains("DesktopTheme.accent") &&
-                heading.contains("DesktopTheme.subtitle") &&
+                heading.contains("style = DesktopTheme.heading") &&
                 heading.contains("background(DesktopTheme.accent)"),
         )
         listOf(
