@@ -113,6 +113,73 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
+id = "desktop-ui-tokens-and-primitives"
+title = "Desktop UI foundations: align DesktopTheme resting tab fill and extract DesktopRadioRow/DesktopCheckboxRow"
+description = "In DesktopTheme.kt make tabFillResting opaque (remove 0.45f alpha over opaque band) and mark legacy mobile tokens clearly. In DesktopButtons.kt (or shared tools file), extract DesktopRadioRow (4 dp controlShape, no capsuleShape) and DesktopCheckboxRow (4 dp square checkbox) for deferred-commit dialogs. Verify with DesktopThemeTest, DesktopTextFeedbackContractTest, and DesktopShapeContractTest."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "high"
+order = 121
+created = 2026-12-08
+tags = ["desktop", "ui"]
+targets = ["desktop/src/main/java/com/mobixournal/desktop/settings/DesktopTheme.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopButtons.kt"]
+reviewed = 2026-12-08
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "desktop-ui-dialogs-and-menu"
+title = "Desktop dialogs and menu: unify checkbox/radio/confirm patterns and remove PenBlockCardShape"
+description = "In FirstRunFormatDialog.kt replace SettingsSwitch on Role.Checkbox with DesktopCheckboxRow and capsuleShape radios with DesktopRadioRow. In ImportPdfDialog.kt and ExportPdfDialog.kt switch to DesktopRadioRow. Align ExportAsDialog.kt to selection+confirm or explicit DesktopButton commands. In ScaleneDialogs.kt replace RoundedCornerShape(8.dp) with DesktopTheme.surfaceShape and custom StepButton with DesktopIconButton/DesktopButton. In DesktopMenu.kt replace PenBlockCardShape (10.dp) in MenuPenBlock with flat hairline group. Remove cleaned files from DesktopShapeContractTest allowlists. Verify with DesktopDialogContractTest, DesktopShapeContractTest, and :desktop:test."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "high"
+order = 122
+created = 2026-12-08
+tags = ["desktop", "ui"]
+depends_on = ["desktop-ui-tokens-and-primitives"]
+targets = ["desktop/src/main/java/com/mobixournal/desktop/settings/FirstRunFormatDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/io/ImportPdfDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/ExportPdfDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/ExportAsDialog.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/ScaleneDialogs.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/DesktopMenu.kt"]
+reviewed = 2026-12-08
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "desktop-ui-settings-flat-realignment"
+title = "Desktop Settings: remove 12 dp mobile cards, pill radii, and 56 dp backup buttons"
+description = "In SettingsRows.kt, SettingsInteractiveControls.kt, SettingsSections.kt, and ColourSettingsPage.kt remove SettingsCardShape (12.dp), SegmentedTrackShape/SchematicTileShape (10.dp), SegmentedPillShape (7.dp), capsuleShape swatches, and 2.dp/3.dp hardcoded corners; use flat groups with hairlines and controlShape/surfaceShape per docs/interface-contract.md. In BackupSettings.kt replace minHeight = 56.dp on BackupButton with standard DesktopButton height (32.dp/36.dp). Remove cleaned files from DesktopShapeContractTest allowlists. Verify with DesktopSettingsStyleTest, DesktopShapeContractTest, and :desktop:test."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "high"
+order = 123
+created = 2026-12-08
+tags = ["desktop", "ui"]
+depends_on = ["desktop-ui-tokens-and-primitives"]
+targets = ["desktop/src/main/java/com/mobixournal/desktop/settings/SettingsRows.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsInteractiveControls.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/BackupSettings.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/ColourSettingsPage.kt"]
+reviewed = 2026-12-08
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "desktop-ui-inspector-entry-and-tabs"
+title = "Desktop Inspector, EntryScreen, and remaining shape cleanups"
+description = "In InspectorPanel.kt clarify footer semantics (Cancel+Place for placement vs Close for live-edited elements) and align action button layout. In EntryScreen.kt keep SessionBadge visible on card hover instead of hiding on !hovered. Clean remaining literal RoundedCornerShape / railSlotShape entries in DesktopShapeContractTest allowlists (ContentsEditing, DesktopStatus, HeaderAudioPill, OpenFailureCard, SettingsSelect, DesktopImageSlot, ImportPdfPagesGrid, MathPreview). Verify with :desktop:test and :desktop:createDistributable."
+status = "active"
+level = "task"
+category = "refactor"
+urgency = "normal"
+order = 124
+created = 2026-12-08
+tags = ["desktop", "ui"]
+depends_on = ["desktop-ui-tokens-and-primitives"]
+targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/InspectorPanel.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/EntryScreen.kt", "desktop/src/test/java/com/mobixournal/desktop/DesktopShapeContractTest.kt"]
+reviewed = 2026-12-08
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "scope-library-homepage-and-local-folders"
 title = "Scope: file-first Library homepage with Recents, Notebooks, and device folders"
 description = "Redesign the start screen on Android and Windows Desktop as a file-first library backed by a shared LibrarySource abstraction in mobix-core: Recents, Notebooks/Collections mapped to real folders (no opaque lock-in database) with cached first-page thumbnails, search/filter/sort, and direct device folder browsing (Android SAF ACTION_OPEN_DOCUMENT_TREE with persistable URI permissions and fast DocumentsContract queries; Windows native filesystem folders). Investigate existing start and recents surfaces on both shells and break into atomic child tasks."
