@@ -2,9 +2,8 @@ package com.mobixournal.desktop.io
 
 import com.mobixournal.desktop.previews.ImportPdfPagesGrid
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.PropertyCheckboxRow
 import com.mobixournal.desktop.shell.DesktopShellState
-import com.mobixournal.desktop.shell.WindowKeys
+import com.mobixournal.desktop.tools.DesktopCheckboxRow
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
@@ -16,10 +15,7 @@ import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.render.PageRangePlan
 import com.mobixournal.render.PageRanges
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -29,26 +25,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -120,8 +105,9 @@ internal fun ImportPdfDialog(
             Spacer(Modifier.height(10.dp))
             val sizeMb = request.file.length() / (1024.0 * 1024.0)
             val sizeLabel = if (sizeMb >= 1.0) "%.1f MB".format(sizeMb) else "${(request.file.length() / 1024L).coerceAtLeast(1L)} KB"
-            PropertyCheckboxRow(
-                label = "Embed PDF in document ($sizeLabel)",
+            DesktopCheckboxRow(
+                label = "Embed PDF in document",
+                note = sizeLabel,
                 checked = request.embedPdf,
                 onChange = { on -> onEdit { it.copy(embedPdf = on) } },
             )
@@ -156,9 +142,11 @@ private fun BookmarkSection(
     onEdit: ((ImportPdfRequest) -> ImportPdfRequest) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        PropertyCheckboxRow("A bookmark for this file", request.bookmark) { on ->
-            onEdit { it.copy(bookmark = on) }
-        }
+        DesktopCheckboxRow(
+            label = "A bookmark for this file",
+            checked = request.bookmark,
+            onChange = { on -> onEdit { it.copy(bookmark = on) } },
+        )
         Spacer(Modifier.height(6.dp))
         DesktopTextField(
             value = request.bookmarkTitle,
