@@ -113,22 +113,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "desktop-ui-tokens-and-primitives"
-title = "Desktop UI foundations: align DesktopTheme resting tab fill and extract DesktopRadioRow/DesktopCheckboxRow"
-description = "In DesktopTheme.kt make tabFillResting opaque (remove 0.45f alpha over opaque band) and mark legacy mobile tokens clearly. In DesktopButtons.kt (or shared tools file), extract DesktopRadioRow (4 dp controlShape, no capsuleShape) and DesktopCheckboxRow (4 dp square checkbox) for deferred-commit dialogs. Verify with DesktopThemeTest, DesktopTextFeedbackContractTest, and DesktopShapeContractTest."
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "high"
-order = 121
-created = 2026-12-08
-tags = ["desktop", "ui"]
-targets = ["desktop/src/main/java/com/mobixournal/desktop/settings/DesktopTheme.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopButtons.kt"]
-reviewed = 2026-12-08
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "desktop-ui-dialogs-and-menu"
 title = "Desktop dialogs and menu: unify checkbox/radio/confirm patterns and remove PenBlockCardShape"
 description = "In FirstRunFormatDialog.kt replace SettingsSwitch on Role.Checkbox with DesktopCheckboxRow and capsuleShape radios with DesktopRadioRow. In ImportPdfDialog.kt and ExportPdfDialog.kt switch to DesktopRadioRow. Align ExportAsDialog.kt to selection+confirm or explicit DesktopButton commands. In ScaleneDialogs.kt replace RoundedCornerShape(8.dp) with DesktopTheme.surfaceShape and custom StepButton with DesktopIconButton/DesktopButton. In DesktopMenu.kt replace PenBlockCardShape (10.dp) in MenuPenBlock with flat hairline group. Remove cleaned files from DesktopShapeContractTest allowlists. Verify with DesktopDialogContractTest, DesktopShapeContractTest, and :desktop:test."

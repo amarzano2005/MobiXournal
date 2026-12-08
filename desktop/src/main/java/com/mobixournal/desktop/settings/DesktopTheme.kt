@@ -109,12 +109,21 @@ object DesktopTheme {
      * state drew as a solid grey capsule on the PC and as a pane of glass ringed by the accent on the
      * tablet. A tab is a document, not a slot: it takes the glass, and the accent edge says which one is
      * open.
+     *
+     * **Legacy tablet material.** The window's tabs wear the flat control surface
+     * (`shell/TabStrip.kt`), so nothing in this module reads it: it stays for the tablet-parity reads and
+     * for the shrinking legacy allowlist in `DesktopShapeContractTest`, which never grows.
      */
     val tabFill: Color get() = floating
 
-    /** The same chip, untouched: the tablet thins its glass to 45 % on black and 60 % on paper. */
-    val tabFillResting: Color get() =
-        floating.copy(alpha = if (light) TAB_RESTING_ALPHA_LIGHT else TAB_RESTING_ALPHA)
+    /**
+     * The tablet chip at rest — **legacy**, and **opaque**: [tabFill], never the tablet's 45 % glass.
+     *
+     * A flat band is opaque (`docs/interface-contract.md` §1), so a chip thinned over it was a second
+     * material on the one screen that has no translucency. The window's tab is `TabStrip`'s flat control
+     * surface; this name survives for the tablet-parity reads and is the same colour as [tabFill].
+     */
+    val tabFillResting: Color get() = tabFill
 
     /** Opaque palette body for desktop popups, dialogs and failure cards. */
     val panel: Color get() = tokenColour(
@@ -227,10 +236,15 @@ object DesktopTheme {
     /** The ink a refusal is written in (a page that cannot be read). */
     val danger: Color get() = tokenColour(if (light) DesignTokens.DANGER_LIGHT_RGB else DesignTokens.DANGER_DARK_RGB)
 
-    /** The corner every panel turns at (`panelCornerRadiusDp`), as a value the glass edge can take. */
+    /**
+     * The **legacy tablet panel corner** (`panelCornerRadiusDp`), as a value the glass edge can take.
+     *
+     * The window's surfaces turn at [surfaceRadius] (8 dp); this is the tablet's panel and stays for
+     * `GlassEdge` and the glass-parity renders.
+     */
     val panelRadius = DesignTokens.PANEL_CORNER_RADIUS_DP.dp
 
-    /** The corner every panel turns at (`panelCornerRadiusDp`). */
+    /** The same corner as a shape. */
     val panelShape: RoundedCornerShape = RoundedCornerShape(panelRadius)
 
     /**
@@ -252,7 +266,15 @@ object DesktopTheme {
     /** [surfaceRadius] as a shape. */
     val surfaceShape: RoundedCornerShape = RoundedCornerShape(surfaceRadius)
 
-    /** The corner a capsule turns at (`capsuleCornerRadiusDp`): the rail, tabs, chips, round buttons. */
+    /**
+     * The **legacy tablet corner** a capsule turns at (`capsuleCornerRadiusDp`): the rail, the tablet's
+     * tabs and chips.
+     *
+     * The window has two corners — [controlShape] for a control and [surfaceShape] for a surface — and
+     * `capsuleShape` and [railSlotShape] are forbidden in its dialogs, menus and Settings
+     * (`docs/interface-contract.md` §3). It survives for `GlassEdge`'s capsule rim and the shrinking
+     * legacy allowlist in `DesktopShapeContractTest`, which never grows.
+     */
     val capsuleRadius = DesignTokens.CAPSULE_CORNER_RADIUS_DP.dp
 
     /** The same corner as a shape. */
@@ -299,7 +321,12 @@ object DesktopTheme {
     /** The capsule's top/bottom air inside the lane, so it is a capsule and not a band: 8 dp. */
     val railOuterPadding = DesignTokens.RAIL_OUTER_PADDING_DP.dp
 
-    /** A tool slot's corner inside the rail: 10 dp, the tablet's `RoundedCornerShape(10)`. */
+    /**
+     * A tool slot's corner inside the rail: 10 dp, the tablet's own **legacy** slot corner.
+     *
+     * The window's controls turn at [controlShape] (4 dp); this stays for the rail's previews and the
+     * shrinking legacy allowlist in `DesktopShapeContractTest`, which never grows.
+     */
     val railSlotRadius = DesignTokens.RAIL_SLOT_CORNER_RADIUS_DP.dp
 
     /** The same slot corner as a shape. */
@@ -564,6 +591,4 @@ object DesktopTheme {
     )
 }
 
-/** The tablet's resting chip: its glass thinned to 45 % on black, 60 % on paper. */
-private const val TAB_RESTING_ALPHA = 0.45f
-private const val TAB_RESTING_ALPHA_LIGHT = 0.6f
+

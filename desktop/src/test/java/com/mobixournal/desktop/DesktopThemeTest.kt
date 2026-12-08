@@ -157,6 +157,9 @@ class DesktopThemeTest {
         assertEquals(0x20 / 255f, DesktopTheme.floating.blue, tolerance)
         assertEquals("a floating surface is opaque too", 1f, DesktopTheme.floating.alpha, tolerance)
         assertEquals("and the panel is that same tone", DesktopTheme.panel, DesktopTheme.floating)
+        // A flat band is opaque: the tablet's resting chip is never thinned to 45 % over one.
+        assertEquals("the resting chip is opaque too", 1f, DesktopTheme.tabFillResting.alpha, tolerance)
+        assertEquals("and it is the tab's own fill", DesktopTheme.tabFill, DesktopTheme.tabFillResting)
 
         assertEquals(0x60 / 255f, DesktopTheme.accent.red, tolerance)
         assertEquals(0xA5 / 255f, DesktopTheme.accent.green, tolerance)

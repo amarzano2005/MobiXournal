@@ -286,7 +286,7 @@ and both shells name the same families in the same order.
 
 - **No literal corner radii outside `DesktopTheme.kt` (and parametric `GlassEdge.kt`).** Every desktop control, row, preview box, and surface reads `DesktopTheme.controlShape` (`4 dp`), `DesktopTheme.surfaceShape` (`8 dp`), or `PropertyControlShape` (`4 dp`). `capsuleShape` (`16 dp`) and `railSlotShape` (`10 dp`) are forbidden in desktop dialogs, menus, and Settings; `DesktopShapeContractTest` enforces this with a shrinking legacy allowlist.
 - **Boolean and choice controls follow interaction semantics:**
-  - **Deferred-commit forms & modals (`DesktopDialogFrame`):** boolean options use a **square checkbox** (`4 dp`), and mutually exclusive options use the shared radio row (never `SettingsSwitch` or ad-hoc `capsuleShape` circles).
+  - **Deferred-commit forms & modals (`DesktopDialogFrame`):** boolean options use **`DesktopCheckboxRow`** (a square `4 dp` checkbox) and mutually exclusive options **`DesktopRadioRow`** (never `SettingsSwitch` or ad-hoc `capsuleShape` circles); both live in `tools/DesktopButtons.kt`.
   - **Immediate-effect preferences (Settings & live Inspector):** boolean toggles use `SettingsSwitch` / `SwitchRow`, and groups stay flat with hairlines (no `12 dp` mobile cards or `56 dp` oversized buttons).
 - **Consistent dialog action model:** a `DesktopDialogFrame` with selectable options pairs selection with an explicit primary commit button in the footer (or uses explicit `DesktopButton` commands), never click-to-execute rows beside a `Cancel`-only footer.
 

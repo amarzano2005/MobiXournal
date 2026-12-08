@@ -3,6 +3,7 @@ package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.shell.WindowKeys
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,10 +13,16 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.desktop.settings.drawChromeGlyph
 import kotlinx.coroutines.delay
 
 /**
@@ -133,6 +142,191 @@ internal fun DesktopButton(
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * One **boolean answer** in a deferred-commit form: the window's square checkbox on the control corner.
+ *
+ * `docs/interface-contract.md` §3 splits the two kinds of answer. A preference that applies at once is a
+ * `SettingsSwitch` on its page; a question a dialog **commits** (import, export, the first run's format)
+ * marks its booleans with this row and its exclusive choices with [DesktopRadioRow] — never a `Switch`,
+ * never a capsule circle. The row keeps [DesktopButton]'s five states: one background for hover and press,
+ * the steel while held, the accent ring for the keyboard, and 45 % ink when it cannot be answered.
+ */
+@Composable
+internal fun DesktopCheckboxRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    enabled: Boolean = true,
+) {
+    DialogOptionRow(
+        label = label,
+        note = note,
+        picked = checked,
+        enabled = enabled,
+        modifier = modifier,
+        radio = false,
+        onAnswer = { onChange(!checked) },
+        mark = { OptionMark(picked = checked, radio = false) },
+    )
+}
+
+/**
+ * One **choice** among mutually exclusive answers: the shared radio row of a deferred-commit form.
+ *
+ * The caller puts the group in a `selectableGroup()`, so a dialog's answers are one group to the keyboard
+ * and to a screen reader. The mark is the same 16 dp box the checkbox draws, on
+ * [DesktopTheme.controlShape] (`4 dp`) — never the tablet's capsule, so a dialog cannot disagree with the
+ * checkbox beside it about what an answer looks like.
+ */
+@Composable
+internal fun DesktopRadioRow(
+    label: String,
+    picked: Boolean,
+    onPick: () -> Unit,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    enabled: Boolean = true,
+) {
+    DialogOptionRow(
+        label = label,
+        note = note,
+        picked = picked,
+        enabled = enabled,
+        modifier = modifier,
+        radio = true,
+        onAnswer = onPick,
+        mark = { OptionMark(picked = picked, radio = true) },
+    )
+}
+
+/**
+ * The row both dialog options share: the label, an optional sentence under it, and the mark at the end.
+ *
+ * [radio] selects the interaction role — `selectable` for a group, `toggleable` for a boolean — because the
+ * semantics tree, not the paint, is what tells a screen reader and the Tab walk what the row answers.
+ */
+@Composable
+private fun DialogOptionRow(
+    label: String,
+    note: String?,
+    picked: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    radio: Boolean,
+    onAnswer: () -> Unit,
+    mark: @Composable () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+    Row(
+        modifier
+            // A dialog row is one control, 32 dp tall like the commit beside it, with air above and below.
+            .fillMaxWidth()
+            .heightIn(min = 32.dp)
+            .clip(DesktopTheme.controlShape)
+            // One background for both pointer states, as in [DesktopButton]: a stacked press fill under a
+            // hover overlay leaves a held row looking merely hovered.
+            .background(
+                when {
+                    pressed -> DesktopTheme.activeSlot
+                    hovered -> DesktopTheme.hoverSlot
+                    else -> Color.Transparent
+                },
+                DesktopTheme.controlShape,
+            )
+            .border(
+                1.dp,
+                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.controlShape,
+            )
+            .onFocusChanged {
+                focused = it.isFocused
+                WindowKeys.focusControl(owner, it.isFocused)
+            }
+            .then(
+                if (radio) {
+                    Modifier.selectable(
+                        selected = picked,
+                        interactionSource = interactions,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = onAnswer,
+                    )
+                } else {
+                    Modifier.toggleable(
+                        value = picked,
+                        interactionSource = interactions,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Checkbox,
+                        onValueChange = { onAnswer() },
+                    )
+                },
+            )
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (note == null) label else "$label. $note"
+            }
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                label,
+                color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
+                style = DesktopTheme.body,
+            )
+            if (note != null) Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        }
+        Spacer(Modifier.width(10.dp))
+        mark()
+    }
+}
+
+/**
+ * The 16 dp box both marks share: the 4 dp corner, a 1 dp rim, and the accent once the answer is picked.
+ *
+ * A picked radio lights a centred 8 dp square inside the rim; a picked checkbox fills the box and draws
+ * the catalogue's own check in the desk ink, the same mark the property panels use.
+ */
+@Composable
+private fun OptionMark(picked: Boolean, radio: Boolean) {
+    Box(
+        Modifier
+            .size(16.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(
+                if (picked && !radio) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.controlShape,
+            )
+            .border(
+                1.dp,
+                if (picked) DesktopTheme.accent else DesktopTheme.inkMuted,
+                DesktopTheme.controlShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            !picked -> Unit
+            radio -> Box(
+                Modifier
+                    .size(8.dp)
+                    .background(DesktopTheme.accent, DesktopTheme.controlShape),
+            )
+            else -> Canvas(Modifier.size(12.dp)) {
+                drawChromeGlyph(ChromeGlyph.CHECK, DesktopTheme.desk)
+            }
+        }
     }
 }
 
