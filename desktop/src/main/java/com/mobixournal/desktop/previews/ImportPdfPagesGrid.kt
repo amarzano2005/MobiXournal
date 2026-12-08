@@ -117,7 +117,7 @@ private fun PageCell(
     var focused by remember { mutableStateOf(false) }
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    val shape = DesktopTheme.railSlotShape
+    val shape = DesktopTheme.surfaceShape
     Box(
         Modifier
             .aspectRatio(0.72f)

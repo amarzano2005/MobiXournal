@@ -62,7 +62,8 @@ page list uses), the **Open** command beside it, and the six notebooks opened la
 their document's first page — one click reopens one (`EntryScreen.kt`). A notebook whose file has gone leaves
 no card, opening the same one twice leaves one entry, and the list is `recent.files` in the settings file, so
 a restart keeps it. Each card's **×**, on the paper's corner, forgets it. A document the last run left
-**unsaved** is offered here too: its card comes first wearing the restore badge and showing the page those
+**unsaved** is offered here too: its card comes first wearing the restore badge — which stays put when the
+pointer arrives, because it marks where the card came from and not a control — and showing the page those
 edits left, and **Restore last session** stands under *New sheet* — while *New sheet*, like the card's ×,
 drops that offer instead of opening it. The cards are **surfaces of the window** — the 8 dp `surfaceShape`, the panel's own fill and one
 hairline — not a picture floating in a halo: twenty-six concentric white rings around a thumbnail read as a

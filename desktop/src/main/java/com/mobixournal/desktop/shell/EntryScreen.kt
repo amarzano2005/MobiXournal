@@ -346,8 +346,9 @@ private fun SheetCard(
                 }
             }
             // The two marks that sit **on** the card: the session badge at the top-left, the remove mark at
-            // the top-right, and only while the card is under the pointer or the keyboard.
-            if (fromSession && !hovered) {
+            // the top-right. The badge stays put under the pointer — it says *this card is the last run's
+            // work*, which hovering does not change — and the remove mark answers the pointer alone.
+            if (fromSession) {
                 SessionBadge(Modifier.align(Alignment.TopStart).padding(6.dp))
             }
             if (onRemove != null && (hovered || focused)) {

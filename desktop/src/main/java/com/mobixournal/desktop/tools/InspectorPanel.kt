@@ -75,7 +75,8 @@ import com.mobixournal.render.TableElementFactory
  * with the pencil — and never for a selection alone: the page is what a selection is about, and an empty
  * column of labels about it is width the sheet could have had. One frame serves both moments, in three
  * parts — the header that says which element this is, the cards that hold its fields, and the footer that
- * holds the action (Place/Cancel, or Done).
+ * holds the action: Cancel and Place for a placement, Done for a text box being typed, Close for an element
+ * that is already written as it is edited.
  *
  * The sections only offer **fields the model carries**: a value the file would drop is a lie about the
  * document (`docs/mobix-elements.md`). Every commit is one [DesktopShellState.commitLiving] — one edit, one
@@ -155,7 +156,8 @@ internal fun InspectorLane(
                     }
                     // A box being typed is finished by the same answer the field's `Esc` gives: it is written.
                     shownDrafting != null -> InspectorButton("Done", primary = true, enabled = true, onClick = commitBox)
-                    else -> InspectorButton("Done", primary = true, enabled = true, onClick = { state.closeLivingEditor() })
+                    // Written as it is edited: the answer is Close, never a primary Done that promises a save.
+                    else -> InspectorButton("Close", primary = false, enabled = true, onClick = { state.closeLivingEditor() })
                 }
             }
         }

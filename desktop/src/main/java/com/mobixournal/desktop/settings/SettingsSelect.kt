@@ -1,5 +1,4 @@
 package com.mobixournal.desktop.settings
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -228,7 +227,7 @@ internal fun <T> SettingsSelectMenu(
                     .fillMaxWidth()
                     .heightIn(min = DesktopTheme.popupRowHeight)
                     .hoverFill(
-                        RoundedCornerShape(DesktopTheme.popupRowRadius),
+                        DesktopTheme.popupRowShape,
                         base = Color.Transparent,
                     )
                     .pointerInput(option) { detectTapGestures { onPick(option) } }

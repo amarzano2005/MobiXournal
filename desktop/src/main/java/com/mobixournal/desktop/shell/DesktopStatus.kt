@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -248,7 +247,8 @@ private fun FileReading(tab: DesktopTab) {
 private fun ProgressReading(tab: DesktopTab) {
     val pointer = remember { MutableInteractionSource() }
     val hovered by pointer.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(PROGRESS_CORNER)
+    // The control's own corner: the 4 dp reads as the meter's end on a 3 dp bar, as the 2 dp it replaces did.
+    val shape = DesktopTheme.controlShape
     Box {
         Box(
             Modifier
@@ -424,11 +424,8 @@ internal fun penTip(source: PenSource, dial: Boolean, hz: Int?, paintMs: Double?
 }
 
 /** The hollow a reading's hover sits in, and how far above the band its tip stands. */
-private val BAND_READING_SHAPE = RoundedCornerShape(4.dp)
+private val BAND_READING_SHAPE = DesktopTheme.controlShape
 private val BAND_TIP_LIFT = 26.dp
-
-/** The progress bar's own corner: half the band's 4 dp, because a 3 dp bar cannot wear a whole one. */
-private val PROGRESS_CORNER = 2.dp
 
 /** The refusal badge's wash: its own colour, thin enough that the sentence is still the ink. */
 private const val REFUSAL_WASH = 0.14f

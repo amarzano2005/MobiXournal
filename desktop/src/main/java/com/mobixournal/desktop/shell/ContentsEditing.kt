@@ -1,7 +1,6 @@
 package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
@@ -241,7 +240,7 @@ internal fun ContentsDeleteQuestion(
 
 /** Quiet fields inside the navigation band: focus is an underline, with no capsule lift or glow. */
 internal fun Modifier.bookmarkField(focused: Boolean, error: Boolean = false): Modifier =
-    background(DesktopTheme.panelField, RoundedCornerShape(4.dp)).drawBehind {
+    background(DesktopTheme.panelField, DesktopTheme.controlShape).drawBehind {
         val ink = when {
             error -> DesktopTheme.danger
             focused -> DesktopTheme.accent

@@ -18,20 +18,16 @@ class DesktopShapeContractTest {
         .first { File(it, "AGENTS.md").isFile && File(it, "docs").isDirectory }
     private val source = File(root, "desktop/src/main/java/com/mobixournal/desktop")
 
+    /**
+     * The one file that still writes a `RoundedCornerShape(`: `PropertyControlShape`, the contract's own
+     * 4 dp token for the inspector's property controls, declared where the property rows read it.
+     */
     private val legacyLiteralShapeAllowlist = setOf(
-        "io/OpenFailureCard.kt",
         "settings/PropertyControls.kt",
-        "settings/SettingsSelect.kt",
-        "shell/ContentsEditing.kt",
-        "shell/DesktopStatus.kt",
-        "shell/HeaderAudioPill.kt",
     )
 
-    private val legacyCapsuleOrRailShapeAllowlist = setOf(
-        "io/DesktopImageSlot.kt",
-        "previews/ImportPdfPagesGrid.kt",
-        "tools/MathPreview.kt",
-    )
+    /** Empty, and it stays empty: no dialog, menu or Settings file may name a capsule or a rail slot. */
+    private val legacyCapsuleOrRailShapeAllowlist = emptySet<String>()
 
     @Test
     fun noNewLiteralRoundedCornerShapesOutsideTheme() {

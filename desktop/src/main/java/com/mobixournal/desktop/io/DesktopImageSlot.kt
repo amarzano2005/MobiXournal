@@ -41,7 +41,7 @@ internal fun ImageSlot(onInsertImage: () -> Unit, side: StripSide) {
                 .size(ToolStripMetrics.slotSize)
                 .background(
                     if (hovered) DesktopTheme.hoverSlot else Color.Transparent,
-                    DesktopTheme.railSlotShape,
+                    DesktopTheme.controlShape,
                 )
                 .onPointerEvent(PointerEventType.Enter) { hovered = true }
                 .onPointerEvent(PointerEventType.Exit) { hovered = false }

@@ -113,23 +113,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "desktop-ui-inspector-entry-and-tabs"
-title = "Desktop Inspector, EntryScreen, and remaining shape cleanups"
-description = "In InspectorPanel.kt clarify footer semantics (Cancel+Place for placement vs Close for live-edited elements) and align action button layout. In EntryScreen.kt keep SessionBadge visible on card hover instead of hiding on !hovered. Clean remaining literal RoundedCornerShape / railSlotShape entries in DesktopShapeContractTest allowlists (ContentsEditing, DesktopStatus, HeaderAudioPill, OpenFailureCard, SettingsSelect, DesktopImageSlot, ImportPdfPagesGrid, MathPreview). Verify with :desktop:test and :desktop:createDistributable."
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 124
-created = 2026-12-08
-tags = ["desktop", "ui"]
-depends_on = ["desktop-ui-tokens-and-primitives"]
-targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/InspectorPanel.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/EntryScreen.kt", "desktop/src/test/java/com/mobixournal/desktop/DesktopShapeContractTest.kt"]
-reviewed = 2026-12-08
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "shared-settings-registry-in-core"
 title = "Shared SettingsRegistry in mobix-core: unify keys, defaults, and platform scope"
 description = "Create SharedSettingsRegistry in mobix-core declaring every shared setting key, type, default value, and explicit platform-only exceptions (androidOnly / desktopOnly). Point AppSettings and DesktopSettings shared defaults at the registry. Verify with :mobix-core:test, :desktop:test, and :app:testDebugUnitTest."

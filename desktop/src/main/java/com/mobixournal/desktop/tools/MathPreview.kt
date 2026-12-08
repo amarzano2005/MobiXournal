@@ -46,7 +46,7 @@ internal fun MathPreview(source: String, flavour: MathFlavor) {
         Modifier
             .fillMaxWidth()
             .height(MATH_PREVIEW_HEIGHT)
-            .background(DesktopTheme.previewPaper, DesktopTheme.railSlotShape)
+            .background(DesktopTheme.previewPaper, DesktopTheme.surfaceShape)
             .padding(6.dp),
     ) {
         if (source.isBlank()) {
