@@ -5,7 +5,6 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.ROW_INSET
 import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawToolGlyph
 import com.mobixournal.desktop.settings.glyph
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.Header
@@ -115,16 +114,29 @@ internal val LANE_ROW_GAP = 12.dp
 internal val LANE_LABEL_GAP = 4.dp
 
 /**
+ * The lane's **one left edge**: the 12 dp air the scrolling body is padded with plus the 16 dp a group takes
+ * inside it. The header and every group's bar, field and label start here, so a panel has one left edge and
+ * not a column of them.
+ */
+internal val LANE_BODY_INSET = 12.dp + ROW_INSET
+
+/**
  * The lane's **header** — its identity, not just its title.
  *
  * The window used to print the family alone (`Plot`), which says nothing when three plots are on the page
- * and nothing at all about which of them the fields below would edit. The glyph is the family's slot glyph
- * from the one catalogue, the title names the family and the summary line carries the element's own
- * content (`sin(x) · −6…6`), so the panel answers "which one am I editing" before the first field.
+ * and nothing at all about which of them the fields below would edit. The title names the family and the
+ * summary line carries the element's own content (`sin(x) · −6…6`), so the panel answers "which one am I
+ * editing" before the first field.
+ *
+ * **Its left edge is the bar's own.** The header used to open with a 30 dp glyph card at 12 dp, so the title
+ * started 40 dp right of the group bars and 13 dp right of their names: three left edges in one narrow column,
+ * which is what made a title look off-centre against the list under it. The card is gone and the title starts
+ * on the body's own edge — the 12 dp lane inset plus [ROW_INSET], where every group's bar and every field
+ * begin — so the header and the list under it share one left edge. The family is said in words, which is where
+ * it was said anyway.
  */
 @Composable
 internal fun LaneHeader(
-    tool: DesktopTool?,
     title: String,
     summary: String?,
     onClose: (() -> Unit)?,
@@ -133,29 +145,15 @@ internal fun LaneHeader(
         Modifier
             .fillMaxWidth()
             .height(LANE_HEADER_HEIGHT)
-            .padding(start = 12.dp, end = 8.dp),
+            .padding(start = LANE_BODY_INSET, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(30.dp)
-                .background(DesktopTheme.card, com.mobixournal.desktop.settings.PropertyControlShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (tool != null) {
-                Canvas(Modifier.size(18.dp)) { drawToolGlyph(tool, DesktopTheme.chromeInk) }
-            } else {
-                // A lane with no tool is the palette itself: the add mark, the phone's own.
-                Canvas(Modifier.size(18.dp)) { drawChromeGlyph(ChromeGlyph.ADD, DesktopTheme.inkSecondary) }
-            }
-        }
-        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             // The panel's **title**, at the role the Settings page, the dialogs and the page sections already
             // wear. It was the body's own `heading` role — 13 sp, the size of a field's value — so a lane read
-            // as one flat list: its title was smaller than the 15 sp group headings under it and could not be
-            // told from the numbers below them. A window has one ladder — title, group heading, field — and
-            // this line is its first step.
+            // as one flat list: its title was smaller than the group headings under it and could not be told
+            // from the numbers below them. A window has one ladder — title, group heading, field — and this
+            // line is its first step.
             Text(title, color = DesktopTheme.ink, style = DesktopTheme.title)
             if (summary != null) {
                 Text(

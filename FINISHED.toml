@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-lane-header-one-left-edge"
+title = "Desktop: the lane header shares the panel's one left edge"
+description = "The lane header shares the panel's one left edge. It opened with a 30 dp glyph card at 12 dp, so the title \"New plot\" started 40 dp right of the group bars and 13 dp right of their names — three left edges in a 380 dp column, which is what made a panel title look off-centre against the list under it. The card is gone: LaneHeader lost its tool parameter and the card, and the title now starts on LANE_BODY_INSET, a new token that is the body's 12 dp air plus the 16 dp a group takes. The header, every group's bar, every field box and every label of the lane now stand on one line, measured in build/desktop-render/inspector-plot-light.png (title 653, bar 653, labels 653) and inspector-text.png. The family is still named in words (\"New plot\", \"Text\", \"Component\"), which is where it was named anyway. docs/selection-actions.md no longer claims a header glyph and now says the groups never fold. :desktop:test ran 1262 tests with only the known DesktopDwellTest failure; DocsGuardTest and SourceStructureTest pass; :desktop:createDistributable builds."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "tokens: one left edge is a token (LANE_BODY_INSET = the 12 dp body air plus the 16 dp group inset), and the header, bars and fields all start on it.; glyph: the lane header carries no glyph now, and the family is said in the title, so one mark (the bar) remains per group.; docs: selection-actions.md describes the header without a glyph and with one left edge, and keeps the no-fold rule.; tests: DesktopInspectorLaneTest and the full :desktop:test suite ran, and both lane renders were measured and looked at after the change."
+
+[[task]]
 id = "desktop-heading-type-step"
 title = "Desktop: the three type steps take their proposed sizes"
 description = "GroupHeading keeps its recipe — the accent and the 3 dp bar — and draws a group's name at 13 sp Medium (DesktopTheme.heading) instead of 15 sp. The window's three steps are now the proposed ones: panel title 20 sp, group name 13 sp, field label and value 12 sp, so a name sits one point over a label and seven under the title instead of reading as a second title. The shared composable means the Settings page, the inspector lane, the Pages and Layers menus, the page sidebar, the Export PDF dialog and the entry screen all take the new size together. DesktopTextFeedbackContractTest's group heading guard follows the role (style = DesktopTheme.heading, accent, bar), and docs/interface-contract.md and docs/desktop-settings.md record 13 sp. :desktop:test ran 1262 tests with only the known DesktopDwellTest failure; DocsGuardTest and SourceStructureTest pass; :desktop:createDistributable builds. Looked at inspector-plot-light.png, inspector-text.png and settings-row-rest.png: New plot and Text stand above the blue Preview, Equations, Domain, Display, Face, Size and Ink, and Presets keeps its bar at the smaller size."

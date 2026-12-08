@@ -96,12 +96,14 @@ another element or to empty paper leaves the page its full width again (`Desktop
 the lane's own pixel with nothing selected, with a selection, while editing, and after the selection moves
 away).
 
-The **header** is the lane's identity, not just its title: the family's own catalogue glyph, the family's
-name, and one line of the element's content (`sin(x) · −6…6`, `4 × 6 · header`, `BJT NPN · 10 kΩ`, a text
+The **header** is the lane's identity, not just its title: the family's name at the panel title role, and
+one line of the element's content (`sin(x) · −6…6`, `4 × 6 · header`, `BJT NPN · 10 kΩ`, a text
 box's first line and its size) from `livingSummary`, because three plots on a page are all `Plot` and the
 fields below write into exactly one of them, and its close is the band's 28 dp header command — one measure
-for every icon command in the two lanes, the sidebar's page `×` included. The body uses flat, collapsible groups with aligned fields
-and quiet dividers. Settings and inspectors share typography, colours and control states while each
+for every icon command in the two lanes, the sidebar's page `×` included. The title starts on the panel's
+inset — the edge of every group's bar and every field — so the header and the list under it share one left
+edge, and the family is said in words rather than in a second mark beside the bar. The body uses flat
+groups that never fold, with aligned fields and quiet dividers. Settings and inspectors share typography, colours and control states while each
 keeps the space its desktop task needs.
 
 The sections offer only what the model carries — a plot's formula, domain, resolution, the

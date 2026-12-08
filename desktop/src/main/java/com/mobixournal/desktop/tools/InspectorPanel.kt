@@ -115,7 +115,6 @@ internal fun InspectorLane(
         val (shownPending, shownDrafting, shownLive) = lastTarget ?: return@AnimatedVisibility
         InspectorFrame(state.prefs.inspectorSizing, modifier) {
             LaneHeader(
-                tool = shownPending?.slot?.tool() ?: shownDrafting?.let { DesktopTool.TEXT } ?: shownLive?.family?.tool(),
                 title = shownPending?.let { "New ${it.slot.label().lowercase()}" }
                     ?: shownDrafting?.let { "Text" }
                     ?: shownLive?.family?.title.orEmpty(),
