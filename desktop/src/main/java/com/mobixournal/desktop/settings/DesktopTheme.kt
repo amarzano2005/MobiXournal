@@ -414,7 +414,11 @@ object DesktopTheme {
     /** The status bar's plain word: 12 sp, regular, prose rather than a figure. */
     val label = desktopStyle(12, FontWeight.Normal, 16)
 
-    /** The empty state's title: 18 sp Medium at 24 sp leading. */
+    /**
+     * A panel's title — the lane's header, a dialog's, the Settings page's, a section's, the picker's — and
+     * the empty state's: 18 sp Medium at 24 sp leading. The first step of the window's ladder; a group's
+     * heading is the second ([com.mobixournal.desktop.tools.GroupHeading]) and a field's label the third.
+     */
     val title = desktopStyle(18, FontWeight.Medium, 24)
 
     /** The empty state's explanation: 13 sp regular at 18 sp leading. */
@@ -504,7 +508,7 @@ object DesktopTheme {
     /** A card's eyebrow, and a section's: 11 sp Medium, 0.8 sp tracking, so a label reads as a mark. */
     val eyebrow = desktopStyle(11, FontWeight.Medium, 14).copy(letterSpacing = 0.8.sp)
 
-    /** A panel's title — a message, a card's own name: 13 sp Medium at 18 sp leading. */
+    /** A message's or a card's own name: 13 sp Medium at 18 sp leading. Not a panel's title — that is [title]. */
     val heading = desktopStyle(13, FontWeight.Medium, 18)
 
     /**

@@ -125,7 +125,12 @@ internal fun LaneHeader(
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = DesktopTheme.ink, style = DesktopTheme.heading)
+            // The panel's **title**, at the role the Settings page, the dialogs and the page sections already
+            // wear. It was the body's own `heading` role — 13 sp, the size of a field's value — so a lane read
+            // as one flat list: its title was smaller than the 15 sp group headings under it and could not be
+            // told from the numbers below them. A window has one ladder — title, group heading, field — and
+            // this line is its first step.
+            Text(title, color = DesktopTheme.ink, style = DesktopTheme.title)
             if (summary != null) {
                 Text(
                     text = summary,
