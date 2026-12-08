@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-lane-vertical-rhythm"
+title = "Desktop: the properties lane gets a vertical rhythm"
+description = "The properties lane has a vertical rhythm now, in four tokens in tools/InspectorControls.kt: LANE_GROUP_GAP 20 dp above a group's hairline, LANE_HEADING_GAP 12 dp over the group's name, LANE_NAME_TO_FIELD 8 dp under it, LANE_ROW_GAP 12 dp between two fields, LANE_LABEL_GAP 4 dp between a label and its control. SectionCard, Field and Readout read them; the previous measures were 12 over the hairline, 10/10 around the name, 6 between fields and 3 under a label, which is why eight values read as one paragraph. A group's name now sits closer to its own fields than to the group above, so the eye groups by distance before it reads a word. docs/interface-contract.md states the measures beside the type ladder. DesktopInspectorLaneTest files inspector-text.png after two frames instead of one, so the picture no longer shows the window before the lane opens. :desktop:test ran 1262 tests with only the known DesktopDwellTest failure. Looked at build/desktop-render/inspector-plot-light.png: the hairline-to-name air, the name-to-field lean and the field rhythm are visible on Preview, Equations and Domain. The packaged app is not refreshed yet: the running MobiXournal holds the folder."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "tokens: the lane's distances are five named measures in tools/InspectorControls.kt — 20 between groups, 12 over a name, 8 under it, 12 between fields, 4 between a label and its control — and no call site invents its own gap.; states: nothing folds and no row hides, so the spacing is the only signal of grouping, and a name sits nearer its fields than the group above it.; docs: interface-contract.md states the measures next to the three-step type ladder.; tests: DesktopInspectorLaneTest, DesktopInspectorSizingTest and DesktopTextFeedbackContractTest pass, and inspector-plot-light.png was looked at after the change."
+
+[[task]]
 id = "desktop-type-ladder"
 title = "Desktop: the window's type ladder, with the lane's title on top"
 description = "The lane header now wears the panel title role. LaneHeader (tools/InspectorControls.kt) drew its title with DesktopTheme.heading — 13 sp, the size of a field's value — while the group headings under it were 15 sp, so both screenshots the user sent showed a panel title smaller than its own groups and no third step below them. It now uses DesktopTheme.title (18 sp Medium, 24 sp leading), the role the Settings page, the dialogs, the section titles, the colour picker and the empty state already wear, so a window reads panel (18), group (15, accent, bar) and field (12, muted label over its value). DesktopTheme records the ladder in the token docs (title is the panel's first step; heading is a message's or a card's name, not a panel's title) and docs/interface-contract.md states it beside the one-heading rule. The lane header keeps its 52 dp height, so no row below it moved. :desktop:test ran 1262 tests with only the known DesktopDwellTest failure; DesktopInspectorLaneTest re-rendered build/desktop-render/inspector-plot-light.png and the picture shows New plot at 18 sp above the blue Preview, Equations, Domain and Display at 15 sp. The packaged app could not refresh: the user's running MobiXournal holds build/compose/binaries/main/app open."

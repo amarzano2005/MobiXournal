@@ -410,6 +410,8 @@ class DesktopInspectorLaneTest {
             Snapshot.sendApplyNotifications()
             scene.render()
 
+            // Two frames: the first one opens the lane, so a single render would file the window before it.
+            scene.render()
             val preview = File("build/desktop-render/inspector-text.png").also { it.parentFile.mkdirs() }
             preview.writeBytes(scene.render().encodeToData()!!.bytes)
 

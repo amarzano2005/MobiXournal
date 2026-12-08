@@ -89,6 +89,32 @@ internal val LANE_HEADER_HEIGHT = 52.dp
 internal val LANE_FOOTER_HEIGHT = 44.dp
 
 /**
+ * **The lane's vertical rhythm**, in four measures and no others.
+ *
+ * The lane had no rhythm: a group's hairline stood 12 dp under the last row, its name 10 dp under the hairline
+ * and 16 dp above the first field, and two fields were 6 dp apart — so the air grew outwards from the field
+ * that had least of it, and a panel of eight values read as one paragraph. Every distance below is a token
+ * now, and the ladder is: [LANE_GROUP_GAP] between two groups, [LANE_HEADING_GAP] under a group's name,
+ * [LANE_ROW_GAP] between two fields, [LANE_LABEL_GAP] between a field's label and its control.
+ *
+ * A group's name sits **closer to the fields it names than to the group above it** — 20 + 12 dp over it, 8 + 6
+ * under it — because the eye groups by distance: a name with equal air on both sides belongs to neither side.
+ */
+internal val LANE_GROUP_GAP = 20.dp
+
+/** Air over a group's name; the same distance under it, less [LANE_HEADING_GAP], holds it to its fields. */
+internal val LANE_HEADING_GAP = 12.dp
+
+/** The air under a group's name: smaller than [LANE_HEADING_GAP], so the name leans onto its own fields. */
+internal val LANE_NAME_TO_FIELD = 8.dp
+
+/** Air between two fields of one group, counted once by each half of the pair. */
+internal val LANE_ROW_GAP = 12.dp
+
+/** Air between a label and the control it names: the two are one field. */
+internal val LANE_LABEL_GAP = 4.dp
+
+/**
  * The lane's **header** — its identity, not just its title.
  *
  * The window used to print the family alone (`Plot`), which says nothing when three plots are on the page
@@ -184,21 +210,25 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
  */
 @Composable
 internal fun SectionCard(title: String? = null, content: @Composable () -> Unit) {
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(LANE_GROUP_GAP))
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     if (title != null) {
         GroupHeading(
             title,
-            Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, top = 10.dp, bottom = 10.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
         )
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 6.dp)) { content() }
+    // The rows own their own half-gap, so the first field sits one [LANE_ROW_GAP] under the name and the last
+    // one the same distance under it.
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET)) { content() }
 }
 
 /** A value the panel only reports (a side's length, a component's symbol). */
 @Composable
 internal fun Readout(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
         Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         Spacer(Modifier.weight(1f))
         Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric)
@@ -245,12 +275,12 @@ internal fun NumberField(label: String, value: Double, onCommit: (Double) -> Uni
 internal fun parseNumber(entered: String): Double? =
     entered.trim().replace(',', '.').toDoubleOrNull()
 
-/** A labelled control: the label above, the control under it. */
+/** A labelled control: the label above, the control under it, one [LANE_LABEL_GAP] apart. */
 @Composable
 internal fun Field(label: String, field: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
         Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(LANE_LABEL_GAP))
         field()
     }
 }
