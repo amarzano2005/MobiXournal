@@ -2,6 +2,7 @@ package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -135,27 +136,7 @@ private class CardDividerPositions {
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
     Spacer(Modifier.height(26.dp))
-    Row(
-        modifier = Modifier.padding(start = 5.dp, end = ROW_INSET, bottom = 10.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 3.dp)
-                .width(3.dp)
-                .height(14.dp)
-                .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.accent),
-        )
-        Column {
-            Text(title, color = DesktopTheme.accent, style = DesktopTheme.subtitle)
-            if (!summary.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
-            }
-        }
-    }
+    GroupHeading(title, Modifier.padding(start = 5.dp, end = ROW_INSET, bottom = 10.dp), summary)
     val dividers = remember { CardDividerPositions() }
     val hairline = DesktopTheme.hairline
     androidx.compose.ui.layout.Layout(

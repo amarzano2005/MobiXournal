@@ -19,7 +19,7 @@ class DesktopTextFeedbackContractTest {
 
     /** Textual labels, tabs, presets and status links: ink and one underline, never a filled box. */
     private val textOwners = mapOf(
-        "tools/InspectorControls.kt" to listOf("ChoiceRow", "SectionCard"),
+        "tools/InspectorControls.kt" to listOf("ChoiceRow"),
         "tools/ScaleneDialogs.kt" to listOf("PresetChip", "TriangleSumRow"),
         // The Settings rail row and the command row are no longer text labels: the rail's selection is one
         // static steel fill under one accent stripe (`SettingsSectionRow`), and a command is the window's
@@ -136,6 +136,51 @@ class DesktopTextFeedbackContractTest {
             "and no longer the tablet's chip glass",
             !tabs.contains("tabEdge(active)") && !tabs.contains("DesktopTheme.tabFill"),
         )
+    }
+
+    /**
+     * **One group heading, and no group folds.**
+     *
+     * The window drew the same line five ways — an accent title with a bar in Settings, an ink title with a
+     * chevron in the lane, a grey eyebrow in the Pages and Layers menus, a grey label in a dialog and a plain
+     * ink title on the entry screen — and only one of them offered a fold, which promised a behaviour the
+     * rest did not have. `tools/GroupHeading.kt` is the one recipe now, and this holds every surface to it:
+     * a group is a sign, never a control, so its fields are always visible.
+     */
+    @Test fun everyGroupHeadingIsTheOneRecipeAndNoGroupFolds() {
+        val heading = File(source, "tools/GroupHeading.kt").readText()
+        assertTrue("the heading is one composable", heading.contains("internal fun GroupHeading("))
+        assertTrue(
+            "it is the accent's word at the subtitle role, behind its bar",
+            heading.contains("DesktopTheme.accent") &&
+                heading.contains("DesktopTheme.subtitle") &&
+                heading.contains("background(DesktopTheme.accent)"),
+        )
+        listOf(
+            "settings/SettingsRows.kt",
+            "tools/InspectorControls.kt",
+            "shell/PageMenuPanel.kt",
+            "shell/LayersPanel.kt",
+            "shell/PageSidebarRows.kt",
+            "shell/EntryScreen.kt",
+            "shell/ExportPdfDialog.kt",
+        ).forEach { file ->
+            assertTrue(
+                "$file must draw its group heading with GroupHeading",
+                File(source, file).readText().contains("GroupHeading("),
+            )
+        }
+        val lane = body(File(source, "tools/InspectorControls.kt").readText(), "SectionCard")
+        assertTrue(
+            "the lane's group no longer folds",
+            !lane.contains("expanded") && !lane.contains("CHEVRON"),
+        )
+        listOf("shell/PageMenuPanel.kt", "shell/LayersPanel.kt", "shell/PageSidebarRows.kt").forEach { file ->
+            assertTrue(
+                "$file still writes a heading at the eyebrow role",
+                !Regex("style = DesktopTheme\\.eyebrow").containsMatchIn(File(source, file).readText()),
+            )
+        }
     }
 
     @Test fun noDesktopCommandUsesAMaterialButtonOrACapsuleState() {

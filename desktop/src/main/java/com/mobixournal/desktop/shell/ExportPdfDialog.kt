@@ -7,6 +7,7 @@ import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.render.ExportPageScope
@@ -112,7 +113,7 @@ internal fun ExportPdfDialog(
             PanelButton(label = "Export", primary = true, enabled = usable, onClick = onConfirm)
         },
     ) {
-        Text("Pages", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+        GroupHeading("Pages")
         Spacer(Modifier.height(6.dp))
         Column(
             Modifier.fillMaxWidth().selectableGroup(),

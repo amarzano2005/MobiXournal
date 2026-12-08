@@ -50,6 +50,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.hoverFill
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -244,10 +245,9 @@ private fun EntryColumn(
     // block off-centre by the width of the two empty ones, which read as a mistake rather than as a grid.
     val perLine = minOf(columns, cards.size).coerceAtLeast(1)
     Column(Modifier.width((cardWidthDp * perLine + RECENT_GAP_DP * (perLine - 1)).dp)) {
-        // The block's subtitle, not a caption: the section heading's face, one step up from the labels under
-        // the cards, and its first letter on the first card's **left edge** — the cards carry no spread any
-        // more, so the heading and the grid share one inset instead of starting 12 dp apart.
-        Text("Recents", color = DesktopTheme.ink, style = DesktopTheme.subtitle)
+        // The window's one group heading (`tools/GroupHeading.kt`), starting on the first card's **left
+        // edge**: the heading and the grid share one inset instead of starting 12 dp apart.
+        GroupHeading("Recents")
         // Four, not ten: at the subtitle's size the heading already stands apart from the cards, and ten left
         // it floating over the grid instead of introducing it.
         Spacer(Modifier.height(4.dp))

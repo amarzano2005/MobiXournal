@@ -14,7 +14,12 @@ class DesktopInspectorSizingTest {
         assertTrue(sizing.effective(400.dp) <= 220.dp)
         sizing.reset(); assertEquals(380.dp, sizing.width)
     }
-    @Test fun groupHeaderFoldsAndRestoresItsExistingControls() {
+    /**
+     * A group's heading is a **sign, not a control**: the lane's chevron was the window's only fold, and it
+     * promised a behaviour the Settings page, the Pages menu and the dialogs did not have. So a click on a
+     * heading must change nothing, and its fields are visible from the first frame.
+     */
+    @Test fun groupHeadingIsAlwaysOpenAndKeepsItsControlsVisible() {
         val scene = androidx.compose.ui.ImageComposeScene(380, 180, androidx.compose.ui.unit.Density(1f)) {
             androidx.compose.foundation.layout.Column {
                 com.mobixournal.desktop.tools.SectionCard("Domain") { androidx.compose.material3.Text("Visible field") }
@@ -24,7 +29,7 @@ class DesktopInspectorSizingTest {
             androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
             val image = scene.render().encodeToData()!!.bytes
             val bitmap = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(image))
-            return bitmap.getRGB(0, 60, 380, 100, null, 0, 380)
+            return bitmap.getRGB(0, 20, 380, 140, null, 0, 380)
         }
         fun click() {
             val at = androidx.compose.ui.geometry.Offset(80f, 30f)
@@ -34,10 +39,9 @@ class DesktopInspectorSizingTest {
                 buttons = androidx.compose.ui.input.pointer.PointerButtons())
         }
         try {
-            val expanded = pixels()
-            click(); val collapsed = pixels()
-            assertFalse(expanded.contentEquals(collapsed))
-            click(); assertArrayEquals(expanded, pixels())
+            val first = pixels()
+            click()
+            assertArrayEquals("a group heading answers nothing", first, pixels())
         } finally { scene.close() }
     }
     @Test fun focusedInspectorControlsOwnTheirNavigationKeysWithoutSwallowingOtherShortcuts() {

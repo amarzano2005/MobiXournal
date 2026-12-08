@@ -288,6 +288,7 @@ and both shells name the same families in the same order.
 - **Boolean and choice controls follow interaction semantics:**
   - **Deferred-commit forms & modals (`DesktopDialogFrame`):** boolean options use **`DesktopCheckboxRow`** (a square `4 dp` checkbox) and mutually exclusive options **`DesktopRadioRow`** (never `SettingsSwitch` or ad-hoc `capsuleShape` circles); both live in `tools/DesktopButtons.kt`.
   - **Immediate-effect preferences (Settings & live Inspector):** boolean toggles use `SettingsSwitch` / `SwitchRow`, and groups stay flat with hairlines (no `12 dp` mobile cards or `56 dp` oversized buttons).
+- **One group heading, and no group folds.** A group's name is `tools/GroupHeading.kt`: the **accent** at the subtitle role, introduced by a 3 dp accent bar, with an optional summary line in the secondary ink. Settings, the inspector lane, the Pages menu, the Layers panel, the page sidebar, a dialog's group and the entry screen all read it, and each surface supplies only its own padding and line height. The heading is a **sign, not a control**: there is no chevron, no collapsed state and no hidden field, because the lane's fold was the window's only one and promised a behaviour the other headings did not have. `DesktopTextFeedbackContractTest` holds every surface to this.
 - **Consistent dialog action model:** a `DesktopDialogFrame` with selectable options pairs selection with an explicit primary commit button in the footer (or uses explicit `DesktopButton` commands), never click-to-execute rows beside a `Cancel`-only footer.
 
 

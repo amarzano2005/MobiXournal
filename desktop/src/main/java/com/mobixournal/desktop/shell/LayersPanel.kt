@@ -6,6 +6,7 @@ import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.drawChromeGlyph
 import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.rememberClosingValue
 
@@ -175,7 +176,7 @@ private fun LayerListRow(
     }
 }
 
-/** A section's name in the panel, at the eyebrow role — the tablet's `MenuHeading`. */
+/** A section's name in the panel: the window's one group heading, at the popup's own line height. */
 @Composable
 private fun LayerMenuHeading(text: String) {
     Box(
@@ -185,7 +186,7 @@ private fun LayerMenuHeading(text: String) {
             .padding(start = LayerMenuMetrics.contentInset),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow, maxLines = 1)
+        GroupHeading(text)
     }
 }
 

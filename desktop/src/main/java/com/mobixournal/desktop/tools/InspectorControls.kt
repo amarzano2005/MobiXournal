@@ -170,38 +170,24 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
     }
 }
 
-/** Flat property group. The keyboard-accessible title folds its existing controls without changing values. */
+/**
+ * Flat property group: one hairline, the window's group heading and the controls, always shown.
+ *
+ * The heading used to fold, with a chevron that promised a behaviour the window's other four group headings
+ * did not have. A group is a sign now and never a control, so the line reads the same everywhere
+ * ([GroupHeading]) and its fields are never hidden from a reader who is looking for one.
+ */
 @Composable
-internal fun SectionCard(title: String? = null, initiallyExpanded: Boolean = true, content: @Composable () -> Unit) {
-    var expanded by remember(title) { mutableStateOf(initiallyExpanded) }
-    var focused by remember(title) { mutableStateOf(false) }
-    val interactions = remember(title) { MutableInteractionSource() }
-    val focusManager = LocalFocusManager.current
-    val focusOwner = remember { Any() }
-    DisposableEffect(focusOwner) { onDispose { WindowKeys.focusControl(focusOwner, false) } }
+internal fun SectionCard(title: String? = null, content: @Composable () -> Unit) {
     Spacer(Modifier.height(12.dp))
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     if (title != null) {
-        Row(Modifier.fillMaxWidth().height(40.dp)
-            .desktopTextFeedback()
-            .onFocusChanged { focused = it.isFocused; WindowKeys.focusControl(focusOwner, focused) }
-            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-             .clickable(interactionSource = interactions, indication = null) {
-                if (!focused) focusManager.clearFocus()
-                expanded = !expanded
-            }
-            .padding(horizontal = ROW_INSET), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(14.dp)) {
-                if (expanded) drawChromeGlyph(ChromeGlyph.CHEVRON_DOWN, DesktopTheme.inkSecondary)
-                else rotate(-90f) { drawChromeGlyph(ChromeGlyph.CHEVRON_DOWN, DesktopTheme.inkSecondary) }
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(title, color = DesktopTheme.ink, style = DesktopTheme.heading)
-        }
+        GroupHeading(
+            title,
+            Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, top = 10.dp, bottom = 10.dp),
+        )
     }
-    if (title == null || expanded) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 6.dp)) { content() }
-    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 6.dp)) { content() }
 }
 
 /** A value the panel only reports (a side's length, a component's symbol). */

@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.shell
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -220,7 +221,7 @@ private fun QuickSizeRow(actions: PageMenuActions, axis: PageMenuMetrics.Item) {
     }
 }
 
-/** A section's name in the panel, at the eyebrow role — the tablet's `MenuHeading`. */
+/** A section's name in the panel: the window's one group heading, at the popup's own line height. */
 @Composable
 private fun PageMenuHeading(text: String) {
     Box(
@@ -230,7 +231,7 @@ private fun PageMenuHeading(text: String) {
             .padding(start = PageMenuMetrics.rowInset),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow, maxLines = 1)
+        GroupHeading(text)
     }
 }
 

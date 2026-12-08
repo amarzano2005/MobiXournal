@@ -7,6 +7,7 @@ import com.mobixournal.desktop.sheet.PageSelection
 import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.rememberSelectionTap
 import com.mobixournal.desktop.shell.WindowKeys
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
@@ -416,11 +417,7 @@ internal fun LayersSection(tab: DesktopTab) {
     }
     val layers = page?.layers.orEmpty()
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(
-            text = "Layers",
-            color = DesktopTheme.inkSecondary,
-            style = DesktopTheme.eyebrow,
-        )
+        GroupHeading("Layers")
         Spacer(Modifier.height(4.dp))
         if (layers.isEmpty()) {
             Text("No layers", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
