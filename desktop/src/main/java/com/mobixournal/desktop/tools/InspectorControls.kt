@@ -89,7 +89,7 @@ import com.mobixournal.design.PenPalette
 internal val INSPECTOR_WIDTH = 380.dp
 
 /** The lane's header: 52 dp, one glyph, the family's name, and the line that says *which* element. */
-internal val LANE_HEADER_HEIGHT = 52.dp
+internal val LANE_HEADER_HEIGHT = 56.dp
 
 /** The lane's footer: 44 dp, so a button row and the frame's bottom air are one measure. */
 internal val LANE_FOOTER_HEIGHT = 44.dp
@@ -133,6 +133,9 @@ internal val LANE_NAME_GAP = 8.dp
 
 /** Air **inside** a row, over and under its words: a row's ink used to touch the row above it. */
 internal val LANE_ROW_PADDING = 2.dp
+
+/** Air between a switch's word and its mark: a checkbox is a mark, not a field, so it stands closer. */
+internal val LANE_CHECK_GAP = 6.dp
 
 /**
  * The narrowest row that still holds a name and a control beside it.
@@ -310,11 +313,16 @@ internal fun Readout(label: String, value: String) = LaneRow(label, claimsLine =
  * at its own width, so the group can stand another beside it; text, a colour strip and a command take the line.
  */
 @Composable
-private fun LaneRow(label: String, claimsLine: Boolean = true, control: @Composable () -> Unit) {
+private fun LaneRow(
+    label: String,
+    claimsLine: Boolean = true,
+    nameGap: Dp = LANE_NAME_GAP,
+    control: @Composable () -> Unit,
+) {
     if (!claimsLine) {
         Row(Modifier.padding(vertical = LANE_ROW_PADDING), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
-            Spacer(Modifier.width(LANE_NAME_GAP))
+            Spacer(Modifier.width(nameGap))
             control()
         }
         return
@@ -391,8 +399,12 @@ internal fun parseNumber(entered: String): Double? =
  * [LANE_ROW_MIN_WIDTH].
  */
 @Composable
-internal fun Field(label: String, claimsLine: Boolean = true, field: @Composable () -> Unit) =
-    LaneRow(label, claimsLine, field)
+internal fun Field(
+    label: String,
+    claimsLine: Boolean = true,
+    nameGap: Dp = LANE_NAME_GAP,
+    field: @Composable () -> Unit,
+) = LaneRow(label, claimsLine, nameGap, field)
 
 /**
  * The one text control of the lane: a field that commits on `Enter` or focus loss and puts itself back on
@@ -467,7 +479,7 @@ internal fun ValueField(
 internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     var focused by remember { mutableStateOf(false) }
-    Field(label, claimsLine = false) {
+    Field(label, claimsLine = false, nameGap = LANE_CHECK_GAP) {
         Row(
             Modifier
                 .heightIn(min = 28.dp)
@@ -516,60 +528,6 @@ internal fun <T> ChoiceField(
         )
     }
 }
-
-/**
- * The palette, as a row of swatches: a colour field is a colour, not a hex box.
- *
- * The current colour wears the accent ring and a hovered swatch a muted one, so a row of eight tints still
- * answers "which one is set" and "which one is under the pointer" — the row used to answer neither. Each
- * swatch is a **square of its own** ([COLOUR_SWATCH_SIZE]): they shared the lane's width evenly, so at
- * 380 dp one tint was a 40 dp bar and at 520 dp a 55 dp one, and eight of them read as a colour ramp rather
- * than as eight answers. [FlowRow] wraps them, so the row cannot clip in the lane's own range.
- */
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
-@Composable
-internal fun ColourRow(current: Int? = null, onPick: (Int) -> Unit) {
-    // And here: a swatch tapped after another field changed must write into the element as it is now.
-    val answer = rememberUpdatedState(onPick)
-    // The row carries no air of its own: the [Field] around it owns the gap to its label and the gap to the
-    // next row, and the two 4 dp spacers that used to sit here made a swatch row 8 dp looser than a field.
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (colour in PenPalette.COLORS.take(COLOUR_SWATCHES)) {
-            var hovered by remember(colour) { mutableStateOf(false) }
-            val picked = current != null && (colour or 0xFF000000.toInt()) == current
-            Box(
-                Modifier
-                    .size(COLOUR_SWATCH_SIZE)
-                    .background(Color(colour), com.mobixournal.desktop.settings.PropertyControlShape)
-                    .border(
-                        width = if (picked) 2.dp else 1.dp,
-                        color = when {
-                            picked -> DesktopTheme.accent
-                            hovered -> DesktopTheme.inkMuted
-                            else -> DesktopTheme.hairline
-                        },
-                        shape = com.mobixournal.desktop.settings.PropertyControlShape,
-                    )
-                    .onPointerEvent(PointerEventType.Enter) { hovered = true }
-                    .onPointerEvent(PointerEventType.Exit) { hovered = false }
-                    .pointerInput(colour) { detectTapGestures { answer.value(colour) } },
-            )
-        }
-    }
-}
-
-/** How many of the palette's swatches a colour row offers: the eight the factory palette starts with. */
-private const val COLOUR_SWATCHES = 8
-
-/**
- * One swatch's square. Eight of them and their gaps are 204 dp — inside the 230 dp a row's control column
- * has at the lane's default width, so the palette is one line where the lane opens.
- */
-private val COLOUR_SWATCH_SIZE = 22.dp
 
 /** The lane's close glyph: two monoline strokes, the same one the placement card used. */
 @Composable
