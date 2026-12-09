@@ -128,16 +128,20 @@ internal object SettingsMetrics {
      *
      * The name used to sit 8 dp under its rule and 18 dp over the first row's words — its own 8 dp plus the
      * row's 10 dp inset — so it read as hanging from the line above instead of naming the group below it.
+     * The measure includes the title's own line box, which adds about 4 dp above its capitals, so 18 dp here
+     * and the row's inset under the name come to the same 22 dp on a rendered page.
      */
-    val GROUP_NAME_ABOVE = 14.dp
+    val GROUP_NAME_ABOVE = 18.dp
 
     /**
-     * The air under a group's name.
+     * The air under a group's name, before the row's own inset.
      *
-     * The row under it carries its own 10 dp inset, so 4 dp here gives the name **the same 14 dp on both
-     * sides**: near enough to read as one block, far enough that the rule is not touching the word.
+     * It is zero because the row already supplies the air: its 10 dp inset plus the centring it does inside
+     * its 48 dp height come to the 14 dp the name has under the rule, so the name sits **between** the line
+     * above and the words below instead of hanging from the line. Adding padding here measured 20 dp against
+     * the 14 dp above.
      */
-    val GROUP_NAME_BELOW = 4.dp
+    val GROUP_NAME_BELOW = 0.dp
 }
 
 /**
@@ -150,9 +154,9 @@ internal object SettingsMetrics {
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    // 16 dp between two groups, then the rule, then **the same air over the name as under it** — 14 dp on
-    // each side, counting the 10 dp inset the first row's words own ([SettingsMetrics.GROUP_NAME_ABOVE] and
-    // [SettingsMetrics.GROUP_NAME_BELOW]). The name's bar starts on the edge the rows start on.
+    // 16 dp between two groups, then the rule, then **the same air over the name as under it**: 14 dp above
+    // ([SettingsMetrics.GROUP_NAME_ABOVE]) and the row's own inset plus centring below, which comes to the
+    // same distance. The name's bar starts on the edge the rows start on.
     Spacer(Modifier.height(LANE_GROUP_GAP))
     // **The group's rule**, at the lane's place: one hairline above the name and **nothing inside the group**.
     // The rows used to be split among themselves instead, so the page had two kinds of line — a rule between

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "settings-group-name-air-measured"
+title = "Measure a settings group's air from the rendered page"
+description = "A group's name now has the same 22 px above and below on a rendered page: SettingsMetrics.GROUP_NAME_ABOVE is 18 dp, which covers the title's own line box, and GROUP_NAME_BELOW is 0 because the row supplies the rest with its inset and its centring inside the row height. The bands were measured on a rendered group: the rule to the name's capitals is 22 px and the name to the first row's words is also 22 px. docs/desktop-settings.md states the two measures, and the settings style, surface, shape and help tests pass."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "tokens: two settings-page measures tuned to the rendered bands; states: no state change, only the space around a group's name; docs: desktop-settings.md states the 18 dp and the empty padding; tests: the settings style, surface, shape and help tests pass"
+
+[[task]]
 id = "settings-group-name-even-air"
 title = "Give a settings group's name the same air above and below"
 description = "A settings group's name now sits 14 dp under the group's rule and 14 dp over the first row's words: SettingsMetrics.GROUP_NAME_ABOVE is 14 dp and GROUP_NAME_BELOW is 4 dp, which with the row's own 10 dp inset gives the same distance on both sides. The inspector lane keeps its own tokens. docs/desktop-settings.md records the two distances, and the settings style, surface, shape and help tests pass. The rendered group shows the heading centred between the rule above and the first row's text."
