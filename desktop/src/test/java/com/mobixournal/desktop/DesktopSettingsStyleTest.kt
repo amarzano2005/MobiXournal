@@ -14,7 +14,6 @@ import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.hoverFill
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -149,15 +148,16 @@ class DesktopSettingsStyleTest {
     }
 
     /**
-     * A hovered row lights **the whole card**, not a rounded band inside it.
+     * A row stays **flat** under the pointer.
      *
-     * A row used to sit inside the card's 12 dp padding, so its hover was a capsule floating in the card —
-     * a card inside a card, which reads as an element that lights by halves. The measurement is a diff of
-     * the same group with and without the pointer: the lit region has to start at the card's own left edge
-     * and end at its right one.
+     * The row used to paint a rounded wash when the pointer entered, so the settings list answered like a
+     * stack of mobile list items: a filled capsule around the words that ended nowhere and said the row was a
+     * button. The control at the row's end is the answer and the focus ring is the keyboard's, so the row
+     * itself must not change. The measurement is the same group with and without the pointer, and every pixel
+     * has to match.
      */
     @Test
-    fun `a hovered row lights its card edge to edge`() {
+    fun `a row stays flat under the pointer`() {
         val width = 320
         val height = 170
         fun frame(hovered: Boolean): IntArray {
@@ -207,32 +207,8 @@ class DesktopSettingsStyleTest {
         val rest = frame(hovered = false)
         val lit = frame(hovered = true)
 
-        // The card is the group inside the frame's own 10 dp inset, and the strongest row of the diff is
-        // the one the pointer is on — measured rather than guessed, so a change of spacing cannot make the
-        // test read the wrong row.
-        val cardLeft = 10
-        val cardRight = width - 10 - 1
-        val changedRows = (0 until height).map { y ->
-            y to (0 until width).count { x -> rest[y * width + x] != lit[y * width + x] }
-        }
-        val rowY = changedRows.maxByOrNull { it.second }!!.first
-        val changed = (0 until width).filter { x -> rest[rowY * width + x] != lit[rowY * width + x] }
-        assertTrue("the row answers the pointer: ${changed.size} px", changed.size > width / 3)
-        assertTrue(
-            "the light starts at the card's left edge ($cardLeft), not inside it: ${changed.first()}",
-            changed.first() in cardLeft..(cardLeft + 1),
-        )
-        assertTrue(
-            "and stops at its right edge ($cardRight): ${changed.last()}",
-            changed.last() in (cardRight - 1)..cardRight,
-        )
-
-        val litRows = changedRows.filter { it.second > width / 3 }
-        assertTrue("the flat row keeps its full interaction height", litRows.size >= 38)
-        assertTrue("hover remains inside the group inset", changedRows.all { (y, count) ->
-            count == 0 || (0 until width).filter { x -> rest[y * width + x] != lit[y * width + x] }
-                .all { it in cardLeft..cardRight }
-        })
+        val changed = (0 until width * height).filter { rest[it] != lit[it] }
+        assertTrue("a row paints no wash under the pointer: ${changed.size} px", changed.isEmpty())
     }
 
     /**
@@ -308,7 +284,6 @@ class DesktopSettingsStyleTest {
             text.contains("glassSurface(fill = DesktopTheme.settingsPanel)"),
         )
         assertTrue("and never a band over the page", !text.contains("bandSurface()"))
-        assertTrue("a row takes the contract's hover step", text.contains("hoverFill("))
         assertTrue("the picked answer is the steel slot", text.contains("DesktopTheme.activeSlot"))
     }
 

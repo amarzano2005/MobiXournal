@@ -14,9 +14,9 @@ import org.junit.Test
  * to stay true here, and this test reads the sources for both:
  *
  * - a hover step is never asked for without a shape (`hoverFill()` would light the bounds);
- * - the light wears the **control's own corner**, never a rectangle: a settings row was the one place a
- *   hard box was drawn, on the argument that its group card would round the ends, and it sat beside a
- *   focus ring that *was* rounded — two shapes for one row. Hover and focus are both `controlShape` now.
+ * - the light wears the **control's own corner**, never a rectangle, and a settings row draws no light at
+ *   all: the control at its end answers the pointer, so a filled capsule around a line of settings was a
+ *   mobile list item in a workspace window (`docs/interface-contract.md`, Settings rows).
  *
  * The step chevrons of the header's search field are pinned by name because they were the one interactive
  * control in the window with no answer to the pointer at all — the gap the shared rule found. On the flat
@@ -35,17 +35,27 @@ class DesktopShapeFeedbackTest {
         )
     }
 
+    /**
+     * A settings row frames its keyboard focus and draws **nothing** for the pointer.
+     *
+     * The row used to paint the same 4 dp corner its focus ring wears, so a line of settings lit as a capsule
+     * when the mouse crossed it — the mobile list-item answer, in a window whose rows are read top to bottom.
+     * The control at the row's end is what answers the pointer; the ring is the keyboard's place.
+     */
     @Test
-    fun `a settings row lights the same corner it frames`() {
+    fun `a settings row frames the focus without lighting the pointer`() {
         val rect = sources()
             .filter { Regex("""hoverFill\(\s*RectangleShape""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(root()).invariantSeparatorsPath }
         assertTrue("no hover lights the bounds as a rectangle: $rect", rect.isEmpty())
         val rows = File(root(), "settings/SettingsRows.kt").readText()
         val row = body(rows, "internal fun SettingsRow(")
-        assertTrue("the row's hover wears the 4 dp control corner", row.contains("hoverFill(DesktopTheme.controlShape)"))
         assertTrue(
-            "and so does the focus ring it sits inside",
+            "a row paints no wash under the pointer: that reads as a mobile list item",
+            !row.contains("hoverFill("),
+        )
+        assertTrue(
+            "and keeps the focus ring at the 4 dp control corner",
             row.contains("border(1.dp, if (focused) DesktopTheme.accent else Color.Transparent, PropertyControlShape)"),
         )
     }

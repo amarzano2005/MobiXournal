@@ -196,10 +196,12 @@ internal fun SettingsRow(
                 if (onClick == null) {
                     Modifier
                 } else {
+                    // **The row does not light under the pointer.** It used to paint a rounded wash, which
+                    // turned the list into a stack of mobile list items: a filled capsule around the words
+                    // that ended nowhere and said the row was a button, while the control at its end is the
+                    // answer. The switch answers the pointer itself, and the focus ring below marks the row
+                    // the keyboard is on (`docs/interface-contract.md`, Settings rows).
                     Modifier
-                        // The same 4 dp corner as the focus ring below: a row that lit as a rectangle and
-                        // framed as a rounded control was two shapes for one hover.
-                        .hoverFill(DesktopTheme.controlShape)
                         .then(if (checked != null) Modifier.toggleable(checked,
                             interactionSource = remember { MutableInteractionSource() }, indication = null,
                             role = Role.Checkbox, onValueChange = { press.value?.invoke() })
