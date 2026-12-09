@@ -60,7 +60,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -162,6 +164,9 @@ internal fun SettingsRow(
 ) {
     val press = rememberUpdatedState(onClick)
     var focused by remember { mutableStateOf(false) }
+    // The ring belongs to the keyboard: a row clicked with the mouse kept a blue capsule around itself after
+    // the click, which read as a selected list item. A pointer click is answered by the control it landed on.
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val searchQuery = LocalSettingsSearchQuery.current
     val searchHit = remember(searchQuery, label, note) {
         if (searchQuery.isBlank()) {
@@ -189,7 +194,7 @@ internal fun SettingsRow(
                     )
                 }
             }
-            .border(1.dp, if (focused) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
+            .border(1.dp, if (focused && keyboard) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
             .onFocusChanged { focused = it.isFocused }
             .reportHelp(note)
             .then(
@@ -435,6 +440,7 @@ internal fun SettingsSliderTrack(
     var trackPx by remember { mutableStateOf(1f) }
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     fun pickAt(px: Float) {
         val t = (px / trackPx).coerceIn(0f, 1f)
         val raw = range.start + (range.endInclusive - range.start) * t
@@ -448,7 +454,9 @@ internal fun SettingsSliderTrack(
         modifier
             .height(SettingsMetrics.CONTROL_HEIGHT)
             .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
-            .then(if (enabled) Modifier.hoverFill(PropertyControlShape) else Modifier.alpha(0.5f).semantics { disabled() })
+            // **No wash around the track.** The pointer's answer is the knob that follows it; a steel halo
+            // around the whole control read as a white selection band across the slider.
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f).semantics { disabled() })
             .focusable(enabled)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
@@ -487,7 +495,7 @@ internal fun SettingsSliderTrack(
         Canvas(Modifier.fillMaxSize()) {
             drawSliderTrack(
                 fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
-                focused = focused,
+                focused = focused && keyboard,
                 pressed = pressed,
             )
         }

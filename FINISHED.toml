@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-settings-focus-ring-keyboard-only"
+title = "Keep the settings focus ring for the keyboard and take the wash off sliders"
+description = "SettingsRow draws its 1 dp accent ring only while the window's input mode is the keyboard, so a row clicked with the mouse no longer keeps a blue capsule. SettingsSliderTrack paints no wash around the track and its knob turns accent only for the keyboard. docs/interface-contract.md records both rules, and DesktopShapeFeedbackTest pins the ring to the focused-and-keyboard condition."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "states: the row's ring is the keyboard's only and the pointer is answered by the control, and the slider's track has no wash; material: no new surface, both controls stay flat on the settings panel; tokens: only the existing accent ring and knob colours remain; parity: the tablet keeps its own row indication and nothing changes there; docs: the interface contract states the keyboard-only ring and the bare slider track; tests: the style and feedback tests pass with the new condition"
+
+[[task]]
 id = "desktop-settings-row-no-hover-wash"
 title = "Remove the row hover wash from the desktop Settings list"
 description = "SettingsRow no longer paints a hover wash: the pointer is answered by the control at the row's end (switch, select, slider) and the keyboard keeps the 1 dp accent focus ring. Command rows keep their fill because the row is the button there, and the search-hit marker is unchanged. docs/interface-contract.md's Settings-row sentence now states the flat row instead of a rectangular hover, DesktopSettingsStyleTest measures the hovered frame as identical to the rest frame, and DesktopShapeFeedbackTest pins SettingsRow against hoverFill."

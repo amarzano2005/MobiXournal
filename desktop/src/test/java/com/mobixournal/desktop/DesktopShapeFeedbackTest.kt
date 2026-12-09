@@ -56,7 +56,9 @@ class DesktopShapeFeedbackTest {
         )
         assertTrue(
             "and keeps the focus ring at the 4 dp control corner",
-            row.contains("border(1.dp, if (focused) DesktopTheme.accent else Color.Transparent, PropertyControlShape)"),
+            row.contains(
+                "border(1.dp, if (focused && keyboard) DesktopTheme.accent else Color.Transparent, PropertyControlShape)",
+            ),
         )
     }
 
