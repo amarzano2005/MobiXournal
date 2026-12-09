@@ -47,7 +47,7 @@ never copied under every row. Groups use flat property sections with inset hairl
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
 - a **value** uses a full-width slider with its label and numeric readout above (`Minimum pressure`, `Multiplier`, `SettingsFullSliderRow`);
-- a **choice** with 2–4 options uses a segmented bar on the 4 dp control corner (`SettingsSegmentedRow`: `Stream`, `Theme`, `Placement`), a visual tile grid at the 8 dp surface corner (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format tiles under `Documents`), or for longer lists (`Microphone`, `Output`) a **select** (`SettingsSelect`);
+- a **choice** ends in the window's **select** at the row's right edge (`SettingsChoiceRow` over `SettingsChoiceChip`: `Stream`, `Theme`, `Zoom`, `Microphone`, `Output`), with the answer in hand on the capsule and the rest of the list in its menu — a bar of segmented pills was the phone's shape, and it stood at the row's left edge in no row at all; a choice of **pictures** is the one exception, a tile grid at the 8 dp surface corner (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format tiles under `Documents`);
 - **Presets** (`StylusPresetCarousel`) group the preset chips with integrated delete marks (`×`), `+` for creating a new preset, and `Rename` for editing the active preset's name in place (shared with the header menu's `Pen` card);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits

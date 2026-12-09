@@ -231,13 +231,13 @@ class DesktopThemeTest {
             assertEquals("a Material role kept the framework's face", DesktopTheme.inter, role.fontFamily)
         }
         // The window's roles are the flat scale's own sizes: 13 sp for prose, 12 sp for a label, a
-        // figure and a tab, 11 sp for an eyebrow, 18 sp for a title.
+        // figure and a tab, 11 sp for an eyebrow, 14 sp for a group's name, 20 sp for a title.
         assertEquals(12.sp, DesktopTheme.label.fontSize)
         assertEquals(12.sp, DesktopTheme.numeric.fontSize)
         assertEquals(12.sp, DesktopTheme.tab.fontSize)
         assertEquals(12.sp, DesktopTheme.field.fontSize)
         assertEquals(13.sp, DesktopTheme.body.fontSize)
-        assertEquals(13.sp, DesktopTheme.heading.fontSize)
+        assertEquals(14.sp, DesktopTheme.heading.fontSize)
         assertEquals(15.sp, DesktopTheme.subtitle.fontSize)
         assertEquals(20.sp, DesktopTheme.title.fontSize)
         assertEquals(11.sp, DesktopTheme.eyebrow.fontSize)

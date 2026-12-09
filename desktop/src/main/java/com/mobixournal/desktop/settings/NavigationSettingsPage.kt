@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 internal fun NavigationSettings(policy: DesktopSettingsState) {
     val nav = policy.navigation
     SettingsGroup("Opening a document") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Zoom",
             note = "Initial zoom fit. Fit width fills the window; Automatic adapts to portrait or landscape.",
             options = FitOnOpen.entries,
@@ -19,7 +19,7 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
         )
     }
     SettingsGroup("Page list") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Sidebar visibility",
             note = "Automatic displays sidebar when the document has multiple pages.",
             options = SidebarPolicy.entries,

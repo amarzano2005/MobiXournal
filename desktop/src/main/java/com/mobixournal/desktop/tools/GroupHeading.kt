@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 /**
  * The accent bar's width, its height and the air between it and the title.
  *
- * The bar is **as tall as the title's capitals**, not as tall as its line. A 13 sp line is 18 dp and its
- * cap band runs from about 4.4 to 13.7 dp, so a 14 dp bar from 3 dp down hung past the baseline and read
- * as a line that missed the word it introduces. Ten dp, centred on the line's own height, lands on that
- * band: the bar is the word's height and answers to it.
+ * The bar is **as tall as the title's capitals**, not as tall as its line. A 14 sp line is 20 dp and its
+ * cap band runs from about 5.2 to 15.2 dp, so a 14 dp bar pinned 3 dp under the row's top hung past the
+ * baseline and read as a line that missed the word it introduces. Ten dp, centred on the line's own
+ * height, lands on that band: the bar is the word's height and answers to it.
  */
 private val GROUP_BAR_WIDTH = 3.dp
 private val GROUP_BAR_HEIGHT = 10.dp
@@ -34,7 +34,7 @@ private val GROUP_BAR_GAP = 8.dp
  * **A group's heading — the window's one recipe**, used by the Settings page, the inspector lane, the
  * Pages menu, the dialogs that hold a group of answers, and the entry screen.
  *
- * It is the accent's word at the group role (`13 sp` Medium, one point over a field's label), introduced by a
+ * It is the accent's word at the group role (`14 sp` Medium, two points over a field's label), introduced by a
  * 3 dp accent bar: the accent marks *this is a named group*, and it is the only place it does. The window had five recipes for this line — an accent
  * title with a bar in Settings, an ink title with a chevron in the inspector, a grey eyebrow in the Pages
  * menu, a grey label in the dialogs and a plain ink title on the entry screen — so the same kind of line
@@ -65,10 +65,10 @@ internal fun GroupHeading(
                     .background(DesktopTheme.accent),
             )
             Spacer(Modifier.width(GROUP_BAR_GAP))
-            // 13 sp: the group's name is the second step of the window's ladder, a quarter under the 20 sp
-            // panel title and one point over the 12 sp field label. It was 15 sp, which sat two thirds of the
-            // way up to the title and made a name read as another title. The recipe is unchanged — the accent
-            // and the 3 dp bar are what mark a group; only the size takes its step.
+            // 14 sp: the group's name is the second step of the window's ladder, under the 20 sp panel title
+            // and over the 12 sp field label. It was 15 sp once, which read as another title; 14 keeps the
+            // step and stays under the 15 sp subtitle. The recipe is unchanged — the accent and the 3 dp bar
+            // are what mark a group.
             Text(title, color = DesktopTheme.accent, style = DesktopTheme.heading)
         }
         if (!summary.isNullOrBlank()) {

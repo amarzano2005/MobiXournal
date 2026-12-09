@@ -368,11 +368,15 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
         PlotLineStyleField(curve?.lineStyle ?: com.mobixournal.format.model.LineStyle.PLAIN) { style ->
             if (curve != null && style != curve.lineStyle) commit(plot.copy(curves = plot.curves.map { it.copy(lineStyle = style) }))
         }
-        ColourRow(current = curve?.color) { colour ->
-            if (curve != null) {
-                commit(plot.copy(curves = listOf(curve.copy(color = colour)) + plot.curves.drop(1)))
-            } else {
-                commit(plot.copy(axisColor = colour))
+        // Named like every other row: this swatch row stood bare at the group's left edge, the one control
+        // in the panel with no name of its own.
+        Field("colour") {
+            ColourRow(current = curve?.color) { colour ->
+                if (curve != null) {
+                    commit(plot.copy(curves = listOf(curve.copy(color = colour)) + plot.curves.drop(1)))
+                } else {
+                    commit(plot.copy(axisColor = colour))
+                }
             }
         }
     }

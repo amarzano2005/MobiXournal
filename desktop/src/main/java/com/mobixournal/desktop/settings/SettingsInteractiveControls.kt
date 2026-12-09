@@ -34,72 +34,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Mobile-style segmented pill selector: all options stay visible and directly clickable in one bar,
- * instead of hiding 2–4 choices inside a dropdown menu.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-internal fun <T> SettingsSegmentedControl(
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.panelField)
-            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        options.forEach { option ->
-            val picked = option == selected
-            val fill by animateColorAsState(
-                if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                tween(120),
-            )
-            val textInk by animateColorAsState(
-                if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary,
-                tween(120),
-            )
-            val rim = if (picked) DesktopTheme.accent.copy(alpha = 0.55f) else Color.Transparent
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(DesktopTheme.controlShape)
-                    .background(fill)
-                    .border(1.dp, rim, DesktopTheme.controlShape)
-                    .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Tab,
-                        onClick = { onSelect(option) },
-                    )
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label(option),
-                    color = textInk,
-                    style = DesktopTheme.body,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-/**
- * Full-width segmented choice inside a settings card: title + explanation on top, interactive
- * segmented bar underneath.
+ * A **choice**, as a settings row: the name and its sentence at the left, the window's select at the right.
+ *
+ * The row used to be a phone form — the name above and a full-width bar of segmented pills below — and those
+ * pills were the last chips of the window. On Windows a settings choice is a combo box (`SettingsChoiceChip`,
+ * the one choice control here); a bar of pills reads as a toolbar that belongs to no row. The select keeps the
+ * row's hover help and its search highlight, because the wrapper is [SettingsRow]'s.
  */
 @Composable
-internal fun <T> SettingsSegmentedRow(
+internal fun <T> SettingsChoiceRow(
     label: String,
     note: String? = null,
     options: List<T>,
@@ -107,23 +50,12 @@ internal fun <T> SettingsSegmentedRow(
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .reportHelp(note)
-            .padding(horizontal = ROW_INSET, vertical = 14.dp),
-    ) {
-        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-        if (!note.isNullOrBlank()) {
-            Spacer(Modifier.height(5.dp))
-            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-        Spacer(Modifier.height(10.dp))
-        SettingsSegmentedControl(
+    SettingsRow(label = label, note = note) {
+        SettingsChoiceChip(
             options = options,
-            selected = selected,
-            label = optionLabel,
-            onSelect = onSelect,
+            picked = selected,
+            optionLabel = optionLabel,
+            onPick = onSelect,
         )
     }
 }

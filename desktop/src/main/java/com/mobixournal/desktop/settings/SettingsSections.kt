@@ -283,7 +283,7 @@ private fun StylusSettings(policy: DesktopSettingsState) {
 @Composable
 private fun StylusPressureGroup(policy: DesktopSettingsState) {
     SettingsGroup("Pen input") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Stream",
             note = "Wintab uses direct driver packets; Windows Ink uses system pointer input.",
             options = PenStream.entries,
@@ -299,7 +299,7 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(policy.pressureEnabled)
         }
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Stroke precision",
             note = "Choose how much detail freehand strokes keep.",
             options = com.mobixournal.render.StrokePrecision.entries,
@@ -346,7 +346,7 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
 @Composable
 private fun StylusAreaGroup(policy: DesktopSettingsState) {
     SettingsGroup("Active area") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Mapped surface",
             note = "Full uses the complete tablet surface; Tablet maps a centered portion.",
             options = TabletArea.entries,
@@ -398,7 +398,7 @@ private fun StylusAreaGroup(policy: DesktopSettingsState) {
 @Composable
 private fun ToolbarSettings(policy: DesktopSettingsState) {
     SettingsGroup("Tool strips") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Placement",
             note = "Left or Right docks a rail; Top positions a ribbon under the header.",
             options = StripPlacement.entries,
@@ -425,7 +425,7 @@ private fun ToolbarSettings(policy: DesktopSettingsState) {
 @Composable
 private fun AppearanceSettings(policy: DesktopSettingsState) {
     SettingsGroup("Theme") {
-        SettingsSegmentedRow(
+        SettingsChoiceRow(
             label = "Theme",
             note = "Application theme. System matches Windows appearance.",
             options = DesktopThemeMode.entries,
@@ -447,7 +447,7 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
         // Present only while that mode is in force: a target rate a windowed window cannot apply would
         // be exactly the setting this section exists to avoid.
         if (policy.fullScreen) {
-            SettingsSegmentedRow(
+            SettingsChoiceRow(
                 label = "Target rate",
                 note = "Requested display refresh rate while in full screen mode.",
                 options = TARGET_HZ,

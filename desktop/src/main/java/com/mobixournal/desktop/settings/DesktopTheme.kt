@@ -511,7 +511,7 @@ object DesktopTheme {
     val eyebrow = desktopStyle(11, FontWeight.Medium, 14).copy(letterSpacing = 0.8.sp)
 
     /** A message's or a card's own name: 13 sp Medium at 18 sp leading. Not a panel's title — that is [title]. */
-    val heading = desktopStyle(13, FontWeight.Medium, 18)
+    val heading = desktopStyle(14, FontWeight.Medium, 20)
 
     /**
      * A block's subtitle: 15 sp Medium at 20 sp leading. For a label that introduces a group of objects

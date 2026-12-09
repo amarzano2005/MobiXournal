@@ -128,8 +128,9 @@ read the cards kept the element they were first composed with, and every control
 one — Bold pressed twice stayed bold, the italic after it dropped the bold, and a swatch last in the card
 restored the original face. Each control also reports through a holder (`rememberUpdatedState`), because a
 `pointerInput` keeps the lambda it was built with; the two halves are what make a row of controls behave
-like one editor (`DesktopInspectorLaneTest` clicks the real rows: bold on, bold off, bold+italic, a chip,
-a swatch, and reads the element back).
+like one editor (`DesktopInspectorLaneTest` clicks the real rows: bold on, bold off, bold+italic, a
+swatch, and reads the element back; a family or a line style is the window's select, whose menu a headless
+scene cannot draw).
 
 A placement leaves the **slot in hand**, on both shells: once the element exists it is what stays selected,
 and the slot that made it is still the one a press reaches for, because a press on the object it just made
