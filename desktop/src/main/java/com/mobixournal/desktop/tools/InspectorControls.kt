@@ -272,40 +272,27 @@ internal fun SectionCard(title: String? = null, divider: Boolean = true, content
  * component's quarter turn — and they sit at the row's far edge instead of on a line of their own.
  */
 @Composable
-internal fun Readout(
-    label: String,
-    value: String,
-    actions: (@Composable RowScope.() -> Unit)? = null,
-) = LaneRow(label, actions) {
-    Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric)
+internal fun Readout(label: String, value: String) = LaneRow(label) {
+    Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric, maxLines = 1, softWrap = false)
 }
 
 /**
  * One **row of a group**: a name and a control, side by side.
  *
  * The row owns its half of [LANE_ROW_GAP] above and below, so a group's first and last rows stand the same
- * distance from its name and its hairline as two neighbours stand from each other. The [actions] hole sits
- * outside the control column, so the control keeps its own width whether or not the row has commands.
+ * distance from its name and its hairline as two neighbours stand from each other.
  *
  * Under [LANE_ROW_MIN_WIDTH] the row folds back to a name over its control: a 320 dp lane has no room for
  * both, and a name clipped into a field is worse than a stacked form.
  */
 @Composable
-private fun LaneRow(
-    label: String,
-    actions: (@Composable RowScope.() -> Unit)?,
-    control: @Composable () -> Unit,
-) {
+private fun LaneRow(label: String, control: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
         if (maxWidth < LANE_ROW_MIN_WIDTH) {
             Column(Modifier.fillMaxWidth()) {
                 Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 Spacer(Modifier.height(LANE_LABEL_GAP))
                 control()
-                if (actions != null) {
-                    Spacer(Modifier.height(LANE_LABEL_GAP))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
-                }
             }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -316,14 +303,6 @@ private fun LaneRow(
                     modifier = Modifier.width(LANE_ROW_NAME_WIDTH),
                 )
                 Box(Modifier.weight(1f)) { control() }
-                if (actions != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = actions,
-                    )
-                }
             }
         }
     }
@@ -369,7 +348,7 @@ internal fun parseNumber(entered: String): Double? =
  * [LANE_ROW_MIN_WIDTH].
  */
 @Composable
-internal fun Field(label: String, field: @Composable () -> Unit) = LaneRow(label, null, field)
+internal fun Field(label: String, field: @Composable () -> Unit) = LaneRow(label, field)
 
 /**
  * The one text control of the lane: a field that commits on `Enter` or focus loss and puts itself back on
@@ -466,34 +445,28 @@ internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) 
 }
 
 /**
- * A row of text choices: the window's own chips, each as wide as its word.
+ * A choice in the lane: the window's **select** in the row's control column.
  *
- * The chips used to share the lane's width evenly (`weight(1f)`), so four answers were four finger targets
- * as wide as the column and a one-word answer sat in a box three times its size. They take their word's
- * width now, and [FlowRow] wraps them when the column is too narrow for one line — no group offers more
- * than four answers, so a row is one line at the lane's default width and never needs a menu.
+ * The answer in hand wears the capsule and the rest of the list is its menu — `SettingsChoiceChip`, the one
+ * choice control the window owns, the same one the Settings page draws. The lane used a row of text chips
+ * for this, which on Windows reads as four commands standing in a column of values, and which a narrow
+ * column had to squeeze until the last answer wrapped. A select costs one row and no boxes.
  */
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun ChoiceRow(options: List<String>, picked: String, onPick: (String) -> Unit) {
-    // A segmented group of the window's own chips: the 4 dp control corner and the Ghost fill, so these
-    // read as the same tab row the page setup draws rather than as underlined words in a lane.
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { option ->
-            DesktopTextAction(
-                label = option,
-                onClick = { onPick(option) },
-                picked = option.equals(picked, ignoreCase = true),
-                role = androidx.compose.ui.semantics.Role.Tab,
-                ghostFill = true,
-                minHeight = 28.dp,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-            )
-        }
+internal fun <T> ChoiceField(
+    label: String,
+    options: List<T>,
+    picked: T,
+    optionLabel: (T) -> String,
+    onPick: (T) -> Unit,
+) {
+    Field(label) {
+        com.mobixournal.desktop.settings.SettingsChoiceChip(
+            options = options,
+            picked = picked,
+            optionLabel = optionLabel,
+            onPick = onPick,
+        )
     }
 }
 

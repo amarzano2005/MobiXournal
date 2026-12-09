@@ -226,14 +226,16 @@ private const val LABEL_SLACK_PT = 40.0
 
 @Composable
 internal fun PlotLineStyleField(picked: LineStyle, onPick: (LineStyle) -> Unit) {
-    Field("Line style") {
-        ChoiceRow(
-            options = LineStyle.entries.map { it.name.lowercase().replace('_', '-').replaceFirstChar { c -> c.uppercase() } },
-            picked = picked.name.lowercase().replace('_', '-').replaceFirstChar { c -> c.uppercase() },
-        ) { label ->
-            LineStyle.entries.firstOrNull {
-                it.name.lowercase().replace('_', '-').replaceFirstChar { c -> c.uppercase() } == label
-            }?.let(onPick)
-        }
+    ChoiceField(
+        label = "Line style",
+        options = LineStyle.entries,
+        picked = picked,
+        optionLabel = ::lineStyleName,
+    ) { style ->
+        if (style != picked) onPick(style)
     }
 }
+
+/** A line style as the select prints it: `DASH_DOT` reads as `Dash-dot`. */
+private fun lineStyleName(style: LineStyle): String =
+    style.name.lowercase().replace('_', '-').replaceFirstChar { c -> c.uppercase() }

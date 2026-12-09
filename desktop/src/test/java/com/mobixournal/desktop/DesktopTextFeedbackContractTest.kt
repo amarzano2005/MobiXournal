@@ -18,8 +18,9 @@ class DesktopTextFeedbackContractTest {
     private val source = File(root, "desktop/src/main/java/com/mobixournal/desktop")
 
     /** Textual labels, tabs, presets and status links: ink and one underline, never a filled box. */
+    // The lane's four-way answers are the window's select now (`SettingsChoiceChip`), so the lane draws no
+    // text chip of its own and has no recipe to hold here.
     private val textOwners = mapOf(
-        "tools/InspectorControls.kt" to listOf("ChoiceRow"),
         "tools/ScaleneDialogs.kt" to listOf("PresetChip", "TriangleSumRow"),
         // The Settings rail row and the command row are no longer text labels: the rail's selection is one
         // static steel fill under one accent stripe (`SettingsSectionRow`), and a command is the window's

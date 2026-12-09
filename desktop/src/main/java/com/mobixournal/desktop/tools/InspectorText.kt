@@ -27,12 +27,15 @@ internal fun TextBody(text: TextElement, commit: (Element) -> Unit) {
         // A file may name a family this picker does not offer (`Arial`, `Sans Mono`); it is still the box's
         // family, so it joins the row as the picked answer instead of leaving nothing picked at all.
         val families = TEXT_FAMILIES + if (face.family in TEXT_FAMILIES) emptyList() else listOf(face.family)
-        // The chips wear the group's one row shape: a name in the name column, the answers at the control
-        // edge, the same edge the Bold and Italic boxes stand on.
-        Field("family") {
-            ChoiceRow(options = families, picked = face.family) { family ->
-                if (family != face.family) commit(text.withFamily(family))
-            }
+        // The family is the window's **select**, in the group's one row shape: the name in the name column
+        // and the answer at the control edge, the same edge the Bold and Italic boxes stand on.
+        ChoiceField(
+            label = "family",
+            options = families,
+            picked = face.family,
+            optionLabel = { it },
+        ) { family ->
+            if (family != face.family) commit(text.withFamily(family))
         }
         SwitchRow("Bold", face.bold) { on -> commit(text.withBold(on)) }
         SwitchRow("Italic", face.italic) { on -> commit(text.withItalic(on)) }

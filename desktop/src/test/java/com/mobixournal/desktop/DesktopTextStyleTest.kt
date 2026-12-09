@@ -16,11 +16,13 @@ import com.mobixournal.desktop.sheet.placeLivingElement
 import com.mobixournal.desktop.sheet.replaceLiving
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
-import com.mobixournal.desktop.tools.ChoiceRow
+import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.formatNumber
 import com.mobixournal.desktop.tools.parseNumber
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +38,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
@@ -220,12 +223,29 @@ class DesktopTextStyleTest {
 
     // --- the controls' own answer ----------------------------------------------------------------
 
-    /** One `ChoiceRow` as the lane composes it, with a tag captured as a **plain** value. */
+    /** Two chips as the window draws them, with a tag captured as a **plain** value. */
     @Composable
     private fun Probe(tag: String, onCall: (String) -> Unit) {
         Box(Modifier.width(300.dp)) {
-            ChoiceRow(options = listOf("Sans", "Serif"), picked = "Sans") { choice -> onCall("$tag:$choice") }
+            Row {
+                Chip("Sans", tag, onCall)
+                Chip("Serif", tag, onCall)
+            }
         }
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Composable
+    private fun Chip(label: String, tag: String, onCall: (String) -> Unit) {
+        DesktopTextAction(
+            label = label,
+            onClick = { onCall("$tag:$label") },
+            picked = label == "Sans",
+            role = Role.Tab,
+            ghostFill = true,
+            minHeight = 28.dp,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        )
     }
 
     /**
@@ -248,9 +268,8 @@ class DesktopTextStyleTest {
             Snapshot.sendApplyNotifications()
             scene.render()
 
-            // The chips take their word's width now, so Serif is the second chip of a 300 dp box and not
-            // the right half of it: "Sans" is about 43 dp wide, the 4 dp gap follows, and Serif sits in
-            // the middle of the next 47 dp.
+            // A chip is as wide as its word, so Serif is the second chip of a 300 dp box and not the right
+            // half of it: "Sans" is about 43 dp wide and Serif sits in the middle of the next 47 dp.
             click(scene, 70f, 16f)
 
             assertEquals("the chip used the callback the lane has now", listOf("second:Serif"), calls)

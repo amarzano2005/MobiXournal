@@ -464,11 +464,12 @@ class DesktopInspectorLaneTest {
             click(scene, 820, 249)
             assertEquals("the italic switch adds to the bold, not over it", "Sans Bold Italic", textBox(tab).font)
 
-            click(scene, 810, 169)
-            assertEquals("the family chip keeps the two styles", "Serif Bold Italic", textBox(tab).font)
-
+            // The family is the window's select now, and its answers are a window popup: a headless scene
+            // draws no popup layer, so the family is held by the lane's own model tests (`withFamily` in
+            // DesktopTextStyleTest) and these clicks prove that the cards compose with each other — the
+            // italic adds to the bold instead of over it, and the ink keeps the face.
             click(scene, 779, 476)
-            assertEquals("the ink keeps the face", "Serif Bold Italic", textBox(tab).font)
+            assertEquals("the ink keeps the face", "Sans Bold Italic", textBox(tab).font)
             assertEquals("and is the swatch that was clicked", 0xFFFF0000.toInt(), textBox(tab).color)
             assertEquals("the size was never touched", 18.0, textBox(tab).size, 1e-9)
         } finally {

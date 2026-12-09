@@ -249,9 +249,7 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
         // Which side the report goes on — the tablet's four answers, in the same words. It only means
         // something while there is a report, so the row appears with the switch that makes one.
         if (pending.includeSummary) {
-            Field("Report side") {
-                ReportSideChoice(pending.infoSide) { pending.infoSide = it }
-            }
+            ReportSideChoice(pending.infoSide) { pending.infoSide = it }
         }
         SwitchRow("Shade integral", pending.shade) { pending.shade = it }
         if (pending.shade) {
@@ -266,19 +264,20 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
 }
 
 /**
- * The four sides a report may be written on, as one row of [ChoiceRow] chips.
+ * The four sides a report may be written on, as the window's [ChoiceField] select.
  *
- * The words come from [PlotInfoSide.label] — the same ones the tablet's chips print — so the two shells
- * cannot end up calling one side two things.
+ * The words come from [PlotInfoSide.label] — the same ones the tablet prints — so the two shells cannot end
+ * up calling one side two things.
  */
 @Composable
 private fun ReportSideChoice(picked: PlotInfoSide, onPick: (PlotInfoSide) -> Unit) {
-    ChoiceRow(
-        options = PlotInfoSide.entries.map { it.label },
-        picked = picked.label,
-    ) { label ->
-        PlotInfoSide.entries.firstOrNull { it.label == label }?.let(onPick)
-    }
+    ChoiceField(
+        label = "Report side",
+        options = PlotInfoSide.entries,
+        picked = picked,
+        optionLabel = { it.label },
+        onPick = onPick,
+    )
 }
 
 /** How many equations the card offers before its Add button greys out — `PendingPlacement`'s own cap. */
@@ -348,9 +347,7 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
         SwitchRow("Derivative", plot.includeDerivative) { on -> commit(withFlags(plot, derivative = on)) }
         SwitchRow("Summary", plot.summaryText != null) { on -> commit(withFlags(plot, summary = on)) }
         if (plot.summaryText != null) {
-            Field("Report side") {
-                ReportSideChoice(plot.infoSide) { side -> commit(plot.copy(infoSide = side)) }
-            }
+            ReportSideChoice(plot.infoSide) { side -> commit(plot.copy(infoSide = side)) }
         }
         SwitchRow("Shade integral", plot.shadeIntegral != null) { on ->
             commit(withFlags(plot, shade = if (on) PlotShading(plot.xMin, plot.xMax) else null))
@@ -520,22 +517,26 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
     // commands** now: they act on that value, so they stand at the row's far edge instead of on a line of
     // their own, and the group is three rows rather than four.
     SectionCard("Placement") {
-        Readout("rotation", "${formatNumber(circuit.rotation)}°", actions = {
-            InspectorButton("Quarter turn", primary = false, enabled = true, quiet = true, onClick = {
-                commit(circuit.copy(rotation = (circuit.rotation + 90.0) % 360.0))
-            })
-            InspectorButton("Straighten", primary = false, enabled = true, quiet = true, onClick = {
-                val straight = (kotlin.math.round(circuit.rotation / 90.0) * 90.0) % 360.0
-                commit(circuit.copy(rotation = if (straight < 0.0) straight + 360.0 else straight))
-            })
-        })
-        Field("label") {
-            val sides = CircuitLabelSide.entries
-            ChoiceRow(sides.map(::labelSideName), labelSideName(circuit.labelSide)) { picked ->
-                sides.firstOrNull { labelSideName(it) == picked }?.let { side ->
-                    commit(circuit.copy(labelSide = side))
-                }
-            }
+        // The part's angle, as the window's select: the value it has and the four quarter turns it can
+        // take. The two commands that used to stand beside the readout (a quarter turn and a straighten)
+        // are this select's presets, so the group holds one value and one choice instead of a value and two
+        // boxes — and a value four characters long no longer wraps around them.
+        val quarters = listOf(0.0, 90.0, 180.0, 270.0)
+        ChoiceField(
+            label = "rotation",
+            options = (quarters + circuit.rotation).distinctBy { formatNumber(it) }.sorted(),
+            picked = circuit.rotation,
+            optionLabel = { "${formatNumber(it)}°" },
+        ) { angle ->
+            if (angle != circuit.rotation) commit(circuit.copy(rotation = angle))
+        }
+        ChoiceField(
+            label = "label",
+            options = CircuitLabelSide.entries,
+            picked = circuit.labelSide,
+            optionLabel = ::labelSideName,
+        ) { side ->
+            if (side != circuit.labelSide) commit(circuit.copy(labelSide = side))
         }
     }
     SectionCard("Stroke") {

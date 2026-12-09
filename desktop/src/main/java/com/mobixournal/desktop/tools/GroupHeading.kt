@@ -18,9 +18,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
-/** The accent bar's width, its height and the air between it and the title. */
+/**
+ * The accent bar's width, its height and the air between it and the title.
+ *
+ * The bar is **as tall as the title's capitals**, not as tall as its line. A 13 sp line is 18 dp and its
+ * cap band runs from about 4.4 to 13.7 dp, so a 14 dp bar from 3 dp down hung past the baseline and read
+ * as a line that missed the word it introduces. Ten dp, centred on the line's own height, lands on that
+ * band: the bar is the word's height and answers to it.
+ */
 private val GROUP_BAR_WIDTH = 3.dp
-private val GROUP_BAR_HEIGHT = 14.dp
+private val GROUP_BAR_HEIGHT = 10.dp
 private val GROUP_BAR_GAP = 8.dp
 
 /**
@@ -46,29 +53,32 @@ internal fun GroupHeading(
     modifier: Modifier = Modifier,
     summary: String? = null,
 ) {
-    Row(
-        modifier,
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(GROUP_BAR_GAP),
-    ) {
-        Box(
-            Modifier
-                .padding(top = 3.dp)
-                .width(GROUP_BAR_WIDTH)
-                .height(GROUP_BAR_HEIGHT)
-                .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.accent),
-        )
-        Column {
+    Column(modifier) {
+        // The bar is centred against the **title's own line**, so it stays on the word when a summary line
+        // follows: it used to be pinned 3 dp under the row's top, which put it past the baseline.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .width(GROUP_BAR_WIDTH)
+                    .height(GROUP_BAR_HEIGHT)
+                    .clip(DesktopTheme.controlShape)
+                    .background(DesktopTheme.accent),
+            )
+            Spacer(Modifier.width(GROUP_BAR_GAP))
             // 13 sp: the group's name is the second step of the window's ladder, a quarter under the 20 sp
             // panel title and one point over the 12 sp field label. It was 15 sp, which sat two thirds of the
             // way up to the title and made a name read as another title. The recipe is unchanged — the accent
             // and the 3 dp bar are what mark a group; only the size takes its step.
             Text(title, color = DesktopTheme.accent, style = DesktopTheme.heading)
-            if (!summary.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
-            }
+        }
+        if (!summary.isNullOrBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                summary,
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.label,
+                modifier = Modifier.padding(start = GROUP_BAR_WIDTH + GROUP_BAR_GAP),
+            )
         }
     }
 }
