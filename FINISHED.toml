@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "settings-group-name-even-air"
+title = "Give a settings group's name the same air above and below"
+description = "A settings group's name now sits 14 dp under the group's rule and 14 dp over the first row's words: SettingsMetrics.GROUP_NAME_ABOVE is 14 dp and GROUP_NAME_BELOW is 4 dp, which with the row's own 10 dp inset gives the same distance on both sides. The inspector lane keeps its own tokens. docs/desktop-settings.md records the two distances, and the settings style, surface, shape and help tests pass. The rendered group shows the heading centred between the rule above and the first row's text."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "states: no state change, only the space around a group's name; tokens: two settings-page measures added and the lane's own left alone; docs: desktop-settings.md states the 14 dp on both sides; tests: the settings style, surface, shape and help tests pass"
+
+[[task]]
 id = "desktop-settings-pages-follow-tablet"
 title = "Make the desktop Settings index and pages the tablet's own"
 description = "The window's index is now the tablet's: Drafting holds Input, Canvas and Palette & Ring, Interface holds Appearance & Toolbars and Shortcuts, System holds Files and About, and Focus mode is left out because the window has no bar. Each page draws its parts in the tablet's order: Canvas is Page then Figures then Navigation, Palette & Ring is Colors then Ring, Appearance & Toolbars is Appearance then Toolbars, Files is Documents then Audio then Backup. Input's Pressure group now leads with Pressure sensitivity, then presets, minimum pressure and multiplier, and the window-only Stream and Stroke precision rows follow under Pen input. The Page row moved from Files to Canvas. SettingsCopyParityTest compares the window's titles with SettingsDestinations.kt, SettingsOrganizationTest asserts the tablet's seven titles and three groups, and DesktopSettingsGlyphTest pins each page to the tablet's glyph. The window's settings tests and the app guards pass, and the whole desktop suite passes except the older DesktopDwellTest failure."

@@ -4,8 +4,6 @@ import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.LANE_GROUP_GAP
-import com.mobixournal.desktop.tools.LANE_HEADING_GAP
-import com.mobixournal.desktop.tools.LANE_NAME_TO_FIELD
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -124,6 +122,22 @@ internal object SettingsMetrics {
 
     /** The index's row: a glyph, a name and a live readout. */
     val INDEX_ROW_HEIGHT = 40.dp
+
+    /**
+     * The air over a group's name, measured from the group's own rule.
+     *
+     * The name used to sit 8 dp under its rule and 18 dp over the first row's words — its own 8 dp plus the
+     * row's 10 dp inset — so it read as hanging from the line above instead of naming the group below it.
+     */
+    val GROUP_NAME_ABOVE = 14.dp
+
+    /**
+     * The air under a group's name.
+     *
+     * The row under it carries its own 10 dp inset, so 4 dp here gives the name **the same 14 dp on both
+     * sides**: near enough to read as one block, far enough that the rule is not touching the word.
+     */
+    val GROUP_NAME_BELOW = 4.dp
 }
 
 /**
@@ -136,9 +150,9 @@ internal object SettingsMetrics {
  */
 @Composable
 internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    // The lane's own measures, so a settings page and a properties panel have one rhythm: 20 dp between two
-    // groups, 12 dp over a name, 8 dp under it. The name's bar starts on the edge the rows start on, which is
-    // what the lane does too — the page used to indent its rows 15 dp past the bar.
+    // 16 dp between two groups, then the rule, then **the same air over the name as under it** — 14 dp on
+    // each side, counting the 10 dp inset the first row's words own ([SettingsMetrics.GROUP_NAME_ABOVE] and
+    // [SettingsMetrics.GROUP_NAME_BELOW]). The name's bar starts on the edge the rows start on.
     Spacer(Modifier.height(LANE_GROUP_GAP))
     // **The group's rule**, at the lane's place: one hairline above the name and **nothing inside the group**.
     // The rows used to be split among themselves instead, so the page had two kinds of line — a rule between
@@ -147,7 +161,12 @@ internal fun SettingsGroup(title: String, summary: String? = null, content: @Com
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     GroupHeading(
         title,
-        Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
+        Modifier.padding(
+            start = ROW_INSET,
+            end = ROW_INSET,
+            top = SettingsMetrics.GROUP_NAME_ABOVE,
+            bottom = SettingsMetrics.GROUP_NAME_BELOW,
+        ),
         summary,
     )
     Column(Modifier.fillMaxWidth()) { content() }
