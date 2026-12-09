@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-lane-two-dp-of-air-inside-a-row-over-and-under-its-words"
+title = "Desktop lane: two dp of air inside a row, over and under its words"
+description = "A lane row's ink no longer touches the row above it. InspectorControls.kt gains LANE_ROW_PADDING = 2 dp, applied to both LaneRow branches - the narrow row's Row and the wide row's BoxWithConstraints - so every row stands 2 dp clear of its neighbours while LANE_ROW_GAP stays 12 dp between lines; the group's rhythm is unchanged and only the row's own band grew. DesktopInspectorLaneTest's clicks follow the taller rows (Italic at 708, 187 and the red swatch at 738, 351) and the test passes. docs/interface-contract.md's distance list names the 2 dp. :desktop:test ran 1264 tests with only the known DesktopDwellTest failure; the guards keep the two failures already at HEAD (DocsGuardTest wall of text, PackageStructureTest desktop.settings=53) and InspectorControls ends at exactly 700 lines. Looked at inspector-text.png: the Face group's two lines and the Size group's line each stand clear of their neighbours, and the swatch row keeps its place. :desktop:createDistributable builds."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "tokens: LANE_ROW_PADDING 2 dp inside a row, LANE_ROW_GAP 12 dp between lines, LANE_NAME_GAP 8 dp, LANE_GROUP_GAP 16 dp, LANE_HEADING_GAP 8 dp; material: no new control and no new rule - only the row's own air; states: unchanged, every control keeps hover, press, disabled ink and the accent focus ring; copy: unchanged; docs: interface-contract.md's distance list; tests: 1264 desktop tests apart from the known dwell failure, inspector-text.png looked at; parity: the tablet is untouched"
+
+[[task]]
 id = "shape-lane-the-geometry-group-owns-the-first-line-not-outline"
 title = "Shape lane: the geometry group owns the first line, not Outline"
 description = "A polygon's lane drew a rule above Labels and none above Outline or Fill. ShapeInspector.kt: ShapeBody passed first = true to the Outline group while the geometry group stood above it, so the panel had one rule in the middle and two groups without one. ShapeBody now computes hasGeometry - a conic without a frame draws no Geometry group - passes first = true to the geometry section it draws, and gives Outline first = !hasGeometry; ConicGeometrySection and PolygonGeometrySection take first: Boolean and hand it to their Geometry card. Every other body was read and its first group is the one that says first = true: the plot's and the formula's Preview, the table's Grid, the component's Component, the source's Source, the spline's Curve, the text's Face and the circuit question's Component. :desktop:test ran 1264 tests with only the known DesktopDwellTest failure; the guards keep the two failures already at HEAD (DocsGuardTest wall of text, PackageStructureTest desktop.settings=53). Looked at a scratch render of a triangle's lane: Geometry with no rule, then a rule above Labels, Outline and Fill - the scratch test was deleted before the commit. :desktop:createDistributable builds."

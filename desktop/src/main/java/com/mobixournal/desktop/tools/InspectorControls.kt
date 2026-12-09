@@ -131,6 +131,9 @@ internal val LANE_LABEL_GAP = 4.dp
  */
 internal val LANE_NAME_GAP = 8.dp
 
+/** Air **inside** a row, over and under its words: a row's ink used to touch the row above it. */
+internal val LANE_ROW_PADDING = 2.dp
+
 /**
  * The narrowest row that still holds a name and a control beside it.
  *
@@ -144,8 +147,7 @@ internal val LANE_ROW_MIN_WIDTH = 120.dp
 internal val LANE_PAIR_GAP = 16.dp
 
 /**
- * A **number's** box: a number is a short answer, so its row does not claim the line and the group stands a
- * second one beside it — two radiuses, a side and its angle, a range's two ends.
+ * A **number's** box: a short answer, so its row does not claim the line and a second one stands beside it.
  */
 internal val LANE_NUMBER_FIELD_WIDTH = 68.dp
 
@@ -273,9 +275,8 @@ internal fun SectionCard(title: String? = null, first: Boolean = false, content:
                 .padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
         )
     }
-    // The group is a **flow, at most two rows to a line**: a row whose answer is a single value (a mark, a
-    // capsule, one number) is measured at its own width and the group packs two beside each other, while a
-    // row that needs the width (text, a colour strip, a command) claims the line. No call site names a pair.
+    // The group is a **flow, at most two rows to a line**: a single value is measured at its own width and two
+    // of them stand beside each other, while a row that needs the width claims the line. No site names a pair.
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET),
         horizontalArrangement = Arrangement.spacedBy(LANE_PAIR_GAP),
@@ -306,20 +307,19 @@ internal fun Readout(label: String, value: String) = LaneRow(label, claimsLine =
  * sentence — `Bold [ ]`, `family Sans ▾`.
  *
  * **[claimsLine] is what the row's answer is.** A single value (a mark, a capsule, one number) is measured
- * at its own width, so the group can stand another such row beside it; free text, a multiline block, a
- * colour strip and a command take the line. The row does not decide who its neighbour is — the flow does.
+ * at its own width, so the group can stand another beside it; text, a colour strip and a command take the line.
  */
 @Composable
 private fun LaneRow(label: String, claimsLine: Boolean = true, control: @Composable () -> Unit) {
     if (!claimsLine) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(vertical = LANE_ROW_PADDING), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
             Spacer(Modifier.width(LANE_NAME_GAP))
             control()
         }
         return
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_PADDING)) {
         if (maxWidth < LANE_ROW_MIN_WIDTH) {
             Column(Modifier.fillMaxWidth()) {
                 Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
