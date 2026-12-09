@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "cross-shell-capability-parity-registry"
+title = "Unify EditorTool/DesktopTool gaps (IMAGE, DIMENSION, BG_SELECT) and capability guard"
+description = "legacyUnmappedTools is empty. The three Android tools are now declared in CrossShellParityGuardTest as declaredToolGaps, each with the reason: IMAGE is the window's Insert image strip command rather than a tool mode, DIMENSION has shared ShapeKind geometry in mobix-core but no window slot that places one, and BG_SELECT flattens a background on the tablet while the window's marquee picks elements only. docs/guide-limitations.md gained the two user-facing rows (dimension arrows, background flattening), and desktop-editing.md and pdf-backgrounds.md name that page back in their reader blocks. Verified with CrossShellParityGuardTest and the app guards package (DocsGuardTest green)."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-08
+completed = 2026-12-09
+tags = ["parity", "tools"]
+design = "none: the audit adds guard entries and two guide rows and changes no interface element."
+
+[[task]]
 id = "cross-shell-settings-parity-audit"
 title = "Reconcile settings gaps (FOCUS_MODE, AUDIO, and row-level options)"
 description = "The parity guard now classifies every settings section: FOCUS_MODE is tablet-only (the focus bar is a touch surface) and AUDIO is window-only (the device picker reads javax.sound.sampled), both recorded with their reason in CrossShellParityGuardTest, and legacyUnmappedSections is empty. DOCUMENTS and BACKUP left the platform-only set because both shells have them. A new mobix-core test SharedSettingsKeyParityTest pins every SharedSettings declaration to its shell's store source: a shared setting must appear under both keys (AppSettings.kt and DesktopSettings.kt), and a platform-only setting must keep its key on its own shell only. docs/guide-limitations.md gained the two matrix rows, and chrome.md and desktop-settings.md name that page back. Verified with CrossShellParityGuardTest, SharedSettingsKeyParityTest, SettingsCopyParityTest, DocsGuardTest, :desktop:test."

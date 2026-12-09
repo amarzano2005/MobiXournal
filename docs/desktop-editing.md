@@ -2,6 +2,7 @@
 
 > Read when you change what a drag on the desktop canvas does: a figure, a living element, a selection,
 > or the reflow of a page.
+> For the task: [what works on each shell](guide-limitations.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 

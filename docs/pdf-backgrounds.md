@@ -1,6 +1,7 @@
 # PDF backgrounds: the page, its cache and the portable reference
 
 > Read when you change how a PDF page is shown behind the ink, how its pixels are cached, or how the reference to it is written so it still resolves on the next machine.
+> For the task: [what works on each shell](guide-limitations.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 

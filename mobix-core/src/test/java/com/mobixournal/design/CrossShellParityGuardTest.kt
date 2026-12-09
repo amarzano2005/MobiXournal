@@ -100,11 +100,26 @@ class CrossShellParityGuardTest {
         "SETSQUARE", "COMPASS",
     )
 
-    private val legacyUnmappedTools = setOf(
-        "BG_SELECT",
-        "IMAGE",
-        "DIMENSION",
+    /**
+     * Android tools the window does **not** have as a tool, each with the reason — and, where the
+     * capability exists anyway, where the window keeps it.
+     *
+     * A tool mode is one way to reach a capability, not the capability: the window inserts an image with a
+     * strip command instead of a mode, so `IMAGE` is a carrier difference and not a missing feature. The
+     * other two are genuinely absent from the window, so the reason says so rather than leaving a reader to
+     * guess. `docs/guide-limitations.md` carries the user-facing half of both.
+     */
+    private val declaredToolGaps: Map<String, String> = mapOf(
+        "IMAGE" to "the window inserts an image with the **Insert image** strip command (`StripItems.kt`), not a tool mode",
+        "DIMENSION" to "no dimension arrow on the window: `ShapeKind.DIMENSION` is shared core geometry, but the window has no tool that places one",
+        "BG_SELECT" to "selecting a PDF or image background to flatten is a tablet mode; the window's marquee picks elements, not a background",
     )
+
+    /**
+     * Kept, and empty, so a tool that is neither mapped nor declared has one place to surface: the guard
+     * fails on it instead of the list quietly growing back.
+     */
+    private val legacyUnmappedTools = emptySet<String>()
 
     @Test
     fun settingsSectionsDoNotDriftSilently() {
@@ -136,7 +151,8 @@ class CrossShellParityGuardTest {
         assertTrue("Failed to parse DesktopTool", desktopTools.size >= 20)
 
         val mappedDesktopTools = sharedToolEquivalents.values.flatten().toSet()
-        val unmappedAndroid = androidTools - sharedToolEquivalents.keys - declaredPlatformOnlyTools - legacyUnmappedTools
+        val unmappedAndroid = androidTools - sharedToolEquivalents.keys - declaredPlatformOnlyTools -
+            declaredToolGaps.keys - legacyUnmappedTools
         val unmappedDesktop = desktopTools - mappedDesktopTools - declaredPlatformOnlyTools
 
         assertTrue(
