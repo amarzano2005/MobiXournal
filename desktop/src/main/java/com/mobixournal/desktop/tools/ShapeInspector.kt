@@ -19,12 +19,17 @@ private const val SHAPE_FILL_ALPHA = 0x40
  */
 @Composable
 internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit) {
+    // **The body's first group is the geometry**, and only when there is one: a conic with no frame draws no
+    // Geometry group, so Labels becomes the first and Outline must not claim the header's line. Outline used
+    // to say `first = true` while the geometry stood above it, which left two groups with no rule and one
+    // rule in the middle of the panel.
+    val hasGeometry = if (ParametricShapes.isConic(shape)) ParametricShapes.conicFrame(shape) != null else true
     if (ParametricShapes.isConic(shape)) {
-        ConicGeometrySection(shape, commit)
+        ConicGeometrySection(shape, commit, first = true)
     } else {
-        PolygonGeometrySection(shape, commit)
+        PolygonGeometrySection(shape, commit, first = true)
     }
-    SectionCard("Outline", first = true) {
+    SectionCard("Outline", first = !hasGeometry) {
         NumberField("width pt", shape.strokeWidth) { value ->
             if (value in 0.5..30.0 && value != shape.strokeWidth) {
                 commit(shape.copy(strokeWidth = value))
@@ -54,10 +59,10 @@ internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit)
 }
 
 @Composable
-private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element) -> Unit) {
+private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element) -> Unit, first: Boolean) {
     val frame = ParametricShapes.conicFrame(shape)
     if (frame != null) {
-        SectionCard("Geometry") {
+        SectionCard("Geometry", first = first) {
             NumberField("radius x pt", frame.rx) { rx ->
                 if (rx >= 4.0 && rx != frame.rx) commit(ParametricShapes.setConicRadii(shape, rxPt = rx))
             }
@@ -83,8 +88,8 @@ private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element
 }
 
 @Composable
-private fun PolygonGeometrySection(shape: ParametricShapeElement, commit: (Element) -> Unit) {
-    SectionCard("Geometry") {
+private fun PolygonGeometrySection(shape: ParametricShapeElement, commit: (Element) -> Unit, first: Boolean) {
+    SectionCard("Geometry", first = first) {
         for (index in shape.vertices.indices) {
             val side = ParametricShapes.sideLengthPt(shape, index)
             val angle = ParametricShapes.interiorAngleDeg(shape, index)
