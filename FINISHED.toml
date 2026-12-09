@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-settings-index-follows-tablet"
+title = "Put the desktop Settings index in the tablet's areas and order"
+description = "The desktop index now uses the tablet's five areas in the tablet's order: Input holds Stylus and Shortcuts, Drawing holds Figures, Colors and Ring, Interface holds Toolbars, Navigation and Appearance, App & data holds Documents, Audio and Backup, and About stands alone. DesktopSettingArea gained ABOUT and the APP area is now named App & data, ORDERED follows the areas, and docs/desktop-settings.md lists the new structure. SettingsOrganizationTest's search-order expectation follows the new order, and its contiguity check still passes."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-09
+completed = 2026-12-09
+tags = []
+design = "states: no new state, the index rows keep their rest and focus answers; material: the floating panel and the index column are unchanged; parity: the desktop index now matches the tablet's areas and order, with only the sections a window cannot answer left out; copy: the App area is named App & data as on the tablet; docs: desktop-settings.md lists the five areas in order; tests: the organization, style, help and copy-parity tests pass"
+
+[[task]]
 id = "desktop-settings-focus-ring-keyboard-only"
 title = "Keep the settings focus ring for the keyboard and take the wash off sliders"
 description = "SettingsRow draws its 1 dp accent ring only while the window's input mode is the keyboard, so a row clicked with the mouse no longer keeps a blue capsule. SettingsSliderTrack paints no wash around the track and its knob turns accent only for the keyboard. docs/interface-contract.md records both rules, and DesktopShapeFeedbackTest pins the ring to the focused-and-keyboard condition."

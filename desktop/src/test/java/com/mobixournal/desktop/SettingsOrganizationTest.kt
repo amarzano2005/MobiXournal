@@ -17,7 +17,7 @@ class SettingsOrganizationTest {
     }
 
     @Test fun workspaceSearchUsesTheSameOrderAsNavigation() {
-        assertEquals(listOf(Section.APPEARANCE, Section.TOOLBAR, Section.SHORTCUTS), Section.search("workspace"))
+        assertEquals(listOf(Section.SHORTCUTS, Section.TOOLBAR, Section.APPEARANCE), Section.search("workspace"))
         assertEquals(Section.ORDERED, Section.search(""))
     }
 

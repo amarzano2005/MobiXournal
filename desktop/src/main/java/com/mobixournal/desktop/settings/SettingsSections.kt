@@ -40,11 +40,19 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Desktop task areas, in their visible navigation order (matching mobile); section IDs remain stable. */
+/**
+ * The index's areas, in the tablet's own order (`SettingsArea`): the four things the settings are *about*,
+ * then the app as an artefact.
+ *
+ * A reader who moves between the two shells should find the same subject in the same place, so an area here
+ * is the tablet's area with the sections a window cannot answer taken out — never a regrouping of its own.
+ */
 enum class DesktopSettingArea(val title: String) {
     INPUT("Input"),
     DRAWING("Drawing"),
     INTERFACE("Interface"),
-    APP("System"),
+    APP("App & data"),
+    ABOUT("About"),
 }
 
 /**
@@ -153,10 +161,11 @@ enum class DesktopSettingSection(
     /** The area of the index this section is listed under. */
     val area: DesktopSettingArea
         get() = when (this) {
-            STYLUS -> DesktopSettingArea.INPUT
-            FIGURES, NAVIGATION, RING, COLORS -> DesktopSettingArea.DRAWING
-            APPEARANCE, TOOLBAR, SHORTCUTS -> DesktopSettingArea.INTERFACE
-            DOCUMENTS, AUDIO, BACKUP, ABOUT -> DesktopSettingArea.APP
+            STYLUS, SHORTCUTS -> DesktopSettingArea.INPUT
+            FIGURES, RING, COLORS -> DesktopSettingArea.DRAWING
+            TOOLBAR, NAVIGATION, APPEARANCE -> DesktopSettingArea.INTERFACE
+            DOCUMENTS, AUDIO, BACKUP -> DesktopSettingArea.APP
+            ABOUT -> DesktopSettingArea.ABOUT
         }
 
     /** Whether this section answers [needle] — its title, its summary, aliases or commands. */
@@ -169,12 +178,21 @@ enum class DesktopSettingSection(
     }
 
     companion object {
-        /** One order for the visible index, searches and their fallback page (aligned with mobile). */
+        /**
+         * One order for the visible index, searches and their fallback page: the tablet's own order, read
+         * area by area, with the sections a window does not have left out.
+         *
+         * `Stylus, Shortcuts` is the tablet's **Input** group, `Figures, Colors, Ring` its **Drawing** group
+         * without the pages a window has no rows for, `Toolbars, Navigation, Appearance` its **Interface**
+         * group, and `Documents, Audio, Backup` its **App & data** group with the window's own Audio page in
+         * the place the tablet keeps its recordings. **About** closes the list on its own, as it does there.
+         */
         val ORDERED: List<DesktopSettingSection> = listOf(
-            STYLUS,
-            FIGURES, NAVIGATION, RING, COLORS,
-            APPEARANCE, TOOLBAR, SHORTCUTS,
-            DOCUMENTS, AUDIO, BACKUP, ABOUT,
+            STYLUS, SHORTCUTS,
+            FIGURES, COLORS, RING,
+            TOOLBAR, NAVIGATION, APPEARANCE,
+            DOCUMENTS, AUDIO, BACKUP,
+            ABOUT,
         )
         /** The section a window opens on: the **pen**, the page every session starts from. */
         val DEFAULT: DesktopSettingSection = STYLUS
