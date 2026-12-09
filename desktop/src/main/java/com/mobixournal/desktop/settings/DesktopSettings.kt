@@ -18,6 +18,7 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.FigureSettings
 
 import com.mobixournal.design.PenPalette
+import com.mobixournal.settings.SharedSettings
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.design.ShortcutKeys
 import com.mobixournal.render.PageSizeUnit
@@ -126,14 +127,15 @@ class DesktopSettings(val file: File = defaultFile()) {
     var strokePrecision: com.mobixournal.render.StrokePrecision
         get() = com.mobixournal.render.StrokePrecision.entries.firstOrNull {
             it.name == properties.getProperty(KEY_STROKE_PRECISION)
-        } ?: com.mobixournal.render.StrokePrecision.DEFAULT
+        } ?: com.mobixournal.render.StrokePrecision.valueOf(SharedSettings.text("stroke.precision"))
         set(value) {
             properties.setProperty(KEY_STROKE_PRECISION, value.name)
             save()
         }
 
     var pressureEnabled: Boolean
-        get() = properties.getProperty(KEY_PRESSURE_ENABLED)?.trim()?.toBooleanStrictOrNull() ?: true
+        get() = properties.getProperty(KEY_PRESSURE_ENABLED)?.trim()?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("pressure.enabled")
         set(value) {
             properties.setProperty(KEY_PRESSURE_ENABLED, value.toString())
             save()
@@ -144,7 +146,7 @@ class DesktopSettings(val file: File = defaultFile()) {
         get() = properties.getProperty(KEY_MINIMUM_PRESSURE)?.toFloatOrNull()
             ?.takeIf { it.isFinite() }
             ?.coerceIn(PressureCurve.MINIMUM_PRESSURE_MIN, PressureCurve.MINIMUM_PRESSURE_MAX)
-            ?: PressureCurve.MINIMUM_PRESSURE_DEFAULT
+            ?: SharedSettings.number("pressure.minimum").toFloat()
         set(value) {
             properties.setProperty(
                 KEY_MINIMUM_PRESSURE,
@@ -159,7 +161,7 @@ class DesktopSettings(val file: File = defaultFile()) {
         get() = properties.getProperty(KEY_PRESSURE_MULTIPLIER)?.toFloatOrNull()
             ?.takeIf { it.isFinite() }
             ?.coerceIn(PressureCurve.MULTIPLIER_MIN, PressureCurve.MULTIPLIER_MAX)
-            ?: 1f
+            ?: SharedSettings.number("pressure.multiplier").toFloat()
         set(value) {
             properties.setProperty(
                 KEY_PRESSURE_MULTIPLIER,
@@ -193,10 +195,12 @@ class DesktopSettings(val file: File = defaultFile()) {
     }
 
     var recognizeShapes: Boolean
-        get() = properties.getProperty(KEY_RECOGNIZE_SHAPES)?.toBooleanStrictOrNull() ?: true
+        get() = properties.getProperty(KEY_RECOGNIZE_SHAPES)?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("figure.recognizeShapes")
         set(value) { properties.setProperty(KEY_RECOGNIZE_SHAPES, value.toString()); save() }
     var recognizeOnHold: Boolean
-        get() = properties.getProperty(KEY_RECOGNIZE_ON_HOLD)?.toBooleanStrictOrNull() ?: false
+        get() = properties.getProperty(KEY_RECOGNIZE_ON_HOLD)?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("figure.recognizeOnHold")
         set(value) { properties.setProperty(KEY_RECOGNIZE_ON_HOLD, value.toString()); save() }
     var recognitionSensitivity: Float
         get() = com.mobixournal.render.ShapeRecognizer.clampSensitivity(
@@ -204,7 +208,8 @@ class DesktopSettings(val file: File = defaultFile()) {
         )
         set(value) { properties.setProperty(KEY_RECOGNIZE_SENSITIVITY, com.mobixournal.render.ShapeRecognizer.clampSensitivity(value).toString()); save() }
     var defaultFigureAspectLock: Boolean
-        get() = properties.getProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK)?.toBooleanStrictOrNull() ?: true
+        get() = properties.getProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK)?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("figure.defaultAspectLock")
         set(value) { properties.setProperty(KEY_DEFAULT_FIGURE_ASPECT_LOCK, value.toString()); save() }
 
     /** What a new tab is written as, and whether the first run's question about it was answered. */
@@ -220,7 +225,8 @@ class DesktopSettings(val file: File = defaultFile()) {
         set(value) { documentFormat.chosen = value }
 
     var embedPdfBackgrounds: Boolean
-        get() = properties.getProperty(KEY_EMBED_PDF_BACKGROUNDS)?.toBooleanStrictOrNull() ?: true
+        get() = properties.getProperty(KEY_EMBED_PDF_BACKGROUNDS)?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("documents.embedPdf")
         set(value) { properties.setProperty(KEY_EMBED_PDF_BACKGROUNDS, value.toString()); save() }
     var fitOnOpen: FitOnOpen
         get() = FitOnOpen.of(properties.getProperty(KEY_FIT_ON_OPEN))
@@ -534,7 +540,8 @@ class DesktopSettings(val file: File = defaultFile()) {
      * window that writes files on its own before being told to is a window that surprises people.
      */
     var autoSave: Boolean
-        get() = properties.getProperty(KEY_AUTO_SAVE) == "true"
+        get() = properties.getProperty(KEY_AUTO_SAVE)?.trim()?.toBooleanStrictOrNull()
+            ?: SharedSettings.bool("documents.autoSave")
         set(value) {
             properties.setProperty(KEY_AUTO_SAVE, value.toString())
             save()

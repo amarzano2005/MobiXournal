@@ -113,22 +113,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "shared-settings-registry-in-core"
-title = "Shared SettingsRegistry in mobix-core: unify keys, defaults, and platform scope"
-description = "Create SharedSettingsRegistry in mobix-core declaring every shared setting key, type, default value, and explicit platform-only exceptions (androidOnly / desktopOnly). Point AppSettings and DesktopSettings shared defaults at the registry. Verify with :mobix-core:test, :desktop:test, and :app:testDebugUnitTest."
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "high"
-order = 131
-created = 2026-12-08
-tags = ["parity", "settings"]
-targets = ["mobix-core/src/main/java/com/mobixournal/design/DesignTokens.kt", "app/src/main/java/com/mobixournal/ui/SettingsScreen.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettingsState.kt"]
-reviewed = 2026-12-08
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "cross-shell-settings-parity-audit"
 title = "Reconcile settings gaps (FOCUS_MODE, AUDIO, and row-level options)"
 description = "Reconcile unmapped settings sections (FOCUS_MODE on Android, AUDIO on Desktop) and missing row-level settings between SettingsScreen.kt and SettingsSections.kt. Shrink legacyUnmappedSections in CrossShellParityGuardTest.kt to empty and add key-level parity checks against SharedSettingsRegistry. Verify with CrossShellParityGuardTest, SettingsCopyParityTest, and :desktop:test."

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shared-settings-registry-in-core"
+title = "Shared SettingsRegistry in mobix-core: unify keys, defaults, and platform scope"
+description = "SharedSettings in mobix-core declares all 24 settings: 14 shared (id, type, per-shell key, default, note) and 10 platform-only with a reason. AppSettings and DesktopSettings read their defaults from it, SharedSettingsTest holds the registry and AppSettingsDefaultsTest/DesktopSettingsDefaultsTest hold each store to it. docs/codebase.md and docs/repo-layout.md name the new package; the window's action-control rules moved to docs/desktop-controls.md to keep interface-contract.md inside its budget."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-08
+completed = 2026-12-09
+tags = ["parity", "settings"]
+design = "none: the task refactors the settings stores and their defaults and changes no UI element."
+
+[[task]]
 id = "desktop-lane-a-taller-header-band-and-a-switch-s-mark-closer-to-its-word"
 title = "Desktop lane: a taller header band and a switch's mark closer to its word"
 description = "The lane's title has more air and a checkbox stands closer to its word. InspectorControls.kt: LANE_HEADER_HEIGHT goes 52 to 56 dp, so the title and its summary line sit 2 dp further from the band's top and its closing hairline; LaneRow and Field take a nameGap (default LANE_NAME_GAP 8 dp) and SwitchRow passes the new LANE_CHECK_GAP = 6 dp, because a mark is not a field. InspectorColours.kt is new: ColourRow and the two swatch constants moved out of InspectorControls.kt, which the change had pushed to 712 lines - the palette now owns its own file (85 lines) and the lane's measures file ends at 658. docs/interface-contract.md states the 56 dp band and the 6 dp switch gap in its distance list. :desktop:test ran 1264 tests with only the known DesktopDwellTest failure and the lane's own test passes with its clicks on the new rows; the guards keep the two failures already at HEAD (DocsGuardTest wall of text, PackageStructureTest desktop.settings=53 - desktop.tools did not grow past its cap with the new file). Looked at inspector-text.png: the title band is taller, the Face group's mark sits nearer Bold, and the Size and Ink groups keep their places. :desktop:createDistributable builds the exe."

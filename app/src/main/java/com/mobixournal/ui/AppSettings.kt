@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import android.content.Context
 import android.content.SharedPreferences
 import com.mobixournal.design.PenPalette
+import com.mobixournal.settings.SharedSettings
 import com.mobixournal.design.ShortcutKeys
 import com.mobixournal.render.BarrelAction
 import com.mobixournal.render.EraserMode; import com.mobixournal.render.QuickAction
@@ -116,7 +117,8 @@ data class AppSettings(
     /** The unit the page format — and so the quick size — is read in ([PageFormatPrefs]). */
     val pageSizeUnit: PageSizeUnit = PageSizeUnit.MM, val defaultPageStyle: String = DEFAULT_PAGE_STYLE, val defaultPageRulingMm: Double = DEFAULT_PAGE_RULING_MM, val defaultPageColor: Int = DEFAULT_PAGE_COLOR,
     val newDocumentFormat: NewDocumentFormat = NewDocumentFormat.MOBIX,
-    val embedPdfBackgrounds: Boolean = true, val autoSave: Boolean = false,
+    val embedPdfBackgrounds: Boolean = SharedSettings.bool("documents.embedPdf"),
+    val autoSave: Boolean = SharedSettings.bool("documents.autoSave"),
     /** When false, fingers only pan/zoom — never draw (palm-safe for stylus users). */
     val fingerDraws: Boolean = false,
     val barrelAction: BarrelAction = BarrelAction.ERASE,
@@ -128,21 +130,22 @@ data class AppSettings(
      * Switched off, every stroke is drawn at the size setting, so a pen stroke and a shape come out
      * the same thickness; on restores the taper.
      */
-    val pressureEnabled: Boolean = true,
+    val pressureEnabled: Boolean = SharedSettings.bool("pressure.enabled"),
     /** Scales the raw pressure before the minimum floor — Xournal++'s "pressure multiplier": raise it if you
      * write lightly; 1 leaves it as the digitiser reports it, and above 1 a stroke can exceed its nominal width. */
-    val pressureMultiplier: Float = 1f,
+    val pressureMultiplier: Float = SharedSettings.number("pressure.multiplier").toFloat(),
     /**
      * The floor under the filtered pressure — desktop Xournal++'s "minimum pressure". A zero-pressure
      * sample still leaves a light line at this fraction of the pen's width. Desktop's default is 0.05.
      */
-    val minimumPressure: Float = PressureCurve.MINIMUM_PRESSURE_DEFAULT,
+    val minimumPressure: Float = SharedSettings.number("pressure.minimum").toFloat(),
     /** How much digitiser detail a freehand stroke keeps (fidelity vs. file size). */
-    val strokePrecision: StrokePrecision = StrokePrecision.DEFAULT,
-    val recognizeShapes: Boolean = true,
-    val recognizeOnHold: Boolean = false, val shapeRecognitionSensitivity: Float = 1f,
+    val strokePrecision: StrokePrecision = StrokePrecision.valueOf(SharedSettings.text("stroke.precision")),
+    val recognizeShapes: Boolean = SharedSettings.bool("figure.recognizeShapes"),
+    val recognizeOnHold: Boolean = SharedSettings.bool("figure.recognizeOnHold"),
+    val shapeRecognitionSensitivity: Float = 1f,
     /** Whether newly inserted figures start with proportion lock enabled (closed padlock). */
-    val defaultFigureAspectLock: Boolean = true,
+    val defaultFigureAspectLock: Boolean = SharedSettings.bool("figure.defaultAspectLock"),
     /** Pull shape-tool endpoints onto the page background's ruling (grid/lined sheets only). */
     val snapToGrid: Boolean = false,
     /** Pull a selection's rotate handle onto 15-degree increments. */

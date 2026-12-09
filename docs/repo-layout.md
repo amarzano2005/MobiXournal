@@ -54,6 +54,7 @@ it, so it no longer tries.
 - `mobix-core/src/main/java/com/mobixournal/io`
 - `mobix-core/src/main/java/com/mobixournal/portability`
 - `mobix-core/src/main/java/com/mobixournal/render`
+- `mobix-core/src/main/java/com/mobixournal/settings`
 - `mobix-core/src/main/java/com/mobixournal/update`
 
 ### `desktop/src/main` — the window

@@ -44,6 +44,15 @@ structure:
 
 The package-by-package map is [repo-layout.md](repo-layout.md)'s.
 
+## The shared settings registry: one declaration for two shells
+
+The settings *stores* are per-shell by necessity — the tablet writes `SharedPreferences`, the window writes a properties file — but a setting is not.
+`mobix-core/src/main/java/com/mobixournal/settings/SharedSettings.kt` is the one place a shared setting is declared: its dotted `id`, its `SettingType`, the key it lives under in each shell (`androidKey`, `desktopKey`), the default a fresh install starts from, and a `note` for the settings that have no single textual default.
+The two stores point their defaults at it (`AppSettings`'s data-class defaults, `DesktopSettings`'s getters), so the same preference cannot answer two different defaults.
+`SharedSettingsTest` in the core holds the registry itself, while `AppSettingsDefaultsTest` and `DesktopSettingsDefaultsTest` hold each store to the registry's answer.
+The platform-only rows (`ANDROID_ONLY`, `DESKTOP_ONLY`) are the other half: a setting that exists in one shell only is an exception on record with a reason, not a gap nobody noticed.
+The tablet's settings surface is [chrome-settings.md](chrome-settings.md)'s, the window's is [desktop-settings.md](desktop-settings.md)'s; this section owns the shared declaration only.
+
 ## The shared core: no `android.*` in `mobix-core`
 
 `mobix-core` is the platform-free module: the document model, the XML/JSON layers, the `.xopp` and
