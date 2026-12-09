@@ -23,7 +23,7 @@ import com.mobixournal.format.model.TextElement
 @Composable
 internal fun TextBody(text: TextElement, commit: (Element) -> Unit) {
     val face = FontDescription.parse(text.font)
-    SectionCard("Face", divider = false) {
+    SectionCard("Face", first = true) {
         // A file may name a family this picker does not offer (`Arial`, `Sans Mono`); it is still the box's
         // family, so it joins the row as the picked answer instead of leaving nothing picked at all.
         val families = TEXT_FAMILIES + if (face.family in TEXT_FAMILIES) emptyList() else listOf(face.family)

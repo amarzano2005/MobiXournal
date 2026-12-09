@@ -106,10 +106,10 @@ internal val LANE_FOOTER_HEIGHT = 44.dp
  * A group's name sits **closer to the fields it names than to the group above it** — 20 + 12 dp over it, 8 + 6
  * under it — because the eye groups by distance: a name with equal air on both sides belongs to neither side.
  */
-internal val LANE_GROUP_GAP = 20.dp
+internal val LANE_GROUP_GAP = 16.dp
 
-/** Air over a group's name; the same distance under it, less [LANE_HEADING_GAP], holds it to its fields. */
-internal val LANE_HEADING_GAP = 12.dp
+/** Air between a group's rule and the name under it: the name belongs to its rule, not to the air above it. */
+internal val LANE_HEADING_GAP = 8.dp
 
 /** The air under a group's name: smaller than [LANE_HEADING_GAP], so the name leans onto its own fields. */
 internal val LANE_NAME_TO_FIELD = 8.dp
@@ -129,7 +129,7 @@ internal val LANE_LABEL_GAP = 4.dp
  * column is 104 dp because a shape's `Show side lengths` wrapped onto two lines in 88 and left a group
  * whose rows had two different heights.
  */
-internal val LANE_NAME_GAP = 12.dp
+internal val LANE_NAME_GAP = 8.dp
 
 /**
  * The narrowest row that still holds a name and a control beside it.
@@ -144,8 +144,8 @@ internal val LANE_ROW_MIN_WIDTH = 120.dp
 internal val LANE_PAIR_GAP = 16.dp
 
 /**
- * The width of a **number's** box: a number is a short answer, so its row does not claim the line and the
- * group stands a second one beside it — two radiuses, a side and its angle, a range's two ends.
+ * A **number's** box: a number is a short answer, so its row does not claim the line and the group stands a
+ * second one beside it — two radiuses, a side and its angle, a range's two ends.
  */
 internal val LANE_NUMBER_FIELD_WIDTH = 68.dp
 
@@ -254,15 +254,17 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
  * did not have. A group is a sign now and never a control, so the line reads the same everywhere
  * ([GroupHeading]) and its fields are never hidden from a reader who is looking for one.
  *
- * [divider] is false for the lane's **first** group: the header owns the line above it, and two rules 20 dp
- * apart would read as a mistake. The air between groups is kept, so the first name stands the same distance
- * under the header's line as every later name stands under its own.
+ * [first] is true for the lane's **first** group only: the header owns the line above it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SectionCard(title: String? = null, divider: Boolean = true, content: @Composable () -> Unit) {
-    Spacer(Modifier.height(LANE_GROUP_GAP))
-    if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+internal fun SectionCard(title: String? = null, first: Boolean = false, content: @Composable () -> Unit) {
+    // **Every group carries its own rule above it**; only the first group of a body has none, because the
+    // panel's header already closed with a line. One rule, no per-panel exception.
+    if (!first) {
+        Spacer(Modifier.height(LANE_GROUP_GAP))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+    }
     if (title != null) {
         GroupHeading(
             title,
@@ -272,9 +274,8 @@ internal fun SectionCard(title: String? = null, divider: Boolean = true, content
         )
     }
     // The group is a **flow, at most two rows to a line**: a row whose answer is a single value (a mark, a
-    // capsule, one number) is measured at its own width and the group packs two beside each other; a row
-    // that needs the width (text, a colour strip, a command) claims the line. Which rows share a line is no
-    // decision at the call site — it follows from what each row's answer is.
+    // capsule, one number) is measured at its own width and the group packs two beside each other, while a
+    // row that needs the width (text, a colour strip, a command) claims the line. No call site names a pair.
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET),
         horizontalArrangement = Arrangement.spacedBy(LANE_PAIR_GAP),
@@ -306,8 +307,7 @@ internal fun Readout(label: String, value: String) = LaneRow(label, claimsLine =
  *
  * **[claimsLine] is what the row's answer is.** A single value (a mark, a capsule, one number) is measured
  * at its own width, so the group can stand another such row beside it; free text, a multiline block, a
- * colour strip and a command take the line, because their answer has no natural width. The row does not
- * decide who its neighbour is — the group's flow does ([SectionCard]).
+ * colour strip and a command take the line. The row does not decide who its neighbour is — the flow does.
  */
 @Composable
 private fun LaneRow(label: String, claimsLine: Boolean = true, control: @Composable () -> Unit) {

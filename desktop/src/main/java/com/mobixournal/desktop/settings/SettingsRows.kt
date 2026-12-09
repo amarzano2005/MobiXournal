@@ -124,10 +124,6 @@ internal object SettingsMetrics {
     val INDEX_ROW_HEIGHT = 40.dp
 }
 
-private class CardDividerPositions {
-    var ys: List<Float> = emptyList()
-}
-
 /**
  * Desktop property group: an accent-marked heading and aligned summary, then the group's rows separated
  * by inset hairlines.
@@ -142,45 +138,17 @@ internal fun SettingsGroup(title: String, summary: String? = null, content: @Com
     // groups, 12 dp over a name, 8 dp under it. The name's bar starts on the edge the rows start on, which is
     // what the lane does too — the page used to indent its rows 15 dp past the bar.
     Spacer(Modifier.height(LANE_GROUP_GAP))
+    // **The group's rule**, at the lane's place: one hairline above the name and **nothing inside the group**.
+    // The rows used to be split among themselves instead, so the page had two kinds of line — a rule between
+    // two settings that belong together, and no rule where a new group began — and the reader had to guess
+    // which was which. One rule, above the group, is the same sentence the properties lane says.
+    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
     GroupHeading(
         title,
         Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
         summary,
     )
-    val dividers = remember { CardDividerPositions() }
-    val hairline = DesktopTheme.hairline
-    androidx.compose.ui.layout.Layout(
-        content = content,
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val inset = ROW_INSET.toPx()
-                val stroke = 1.dp.toPx()
-                if (size.width > inset * 2) {
-                    dividers.ys.forEach { y ->
-                        drawLine(hairline, Offset(inset, y), Offset(size.width - inset, y), strokeWidth = stroke)
-                    }
-                }
-            },
-    ) { measurables, constraints ->
-        val childConstraints = constraints.copy(minWidth = constraints.maxWidth)
-        val placeables = measurables.map { it.measure(childConstraints) }
-        val totalHeight = placeables.sumOf { it.height }
-        val ys = ArrayList<Float>(placeables.size)
-        var y = 0
-        placeables.forEachIndexed { index, placeable ->
-            y += placeable.height
-            if (index < placeables.lastIndex) ys += y.toFloat()
-        }
-        dividers.ys = ys
-        layout(constraints.maxWidth, totalHeight) {
-            var curY = 0
-            placeables.forEach { placeable ->
-                placeable.placeRelative(0, curY)
-                curY += placeable.height
-            }
-        }
-    }
+    Column(Modifier.fillMaxWidth()) { content() }
 }
 
 /** A desktop property row: readable label/help on the left and a stable control column on the right. */

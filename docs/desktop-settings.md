@@ -18,7 +18,7 @@ The index lists **twelve sections** using shared Settings glyphs and four areas.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
-Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): one accent-marked heading (`tools/GroupHeading.kt`, `13 sp` Medium behind a 3 dp accent bar, never a fold) with whitespace and hairlines separating aligned property rows, with no 12 dp card around them. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
+Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): one accent-marked heading (`tools/GroupHeading.kt`, `14 sp` Medium behind a 3 dp accent bar, never a fold) with one hairline above the group and nothing inside it, with no 12 dp card around them. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
 
 The index row shows the section's glyph, name and concise live readout (`sectionLiveValue`), so current values are readable without opening every page.
 The selected section is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet steel
@@ -40,7 +40,7 @@ Rows keep a 48 dp hit area, the name and its note on the left and the control at
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
 visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts
 with its title, and its one-line summary is shown beneath the title and in the help footer while the pointer is on the index row. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
-never copied under every row. Groups use flat property sections with inset hairlines: a heading, whitespace and one rule between two rows, with no card, fill or rim of their own.
+never copied under every row. Groups use flat property sections: a hairline above the group, then its heading and its rows with no rule between them, and no card, fill or rim of their own. The rule is the lane's own (`SectionCard`), so a boundary between two groups reads the same in the Settings page and in the properties lane.
 
 ### The page's grammar
 

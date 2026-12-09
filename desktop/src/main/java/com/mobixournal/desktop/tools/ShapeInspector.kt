@@ -24,7 +24,7 @@ internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit)
     } else {
         PolygonGeometrySection(shape, commit)
     }
-    SectionCard("Outline", divider = false) {
+    SectionCard("Outline", first = true) {
         NumberField("width pt", shape.strokeWidth) { value ->
             if (value in 0.5..30.0 && value != shape.strokeWidth) {
                 commit(shape.copy(strokeWidth = value))
