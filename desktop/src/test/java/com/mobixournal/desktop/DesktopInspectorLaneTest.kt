@@ -452,23 +452,23 @@ class DesktopInspectorLaneTest {
             val preview = File("build/desktop-render/inspector-text.png").also { it.parentFile.mkdirs() }
             preview.writeBytes(scene.render().encodeToData()!!.bytes)
 
-            // Every row is the lane's one shape — the name in the 104 dp name column, the control in what
-            // is left of the 380 dp lane, which starts at x 758 — so the clicks are read off the lane as
-            // the window draws it rather than carried over from the older, stacked card.
-            click(scene, 820, 209)
+            // Every row is the lane's one shape — the name at the row's left edge and its control one
+            // LANE_NAME_GAP after the word — so the clicks are read off the lane as the window draws it
+            // rather than carried over from the older, stacked card: Bold's mark sits at (708, 212).
+            click(scene, 708, 212)
             assertEquals("Bold is set", "Sans Bold", textBox(tab).font)
-            click(scene, 820, 209)
+            click(scene, 708, 212)
             assertEquals("and the same switch takes it away again", "Sans", textBox(tab).font)
 
-            click(scene, 820, 209)
-            click(scene, 820, 249)
+            click(scene, 708, 212)
+            click(scene, 708, 252)
             assertEquals("the italic switch adds to the bold, not over it", "Sans Bold Italic", textBox(tab).font)
 
             // The family is the window's select now, and its answers are a window popup: a headless scene
             // draws no popup layer, so the family is held by the lane's own model tests (`withFamily` in
             // DesktopTextStyleTest) and these clicks prove that the cards compose with each other — the
             // italic adds to the bold instead of over it, and the ink keeps the face.
-            click(scene, 795, 476)
+            click(scene, 739, 475)
             assertEquals("the ink keeps the face", "Sans Bold Italic", textBox(tab).font)
             assertEquals("and is the swatch that was clicked", 0xFFFF0000.toInt(), textBox(tab).color)
             assertEquals("the size was never touched", 18.0, textBox(tab).size, 1e-9)

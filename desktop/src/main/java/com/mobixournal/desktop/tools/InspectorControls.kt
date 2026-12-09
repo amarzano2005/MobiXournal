@@ -128,17 +128,28 @@ internal val LANE_LABEL_GAP = 4.dp
  * column is 104 dp because a shape's `Show side lengths` wrapped onto two lines in 88 and left a group
  * whose rows had two different heights.
  */
-internal val LANE_ROW_NAME_WIDTH = 104.dp
+internal val LANE_NAME_GAP = 12.dp
 
 /**
  * The narrowest row that still holds a name and a control beside it.
  *
- * The lane can be dragged down to 320 dp, where the body's content is 258 dp and a name plus a field no
- * longer fit on one line; under this measure the row folds back to the stacked shape. The measure is the
- * **row's own width**, not the lane's: an equation row spends 22 dp of its row on the curve's colour dot,
- * and it still folds back with the rest at the lane's minimum.
+ * Only a genuinely small row folds back: the name takes its own width now, so a row of 120 dp still holds a
+ * short word and a field. The measure is the **row's own width**, not the lane's — a half of a [LanePair]
+ * is narrower than any lane.
  */
-internal val LANE_ROW_MIN_WIDTH = 280.dp
+internal val LANE_ROW_MIN_WIDTH = 120.dp
+
+/** Air between a row's name and the control that follows it: the two are one sentence. */
+internal val LANE_PAIR_GAP = 16.dp
+
+/**
+ * The narrowest **pair** of short rows that still stands side by side.
+ *
+ * A range's two ends, a grid's two counts and a shape's side and angle are one idea in two numbers, so they
+ * share a line while each half can hold a name and its field; under this measure the pair stacks, because a
+ * half of it is narrower than [LANE_ROW_MIN_WIDTH] plus a field.
+ */
+internal val LANE_PAIR_MIN_WIDTH = 260.dp
 
 /**
  * The lane's **one left edge**: the 12 dp air the scrolling body is padded with plus the 16 dp a group takes
@@ -284,8 +295,10 @@ internal fun Readout(label: String, value: String) = LaneRow(label) {
  * The row owns its half of [LANE_ROW_GAP] above and below, so a group's first and last rows stand the same
  * distance from its name and its hairline as two neighbours stand from each other.
  *
- * Under [LANE_ROW_MIN_WIDTH] the row folds back to a name over its control: a 320 dp lane has no room for
- * both, and a name clipped into a field is worse than a stacked form.
+ * **The control follows the name.** It used to start on a fixed column of 104 dp, so `Bold` left a gap as
+ * wide as the longest name in the panel and its mark looked like something else's control. The name takes
+ * its own width and the control starts one [LANE_NAME_GAP] later, so a row reads as one sentence and a value
+ * that needs the width (a field, a select's capsule) still reaches the row's edge.
  */
 @Composable
 private fun LaneRow(label: String, control: @Composable () -> Unit) {
@@ -298,13 +311,31 @@ private fun LaneRow(label: String, control: @Composable () -> Unit) {
             }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    label,
-                    color = DesktopTheme.inkMuted,
-                    style = DesktopTheme.label,
-                    modifier = Modifier.width(LANE_ROW_NAME_WIDTH),
-                )
+                Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                Spacer(Modifier.width(LANE_NAME_GAP))
                 Box(Modifier.weight(1f)) { control() }
+            }
+        }
+    }
+}
+
+/**
+ * **Two short rows on one line**, when the group has the width: a range's ends, a grid's counts, a shape's
+ * side and its angle. One idea in two numbers belongs on one line, and the panel has the width for it at
+ * every lane size; the pair stacks under [LANE_PAIR_MIN_WIDTH] instead of squeezing both fields.
+ */
+@Composable
+internal fun LanePair(left: @Composable () -> Unit, right: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < LANE_PAIR_MIN_WIDTH) {
+            Column(Modifier.fillMaxWidth()) {
+                left()
+                right()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LANE_PAIR_GAP)) {
+                Box(Modifier.weight(1f)) { left() }
+                Box(Modifier.weight(1f)) { right() }
             }
         }
     }

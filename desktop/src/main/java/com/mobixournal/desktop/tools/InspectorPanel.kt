@@ -231,12 +231,18 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
         )
     }
     SectionCard("Domain") {
-        Field("x from") {
-            ValueField(pending.xMin, numeric = true, onDraft = { pending.xMin = it }, onCommit = {})
-        }
-        Field("x to") {
-            ValueField(pending.xMax, numeric = true, onDraft = { pending.xMax = it }, onCommit = {})
-        }
+        LanePair(
+            left = {
+                Field("x from") {
+                    ValueField(pending.xMin, numeric = true, onDraft = { pending.xMin = it }, onCommit = {})
+                }
+            },
+            right = {
+                Field("x to") {
+                    ValueField(pending.xMax, numeric = true, onDraft = { pending.xMax = it }, onCommit = {})
+                }
+            },
+        )
         if (pending.domain == null) {
             Text("x to must be greater than x from", color = DesktopTheme.danger, style = DesktopTheme.label)
         }
@@ -252,12 +258,28 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
         }
         SwitchRow("Shade integral", pending.shade) { pending.shade = it }
         if (pending.shade) {
-            Field("shade from") {
-                ValueField(pending.shadeFrom, numeric = true, onDraft = { pending.shadeFrom = it }, onCommit = {})
-            }
-            Field("shade to") {
-                ValueField(pending.shadeTo, numeric = true, onDraft = { pending.shadeTo = it }, onCommit = {})
-            }
+            LanePair(
+                left = {
+                    Field("shade from") {
+                        ValueField(
+                            pending.shadeFrom,
+                            numeric = true,
+                            onDraft = { pending.shadeFrom = it },
+                            onCommit = {},
+                        )
+                    }
+                },
+                right = {
+                    Field("shade to") {
+                        ValueField(
+                            pending.shadeTo,
+                            numeric = true,
+                            onDraft = { pending.shadeTo = it },
+                            onCommit = {},
+                        )
+                    }
+                },
+            )
         }
     }
 }
@@ -286,12 +308,18 @@ private const val MAX_EQUATIONS = 6
 @Composable
 private fun TableQuestion(pending: PendingPlacement) {
     SectionCard("Grid", divider = false) {
-        NumberField("columns", pending.columns.toDouble()) { value ->
-            pending.columns = value.toInt().coerceIn(1, 30)
-        }
-        NumberField("rows", pending.rows.toDouble()) { value ->
-            pending.rows = value.toInt().coerceIn(1, 200)
-        }
+        LanePair(
+            left = {
+                NumberField("columns", pending.columns.toDouble()) { value ->
+                    pending.columns = value.toInt().coerceIn(1, 30)
+                }
+            },
+            right = {
+                NumberField("rows", pending.rows.toDouble()) { value ->
+                    pending.rows = value.toInt().coerceIn(1, 200)
+                }
+            },
+        )
         SwitchRow("Header row", pending.header) { pending.header = it }
     }
 }
@@ -327,12 +355,18 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
     }
     SectionCard("Function") {
         PlotEquations(plot, commit)
-        NumberField("x from", plot.xMin) { value ->
-            if (value < plot.xMax) commit(plot.copy(xMin = value))
-        }
-        NumberField("x to", plot.xMax) { value ->
-            if (value > plot.xMin) commit(plot.copy(xMax = value))
-        }
+        LanePair(
+            left = {
+                NumberField("x from", plot.xMin) { value ->
+                    if (value < plot.xMax) commit(plot.copy(xMin = value))
+                }
+            },
+            right = {
+                NumberField("x to", plot.xMax) { value ->
+                    if (value > plot.xMin) commit(plot.copy(xMax = value))
+                }
+            },
+        )
         NumberField("samples", plot.samples.toDouble()) { value ->
             val rounded = value.toInt()
             if (rounded in 8..4000 && rounded != plot.samples) commit(plot.copy(samples = rounded))
@@ -352,12 +386,18 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
             commit(withFlags(plot, shade = if (on) PlotShading(plot.xMin, plot.xMax) else null))
         }
         plot.shadeIntegral?.let { shade ->
-            NumberField("shade from", shade.from) { value ->
-                if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
-            }
-            NumberField("shade to", shade.to) { value ->
-                if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
-            }
+            LanePair(
+                left = {
+                    NumberField("shade from", shade.from) { value ->
+                        if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
+                    }
+                },
+                right = {
+                    NumberField("shade to", shade.to) { value ->
+                        if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
+                    }
+                },
+            )
         }
     }
     SectionCard("Look") {
@@ -462,14 +502,20 @@ private fun withFlags(
 @Composable
 private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
     SectionCard("Grid", divider = false) {
-        NumberField("columns", table.colWidths.size.toDouble()) { value ->
-            val columns = value.toInt().coerceIn(1, 30)
-            if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
-        }
-        NumberField("rows", table.rowHeights.size.toDouble()) { value ->
-            val rows = value.toInt().coerceIn(1, 200)
-            if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
-        }
+        LanePair(
+            left = {
+                NumberField("columns", table.colWidths.size.toDouble()) { value ->
+                    val columns = value.toInt().coerceIn(1, 30)
+                    if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
+                }
+            },
+            right = {
+                NumberField("rows", table.rowHeights.size.toDouble()) { value ->
+                    val rows = value.toInt().coerceIn(1, 200)
+                    if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
+                }
+            },
+        )
         SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
     }
     SectionCard("Rules") {

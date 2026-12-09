@@ -59,12 +59,22 @@ private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element
     val frame = ParametricShapes.conicFrame(shape)
     if (frame != null) {
         SectionCard("Geometry") {
-            NumberField("radius x pt", frame.rx) { rx ->
-                if (rx >= 4.0 && rx != frame.rx) commit(ParametricShapes.setConicRadii(shape, rxPt = rx))
-            }
-            NumberField("radius y pt", frame.ry) { ry ->
-                if (ry >= 4.0 && ry != frame.ry) commit(ParametricShapes.setConicRadii(shape, ryPt = ry))
-            }
+            LanePair(
+                left = {
+                    NumberField("radius x pt", frame.rx) { rx ->
+                        if (rx >= 4.0 && rx != frame.rx) {
+                            commit(ParametricShapes.setConicRadii(shape, rxPt = rx))
+                        }
+                    }
+                },
+                right = {
+                    NumberField("radius y pt", frame.ry) { ry ->
+                        if (ry >= 4.0 && ry != frame.ry) {
+                            commit(ParametricShapes.setConicRadii(shape, ryPt = ry))
+                        }
+                    }
+                },
+            )
             if (shape.shape == ParametricShapes.ELLIPSE) {
                 Spacer(Modifier.height(LANE_ROW_GAP))
                 val avgR = (frame.rx + frame.ry) / 2.0
@@ -90,16 +100,22 @@ private fun PolygonGeometrySection(shape: ParametricShapeElement, commit: (Eleme
         for (index in shape.vertices.indices) {
             val side = ParametricShapes.sideLengthPt(shape, index)
             val angle = ParametricShapes.interiorAngleDeg(shape, index)
-            NumberField("side ${index + 1} pt", side) { length ->
-                if (length > 0.5 && length != side) {
-                    commit(ParametricShapes.setSideLength(shape, index, length))
-                }
-            }
-            NumberField("angle ${index + 1} °", angle) { deg ->
-                if (deg in 1.0..179.0 && deg != angle) {
-                    commit(ParametricShapes.setInteriorAngle(shape, index, deg))
-                }
-            }
+            LanePair(
+                left = {
+                    NumberField("side ${index + 1} pt", side) { length ->
+                        if (length > 0.5 && length != side) {
+                            commit(ParametricShapes.setSideLength(shape, index, length))
+                        }
+                    }
+                },
+                right = {
+                    NumberField("angle ${index + 1} °", angle) { deg ->
+                        if (deg in 1.0..179.0 && deg != angle) {
+                            commit(ParametricShapes.setInteriorAngle(shape, index, deg))
+                        }
+                    }
+                },
+            )
         }
     }
     SectionCard("Labels") {
