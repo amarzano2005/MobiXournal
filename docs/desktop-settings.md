@@ -9,13 +9,14 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 `Ctrl+,` (or the header menu's Settings row) opens a **floating surface over the page** — under a scrim, an opaque body with a desktop popup border and compact corner — so a setting is changed while looking at the thing it changes, and nothing behind the panel reads as a control while the settings own the pointer. The pointer is the panel's while it is up: a press or a wheel notch on a row never reaches the page behind it, because a sheet that read the click would ink what nothing on screen was marking. It is **draggable by its title bar**: it opens centred, which is over the sheet the reader came to compare against, and dragging it is how the thing being changed is kept in view. The offset is clamped so the panel cannot be lost off an edge, and it is not stored — a window that opened with its panel half off the screen would hide the controls the user needs. The body and nested lists follow the opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
 
-The index lists **twelve sections** using shared Settings glyphs, in the tablet's own areas and in the tablet's own order — each area has the sections a window can answer, and a page the window has no row for is left out rather than shown as a list of "tablet only".
+The index lists the tablet's **eight pages in three groups**, minus **Focus mode**, which the window has no bar for.
 
-- **Input** contains **Stylus** and **Shortcuts**.
-- **Drawing** contains **Figures**, **Colors**, and **Ring**.
-- **Interface** contains **Toolbars**, **Navigation**, and **Appearance**.
-- **App & data** contains **Documents**, **Audio**, and **Backup**.
-- **About** contains **About**, alone as it is on the tablet.
+- **Drafting** contains **Input**, **Canvas**, and **Palette & Ring**.
+- **Interface** contains **Appearance & Toolbars** and **Shortcuts**.
+- **System** contains **Files** and **About**.
+
+A page the tablet splits in two is one page here: **Palette & Ring** is its Colors and Ring, **Appearance & Toolbars** is its Appearance and Toolbars, and **Files** is its Documents and Storage plus the window's own **Audio** and **Backup** sections.
+Each page below is named as the index names it.
 
 **About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
 
@@ -70,11 +71,11 @@ Every stored answer lives in `DesktopSettings` (`%APPDATA%\MobiXournal\desktop.p
 the moment the row is clicked, and is read back by the next window — a setting that only reached Compose
 state would look right until the next launch.
 
-## Appearance — the tone, and the status bar
+## Appearance & Toolbars, the appearance — the tone and the status bar
 
 **Theme** (`interface.theme`) is the window's tone — **System**, **Dark** or **Light**, System when the file says nothing: the window asks Windows' own *Choose your mode* once, and a host that cannot be asked is dark.
 One flag decides every colour in `DesktopTheme`, so desk, bands, ink and rims turn over together.
-Under **Appearance**, display controls and status readouts have separate groups:
+Under **Appearance & Toolbars**, display controls and status readouts have separate groups:
 
 - **Full screen** (`F11`, or the row's checkbox). The window takes the whole screen through its own
   placement (`FullScreenMode`), and gives it back to the placement it had. Deliberately **not stored**: a
@@ -138,7 +139,7 @@ to the sibling. A last tool that is itself in the family cannot be the answer, s
 
 Which member a press **picks** is a choice, answered **in the toggle's own row** — *Partial / Whole stroke*
 beside `Toggle eraser`, *Lasso / Marquee* beside `Toggle selection` — and stored as `interface.toggleEraser`
-and `interface.toggleSelection`. The hand has no siblings, so its row is alone. Under **Figures**,
+and `interface.toggleSelection`. The hand has no siblings, so its row is alone. Under **Canvas**,
 **Sensitivity** (`figure.recognizeSensitivity`, `0.6×–1.4×`, default `1.0×`) scales `ShapeRecognizer`
 tolerances when `Snap when` is active.
 
@@ -146,9 +147,9 @@ The bindings the table does **not** own stay in `DesktopKeys.unlistedCommand`: `
 Italian keyboard, the keypad's `+`/`-`, `Backspace` beside `Delete`, and the arrows beside the page keys. They
 are not rows, so they are not remappable.
 
-## Stylus — the tablet's own section
+## Input — the tablet's own page
 
-Under **Stylus**, in two groups — the pen's **Pressure** (what it is read from, whether a press changes the
+Under **Input**, in two groups — the pen's **Pressure** (whether a press changes the
 width, and the preset that names its two numbers followed by those numbers) and the **Active area** the device
 reads — because the hand decides how hard it presses while the device decides how far that hand travels:
 
@@ -194,9 +195,9 @@ The mechanism is a real context of the window's own: `TabletAreaMap` turns the r
 `CXO_SYSTEM` cleared — a screen-mapped context would ignore every field. A driver that declares no usable
 axis, or a context it refuses to open, **keeps the system context** rather than leaving a dead pen.
 
-## Ring — the ring drawn, and what each face holds
+## Palette & Ring, the ring — what each face holds
 
-Under **Drawing**, beside **Colors** (the palette's own page — [colours.md](colours.md)): **the ring as it is drawn at the pen** — one glass disc, the same faces in
+Under **Palette & Ring**, beside the palette's own rows ([colours.md](colours.md)): **the ring as it is drawn at the pen** — one glass disc, the same faces in
 the same order — not a list of rows, so the page answers *what does my ring look like*. **Clicking a face**
 opens its chooser, the three families the ring can hold, each with every answer it has: **Colours** (the
 palette's swatches, the custom HEX one included), **Tools** (every tool the window puts in hand, from the pen
@@ -209,9 +210,9 @@ wears the key chip's own box rimmed in the accent, and the chooser opens beside 
 fits the panel rather than off its edge. There is no *side button* row: on a PC a pen's buttons arrive as
 keyboard keys, so the key is the whole door.
 
-## Toolbar — the strips' place and their order
+## Appearance & Toolbars, the strips — their place and their order
 
-Under **Toolbar**, in two groups, because *where* the strip stands and *what order* it lists the tools in are
+Under **Appearance & Toolbars**, in two groups, because *where* the strip stands and *what order* it lists the tools in are
 two different questions:
 
 - **Tool strips → Placement** (`stripPlacement`): **Left**, **Right** or **Top**, and nothing else. Left and
@@ -230,9 +231,9 @@ two different questions:
   the factory order is every slot not in `toolbar.order`, so it writes nothing. A fresh install opens on
   that order: the ink tools, the selection and text commands, the figures, the STEM slots, then the guides. Users can also **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`), overriding automatic family rules until **Restore to defaults**.
 
-## Figures — a width of their own
+## Canvas, the figures — a width of their own
 
-Under **Figures**: the **preset** (the tablet's three S/M/L slots, `PenPalette.DEFAULT_WIDTHS`) and a
+Under **Canvas**: the **preset** (the tablet's three S/M/L slots, `PenPalette.DEFAULT_WIDTHS`) and a
 **slider** for anything between them (`figures.width`). A figure has no pressure — it is drawn at its full
 width — so this value is what a rectangle, an arrow, a circuit or a placed element is stroked with, and it
 is why a figure can match a light pen stroke instead of the pen's widest slot. The pen's own widths stay in
@@ -244,16 +245,16 @@ with the angles a scalene one is built from (`figure.*`, read and written by `Fi
 tablet's own four and three, so a figure is the same on both shells; the rows only appear where they apply
 (the scalene's angles are not shown for an equilateral triangle).
 
-## Documents — the container a new file is born as
+## Files, documents — the container a new file is born as
 
-Under **Documents**, **New document** (`documents.format`) is the tablet's three-way choice: **`.mobix`**
+Under **Files**: **New document** (`documents.format`) is the tablet's three-way choice: **`.mobix`**
 keeps figures and tables as recipes, **`.xopp`** is a plain gzip document for desktop Xournal++, and
 **zipped `.xopp`** carries its attachments inside one file. The tab a new document opens in is written as
 that container, and its proposed name carries the same suffix (`Untitled 1.mobix`), so the first save writes
 what the setting promised. **Save As** still switches either way, and an opened document keeps its own
 format whatever this row says (`docs/mobix-format.md`).
 
-## Audio — the microphone and the output
+## Files, audio — the microphone and the output
 
 Under **Audio**, **Microphone** (`audio.inputDevice`) and **Output** (`audio.outputDevice`) are the devices
 this machine has, by the platform's own names, with **System default** as the first answer — the answer a
@@ -267,9 +268,9 @@ player fall back to default if a device disappears mid-session (`DesktopAudioDev
 changed with the row's secondary **Choose…**/**Change…** button rather than by clicking the row)
 copy takes externally on completion while keeping them in the document. **Input level** monitors the microphone.
 
-## Navigation — zoom stepping and smooth scrolling
+## Canvas, navigation — zoom stepping and smooth scrolling
 
-Under **Navigation**, document opening (`interface.fitOnOpen`, **Fit width** by default — a document opens at
+Under **Canvas**: document opening (`interface.fitOnOpen`, **Fit width** by default — a document opens at
 100 %, its width filling the window), the sidebar policy (`interface.sidebarPolicy`), and canvas navigation feel:
 
 - **Zoom step**: **Wheel & dial rate** (`navigation.zoomStepWheel`, 2…30%, default 12%) sets the exponential zoom
@@ -282,9 +283,9 @@ Under **Navigation**, document opening (`interface.fitOnOpen`, **Fit width** by 
   16…160 dp, default 64 dp) sets travel per notch, and **Scroll fluidity** (`navigation.scrollFluidity`, 10…90%,
   default 60%) balances responsiveness and glide. **Restore to defaults** at the end of **Zoom steps & scrolling** restores the values in that group.
 
-## Backup — the settings, in a file
+## Files, backup — the settings, in a file
 
-Under **Backup**, **Export settings…** writes every choice in `desktop.properties` to a file with a stamp
+Under **Files**: **Export settings…** writes every choice in `desktop.properties` to a file with a stamp
 (`backup.format` / `backup.version`), and **Import settings…** reads one back (`DesktopSettingsBackup`). The
 import is **wholesale**: a backup is a configuration, so a key it does not carry is a key that was not set
 when it was written. A file that is not a backup, or one written by a newer build, is **refused with its

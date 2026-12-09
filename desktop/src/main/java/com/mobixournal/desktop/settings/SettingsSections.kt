@@ -41,18 +41,16 @@ import kotlin.math.roundToInt
 
 /** Desktop task areas, in their visible navigation order (matching mobile); section IDs remain stable. */
 /**
- * The index's areas, in the tablet's own order (`SettingsArea`): the four things the settings are *about*,
- * then the app as an artefact.
+ * The index's three groups, as the tablet words them (`SettingsGroupCategory`): what the pen draws with,
+ * how the window is laid out, and what the app keeps.
  *
- * A reader who moves between the two shells should find the same subject in the same place, so an area here
- * is the tablet's area with the sections a window cannot answer taken out — never a regrouping of its own.
+ * A reader who moves between the two shells must find the same group in the same place, so these are the
+ * tablet's own three categories and never a regrouping of the window's own.
  */
 enum class DesktopSettingArea(val title: String) {
-    INPUT("Input"),
-    DRAWING("Drawing"),
+    DRAFTING("Drafting"),
     INTERFACE("Interface"),
-    APP("App & data"),
-    ABOUT("About"),
+    SYSTEM("System"),
 }
 
 /**
@@ -81,38 +79,34 @@ enum class DesktopSettingSection(
     val keywords: String,
     val glyph: SettingsGlyph,
 ) {
-    STYLUS(
-        "Stylus",
-        "Pen input, pressure presets and tablet mapping.",
-        "tablet pen stylus wintab windows ink pressure stream driver sensitivity multiplier minimum " +
-            "curve active area eraser tip thickness preset presets name save profile",
+    INPUT(
+        "Input",
+        "Pressure curve, presets and tablet mapping.",
+        "input stylus pen tablet wintab windows ink pressure stream driver sensitivity multiplier " +
+            "minimum curve active area eraser tip thickness preset presets name save profile hover finger",
         SettingsGlyph.STYLUS,
     ),
-    TOOLBAR(
-        "Toolbars",
-        "Toolbar position and button order.",
-        "toolbar workspace tools strip rail ribbon top side left right placement layout buttons order reorder",
-        SettingsGlyph.TOOLBAR,
-    ),
-    FIGURES(
-        "Figures",
-        "The width the figure tools draw at, and each figure's own variant.",
-        "figures shapes size stroke width presets geometry triangle trapezoid polygon sides " +
-            "variants angles recognize recognition",
+    CANVAS(
+        "Canvas",
+        "Page size, snapping, figures and momentum.",
+        "canvas page size paper ruling snapping grid rotation figures shapes geometry triangle trapezoid " +
+            "polygon angles recognition momentum panning navigation zoom fit scrolling sidebar smooth " +
+            "scroll distance wheel notch",
         SettingsGlyph.FIGURES,
     ),
-    COLORS(
-        "Colors",
-        "The palette, the pen's colour and width, the line style and the favourites.",
-        "colours colors palette swatch favourites favorites add remove delete redefine restore reset " +
-            "width thickness line style dashed",
-        SettingsGlyph.COLORS,
-    ),
-    RING(
-        "Ring",
-        "What the pen-tip ring holds, and the key that opens it.",
-        "ring radial hud pen-tip wheel summon key swatches widths tools pen highlighter eraser",
+    PALETTE_RING(
+        "Palette & Ring",
+        "Color swatches and the pen-tip ring.",
+        "palette ring radial hud pen-tip colour color swatch favourites favorites add remove delete " +
+            "redefine restore reset width thickness line style dashed wheel summon key",
         SettingsGlyph.RING,
+    ),
+    WORKSPACE(
+        "Appearance & Toolbars",
+        "Theme, toolbar position, button visibility and order.",
+        "workspace appearance theme dark light system full screen status bar frame time painting refresh " +
+            "display toolbar tools strip rail ribbon top side left right placement layout buttons order reorder",
+        SettingsGlyph.APPEARANCE,
     ),
     SHORTCUTS(
         "Shortcuts",
@@ -120,35 +114,13 @@ enum class DesktopSettingSection(
         "shortcuts workspace keys keyboard binding remap conflict reset",
         SettingsGlyph.SHORTCUTS,
     ),
-    AUDIO(
-        "Audio",
-        "The microphone it records from and the output it plays through.",
-        "audio microphone mic input output device speaker headphones level meter record playback",
-        SettingsGlyph.AUDIO,
-    ),
-    NAVIGATION(
-        "Navigation",
-        "Page layout, zoom steps and smooth scrolling.",
-        "navigation zoom fit page width panning scrolling sidebar page list smooth scroll distance wheel notch",
-        SettingsGlyph.NAVIGATION,
-    ),
-    APPEARANCE(
-        "Appearance",
-        "Theme, full-screen display and status bar.",
-        "appearance workspace theme dark light system status bar readout frame time paint refresh display",
-        SettingsGlyph.APPEARANCE,
-    ),
-    DOCUMENTS(
-        "Documents",
-        "The format a new document is written in, and its page.",
-        "documents format mobix xopp zipped package new default page size paper",
+    FILES(
+        "Files",
+        "File format, storage, backup and reset.",
+        "files documents format mobix xopp zipped package new default page size paper storage audio " +
+            "microphone mic input output device speaker headphones level meter record playback backup " +
+            "restore settings export import file transfer reset",
         SettingsGlyph.DOCUMENTS,
-    ),
-    BACKUP(
-        "Backup",
-        "Export, import and reset your application settings.",
-        "backup restore settings export import file transfer reset",
-        SettingsGlyph.BACKUP,
     ),
     ABOUT(
         "About",
@@ -158,14 +130,12 @@ enum class DesktopSettingSection(
     ),
     ;
 
-    /** The area of the index this section is listed under. */
+    /** The group of the index this section is listed under. */
     val area: DesktopSettingArea
         get() = when (this) {
-            STYLUS, SHORTCUTS -> DesktopSettingArea.INPUT
-            FIGURES, RING, COLORS -> DesktopSettingArea.DRAWING
-            TOOLBAR, NAVIGATION, APPEARANCE -> DesktopSettingArea.INTERFACE
-            DOCUMENTS, AUDIO, BACKUP -> DesktopSettingArea.APP
-            ABOUT -> DesktopSettingArea.ABOUT
+            INPUT, CANVAS, PALETTE_RING -> DesktopSettingArea.DRAFTING
+            WORKSPACE, SHORTCUTS -> DesktopSettingArea.INTERFACE
+            FILES, ABOUT -> DesktopSettingArea.SYSTEM
         }
 
     /** Whether this section answers [needle] — its title, its summary, aliases or commands. */
@@ -179,23 +149,21 @@ enum class DesktopSettingSection(
 
     companion object {
         /**
-         * One order for the visible index, searches and their fallback page: the tablet's own order, read
-         * area by area, with the sections a window does not have left out.
+         * One order for the visible index, searches and their fallback page: the tablet's eight pages in
+         * their three groups, minus **Focus mode**, which the window has no bar for.
          *
-         * `Stylus, Shortcuts` is the tablet's **Input** group, `Figures, Colors, Ring` its **Drawing** group
-         * without the pages a window has no rows for, `Toolbars, Navigation, Appearance` its **Interface**
-         * group, and `Documents, Audio, Backup` its **App & data** group with the window's own Audio page in
-         * the place the tablet keeps its recordings. **About** closes the list on its own, as it does there.
+         * `Input, Canvas, Palette & Ring` are the tablet's **Drafting** group, `Appearance & Toolbars,
+         * Shortcuts` its **Interface** group, and `Files, About` its **System** group. A page the tablet
+         * splits into two (`Colors` + `Ring`, `Appearance` + `Toolbars`, `Documents` + `Storage` + `Backup`)
+         * is one page here, as it is there.
          */
         val ORDERED: List<DesktopSettingSection> = listOf(
-            STYLUS, SHORTCUTS,
-            FIGURES, COLORS, RING,
-            TOOLBAR, NAVIGATION, APPEARANCE,
-            DOCUMENTS, AUDIO, BACKUP,
-            ABOUT,
+            INPUT, CANVAS, PALETTE_RING,
+            WORKSPACE, SHORTCUTS,
+            FILES, ABOUT,
         )
-        /** The section a window opens on: the **pen**, the page every session starts from. */
-        val DEFAULT: DesktopSettingSection = STYLUS
+        /** The page a window opens on: the **pen**, the page every session starts from. */
+        val DEFAULT: DesktopSettingSection = INPUT
 
         /** The sections the search field leaves, in the index's own order. */
         fun search(query: String): List<DesktopSettingSection> = ORDERED.filter { it.matches(query) }
@@ -208,17 +176,17 @@ internal fun sectionLiveValue(
     policy: DesktopSettingsState,
     palette: PaletteActions,
 ): String? = when (section) {
-    DesktopSettingSection.STYLUS ->
+    DesktopSettingSection.INPUT ->
         if (!policy.pressureEnabled) "Fixed"
         else String.format(Locale.US, "%.1fx", policy.pressureMultiplier)
-    DesktopSettingSection.COLORS -> "${palette.palette().size} colors"
-    DesktopSettingSection.NAVIGATION -> if (policy.navigation.smoothScroll) "Smooth" else "Crisp"
-    DesktopSettingSection.APPEARANCE -> when (policy.appearance.theme) {
+    DesktopSettingSection.CANVAS -> if (policy.navigation.smoothScroll) "Smooth" else "Crisp"
+    DesktopSettingSection.PALETTE_RING -> "${palette.palette().size} colors"
+    DesktopSettingSection.WORKSPACE -> when (policy.appearance.theme) {
         DesktopThemeMode.SYSTEM -> "System"
         DesktopThemeMode.DARK -> "Dark"
         DesktopThemeMode.LIGHT -> "Light"
     }
-    DesktopSettingSection.DOCUMENTS ->
+    DesktopSettingSection.FILES ->
         if (policy.newDocumentFormat == DesktopNewDocumentFormat.MOBIX) ".mobix" else ".xopp"
     DesktopSettingSection.ABOUT -> "v$DESKTOP_VERSION"
     else -> null
@@ -252,17 +220,28 @@ internal fun DesktopSettingPage(
         }
     }
     when (section) {
-        DesktopSettingSection.STYLUS -> StylusSettings(policy)
-        DesktopSettingSection.TOOLBAR -> ToolbarSettings(policy)
-        DesktopSettingSection.FIGURES -> FiguresSettings(policy)
-        DesktopSettingSection.COLORS -> ColorsSettings(palette)
-        DesktopSettingSection.RING -> RingSettings(policy)
+        // The pages keep the tablet's order inside a page, not just in the index: a merged page draws its
+        // parts in the order the tablet draws them, so a reader who knows one shell reads the other.
+        DesktopSettingSection.INPUT -> StylusSettings(policy)
+        DesktopSettingSection.CANVAS -> {
+            PageSettings(policy)
+            FiguresSettings(policy)
+            NavigationSettings(policy)
+        }
+        DesktopSettingSection.PALETTE_RING -> {
+            ColorsSettings(palette)
+            RingSettings(policy)
+        }
+        DesktopSettingSection.WORKSPACE -> {
+            AppearanceSettings(policy)
+            ToolbarSettings(policy)
+        }
         DesktopSettingSection.SHORTCUTS -> ShortcutsSettings(policy)
-        DesktopSettingSection.AUDIO -> AudioSettings(policy)
-        DesktopSettingSection.NAVIGATION -> NavigationSettings(policy)
-        DesktopSettingSection.APPEARANCE -> AppearanceSettings(policy)
-        DesktopSettingSection.DOCUMENTS -> DocumentsSettings(policy)
-        DesktopSettingSection.BACKUP -> BackupSettings(policy)
+        DesktopSettingSection.FILES -> {
+            DocumentsSettings(policy)
+            AudioSettings(policy)
+            BackupSettings(policy)
+        }
         DesktopSettingSection.ABOUT -> AboutSettings()
     }
 }
@@ -290,25 +269,19 @@ private fun StylusSettings(policy: DesktopSettingsState) {
 }
 
 /**
- * **Pressure**: what the pen is read from, the preset that names its two numbers, and those numbers.
+ * **Pressure**: the tablet's own group, row for row — whether a press counts at all, the preset that names
+ * the two numbers, then that pair — so a reader who knows the tablet meets the same rows in the same places.
  *
- * Order is the order the question is met in — the stream, whether pressure counts at all, then *which* pair
- * of numbers, then the pair itself — so the two sliders sit under the carousel that decides whose numbers
- * they are, and their notes say so. The carousel owns deleting and adding a preset (the × on the chip, the
- * `+` after the last one), and these two rows write that same live entry, so *Reset* is the only command
- * left down here: the tablet's own escape from a slider dragged far.
+ * The two rows only a window has (which driver stream it reads and how much detail the stroke keeps) follow
+ * it under **Pen input**, because the tablet has no stream to choose and no precision of its own.
+ *
+ * The carousel owns deleting and adding a preset (the × on the chip, the `+` after the last one), and these
+ * two rows write that same live entry, so *Reset* is the only command left down here: the tablet's own escape
+ * from a slider dragged far.
  */
 @Composable
 private fun StylusPressureGroup(policy: DesktopSettingsState) {
-    SettingsGroup("Pen input") {
-        SettingsChoiceRow(
-            label = "Stream",
-            note = "Wintab uses direct driver packets; Windows Ink uses system pointer input.",
-            options = PenStream.entries,
-            selected = policy.penStream,
-            optionLabel = { it.label },
-            onSelect = policy::choosePenStream,
-        )
+    SettingsGroup("Pressure") {
         SettingsRow(
             label = "Pressure sensitivity",
             note = "Vary line width by pen pressure; off draws uniform strokes.",
@@ -317,16 +290,6 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         ) {
             SettingsSwitch(policy.pressureEnabled)
         }
-        SettingsChoiceRow(
-            label = "Stroke precision",
-            note = "Choose how much detail freehand strokes keep.",
-            options = com.mobixournal.render.StrokePrecision.entries,
-            selected = policy.strokePrecision,
-            optionLabel = { it.label },
-            onSelect = policy::chooseStrokePrecision,
-        )
-    }
-    SettingsGroup("Pressure curve") {
         StylusPresetCarousel(policy)
         SettingsFullSliderRow(
             label = "Minimum pressure",
@@ -356,6 +319,24 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
                 policy.pressureMultiplier != factory.pressureMultiplier,
             note = "Restore the pressure floor and multiplier for the active preset.",
             onReset = policy::resetPressureToDefaults,
+        )
+    }
+    SettingsGroup("Pen input") {
+        SettingsChoiceRow(
+            label = "Stream",
+            note = "Wintab uses direct driver packets; Windows Ink uses system pointer input.",
+            options = PenStream.entries,
+            selected = policy.penStream,
+            optionLabel = { it.label },
+            onSelect = policy::choosePenStream,
+        )
+        SettingsChoiceRow(
+            label = "Stroke precision",
+            note = "Choose how much detail freehand strokes keep.",
+            options = com.mobixournal.render.StrokePrecision.entries,
+            selected = policy.strokePrecision,
+            optionLabel = { it.label },
+            onSelect = policy::chooseStrokePrecision,
         )
     }
 }
@@ -547,6 +528,20 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
             note = "Writes the document after you stop writing. Only for one that already has a file.",
             checked = policy.autoSave, onClick = { policy.pickAutoSave(!policy.autoSave) },
         ) { SettingsSwitch(policy.autoSave) }
+        SettingsReadout("Destination", "Documents\\MobiXournal\\Untitled n" + policy.newDocumentFormat.extension)
+    }
+}
+
+/**
+ * **Page**: the sheet a new page is born on.
+ *
+ * It opens the window's **Canvas** page because that is where the tablet keeps it — the sheet is a property of
+ * the page, not of the file the page is saved in, and a reader looking for *page size* looks under Canvas on
+ * both shells.
+ */
+@Composable
+private fun PageSettings(policy: DesktopSettingsState) {
+    SettingsGroup("Page") {
         SettingsRow(
             label = "Default page",
             note = "Starting dimensions for new pages (configured in Page format).",
@@ -557,7 +552,6 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
                 style = DesktopTheme.numeric,
             )
         }
-        SettingsReadout("Destination", "Documents\\MobiXournal\\Untitled n" + policy.newDocumentFormat.extension)
     }
 }
 

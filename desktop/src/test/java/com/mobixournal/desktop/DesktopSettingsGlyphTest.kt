@@ -20,12 +20,23 @@ import org.junit.Test
  * `mobix-core`; this test holds the desktop's half of the bargain:
  *
  *  - every section carries a glyph, and no two sections share one;
- *  - the glyph is named after the section, so the phone's identically-named section gets the same picture;
+ *  - the glyph is the one the tablet draws for the same page, so `Input` wears the pen there and here;
  *  - every part stays on the 24-unit grid, with the art inside its margin, so nothing is drawn clipped;
  *  - every glyph is more than one stroke, because a section mark that reads as a single line at 16 dp is
  *    a dash, not a picture.
  */
 class DesktopSettingsGlyphTest {
+
+    /** The mark each page wears, read off the tablet's own list (`SettingsDestination`). */
+    private val TABLET_GLYPH = mapOf(
+        DesktopSettingSection.INPUT to SettingsGlyph.STYLUS,
+        DesktopSettingSection.CANVAS to SettingsGlyph.FIGURES,
+        DesktopSettingSection.PALETTE_RING to SettingsGlyph.RING,
+        DesktopSettingSection.WORKSPACE to SettingsGlyph.APPEARANCE,
+        DesktopSettingSection.SHORTCUTS to SettingsGlyph.SHORTCUTS,
+        DesktopSettingSection.FILES to SettingsGlyph.DOCUMENTS,
+        DesktopSettingSection.ABOUT to SettingsGlyph.ABOUT,
+    )
 
     @Test
     fun `every section carries the glyph named after it, and none repeats`() {
@@ -34,8 +45,8 @@ class DesktopSettingsGlyphTest {
         assertEquals("no section borrows another's mark", glyphs.size, glyphs.toSet().size)
         for (section in DesktopSettingSection.entries) {
             assertEquals(
-                "${section.title} wears its own mark, so the phone's section of the same name matches",
-                SettingsGlyph.valueOf(section.name),
+                "${section.title} wears the tablet's own mark for that page",
+                TABLET_GLYPH.getValue(section),
                 section.glyph,
             )
         }

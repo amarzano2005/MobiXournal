@@ -238,7 +238,7 @@ class DesktopSettingsTest {
     @Test
     fun `escape cancels the reset confirmation before it clears search or closes settings`() {
         val policy = DesktopSettingsState(store())
-        policy.openAt(DesktopSettingSection.BACKUP)
+        policy.openAt(DesktopSettingSection.FILES)
         policy.search("backup")
         policy.confirmingSettingsReset = true
         assertEquals(SettingsKeyAction.NONE, policy.keyAction(Key.Tab))
@@ -288,11 +288,11 @@ class DesktopSettingsTest {
 
         policy.typing = true
         policy.search("wintab")
-        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
-        assertEquals("the page follows the list", DesktopSettingSection.STYLUS, policy.shownSection)
+        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
+        assertEquals("the page follows the list", DesktopSettingSection.INPUT, policy.shownSection)
 
         policy.search("toolbar")
-        assertEquals(listOf(DesktopSettingSection.TOOLBAR), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.WORKSPACE), policy.sections)
 
         policy.search("zzz")
         assertTrue("nothing matches, and the page says so", policy.sections.isEmpty())
@@ -307,11 +307,11 @@ class DesktopSettingsTest {
         val policy = DesktopSettingsState(store())
         policy.openAt()
         policy.search("wintab")
-        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
 
         // Blurring the search field does not wipe the results while the word is still in the field
         policy.typing = false
-        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
 
         // Clearing query restores all sections
         policy.search("")

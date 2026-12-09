@@ -340,7 +340,7 @@ class DesktopShellState(
     }
 
     /** The menu's *Parameters…*: the Settings surface, open on the pen's own page. */
-    fun openPenSettings() = prefs.openAt(DesktopSettingSection.STYLUS)
+    fun openPenSettings() = prefs.openAt(DesktopSettingSection.INPUT)
 
     /**
      * The window's ink and palette, its own piece of the state, owned here and forwarded below so every

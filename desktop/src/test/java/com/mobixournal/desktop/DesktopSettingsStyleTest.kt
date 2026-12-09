@@ -143,7 +143,7 @@ class DesktopSettingsStyleTest {
     /** The actual Stylus page must no longer render a steel pill behind the selected preset name. */
     @Test
     fun `the preset strip follows the unfilled text rule on the real settings page`() {
-        val bands = pillBands(pixels(state(DesktopSettingSection.STYLUS)))
+        val bands = pillBands(pixels(state(DesktopSettingSection.INPUT)))
         assertTrue("preset names must not acquire filled pills: $bands", bands.isEmpty())
     }
 
@@ -221,7 +221,7 @@ class DesktopSettingsStyleTest {
      */
     @Test
     fun `the selected section carries one indicator, not two`() {
-        val pixels = pixels(state(DesktopSettingSection.APPEARANCE))
+        val pixels = pixels(state(DesktopSettingSection.WORKSPACE))
         val accent = DesktopTheme.accent.toArgb() and 0xFFFFFF
         val panelWidth = minOf((width * 0.9f).toInt(), 980)
         val panelHeight = minOf((height * 0.88f).toInt(), 760)

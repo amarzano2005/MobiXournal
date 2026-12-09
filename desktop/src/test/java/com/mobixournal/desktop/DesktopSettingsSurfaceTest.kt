@@ -158,9 +158,9 @@ class DesktopSettingsSurfaceTest {
     @Test
     fun `the index picks the page that is drawn`() {
         val state = state()
-        state.prefs.openAt(DesktopSettingSection.TOOLBAR)
+        state.prefs.openAt(DesktopSettingSection.WORKSPACE)
         val toolbarPage = pixels(state, "settings-toolbar")
-        state.prefs.openAt(DesktopSettingSection.STYLUS)
+        state.prefs.openAt(DesktopSettingSection.INPUT)
         val stylusPage = pixels(state, "settings-stylus")
 
         val different = toolbarPage.indices.count { toolbarPage[it] != stylusPage[it] }
@@ -181,7 +181,7 @@ class DesktopSettingsSurfaceTest {
     }
     @Test fun appearanceUsesTheSharedDarkAndLightPalettes() {
         val state = state()
-        state.prefs.openAt(DesktopSettingSection.APPEARANCE)
+        state.prefs.openAt(DesktopSettingSection.WORKSPACE)
         try {
             state.prefs.appearance.chooseTheme(com.mobixournal.desktop.settings.DesktopThemeMode.DARK)
             val dark = pixels(state, "settings-appearance-dark")

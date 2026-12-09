@@ -57,7 +57,7 @@ class DesktopSettingsClickThroughTest {
         val state = DesktopShellState(settings)
         state.open(notebook())
         state.selectTool(DesktopTool.PEN)
-        if (settingsOpen) state.prefs.openAt(DesktopSettingSection.STYLUS) else state.prefs.close()
+        if (settingsOpen) state.prefs.openAt(DesktopSettingSection.INPUT) else state.prefs.close()
         return state
     }
 
