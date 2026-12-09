@@ -55,9 +55,11 @@ import com.mobixournal.ui.theme.rememberGlassSurfaceColor
  *
  * The platform owns the screen edges: a drag that starts on an edge always reveals the bars for a
  * moment, and no app can refuse that gesture. So the effect watches the window's inset visibility
- * and hides the bars again as soon as they appear, which keeps a stray pen or finger drag from
- * leaving a status bar and a gesture handle over the page. The retries are bounded: a reveal that
- * will not go away is left to the system's own timeout instead of fighting it forever.
+ * and hides the bars on the next main-loop turn — before the reveal can draw — which keeps a stray
+ * pen or finger drag from leaving a status bar and a gesture handle over the page. If a hide lands
+ * while the finger still holds the bars on screen it is repeated, at most [REHIDE_ATTEMPTS] times:
+ * the system ends a transient reveal by itself too, a few seconds later, so a reveal that will not
+ * go away is left to that timeout instead of being fought forever.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -108,7 +110,9 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
                 if (barsVisible && !retrying) {
                     retrying = true
                     attempts = 0
-                    handler.postDelayed(rehide, REHIDE_INTERVAL_MS)
+                    // Posted, not called here: hiding from inside the insets dispatch re-enters the
+                    // controller. One main-loop turn later nothing of the reveal has been drawn yet.
+                    handler.post(rehide)
                 }
                 insets
             }
@@ -126,7 +130,7 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
     }
 }
 
-/** How long the bars may stay before the first hide, so the reveal is seen and then reversed. */
+/** How long a retry waits before it looks again — only between retries, never before the first. */
 private const val REHIDE_INTERVAL_MS = 120L
 
 /** How many hides one reveal may take before the system's own timeout is left to finish it. */
