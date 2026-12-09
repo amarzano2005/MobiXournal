@@ -49,7 +49,7 @@ On Android, a single-finger touch double-tap works with any active tool and acts
 
 - **Left third:** previous page.
 - **Right third:** next page.
-- **Centre:** toggles **Focus mode** (hides toolbars and system bars; also toggled via **☰ → Pen & View**, `F`, or the barrel button).
+- **Centre:** toggles **Focus mode** (hides toolbars and system bars; also toggled via **☰ → Pen & View**, `F`, or the barrel button). Android always lets an edge drag show its bars for a moment; the app hides them again as soon as they appear.
 
 While Focus mode is active, a draggable floating bar gives quick access to up to 10 tools and morphs into a vertical edge bar when dragged to a side. Customize its slots in **Settings → Focus mode** or by long-pressing the bar's handle.
 

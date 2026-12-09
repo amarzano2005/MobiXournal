@@ -3,6 +3,8 @@ package com.mobixournal.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -50,6 +52,12 @@ import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 /**
  * Coordinates Android system bars when Focus mode (`fullPage`) toggles: hides status and
  * navigation bars using transient swipe reveal while active and restores them on exit or disposal.
+ *
+ * The platform owns the screen edges: a drag that starts on an edge always reveals the bars for a
+ * moment, and no app can refuse that gesture. So the effect watches the window's inset visibility
+ * and hides the bars again as soon as they appear, which keeps a stray pen or finger drag from
+ * leaving a status bar and a gesture handle over the page. The retries are bounded: a reveal that
+ * will not go away is left to the system's own timeout instead of fighting it forever.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -60,22 +68,69 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
     DisposableEffect(active, view) {
         val window = context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (controller != null) {
-            if (active) {
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.systemBars())
+        if (window == null || controller == null) return@DisposableEffect onDispose {}
+
+        val handler = Handler(Looper.getMainLooper())
+        val decor = window.decorView
+        val systemBars = WindowInsetsCompat.Type.systemBars()
+        val hideBars = { controller.hide(systemBars) }
+
+        // One reveal runs at most REHIDE_ATTEMPTS hides; the running flag keeps a second reveal,
+        // or the insets dispatch that follows each hide, from stacking a second retry loop.
+        var retrying = false
+        var attempts = 0
+        val rehide = object : Runnable {
+            override fun run() {
+                if (!active) {
+                    retrying = false
+                    return
+                }
+                attempts++
+                hideBars()
+                val stillShowing = decor.rootWindowInsets?.let {
+                    WindowInsetsCompat.toWindowInsetsCompat(it).isVisible(systemBars)
+                } == true
+                if (stillShowing && attempts < REHIDE_ATTEMPTS) {
+                    handler.postDelayed(this, REHIDE_INTERVAL_MS)
+                } else {
+                    retrying = false
+                }
             }
         }
+
+        if (active) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hideBars()
+            decor.setOnApplyWindowInsetsListener { _, insets ->
+                val barsVisible = WindowInsetsCompat.toWindowInsetsCompat(insets)
+                    .isVisible(systemBars)
+                if (barsVisible && !retrying) {
+                    retrying = true
+                    attempts = 0
+                    handler.postDelayed(rehide, REHIDE_INTERVAL_MS)
+                }
+                insets
+            }
+        } else {
+            controller.show(systemBars)
+        }
         onDispose {
-            if (active && controller != null) {
-                controller.show(WindowInsetsCompat.Type.systemBars())
+            handler.removeCallbacksAndMessages(null)
+            retrying = false
+            if (active) {
+                decor.setOnApplyWindowInsetsListener(null)
+                controller.show(systemBars)
             }
         }
     }
 }
+
+/** How long the bars may stay before the first hide, so the reveal is seen and then reversed. */
+private const val REHIDE_INTERVAL_MS = 120L
+
+/** How many hides one reveal may take before the system's own timeout is left to finish it. */
+private const val REHIDE_ATTEMPTS = 10
 
 /**
  * Keeps the screen awake while [enabled], through `View.keepScreenOn` — the window-level
