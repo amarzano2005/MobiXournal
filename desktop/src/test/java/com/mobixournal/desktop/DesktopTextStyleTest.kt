@@ -248,7 +248,10 @@ class DesktopTextStyleTest {
             Snapshot.sendApplyNotifications()
             scene.render()
 
-            click(scene, 220f, 16f)
+            // The chips take their word's width now, so Serif is the second chip of a 300 dp box and not
+            // the right half of it: "Sans" is about 43 dp wide, the 4 dp gap follows, and Serif sits in
+            // the middle of the next 47 dp.
+            click(scene, 70f, 16f)
 
             assertEquals("the chip used the callback the lane has now", listOf("second:Serif"), calls)
         } finally {

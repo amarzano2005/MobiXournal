@@ -22,10 +22,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -234,18 +232,12 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
         )
     }
     SectionCard("Domain") {
-        NumberRow(
-            left = {
-                Field("x from") {
-                    ValueField(pending.xMin, numeric = true, onDraft = { pending.xMin = it }, onCommit = {})
-                }
-            },
-            right = {
-                Field("x to") {
-                    ValueField(pending.xMax, numeric = true, onDraft = { pending.xMax = it }, onCommit = {})
-                }
-            },
-        )
+        Field("x from") {
+            ValueField(pending.xMin, numeric = true, onDraft = { pending.xMin = it }, onCommit = {})
+        }
+        Field("x to") {
+            ValueField(pending.xMax, numeric = true, onDraft = { pending.xMax = it }, onCommit = {})
+        }
         if (pending.domain == null) {
             Text("x to must be greater than x from", color = DesktopTheme.danger, style = DesktopTheme.label)
         }
@@ -263,18 +255,12 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
         }
         SwitchRow("Shade integral", pending.shade) { pending.shade = it }
         if (pending.shade) {
-            NumberRow(
-                left = {
-                    Field("shade from") {
-                        ValueField(pending.shadeFrom, numeric = true, onDraft = { pending.shadeFrom = it }, onCommit = {})
-                    }
-                },
-                right = {
-                    Field("shade to") {
-                        ValueField(pending.shadeTo, numeric = true, onDraft = { pending.shadeTo = it }, onCommit = {})
-                    }
-                },
-            )
+            Field("shade from") {
+                ValueField(pending.shadeFrom, numeric = true, onDraft = { pending.shadeFrom = it }, onCommit = {})
+            }
+            Field("shade to") {
+                ValueField(pending.shadeTo, numeric = true, onDraft = { pending.shadeTo = it }, onCommit = {})
+            }
         }
     }
 }
@@ -302,18 +288,12 @@ private const val MAX_EQUATIONS = 6
 @Composable
 private fun TableQuestion(pending: PendingPlacement) {
     SectionCard("Grid", divider = false) {
-        NumberRow(
-            left = {
-                NumberField("columns", pending.columns.toDouble()) { value ->
-                    pending.columns = value.toInt().coerceIn(1, 30)
-                }
-            },
-            right = {
-                NumberField("rows", pending.rows.toDouble()) { value ->
-                    pending.rows = value.toInt().coerceIn(1, 200)
-                }
-            },
-        )
+        NumberField("columns", pending.columns.toDouble()) { value ->
+            pending.columns = value.toInt().coerceIn(1, 30)
+        }
+        NumberField("rows", pending.rows.toDouble()) { value ->
+            pending.rows = value.toInt().coerceIn(1, 200)
+        }
         SwitchRow("Header row", pending.header) { pending.header = it }
     }
 }
@@ -349,18 +329,12 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
     }
     SectionCard("Function") {
         PlotEquations(plot, commit)
-        NumberRow(
-            left = {
-                NumberField("x from", plot.xMin) { value ->
-                    if (value < plot.xMax) commit(plot.copy(xMin = value))
-                }
-            },
-            right = {
-                NumberField("x to", plot.xMax) { value ->
-                    if (value > plot.xMin) commit(plot.copy(xMax = value))
-                }
-            },
-        )
+        NumberField("x from", plot.xMin) { value ->
+            if (value < plot.xMax) commit(plot.copy(xMin = value))
+        }
+        NumberField("x to", plot.xMax) { value ->
+            if (value > plot.xMin) commit(plot.copy(xMax = value))
+        }
         NumberField("samples", plot.samples.toDouble()) { value ->
             val rounded = value.toInt()
             if (rounded in 8..4000 && rounded != plot.samples) commit(plot.copy(samples = rounded))
@@ -382,18 +356,12 @@ private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
             commit(withFlags(plot, shade = if (on) PlotShading(plot.xMin, plot.xMax) else null))
         }
         plot.shadeIntegral?.let { shade ->
-            NumberRow(
-                left = {
-                    NumberField("shade from", shade.from) { value ->
-                        if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
-                    }
-                },
-                right = {
-                    NumberField("shade to", shade.to) { value ->
-                        if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
-                    }
-                },
-            )
+            NumberField("shade from", shade.from) { value ->
+                if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
+            }
+            NumberField("shade to", shade.to) { value ->
+                if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
+            }
         }
     }
     SectionCard("Look") {
@@ -495,20 +463,14 @@ private fun withFlags(
 @Composable
 private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
     SectionCard("Grid", divider = false) {
-        NumberRow(
-            left = {
-                NumberField("columns", table.colWidths.size.toDouble()) { value ->
-                    val columns = value.toInt().coerceIn(1, 30)
-                    if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
-                }
-            },
-            right = {
-                NumberField("rows", table.rowHeights.size.toDouble()) { value ->
-                    val rows = value.toInt().coerceIn(1, 200)
-                    if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
-                }
-            },
-        )
+        NumberField("columns", table.colWidths.size.toDouble()) { value ->
+            val columns = value.toInt().coerceIn(1, 30)
+            if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
+        }
+        NumberField("rows", table.rowHeights.size.toDouble()) { value ->
+            val rows = value.toInt().coerceIn(1, 200)
+            if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
+        }
         SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
     }
     SectionCard("Rules") {
@@ -554,10 +516,11 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
     }
     // The tablet's own two placement controls, as words, and the side a label is written on as a choice of
     // four — the same chips the Face row uses. They were three filled boxes in one group, which is why the
-    // group read as a dialog rather than as four properties.
+    // group read as a dialog rather than as four properties. The two words are the **rotation row's own
+    // commands** now: they act on that value, so they stand at the row's far edge instead of on a line of
+    // their own, and the group is three rows rather than four.
     SectionCard("Placement") {
-        Readout("rotation", "${formatNumber(circuit.rotation)}°")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Readout("rotation", "${formatNumber(circuit.rotation)}°", actions = {
             InspectorButton("Quarter turn", primary = false, enabled = true, quiet = true, onClick = {
                 commit(circuit.copy(rotation = (circuit.rotation + 90.0) % 360.0))
             })
@@ -565,7 +528,7 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
                 val straight = (kotlin.math.round(circuit.rotation / 90.0) * 90.0) % 360.0
                 commit(circuit.copy(rotation = if (straight < 0.0) straight + 360.0 else straight))
             })
-        }
+        })
         Field("label") {
             val sides = CircuitLabelSide.entries
             ChoiceRow(sides.map(::labelSideName), labelSideName(circuit.labelSide)) { picked ->

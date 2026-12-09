@@ -33,6 +33,7 @@ import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.PlotElement
@@ -119,6 +120,15 @@ class DesktopInspectorLaneTest {
             val file = File("build/desktop-render/inspector-circuit.png").also { it.parentFile.mkdirs() }
             ImageIO.write(image, "png", file)
             assertNearLane("the component lane is visible", image)
+
+            // The lane's own range, so both ends of the row shape are filed beside the default: at 320 dp
+            // the row folds back to a name over its control, and at 520 dp no chip or swatch is clipped.
+            for ((name, delta) in listOf("wide" to (-140).dp, "narrow" to 60.dp)) {
+                state.prefs.inspectorSizing.reset()
+                state.prefs.inspectorSizing.resize(delta)
+                val at = File("build/desktop-render/inspector-circuit-$name.png").also { it.parentFile.mkdirs() }
+                ImageIO.write(render(state), "png", at)
+            }
         } finally { state.tabs.closeAll() }
     }
 
@@ -442,21 +452,22 @@ class DesktopInspectorLaneTest {
             val preview = File("build/desktop-render/inspector-text.png").also { it.parentFile.mkdirs() }
             preview.writeBytes(scene.render().encodeToData()!!.bytes)
 
-            // The rows sit under the card's new settings heading (`SectionCard`), so the clicks are read
-            // off the lane as the window draws it rather than carried over from the older card.
-            click(scene, 750, 206)
+            // Every row is the lane's one shape — the name in the 88 dp name column, the control in what
+            // is left of the 380 dp lane, which starts at x 742 — so the clicks are read off the lane as
+            // the window draws it rather than carried over from the older, stacked card.
+            click(scene, 820, 209)
             assertEquals("Bold is set", "Sans Bold", textBox(tab).font)
-            click(scene, 750, 206)
+            click(scene, 820, 209)
             assertEquals("and the same switch takes it away again", "Sans", textBox(tab).font)
 
-            click(scene, 750, 206)
-            click(scene, 750, 246)
+            click(scene, 820, 209)
+            click(scene, 820, 249)
             assertEquals("the italic switch adds to the bold, not over it", "Sans Bold Italic", textBox(tab).font)
 
-            click(scene, 795, 168)
+            click(scene, 810, 169)
             assertEquals("the family chip keeps the two styles", "Serif Bold Italic", textBox(tab).font)
 
-            click(scene, 712, 528)
+            click(scene, 779, 476)
             assertEquals("the ink keeps the face", "Serif Bold Italic", textBox(tab).font)
             assertEquals("and is the swatch that was clicked", 0xFFFF0000.toInt(), textBox(tab).color)
             assertEquals("the size was never touched", 18.0, textBox(tab).size, 1e-9)

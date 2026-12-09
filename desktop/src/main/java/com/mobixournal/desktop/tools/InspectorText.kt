@@ -2,11 +2,7 @@ package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.save
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.TextElement
@@ -31,10 +27,13 @@ internal fun TextBody(text: TextElement, commit: (Element) -> Unit) {
         // A file may name a family this picker does not offer (`Arial`, `Sans Mono`); it is still the box's
         // family, so it joins the row as the picked answer instead of leaving nothing picked at all.
         val families = TEXT_FAMILIES + if (face.family in TEXT_FAMILIES) emptyList() else listOf(face.family)
-        ChoiceRow(options = families, picked = face.family) { family ->
-            if (family != face.family) commit(text.withFamily(family))
+        // The chips wear the group's one row shape: a name in the name column, the answers at the control
+        // edge, the same edge the Bold and Italic boxes stand on.
+        Field("family") {
+            ChoiceRow(options = families, picked = face.family) { family ->
+                if (family != face.family) commit(text.withFamily(family))
+            }
         }
-        Spacer(Modifier.height(6.dp))
         SwitchRow("Bold", face.bold) { on -> commit(text.withBold(on)) }
         SwitchRow("Italic", face.italic) { on -> commit(text.withItalic(on)) }
     }

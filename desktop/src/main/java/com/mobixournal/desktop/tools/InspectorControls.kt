@@ -22,10 +22,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -113,6 +118,25 @@ internal val LANE_ROW_GAP = 12.dp
 
 /** Air between a label and the control it names: the two are one field. */
 internal val LANE_LABEL_GAP = 4.dp
+
+/**
+ * The lane's **name column**: a row's name on the left, its control in what is left of the row.
+ *
+ * `docs/interface-contract.md` makes this the lane's one row shape. A name **over** its control is the
+ * shape of a phone form, and it cost the desktop column a label line and a 4 dp gap for every value: the
+ * circuit editor's five values stood 55 to 65 dp apart, where a name beside its control needs 34.
+ */
+internal val LANE_ROW_NAME_WIDTH = 88.dp
+
+/**
+ * The narrowest row that still holds a name and a control beside it.
+ *
+ * The lane can be dragged down to 320 dp, where the body's content is 258 dp and a name plus a field no
+ * longer fit on one line; under this measure the row folds back to the stacked shape. The measure is the
+ * **row's own width**, not the lane's: an equation row spends 22 dp of its row on the curve's colour dot,
+ * and it still folds back with the rest at the lane's minimum.
+ */
+internal val LANE_ROW_MIN_WIDTH = 280.dp
 
 /**
  * The lane's **one left edge**: the 12 dp air the scrolling body is padded with plus the 16 dp a group takes
@@ -243,26 +267,65 @@ internal fun SectionCard(title: String? = null, divider: Boolean = true, content
 /**
  * A value the panel only reports (a side's length, a component's symbol).
  *
- * It is a **field with no box**, not a label on the left and a number on the right. The lane printed a
- * reported value beside its label and an editable one under it, so one group held two shapes and its rows
- * read as if they had been placed by hand — the component's `symbol` sat level with its word while `value`
- * stood above its box. Every row of a group is a label over its content now, reported or editable.
+ * It is a **field with no box** in the lane's one row shape: the name in the name column and the value at
+ * the control edge, exactly where an editable value's box stands. [actions] is the row's own commands — a
+ * component's quarter turn — and they sit at the row's far edge instead of on a line of their own.
  */
 @Composable
-internal fun Readout(label: String, value: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
-        Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        Spacer(Modifier.height(LANE_LABEL_GAP))
-        Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric)
-    }
+internal fun Readout(
+    label: String,
+    value: String,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) = LaneRow(label, actions) {
+    Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric)
 }
 
-/** Two fields side by side — a range, a grid's two counts. */
+/**
+ * One **row of a group**: a name and a control, side by side.
+ *
+ * The row owns its half of [LANE_ROW_GAP] above and below, so a group's first and last rows stand the same
+ * distance from its name and its hairline as two neighbours stand from each other. The [actions] hole sits
+ * outside the control column, so the control keeps its own width whether or not the row has commands.
+ *
+ * Under [LANE_ROW_MIN_WIDTH] the row folds back to a name over its control: a 320 dp lane has no room for
+ * both, and a name clipped into a field is worse than a stacked form.
+ */
 @Composable
-internal fun NumberRow(left: @Composable () -> Unit, right: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Box(Modifier.weight(1f)) { left() }
-        Box(Modifier.weight(1f)) { right() }
+private fun LaneRow(
+    label: String,
+    actions: (@Composable RowScope.() -> Unit)?,
+    control: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
+        if (maxWidth < LANE_ROW_MIN_WIDTH) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                Spacer(Modifier.height(LANE_LABEL_GAP))
+                control()
+                if (actions != null) {
+                    Spacer(Modifier.height(LANE_LABEL_GAP))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    label,
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                    modifier = Modifier.width(LANE_ROW_NAME_WIDTH),
+                )
+                Box(Modifier.weight(1f)) { control() }
+                if (actions != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = actions,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -297,15 +360,16 @@ internal fun NumberField(label: String, value: Double, onCommit: (Double) -> Uni
 internal fun parseNumber(entered: String): Double? =
     entered.trim().replace(',', '.').toDoubleOrNull()
 
-/** A labelled control: the label above, the control under it, one [LANE_LABEL_GAP] apart. */
+/**
+ * A labelled control: the name in the lane's name column, the control in what is left of the row.
+ *
+ * A name **over** its control is the shape of a phone form — the lane wore it at 380 dp and paid a label
+ * line and a gap for every value. A desktop column names its rows at one left edge and lines its controls
+ * at the other (`docs/interface-contract.md`); the stacked shape comes back only under
+ * [LANE_ROW_MIN_WIDTH].
+ */
 @Composable
-internal fun Field(label: String, field: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
-        Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        Spacer(Modifier.height(LANE_LABEL_GAP))
-        field()
-    }
-}
+internal fun Field(label: String, field: @Composable () -> Unit) = LaneRow(label, null, field)
 
 /**
  * The one text control of the lane: a field that commits on `Enter` or focus loss and puts itself back on
@@ -366,24 +430,63 @@ internal fun ValueField(
     )
 }
 
-/** A property checkbox with a full-row hit target and keyboard activation. */
+/**
+ * A property switch in the lane's one row shape: the name in the name column, the mark at the control edge.
+ *
+ * The mark is the Settings page's own square ([PropertyCheckmark]); the shared settings row prints it
+ * **before** its word, which in a column of named fields would be the one row whose control stood at the
+ * left edge. The band behind the mark is the hit target and carries the five states ([hoverFill]): hover
+ * and press fill, the accent ring while it has the keyboard, and Tab still reaches it.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
-    com.mobixournal.desktop.settings.PropertyCheckboxRow(label, on, onToggle)
+    val interactions = remember { MutableInteractionSource() }
+    var focused by remember { mutableStateOf(false) }
+    Field(label) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 28.dp)
+                .hoverFill(DesktopTheme.controlShape, focused = focused)
+                .onFocusChanged { focused = it.isFocused }
+                .toggleable(
+                    value = on,
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = onToggle,
+                )
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            com.mobixournal.desktop.settings.PropertyCheckmark(on)
+        }
+    }
 }
 
-/** Text options share the desktop ink/underline states, with a stable callback on recomposition. */
-@OptIn(ExperimentalComposeUiApi::class)
+/**
+ * A row of text choices: the window's own chips, each as wide as its word.
+ *
+ * The chips used to share the lane's width evenly (`weight(1f)`), so four answers were four finger targets
+ * as wide as the column and a one-word answer sat in a box three times its size. They take their word's
+ * width now, and [FlowRow] wraps them when the column is too narrow for one line — no group offers more
+ * than four answers, so a row is one line at the lane's default width and never needs a menu.
+ */
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ChoiceRow(options: List<String>, picked: String, onPick: (String) -> Unit) {
     // A segmented group of the window's own chips: the 4 dp control corner and the Ghost fill, so these
     // read as the same tab row the page setup draws rather than as underlined words in a lane.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         options.forEach { option ->
             DesktopTextAction(
                 label = option,
                 onClick = { onPick(option) },
-                modifier = Modifier.weight(1f),
                 picked = option.equals(picked, ignoreCase = true),
                 role = androidx.compose.ui.semantics.Role.Tab,
                 ghostFill = true,
@@ -398,23 +501,29 @@ internal fun ChoiceRow(options: List<String>, picked: String, onPick: (String) -
  * The palette, as a row of swatches: a colour field is a colour, not a hex box.
  *
  * The current colour wears the accent ring and a hovered swatch a muted one, so a row of eight tints still
- * answers "which one is set" and "which one is under the pointer" — the row used to answer neither.
+ * answers "which one is set" and "which one is under the pointer" — the row used to answer neither. Each
+ * swatch is a **square of its own** ([COLOUR_SWATCH_SIZE]): they shared the lane's width evenly, so at
+ * 380 dp one tint was a 40 dp bar and at 520 dp a 55 dp one, and eight of them read as a colour ramp rather
+ * than as eight answers. [FlowRow] wraps them, so the row cannot clip in the lane's own range.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ColourRow(current: Int? = null, onPick: (Int) -> Unit) {
     // And here: a swatch tapped after another field changed must write into the element as it is now.
     val answer = rememberUpdatedState(onPick)
     // The row carries no air of its own: the [Field] around it owns the gap to its label and the gap to the
     // next row, and the two 4 dp spacers that used to sit here made a swatch row 8 dp looser than a field.
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         for (colour in PenPalette.COLORS.take(COLOUR_SWATCHES)) {
             var hovered by remember(colour) { mutableStateOf(false) }
             val picked = current != null && (colour or 0xFF000000.toInt()) == current
             Box(
                 Modifier
-                    .weight(1f)
-                    .height(20.dp)
+                    .size(COLOUR_SWATCH_SIZE)
                     .background(Color(colour), com.mobixournal.desktop.settings.PropertyControlShape)
                     .border(
                         width = if (picked) 2.dp else 1.dp,
@@ -435,6 +544,12 @@ internal fun ColourRow(current: Int? = null, onPick: (Int) -> Unit) {
 
 /** How many of the palette's swatches a colour row offers: the eight the factory palette starts with. */
 private const val COLOUR_SWATCHES = 8
+
+/**
+ * One swatch's square. Eight of them and their gaps are 204 dp — inside the 230 dp a row's control column
+ * has at the lane's default width, so the palette is one line where the lane opens.
+ */
+private val COLOUR_SWATCH_SIZE = 22.dp
 
 /** The lane's close glyph: two monoline strokes, the same one the placement card used. */
 @Composable
