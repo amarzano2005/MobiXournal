@@ -48,7 +48,6 @@ internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit)
                 label = "None (clear fill)",
                 primary = false,
                 enabled = true,
-                quiet = true,
                 onClick = { commit(shape.copy(fillColor = null)) },
             )
         }
@@ -73,7 +72,6 @@ private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element
                     label = "Make circle",
                     primary = false,
                     enabled = true,
-                    quiet = true,
                     onClick = { commit(ParametricShapes.setConicRadii(shape, rxPt = avgR, ryPt = avgR)) },
                 )
             }

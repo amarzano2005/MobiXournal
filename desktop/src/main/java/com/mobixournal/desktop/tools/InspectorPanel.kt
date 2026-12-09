@@ -228,7 +228,6 @@ private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
             primary = false,
             enabled = pending.formulas.size < MAX_EQUATIONS,
             onClick = { pending.addFormula() },
-            quiet = true,
         )
     }
     SectionCard("Domain") {
@@ -425,7 +424,6 @@ private fun PlotEquations(plot: PlotElement, commit: (Element) -> Unit) {
         label = "Add equation",
         primary = false,
         enabled = plot.curves.size < MAX_EQUATIONS,
-        quiet = true,
         onClick = {
             commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
         },
@@ -596,7 +594,6 @@ private fun SplineBody(
             label = "Add midpoint node",
             primary = false,
             enabled = nodeCount >= 2,
-            quiet = true,
             onClick = {
                 val n = spline.nodes.size
                 val nextIdx = if (selectedIdx < n - 1) selectedIdx + 1 else if (spline.closed) 0 else (selectedIdx - 1).coerceAtLeast(0)
@@ -613,7 +610,6 @@ private fun SplineBody(
             label = if (selectedNode?.smooth != false) "Make corner knot" else "Make smooth knot",
             primary = false,
             enabled = selectedNode != null,
-            quiet = true,
             onClick = { commit(com.mobixournal.render.SplineInk.toggleNodeSmooth(spline, selectedIdx)) },
         )
         Spacer(Modifier.height(LANE_ROW_GAP))
@@ -621,7 +617,6 @@ private fun SplineBody(
             label = "Remove selected node",
             primary = false,
             enabled = nodeCount > 2,
-            quiet = true,
             onClick = {
                 com.mobixournal.render.SplineInk.removeNode(spline, selectedIdx)?.let { updated ->
                     tab?.selectedSplineNodeIndex = (selectedIdx - 1).coerceAtLeast(0)

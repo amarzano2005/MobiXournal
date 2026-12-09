@@ -10,12 +10,11 @@ import androidx.compose.runtime.Composable
  * decided what its callers said. The plus belongs to the command that adds a row, which spells it at its
  * own call site, and this file states nothing but the variant.
  *
- * **[quiet] is the lane's own form.** A property group holds fields, and a filled box inside a group reads as
- * a dialog's answer standing among the values it edits — three of them in one group ("Rotate 90°",
- * "Straighten", "Label: Above") made the group look like a dialog. A quiet command is the same control with
- * the Ghost face: no fill and no border until the pointer or the keyboard arrives, so an in-group command
- * reads as a word and still has its five states. The boxed variants stay for answers that close something —
- * Cancel, Place, Done, Close — which live in the footer.
+ * **An in-group command is a real button.** It wore the Ghost face for a while — a word with no fill until
+ * the pointer arrived — because three filled boxes in one group had made that group read as a dialog. A
+ * word that looks like a label is the other failure: it says nothing about being pressable, and a reader
+ * learns it by clicking it. The group's filled box is the Secondary face, and the only Primary box is the
+ * footer's answer that closes something (Cancel, Place, Done, Close).
  */
 @Composable
 internal fun InspectorButton(
@@ -23,16 +22,11 @@ internal fun InspectorButton(
     primary: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
-    quiet: Boolean = false,
 ) {
     DesktopButton(
         label = label,
         onClick = onClick,
-        variant = when {
-            quiet -> DesktopButtonVariant.Ghost
-            primary -> DesktopButtonVariant.Primary
-            else -> DesktopButtonVariant.Secondary
-        },
+        variant = if (primary) DesktopButtonVariant.Primary else DesktopButtonVariant.Secondary,
         enabled = enabled,
     )
 }

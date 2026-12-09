@@ -124,9 +124,11 @@ internal val LANE_LABEL_GAP = 4.dp
  *
  * `docs/interface-contract.md` makes this the lane's one row shape. A name **over** its control is the
  * shape of a phone form, and it cost the desktop column a label line and a 4 dp gap for every value: the
- * circuit editor's five values stood 55 to 65 dp apart, where a name beside its control needs 34.
+ * circuit editor's five values stood 55 to 65 dp apart, where a name beside its control needs 34. The
+ * column is 104 dp because a shape's `Show side lengths` wrapped onto two lines in 88 and left a group
+ * whose rows had two different heights.
  */
-internal val LANE_ROW_NAME_WIDTH = 88.dp
+internal val LANE_ROW_NAME_WIDTH = 104.dp
 
 /**
  * The narrowest row that still holds a name and a control beside it.
@@ -427,7 +429,6 @@ internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) 
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 28.dp)
-                .hoverFill(DesktopTheme.controlShape, focused = focused)
                 .onFocusChanged { focused = it.isFocused }
                 .toggleable(
                     value = on,
@@ -439,7 +440,11 @@ internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) 
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.mobixournal.desktop.settings.PropertyCheckmark(on)
+            // The hover wash and the focus ring **hug the mark**, not the row: painted across the control
+            // column they read as a text field with a checkbox inside it, next to a row that had none.
+            Box(Modifier.hoverFill(DesktopTheme.controlShape, focused = focused).padding(4.dp)) {
+                com.mobixournal.desktop.settings.PropertyCheckmark(on)
+            }
         }
     }
 }
