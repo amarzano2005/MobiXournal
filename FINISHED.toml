@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "cross-shell-settings-parity-audit"
+title = "Reconcile settings gaps (FOCUS_MODE, AUDIO, and row-level options)"
+description = "The parity guard now classifies every settings section: FOCUS_MODE is tablet-only (the focus bar is a touch surface) and AUDIO is window-only (the device picker reads javax.sound.sampled), both recorded with their reason in CrossShellParityGuardTest, and legacyUnmappedSections is empty. DOCUMENTS and BACKUP left the platform-only set because both shells have them. A new mobix-core test SharedSettingsKeyParityTest pins every SharedSettings declaration to its shell's store source: a shared setting must appear under both keys (AppSettings.kt and DesktopSettings.kt), and a platform-only setting must keep its key on its own shell only. docs/guide-limitations.md gained the two matrix rows, and chrome.md and desktop-settings.md name that page back. Verified with CrossShellParityGuardTest, SharedSettingsKeyParityTest, SettingsCopyParityTest, DocsGuardTest, :desktop:test."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-08
+completed = 2026-12-09
+tags = ["parity", "settings"]
+design = "none: the audit adds guard tests and records two platform-only Settings sections and changes no interface element."
+
+[[task]]
 id = "shared-settings-registry-in-core"
 title = "Shared SettingsRegistry in mobix-core: unify keys, defaults, and platform scope"
 description = "SharedSettings in mobix-core declares all 24 settings: 14 shared (id, type, per-shell key, default, note) and 10 platform-only with a reason. AppSettings and DesktopSettings read their defaults from it, SharedSettingsTest holds the registry and AppSettingsDefaultsTest/DesktopSettingsDefaultsTest hold each store to it. docs/codebase.md and docs/repo-layout.md name the new package; the window's action-control rules moved to docs/desktop-controls.md to keep interface-contract.md inside its budget."

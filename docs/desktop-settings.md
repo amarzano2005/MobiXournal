@@ -1,7 +1,7 @@
 # The desktop window's Settings
 
 > Read when a change touches a Settings row, its stored key, or the window's own choices.
-> For the task: [Where a setting lives](guide-settings-and-shortcuts.md).
+> For the task: [Where a setting lives](guide-settings-and-shortcuts.md), and [what works on each shell](guide-limitations.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 

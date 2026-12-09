@@ -21,19 +21,26 @@ class CrossShellParityGuardTest {
         "EDITOR",
         "GESTURES",
         "STORAGE",
-        "DOCUMENTS",
-        "BACKUP",
         // Android area/subsection identifiers in SettingsScreen.kt
         "INPUT",
         "DRAWING",
         "INTERFACE",
         "APP",
-    )
-
-    private val legacyUnmappedSections = setOf(
+        // The tablet's focus bar is a touch gesture on a phone or a tablet: the window has no such
+        // bar, so it has no section for it either (docs/chrome.md, Focus mode).
         "FOCUS_MODE",
+        // The window's Audio section lists this machine's microphone and output devices by name
+        // through javax.sound.sampled; the tablet records to a SAF folder and has no device picker
+        // (docs/desktop-settings.md, Audio).
         "AUDIO",
     )
+
+    /**
+     * Sections that were unmapped and are now classified: `FOCUS_MODE` (tablet only) and `AUDIO`
+     * (window only) sit in [declaredPlatformOnlySections] with the reason written beside each. The
+     * set stays here, empty, so a new unmapped section cannot hide in a renamed list.
+     */
+    private val legacyUnmappedSections = emptySet<String>()
 
     private val sharedToolEquivalents: Map<String, Set<String>> = mapOf(
         "PEN" to setOf("PEN"),

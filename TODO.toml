@@ -113,23 +113,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "cross-shell-settings-parity-audit"
-title = "Reconcile settings gaps (FOCUS_MODE, AUDIO, and row-level options)"
-description = "Reconcile unmapped settings sections (FOCUS_MODE on Android, AUDIO on Desktop) and missing row-level settings between SettingsScreen.kt and SettingsSections.kt. Shrink legacyUnmappedSections in CrossShellParityGuardTest.kt to empty and add key-level parity checks against SharedSettingsRegistry. Verify with CrossShellParityGuardTest, SettingsCopyParityTest, and :desktop:test."
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "high"
-order = 132
-created = 2026-12-08
-tags = ["parity", "settings"]
-depends_on = ["shared-settings-registry-in-core"]
-targets = ["mobix-core/src/test/java/com/mobixournal/design/CrossShellParityGuardTest.kt", "app/src/main/java/com/mobixournal/ui/SettingsScreen.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt"]
-reviewed = 2026-12-08
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "cross-shell-capability-parity-registry"
 title = "Unify EditorTool/DesktopTool gaps (IMAGE, DIMENSION, BG_SELECT) and capability guard"
 description = "Close or explicitly document remaining unmapped tools (IMAGE, DIMENSION, BG_SELECT) in legacyUnmappedTools of CrossShellParityGuardTest.kt and sync docs/guide-limitations.md so tool/capability parity is enforced automatically. Verify with CrossShellParityGuardTest and DocsGuardTest."
