@@ -84,10 +84,6 @@ class SourceStructureTest {
         // answer runs, and the two commands that raise and put it away (the card itself lives beside the
         // other hosts, in `ExportAsDialog.kt`).
         "desktop/shell/DesktopShell.kt" to 742,
-        // +46 deliberate: six number pairs wrap in `LanePair` so two short values share a line again, and
-        // every body around them is the same code. The file's subject is still the lane's bodies; the next
-        // change here splits the editors out of it.
-        "desktop/tools/InspectorPanel.kt" to 724,
         // The file that now carries the ring's own end of the work: the catalogue's glyph table gained
         // the ring's six-slots-round-a-nib mark (ToolGlyphs).
         "design/ToolGlyphs.kt" to 715,

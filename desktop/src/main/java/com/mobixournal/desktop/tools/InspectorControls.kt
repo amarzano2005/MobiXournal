@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -143,13 +144,10 @@ internal val LANE_ROW_MIN_WIDTH = 120.dp
 internal val LANE_PAIR_GAP = 16.dp
 
 /**
- * The narrowest **pair** of short rows that still stands side by side.
- *
- * A range's two ends, a grid's two counts and a shape's side and angle are one idea in two numbers, so they
- * share a line while each half can hold a name and its field; under this measure the pair stacks, because a
- * half of it is narrower than [LANE_ROW_MIN_WIDTH] plus a field.
+ * The width of a **number's** box: a number is a short answer, so its row does not claim the line and the
+ * group stands a second one beside it — two radiuses, a side and its angle, a range's two ends.
  */
-internal val LANE_PAIR_MIN_WIDTH = 260.dp
+internal val LANE_NUMBER_FIELD_WIDTH = 68.dp
 
 /**
  * The lane's **one left edge**: the 12 dp air the scrolling body is padded with plus the 16 dp a group takes
@@ -260,6 +258,7 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
  * apart would read as a mistake. The air between groups is kept, so the first name stands the same distance
  * under the header's line as every later name stands under its own.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SectionCard(title: String? = null, divider: Boolean = true, content: @Composable () -> Unit) {
     Spacer(Modifier.height(LANE_GROUP_GAP))
@@ -272,9 +271,16 @@ internal fun SectionCard(title: String? = null, divider: Boolean = true, content
                 .padding(start = ROW_INSET, end = ROW_INSET, top = LANE_HEADING_GAP, bottom = LANE_NAME_TO_FIELD),
         )
     }
-    // The rows own their own half-gap, so the first field sits one [LANE_ROW_GAP] under the name and the last
-    // one the same distance under it.
-    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET)) { content() }
+    // The group is a **flow, at most two rows to a line**: a row whose answer is a single value (a mark, a
+    // capsule, one number) is measured at its own width and the group packs two beside each other; a row
+    // that needs the width (text, a colour strip, a command) claims the line. Which rows share a line is no
+    // decision at the call site — it follows from what each row's answer is.
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET),
+        horizontalArrangement = Arrangement.spacedBy(LANE_PAIR_GAP),
+        verticalArrangement = Arrangement.spacedBy(LANE_ROW_GAP),
+        maxItemsInEachRow = 2,
+    ) { content() }
 }
 
 /**
@@ -285,7 +291,7 @@ internal fun SectionCard(title: String? = null, divider: Boolean = true, content
  * component's quarter turn — and they sit at the row's far edge instead of on a line of their own.
  */
 @Composable
-internal fun Readout(label: String, value: String) = LaneRow(label) {
+internal fun Readout(label: String, value: String) = LaneRow(label, claimsLine = false) {
     Text(value, color = DesktopTheme.ink, style = DesktopTheme.numeric, maxLines = 1, softWrap = false)
 }
 
@@ -295,14 +301,25 @@ internal fun Readout(label: String, value: String) = LaneRow(label) {
  * The row owns its half of [LANE_ROW_GAP] above and below, so a group's first and last rows stand the same
  * distance from its name and its hairline as two neighbours stand from each other.
  *
- * **The control follows the name.** It used to start on a fixed column of 104 dp, so `Bold` left a gap as
- * wide as the longest name in the panel and its mark looked like something else's control. The name takes
- * its own width and the control starts one [LANE_NAME_GAP] later, so a row reads as one sentence and a value
- * that needs the width (a field, a select's capsule) still reaches the row's edge.
+ * **The control follows the name**, one [LANE_NAME_GAP] after its last letter, so a row reads as one
+ * sentence — `Bold [ ]`, `family Sans ▾`.
+ *
+ * **[claimsLine] is what the row's answer is.** A single value (a mark, a capsule, one number) is measured
+ * at its own width, so the group can stand another such row beside it; free text, a multiline block, a
+ * colour strip and a command take the line, because their answer has no natural width. The row does not
+ * decide who its neighbour is — the group's flow does ([SectionCard]).
  */
 @Composable
-private fun LaneRow(label: String, control: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = LANE_ROW_GAP / 2)) {
+private fun LaneRow(label: String, claimsLine: Boolean = true, control: @Composable () -> Unit) {
+    if (!claimsLine) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
+            Spacer(Modifier.width(LANE_NAME_GAP))
+            control()
+        }
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth < LANE_ROW_MIN_WIDTH) {
             Column(Modifier.fillMaxWidth()) {
                 Text(label, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
@@ -320,44 +337,37 @@ private fun LaneRow(label: String, control: @Composable () -> Unit) {
 }
 
 /**
- * **Two short rows on one line**, when the group has the width: a range's ends, a grid's counts, a shape's
- * side and its angle. One idea in two numbers belongs on one line, and the panel has the width for it at
- * every lane size; the pair stacks under [LANE_PAIR_MIN_WIDTH] instead of squeezing both fields.
- */
-@Composable
-internal fun LanePair(left: @Composable () -> Unit, right: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < LANE_PAIR_MIN_WIDTH) {
-            Column(Modifier.fillMaxWidth()) {
-                left()
-                right()
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LANE_PAIR_GAP)) {
-                Box(Modifier.weight(1f)) { left() }
-                Box(Modifier.weight(1f)) { right() }
-            }
-        }
-    }
-}
-
-/**
  * A number that commits on `Enter` or when the caret leaves — never per keystroke, because every commit is
  * an undo step and a half-typed `1` is not a value the user asked for.
  */
 @Composable
 internal fun NumberField(label: String, value: Double, onCommit: (Double) -> Unit) {
     var text by remember(value) { mutableStateOf(formatNumber(value)) }
-    Field(label = label) {
+    Field(label = label, claimsLine = false) {
         ValueField(
             initial = text,
             numeric = true,
+            width = LANE_NUMBER_FIELD_WIDTH,
             onCommit = { entered ->
                 parseNumber(entered)?.let { parsed ->
                     text = formatNumber(parsed)
                     onCommit(parsed)
                 }
             },
+        )
+    }
+}
+
+/** A **number of a pending question**: [NumberField]'s narrow row, writing as it is typed for a preview. */
+@Composable
+internal fun NumberDraftField(label: String, value: String, onDraft: (String) -> Unit) {
+    Field(label = label, claimsLine = false) {
+        ValueField(
+            initial = value,
+            numeric = true,
+            onDraft = onDraft,
+            onCommit = {},
+            width = LANE_NUMBER_FIELD_WIDTH,
         )
     }
 }
@@ -381,7 +391,8 @@ internal fun parseNumber(entered: String): Double? =
  * [LANE_ROW_MIN_WIDTH].
  */
 @Composable
-internal fun Field(label: String, field: @Composable () -> Unit) = LaneRow(label, field)
+internal fun Field(label: String, claimsLine: Boolean = true, field: @Composable () -> Unit) =
+    LaneRow(label, claimsLine, field)
 
 /**
  * The one text control of the lane: a field that commits on `Enter` or focus loss and puts itself back on
@@ -402,6 +413,8 @@ internal fun ValueField(
      * edit still goes through [onCommit] only, so nothing of a document is written per letter.
      */
     onDraft: (String) -> Unit = {},
+    /** The box's width when the row must not claim the line — a number's box reaches nothing. */
+    width: Dp? = null,
     onCommit: (String) -> Unit,
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
@@ -419,8 +432,7 @@ internal fun ValueField(
             }
         },
         singleLine = !multiline,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = (if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
             .onFocusChanged { focus ->
                 val had = focused
                 focused = focus.isFocused
@@ -455,10 +467,9 @@ internal fun ValueField(
 internal fun SwitchRow(label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     var focused by remember { mutableStateOf(false) }
-    Field(label) {
+    Field(label, claimsLine = false) {
         Row(
             Modifier
-                .fillMaxWidth()
                 .heightIn(min = 28.dp)
                 .onFocusChanged { focused = it.isFocused }
                 .toggleable(
@@ -496,7 +507,7 @@ internal fun <T> ChoiceField(
     optionLabel: (T) -> String,
     onPick: (T) -> Unit,
 ) {
-    Field(label) {
+    Field(label, claimsLine = false) {
         com.mobixournal.desktop.settings.SettingsChoiceChip(
             options = options,
             picked = picked,
