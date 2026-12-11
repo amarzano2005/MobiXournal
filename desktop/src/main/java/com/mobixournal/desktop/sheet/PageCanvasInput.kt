@@ -4,6 +4,7 @@ import com.mobixournal.desktop.ink.shapeKind
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.InkSample
 import com.mobixournal.desktop.ink.PenContactStream
+import com.mobixournal.desktop.ink.PressureFeel
 import com.mobixournal.desktop.ink.PenPacketPan
 import com.mobixournal.desktop.ink.PenPacketStroke
 import com.mobixournal.desktop.ink.TabletWheel
@@ -20,6 +21,7 @@ import com.mobixournal.desktop.shell.search.find
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.GUIDE_TOOLS
 import com.mobixournal.desktop.tools.PointerOwnership
+import com.mobixournal.render.FigureWidth
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -435,6 +437,13 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
  * preview is rebuilt on every tick, not only on every pointer event, so the figure follows the sheet
  * while the pointer rests against the edge.
  */
+/**
+ * The width a figure drag settles on ([FigureWidth]): the pen's filtered width for a figure kind, the
+ * tool's setting for every other shape. Read once, at the press.
+ */
+internal fun figureDragWidth(kind: ShapeKind, ink: DesktopInk, pressure: Float): Double =
+    FigureWidth.of(kind, ink.width.toDouble(), ink.width.toDouble() * PressureFeel.factor(pressure))
+
 internal suspend fun AwaitPointerEventScope.shapeDrag(
     start: PointerInputChange,
     kind: ShapeKind,
@@ -451,6 +460,8 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
      * read, in which case the figure keeps the hand's exact geometry.
      */
     page: Page? = null,
+    /** Fixed at the press, like the anchor: the preview and the lift use this one number. */
+    figureWidth: Double = ink.width.toDouble(),
 ) {
     val (anchorX, anchorY) = pagePointOf(start.position.x, start.position.y, density, view.current())
     if (anchorX !in 0.0..view.pageW.toDouble() || anchorY !in 0.0..view.pageH.toDouble()) return
@@ -484,7 +495,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             kotlin.math.abs(pointerX - anchorX) <= pixel && kotlin.math.abs(pointerY - anchorY) <= pixel) return
         val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
         val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
-        val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, ink.width, constrained, figures)
+        val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, figureWidth.toFloat(), constrained, figures)
         val threshold = CircuitSnapping.thresholdFor(view.current().zoom * density)
         val (points, caughtTargets) = when {
             com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind) ->
@@ -521,7 +532,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             view.moved(lastX, lastY)
             preview(lastX, lastY)
             if (lifting) {
-                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock)
+                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock, widthPt = figureWidth)
                 break
             }
             change.consume()

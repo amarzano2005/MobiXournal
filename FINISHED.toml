@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "figures-take-the-pens-filtered-width"
+title = "Let a drawn figure take the pen's filtered width"
+description = "A rectangle drawn with half pressure is now half as thick as a fully pressed one, instead of always the figure strip's width. The rule is mobix-core's render/FigureWidth.kt: the living figures (rectangle, square, triangle, trapezoid, polygon, ellipse) take the pen's filtered width; the shapes that stay strokes (line, arrow, double arrow, axes, table, circuit part, dimension, bond) keep the tool's setting; with Pressure sensitivity off the two are the same number. Android reads it once at the press (DrawingSurfaceStrokes.figureWidthPt into ShapeDraft.widthPt), so the drag's preview and the committed ParametricShapeElement are the same thickness. The desktop does the same through PageCanvasInput.figureDragWidth, fed by PageInkGesture.pressureAt (the Wintab/Windows Ink contact's pressure, else Compose's), and commitShape now takes that width. Format: nothing changed — the figure stores one strokeWidth in .mobix and compiles to a uniform-width stroke in .xopp, exactly as before; only the number stored is the pen's. Tests: FigureWidthTest (mobix-core, 4 cases: which kinds, the pick, pressure off), DesktopFigureWidthTest (desktop, 2 cases: a 6 pt figure at half pressure commits 3 pt, a line keeps 6 pt). Green: :mobix-core:test, :desktop:test (DesktopFigureWidthTest, DesktopGeometryTest), :app:compileDebugKotlin, app DocsGuardTest and SourceStructureTest. Not verified: nothing was drawn on a device or tablet, so the desktop's pressure seam on the Gaomon Wintab pen and the Android gesture were not exercised; the Android wiring is compile-checked only, since figureWidthPt is an extension on the view."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: only the width a drawn figure carries changed."
+
+[[task]]
 id = "readback-notice-says-only-what-it-knows"
 title = "Say the save read-back notice only when it means something"
 description = "The recurring \"the file was written but could not be read back: the save may be incomplete\" toast on every auto save is gone. Cause: `UriStaging.stageOut` returned one Boolean for two different results — a provider that refuses the read right after the write (a cloud provider answering from its sync state, or a write-only grant) and a file that reads back with different bytes — and `saveDocument` toasted both without looking at `quiet`, so the auto save loop said it on every tick. Now `io.ReadBack` names the three answers (`VERIFIED`, `MISMATCH`, `UNREADABLE`), `DocumentIo.stageOut` passes it through, and `saveDocument` reports a `MISMATCH` (\"The file reads back different from what was saved: the save may be incomplete.\") either way while an `UNREADABLE` is said only for a save the reader asked for; `MainActivityPortableCopy` treats only `VERIFIED` as verified. `UriStagingTest` now asserts `VERIFIED` for a local Uri; docs/data-path.md carries the rule. Checked: :app:compileDebugKotlin, :app:compileDebugAndroidTestKotlin, DocsGuardTest and SourceStructureTest pass. Not checked: no cloud provider was exercised (no device or account in this session), so whether a given provider really answers `UNREADABLE`, and that a real auto save to it stays silent, is the user's pass."

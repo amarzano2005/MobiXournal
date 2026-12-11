@@ -77,14 +77,16 @@ native for stylus latency and platform fit).
   `adjustmentPressureMultiplier` 0.5–4, mirrored as `PressureCurve.MINIMUM_PRESSURE_*` /
   `MULTIPLIER_*`): a narrower ceiling is what made the multiplier feel inert. And because half of a
   switched-off filter can only do nothing, both controls are shown **disabled with the reason** while
-  `pressureEnabled` is false — desktop Xournal++ greys the same frame out — rather than looking broken. Shapes (line, rectangle, ellipse,
-  arrow, double arrow, coordinate axis, polygon) have no pressure stream, so they are drawn at the size
-  setting **verbatim** (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws
-  them: an app-invented scale would make a shape drawn here a different thickness from one drawn on
-  the desktop, and the same file would look different in each app. A shape is therefore as thick as a
-  fully-pressed pen and a little thicker than a light stroke — the desktop's own behaviour, which
-  switching pressure off removes. A recognised freehand shape keeps the mean width of the stroke it
-  replaces. The size itself is per tool family:
+  `pressureEnabled` is false — desktop Xournal++ greys the same frame out — rather than looking broken. *Decision (2026-12-12):* a **figure** drawn with a shape tool — rectangle, square, triangle,
+  trapezoid, polygon, ellipse — takes the pen's **filtered** width (`FigureWidth`), read once at the
+  press so the preview and the lift are the same thickness. A figure is one width and cannot carry a
+  taper, so before this the same hand drew a thin pen stroke and a full-width rectangle beside it.
+  The shapes that stay strokes (line, arrow, double arrow, coordinate axis, table, a circuit part, a
+  bond) and every figure whose gesture carried no usable pressure keep the size setting **verbatim**
+  (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws them: an app-invented
+  scale would make a shape drawn here a different thickness from one drawn on the desktop. Switching
+  pressure off makes the two the same number. A recognised freehand shape keeps the mean width of the
+  stroke it replaces. The size itself is per tool family:
   `AppSettings.lastWidth` feeds the pen, `highlighterWidth` the highlighter, and `shapeWidth` the
   line/shape tools — the last kept separate (and defaulting to the same middle pen-width slot
   the pen starts at, so a fresh figure and fresh handwriting come out the same weight) so selecting

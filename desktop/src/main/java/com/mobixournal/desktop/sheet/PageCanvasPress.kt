@@ -103,6 +103,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
             down, kind, tab, shapeInk, dragView, draft, targets.onLiveDrag, onEdited,
             figures = targets.figures,
             page = runCatching { tab.document.page(tab.page) }.getOrNull(),
+            figureWidth = figureDragWidth(kind, shapeInk, gesture.pressureAt(down)),
         )
         return
     }

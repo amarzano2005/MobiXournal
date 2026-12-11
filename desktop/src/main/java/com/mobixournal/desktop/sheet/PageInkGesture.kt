@@ -278,13 +278,22 @@ internal class PageInkGesture(
      * a pen reclassifies the pointer as [PointerKind.ERASER_TIP] — the router then rubs out, which it
      * would not do for the mouse this driver otherwise looks like.
      */
+    /**
+     * The pressure a press carries: the pen contact's own when the tablet reported one, otherwise what
+     * Compose read (which is 1.0 for a pen Windows only presents as a mouse).
+     *
+     * Shared with the figure drag, so a shape's width comes from the same number a stroke's first
+     * sample would have used (`FigureWidth`, `shapeDrag`).
+     */
+    fun pressureAt(change: PointerInputChange): Float = pen?.contact()?.pressure ?: change.pressure
+
     private fun inkPointer(change: PointerInputChange, phase: InkPointerPhase, buttons: Int): InkPointer {
         val contact = pen?.contact()
         return InkPointer(
             id = change.id.value.toInt(),
             x = change.position.x,
             y = change.position.y,
-            pressure = contact?.pressure ?: change.pressure,
+            pressure = pressureAt(change),
             timeMs = change.uptimeMillis,
             tool = if (contact?.eraser == true) PointerKind.ERASER_TIP else change.pointerKind(),
             phase = phase,
@@ -662,17 +671,19 @@ internal fun commitShape(
     ink: DesktopInk,
     onEdited: (Int) -> Unit,
     aspectLocked: Boolean = true,
+    /** The width the drag settled on (`FigureWidth`): the pen's filtered width for a figure. */
+    widthPt: Double = ink.width.toDouble(),
 ) {
     val element: com.mobixournal.format.model.Element =
         ParametricShapes.elementForShapeTool(
             kind,
             points,
             ink.colour,
-            ink.width.toDouble(),
+            widthPt,
             ink.lineStyle,
             aspectLocked = aspectLocked,
         )
-            ?: shapeStroke(points, ink.colour, ink.width, ink.lineStyle, kind)
+            ?: shapeStroke(points, ink.colour, widthPt.toFloat(), ink.lineStyle, kind)
             ?: return
     val index = tab.page
     val page = runCatching { tab.document.page(index) }.getOrNull() ?: return

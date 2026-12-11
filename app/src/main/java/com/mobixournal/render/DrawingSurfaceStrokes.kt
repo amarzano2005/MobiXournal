@@ -49,7 +49,7 @@ internal fun DrawingSurfaceView.startStrokeFrom(start: InkPointer) {
             start = true,
         )
         val (sx, sy) = guided(box, gx, gy)
-        shapeDraft.place(sx, sy, nominalShapeWidthPt())
+        shapeDraft.place(sx, sy, figureWidthPt(start.pressure))
         ink.currentStrokes = null
         ink.current = ArrayList(
             listOf(StrokePoint(shapeDraft.startX, shapeDraft.startY, shapeDraft.widthPt, dtMs = 0)),
@@ -296,16 +296,26 @@ internal fun DrawingSurfaceView.widthForPressure(pressure: Float): Double = if (
 }
 
 /**
- * The width a **shape** stroke draws at, in pt: the tool's width setting, verbatim.
+ * The width a shape **stroke** draws at, in pt: the tool's width setting, verbatim.
  *
- * Desktop Xournal++ draws a shape at the nominal width (it has no pressure stream), so sharing the
- * setting unchanged — rather than an app-invented scale — is what keeps a shape drawn here and one
- * drawn on the desktop the same thickness, and an already-authored file looking the same in both. A
- * shape is therefore as thick as the pen at full pressure and a little thicker than a light pen
- * stroke, which is exactly how the desktop behaves. Switch **Pressure sensitivity** off and the pen
- * draws at the setting too, so the two match. See "one width source" in docs/stack.md.
+ * This is the width of the shapes that stay strokes — a line, an arrow, a bond, a table, a circuit part —
+ * and the fallback of a **figure** whose gesture carried no usable pressure. Sharing the setting
+ * unchanged, rather than an app-invented scale, is what keeps such a shape drawn here and one drawn on
+ * the desktop the same thickness. A figure takes the pen's filtered width instead (`figureWidthPt`);
+ * switch **Pressure sensitivity** off and that filter returns this same number. See "one width source"
+ * in docs/stack.md.
  */
 internal fun DrawingSurfaceView.nominalShapeWidthPt(): Double = baseWidthPt.toDouble()
+
+/**
+ * The width this shape gesture draws at: the pen's filtered width for a figure kind, the tool's setting
+ * for every other shape ([FigureWidth]). Read once, at the press, so the preview and the committed figure
+ * are the same thickness.
+ */
+internal fun DrawingSurfaceView.figureWidthPt(pressure: Float): Double {
+    val kind = shapeKind ?: return nominalShapeWidthPt()
+    return FigureWidth.of(kind, nominalShapeWidthPt(), widthForPressure(pressure))
+}
 
 internal fun DrawingSurfaceView.point(
     box: PageBox,

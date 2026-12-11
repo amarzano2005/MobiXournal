@@ -2,7 +2,8 @@
  * The **shape draft**: one drag of a shape tool, as the canvas holds it between touch-down and lift-off.
  *
  * A shape gesture is not ink. Its first touch fixes an anchor and a width that stay put for the whole drag
- * — a shape ignores pressure, so the width is the tool's setting captured at the anchor, never a taper —
+ * — a figure takes the pen's filtered width at that anchor and no taper, while a line, a table or a
+ * circuit part takes the tool's setting —
  * and every move replaces the *end* point, from which [ShapeBuilder] rebuilds the preview. That is the
  * whole state: `active`, the anchor, the end and the width. It lives here because five clusters read it
  * and four commit paths write it — figures, tables, circuit components and the connector magnet, plus the
@@ -48,8 +49,9 @@ internal class ShapeDraft {
         private set
 
     /**
-     * The width the shape draws at, in pt: the tool's width setting, fixed at the first touch and held
-     * for the whole shape. See [nominalShapeWidthPt], which is where that number comes from.
+     * The width the shape draws at, in pt, fixed at the first touch and held for the whole shape: the
+     * pen's filtered width for a figure, the tool's setting for every other shape. See
+     * [figureWidthPt], which is where that number comes from.
      */
     var widthPt = 1.5
         private set
