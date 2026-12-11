@@ -78,8 +78,9 @@ native for stylus latency and platform fit).
   `MULTIPLIER_*`): a narrower ceiling is what made the multiplier feel inert. And because half of a
   switched-off filter can only do nothing, both controls are shown **disabled with the reason** while
   `pressureEnabled` is false — desktop Xournal++ greys the same frame out — rather than looking broken. *Decision (2026-12-12):* a **figure** drawn with a shape tool — rectangle, square, triangle,
-  trapezoid, polygon, ellipse — takes the pen's **filtered** width (`FigureWidth`), read once at the
-  press so the preview and the lift are the same thickness. A figure is one width and cannot carry a
+  trapezoid, polygon, ellipse — takes the pen's **filtered** width (`FigureWidth`), read as the **mean**
+  of the drag's samples (`FigureWidthSamples`) so the press's single, lightest reading does not set it,
+  and held as one number so the preview and the lift are the same thickness. A figure is one width and cannot carry a
   taper, so before this the same hand drew a thin pen stroke and a full-width rectangle beside it.
   The shapes that stay strokes (line, arrow, double arrow, coordinate axis, table, a circuit part, a
   bond) and every figure whose gesture carried no usable pressure keep the size setting **verbatim**

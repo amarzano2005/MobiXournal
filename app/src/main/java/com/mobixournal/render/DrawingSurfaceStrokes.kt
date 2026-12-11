@@ -87,6 +87,8 @@ internal fun DrawingSurfaceView.extendStrokeFrom(sample: InkPointer, force: Bool
         )
         val (ex, ey) = guided(box, gx, gy)
         shapeDraft.extend(ex, ey)
+        // One more pressure reading for the figure's mean: the press alone is the lightest of the drag.
+        shapeDraft.sampleWidth(figureWidthPt(sample.pressure))
         val multi = ShapeBuilder.buildMulti(
             shapeKind ?: return,
             shapeDraft.startX, shapeDraft.startY, shapeDraft.endX, shapeDraft.endY, shapeDraft.widthPt,

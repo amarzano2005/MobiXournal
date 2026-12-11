@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "figures-size-on-the-drags-mean-pressure"
+title = "Size a drawn figure on the drag's mean pressure"
+description = "A figure is no longer sized on the press alone. The press is the lightest reading of a drag — a pen lands softly and the force arrives after — so a shape took that single sample and came out far thinner than the same hand's writing. The width is now the running mean of the drag's filtered widths, held as one number so the preview and the lift stay the same thickness. mobix-core's FigureWidthSamples does the arithmetic (reset/add/mean); Android's ShapeDraft.widthPt is that mean (a sample per move, fed from extendStrokeFrom), and the desktop's shapeDrag keeps its own, fed by PageInkGesture.pressureAt (the Wintab/Windows Ink contact, else Compose). Nothing about the file changed: still one strokeWidth in .mobix, still a uniform-width stroke in .xopp. Tests: FigureWidthTest (mobix-core, 5 cases now, the mean and its reset among them), ShapeDraftTest (2 new cases: the mean of 0.6/1.2/1.8 is 1.2, a new drag starts over), DesktopFigureWidthTest (2) and DesktopGeometryTest green, :app:compileDebugKotlin, DocsGuardTest and SourceStructureTest green, signed release APK rebuilt. Not verified: nothing was drawn on a device or with the tablet's pen, so whether the mean lands where the user expects is their pass."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: only the width a drawn figure carries changed."
+
+[[task]]
 id = "figures-take-the-pens-filtered-width"
 title = "Let a drawn figure take the pen's filtered width"
 description = "A rectangle drawn with half pressure is now half as thick as a fully pressed one, instead of always the figure strip's width. The rule is mobix-core's render/FigureWidth.kt: the living figures (rectangle, square, triangle, trapezoid, polygon, ellipse) take the pen's filtered width; the shapes that stay strokes (line, arrow, double arrow, axes, table, circuit part, dimension, bond) keep the tool's setting; with Pressure sensitivity off the two are the same number. Android reads it once at the press (DrawingSurfaceStrokes.figureWidthPt into ShapeDraft.widthPt), so the drag's preview and the committed ParametricShapeElement are the same thickness. The desktop does the same through PageCanvasInput.figureDragWidth, fed by PageInkGesture.pressureAt (the Wintab/Windows Ink contact's pressure, else Compose's), and commitShape now takes that width. Format: nothing changed — the figure stores one strokeWidth in .mobix and compiles to a uniform-width stroke in .xopp, exactly as before; only the number stored is the pen's. Tests: FigureWidthTest (mobix-core, 4 cases: which kinds, the pick, pressure off), DesktopFigureWidthTest (desktop, 2 cases: a 6 pt figure at half pressure commits 3 pt, a line keeps 6 pt). Green: :mobix-core:test, :desktop:test (DesktopFigureWidthTest, DesktopGeometryTest), :app:compileDebugKotlin, app DocsGuardTest and SourceStructureTest. Not verified: nothing was drawn on a device or tablet, so the desktop's pressure seam on the Gaomon Wintab pen and the Android gesture were not exercised; the Android wiring is compile-checked only, since figureWidthPt is an extension on the view."

@@ -49,7 +49,34 @@ class ShapeDraftTest {
         assertEquals(30.0, draft.startY, 1e-9)
         assertEquals(160.0, draft.endX, 1e-9)
         assertEquals(40.0, draft.endY, 1e-9)
-        assertEquals("a shape ignores pressure, so the width never changes mid-drag", 2.5, draft.widthPt, 1e-9)
+        assertEquals("no width sample was taken, so the press's number stands", 2.5, draft.widthPt, 1e-9)
+    }
+
+    /**
+     * A figure's width is the **mean** of the drag's readings, not the press's single one: a pen lands
+     * light and the force comes after it, so the press alone made every figure thinner than the hand.
+     */
+    @Test
+    fun `the width is the mean of the drag's samples`() {
+        draft.begin(shape = true)
+        draft.place(0.0, 0.0, widthPt = 0.6)
+
+        draft.sampleWidth(1.2)
+        draft.sampleWidth(1.8)
+
+        assertEquals("0.6, 1.2 and 1.8 average to 1.2", 1.2, draft.widthPt, 1e-9)
+    }
+
+    @Test
+    fun `a new drag starts its mean over`() {
+        draft.begin(shape = true)
+        draft.place(0.0, 0.0, widthPt = 0.6)
+        draft.sampleWidth(2.4)
+
+        draft.begin(shape = true)
+        draft.place(0.0, 0.0, widthPt = 3.0)
+
+        assertEquals("the previous drag's samples are gone", 3.0, draft.widthPt, 1e-9)
     }
 
     @Test

@@ -46,6 +46,23 @@ class FigureWidthTest {
         assertEquals("a line keeps the tool's width", 4.0, FigureWidth.of(ShapeKind.LINE, 4.0, filtered), 1e-6)
     }
 
+    /**
+     * The mean is what a figure is sized on: a pen's press is the lightest reading of its drag, so the
+     * mean over the drag is the number that matches the hand's writing.
+     */
+    @Test
+    fun theSamplesAverageIntoOneWidth() {
+        val samples = FigureWidthSamples()
+        samples.reset(0.6)
+        samples.add(1.2)
+        samples.add(1.8)
+
+        assertEquals("0.6, 1.2 and 1.8 average to 1.2", 1.2, samples.mean, 1e-9)
+
+        samples.reset(2.0)
+        assertEquals("a fresh drag forgets the last one", 2.0, samples.mean, 1e-9)
+    }
+
     @Test
     fun pressureOffGivesTheSameWidthToBoth() {
         val filtered = PressureCurve.widthPt(4f, 0.2f, enabled = false, multiplier = 1f, minimum = 0.05f)

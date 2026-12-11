@@ -27,3 +27,37 @@ object FigureWidth {
     fun of(kind: ShapeKind, nominalWidthPt: Double, pressureWidthPt: Double): Double =
         if (takesPressure(kind)) pressureWidthPt else nominalWidthPt
 }
+
+/**
+ * A figure's width over one drag: the running **mean** of the widths the drag sampled.
+ *
+ * The press alone is a bad reading — a pen lands light and the force comes after it, so a figure sized
+ * on that one sample came out far thinner than the same hand's writing. The mean over the whole drag
+ * is the number the freehand recogniser already uses for the figure it replaces, so a figure and a
+ * recognised figure drawn with the same hand weigh the same.
+ *
+ * Pure and JVM-testable (`FigureWidthTest`); both shells hold one while a shape is dragged.
+ */
+class FigureWidthSamples {
+
+    /** The mean so far, in pt; zero before the first sample. */
+    var mean: Double = 0.0
+        private set
+
+    private var total = 0.0
+    private var count = 0
+
+    /** Forget every sample and start again at [widthPt] — one gesture's press. */
+    fun reset(widthPt: Double) {
+        total = widthPt
+        count = 1
+        mean = widthPt
+    }
+
+    /** Add one drag sample's width. */
+    fun add(widthPt: Double) {
+        total += widthPt
+        count += 1
+        mean = total / count
+    }
+}

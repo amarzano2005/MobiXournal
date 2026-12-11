@@ -22,6 +22,7 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.GUIDE_TOOLS
 import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.render.FigureWidth
+import com.mobixournal.render.FigureWidthSamples
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -460,9 +461,10 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
      * read, in which case the figure keeps the hand's exact geometry.
      */
     page: Page? = null,
-    /** Fixed at the press, like the anchor: the preview and the lift use this one number. */
-    figureWidth: Double = ink.width.toDouble(),
+    /** The pressure a change carries, so a figure's width follows the whole drag (`FigureWidthSamples`). */
+    pressures: (PointerInputChange) -> Float = { 1f },
 ) {
+    val widths = FigureWidthSamples().also { it.reset(figureDragWidth(kind, ink, pressures(start))) }
     val (anchorX, anchorY) = pagePointOf(start.position.x, start.position.y, density, view.current())
     if (anchorX !in 0.0..view.pageW.toDouble() || anchorY !in 0.0..view.pageH.toDouble()) return
     // The slot in hand **lets go** of the selection (`letGoForSlot`): a click draws nothing, a drag still draws.
@@ -495,7 +497,8 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             kotlin.math.abs(pointerX - anchorX) <= pixel && kotlin.math.abs(pointerY - anchorY) <= pixel) return
         val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
         val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
-        val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, figureWidth.toFloat(), constrained, figures)
+        widths.add(figureDragWidth(kind, ink, pressures(lastChange)))
+        val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, widths.mean.toFloat(), constrained, figures)
         val threshold = CircuitSnapping.thresholdFor(view.current().zoom * density)
         val (points, caughtTargets) = when {
             com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind) ->
@@ -518,8 +521,6 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
         visiblePoints = points
     }
 
-    // At the border the figure keeps opening while the sheet slides under the still pointer: the canvas's
-    // ticker rebuilds the very same draft, so what is previewed stays true.
     view.beginDrag(lastX, lastY) { px, py -> preview(px, py) }
     try {
         while (!cancelled) {
@@ -532,7 +533,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             view.moved(lastX, lastY)
             preview(lastX, lastY)
             if (lifting) {
-                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock, widthPt = figureWidth)
+                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock, widthPt = widths.mean)
                 break
             }
             change.consume()

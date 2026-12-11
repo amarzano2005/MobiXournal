@@ -1,9 +1,9 @@
 /**
  * The **shape draft**: one drag of a shape tool, as the canvas holds it between touch-down and lift-off.
  *
- * A shape gesture is not ink. Its first touch fixes an anchor and a width that stay put for the whole drag
- * — a figure takes the pen's filtered width at that anchor and no taper, while a line, a table or a
- * circuit part takes the tool's setting —
+ * A shape gesture is not ink. Its first touch fixes an anchor, and its width is one number for the whole
+ * drag: the mean of the pen's filtered widths over the drag for a figure (no taper), the tool's setting
+ * for a line, a table or a circuit part —
  * and every move replaces the *end* point, from which [ShapeBuilder] rebuilds the preview. That is the
  * whole state: `active`, the anchor, the end and the width. It lives here because five clusters read it
  * and four commit paths write it — figures, tables, circuit components and the connector magnet, plus the
@@ -49,12 +49,14 @@ internal class ShapeDraft {
         private set
 
     /**
-     * The width the shape draws at, in pt, fixed at the first touch and held for the whole shape: the
-     * pen's filtered width for a figure, the tool's setting for every other shape. See
-     * [figureWidthPt], which is where that number comes from.
+     * The width the shape draws at, in pt: the **running mean** of the pen's filtered widths over the
+     * drag for a figure, the tool's setting for every other shape (where every sample is the same
+     * number, so the mean is too). See [figureWidthPt], which is where a sample comes from.
      */
-    var widthPt = 1.5
-        private set
+    val widthPt: Double get() = widths.mean
+
+    /** The mean behind [widthPt] — one number for the whole figure, taken over its whole drag. */
+    private val widths = FigureWidthSamples()
 
     /**
      * Open a gesture: a shape tool is down ([shape] true) or a freehand stroke is ([shape] false, which
@@ -79,13 +81,21 @@ internal class ShapeDraft {
         letGoAsked = true
     }
 
-    /** Anchor the draft at [x], [y] and pin its width; the end starts on the anchor, so a tap draws nothing. */
+    /** Anchor the draft at [x], [y] and start its width on the press; the end starts on the anchor. */
     fun place(x: Double, y: Double, widthPt: Double) {
         startX = x
         startY = y
         endX = x
         endY = y
-        this.widthPt = widthPt
+        widths.reset(widthPt)
+    }
+
+    /**
+     * One more sample of the width this drag draws at ([figureWidthPt]). The press alone is a light
+     * reading, so the figure follows the mean instead — the rule the freehand recogniser already uses.
+     */
+    fun sampleWidth(widthPt: Double) {
+        widths.add(widthPt)
     }
 
     /** Move the live end — every drag sample, already snapped to the grid, the guide and any pin. */
