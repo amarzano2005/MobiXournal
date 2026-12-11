@@ -4,6 +4,7 @@ import android.net.Uri
 import com.mobixournal.format.mobix.MobixPayload
 import com.mobixournal.format.mobix.PageSource
 import com.mobixournal.format.mobix.carriedPayloads
+import com.mobixournal.io.ReadBack
 import com.mobixournal.portability.PortableCopy
 import java.io.File
 import java.util.zip.ZipFile
@@ -58,23 +59,23 @@ internal fun MainActivity.savePortableCopy(uri: Uri) {
                     suppliedAudio = { recording -> audio.recordingFile(recording)?.let(MobixPayload::of) },
                 ),
             )
-            val verified = io.stageOut(scratch, uri)
+            val readBack = io.stageOut(scratch, uri)
             // What the copy still leaves outside itself, in the words the reader needs.
-            Triple(written.remaining.size, written.embedded.size, verified)
+            Triple(written.remaining.size, written.embedded.size, readBack)
         } finally {
             scratch.delete()
             staged?.delete()
         }
     }) { result ->
         result.onFailure { toast("Export failed: ${it.message}") }
-            .onSuccess { (left, embedded, verified) ->
+            .onSuccess { (left, embedded, readBack) ->
                 val report = when {
                     left == 0 -> "Exported .pmobix: everything is inside it ($embedded embedded)"
                     embedded == 0 -> "Exported .pmobix: $left reference(s) still point outside it"
                     else -> "Exported .pmobix: $embedded embedded, $left still outside"
                 }
                 toast(
-                    if (verified) report
+                    if (readBack == ReadBack.VERIFIED) report
                     else "$report — the copy could not be read back, so it may be incomplete",
                 )
             }

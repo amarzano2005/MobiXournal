@@ -52,7 +52,7 @@ class UriStagingTest {
         val target = File(context.cacheDir, "out.xopp").apply { writeText("stale") }
         val scratch = staging.newFile("save").apply { writeText("fresh bytes") }
 
-        staging.stageOut(scratch, Uri.fromFile(target))
+        assertEquals(ReadBack.VERIFIED, staging.stageOut(scratch, Uri.fromFile(target)))
 
         assertEquals("fresh bytes", target.readText())
     }

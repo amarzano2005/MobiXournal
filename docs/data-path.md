@@ -47,6 +47,8 @@ PDF text/outline callbacks check that the canvas still shows their source before
 **The write itself is platform-free** (`io/DocumentEncoder.kt` in `mobix-core`): one `write` holds the three format arms, and what is Android-shaped arrives through two seams — a `SaveTarget` (the name and the reference arithmetic: `UriSaveTarget` on a SAF id, `FileSaveTarget` on a path)
 and a `SaveShape` (the container, the canvas geometry, the archive to carry `assets/` from and the archive to repack over) — while `DocumentIo.encode` keeps its staging file and delegates the bytes.
 
+**On Android the write is checked by reading it back**, because a SAF stream cannot be replaced atomically: `UriStaging.stageOut` answers `VERIFIED`, `MISMATCH` or `UNREADABLE` (`io/ReadBack`). A cloud provider that will not open the file straight after the write — or answers from its sync state rather than the bytes — is `UNREADABLE`, which says nothing about the write: only a save the reader asked for mentions it, and auto save stays quiet, so a provider that never allows the check cannot toast on every tick. `MISMATCH` — the file reads back holding different bytes — is a write that may be incomplete and is reported either way.
+
 A `.mobix` is read as its own document, not through the `.xopp` model:
 
 - **Its identity comes with it.** The manifest's `documentId` travels into the model

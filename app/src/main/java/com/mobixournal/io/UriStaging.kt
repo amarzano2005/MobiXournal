@@ -21,6 +21,18 @@ import java.io.File
  *
  * Local files pay one extra copy for this, which is cheap and keeps a single code path.
  */
+/** What a completed write could be checked against, once the bytes are on [UriStaging.stageOut]'s target. */
+enum class ReadBack {
+    /** The file read back and holds exactly the bytes written. */
+    VERIFIED,
+
+    /** The file read back and its bytes differ from the ones written. */
+    MISMATCH,
+
+    /** The provider did not let the file be read back, so nothing is known about the bytes. */
+    UNREADABLE,
+}
+
 class UriStaging(private val resolver: ContentResolver, private val dir: File) {
 
     /** Copy the document at [uri] into a fresh local staging file and return it. */
@@ -34,24 +46,28 @@ class UriStaging(private val resolver: ContentResolver, private val dir: File) {
     }
 
     /**
-     * Push a finished local [file] out to [uri], truncating whatever was there, and answer whether the
-     * bytes could be read back.
+     * Push a finished local [file] out to [uri], truncating whatever was there, and report what the
+     * read back could show.
      *
      * A SAF stream cannot be replaced atomically, so a write that reported success can still have landed
-     * short; where the provider lets us read, the copy is compared with [file] byte for byte. `false`
-     * means **unverified**, not failed — the caller says the save may be incomplete instead of claiming a
-     * write it could not see (`docs/document-session.md`).
+     * short; where the provider lets us read, the copy is compared with [file] byte for byte. The two
+     * ways that check can come up short are kept apart, because they mean different things: a provider
+     * that will not open the file back (a cloud provider that answers from its sync state, or a read-only
+     * grant) says nothing about the bytes, while a read that returns **different** bytes is a save that
+     * may be incomplete (`docs/document-session.md`).
      */
-    fun stageOut(file: File, uri: Uri): Boolean {
+    fun stageOut(file: File, uri: Uri): ReadBack {
         resolver.openOutputStream(uri, "wt").use { output ->
             requireNotNull(output) { "could not write $uri" }
             file.inputStream().use { it.copyTo(output) }
         }
         return runCatching {
             resolver.openInputStream(uri)?.use { input ->
-                file.inputStream().use { expected -> sameBytes(expected, input) }
-            } ?: false
-        }.getOrDefault(false)
+                file.inputStream().use { expected ->
+                    if (sameBytes(expected, input)) ReadBack.VERIFIED else ReadBack.MISMATCH
+                }
+            } ?: ReadBack.UNREADABLE
+        }.getOrDefault(ReadBack.UNREADABLE)
     }
 
     /** Byte-for-byte equality without holding either side in memory or allocating per chunk. */

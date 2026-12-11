@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "readback-notice-says-only-what-it-knows"
+title = "Say the save read-back notice only when it means something"
+description = "The recurring \"the file was written but could not be read back: the save may be incomplete\" toast on every auto save is gone. Cause: `UriStaging.stageOut` returned one Boolean for two different results — a provider that refuses the read right after the write (a cloud provider answering from its sync state, or a write-only grant) and a file that reads back with different bytes — and `saveDocument` toasted both without looking at `quiet`, so the auto save loop said it on every tick. Now `io.ReadBack` names the three answers (`VERIFIED`, `MISMATCH`, `UNREADABLE`), `DocumentIo.stageOut` passes it through, and `saveDocument` reports a `MISMATCH` (\"The file reads back different from what was saved: the save may be incomplete.\") either way while an `UNREADABLE` is said only for a save the reader asked for; `MainActivityPortableCopy` treats only `VERIFIED` as verified. `UriStagingTest` now asserts `VERIFIED` for a local Uri; docs/data-path.md carries the rule. Checked: :app:compileDebugKotlin, :app:compileDebugAndroidTestKotlin, DocsGuardTest and SourceStructureTest pass. Not checked: no cloud provider was exercised (no device or account in this session), so whether a given provider really answers `UNREADABLE`, and that a real auto save to it stays silent, is the user's pass."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: no interface surface, control, glyph or copy changed."
+
+[[task]]
 id = "settings-group-name-air-measured"
 title = "Measure a settings group's air from the rendered page"
 description = "A group's name now has the same 22 px above and below on a rendered page: SettingsMetrics.GROUP_NAME_ABOVE is 18 dp, which covers the title's own line box, and GROUP_NAME_BELOW is 0 because the row supplies the rest with its inset and its centring inside the row height. The bands were measured on a rendered group: the rule to the name's capitals is 22 px and the name to the first row's words is also 22 px. docs/desktop-settings.md states the two measures, and the settings style, surface, shape and help tests pass."

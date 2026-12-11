@@ -3,6 +3,7 @@ package com.mobixournal
 import android.net.Uri
 import com.mobixournal.audio.documentAudioFiles
 import com.mobixournal.format.SaveFormat
+import com.mobixournal.io.ReadBack
 import com.mobixournal.io.SaveActivity
 import com.mobixournal.io.pdfNameFor
 import com.mobixournal.io.saveNameFor
@@ -105,16 +106,22 @@ internal fun MainActivity.saveDocument(uri: Uri, request: PendingSave? = capture
         if (request.format == SaveFormat.MOBIX) {
             com.mobixournal.format.mobix.MobixPublishValidation.validate(encoded.file, BuildConfig.VERSION_NAME)
         }
-        val verified = try { io.stageOut(encoded.file, uri) } finally { encoded.file.delete() }
+        val readBack = try { io.stageOut(encoded.file, uri) } finally { encoded.file.delete() }
         exportAudioFolder?.let { audio.exportSidecars(it, identified) }
-        Triple(identified, encoded.uncompiled, verified)
+        Triple(identified, encoded.uncompiled, readBack)
     }) { result ->
         SaveActivity.end()
-        result.onFailure { toast("Save failed: ${it.message}") }.onSuccess { (identified, uncompiled, verified) ->
+        result.onFailure { toast("Save failed: ${it.message}") }.onSuccess { (identified, uncompiled, readBack) ->
             afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
-            if (!verified) {
-                toast("The file was written but could not be read back: the save may be incomplete.")
+            // A provider that will not open the file back says nothing about the bytes, and an auto save
+            // must not say it on every tick; a file that reads back **different** is said either way.
+            when (readBack) {
+                ReadBack.VERIFIED -> Unit
+                ReadBack.MISMATCH -> toast("The file reads back different from what was saved: the save may be incomplete.")
+                ReadBack.UNREADABLE -> if (!quiet) {
+                    toast("The file was written but could not be read back: the save may be incomplete.")
+                }
             }
         }
     }
