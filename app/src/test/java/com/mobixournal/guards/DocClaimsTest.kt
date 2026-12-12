@@ -145,6 +145,15 @@ class DocClaimsTest {
         value.toString().reversed().chunked(3).joinToString(" ").reversed()
 
     /**
+     * [text] with every run of whitespace collapsed to one space.
+     *
+     * A page wraps its lines where the column ends, so the sentence a reader sees and the bytes in the
+     * file are not the same thing: comparing raw text made a re-wrap look like a changed number. The
+     * comparison is about the words and the numbers, never about where the author put a newline.
+     */
+    private fun unwrapped(text: String): String = text.replace(Regex("\\s+"), " ").trim()
+
+    /**
      * The numbers the docs quote are the numbers their guards hold.
      *
      * A budget retyped in prose drifts the moment the guard moves, and this repo has paid for it twice:
@@ -216,8 +225,8 @@ class DocClaimsTest {
         )
         val drifted = mutableListOf<String>()
         for (claim in claims) {
-            val text = File(repoRoot(), claim.file).readText().replace("\r\n", "\n")
-            if (claim.phrase !in text) {
+            val text = unwrapped(File(repoRoot(), claim.file).readText())
+            if (unwrapped(claim.phrase) !in text) {
                 drifted += "${claim.file} no longer says \"${claim.phrase}\" (${claim.why})"
             }
         }
