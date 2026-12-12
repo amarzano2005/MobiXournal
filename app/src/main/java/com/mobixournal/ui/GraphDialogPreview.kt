@@ -70,10 +70,15 @@ private const val LABEL_SLACK_PT = 40.0
  * It is a file of its own because the preview is its own subject — how a plot is shown *before* it is
  * placed — and because it is the one place in the dialog that talks to the drawing code rather than to
  * the inputs.
+ *
+ * [strokeWidthPt] is the width the placement will use, so the thickness shown is the thickness placed
+ * (`docs/function-plots.md`, the live preview). It is required: an earlier fixed 1 pt here promised a
+ * thinner graph than Insert drew.
  */
 @Composable
 internal fun DialogPreviewColumn(
     modifier: Modifier = Modifier,
+    strokeWidthPt: Double,
     rangeOk: Boolean,
     xMin: Double?,
     xMax: Double?,
@@ -98,6 +103,7 @@ internal fun DialogPreviewColumn(
                 xMax = xMax,
                 showCriticalPoints = showCriticalPoints,
                 includeDerivative = includeDerivative,
+                strokeWidthPt = strokeWidthPt,
             )
         }
 
@@ -183,6 +189,9 @@ internal fun OptionsRow(
  * page uses (`LivingInk`), so the graph promised here is the graph drawn on the sheet. That is also the
  * only way the parametric tab can preview anything at all: the multi-function plotter places `y = f(x)`
  * curves and refuses the rest, while the compiler samples a parametric pair as the loop it is.
+ *
+ * Its strokes take [strokeWidthPt], the width the insertion will use, so the card cannot show a graph
+ * thinner than the one that lands on the sheet.
  */
 @Composable
 internal fun FunctionPlotPreviewBox(
@@ -191,13 +200,16 @@ internal fun FunctionPlotPreviewBox(
     xMax: Double,
     showCriticalPoints: Boolean,
     includeDerivative: Boolean,
+    strokeWidthPt: Double,
     previewHeight: Dp = 190.dp,
 ) {
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     val background = MaterialTheme.colorScheme.surface.toArgb()
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    val previewInk = remember(curves, xMin, xMax, showCriticalPoints, includeDerivative, axisColor, background, accent) {
+    val previewInk = remember(
+        curves, xMin, xMax, showCriticalPoints, includeDerivative, strokeWidthPt, axisColor, background, accent,
+    ) {
         val element = PlotElementFactory.plotElementIn(
             box = PREVIEW_BOX,
             curves = curves,
@@ -205,7 +217,7 @@ internal fun FunctionPlotPreviewBox(
             xMax = xMax,
             showCriticalPoints = showCriticalPoints,
             includeDerivative = includeDerivative,
-            strokeWidthPt = 1.0,
+            strokeWidthPt = strokeWidthPt,
             axisColor = axisColor,
         )
         LivingInk.of(PlotPreviewPalette.adapt(element, background, axisColor, accent)).elements

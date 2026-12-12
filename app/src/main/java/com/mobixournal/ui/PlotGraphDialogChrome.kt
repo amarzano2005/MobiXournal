@@ -49,6 +49,7 @@ internal fun canConfirmPlot(rangeOk: Boolean, shade: PlotShadeState, curves: Lis
 @Composable
 internal fun PlotGraphDialog(
     isEditing: Boolean,
+    strokeWidthPt: Double,
     modeTab: Int,
     onModeTabChange: (Int) -> Unit,
     curves: MutableList<CurveEditorState>,
@@ -97,6 +98,7 @@ internal fun PlotGraphDialog(
         title = { Text("Graph & Function Study", style = MaterialTheme.typography.titleMedium) },
         text = {
             DialogBodyContent(
+                strokeWidthPt = strokeWidthPt,
                 modeTab = modeTab,
                 onModeTabChange = onModeTabChange,
                 curves = curves,

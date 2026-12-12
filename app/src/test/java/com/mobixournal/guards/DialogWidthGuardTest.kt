@@ -19,6 +19,8 @@ import org.junit.Test
  *     insertions cannot disagree.
  *  3. [theWidthSourceNamesEveryDialogInsertion]: `docs/stack.md` states the rule and names the insertions,
  *     so the decision survives the code that implements it.
+ *  4. [theGraphPreviewDrawsAtTheWidthTheInsertionUses]: the graph dialog's live preview takes that same
+ *     width, so the card cannot promise a thinner graph than the one it places (`docs/function-plots.md`).
  */
 class DialogWidthGuardTest {
 
@@ -69,6 +71,33 @@ class DialogWidthGuardTest {
             "insertTable must pass nominalShapeWidthPt() as the border width, so a table and a plot " +
                 "inserted from a menu come out at the same setting",
             table.contains("borderWidth = nominalShapeWidthPt()"),
+        )
+    }
+
+    @Test
+    fun `the graph preview draws at the width the insertion uses`() {
+        val preview = read("app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt")
+        assertFalse(
+            "GraphDialogPreview.kt draws at a width of its own; the preview takes the width the insertion " +
+                "uses, so a card never promises a thinner graph than the one placed (docs/function-plots.md)",
+            preview.contains("strokeWidthPt = 1.0"),
+        )
+        for (signature in listOf("fun FunctionPlotPreviewBox(", "fun DialogPreviewColumn(")) {
+            val params = functionFrom(preview, signature).substringBefore(") {")
+            assertTrue(
+                "$signature must take the placement's width as a required strokeWidthPt: Double, with no " +
+                    "default to hide a caller that forgets it",
+                params.contains("strokeWidthPt: Double") && !params.contains("strokeWidthPt: Double ="),
+            )
+        }
+        assertTrue(
+            "FunctionPlotPreviewBox must draw the element at its strokeWidthPt, not at a constant",
+            functionFrom(preview, "fun FunctionPlotPreviewBox(").contains("strokeWidthPt = strokeWidthPt"),
+        )
+        val overlays = read("app/src/main/java/com/mobixournal/ui/EditorOverlays.kt")
+        assertTrue(
+            "EditorOverlays must hand the graph dialog ui.width, the number insertPlotElement draws at",
+            overlays.contains("strokeWidthPt = ui.width.toDouble()"),
         )
     }
 

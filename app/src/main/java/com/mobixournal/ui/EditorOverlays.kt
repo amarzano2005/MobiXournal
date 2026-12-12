@@ -230,6 +230,9 @@ fun BoxScope.EditorOverlays(
             initialIncludeSummary = targetPlot?.summaryText != null,
             initialInfoSide = targetPlot?.infoSide,
             initialShade = targetPlot?.shadeIntegral,
+            // The preview draws at the width the insertion will use: the tool's width, unchanged, which is
+            // the number `nominalShapeWidthPt()` hands `insertPlotElement` (docs/stack.md, one width source).
+            strokeWidthPt = ui.width.toDouble(),
             onConfirm = { curves, xMin, xMax, showCriticalPoints, includeDerivative, includeSummary, infoSide, shadeIntegral ->
                 val box = placed?.bounds
                 ui.plotPlacement = null

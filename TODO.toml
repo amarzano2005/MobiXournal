@@ -518,34 +518,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "the-graph-dialog-preview-draws-at-the-placed-width"
-title = "The graph dialog's preview draws at the width its Insert places"
-description = """
-The graph dialog's live preview draws at a constant 1 pt (`app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt`, `FunctionPlotPreviewBox`, `strokeWidthPt = 1.0`) while `insertPlotElement` lands the graph at the tool's width (`baseWidthPt`), so the dialog promises a thinner graph than it places. Make the preview draw at the width the insertion will use.
-
-- `FunctionPlotPreviewBox` gains a required `strokeWidthPt: Double` and passes it to `PlotElementFactory.plotElementIn`; the `1.0` literal is deleted and no default is added, because a silent default is what hid this.
-- `DialogPreviewColumn`, in the same file, gains `strokeWidthPt: Double` and forwards it.
-- `fun AdvancedFunctionGraphDialog` in `app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt` gains `strokeWidthPt: Double` and forwards it to `DialogPreviewColumn`.
-- The `AdvancedFunctionGraphDialog(...)` call in `app/src/main/java/com/mobixournal/ui/EditorOverlays.kt` passes `strokeWidthPt = ui.width.toDouble()`, the width the rail shows for the tool in hand and the number `baseWidthPt` carries when the dialog confirms.
-
-Nothing else moves: the preview's palette (`PlotPreviewPalette`), its box (`PREVIEW_BOX`), its height and its tick numbers stay as they are; only the stroke thickness changes.
-
-Docs, same commit: the live-preview paragraph of `docs/function-plots.md` states that the preview's strokes take the width the placement will use, so the thickness shown is the thickness placed.
-
-Verification, same commit: add the case `theGraphPreviewDrawsAtTheWidthTheInsertionUses` to `DialogWidthGuardTest` (the guard task this depends on). It fails if `GraphDialogPreview.kt` still contains `strokeWidthPt = 1.0`, or if it no longer declares a `strokeWidthPt` parameter. Run `scripts/build.sh :app:testDebugUnitTest --tests "*DialogWidthGuardTest*"` and `scripts/build.sh :app:compileDebugKotlin`. The dialog is not opened on a device for this task: the closing note says the thickness is proven by the guard and the compile, not by a screenshot."""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "normal"
-order = 2162
-created = 2026-12-12
-tags = []
-depends_on = ["the-dialog-insertion-width-has-one-expression"]
-targets = ["app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt", "app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt", "app/src/main/java/com/mobixournal/ui/EditorOverlays.kt", "docs/function-plots.md"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "desktop-placement-width-parity-test"
 title = "A desktop placement takes its ink's width, checked"
 description = """

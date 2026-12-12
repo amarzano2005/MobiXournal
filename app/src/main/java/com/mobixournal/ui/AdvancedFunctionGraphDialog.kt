@@ -115,6 +115,9 @@ internal fun formatRangeNumber(v: Double): String =
  * [initialXMin], [initialXMax], [initialShowCriticalPoints], [initialIncludeDerivative],
  * [initialIncludeSummary], [initialInfoSide] and [initialShade] parameters.
  *
+ * [strokeWidthPt] is the width the insertion will draw at, and the live preview draws at it too, so the
+ * thickness shown in the card is the thickness that lands on the sheet.
+ *
  * The **shaded integral area** is the one thing here that is not a field of the curve editor: a plot
  * either stands for an area or it does not, and the bounds decide both the wash `PlotInk` draws and the
  * range the summary's definite integral is taken over (`docs/math-engine.md`, section 3). It defaults to
@@ -130,6 +133,7 @@ fun AdvancedFunctionGraphDialog(
     initialIncludeSummary: Boolean? = null,
     initialInfoSide: PlotInfoSide? = null,
     initialShade: PlotShading? = null,
+    strokeWidthPt: Double,
     onConfirm: (
         curves: List<PlotCurve>,
         xMin: Double,
@@ -178,6 +182,7 @@ fun AdvancedFunctionGraphDialog(
 
     PlotGraphDialog(
         isEditing = initialCurves != null,
+        strokeWidthPt = strokeWidthPt,
         modeTab = modeTab,
         onModeTabChange = { modeTab = it },
         curves = curves,
@@ -240,6 +245,7 @@ internal fun resolveActiveCurves(
 
 @Composable
 internal fun DialogBodyContent(
+    strokeWidthPt: Double,
     modeTab: Int,
     onModeTabChange: (Int) -> Unit,
     curves: MutableList<CurveEditorState>,
@@ -301,6 +307,7 @@ internal fun DialogBodyContent(
 
         DialogPreviewColumn(
             modifier = Modifier.weight(1f),
+            strokeWidthPt = strokeWidthPt,
             rangeOk = rangeOk,
             xMin = xMin,
             xMax = xMax,
