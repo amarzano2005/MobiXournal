@@ -42,10 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
@@ -207,7 +209,9 @@ private fun PageSetupPreviewColumn(
                 val drawW = if (maxW / maxH > ratio) maxH * ratio else maxW
                 val drawH = drawW / ratio
                 val scale = (drawW / page.width).toFloat()
-                drawPaper(page.background, page.width, page.height, scale, Size(drawW, drawH))
+                translate(left = (maxW - drawW) / 2f, top = (maxH - drawH) / 2f) {
+                    drawPaper(page.background, page.width, page.height, scale, Size(drawW, drawH))
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -215,13 +219,14 @@ private fun PageSetupPreviewColumn(
             "$preset · ${unit.print(page.width)} × ${unit.print(page.height)} ${unit.label} · $orient",
             color = DesktopTheme.inkSecondary,
             style = DesktopTheme.numeric,
+            textAlign = TextAlign.Center,
         )
         if (solid != null) {
             Spacer(Modifier.height(10.dp))
             SectionLabel("Paper tint")
             Row(
                 Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 for (tint in PageSetupSpecs.TINTS) {
                     val active = solid.color == tint.argb

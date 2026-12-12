@@ -113,7 +113,11 @@ internal fun DesktopDialogFrame(
                 .graphicsLayer { alpha = scrimAlpha }
                 .background(DesktopTheme.scrim),
         )
-        val room = ImportCardLayout.cardWidth(maxWidth.value).dp
+        val room = if (width == DialogWidth.Studio) {
+            (maxWidth - ImportCardLayout.EDGE_DP.dp * 2).coerceAtLeast(0.dp)
+        } else {
+            ImportCardLayout.cardWidth(maxWidth.value).dp
+        }
         val card = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { (initialFocus ?: card).requestFocus() } }
         Column(

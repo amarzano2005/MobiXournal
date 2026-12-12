@@ -33,9 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
@@ -90,7 +92,9 @@ private fun StudioPreviewColumn(
                 val drawW = if (maxW / maxH > ratio) maxH * ratio else maxW
                 val drawH = drawW / ratio
                 val scale = (drawW / d.widthPt).toFloat()
-                drawPaper(bg, d.widthPt, d.heightPt, scale, Size(drawW, drawH))
+                translate(left = (maxW - drawW) / 2f, top = (maxH - drawH) / 2f) {
+                    drawPaper(bg, d.widthPt, d.heightPt, scale, Size(drawW, drawH))
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -99,6 +103,7 @@ private fun StudioPreviewColumn(
                 if (landscape) "Landscape" else "Portrait",
             color = DesktopTheme.inkMuted,
             style = DesktopTheme.numeric,
+            textAlign = TextAlign.Center,
         )
     }
 }
