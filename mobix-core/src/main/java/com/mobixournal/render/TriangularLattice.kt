@@ -19,7 +19,7 @@ import kotlin.math.sqrt
  * nodes stepped around a shared node are a benzene ring.
  *
  * Kept free of Android types so it is unit-testable on the JVM. [DrawingGuide.Chemistry] wraps
- * [nearestNode] as the guide the user places; [ChemShapes] draws its bonds and rings.
+ * [nearestNode] as the guide the user places.
  */
 object TriangularLattice {
 
@@ -124,21 +124,6 @@ object TriangularLattice {
         }
 
         return out
-    }
-
-    /**
-     * The regular hexagon of edge [spacingPt] centred on ([cx], [cy]) — the benzene ring — as its six
-     * vertices in order, first vertex at angle [startRad]. Pure geometry, shared by [ChemShapes] and
-     * the ring's own overlay so a ring the guide offers is the ring the tool draws.
-     */
-    fun hexagon(
-        cx: Double,
-        cy: Double,
-        spacingPt: Double,
-        startRad: Double = 0.0,
-    ): List<Pair<Double, Double>> = (0 until 6).map { i ->
-        val a = startRad + i * Math.PI / 3.0
-        (cx + spacingPt * kotlin.math.cos(a)) to (cy + spacingPt * kotlin.math.sin(a))
     }
 
     /**

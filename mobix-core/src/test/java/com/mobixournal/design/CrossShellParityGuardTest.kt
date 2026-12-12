@@ -95,7 +95,7 @@ class CrossShellParityGuardTest {
 
     private val declaredPlatformOnlyTools = setOf(
         // Retired/legacy entries kept on Android for backwards compatibility
-        "SQUARE", "CHEM_BOND_SINGLE", "CHEM_BOND_DOUBLE", "CHEM_BOND_TRIPLE", "CHEM_BENZENE",
+        "SQUARE",
         // Desktop-only drawing guides
         "SETSQUARE", "COMPASS",
     )

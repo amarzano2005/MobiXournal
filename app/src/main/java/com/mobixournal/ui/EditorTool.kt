@@ -37,10 +37,6 @@ enum class EditorTool {
     SWITCH_OPEN, SWITCH_CLOSED, TRANSFORMER, JUNCTION,
     // Technical dimensioning.
     DIMENSION,
-    // Chemistry: the bonds of a skeletal formula and an aromatic ring (see [ChemShapes]). The
-    // section that offered them is gone; the entries stay so a shortcut table or a saved selection
-    // written before that can still be decoded instead of dropping a key.
-    CHEM_BOND_SINGLE, CHEM_BOND_DOUBLE, CHEM_BOND_TRIPLE, CHEM_BENZENE,
 }
 
 /**
@@ -159,10 +155,6 @@ private val TOOLS: List<ToolInfo> = listOf(
     ToolInfo(EditorTool.TRANSFORMER, "Transformer", glyph = ToolGlyph.TRANSFORMER),
     ToolInfo(EditorTool.JUNCTION, "Junction dot", glyph = ToolGlyph.JUNCTION),
     ToolInfo(EditorTool.DIMENSION, "Dimension arrow", glyph = ToolGlyph.DIMENSION),
-    ToolInfo(EditorTool.CHEM_BOND_SINGLE, "Single bond", glyph = ToolGlyph.CHEM_BOND_SINGLE),
-    ToolInfo(EditorTool.CHEM_BOND_DOUBLE, "Double bond", glyph = ToolGlyph.CHEM_BOND_DOUBLE),
-    ToolInfo(EditorTool.CHEM_BOND_TRIPLE, "Triple bond", glyph = ToolGlyph.CHEM_BOND_TRIPLE),
-    ToolInfo(EditorTool.CHEM_BENZENE, "Benzene ring", glyph = ToolGlyph.BENZENE),
     ToolInfo(EditorTool.HAND, "Hand (pan)", glyph = ToolGlyph.HAND),
     ToolInfo(EditorTool.SELECT, "Select rectangle", glyph = ToolGlyph.MARQUEE),
     ToolInfo(EditorTool.LASSO_SELECT, "Select lasso", glyph = ToolGlyph.LASSO),

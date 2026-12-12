@@ -102,10 +102,6 @@ internal enum class ShortcutToolFamily(
  */
 internal val RETIRED_SHORTCUT_TOOLS: Set<EditorTool> = setOf(
     EditorTool.SQUARE,
-    EditorTool.CHEM_BOND_SINGLE,
-    EditorTool.CHEM_BOND_DOUBLE,
-    EditorTool.CHEM_BOND_TRIPLE,
-    EditorTool.CHEM_BENZENE,
 )
 
 /** Active tool families paired with their tools, preserving the catalog order. */

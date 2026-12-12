@@ -287,7 +287,7 @@ class PlacementPickTest {
             assertEquals("$kind is a circuit", LivingEditFamily.CIRCUIT, livingFamilyOf(kind))
         }
         // A figure tool places a stroke, not a living element: its object is matched by kind instead.
-        for (kind in listOf(ShapeKind.LINE, ShapeKind.RECTANGLE, ShapeKind.ARROW, ShapeKind.CHEM_BOND_SINGLE)) {
+        for (kind in listOf(ShapeKind.LINE, ShapeKind.RECTANGLE, ShapeKind.ARROW, ShapeKind.DIMENSION)) {
             assertNull("$kind draws ink", livingFamilyOf(kind))
         }
     }

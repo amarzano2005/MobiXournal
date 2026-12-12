@@ -37,26 +37,6 @@ class TriangularLatticeTest {
         }
     }
 
-    @Test
-    fun `the six nearest neighbours are a regular hexagon of edge length s`() {
-        val s = 40.0
-        val ring = TriangularLattice.hexagon(0.0, 0.0, s)
-        assertEquals(6, ring.size)
-        // Every ring vertex is a node at exactly one bond from the centre...
-        assertTrue(ring.all { (x, y) -> kotlin.math.abs(hypot(x, y) - s) < 1e-9 })
-        // ... and it is the six nodes the snap reaches from the centre, one per 60°.
-        for ((x, y) in ring) {
-            val (nx, ny) = TriangularLattice.nearestNode(x * 0.6, y * 0.6, s)
-            assertEquals("neighbour ($x, $y) is reachable", x, nx, 1e-9)
-            assertEquals("neighbour ($x, $y) is reachable", y, ny, 1e-9)
-        }
-        // Consecutive vertices are one bond apart, which is what makes benzene a regular hexagon.
-        for (i in ring.indices) {
-            val (ax, ay) = ring[i]
-            val (bx, by) = ring[(i + 1) % 6]
-            assertEquals("edge $i", s, hypot(bx - ax, by - ay), 1e-9)
-        }
-    }
 
     @Test
     fun `a non-positive spacing rules nothing`() {

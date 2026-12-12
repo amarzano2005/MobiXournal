@@ -107,10 +107,8 @@ enum class ToolGlyph {
     XNOR_GATE,
     BUFFER_GATE,
 
+    /** The aromatic ring — the chemistry **guide**'s picture, not a tool of its own. */
     BENZENE,
-    CHEM_BOND_SINGLE,
-    CHEM_BOND_DOUBLE,
-    CHEM_BOND_TRIPLE,
 }
 
 /** One point on the 24-unit glyph grid. */
@@ -236,9 +234,6 @@ object ToolGlyphCatalogue {
         ToolGlyph.XNOR_GATE -> xnorGate()
         ToolGlyph.BUFFER_GATE -> bufferGate()
         ToolGlyph.BENZENE -> benzene()
-        ToolGlyph.CHEM_BOND_SINGLE -> bondSingle()
-        ToolGlyph.CHEM_BOND_DOUBLE -> bondDouble()
-        ToolGlyph.CHEM_BOND_TRIPLE -> bondTriple()
     }
 
     /**

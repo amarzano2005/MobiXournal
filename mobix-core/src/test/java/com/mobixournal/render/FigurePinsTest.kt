@@ -101,7 +101,7 @@ class FigurePinsTest {
         assertEquals(PinFamily.ARROW, FigurePins.familyOf(ShapeKind.DOUBLE_ARROW))
         assertEquals(PinFamily.FIGURE, FigurePins.familyOf(ShapeKind.RECTANGLE))
         assertEquals(PinFamily.FIGURE, FigurePins.familyOf(ShapeKind.TRIANGLE))
-        assertNull(FigurePins.familyOf(ShapeKind.CHEM_BOND_SINGLE))
+        assertNull(FigurePins.familyOf(ShapeKind.TABLE))
         assertNull("a figure has pins, but it is no connector", FigurePins.aimFamily(ShapeKind.RECTANGLE))
 
         assertEquals(PinFamily.CIRCUIT, FigurePins.familyOf(part(200.0, 200.0)))

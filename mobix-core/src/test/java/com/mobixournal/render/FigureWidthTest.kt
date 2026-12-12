@@ -30,7 +30,7 @@ class FigureWidthTest {
         val strokes = listOf(
             ShapeKind.LINE, ShapeKind.ARROW, ShapeKind.DOUBLE_ARROW, ShapeKind.COORDINATE_AXIS,
             ShapeKind.TABLE, ShapeKind.RESISTOR, ShapeKind.GROUND,
-            ShapeKind.DIMENSION, ShapeKind.CHEM_BOND_SINGLE, ShapeKind.CHEM_BENZENE,
+            ShapeKind.DIMENSION,
         )
         strokes.forEach { kind ->
             assertFalse("$kind stays a stroke", FigureWidth.takesPressure(kind))

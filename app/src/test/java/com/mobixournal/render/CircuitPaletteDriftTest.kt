@@ -47,7 +47,7 @@ class CircuitPaletteDriftTest {
         }
         // The chemistry bond and the figures share the shape library but are not parts.
         assertEquals(null, CircuitFamily.of(ShapeKind.RECTANGLE))
-        assertEquals(null, CircuitFamily.of(ShapeKind.CHEM_BOND_SINGLE))
+        assertEquals(null, CircuitFamily.of(ShapeKind.LINE))
     }
 
     private companion object {

@@ -60,7 +60,7 @@ object FigurePins {
 
     private val FIGURE_KINDS = setOf(
         ShapeKind.RECTANGLE, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.SQUARE,
-        ShapeKind.TRAPEZOID, ShapeKind.POLYGON, ShapeKind.CHEM_BENZENE,
+        ShapeKind.TRAPEZOID, ShapeKind.POLYGON,
     )
 
     /**

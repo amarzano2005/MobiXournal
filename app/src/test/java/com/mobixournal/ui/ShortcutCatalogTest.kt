@@ -31,7 +31,6 @@ class ShortcutCatalogTest {
         val boundLegacy = mapOf(
             EditorTool.SQUARE to "Q",
             EditorTool.PEN to "P",
-            EditorTool.CHEM_BENZENE to " ",
         )
         assertEquals(listOf(EditorTool.SQUARE), boundRetiredTools(boundLegacy))
     }
