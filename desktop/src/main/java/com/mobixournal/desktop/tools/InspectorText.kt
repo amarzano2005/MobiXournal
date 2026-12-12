@@ -24,33 +24,27 @@ import com.mobixournal.format.model.TextElement
 internal fun TextBody(text: TextElement, commit: (Element) -> Unit) {
     val face = FontDescription.parse(text.font)
     SectionCard("Face", first = true) {
-        // A file may name a family this picker does not offer (`Arial`, `Sans Mono`); it is still the box's
-        // family, so it joins the row as the picked answer instead of leaving nothing picked at all.
         val families = TEXT_FAMILIES + if (face.family in TEXT_FAMILIES) emptyList() else listOf(face.family)
-        // The family is the window's **select**, in the group's one row shape: the name in the name column
-        // and the answer at the control edge, the same edge the Bold and Italic boxes stand on.
         ChoiceField(
-            label = "family",
+            label = "Family",
             options = families,
             picked = face.family,
             optionLabel = { it },
         ) { family ->
             if (family != face.family) commit(text.withFamily(family))
         }
-        SwitchRow("Bold", face.bold) { on -> commit(text.withBold(on)) }
-        SwitchRow("Italic", face.italic) { on -> commit(text.withItalic(on)) }
+        InspectorPair(
+            left = { SwitchRow("Bold", face.bold) { on -> commit(text.withBold(on)) } },
+            right = { SwitchRow("Italic", face.italic) { on -> commit(text.withItalic(on)) } },
+        )
     }
     SectionCard("Size") {
-        // The same range a new box is authored in (`TextAuthoring`), so the lane cannot make a box the
-        // tool could not have written.
-        NumberField("size pt", text.size) { value ->
+        CompactNumberField("Size", text.size, suffix = "pt") { value ->
             if (value != text.size) commit(text.copy(size = value.coerceIn(TEXT_MIN_SIZE_PT, TEXT_MAX_SIZE_PT)))
         }
-        Readout("face", face.compose())
+        Readout("Face", face.compose())
     }
     SectionCard("Ink") {
-        Field("colour") {
-            ColourRow(current = text.color) { colour -> commit(text.copy(color = colour)) }
-        }
+        ColourRow(current = text.color) { colour -> commit(text.copy(color = colour)) }
     }
 }

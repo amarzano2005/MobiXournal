@@ -8,6 +8,7 @@ import com.mobixournal.desktop.shell.thumbnail
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,7 +100,9 @@ internal fun PlotInkPreview(plot: PlotElement?, placeholder: String) {
         Modifier
             .fillMaxWidth()
             .height(PREVIEW_HEIGHT)
-            .padding(6.dp),
+            .background(DesktopTheme.settingsPanel, DesktopTheme.surfaceShape)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
+            .padding(8.dp),
     ) {
         if (strokes.isEmpty()) {
             Text(

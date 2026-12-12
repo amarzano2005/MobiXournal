@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.tools
 
+import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.shell.WindowKeys
@@ -34,17 +35,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 
-/**
- * The field's **editable line**: the value, its placeholder and its spoken name, in one `BasicTextField`.
- *
- * The placeholder is drawn **inside** the field, not beside it: the field's own semantics are then the node
- * that carries the words, so a reader (or a test) that looks the field up by its placeholder finds the
- * editable node rather than a label nothing can be typed into.
- */
 @Composable
 private fun FieldInput(
     value: String,
@@ -55,6 +50,7 @@ private fun FieldInput(
     onSubmit: (() -> Unit)?,
     description: String?,
     focusRequester: FocusRequester?,
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     BasicTextField(
         value = value,
@@ -63,6 +59,7 @@ private fun FieldInput(
         enabled = enabled,
         textStyle = DesktopTheme.field.copy(
             color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+            textAlign = textAlign,
         ),
         cursorBrush = SolidColor(DesktopTheme.accent),
         keyboardOptions = KeyboardOptions(
@@ -77,7 +74,7 @@ private fun FieldInput(
                 else Modifier.semantics { contentDescription = description },
             ),
         decorationBox = { field ->
-            Box {
+            Box(contentAlignment = if (textAlign == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart) {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
                     Text(
                         placeholder,
@@ -111,27 +108,19 @@ internal fun DesktopTextField(
     placeholder: String = "",
     modifier: Modifier = Modifier,
     error: Boolean = false,
-    height: Dp = 30.dp,
+    height: Dp = 28.dp,
     singleLine: Boolean = true,
-    /** A field that is shown but not editable — the value it holds is still read, never typed over. */
     enabled: Boolean = true,
-    /**
-     * A field whose keys are **text**. The shell's shortcut table runs before the composition
-     * ([WindowKeys]), so without this a letter typed into a bookmark title or a lane value was that
-     * tool's accelerator — and picking a tool drops the selection the field belongs to.
-     */
     typing: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
-    /** A field that owns the keyboard when something else asks for it (`Ctrl+F`'s search field). */
+    prefix: String? = null,
+    suffix: String? = null,
+    textAlign: TextAlign = TextAlign.Start,
     focusRequester: FocusRequester? = null,
-    /** The field's spoken name, for a field whose value alone does not say what it edits. */
     description: String? = null,
-    /** What the owner must do when the field takes or leaves the keyboard — a search that arms a filter. */
     onFocusChange: ((Boolean) -> Unit)? = null,
     onClear: (() -> Unit)? = null,
-    /** The clear cross's spoken name, for a field whose clear says more than "Clear" (`"Clear search"`). */
     clearDescription: String = "Clear",
-    /** What the field keeps right of its value and left of its clear cross — a count, two steps. */
     trailing: (@Composable RowScope.() -> Unit)? = null,
     onSubmit: (() -> Unit)? = null,
 ) {
@@ -162,11 +151,14 @@ internal fun DesktopTextField(
                 if (typing) WindowKeys.focusField(owner, it.isFocused)
                 onFocusChange?.invoke(it.isFocused)
             }
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = DesktopSpacing.space2),
+        horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingIcon?.invoke()
+        if (!prefix.isNullOrEmpty()) {
+            Text(prefix, color = DesktopTheme.inkMuted, style = DesktopTheme.field, maxLines = 1)
+        }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             FieldInput(
                 value = value,
@@ -177,7 +169,11 @@ internal fun DesktopTextField(
                 onSubmit = onSubmit,
                 description = description,
                 focusRequester = focusRequester,
+                textAlign = textAlign,
             )
+        }
+        if (!suffix.isNullOrEmpty()) {
+            Text(suffix, color = DesktopTheme.inkMuted, style = DesktopTheme.field, maxLines = 1)
         }
         trailing?.invoke(this)
         if (onClear != null && value.isNotEmpty()) {

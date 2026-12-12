@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
+import com.mobixournal.desktop.tools.hoverFill
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -28,43 +29,42 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** The steel under the selected index row: quiet enough that the accent stripe is the indicator. */
-private const val SELECTED_ROW_ALPHA = 0.50f
-
-/** Settings navigation keeps its catalogue glyph, marks selection, and shows a live value readout. */
+/** Settings navigation keeps its catalogue glyph and marks selection with a quiet slot and 2 dp accent stripe. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsSectionRow(
     section: DesktopSettingSection,
     selected: Boolean,
-    liveValue: String? = null,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var hovered by remember { mutableStateOf(false) }
     val rowFill by animateColorAsState(
-        if (selected) DesktopTheme.activeSlot.copy(alpha = SELECTED_ROW_ALPHA) else Color.Transparent,
+        if (selected) DesktopTheme.activeSlot else Color.Transparent,
         tween(120),
     )
     val glyphInk by animateColorAsState(
-        if (selected) DesktopTheme.accent else DesktopTheme.inkSecondary,
+        when {
+            selected -> DesktopTheme.accent
+            hovered -> DesktopTheme.ink
+            else -> DesktopTheme.inkSecondary
+        },
         tween(120),
     )
     val labelInk by animateColorAsState(
-        if (selected) DesktopTheme.accent else DesktopTheme.ink,
-        tween(120),
-    )
-    val valueInk by animateColorAsState(
-        if (selected) DesktopTheme.accent else DesktopTheme.inkMuted,
+        if (selected || hovered) DesktopTheme.ink else DesktopTheme.inkSecondary,
         tween(120),
     )
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = SettingsMetrics.INDEX_ROW_HEIGHT)
-            .background(rowFill, PropertyControlShape)
+            .hoverFill(DesktopTheme.controlShape, active = selected, base = rowFill)
             .drawBehind {
                 if (selected) drawLine(
                     DesktopTheme.accent,
@@ -76,18 +76,20 @@ internal fun SettingsSectionRow(
             .border(
                 width = 1.dp,
                 color = if (focused && !selected) DesktopTheme.accent else Color.Transparent,
-                shape = PropertyControlShape,
+                shape = DesktopTheme.controlShape,
             )
+            .onPointerEvent(PointerEventType.Enter) { hovered = true }
+            .onPointerEvent(PointerEventType.Exit) { hovered = false }
             .onFocusChanged { focused = it.isFocused }
             .reportHelp(section.summary)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = DesktopSpacing.space3, vertical = DesktopSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(16.dp)) {
             drawSettingsGlyph(section.glyph, glyphInk)
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(DesktopSpacing.space2))
         Text(
             section.title,
             color = labelInk,
@@ -96,14 +98,5 @@ internal fun SettingsSectionRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!liveValue.isNullOrBlank()) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                liveValue,
-                color = valueInk,
-                style = DesktopTheme.label,
-                maxLines = 1,
-            )
-        }
     }
 }

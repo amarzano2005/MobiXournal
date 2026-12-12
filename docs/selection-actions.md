@@ -144,7 +144,7 @@ reader the slot they had chosen.
 
 ## Desktop property layout
 
-The lane starts at 380 dp. Drag its left divider to resize between 320 and 520 dp; keyboard focus on
+The lane starts at 340 dp. Drag its left divider to resize between 300 and 480 dp; keyboard focus on
 the divider enables Left/Right adjustment and Home to reset. Its effective width is capped at 55% of
 available row space so a narrow window retains canvas space. Width is window state, not a document edit.
 The lane wears the **band's glass** and one `bandDivider` against the canvas — the same material as the page

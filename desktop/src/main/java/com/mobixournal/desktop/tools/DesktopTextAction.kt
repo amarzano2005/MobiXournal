@@ -56,6 +56,7 @@ internal fun DesktopTextAction(
     contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 12.dp),
     ghostFill: Boolean = false,
     chip: Boolean = false,
+    showUnderline: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -104,7 +105,7 @@ internal fun DesktopTextAction(
             )
             .drawBehind {
                 // A chip draws its state as a rim, so the label's underline would be a second indicator.
-                if (!chip && (picked || (enabled && (focused || hovered || pressed)))) {
+                if (showUnderline && !chip && (picked || (enabled && (focused || hovered || pressed)))) {
                     val stroke = (if (picked) 2.dp else 1.dp).toPx()
                     drawLine(if (picked || focused) DesktopTheme.accent else tone, Offset(8.dp.toPx(), size.height - stroke / 2),
                         Offset(size.width - 8.dp.toPx(), size.height - stroke / 2), stroke)

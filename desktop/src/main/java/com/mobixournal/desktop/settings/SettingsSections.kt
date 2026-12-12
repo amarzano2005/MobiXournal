@@ -171,30 +171,8 @@ enum class DesktopSettingSection(
     }
 }
 
-/** Concise live readout shown on the trailing edge of each index row, matching mobile's overview. */
-internal fun sectionLiveValue(
-    section: DesktopSettingSection,
-    policy: DesktopSettingsState,
-    palette: PaletteActions,
-): String? = when (section) {
-    DesktopSettingSection.INPUT ->
-        if (!policy.pressureEnabled) "Fixed"
-        else String.format(Locale.US, "%.1fx", policy.pressureMultiplier)
-    DesktopSettingSection.CANVAS -> if (policy.navigation.smoothScroll) "Smooth" else "Crisp"
-    DesktopSettingSection.PALETTE_RING -> "${palette.palette().size} colors"
-    DesktopSettingSection.WORKSPACE -> when (policy.appearance.theme) {
-        DesktopThemeMode.SYSTEM -> "System"
-        DesktopThemeMode.DARK -> "Dark"
-        DesktopThemeMode.LIGHT -> "Light"
-    }
-    DesktopSettingSection.FILES ->
-        if (policy.newDocumentFormat == DesktopNewDocumentFormat.MOBIX) ".mobix" else ".xopp"
-    DesktopSettingSection.ABOUT -> "v$DESKTOP_VERSION"
-    else -> null
-}
-
 /**
- * The page of one section: its title and summary, then its groups.
+ * The page of one section: its groups. (The title and summary live once in [SettingsPanelHeader].)
  *
  * A null [section] is the search's own answer — the field left nothing to show — and it is a sentence
  * rather than a blank page, so the reader knows the word was the problem and not the window.
@@ -208,17 +186,6 @@ internal fun DesktopSettingPage(
     if (section == null) {
         Text("No settings found. Try theme, pressure or scrolling.", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
         return
-    }
-    Row(verticalAlignment = Alignment.Top) {
-        Canvas(Modifier.padding(top = 3.dp).size(20.dp)) {
-            drawSettingsGlyph(section.glyph, DesktopTheme.accent)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(section.title, color = DesktopTheme.ink, style = DesktopTheme.title)
-            Spacer(Modifier.height(3.dp))
-            Text(section.summary, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
-        }
     }
     when (section) {
         // The pages keep the tablet's order inside a page, not just in the index: a merged page draws its

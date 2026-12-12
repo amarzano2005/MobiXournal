@@ -6,55 +6,109 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ProjectLinks
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 
 /**
- * **About**: what window this is, the check that says whether it is current, the doors to the project, and
- * the credits it owes — **one page**, not two.
- *
- * It used to be About beside a Feedback page, which made a reader choose between *what build do I have* and
- * *where do I say something about it* when they are the same question. Now the page is grouped by what a
- * command is about: the **build** (its version, the check, the details a report asks for), then the
- * **project** (the two issue forms and the repository), then the credits — the tablet's three steps, minus
- * its hero card (`AboutSection.kt`).
- *
- * Every command **answers where it stands**: the check's result and the copy's confirmation are lines under
- * their own button, not sentences only a hover can read (`docs/desktop-settings.md` owns the grammar, and
- * `docs/updates.md` the update channel).
- *
- * The doors go to **issue forms** (`.github/ISSUE_TEMPLATE`, addressed through `ProjectLinks`) rather than
- * to a blank issue box: the form asks for the build and the platform in fields, and the report lands where
- * anyone meeting the same problem can search it. Nothing is sent from here — a command opens the machine's
- * browser and the reader writes the report signed in as themselves.
+ * **About**: build summary card (version, formats, update check & diagnostics copy), project feedback
+ * links, and credits/license inside unified tonal property groups.
  */
 @Composable
 internal fun AboutSettings() {
-    // The copy's confirmation is a line of the page, like the update check's answer: a reader who just
-    // copied the build needs to see that it happened, and the panel has no toast of its own on this page.
+    AboutBuildGroup()
+    AboutProjectGroup()
+    AboutCreditsGroup()
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AboutBuildGroup() {
     var copied by remember { mutableStateOf(false) }
     SettingsGroup("MobiXournal Desktop") {
-        SettingsReadout("Version", DESKTOP_VERSION)
-        SettingsReadout("Reads and writes", ".xopp · .mobix")
-        // The build's two actions side by side, with their answers below on the same label column:
-        // checking for updates and copying diagnostics are sibling build commands.
-        SettingsCommandRow(
-            SettingsCommandAction(
-                label = "Check for updates",
-                note = "Asks GitHub whether a newer window is published.",
-                onClick = { DesktopUpdates.offerOrCheck() },
-            ),
-            SettingsCommandAction(
-                label = "Copy app details",
-                note = "Version, Windows build and formats — the facts a report asks for.",
-                onClick = { copied = copyAppDetailsToClipboard() },
-            ),
-        )
+        Column(Modifier.fillMaxWidth().padding(DesktopSpacing.space4)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
+            ) {
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
+                        .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
+                }
+                Column(Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+                    ) {
+                        Text("MobiXournal Desktop", color = DesktopTheme.ink, style = DesktopTheme.heading)
+                        Box(
+                            Modifier
+                                .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text("v$DESKTOP_VERSION", color = DesktopTheme.ink, style = DesktopTheme.numeric)
+                        }
+                    }
+                    Spacer(Modifier.height(DesktopSpacing.space1))
+                    Text(
+                        "Reads & writes .xopp and .mobix",
+                        color = DesktopTheme.inkMuted,
+                        style = DesktopTheme.label,
+                    )
+                }
+            }
+            Spacer(Modifier.height(DesktopSpacing.space3))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+                verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+            ) {
+                DesktopButton(
+                    label = "Check for updates",
+                    variant = DesktopButtonVariant.Secondary,
+                    style = DesktopTheme.label,
+                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                    onClick = { DesktopUpdates.offerOrCheck() },
+                    modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
+                )
+                DesktopButton(
+                    label = "Copy app details",
+                    variant = DesktopButtonVariant.Ghost,
+                    style = DesktopTheme.label,
+                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                    onClick = { copied = copyAppDetailsToClipboard() },
+                    modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
+                )
+            }
+        }
         val updateAnswer = DesktopUpdates.answerLine()
         AnimatedVisibility(
             visible = updateAnswer != null,
@@ -71,6 +125,10 @@ internal fun AboutSettings() {
             SettingsAnswer("Copied to the clipboard — paste it into your report.")
         }
     }
+}
+
+@Composable
+private fun AboutProjectGroup() {
     SettingsGroup("Tell the project", summary = "Each command opens the project's own page in your browser.") {
         SettingsCommandRow(
             SettingsCommandAction(
@@ -88,8 +146,13 @@ internal fun AboutSettings() {
                 note = "Source code, release downloads, and every report already filed.",
                 onClick = { openProjectPage() },
             ),
+            spacing = DesktopSpacing.space3,
         )
     }
+}
+
+@Composable
+private fun AboutCreditsGroup() {
     SettingsGroup("Credits & License") {
         SettingsRow(
             label = "Lineage",

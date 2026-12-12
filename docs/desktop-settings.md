@@ -19,21 +19,13 @@ The window's own index is therefore **seven sections**, in the three groups belo
 A page the tablet splits in two is one page here: **Palette & Ring** is its Colors and Ring, **Appearance & Toolbars** is its Appearance and Toolbars, and **Files** is its Documents and Storage plus the window's own **Audio** and **Backup** sections.
 Each page below is named as the index names it.
 
-**About** (`AboutSettings.kt`) groups the **build** (version, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) with headings starting on the labels' column (12 dp inset).
+**About** (`AboutSettings.kt`) groups the **build** card (monogram badge, version `Version` → *1.6.0*, *Check for updates*, *Copy app details*), **project** links (`ProjectLinks` issue forms + GitHub repo), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) capped at `600 dp`.
 
-The air over a group's name equals the air under it: 18 dp from the group's own rule to the name — the title's line box adds about 4 dp above its capitals — and the same distance to the first row's words, made by the row's own 10 dp inset plus the centring it does inside its height, with no padding under the name (`SettingsMetrics.GROUP_NAME_ABOVE`, `GROUP_NAME_BELOW`), so a heading names the group below it instead of hanging from the line above.
-Desktop groups follow the flat workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): one accent-marked heading (`tools/GroupHeading.kt`, `14 sp` Medium behind a 3 dp accent bar, never a fold) with one hairline above the group and nothing inside it, with no 12 dp card around them. The outer floating window keeps its panel border and scrim. This desktop-specific composition shares the tablet's palette, glyphs, live index readouts and control states while using the wider pointer/keyboard workspace. The panel adapts up to 980 by 760 dp, with a 248 dp navigation column (showing section glyphs, names and live values) and a separator before the content.
+Settings groups follow a neutral tonal workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): a neutral heading (`tools/GroupHeading.kt`, `13 sp` Medium, never a fold) above an `8 dp` `groupSurface` container with `1 dp` outer hairline and automatic `1 dp` dividers between visible rows. The outer floating modal adapts up to 880 by 620 dp, pairing a full-height 224 dp navigation sidebar (with header `Settings` / `Ctrl+,`, search field, section glyphs and names without live value previews, and contextual footer hint) with a single unified content header (`18 sp` title, summary, and close button).
 
-The index row shows the section's glyph, name and concise live readout (`sectionLiveValue`), so current values are readable without opening every page.
-The selected section is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet steel
-fill, never the stripe and an underline as well, which drew an L around the name.
+The selected section in the sidebar is marked **once**: a 2 dp accent stripe down the row's left edge over a quiet `activeSlot` fill, never the stripe and an underline as well, which drew an L around the name.
 
-The header carries a unified **search field** beside the close glyph — the window's own field, on its
-`panelField` fill with the strong hairline and the accent border while it is typed in, so it is visible on
-the dark desk — and a section stays in the list
-when its title, its summary, aliases or commands match, and the filter stays active while browsing
-results until cleared with `×` or `Esc`. Queries match all words, including area names; results and fallback pages follow the visible index order. It is deliberately not focused on opening: the list is what
-a reader returns for, and a focused bar eats a shortcut's first letter.
+The sidebar header carries the unified **search field** on its `panelField` fill with `borderStrong` and the accent border while focused; a section stays in the list when its title, summary, aliases or commands match, and the filter stays active while browsing results until cleared with `×` or `Esc`. Queries match all words, including area names; results and fallback pages follow the visible index order. It is deliberately not focused on opening so shortcuts remain available until clicked.
 
 The panel remembers its last visited section for the current window. A caller can still explicitly
 request a section, such as **Stylus** from the pen menu. Switching sections starts the content at its heading; both navigation and content have themed scrollbars for longer lists.
@@ -42,17 +34,15 @@ request a section, such as **Stylus** from the pen menu. Switching sections star
 
 Rows keep a 48 dp hit area, the name and its note on the left and the control at the right edge hugging its
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
-visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts
-with its title, and its one-line summary is shown beneath the title and in the help footer while the pointer is on the index row. A **group** may carry one sentence about all of its rows (`Pen palette`), said once and
-never copied under every row. Groups use flat property sections: a hairline above the group, then its heading and its rows with no rule between them, and no card, fill or rim of their own. The rule is the lane's own (`SectionCard`), so a boundary between two groups reads the same in the Settings page and in the properties lane.
+visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts with its unified header title and summary, while the sidebar footer shows the full sentence on pointer hover. A **group** may carry one summary sentence (`Pen palette`) under its neutral heading. Rows sit inside the group's `8 dp` `groupSurface` container with automatic `1 dp` dividers between consecutive rows.
 
 ### The page's grammar
 
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
-- a **value** uses a full-width slider with its label and numeric readout above (`Minimum pressure`, `Multiplier`, `SettingsFullSliderRow`);
+- a **value** uses a compact desktop horizontal slider (`SettingsFullSliderRow`: label and note on the left, `232 dp` track + right-aligned tabular readout on the right, stacking cleanly below `420 dp`);
 - a **choice** ends in the window's **select** at the row's right edge (`SettingsChoiceRow` over `SettingsChoiceChip`: `Stream`, `Theme`, `Zoom`, `Microphone`, `Output`), with the answer in hand on the capsule and the rest of the list in its menu — a bar of segmented pills was the phone's shape, and it stood at the row's left edge in no row at all; a choice of **pictures** is the one exception, a tile grid at the 8 dp surface corner (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix`, `.xopp (Gzip)`, and `.xopp (Package)` format tiles under `Documents`);
-- **Presets** (`StylusPresetCarousel`) group the preset chips with integrated delete marks (`×`), `+` for creating a new preset, and `Rename` for editing the active preset's name in place (shared with the header menu's `Pen` card);
+- **Presets** (`StylusPresetCarousel`) display single-bordered preset chips with inline pencil (`Rename`) and `×` (`Delete`) icon actions inside each chip plus a `+ New` button on the presets header (shared with the header menu's `Pen` card);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
   on the labels' column (`Version` → *1.6.0*);
@@ -175,11 +165,7 @@ reads — because the hand decides how hard it presses while the device decides 
   rows in the same order (`MenuPenBlock`), at the
   menu's smaller line, because they are reached mid-drawing — the stream itself is the page's row only,
   since which driver is open is not a fact about the stroke being made.
-- **Pressure → Presets** — the tablet's named pairs, as the window's one **chip**: 28 dp, the 4 dp corner, a
-  hairline at rest and the accent's rim with its 12 % wash on the preset in hand ([§6](interface-contract.md#6-states-five-all-of-them-drawn)).
-  One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`); a **red ×** removes a pair, a **`+`**
-  opens the name field (the window's own `DesktopTextField`, so it has an edge on the dark theme), and the
-  chip, its marks and the field are one 28 dp row. Moving a slider edits the active preset's values.
+- **Pressure → Presets** — named pairs as single-bordered `28 dp` chips on the `4 dp` corner (`borderStrong` at rest, accent border with `14%` wash when active; [§6](interface-contract.md#6-states-five-all-of-them-drawn)). One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`), the inline pencil icon renames that preset in place, a **red ×** removes it when more than one exists, and `+ New` opens the name field (`DesktopTextField`). Moving a slider edits the active preset's values.
 - **Stroke precision** uses the [same four levels as Android](gestures.md#stroke-smoothing). **Restore to defaults** in **Pressure curve** restores the floor and multiplier (0.05 and 1.00×).
 - **Active area → Mapped surface** (`tablet.activeArea`): *Full* is the driver's own **system context**, the
   surface every other program on the machine sees, and it is what the window has always read. *Tablet* maps

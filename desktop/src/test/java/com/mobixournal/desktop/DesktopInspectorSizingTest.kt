@@ -8,11 +8,11 @@ import org.junit.Test
 class DesktopInspectorSizingTest {
     @Test fun resizingIsBoundedAndKeepsCanvasSpaceOnNarrowWindows() {
         val sizing = InspectorSizing()
-        assertEquals(380.dp, sizing.width)
-        sizing.resize((-1000).dp); assertEquals(520.dp, sizing.width)
-        sizing.resize(1000.dp); assertEquals(320.dp, sizing.width)
+        assertEquals(340.dp, sizing.width)
+        sizing.resize((-1000).dp); assertEquals(480.dp, sizing.width)
+        sizing.resize(1000.dp); assertEquals(300.dp, sizing.width)
         assertTrue(sizing.effective(400.dp) <= 220.dp)
-        sizing.reset(); assertEquals(380.dp, sizing.width)
+        sizing.reset(); assertEquals(340.dp, sizing.width)
     }
     /**
      * A group's heading is a **sign, not a control**: the lane's chevron was the window's only fold, and it

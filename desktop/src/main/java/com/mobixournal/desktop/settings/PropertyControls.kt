@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,15 +23,15 @@ import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.design.ChromeGlyph
 
 /** Restricted to desktop property panels; toolbar and floating-dialog shapes stay unchanged. */
-internal val PropertyControlShape = RoundedCornerShape(DesignTokens.PROPERTY_CONTROL_CORNER_DP.dp)
+internal val PropertyControlShape get() = DesktopTheme.controlShape
 
 /** Indicator only: its owning row supplies the accessible hit target and checked semantics. */
 @Composable internal fun PropertyCheckmark(checked: Boolean) {
-    Box(Modifier.size(18.dp)
-        .background(if (checked) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
+    Box(Modifier.size(16.dp)
+        .background(if (checked) DesktopTheme.accent else DesktopTheme.control, PropertyControlShape)
         .border(1.dp, if (checked) DesktopTheme.accent else DesktopTheme.inkMuted, PropertyControlShape)) {
-        if (checked) Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-            drawChromeGlyph(ChromeGlyph.CHECK, DesktopTheme.desk)
+        if (checked) Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+            drawChromeGlyph(ChromeGlyph.CHECK, DesktopTheme.onAccent)
         }
     }
 }

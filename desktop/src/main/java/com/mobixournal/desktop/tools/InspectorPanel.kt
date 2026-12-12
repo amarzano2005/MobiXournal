@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.tools
+import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.shell.cancelPlacement
 import com.mobixournal.desktop.shell.confirmPlacement
 import com.mobixournal.desktop.sheet.label
@@ -11,8 +12,6 @@ import com.mobixournal.desktop.sheet.LivingTarget
 import com.mobixournal.desktop.sheet.attachedLivingEditor
 import com.mobixournal.desktop.sheet.livingSummary
 import com.mobixournal.desktop.sheet.livingTarget
-import com.mobixournal.desktop.sheet.plotWithEquation
-import com.mobixournal.desktop.sheet.plotWithoutEquation
 import com.mobixournal.desktop.sheet.textSummary
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
@@ -24,25 +23,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.PenPalette
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.CircuitLabelSide
 import com.mobixournal.format.model.Element
@@ -50,14 +42,9 @@ import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.PlotElement
-import com.mobixournal.format.model.PlotInfoSide
-import com.mobixournal.format.model.PlotShading
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TextElement
 import com.mobixournal.render.LivingSlot
-import com.mobixournal.render.PlotCurve
-import com.mobixournal.render.PlotElementFactory
-import com.mobixournal.render.SelectionOps
 import com.mobixournal.render.TableElementFactory
 
 /**
@@ -129,8 +116,7 @@ internal fun InspectorLane(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
+                    .verticalScroll(rememberScrollState()),
             ) {
                 when {
                     shownPending != null -> PlacementBody(shownPending, state.shapeInk)
@@ -198,105 +184,27 @@ private fun MathQuestion(pending: PendingPlacement) {
     }
 }
 
-/**
- * The graph dialog's questions: one row per equation, the domain, the flags — and the graph itself, drawn
- * while the answers are typed.
- *
- * The equations are a **list**, as on the tablet: a graph may carry several curves, and a card with a single
- * `f(x)` was why a second equation could not be inserted at all. Every field writes as it is typed (nothing
- * of a pending question is on the page yet), which is what lets the preview follow the keystrokes.
- */
-@Composable
-private fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
-    LaunchedEffect(shapeInk.colour) { pending.syncDefaultColour(shapeInk.colour) }
-    SectionCard("Preview", first = true) { PlotQuestionPreview(pending, shapeInk) }
-    SectionCard("Equations") {
-        for (index in pending.formulas.indices) {
-            EquationRow(
-                label = if (index == 0) "f(x)" else "f${index + 1}(x)",
-                source = pending.formulas[index],
-                colour = pending.formulaColours.getOrNull(index) ?: 0,
-                removable = pending.formulas.size > 1,
-                onDraft = { text -> pending.formulas[index] = text },
-                onColour = { picked -> pending.setFormulaColour(index, picked) },
-                onRemove = { pending.removeFormula(index) },
-            )
-        }
-        InspectorButton(
-            label = "+ Add equation",
-            primary = false,
-            enabled = pending.formulas.size < MAX_EQUATIONS,
-            onClick = { pending.addFormula() },
-        )
-    }
-    SectionCard("Domain") {
-        NumberDraftField("x from", pending.xMin) { pending.xMin = it }
-        NumberDraftField("x to", pending.xMax) { pending.xMax = it }
-        if (pending.domain == null) {
-            Text("x to must be greater than x from", color = DesktopTheme.danger, style = DesktopTheme.label)
-        }
-    }
-    SectionCard("Display") {
-        SwitchRow("Critical points", pending.showCriticalPoints) { pending.showCriticalPoints = it }
-        SwitchRow("Derivative", pending.includeDerivative) { pending.includeDerivative = it }
-        SwitchRow("Summary", pending.includeSummary) { pending.includeSummary = it }
-        // Which side the report goes on — the tablet's four answers, in the same words. It only means
-        // something while there is a report, so the row appears with the switch that makes one.
-        if (pending.includeSummary) {
-            ReportSideChoice(pending.infoSide) { pending.infoSide = it }
-        }
-        SwitchRow("Shade integral", pending.shade) { pending.shade = it }
-        if (pending.shade) {
-            NumberDraftField("shade from", pending.shadeFrom) { pending.shadeFrom = it }
-            NumberDraftField("shade to", pending.shadeTo) { pending.shadeTo = it }
-        }
-    }
-}
-
-/**
- * The four sides a report may be written on, as the window's [ChoiceField] select.
- *
- * The words come from [PlotInfoSide.label] — the same ones the tablet prints — so the two shells cannot end
- * up calling one side two things.
- */
-@Composable
-private fun ReportSideChoice(picked: PlotInfoSide, onPick: (PlotInfoSide) -> Unit) {
-    ChoiceField(
-        label = "Report side",
-        options = PlotInfoSide.entries,
-        picked = picked,
-        optionLabel = { it.label },
-        onPick = onPick,
-    )
-}
-
-/** How many equations the card offers before its Add button greys out — `PendingPlacement`'s own cap. */
-private const val MAX_EQUATIONS = 6
-
-/**
- * The table's questions: how many columns and rows, whether the first row is a header, and the weight of
- * its rules.
- *
- * The rules' weight is the pen's own when the box was **dragged** — the same number the tablet's drag
- * writes — so the card prints it rather than leaving the reader to guess which one Place will use.
- */
 @Composable
 private fun TableQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     SectionCard("Grid", first = true) {
-        NumberField("columns", pending.columns.toDouble()) { value ->
-            pending.columns = value.toInt().coerceIn(1, 30)
-        }
-        NumberField("rows", pending.rows.toDouble()) { value ->
-            pending.rows = value.toInt().coerceIn(1, 200)
-        }
+        InspectorPair(
+            left = {
+                CompactNumberField("Cols", pending.columns.toDouble()) { value ->
+                    pending.columns = value.toInt().coerceIn(1, 30)
+                }
+            },
+            right = {
+                CompactNumberField("Rows", pending.rows.toDouble()) { value ->
+                    pending.rows = value.toInt().coerceIn(1, 200)
+                }
+            },
+        )
         SwitchRow("Header row", pending.header) { pending.header = it }
     }
     SectionCard("Rules") {
-        Readout("border pt", "${pending.tableBorderWidthPt(shapeInk).roundToTenth()} pt")
+        Readout("Border", "${pending.tableBorderWidthPt(shapeInk).roundToTenth()} pt")
     }
 }
-
-// --- the five editors --------------------------------------------------------------------------
 
 /** The editor of one element, dispatched by family — the lane's body once the element exists. */
 @Composable
@@ -317,167 +225,35 @@ private fun EditorBody(
 }
 
 @Composable
-private fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
-    val curve = plot.curves.firstOrNull()
-    // The graph the equations draw, in the lane, while they are edited: the placement card's own preview,
-    // for the element that already exists. Without it an equation was committed blind and the only way to
-    // see what it drew was to close the lane and look at the sheet.
-    SectionCard("Preview", first = true) {
-        PlotInkPreview(plot, "Type an equation to draw it here")
-    }
-    SectionCard("Function") {
-        PlotEquations(plot, commit)
-        NumberField("x from", plot.xMin) { value ->
-            if (value < plot.xMax) commit(plot.copy(xMin = value))
-        }
-        NumberField("x to", plot.xMax) { value ->
-            if (value > plot.xMin) commit(plot.copy(xMax = value))
-        }
-        NumberField("samples", plot.samples.toDouble()) { value ->
-            val rounded = value.toInt()
-            if (rounded in 8..4000 && rounded != plot.samples) commit(plot.copy(samples = rounded))
-        }
-    }
-    // The graph dialog's own switches, so the window's plot offers what the tablet's does. The summary is
-    // a cache of the engine's analysis, so it is recomputed through PlotElementFactory (the same path the
-    // tablet's edit takes) rather than left stale or dropped.
-    SectionCard("Display") {
-        SwitchRow("Critical points", plot.showCriticalPoints) { on -> commit(withFlags(plot, critical = on)) }
-        SwitchRow("Derivative", plot.includeDerivative) { on -> commit(withFlags(plot, derivative = on)) }
-        SwitchRow("Summary", plot.summaryText != null) { on -> commit(withFlags(plot, summary = on)) }
-        if (plot.summaryText != null) {
-            ReportSideChoice(plot.infoSide) { side -> commit(plot.copy(infoSide = side)) }
-        }
-        SwitchRow("Shade integral", plot.shadeIntegral != null) { on ->
-            commit(withFlags(plot, shade = if (on) PlotShading(plot.xMin, plot.xMax) else null))
-        }
-        plot.shadeIntegral?.let { shade ->
-            NumberField("shade from", shade.from) { value ->
-                if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
-            }
-            NumberField("shade to", shade.to) { value ->
-                if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
-            }
-        }
-    }
-    SectionCard("Look") {
-        NumberField("width pt", curve?.strokeWidth ?: 1.0) { value ->
-            if (curve != null && value > 0 && value != curve.strokeWidth) commit(plot.copy(curves = plot.curves.map { it.copy(strokeWidth = value) }))
-        }
-        PlotLineStyleField(curve?.lineStyle ?: com.mobixournal.format.model.LineStyle.PLAIN) { style ->
-            if (curve != null && style != curve.lineStyle) commit(plot.copy(curves = plot.curves.map { it.copy(lineStyle = style) }))
-        }
-        // Named like every other row: this swatch row stood bare at the group's left edge, the one control
-        // in the panel with no name of its own.
-        Field("colour") {
-            ColourRow(current = curve?.color) { colour ->
-                if (curve != null) {
-                    commit(plot.copy(curves = listOf(curve.copy(color = colour)) + plot.curves.drop(1)))
-                } else {
-                    commit(plot.copy(axisColor = colour))
-                }
-            }
-        }
-    }
-}
-
-/**
- * The graph's **equations**, one field per curve plus the row that adds another.
- *
- * A graph may carry several curves, and the lane that could only edit the first one was where a second
- * equation went to die; the row set is the placement card's own, so the two moments offer one editor.
- */
-@Composable
-private fun PlotEquations(plot: PlotElement, commit: (Element) -> Unit) {
-    for (index in plot.curves.indices) {
-        val edited = plot.curves[index]
-        var formula by remember(plot, index) { mutableStateOf(edited.source) }
-        EquationRow(
-            label = if (index == 0) "f(x)" else "f${index + 1}(x)",
-            source = formula,
-            colour = edited.color,
-            removable = plot.curves.size > 1,
-            onDraft = { text -> formula = text },
-            onCommit = { entered ->
-                formula = entered
-                if (entered.isNotBlank() && entered != edited.source) {
-                    commit(
-                        plot.copy(
-                            curves = plot.curves.toMutableList().also { it[index] = edited.copy(source = entered) },
-                            summaryText = null,
-                        ),
-                    )
-                }
-            },
-            onColour = { picked ->
-                commit(
-                    plot.copy(
-                        curves = plot.curves.toMutableList().also { it[index] = edited.copy(color = picked) },
-                    ),
-                )
-            },
-            onRemove = { commit(plotWithoutEquation(plot, index)) },
-        )
-    }
-    InspectorButton(
-        label = "Add equation",
-        primary = false,
-        enabled = plot.curves.size < MAX_EQUATIONS,
-        onClick = {
-            commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
-        },
-    )
-}
-
-/**
- * [plot] with its display flags changed through the shared edit path, so the analysis cache is
- * recomputed exactly as a tablet edit would recompute it (an unedited field is preserved).
- */
-private fun withFlags(
-    plot: PlotElement,
-    critical: Boolean = plot.showCriticalPoints,
-    derivative: Boolean = plot.includeDerivative,
-    summary: Boolean = plot.summaryText != null,
-    shade: PlotShading? = plot.shadeIntegral,
-): PlotElement = PlotElementFactory.applyPlotEdit(
-    original = plot.copy(summaryText = plot.summaryText.takeIf { !summary }),
-    editedCurves = plot.curves.map { curve ->
-        PlotCurve(
-            source = curve.source,
-            color = curve.color,
-            lineStyle = curve.lineStyle,
-            kind = curve.kind,
-            sourceY = curve.sourceY,
-        )
-    },
-    xMin = plot.xMin,
-    xMax = plot.xMax,
-    showCriticalPoints = critical,
-    includeDerivative = derivative,
-    includeSummary = summary,
-    shadeIntegral = shade,
-)
-
-@Composable
 private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
     SectionCard("Grid", first = true) {
-        NumberField("columns", table.colWidths.size.toDouble()) { value ->
-            val columns = value.toInt().coerceIn(1, 30)
-            if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
-        }
-        NumberField("rows", table.rowHeights.size.toDouble()) { value ->
-            val rows = value.toInt().coerceIn(1, 200)
-            if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
-        }
+        InspectorPair(
+            left = {
+                CompactNumberField("Cols", table.colWidths.size.toDouble()) { value ->
+                    val columns = value.toInt().coerceIn(1, 30)
+                    if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
+                }
+            },
+            right = {
+                CompactNumberField("Rows", table.rowHeights.size.toDouble()) { value ->
+                    val rows = value.toInt().coerceIn(1, 200)
+                    if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
+                }
+            },
+        )
         SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
     }
-    SectionCard("Rules") {
-        NumberField("border pt", table.borderWidth) { value ->
-            if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
-        }
-        Field("colour") {
-            ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
-        }
+    SectionCard(
+        title = "Rules",
+        trailing = {
+            Box(Modifier.width(112.dp)) {
+                CompactNumberField("W", table.borderWidth, suffix = "pt") { value ->
+                    if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
+                }
+            }
+        },
+    ) {
+        ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
     }
     // The tablet writes a cell's content by tapping it; the lane writes it by naming it, with the same
     // cell in the same grid, so the two shells keep one table and one meaning per cell.
@@ -500,31 +276,20 @@ private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
 @Composable
 private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
     SectionCard("Component", first = true) {
-        Readout("symbol", circuit.symbol.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
+        Readout("Symbol", circuit.symbol.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
         var value by remember(circuit) { mutableStateOf(circuit.value.orEmpty()) }
-        Field("value") {
+        Field("Value") {
             ValueField(value, onCommit = { entered ->
                 value = entered
                 commit(circuit.copy(value = entered.ifBlank { null }))
             })
         }
-        Field("colour") {
-            ColourRow(current = circuit.strokeColor) { colour -> commit(circuit.copy(strokeColor = colour)) }
-        }
+        ColourRow(current = circuit.strokeColor) { colour -> commit(circuit.copy(strokeColor = colour)) }
     }
-    // The tablet's own two placement controls, as words, and the side a label is written on as a choice of
-    // four — the same chips the Face row uses. They were three filled boxes in one group, which is why the
-    // group read as a dialog rather than as four properties. The two words are the **rotation row's own
-    // commands** now: they act on that value, so they stand at the row's far edge instead of on a line of
-    // their own, and the group is three rows rather than four.
     SectionCard("Placement") {
-        // The part's angle, as the window's select: the value it has and the four quarter turns it can
-        // take. The two commands that used to stand beside the readout (a quarter turn and a straighten)
-        // are this select's presets, so the group holds one value and one choice instead of a value and two
-        // boxes — and a value four characters long no longer wraps around them.
         val quarters = listOf(0.0, 90.0, 180.0, 270.0)
         ChoiceField(
-            label = "rotation",
+            label = "Rotation",
             options = (quarters + circuit.rotation).distinctBy { formatNumber(it) }.sorted(),
             picked = circuit.rotation,
             optionLabel = { "${formatNumber(it)}°" },
@@ -532,7 +297,7 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
             if (angle != circuit.rotation) commit(circuit.copy(rotation = angle))
         }
         ChoiceField(
-            label = "label",
+            label = "Label",
             options = CircuitLabelSide.entries,
             picked = circuit.labelSide,
             optionLabel = ::labelSideName,
@@ -541,7 +306,7 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
         }
     }
     SectionCard("Stroke") {
-        NumberField("width pt", circuit.strokeWidth) { width ->
+        CompactNumberField("W", circuit.strokeWidth, suffix = "pt") { width ->
             if (width > 0 && width != circuit.strokeWidth) commit(circuit.copy(strokeWidth = width))
         }
     }
@@ -564,9 +329,7 @@ private fun MathBody(block: MathBlockElement, commit: (Element) -> Unit) {
         }
     }
     SectionCard("Look") {
-        Field("colour") {
-            ColourRow(current = block.color) { colour -> commit(block.copy(color = colour)) }
-        }
+        ColourRow(current = block.color) { colour -> commit(block.copy(color = colour)) }
     }
 }
 
@@ -580,11 +343,11 @@ private fun SplineBody(
     val selectedIdx = (tab?.selectedSplineNodeIndex ?: 0).coerceIn(0, (nodeCount - 1).coerceAtLeast(0))
     val selectedNode = spline.nodes.getOrNull(selectedIdx)
     SectionCard("Curve", first = true) {
-        Readout("knots", "$nodeCount (selected #${selectedIdx + 1})")
+        Readout("Knots", "$nodeCount (selected #${selectedIdx + 1})")
         SwitchRow("Closed loop", spline.closed) { closed ->
             if (spline.nodes.size >= 3 || !closed) commit(spline.copy(closed = closed))
         }
-        NumberField("width pt", spline.width) { width ->
+        CompactNumberField("W", spline.width, suffix = "pt") { width ->
             if (width > 0 && width != spline.width) commit(spline.copy(width = width))
         }
     }
@@ -623,9 +386,7 @@ private fun SplineBody(
         )
     }
     SectionCard("Look") {
-        Field("colour") {
-            ColourRow(current = spline.color) { colour -> commit(spline.copy(color = colour)) }
-        }
+        ColourRow(current = spline.color) { colour -> commit(spline.copy(color = colour)) }
     }
 }
 

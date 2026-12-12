@@ -102,6 +102,13 @@ object DesignTokens {
     /** A surface that stands on a band: panels, popups, settings, floating bars. */
     const val DESKTOP_SURFACE_DARK_RGB: Int = 0x1C1C20
 
+    /** Settings content pane: opaque panel tone one step below popups so tonal groups separate cleanly. */
+    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x18181C
+
+    /** Tonal group container inside Settings: one quiet step above [DESKTOP_SETTINGS_PANEL_DARK_RGB]. */
+    const val DESKTOP_GROUP_DARK_RGB: Int = 0x1E1E24
+    const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xF8F9FB
+
     /** A control's fill: one tone above the band, for inputs, buttons and tab chips. */
     const val DESKTOP_CONTROL_DARK_RGB: Int = 0x232329
 
@@ -114,9 +121,18 @@ object DesignTokens {
     const val DESKTOP_ON_ACCENT_LIGHT_RGB: Int = 0xFFFFFF
 
     /** The hairline that separates two surfaces, and the stronger border a control or field wears. */
-    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.10f
-    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.16f
+    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.08f
+    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.14f
     const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.18f
+
+    /** Strict 4 dp desktop spacing scale shared across Settings and Inspector surfaces. */
+    object DesktopSpacing {
+        const val SPACE_1_DP: Int = 4
+        const val SPACE_2_DP: Int = 8
+        const val SPACE_3_DP: Int = 12
+        const val SPACE_4_DP: Int = 16
+        const val SPACE_6_DP: Int = 24
+    }
 
     /** The hover step: the hairline's own ink, barely there. */
     const val DESKTOP_HOVER_DARK_ALPHA: Float = 0.08f

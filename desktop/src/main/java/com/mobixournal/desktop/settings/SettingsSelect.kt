@@ -218,7 +218,7 @@ internal fun <T> SettingsSelectMenu(
     Column(
         Modifier
             .width(width)
-            .glassSurface(fill = DesktopTheme.settingsPanel)
+            .glassSurface(fill = DesktopTheme.popupSurface)
             .padding(DesktopTheme.popupInset),
     ) {
         for (option in options) {

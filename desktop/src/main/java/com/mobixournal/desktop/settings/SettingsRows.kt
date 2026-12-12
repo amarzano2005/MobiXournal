@@ -103,78 +103,94 @@ import kotlin.math.roundToInt
  * end can be the slim 32 × 18 pill and still be reachable from the keyboard and the pointer.
  */
 
-/** The surface's measures, in one place so a row cannot quietly grow back into a touch target. */
+/** The surface's measures, in one place on a strict 4 dp grid. */
 internal object SettingsMetrics {
 
-    /** The index column: a section's name, glyph and live value. */
-    val INDEX_WIDTH = 248.dp
+    val PANEL_MAX_WIDTH = 880.dp
+    val PANEL_MAX_HEIGHT = 620.dp
 
-    /** One setting is one row: 48 dp, mobile-comfortable while staying crisp for pointer use. */
+    /** The index column: clean section glyphs and names without truncation. */
+    val INDEX_WIDTH = 224.dp
+
+    /** One setting is one row: 48 dp minimum hit target. */
     val ROW_HEIGHT = 48.dp
 
-    /** The tallest a control draws — inside a row, never taller than it. */
-    val CONTROL_HEIGHT = 30.dp
+    /** The standard desktop compact control height inside a row. */
+    val CONTROL_HEIGHT = 28.dp
 
     /**
-     * The page's own column, capped: an ultrawide window keeps a readable line length instead of
-     * stretching one setting over 3 440 px. The index owns the rest.
+     * The page's own column, capped at 600 dp so ultrawide monitors keep a crisp reading measure.
      */
-    val PAGE_MAX_WIDTH = 720.dp
+    val PAGE_MAX_WIDTH = 600.dp
 
-    /** The index's row: a glyph, a name and a live readout. */
-    val INDEX_ROW_HEIGHT = 40.dp
+    /** The index's row: compact 36 dp height on desktop. */
+    val INDEX_ROW_HEIGHT = 36.dp
 
-    /**
-     * The air over a group's name, measured from the group's own rule.
-     *
-     * The name used to sit 8 dp under its rule and 18 dp over the first row's words — its own 8 dp plus the
-     * row's 10 dp inset — so it read as hanging from the line above instead of naming the group below it.
-     * The measure includes the title's own line box, which adds about 4 dp above its capitals, so 18 dp here
-     * and the row's inset under the name come to the same 22 dp on a rendered page.
-     */
-    val GROUP_NAME_ABOVE = 18.dp
-
-    /**
-     * The air under a group's name, before the row's own inset.
-     *
-     * It is zero because the row already supplies the air: its 10 dp inset plus the centring it does inside
-     * its 48 dp height come to the 14 dp the name has under the rule, so the name sits **between** the line
-     * above and the words below instead of hanging from the line. Adding padding here measured 20 dp against
-     * the 14 dp above.
-     */
-    val GROUP_NAME_BELOW = 0.dp
+    val GROUP_NAME_ABOVE = 16.dp
+    val GROUP_NAME_BELOW = 8.dp
 }
 
 /**
- * Desktop property group: an accent-marked heading and aligned summary, then the group's rows separated
- * by inset hairlines.
- *
- * Flat, not a card: a group is its heading, its whitespace and one rule between two rows, with no nested
- * fill or rim of its own (`docs/interface-contract.md`). A 12 dp mobile card around a settings group made
- * every page a stack of boxes and told the reader that four rows were an object.
+ * Desktop property group: neutral section heading followed by an opaque tonal container (`8 dp` corner,
+ * `1 dp` hairline border) with automatic `1 dp` dividers between consecutive visible rows.
  */
 @Composable
-internal fun SettingsGroup(title: String, summary: String? = null, content: @Composable () -> Unit) {
-    // 16 dp between two groups, then the rule, then **the same air over the name as under it**: 14 dp above
-    // ([SettingsMetrics.GROUP_NAME_ABOVE]) and the row's own inset plus centring below, which comes to the
-    // same distance. The name's bar starts on the edge the rows start on.
-    Spacer(Modifier.height(LANE_GROUP_GAP))
-    // **The group's rule**, at the lane's place: one hairline above the name and **nothing inside the group**.
-    // The rows used to be split among themselves instead, so the page had two kinds of line — a rule between
-    // two settings that belong together, and no rule where a new group began — and the reader had to guess
-    // which was which. One rule, above the group, is the same sentence the properties lane says.
-    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+internal fun SettingsGroup(
+    title: String,
+    summary: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Spacer(Modifier.height(SettingsMetrics.GROUP_NAME_ABOVE))
     GroupHeading(
-        title,
-        Modifier.padding(
-            start = ROW_INSET,
-            end = ROW_INSET,
-            top = SettingsMetrics.GROUP_NAME_ABOVE,
-            bottom = SettingsMetrics.GROUP_NAME_BELOW,
-        ),
-        summary,
+        title = title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = SettingsMetrics.GROUP_NAME_BELOW),
+        summary = summary,
+        ink = DesktopTheme.ink,
+        trailing = trailing,
     )
-    Column(Modifier.fillMaxWidth()) { content() }
+    SettingsGroupContainer(content)
+}
+
+@Composable
+private fun SettingsGroupContainer(content: @Composable () -> Unit) {
+    val dividerOffsets = remember { mutableListOf<Float>() }
+    val hairline = DesktopTheme.hairline
+    androidx.compose.ui.layout.Layout(
+        content = content,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(DesktopTheme.surfaceShape)
+            .background(DesktopTheme.groupSurface, DesktopTheme.surfaceShape)
+            .border(1.dp, hairline, DesktopTheme.surfaceShape)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                for (y in dividerOffsets) {
+                    drawLine(
+                        color = hairline,
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = stroke,
+                    )
+                }
+            },
+    ) { measurables, constraints ->
+        val childConstraints = constraints.copy(minWidth = constraints.maxWidth, minHeight = 0)
+        val placeables = measurables.map { it.measure(childConstraints) }
+        val visible = placeables.filter { it.height > 0 }
+        val totalHeight = visible.sumOf { it.height }
+        dividerOffsets.clear()
+        layout(constraints.maxWidth, totalHeight) {
+            var y = 0
+            for ((idx, placeable) in visible.withIndex()) {
+                if (idx > 0) dividerOffsets += y.toFloat()
+                placeable.placeRelative(0, y)
+                y += placeable.height
+            }
+        }
+    }
 }
 
 /** A desktop property row: readable label/help on the left and a stable control column on the right. */
@@ -237,18 +253,18 @@ internal fun SettingsRow(
                         else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { press.value?.invoke() })
                 },
             )
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
+        Column(Modifier.weight(1f)) {
             Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
             if (!note.isNullOrBlank()) {
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(DesktopSpacing.space1))
                 Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label,
                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(DesktopSpacing.space4))
         // The answer takes **its own** width and nothing more, hugging its words at the row's right edge.
         // The old split gave the control a fixed 45 % of the row whatever it held, which wrapped a two-line
         // explanation beside an 18 dp checkbox and left a short select floating in air.
@@ -271,11 +287,7 @@ internal fun SettingsRow(
 internal fun SettingsCommand(
     label: String,
     note: String? = null,
-    /**
-     * The air above and below this command. 4 dp on a page whose commands are one of a kind; a group of
-     * several (About's doors) asks for 6 dp so the stack reads as answers rather than as a wall.
-     */
-    spacing: Dp = 4.dp,
+    spacing: Dp = DesktopSpacing.space2,
     enabled: Boolean = true,
     variant: DesktopButtonVariant = DesktopButtonVariant.Secondary,
     onClick: () -> Unit,
@@ -377,16 +389,14 @@ internal fun SettingsAnswer(text: String) {
         text,
         color = DesktopTheme.inkSecondary,
         style = DesktopTheme.body,
-        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 2.dp),
+        modifier = Modifier.padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space1),
     )
 }
 
 /** A sentence under a group: what an answer does, or what it deliberately does not. */
 @Composable
 internal fun SettingsNote(text: String) {
-    Spacer(Modifier.height(8.dp))
-    // The same column as a group's heading and the rows' names: a sentence about a card is read as part of
-    // it, so it starts where the card's labels start.
+    Spacer(Modifier.height(DesktopSpacing.space2))
     Text(
         text,
         color = DesktopTheme.inkMuted,
@@ -396,26 +406,12 @@ internal fun SettingsNote(text: String) {
 }
 
 /** A row's own horizontal inset inside its card, shared by its readouts too. */
-internal val ROW_INSET = 16.dp
-
-/** The steel under the selected index row: quiet enough that the accent stripe is the indicator. */
-private const val SELECTED_ROW_ALPHA = 0.50f
+internal val ROW_INSET = DesktopSpacing.space4
 
 /** How wide a slider draws inside a row — proportioned for desktop cards. */
 private val SLIDER_WIDTH = 200.dp
 
-/**
- * **A choice along a range** — the window's slider: a 4 dp steel track, the accent filling it to the
- * value, a knob, and the number in the window's numeric face beside it.
- *
- * It wears the five states of `docs/interface-contract.md`: the resting steel, the hover step under the
- * pointer, a **pressed** state (the knob grows while it is dragged), the accent ring when it holds the
- * keyboard — Left/Right step it, Home/End take the ends — and *disabled*, which is not drawn here at all:
- * a range a host cannot answer is written as [SettingsUnavailable] instead.
- *
- * [step] is the quantum, so a row's answer is always one of the values its own note describes: the
- * pressure curve in hundredths, for instance, never 1.0371.
- */
+/** A choice along a range: 4 dp track, accent fill, crisp knob, and tabular readout. */
 @Composable
 internal fun SettingsSlider(
     value: Float,
@@ -423,7 +419,6 @@ internal fun SettingsSlider(
     step: Float,
     format: (Float) -> String,
     onValue: (Float) -> Unit,
-    /** The track's length — [SLIDER_WIDTH] on a page, shorter in a 320 dp menu. */
     width: Dp = SLIDER_WIDTH,
     snapToStep: Boolean = true,
     enabled: Boolean = true,
@@ -436,7 +431,7 @@ internal fun SettingsSlider(
             maxLines = 1,
             modifier = Modifier.widthIn(min = 48.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(DesktopSpacing.space3))
         SettingsSliderTrack(
             value = value,
             range = range,
@@ -548,28 +543,31 @@ private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed
         size = Size(size.width * fraction, trackHeight),
         cornerRadius = CornerRadius(radius),
     )
-    val knob = if (pressed) 6.dp.toPx() else 5.dp.toPx()
+    val knob = if (pressed) 7.dp.toPx() else 6.dp.toPx()
+    val knobCenter = Offset((size.width * fraction).coerceIn(knob, (size.width - knob).coerceAtLeast(knob)), centreY)
     drawCircle(
-        color = if (focused) DesktopTheme.accent else DesktopTheme.inkSecondary,
+        color = if (focused || pressed) DesktopTheme.accent else DesktopTheme.borderStrong,
         radius = knob,
-        center = Offset((size.width * fraction).coerceIn(knob, (size.width - knob).coerceAtLeast(knob)), centreY),
+        center = knobCenter,
+    )
+    drawCircle(
+        color = DesktopTheme.previewPaper,
+        radius = knob - 2.dp.toPx(),
+        center = knobCenter,
     )
 }
 
 /**
- * A **preset name**, as the window's one chip: 28 dp, the 4 dp control corner, a hairline at rest and the
- * accent's rim and wash while it is the preset in hand.
- *
- * It is the text control's `chip` recipe ([DesktopTextAction]), so the Stylus page and the menu's Pen block —
- * which draws the same carousel in a 272 dp panel — cannot disagree about what a choice looks like.
+ * A **preset name** inside a preset chip: unfilled text action so the enclosing chip container owns
+ * the single 1 dp border and accent tint without drawing an internal dividing line.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
     DesktopTextAction(
         text, onPick, picked = selected, role = androidx.compose.ui.semantics.Role.Tab,
-        style = DesktopTheme.body, minHeight = 28.dp, chip = true,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        style = DesktopTheme.label, minHeight = 28.dp, chip = false, showUnderline = false,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DesktopSpacing.space2, vertical = DesktopSpacing.space1),
     )
 }
 

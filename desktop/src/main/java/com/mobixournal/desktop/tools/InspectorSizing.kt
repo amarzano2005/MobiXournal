@@ -25,7 +25,7 @@ import com.mobixournal.desktop.shell.WindowKeys
 internal class InspectorSizing {
     var width by mutableStateOf(INSPECTOR_WIDTH)
         private set
-    fun resize(delta: Dp) { width = (width - delta).coerceIn(320.dp, 520.dp) }
+    fun resize(delta: Dp) { width = (width - delta).coerceIn(300.dp, 480.dp) }
     fun reset() { width = INSPECTOR_WIDTH }
     fun effective(available: Dp): Dp = minOf(width, (available * 0.55f).coerceAtLeast(0.dp))
 }

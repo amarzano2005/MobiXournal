@@ -57,7 +57,7 @@ internal fun StylusPresetCarousel(
     /** The strip's horizontal inset: `ROW_INSET` on a page, `0.dp` in the Pen menu. */
     inset: Dp = ROW_INSET,
     /** Vertical breathing room around the preset block. */
-    verticalPadding: Dp = 12.dp,
+    verticalPadding: Dp = DesktopSpacing.space3,
     /** Called after a chip is applied — the menu puts itself away, the page stays where it is. */
     onApplied: () -> Unit = {},
 ) {
@@ -72,32 +72,33 @@ internal fun StylusPresetCarousel(
                 style = DesktopTheme.body,
                 modifier = Modifier.weight(1f),
             )
-            SettingsTextAction(
-                text = "Rename",
+            com.mobixournal.desktop.tools.DesktopButton(
+                label = "+ New",
+                onClick = policy::beginPresetSave,
+                variant = com.mobixournal.desktop.tools.DesktopButtonVariant.Secondary,
                 enabled = policy.presetDraft == null,
-                onClick = { policy.beginPresetRename(policy.selectedPenPresetId) },
+                minHeight = PRESET_MARK_SIZE,
+                style = DesktopTheme.label,
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(DesktopSpacing.space2))
         Row(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val live = policy.selectedPenPresetId
             val deletable = policy.penPresets.size > 1
             for (preset in policy.penPresets) {
                 val selected = preset.id == live
-                val rim = if (selected) DesktopTheme.accent else DesktopTheme.hairline
+                val rim = if (selected) DesktopTheme.accent else DesktopTheme.borderStrong
+                val fill = if (selected) DesktopTheme.accent.copy(alpha = 0.14f) else DesktopTheme.control
                 Row(
                     modifier = Modifier
-                        .border(1.dp, rim, PropertyControlShape)
-                        .background(
-                            if (selected) DesktopTheme.accent.copy(alpha = 0.12f) else Color.Transparent,
-                            PropertyControlShape,
-                        ),
+                        .border(1.dp, rim, DesktopTheme.controlShape)
+                        .background(fill, DesktopTheme.controlShape),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SettingsPill(text = preset.name, selected = selected) {
@@ -105,15 +106,16 @@ internal fun StylusPresetCarousel(
                         policy.cancelPresetSave()
                         onApplied()
                     }
+                    PresetRenameMark(
+                        name = preset.name,
+                        enabled = policy.presetDraft == null,
+                        onRename = { policy.beginPresetRename(preset.id) },
+                    )
                     if (deletable) {
                         PresetDeleteMark(name = preset.name) { policy.deletePreset(preset.id) }
                     }
                 }
             }
-            NewPresetMark(
-                enabled = policy.presetDraft == null,
-                onClick = policy::beginPresetSave,
-            )
         }
         if (policy.presetDraft != null) {
             PresetNameBlock(policy, inset = 0.dp)
@@ -131,9 +133,9 @@ internal fun StylusPresetCarousel(
  */
 @Composable
 private fun PresetNameBlock(policy: DesktopSettingsState, inset: Dp) {
-    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 4.dp, bottom = 2.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = DesktopSpacing.space2, bottom = DesktopSpacing.space1)) {
         Text("Preset name", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DesktopSpacing.space1))
         Row(verticalAlignment = Alignment.CenterVertically) {
             PresetNameField(
                 value = policy.presetDraft.orEmpty(),
@@ -142,7 +144,7 @@ private fun PresetNameBlock(policy: DesktopSettingsState, inset: Dp) {
                 modifier = Modifier.weight(1f),
                 onCancel = policy::cancelPresetSave,
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(DesktopSpacing.space2))
             SettingsTextAction(
                 text = "Save",
                 enabled = !policy.presetDraft.isNullOrBlank(),
@@ -158,52 +160,45 @@ private fun PresetNameBlock(policy: DesktopSettingsState, inset: Dp) {
             "Enter saves it, Esc puts the field away.",
             color = DesktopTheme.inkMuted,
             style = DesktopTheme.label,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = DesktopSpacing.space1),
         )
     }
 }
 
-/** The strip's one mark measure: a chip, its **×** and its **+** are all 28 dp, so the row has one height. */
+/** The strip's one mark measure: a chip, its rename pencil and its **×** are all 28 dp tall. */
 private val PRESET_MARK_SIZE = 28.dp
+private val PRESET_ACTION_WIDTH = 24.dp
 
-/**
- * The **red × beside one preset**: it removes that pair, and nothing else on the page could mean another.
- *
- * It sits tight against its chip (2 dp) so the pair reads as one entry in the strip, and it is gone while
- * only one preset is left — a control that refuses every click is a control that should not be drawn.
- */
+/** Inline pencil icon beside the delete mark to rename a preset in place. */
 @Composable
-private fun PresetDeleteMark(name: String, onDelete: () -> Unit) {
-    Box(
-        Modifier
-            .size(PRESET_MARK_SIZE)
-            .hoverFill(PropertyControlShape)
-            .pointerInput(name) { detectTapGestures { onDelete() } },
-        contentAlignment = Alignment.Center,
+private fun PresetRenameMark(name: String, enabled: Boolean, onRename: () -> Unit) {
+    com.mobixournal.desktop.tools.DesktopIconButton(
+        description = "Rename $name",
+        onClick = onRename,
+        enabled = enabled,
+        size = PRESET_ACTION_WIDTH,
+        tooltip = "Rename $name",
     ) {
-        Canvas(Modifier.size(12.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.danger) }
+        Canvas(Modifier.size(12.dp)) {
+            drawChromeGlyph(
+                ChromeGlyph.EDIT,
+                if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted,
+            )
+        }
     }
 }
 
 /**
- * The **`+` that caps the strip**: the one door to a new preset, and it stands where that preset will land.
- *
- * It wears the tab strip's add recipe — a hairline capsule and the monoline plus — so "a new one goes here"
- * looks the same in both places. While the name field is open it is drawn muted and takes no click.
+ * The **× beside one preset**: removes that pair while more than one preset exists.
  */
 @Composable
-private fun NewPresetMark(enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(PRESET_MARK_SIZE)
-            .background(Color.Transparent, PropertyControlShape)
-            .hoverFill(PropertyControlShape)
-            .border(1.dp, DesktopTheme.hairline, PropertyControlShape)
-            .pointerInput(enabled) { if (enabled) detectTapGestures { onClick() } },
-        contentAlignment = Alignment.Center,
+private fun PresetDeleteMark(name: String, onDelete: () -> Unit) {
+    com.mobixournal.desktop.tools.DesktopIconButton(
+        description = "Delete $name",
+        onClick = onDelete,
+        size = PRESET_ACTION_WIDTH,
+        tooltip = "Delete $name",
     ) {
-        Canvas(Modifier.size(14.dp)) {
-            drawChromeGlyph(ChromeGlyph.ADD, if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted)
-        }
+        Canvas(Modifier.size(11.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.danger) }
     }
 }

@@ -61,8 +61,8 @@ internal fun <T> SettingsChoiceRow(
 }
 
 /**
- * Full-width interactive slider row (matching mobile's `MomentumSlider` / `PressureSlider`):
- * title + explanation on the left, live numeric readout on the right, and a full-width slider bar below.
+ * Desktop slider row: label and explanation on the left, compact slider track + tabular numeric
+ * readout on the right (falling back to stacked layout below 420 dp).
  */
 @Composable
 internal fun SettingsFullSliderRow(
@@ -76,37 +76,76 @@ internal fun SettingsFullSliderRow(
     snapToStep: Boolean = true,
     enabled: Boolean = true,
 ) {
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .reportHelp(note)
-            .padding(horizontal = ROW_INSET, vertical = 14.dp),
+            .padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space3),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-                if (!note.isNullOrBlank()) {
-                    Spacer(Modifier.height(5.dp))
-                    Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        val readout = format(value)
+        if (maxWidth >= 420.dp) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+                    if (!note.isNullOrBlank()) {
+                        Spacer(Modifier.height(DesktopSpacing.space1))
+                        Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                    }
+                }
+                Spacer(Modifier.width(DesktopSpacing.space4))
+                Row(
+                    modifier = Modifier.width(232.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsSliderTrack(
+                        value = value,
+                        range = range,
+                        step = step,
+                        snapToStep = snapToStep,
+                        enabled = enabled,
+                        onValue = onValue,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(DesktopSpacing.space3))
+                    Text(
+                        readout,
+                        color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+                        style = DesktopTheme.numeric,
+                        maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                        modifier = Modifier.width(44.dp),
+                    )
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                format(value),
-                color = if (enabled) DesktopTheme.accent else DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-                maxLines = 1,
-            )
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+                        if (!note.isNullOrBlank()) {
+                            Spacer(Modifier.height(DesktopSpacing.space1))
+                            Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                        }
+                    }
+                    Spacer(Modifier.width(DesktopSpacing.space3))
+                    Text(
+                        readout,
+                        color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+                        style = DesktopTheme.numeric,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(DesktopSpacing.space2))
+                SettingsSliderTrack(
+                    value = value,
+                    range = range,
+                    step = step,
+                    snapToStep = snapToStep,
+                    enabled = enabled,
+                    onValue = onValue,
+                )
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        SettingsSliderTrack(
-            value = value,
-            range = range,
-            step = step,
-            snapToStep = snapToStep,
-            enabled = enabled,
-            onValue = onValue,
-        )
     }
 }
 
