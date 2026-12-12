@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "plots-and-menu-inserted-elements-take-the-pen-s-width"
+title = "Plots and menu-inserted elements take the pen's width"
+description = "The scope is answered and broken into three atomic tasks; no code changed here. The audit: the only insertions with no press at that moment are the graph dialog's `insertPlotElement` and the plain-ink `insertMultiPlot`/`insertPlot` (app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt, both `baseWidthPt.toDouble().coerceAtLeast(0.5)`) and the menu's `insertTable` (DrawingSurfaceStrokes.kt, already `nominalShapeWidthPt()`). The window's placement card builds the same elements from `DesktopInk.width` (`PendingPlacement.element`/`plotIn`, `shapeInk` is the pen's ink), and a measurement is not a dialog insertion: a dimension is a dragged shape, so it already takes the filtered width, and only its label is text. Decision: a dialog insertion reads the width the tool rail shows, verbatim, and no pressure is read or remembered - there is no reading to filter, a remembered pressure would not be the number the rail shows, and the window keeps no pressure history, so a pressure-reading tablet would break parity. The current behaviour is right in substance; the gaps are that the rule has no single expression (an invented 0.5 floor the table never had), that the Android preview draws at a constant 1 pt instead of the placed width, and that nothing pins the window's card to its sheet. Children: the-dialog-insertion-width-has-one-expression (code, docs/stack.md, DialogWidthGuardTest), the-graph-dialog-preview-draws-at-the-placed-width (preview and function-plots.md; depends on the first), desktop-placement-width-parity-test (desktop JVM test)."
+status = "finished"
+level = "scope"
+category = "feature"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: a scope only - it created three tasks and changed no interface surface"
+
+[[task]]
 id = "every-dragged-shape-takes-the-pen-s-width"
 title = "Every dragged shape takes the pen's width"
 description = "The width rule now has no exceptions among dragged shapes. mobix-core/FigureWidth.kt keeps only FigureWidthSamples; the FigureWidth.takesPressure/of pair is gone, because after groups 2 and 3 every ShapeKind takes the pen width. App: DrawingSurfaceView.figureWidthPt returns widthForPressure(pressure) for any kind (the tool setting only when no shape is in hand), and the spline samples the filtered width of each knot tap in SplineDraft.widths, so its preview and its element draw at that mean. Desktop: figureDragWidth(ink, pressure) drops the kind and shapeDrag feeds the same mean. Tests: FigureWidthTest now covers the samples and the empty case, DesktopFigureWidthTest asserts a line commits at the pen width instead of the strip width; whole mobix-core, app and desktop suites ran with only the five failures that are on HEAD already. docs/stack.md one width source paragraph rewritten. Not done: plots and measurements inserted from a dialog still take baseWidthPt — there is no press at that moment, so which reading they should use is a decision, and it is filed as the scope plots-and-menu-inserted-elements-take-the-pen-s-width. Not verified on a tablet or with the window: the widths were not seen on screen, only asserted in tests."

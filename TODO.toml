@@ -518,15 +518,75 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "plots-and-menu-inserted-elements-take-the-pen-s-width"
-title = "Plots and menu-inserted elements take the pen's width"
-description = "A plot and a measurement are inserted from a dialog (DrawingSurfaceView.insertPlot/insertMultiPlot and the measurement inspector), so there is no press to read at that moment: their strokes take baseWidthPt. Decide which pressure a dialog insertion should use — the last pen pressure on the page, the width the current tool would draw at, or nothing — then carry it into MultiFunctionPlotter.plot's strokeWidthPt and into the measurement's stroke on both shells. Investigate first: list every insertion path that writes baseWidthPt rather than a filtered width (insertPlot, insertMultiPlot, measurement text, the table placed from the menu if it differs from the dragged one), and state in docs/stack.md what a dialog insertion reads. Break into tasks once the answer is chosen."
+id = "the-dialog-insertion-width-has-one-expression"
+title = "The dialog insertion width has one expression"
+description = """
+A dialog insertion has no press to read, so it draws at the width the tool rail shows (`baseWidthPt`), verbatim: no pressure, no filter. This task records that decision and makes the code say it once.
+
+Change `app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt`: in `insertMultiPlot` (the `MultiFunctionPlotter.plot(...)` call, `strokeWidthPt = baseWidthPt.toDouble().coerceAtLeast(0.5)`) and in `insertPlotElement` (`PlotElementFactory.plotElementIn(...)`, the same expression) replace the inline expression with `nominalShapeWidthPt()`, the one function `render/DrawingSurfaceStrokes.kt` already defines and `insertTable` in the same package already uses. The invented `0.5` floor goes with it: `PenPalette.clampWidth` keeps every settings width at 0.5 or more, so the floor could only ever disagree with the table. Update the KDoc of both functions: a dialog insertion reads the width the tool in hand shows, verbatim, because there is no press at that moment; link `docs/stack.md` (One width source). No visible change: the numbers on the page stay the same.
+
+Docs, same commit: `docs/stack.md`, the One width source bullet. Add one sentence after the existing `nominalShapeWidthPt()` sentence that names every dialog insertion (`insertPlotElement`, the plain-ink `insertMultiPlot`/`insertPlot`, and `insertTable`) and states their rule: the tool's setting verbatim, no pressure is read or remembered. Give the reasons: a remembered pressure would not be the width the rail shows, and the window keeps no pressure history, so it places from `DesktopInk.width` for the same insertions. Add that a dimension is not a dialog insertion: it is a drag, so it takes the filtered width like every other dragged shape.
+
+Verification, same commit: a new guard test `app/src/test/java/com/mobixournal/guards/DialogWidthGuardTest.kt`, plain JUnit 4 on source text with `repoRoot()` as the other guards do, no Compose and no Android. It asserts four things: (1) `DrawingSurfacePlots.kt` contains no `baseWidthPt.toDouble()`; (2) both `insertMultiPlot` and `insertPlotElement` contain `nominalShapeWidthPt()`; (3) `DrawingSurfaceStrokes.kt` still passes `nominalShapeWidthPt()` in `insertTable`; (4) `docs/stack.md` contains the sentence `no pressure is read`, which the doc change writes. Run `scripts/build.sh :app:testDebugUnitTest --tests "*DialogWidthGuardTest*"`, then `scripts/build.sh :app:testDebugUnitTest --tests "com.mobixournal.guards.*"`. Keep the file under 700 lines; it is 201 now."""
 status = "active"
-level = "scope"
-category = "feature"
+level = "task"
+category = "refactor"
 urgency = "normal"
-order = 2160
+order = 2161
 created = 2026-12-12
 tags = []
+targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "docs/stack.md"]
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "the-graph-dialog-preview-draws-at-the-placed-width"
+title = "The graph dialog's preview draws at the width its Insert places"
+description = """
+The graph dialog's live preview draws at a constant 1 pt (`app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt`, `FunctionPlotPreviewBox`, `strokeWidthPt = 1.0`) while `insertPlotElement` lands the graph at the tool's width (`baseWidthPt`), so the dialog promises a thinner graph than it places. Make the preview draw at the width the insertion will use.
+
+- `FunctionPlotPreviewBox` gains a required `strokeWidthPt: Double` and passes it to `PlotElementFactory.plotElementIn`; the `1.0` literal is deleted and no default is added, because a silent default is what hid this.
+- `DialogPreviewColumn`, in the same file, gains `strokeWidthPt: Double` and forwards it.
+- `fun AdvancedFunctionGraphDialog` in `app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt` gains `strokeWidthPt: Double` and forwards it to `DialogPreviewColumn`.
+- The `AdvancedFunctionGraphDialog(...)` call in `app/src/main/java/com/mobixournal/ui/EditorOverlays.kt` passes `strokeWidthPt = ui.width.toDouble()`, the width the rail shows for the tool in hand and the number `baseWidthPt` carries when the dialog confirms.
+
+Nothing else moves: the preview's palette (`PlotPreviewPalette`), its box (`PREVIEW_BOX`), its height and its tick numbers stay as they are; only the stroke thickness changes.
+
+Docs, same commit: the live-preview paragraph of `docs/function-plots.md` states that the preview's strokes take the width the placement will use, so the thickness shown is the thickness placed.
+
+Verification, same commit: add the case `theGraphPreviewDrawsAtTheWidthTheInsertionUses` to `DialogWidthGuardTest` (the guard task this depends on). It fails if `GraphDialogPreview.kt` still contains `strokeWidthPt = 1.0`, or if it no longer declares a `strokeWidthPt` parameter. Run `scripts/build.sh :app:testDebugUnitTest --tests "*DialogWidthGuardTest*"` and `scripts/build.sh :app:compileDebugKotlin`. The dialog is not opened on a device for this task: the closing note says the thickness is proven by the guard and the compile, not by a screenshot."""
+status = "active"
+level = "task"
+category = "bug"
+urgency = "normal"
+order = 2162
+created = 2026-12-12
+tags = []
+depends_on = ["the-dialog-insertion-width-has-one-expression"]
+targets = ["app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt", "app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt", "app/src/main/java/com/mobixournal/ui/EditorOverlays.kt", "docs/function-plots.md"]
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "desktop-placement-width-parity-test"
+title = "A desktop placement takes its ink's width, checked"
+description = """
+The window's placement card already draws and commits at one width: `PendingPlacement.plotIn(box, shapeInk.width.toDouble(), ...)` in `desktop/src/main/java/com/mobixournal/desktop/tools/PlotPreview.kt`, and `PendingPlacement.element(ink)` in `desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt`, with `shapeInk` being `DesktopInks.pen` (`DesktopShellState.shapeInk`). Nothing pins that, so a card can drift from its sheet again. Pin it with a test.
+
+Add `desktop/src/test/java/com/mobixournal/desktop/DesktopPlacementWidthTest.kt`, JUnit 4 and no Compose. Build the pending answers the way `DesktopInspectorLaneTest` does: `PendingPlacement(slot, bounds, tabKey)` with `formulas[0]` written; `xMin` and `xMax` start at `-10` and `10`, so a PLOT card is ready, and the TABLE branch uses the card's default grid. Assert:
+1. `plotIn(PlotBox(0.0, 0.0, 320.0, 140.0), ink.width.toDouble())` for `DesktopInk(width = 3.7f)` gives a `PlotElement` whose every `curves[i].strokeWidth` is 3.7.
+2. `element(ink)` with the same ink returns a plot with stroke width 3.7, so Place lands the width the preview drew.
+3. A `PendingPlacement` in `LivingSlot.TABLE` whose `element(ink)` returns a `TableElement` with `borderWidth` 3.7.
+4. A second ink at 1.2 gives 1.2 on both branches, so no constant can pass.
+
+Run `scripts/build.sh :desktop:test --tests "*DesktopPlacementWidthTest*"`. No app code changes, so no APK rebuild and no device pass. No doc page changes: the width rule is `docs/stack.md`'s sentence, which the guard task writes."""
+status = "active"
+level = "task"
+category = "test"
+urgency = "low"
+order = 2163
+created = 2026-12-12
+tags = []
+targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/PlotPreview.kt"]
 rebuild = false
 emulator_debug = false
