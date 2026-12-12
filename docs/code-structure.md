@@ -13,9 +13,8 @@ the JVM suite rather than being caught in review. The sizes are enforced by `Sou
 ## The size rules (mechanical, everywhere)
 
 - **A file is a topic, not a chapter.** Past **700 lines** it is a mono-file and its own test refuses it.
-  Splitting a listed file is always the rewarded move; the five recorded exceptions today are all in the
-  Android app (`ui/EditorRegions.kt`, `render/DrawingSurfaceView.kt`, `render/CircuitShapes.kt`,
-  `ui/AppSettings.kt`, `ui/EditorDialogs.kt`) and may only shrink.
+  Splitting a listed file is always the rewarded move; the recorded exceptions live in
+  `SourceStructureTest.fileCeilings`, each with the ceiling it may not cross, and may only shrink.
 - **A function is a step, not a story.** Past **100 lines** it is extracted, and `SourceStructureTest` says so.
 - **No generic buckets.** A file called `Utils`, `Helpers`, `Common`, `Misc`, `Stuff` or `Manager` is refused:
   a bucket is where a topic goes to be forgotten. Name the subject.
@@ -64,15 +63,16 @@ and the drag auto-scroll loop), `CanvasPressure.kt` (the pen-width model), `Canv
 (a move's gesture, decided by one priority order) and `CanvasGestureSession.kt` (the gesture as a
 transaction: its baseline, its owning pointer, commit and abort) so far —  constructed by the view, holding its own state, taking
 its inputs as lambdas so it is testable with no `View`. A **new** state cluster and the code that moves it
-belong in such an object, never in another `DrawingSurface*.kt` extension. The pile is now **18 files**, and
-it is only allowed to shrink — each extraction lowers the ceiling in `PackageStructureTest`:
+belong in such an object, never in another `DrawingSurface*.kt` extension. The pile is a recorded count in
+`PackageStructureTest`, and it is only allowed to shrink — each extraction lowers the ceiling there:
 
-- the number of `DrawingSurface*.kt` files may not exceed **20** (a new one fails the build),
+- the number of `DrawingSurface*.kt` files may not exceed `PackageStructureTest.canvasFiles` (a new one fails the build),
 - each of them keeps the `DrawingSurface<Facet>` name, so the file name still answers which facet it is,
 - the file budget above applies to each of them,
-- and **the mutable members of `DrawingSurfaceView.kt` are capped at 109** — a new `var` on the view fails the
-  build, so a state cluster is a `Canvas<Subject>` object by construction rather than by discipline. The
-  cap only falls, with each extraction; a `val`, a local and a companion's member are not counted.
+- and **the mutable members of `DrawingSurfaceView.kt` are capped at `PackageStructureTest.canvasMutableMembers`**
+  — a new `var` on the view fails the build, so a state cluster is a `Canvas<Subject>` object by construction
+  rather than by discipline. The cap only falls, with each extraction; a `val`, a local and a companion's
+  member are not counted.
 
 The same applies to the app's packages, which were already split (`audio`, `io`, `panes`, `render`, `tabs`,
 `ui`): a file lands in the package whose subject it is.
