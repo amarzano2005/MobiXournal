@@ -516,27 +516,3 @@ depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
-
-[[task]]
-id = "desktop-placement-width-parity-test"
-title = "A desktop placement takes its ink's width, checked"
-description = """
-The window's placement card already draws and commits at one width: `PendingPlacement.plotIn(box, shapeInk.width.toDouble(), ...)` in `desktop/src/main/java/com/mobixournal/desktop/tools/PlotPreview.kt`, and `PendingPlacement.element(ink)` in `desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt`, with `shapeInk` being `DesktopInks.pen` (`DesktopShellState.shapeInk`). Nothing pins that, so a card can drift from its sheet again. Pin it with a test.
-
-Add `desktop/src/test/java/com/mobixournal/desktop/DesktopPlacementWidthTest.kt`, JUnit 4 and no Compose. Build the pending answers the way `DesktopInspectorLaneTest` does: `PendingPlacement(slot, bounds, tabKey)` with `formulas[0]` written; `xMin` and `xMax` start at `-10` and `10`, so a PLOT card is ready, and the TABLE branch uses the card's default grid. Assert:
-1. `plotIn(PlotBox(0.0, 0.0, 320.0, 140.0), ink.width.toDouble())` for `DesktopInk(width = 3.7f)` gives a `PlotElement` whose every `curves[i].strokeWidth` is 3.7.
-2. `element(ink)` with the same ink returns a plot with stroke width 3.7, so Place lands the width the preview drew.
-3. A `PendingPlacement` in `LivingSlot.TABLE` whose `element(ink)` returns a `TableElement` with `borderWidth` 3.7.
-4. A second ink at 1.2 gives 1.2 on both branches, so no constant can pass.
-
-Run `scripts/build.sh :desktop:test --tests "*DesktopPlacementWidthTest*"`. No app code changes, so no APK rebuild and no device pass. No doc page changes: the width rule is `docs/stack.md`'s sentence, which the guard task writes."""
-status = "active"
-level = "task"
-category = "test"
-urgency = "low"
-order = 2163
-created = 2026-12-12
-tags = []
-targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/PendingPlacement.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/PlotPreview.kt"]
-rebuild = false
-emulator_debug = false
