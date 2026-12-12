@@ -6,10 +6,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Codex's default combined project-instruction budget, in bytes — the **one home** of the figure.
+ *
+ * Enforced here and quoted by `docs/agent-workflow.md`; `DocClaimsTest` reads it so the page cannot keep
+ * an older budget after this one moves.
+ */
+internal const val INSTRUCTION_CHAIN_BUDGET_BYTES = 32 * 1024L
+
 /** Checks the bytes and discoverable paths actually consumed by agents, not just document lines. */
 class AgentInstructionsTest {
-    private val rootBudget = 16 * 1024L
-    private val chainBudget = 32 * 1024L
+    private val rootBudget = INSTRUCTION_CHAIN_BUDGET_BYTES / 2
+    private val chainBudget = INSTRUCTION_CHAIN_BUDGET_BYTES
     private val skipped = setOf(".git", ".gradle", ".gradle-cache", "build", "node_modules", ".idea")
 
     @Test

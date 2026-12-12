@@ -47,13 +47,28 @@ import org.junit.Test
  * Unit tests run with the module directory (`app/`) as their working directory, so the repo root is
  * found by walking up; [repoRoot] fails loudly rather than passing vacuously if it is not there.
  */
+
+/**
+ * The doc page budget, in lines — the **one home** of the number.
+ *
+ * This class enforces it and `DocClaimsTest` reads it to check that every page which quotes the budget
+ * still quotes *this* number, so a raised budget cannot leave three pages saying the old one.
+ */
+internal const val DOC_PAGE_LINE_BUDGET = 300
+
+/** The line cap of a curated release note, in lines: `DocClaimsTest` reads it for the same reason. */
+internal const val RELEASE_NOTE_LINES = 55
+
+/** `README.md`'s word budget: enforced here, quoted by `docs/testing.md`, checked by `DocClaimsTest`. */
+internal const val README_WORD_BUDGET = 1_400
+
 class DocsGuardTest {
 
     /**
      * A doc past this is a mono-doc: the point of a spoke is that one topic loads on its own, and the
      * number leaves a spoke room to grow into rather than starting its author with a rewrite.
      */
-    private val lineBudget = 300
+    private val lineBudget = DOC_PAGE_LINE_BUDGET
 
     /**
      * The index that has to reach every spoke. `docs/releases/` is exempt: those are the historical
@@ -104,7 +119,7 @@ class DocsGuardTest {
      * - [readmeBulletWall]: max characters in a single bullet item (excluding markdown link targets),
      *   closing the loophole where 2 000-character essays were packed into `- **Feature**: ...` lines.
      */
-    private val readmeMaxWords = 1_400
+    private val readmeMaxWords = README_WORD_BUDGET
     private val readmeBulletWall = 300
 
     @Test
@@ -351,7 +366,8 @@ class DocsGuardTest {
 
     /**
      * Release notes from v2.6.0 onward must be curated into compact thematic highlights (at most
-     * 55 lines, no raw draft comment, with a `## Downloads` table and `**Full diff**:` link).
+     * [RELEASE_NOTE_LINES] lines, no raw draft comment, with a `## Downloads` table and a
+     * `**Full diff**:` link).
      */
     @Test
     fun modernReleaseNotesStayCompactAndCurated() {
@@ -365,8 +381,8 @@ class DocsGuardTest {
             if (key < 2_006_000) continue
             val text = file.readText()
             val lines = text.lines()
-            if (lines.size > 55) {
-                violations += "${file.name} has ${lines.size} lines (max 55)"
+            if (lines.size > RELEASE_NOTE_LINES) {
+                violations += "${file.name} has ${lines.size} lines (max $RELEASE_NOTE_LINES)"
             }
             if ("<!-- Draft generated from FINISHED.toml" in text) {
                 violations += "${file.name} still contains the raw draft comment"
@@ -379,7 +395,8 @@ class DocsGuardTest {
             }
         }
         assertTrue(
-            "curated release notes must stay compact (<=55 lines, no draft marker, Downloads + Full diff):\n" +
+            "curated release notes must stay compact (<=$RELEASE_NOTE_LINES lines, no draft marker, " +
+                "Downloads + Full diff):\n" +
                 violations.joinToString("\n"),
             violations.isEmpty(),
         )

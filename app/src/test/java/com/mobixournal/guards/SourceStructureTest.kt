@@ -22,10 +22,20 @@ import org.junit.Test
  * the `src/main/java` path; [mainSources] fails loudly rather than passing vacuously if it is run from
  * somewhere else.
  */
+
+/**
+ * A source file past this is a mono-file — the **one home** of the number, which `docs/code-structure.md`
+ * quotes and `DocClaimsTest` checks against that page.
+ */
+internal const val SOURCE_FILE_LINE_BUDGET = 700
+
+/** A function past this is a story: extract it. Quoted by `docs/code-structure.md`, checked there too. */
+internal const val SOURCE_FUNCTION_LINE_BUDGET = 100
+
 class SourceStructureTest {
 
     /** A file this long is a mono-file by the standard in `AGENTS.md`: split it by topic. */
-    private val fileBudget = 700
+    private val fileBudget = SOURCE_FILE_LINE_BUDGET
 
     /**
      * The files that are over [fileBudget] today, with the ceiling each may not cross. Raising one is
@@ -94,7 +104,7 @@ class SourceStructureTest {
     )
 
     /** A function past this is the "~100 lines max" in `AGENTS.md`: extract a helper. */
-    private val functionBudget = 100
+    private val functionBudget = SOURCE_FUNCTION_LINE_BUDGET
 
     /**
      * The functions already over [functionBudget], by `path#name`, measured with [longFunctions]. Each

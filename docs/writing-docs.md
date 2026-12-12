@@ -225,7 +225,10 @@ A documentation task is finished when:
   files, and every code file, doc and task id a doc names existing.
 - **`DocClaimsTest`** — the statements: sentences that were false once, a compatibility claim dressed in
   adjectives instead of evidence, the desktop's Settings list, the test classes a doc names, and this
-  standard's own vocabulary, phases and Definition of Done.
+  standard's own vocabulary, phases and Definition of Done. It also reads the numbers a page quotes from a
+  guard — the page budget, the README's words, the release note's lines, the instruction budget and the
+  source budgets — from the constant that holds each one, so raising a budget fails until every page that
+  quotes it follows.
 - **Review** — audience fit, task order, comprehension, and whether a risk is stated plainly. No test can
   read a page for a newcomer; the checklist above is what a reviewer holds.
 

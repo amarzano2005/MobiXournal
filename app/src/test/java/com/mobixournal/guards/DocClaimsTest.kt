@@ -137,6 +137,81 @@ class DocClaimsTest {
         )
     }
 
+    /** One number a page quotes, the phrase that must carry it, and the guard whose constant it is. */
+    private data class QuotedNumber(val file: String, val phrase: String, val why: String)
+
+    /** [value] with a space between each group of three digits, the way these pages write 1 400. */
+    private fun thousands(value: Long): String =
+        value.toString().reversed().chunked(3).joinToString(" ").reversed()
+
+    /**
+     * The numbers the docs quote are the numbers their guards hold.
+     *
+     * A budget retyped in prose drifts the moment the guard moves, and this repo has paid for it twice:
+     * one page counted eight packages above a table of eleven, and `rendering.md` quoted a cache size its
+     * own code had left behind. So the phrase each page must contain is **built from the constant**, not
+     * written out — raise `DOC_PAGE_LINE_BUDGET` and this fails until every page follows, which is the
+     * moment the author wanted the reminder rather than a reader months later.
+     */
+    @Test
+    fun theNumbersTheDocsQuoteComeFromTheirGuard() {
+        val budget = DOC_PAGE_LINE_BUDGET
+        val claims = listOf(
+            QuotedNumber(
+                "docs/architecture.md",
+                "a spoke passes $budget lines",
+                "the page budget that DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/testing.md",
+                "every doc fits its **$budget-line** budget",
+                "the page budget that DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/writing-docs.md",
+                "the $budget-line budget",
+                "the page budget that DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/testing.md",
+                "capped at ${thousands(README_WORD_BUDGET.toLong())} words total",
+                "README_WORD_BUDGET, which DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/releasing.md",
+                "at most $RELEASE_NOTE_LINES lines",
+                "RELEASE_NOTE_LINES, which DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/agent-workflow.md",
+                "project-instruction budget is ${thousands(INSTRUCTION_CHAIN_BUDGET_BYTES / 1024)} KiB",
+                "INSTRUCTION_CHAIN_BUDGET_BYTES, which AgentInstructionsTest enforces",
+            ),
+            QuotedNumber(
+                "docs/code-structure.md",
+                "Past **$SOURCE_FILE_LINE_BUDGET lines** it is a mono-file",
+                "SOURCE_FILE_LINE_BUDGET, which SourceStructureTest enforces",
+            ),
+            QuotedNumber(
+                "docs/code-structure.md",
+                "Past **$SOURCE_FUNCTION_LINE_BUDGET lines** it is extracted",
+                "SOURCE_FUNCTION_LINE_BUDGET, which SourceStructureTest enforces",
+            ),
+        )
+        val drifted = mutableListOf<String>()
+        for (claim in claims) {
+            val text = File(repoRoot(), claim.file).readText().replace("\r\n", "\n")
+            if (claim.phrase !in text) {
+                drifted += "${claim.file} no longer says \"${claim.phrase}\" (${claim.why})"
+            }
+        }
+        assertTrue(
+            "these pages must quote the number their guard holds today — follow the constant, or say " +
+                "the rule without a number:\n  " + drifted.joinToString("\n  "),
+            drifted.isEmpty(),
+        )
+    }
+
     /**
      * A doc that names a test names a test that exists: renaming a suite is common, and the doc that
      * still cites the old name reads as coverage that is not there. Gradle task names (`androidTest`)
