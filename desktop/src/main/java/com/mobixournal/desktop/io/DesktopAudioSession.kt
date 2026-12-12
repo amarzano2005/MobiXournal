@@ -16,7 +16,6 @@ import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.audioRef
 import com.mobixournal.render.AudioTap
-import com.mobixournal.render.KaraokeStrokeAnimator
 
 /**
  * Where a drag at [fraction] of a bar lands, in a clip of [durationMs]: both ends of the bar are the
@@ -323,30 +322,27 @@ internal object DesktopAudioSession {
     }
 
     /**
-     * The tablet's **Play object** tap: the stroke under the page point ([x], [y]) replays from the point
-     * that was touched, not from the stroke's head.
+     * The tablet's **Play object** tap, answered by the same two shared calls the tablet makes:
+     * `AudioTap.pickStroke` names the stroke whose **path** is under the point rather than the last-drawn
+     * rectangle covering it, and `AudioTap.seekRef` hands back that stroke's recording starting where the
+     * point was drawn — the stroke's stamp when its timeline has no deltas to be precise with.
      *
-     * The pick is the shared `AudioTap.pickStroke`, which tests a stroke's **path** rather than its box —
-     * the topmost ink under the tap is the one a person sees, not the last-drawn rectangle covering it —
-     * and the time is `KaraokeStrokeAnimator.seekTimeMs`: the stroke's stamp plus the deltas up to the
-     * nearest point. A stroke with no deltas (a `.xopp` import) falls back to its own
-     * stamp, which is all it can promise. A tap on the desk, or on an element that carries no recording,
-     * answers in one sentence instead of doing nothing.
+     * A tap on the desk, or on an element that carries no recording, answers in one sentence instead of
+     * doing nothing.
      */
     fun tapAt(tab: DesktopTab, x: Double, y: Double) {
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return
         val stroke = AudioTap.pickStroke(page, x, y)
-        val ref = stroke?.audioRef()
-        if (ref == null) {
-            message = if (stroke == null) {
-                "Tap a stroke that was written while recording to hear it."
-            } else {
-                "That stroke was not drawn over a recording, so there is nothing to play."
-            }
+        if (stroke == null) {
+            message = "Tap a stroke that was written while recording to hear it."
             return
         }
-        val seekMs = KaraokeStrokeAnimator.seekTimeMs(ref.startMs, stroke.points, x, y) ?: ref.startMs
-        play(ref.copy(startMs = seekMs), tab)
+        val ref = AudioTap.seekRef(stroke, x, y)
+        if (ref == null) {
+            message = "That stroke was not drawn over a recording, so there is nothing to play."
+            return
+        }
+        play(ref, tab)
     }
 
     /** Walk the transport's speeds: 1×, 1.25×, 1.5×, 2×, and back to 1×. */

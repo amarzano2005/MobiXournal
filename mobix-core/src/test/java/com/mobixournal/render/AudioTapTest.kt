@@ -39,6 +39,16 @@ class AudioTapTest {
         return built.withAudio(AudioRef("take$clock.wav", clock))
     }
 
+    /** A stroke whose points were timed, so a tap on one of them has a time to name. */
+    private fun timed(vararg pts: Pair<Double, Double>, deltas: List<Int?>, startMs: Int = 5_000): Stroke =
+        Stroke(
+            Tool.PEN,
+            0xFF000000.toInt(),
+            "round",
+            pts.mapIndexed { i, p -> StrokePoint(p.first, p.second, 0.0, dtMs = deltas[i]) },
+            false,
+        ).withAudio(AudioRef("take5.wav", startMs))
+
     private fun page(vararg elements: Stroke) =
         Page(200.0, 200.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(elements.toList())))
 
@@ -84,5 +94,52 @@ class AudioTapTest {
     @Test
     fun `a tap on the page past every stroke picks nothing`() {
         assertNull(AudioTap.pickStroke(page(stroke(0.0 to 0.0, 10.0 to 10.0)), x = 190.0, y = 190.0))
+    }
+
+    /**
+     * What the pick hands the player: the recording starts at the **point touched**, on both shells.
+     * Three words a second apart in one stroke that started five seconds into the take, so the answer
+     * says which word was tapped rather than only which stroke.
+     */
+    @Test
+    fun `the link a tap hands over starts where the point was drawn`() {
+        val words = timed(
+            0.0 to 0.0, 100.0 to 0.0, 200.0 to 0.0,
+            deltas = listOf(0, 1_000, 1_000),
+        )
+        assertEquals("the head plays from the stroke's own offset", 5_000, AudioTap.seekRef(words, x = 0.0, y = 4.0)!!.startMs)
+        assertEquals("and the last word from its own second", 7_000, AudioTap.seekRef(words, x = 196.0, y = 0.0)!!.startMs)
+        assertEquals("the recording does not change", "take5.wav", AudioTap.seekRef(words, x = 196.0, y = 0.0)!!.filename)
+    }
+
+    @Test
+    fun `a stroke with no deltas starts at its own stamp`() {
+        val imported = Stroke(
+            Tool.PEN,
+            0xFF000000.toInt(),
+            "round",
+            listOf(StrokePoint(0.0, 0.0, 1.0), StrokePoint(200.0, 0.0, 1.0)),
+            false,
+        ).withAudio(AudioRef("import.wav", 5_000))
+        assertEquals(
+            "a .xopp import has no time of its own, so the stamp is all it can promise",
+            5_000,
+            AudioTap.seekRef(imported, x = 190.0, y = 0.0)!!.startMs,
+        )
+    }
+
+    @Test
+    fun `a hole in the timeline answers the stamp, not an earlier word`() {
+        val gapped = timed(
+            0.0 to 0.0, 100.0 to 0.0, 200.0 to 0.0,
+            deltas = listOf(0, 500, null),
+        )
+        assertEquals("past the hole the point has no time, so the stroke's stamp answers", 5_000, AudioTap.seekRef(gapped, x = 196.0, y = 0.0)!!.startMs)
+        assertEquals("before it the timeline still holds", 5_500, AudioTap.seekRef(gapped, x = 100.0, y = 0.0)!!.startMs)
+    }
+
+    @Test
+    fun `ink with no recording hands over nothing`() {
+        assertNull(AudioTap.seekRef(stroke(0.0 to 0.0, 100.0 to 0.0), x = 10.0, y = 0.0))
     }
 }

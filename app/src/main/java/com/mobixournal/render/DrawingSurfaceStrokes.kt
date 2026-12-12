@@ -7,7 +7,6 @@ package com.mobixournal.render
 
 import com.mobixournal.collections.persistentAppend
 import android.view.MotionEvent
-import com.mobixournal.format.model.audioRef
 import com.mobixournal.audio.withAudio
 import com.mobixournal.format.XoppColor
 import com.mobixournal.format.XoppColor.withAlpha
@@ -561,12 +560,11 @@ internal fun DrawingSurfaceView.audioTap(event: MotionEvent, pointerIndex: Int) 
     val xPt = box.toPtX(x, scrollX)
     val yPt = box.toPtY(y, scrollY)
     val page = pageAt(box.index) ?: return
+    // The same pick and the same start as the window's `DesktopAudioSession.tapAt`: the point under the
+    // tap names the time, and a stroke with no deltas to be precise with answers its own stamp
+    // (`docs/audio-replay.md`, mode 2).
     val stroke = AudioTap.pickStroke(page, xPt, yPt)
-    val baseRef = stroke?.audioRef()
-    // The tap hands over the recording the stroke names, carrying the stroke's own offset
-    // (`docs/audio-replay.md`, mode 2), so playback starts where that stroke was written. It does not
-    // refine the offset to the point touched: the window does that, and this shell is the one behind.
-    onAudioTap?.invoke(baseRef)
+    onAudioTap?.invoke(stroke?.let { AudioTap.seekRef(it, xPt, yPt) })
 }
 
 /** [stroke] with the live recording position stamped on, or unchanged when nothing is recording. */

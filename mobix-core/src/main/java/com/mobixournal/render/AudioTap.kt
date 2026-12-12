@@ -1,5 +1,6 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.AudioRef
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.audioRef
@@ -32,6 +33,21 @@ object AudioTap {
         val under = topmostInk(page, x, y)
         if (under != null && under.audioRef() != null) return under
         return nearestRecorded(page, x, y) ?: under
+    }
+
+    /**
+     * The link a tap hands the player: the stroke's own recording, starting where the **point was drawn**
+     * rather than at the stroke's head — `KaraokeStrokeAnimator.seekTimeMs` answers that time.
+     *
+     * A stroke with no deltas (a `.xopp` import, a `.mobix` written before the telemetry landed) has no
+     * time of its own at that point, so the stroke's stamp is all it can promise, and a hole in the
+     * timeline gives the same answer for every point after it. Null when the stroke carries no recording,
+     * which is what the shell turns into one sentence explaining why nothing plays.
+     */
+    fun seekRef(stroke: Stroke, x: Double, y: Double): AudioRef? {
+        val ref = stroke.audioRef() ?: return null
+        val at = KaraokeStrokeAnimator.seekTimeMs(ref.startMs, stroke.points, x, y) ?: ref.startMs
+        return ref.copy(startMs = at)
     }
 
     /** How far from a stroke's own path a tap still counts as *on* it. */

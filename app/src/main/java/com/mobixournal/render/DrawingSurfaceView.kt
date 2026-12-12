@@ -412,7 +412,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
      */
     var audioStamp: (() -> AudioRef?)? = null
 
-    /** Notified when an [audioPlayMode] tap lands, with the tapped stroke's link (null if it has none). */
+    /** Notified when an [audioPlayMode] tap lands: the tapped stroke's link, starting at the point touched. */
     var onAudioTap: ((AudioRef?) -> Unit)? = null
 
     /** When true, the Select tool's marquee is a free-form lasso instead of a rectangle. */
