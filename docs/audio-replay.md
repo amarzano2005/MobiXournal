@@ -59,15 +59,17 @@ null when the point hit no ink at all, so the shell can say in one sentence why 
 of leaving the tap looking broken. With finger drawing off, a finger still pans the page and only the
 pen picks (`InputClassifier.playModePans`).
 
-*What that tap starts.* The two shells start the clip differently, and both are deliberate. The
-tablet hands over the recording itself, so playback begins **at 0:00**: a stroke's offset records
-when it was drawn, which is telemetry about the ink, not a place the user asked the clip to begin.
-The window seeks to the point touched instead (`DesktopAudioSession.tapAt`), through
-`KaraokeStrokeAnimator.seekTimeMs`, which adds the stroke's own deltas up to the nearest point. A
-stroke with no deltas — a `.xopp` import, a `.mobix` written before the telemetry landed — has no
-times to be precise with, so that seek falls back to its stamp, which is all it can promise; and a
-gap *inside* one keeps its earlier points trusted and its later ones unknown, because summing a
-missing delta as zero would start a clip too early rather than say it does not know.
+*What that tap starts.* The clip begins at the **stroke's own offset**, never at 0:00 — the Play
+button is the one that plays a recording from its head. The tablet hands the stroke's `AudioRef` over
+(`AudioSession.play`, whose contract is the stroke's own offset), and the window goes one step finer:
+`DesktopAudioSession.tapAt` starts at the point touched, through `KaraokeStrokeAnimator.seekTimeMs`,
+which adds the stroke's own deltas up to the nearest point. A stroke with no deltas — a `.xopp`
+import, a `.mobix` written before the telemetry landed — has no times to be precise with, so the
+point is unavailable and the stroke's stamp is all either shell can promise; and a gap *inside* one
+keeps its earlier points trusted and its later ones unknown, because summing a missing delta as zero
+would start a clip too early rather than say it does not know. **The point touched is the rule both
+shells should keep** — it is what makes a tap on the fifth word play the fifth word — and the tablet
+still starts at the stroke's head, the one place where the two shells answer a tap differently.
 
 **The window runs both modes from the same objects.** `DesktopKaraoke` publishes the player's own position
 — once per vsync while sound is coming out, once when it is held — and `PageCanvas` paints the page

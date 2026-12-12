@@ -516,3 +516,17 @@ depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
+
+[[task]]
+id = "the-tablet-starts-a-tapped-recording-at-the-stroke-s-head"
+title = "The tablet starts a tapped recording at the stroke's head"
+description = "A tap on a stroke should start the clip at the point touched, which is what the window does: DesktopAudioSession.tapAt computes KaraokeStrokeAnimator.seekTimeMs from the stroke's stamp and the nearest point, and KaraokeStrokeAnimatorTest pins it ('a tap on the fifth word starts there, not at the head'). docs/releases/v2.4.0.md records the window's version as the fix over restarting at 0:00. The tablet stops at the stroke's stamp: DrawingSurfaceStrokes.kt hands AudioTap.pickStroke's ref to onAudioTap unchanged, and MainActivityAudio.kt plays it with playPrepared(ref), so the offset never reaches the point. Align it by computing seekTimeMs in DrawingSurfaceStrokes.kt (mobix-core is on the Android classpath) and passing ref.copy(startMs = seek) to onAudioTap, falling back to ref.startMs when seekTimeMs answers null for a .xopp import. Tests: a JVM test for the fallback and the refined offset in the Android render package, and the existing KaraokeStrokeAnimatorTest stays the reference for the shared rule. Do not change the Play button: both shells play a recording from its head there (MainActivityAudioPreview.kt copies startMs = 0, DesktopAudioSession.firstRef answers AudioRef(name, 0)). Docs: docs/audio-replay.md's 'What that tap starts' loses its last sentence once the shells agree; docs/audio.md is not affected."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "normal"
+order = 2160
+created = 2026-12-12
+tags = []
+rebuild = true
+emulator_debug = false
