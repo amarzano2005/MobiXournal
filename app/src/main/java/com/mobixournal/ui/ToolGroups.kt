@@ -71,7 +71,7 @@ fun variantRows(count: Int): List<List<Int>> = (0 until maxOf(count, 0)).chunked
  * The rail's tool slots, in display order: **writing tools only**. A group with a single member (pan,
  * vertical space) is just a plain button with nothing to pick.
  *
- * The geometric figures and the STEM families (circuits, logic, chemistry, table) are **not** rail
+ * The geometric figures and the STEM families (circuits, logic, table) are **not** rail
  * slots: their one home is the Secondary Toolbar in the top bar, and offering them here as well was
  * two rows of the same buttons on one screen ([SECONDARY_TOOL_GROUPS] is where they live).
  * `settings.railOrder` therefore names only the ids below — anything else it still carries from an
@@ -107,11 +107,11 @@ val TOOL_GROUPS: List<ToolGroup> = listOf(
 
 /**
  * The STEM families the **Secondary Toolbar** in the top bar draws, one slot per family with its
- * picker: the figures, the arrows, the table, the two circuit halves, logic gates and chemistry.
+ * picker: the figures, the arrows, the table, the two circuit halves and logic gates.
  *
  * They are not rail positions ([TOOL_GROUPS] is writing tools only) but they are still tool *groups*:
- * the top bar resolves a `circuit`/`logic`/`chemistry`/`arrow` button through [secondaryToolGroup], and
- * the family's members are what that button's menu offers.
+ * the top bar resolves a `circuit`/`logic`/`arrow` button through [secondaryToolGroup], and the
+ * family's members are what that button's menu offers.
  */
 val SECONDARY_TOOL_GROUPS: List<ToolGroup> = listOf(
     ToolGroup("line", "Line", listOf(EditorTool.LINE, EditorTool.SPLINE)),

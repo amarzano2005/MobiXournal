@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "the-chemistry-guide-leaves-the-code"
+title = "The chemistry guide leaves the code"
+description = "The 60°/120° chemistry lattice is out of the app, together with the ring glyph it drew. mobix-core: DrawingGuide.Chemistry, GuideKind.CHEMISTRY and DrawingGuide.DEFAULT_BOND_PT are deleted, and render/TriangularLattice.kt goes with its test (no caller was left); ToolGlyph.BENZENE and its art leave design/ToolGlyphs.kt, the spline art moves into that same file, and design/ToolGlyphsChemistry.kt is deleted. App: benzeneGlyph/BenzeneIcon removed from ui/ToolGlyphs.kt, both CHEMISTRY icon branches and the Chemistry lattice row removed from the guide menu, the mesh overlay removed from DrawingSurfacePaint.kt and guideMesh plus GUIDE_MESH_ALPHA removed from CanvasChrome.kt. A stored pose that still names CHEMISTRY reads back as no pose, so an old preference places nothing. Tests updated: DrawingGuideTest, GuidePoseTest, DrawingGuidePopupTest, ToolGlyphsTest, DesktopGuidesTest, DesktopGuideGestureTest. Docs: drawing-tools.md (the lattice paragraph and the chooser list), guide-stem-tools.md, codebase.md. Verified: targeted mobix-core, app and desktop tests green, DocsGuardTest and SourceStructureTest green, :app:compileDebugKotlin, signed APK rebuilt, desktop distributable regenerated. Not viewed on a device or window, so the menu itself was not seen."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "material: the guide menu keeps its DropdownMenuItem rows and the shared ToolGlyph catalogue; states: the menu lists Off, Setsquare, Compass, Protractor and Page ruling, and the toolbar button shows its default icon when no guide is on; copy: English labels unchanged"
+
+[[task]]
 id = "no-chemistry-left-in-the-code"
 title = "No chemistry left in the code"
 description = "Deleted mobix-core/render/ChemShapes.kt and its test. ShapeKind and EditorTool no longer carry CHEM_BOND_SINGLE/DOUBLE/TRIPLE or CHEM_BENZENE, so ShapeBuilder has no chemistry branch and FigurePins no chemistry figure; the three bond glyphs left ToolGlyphs.kt and ToolGlyphsChemistry.kt, and the names left LEGACY_ONLY_TOOLS, RETIRED_SHORTCUT_TOOLS, EditorScreen's kind map and the cross-shell parity list. A stored preference or shortcut naming one now decodes to no tool, the answer a face this build has no tool for already gets. Tests: ShortcutCatalogTest, PlacementPickTest, CircuitPaletteDriftTest, FigureWidthTest, FigurePinsTest and CrossShellParityGuardTest name an ordinary kind instead. docs/chrome.md says the tools are gone rather than kept as stored names. Not done: the chemistry drawing guide (60°/120° lattice) and ToolGlyph.BENZENE stay, because the guide still draws them; release notes are history. Verified: mobix-core, app and desktop compile, :app:assembleRelease and :desktop:createDistributable build. Pre-existing failures, unchanged by this work and present at HEAD: CrossShellParityGuardTest.settingsSectionsDoNotDriftSilently, DocClaimsTest.theSettingsSpokeListsEverySectionTheWindowHas, PackageStructureTest.no subject package grows past the cap, ElementHitTesterTest.closedEllipseStrokeHitsOnlyBorderLikeOpenDiagonal, DesktopDwellTest.aStrokeThatGrowsAfterTheSnapGetsItsOwnInkBack."

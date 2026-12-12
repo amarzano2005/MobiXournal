@@ -52,11 +52,6 @@ class ToolGlyphsTest {
         }
     }
 
-    @Test
-    fun `the benzene the chemistry guides show is the catalogue's ring`() {
-        assertEquals(ToolGlyph.BENZENE, benzeneGlyph)
-    }
-
     private fun vertices(glyph: ToolGlyph): Int {
         val part = ToolGlyphCatalogue.parts(glyph).single()
         return (part as com.mobixournal.design.GlyphPart.Polyline).points.size

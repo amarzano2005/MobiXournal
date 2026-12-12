@@ -11,10 +11,10 @@ import com.mobixournal.render.guideKind
  * instrument comes back where the user left it after a restart instead of being dropped fresh at the
  * middle of the viewport.
  *
- * Only the three **instruments** have a pose worth keeping — see [isRememberable]: the ruling snap and
- * the chemistry lattice are invisible rules whose anchor is re-derived from the page each time, and
- * their projection (which is all that matters about them) does not depend on where the anchor sits.
- * [GuidePoseCodec] writes nothing for those, so a stored pose is always an instrument's.
+ * Only the three **instruments** have a pose worth keeping — see [isRememberable]: the ruling snap is an
+ * invisible rule whose anchor is re-derived from the page each time, and its projection (which is all
+ * that matters about it) does not depend on where the anchor sits. [GuidePoseCodec] writes nothing for
+ * it, so a stored pose is always an instrument's.
  */
 data class GuidePose(val page: Int, val guide: DrawingGuide)
 

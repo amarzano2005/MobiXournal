@@ -21,7 +21,6 @@ class DrawingGuidePopupTest {
         assertEquals(CompassIcon, guideButtonIcon(GuideKind.COMPASS))
         assertEquals(ProtractorIcon, guideButtonIcon(GuideKind.PROTRACTOR))
         assertEquals(Icons.Outlined.GridOn, guideButtonIcon(GuideKind.RULING))
-        assertEquals(BenzeneIcon, guideButtonIcon(GuideKind.CHEMISTRY))
     }
 
     @Test
@@ -31,7 +30,6 @@ class DrawingGuidePopupTest {
         assertEquals(CompassIcon, guideOptionIcon(GuideKind.COMPASS))
         assertEquals(ProtractorIcon, guideOptionIcon(GuideKind.PROTRACTOR))
         assertEquals(Icons.Outlined.GridOn, guideOptionIcon(GuideKind.RULING))
-        assertEquals(BenzeneIcon, guideOptionIcon(GuideKind.CHEMISTRY))
     }
 
     @Test

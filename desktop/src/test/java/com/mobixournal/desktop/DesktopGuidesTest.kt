@@ -77,15 +77,12 @@ class DesktopGuidesTest {
     }
 
     @Test
-    fun `the ruling and chemistry rules pull every vertex, unlike an instrument`() {
-        // They have no reach limit: that is the whole difference between a physical instrument and a rule
+    fun `the ruling rule pulls every vertex, unlike an instrument`() {
+        // It has no reach limit: that is the whole difference between a physical instrument and a rule
         // drawn under the paper, and the window inherits it because the maths is shared.
         val lattice = com.mobixournal.render.Snapping.Lattice(stepX = 20.0, stepY = 20.0, phaseX = 0.0, phaseY = 0.0)
         val ruling = DesktopGuidePose(0, DrawingGuide.Ruling(0.0, 0.0, lattice))
         assertEquals(20.0 to 20.0, ruling.project(0, 27.0, 26.0))
-        val chemistry = DesktopGuidePose(0, DrawingGuide.Chemistry(0.0, 0.0, spacingPt = 40.0))
-        val (nx, ny) = chemistry.project(0, 23.0, 33.0)
-        assertTrue("a bond node is where the lattice says", hypot(nx - 20.0, ny - 40.0 * kotlin.math.sqrt(3.0) / 2.0) < 1e-6)
     }
 
     /**

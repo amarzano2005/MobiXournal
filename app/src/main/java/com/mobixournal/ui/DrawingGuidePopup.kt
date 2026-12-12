@@ -84,7 +84,6 @@ fun guideButtonIcon(kind: GuideKind): ImageVector = when (kind) {
     GuideKind.COMPASS -> CompassIcon
     GuideKind.PROTRACTOR -> ProtractorIcon
     GuideKind.RULING -> Icons.Outlined.GridOn
-    GuideKind.CHEMISTRY -> BenzeneIcon
 }
 
 /** The icon shown in the submenu list for [kind]. */
@@ -94,7 +93,6 @@ fun guideOptionIcon(kind: GuideKind): ImageVector = when (kind) {
     GuideKind.COMPASS -> CompassIcon
     GuideKind.PROTRACTOR -> ProtractorIcon
     GuideKind.RULING -> Icons.Outlined.GridOn
-    GuideKind.CHEMISTRY -> BenzeneIcon
 }
 
 /**
@@ -176,7 +174,6 @@ internal fun DrawingGuideMenuItems(
 
     val lattices = listOf(
         Triple(GuideKind.RULING, "Page ruling", "Snap to the sheet's printed lines & grid"),
-        Triple(GuideKind.CHEMISTRY, "Chemistry lattice", "60° / 120° bonds & hexagonal benzene rings"),
     )
     for ((opt, label, desc) in lattices) {
         GuideOptionMenuItem(opt, label, desc, selectedKind, onKind, dismiss)

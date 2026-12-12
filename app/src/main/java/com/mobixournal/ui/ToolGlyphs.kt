@@ -31,15 +31,3 @@ internal fun triangleKindIcon(kind: TriangleKind): ImageVector = triangleGlyph(k
 
 /** The outline that represents [kind] beside its name in the picker and in Settings. */
 internal fun trapezoidKindIcon(kind: TrapezoidKind): ImageVector = trapezoidGlyph(kind).imageVector()
-
-/**
- * The aromatic ring the chemistry guides show.
- *
- * A guide is not an `EditorTool`, so it is not a slot face and the tool catalogue does not have to own
- * it — but the ring is already there as `BENZENE`, so the guides draw that entry rather than keeping a
- * second copy of the same hexagon in the app.
- */
-val benzeneGlyph: ToolGlyph = ToolGlyph.BENZENE
-
-/** The same entry as an `ImageVector`, for the guide list. */
-val BenzeneIcon: ImageVector get() = benzeneGlyph.imageVector()

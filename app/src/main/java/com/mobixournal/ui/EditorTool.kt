@@ -59,9 +59,8 @@ val ERASER_TOOLS: Set<EditorTool> = setOf(EditorTool.ERASER, EditorTool.ERASER_W
  * The geometric shape tools — drawn as ordinary pen strokes (see [ShapeKind]).
  *
  * A square is not among them: the rectangle covers it, and the slot it took only made the Secondary
- * Toolbar longer. The chemistry bonds and the benzene ring are not either — the section that offered
- * them is gone, so nothing can put them in hand; their [ShapeKind]s stay, because a document may still
- * carry the strokes they drew.
+ * Toolbar longer. Nor is anything chemistry: the palette that offered the bonds and the ring is gone
+ * from the code, so nothing can put them in hand.
  */
 val SHAPE_TOOLS: List<EditorTool> = listOf(
     EditorTool.LINE, EditorTool.SPLINE, EditorTool.ARROW, EditorTool.DOUBLE_ARROW, EditorTool.COORDINATE_AXIS,

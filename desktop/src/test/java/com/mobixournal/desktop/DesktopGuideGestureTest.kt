@@ -116,8 +116,7 @@ class DesktopGuideGestureTest {
     @Test
     fun `the invisible rules have no handle and no body to hold`() {
         val ruling = DesktopGuidePose(0, DrawingGuide.Ruling(100.0, 100.0))
-        val chemistry = DesktopGuidePose(0, DrawingGuide.Chemistry(100.0, 100.0))
-        for (pose in listOf(ruling, chemistry)) {
+        for (pose in listOf(ruling)) {
             assertEquals(GuideGrab.NONE, guidePress(pose, page = 0, px = 100.0, py = 100.0, reachPt = 12.0))
         }
     }

@@ -34,10 +34,8 @@ class GuidePoseTest {
         assertTrue(DrawingGuide.Protractor(0.0, 0.0).isRememberable)
         // The invisible rules re-derive their anchor from the page, so there is no pose to keep.
         assertFalse(DrawingGuide.Ruling(0.0, 0.0, Snapping.Lattice.NONE).isRememberable)
-        assertFalse(DrawingGuide.Chemistry(0.0, 0.0).isRememberable)
-        // And the codec writes nothing for them, even if one is handed to it.
+        // And the codec writes nothing for it, even if one is handed to it.
         assertEquals("null", GuidePoseCodec.toJson(GuidePose(0, DrawingGuide.Ruling(0.0, 0.0))))
-        assertEquals("null", GuidePoseCodec.toJson(GuidePose(0, DrawingGuide.Chemistry(0.0, 0.0))))
         assertNull(GuidePoseCodec.fromJson("null"))
         assertNull(GuidePoseCodec.fromJson(null))
         assertNull(GuidePoseCodec.fromJson(""))
@@ -49,7 +47,6 @@ class GuidePoseTest {
         assertEquals(GuideKind.COMPASS, DrawingGuide.Compass(0.0, 0.0).guideKind)
         assertEquals(GuideKind.PROTRACTOR, DrawingGuide.Protractor(0.0, 0.0).guideKind)
         assertEquals(GuideKind.RULING, DrawingGuide.Ruling(0.0, 0.0).guideKind)
-        assertEquals(GuideKind.CHEMISTRY, DrawingGuide.Chemistry(0.0, 0.0).guideKind)
         // Which is what round-trips: place(kind) yields a guide of that kind again.
         for (kind in listOf(GuideKind.SETSQUARE, GuideKind.COMPASS, GuideKind.PROTRACTOR)) {
             assertEquals(kind, kind.place(10.0, 20.0)!!.guideKind)

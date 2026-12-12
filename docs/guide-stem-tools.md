@@ -36,7 +36,7 @@ Place a grid with an optional header row; tap cells to edit text, rows, columns,
 ## 5. Formulas and drafting guides
 
 - **LaTeX & Typst:** LaTeX shows a live typeset preview; Typst source is stored and round-tripped, but not yet typeset on screen ([guide-limitations.md](guide-limitations.md)).
-- **Snapping guides:** 15° protractor steps, page ruling, 60°/120° hexagonal lattice (no separate chemistry bond palette), and shape grid snapping.
+- **Snapping guides:** 15° protractor steps, page ruling, and shape grid snapping.
 
 ## How it works
 

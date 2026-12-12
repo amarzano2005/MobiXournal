@@ -1110,8 +1110,7 @@ private fun DrawingSurfaceView.bindEditorActions(
         ui.openLivingEditor(target)
     }
     // Remember where an instrument was posed, so it comes back there after a restart. Only the
-    // instruments qualify: the ruling snap and the chemistry lattice re-derive their anchor from the
-    // page. Writing only on a real change also keeps the place/restore pass from echoing a settings
+    // instruments qualify: the ruling snap re-derives its anchor from the page. Writing only on a real change also keeps the place/restore pass from echoing a settings
     // write back onto itself.
     onGuideChanged = { pose ->
         val remembered = pose?.takeIf { it.isRememberable }?.let { GuidePose(guideDrag.page, it) }

@@ -171,26 +171,19 @@ instrument and nothing to drag — the page's own ruling *is* the guide — and 
 onto the lines the background really draws, resolved through `Snapping.lattice` so both the spacing
 and the ruling's phase are the renderer's own (a graph sheet rules from its `m1` margin, not the page
 corner). That reach is the whole difference from the **Snap to grid** setting, which rounds a shape's
-two endpoints. Its fifth kind, the **chemistry lattice**, is a ruling snap of the guide's own making
-turned on chemistry: `TriangularLattice` (pure and tested) is the 60° mesh of nodes whose six
-nearest neighbours are a regular hexagon, and the guide pulls every drawn vertex onto the **nearest
-node**, so a sketched skeletal formula gets exact 60°/120° bond angles and equal bond lengths and a
-ring around a node is a benzene hexagon. Its spacing is its own (a bond length) rather than the
-page's, so unlike the ruling snap it works on a plain or PDF sheet; and like the ruling snap it has
-no instrument and no handle — the overlay it does draw is a faint `TriangularLattice.mesh` of the
-bonds it will snap to (chrome, outside the ink cache), and a finger on the page keeps drawing. An *instrument* is drawn as a canvas overlay outside the ink cache (it is not page
+two endpoints. An *instrument* is drawn as a canvas overlay outside the ink cache (it is not page
 content) and is manipulated by a finger on its own pointer id, deliberately running alongside the
 drawing gesture rather than instead of it, so a hand can hold the instrument while the pen rules
-along it; the ruling and chemistry snaps have neither an overlay handle nor a grab region, so a finger on the page keeps drawing. Nothing
+along it; the ruling snap has neither an overlay handle nor a grab region, so a finger on the page keeps drawing. Nothing
 about a guide reaches the document — only the resulting stroke does. Where an **instrument** was posed
 *is* remembered, though, because losing it means re-posing by hand: `AppSettings.guidePose` holds a
 `GuidePose` (the page plus the live guide) and the editor's `onGuideChanged` writes it back, so
 `applySettings` can `restoreGuide` it on the next launch instead of `placeGuide`ing a fresh one. Only
-the three instruments qualify (`DrawingGuide.isRememberable`) — the ruling and chemistry rules
-re-derive their anchor from the page — and the pose is dropped when the kind changes or the page it
+the three instruments qualify (`DrawingGuide.isRememberable`) — the ruling rule
+re-derives its anchor from the page — and the pose is dropped when the kind changes or the page it
 was posed on is gone, so a stored pose can never be applied to the wrong instrument. The guide chooser
 (`DrawingGuidePopup`, rail and secondary top bar) groups options into Off, Instruments (Setsquare, Compass,
-Protractor with 15° radial snapping) and Lattices (page ruling, 60°/120° chemistry) with dedicated glyphs
+Protractor with 15° radial snapping) and Lattices (page ruling) with dedicated glyphs
 from the shared `ToolGlyphCatalogue` (`SETSQUARE`, `COMPASS`), so the window's guides slot wears the same
 picture; tapping an active guide toggles it off, and placement operates cleanly without triggering asynchronous
 settings feedback loops. The **window** carries the same two instruments in one slot (`Q` / `Shift + Q`):

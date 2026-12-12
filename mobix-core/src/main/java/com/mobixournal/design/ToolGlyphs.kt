@@ -21,9 +21,9 @@ import kotlin.math.sin
  *
  * The catalogue covers every tool either shell can put on a **toolbar slot face** — the rail's tools,
  * the STEM dock's families, the window's fifteen, and every member a STEM picker row can show. It is
- * the **only** source of tool art: the tablet's vectors for the deeper circuit, gate and bond members
- * were transcribed into [ToolGlyphsCircuit] and [ToolGlyphsChemistry] and deleted, so a picker row and
- * a rail slot now show the same picture by construction rather than by two artists agreeing.
+ * the **only** source of tool art: the tablet's own vectors for the deeper circuit and gate members
+ * were transcribed into [ToolGlyphsCircuit] and deleted, so a picker row and a rail slot now show the
+ * same picture by construction rather than by two artists agreeing.
  */
 enum class ToolGlyph {
     PEN,
@@ -106,9 +106,6 @@ enum class ToolGlyph {
     XOR_GATE,
     XNOR_GATE,
     BUFFER_GATE,
-
-    /** The aromatic ring — the chemistry **guide**'s picture, not a tool of its own. */
-    BENZENE,
 }
 
 /** One point on the 24-unit glyph grid. */
@@ -233,7 +230,6 @@ object ToolGlyphCatalogue {
         ToolGlyph.XOR_GATE -> xorGate()
         ToolGlyph.XNOR_GATE -> xnorGate()
         ToolGlyph.BUFFER_GATE -> bufferGate()
-        ToolGlyph.BENZENE -> benzene()
     }
 
     /**
@@ -657,12 +653,20 @@ object ToolGlyphCatalogue {
         GlyphPart.Line(16f, 12f, 22f, 12f),
     )
 
-    /** Benzene: the ring with its aromatic circle. */
-    private fun benzene(): List<GlyphPart> =
-        polygon(*regular(6, radius = 8f, cx = 12f, cy = 13f)) +
-            GlyphPart.Circle(12f, 13f, 4.6f)
-
     // --- helpers -------------------------------------------------------------------------------
+
+    /**
+     * The spline: a cubic through its two ends, with the three knots it is dragged by.
+     *
+     * It sits in this file rather than one of its own because a glyph is one picture on one grid, and a
+     * second file for a single curve is where a second catalogue starts.
+     */
+    private fun splineGlyph(): List<GlyphPart> = listOf(
+        GlyphPart.Cubic(3f, 18f, 8f, 3f, 16f, 21f, 21f, 6f),
+        GlyphPart.Circle(3f, 18f, 1.4f),
+        GlyphPart.Circle(12f, 12f, 1.2f),
+        GlyphPart.Circle(21f, 6f, 1.4f),
+    )
 
     /** A closed straight-sided figure from x/y pairs, as a one-part glyph. */
     private fun polygon(vararg coordinates: Float): List<GlyphPart> {
