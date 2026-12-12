@@ -65,6 +65,8 @@ internal fun FormatSection(
     onUnit: (PageSizeUnit) -> Unit,
 ) {
     var picked by remember { mutableStateOf(unit) }
+    val isPreset = PageSetup.PRESETS.any { matchesSize(page.width, page.height, it.widthPt, it.heightPt) }
+    var customMode by remember(page.width, page.height) { mutableStateOf(!isPreset) }
     val landscape = page.width > page.height
 
     SectionLabel("Paper size")
@@ -72,19 +74,18 @@ internal fun FormatSection(
         for (preset in PageSetup.PRESETS) {
             SetupChip(
                 label = preset.label,
-                picked = matchesSize(page.width, page.height, preset.widthPt, preset.heightPt),
+                picked = !customMode && matchesSize(page.width, page.height, preset.widthPt, preset.heightPt),
                 onClick = {
+                    customMode = false
                     if (landscape) onSize(preset.heightPt, preset.widthPt)
                     else onSize(preset.widthPt, preset.heightPt)
                 },
             )
         }
-        // The **Default** entry the tablet offers: one tap for the size this window starts new sheets
-        // with, so a reader who set their paper once does not have to match a preset by eye.
         SetupChip(
-            label = "Default",
-            picked = matchesSize(page.width, page.height, defaultSize.first, defaultSize.second),
-            onClick = { onSize(defaultSize.first, defaultSize.second) },
+            label = "Custom",
+            picked = customMode,
+            onClick = { customMode = true },
         )
     }
 
@@ -98,36 +99,36 @@ internal fun FormatSection(
         })
     }
 
-    SectionLabel("Custom size")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (candidate in PageSizeUnit.entries) {
-            SetupChip(
-                label = candidate.label,
-                picked = candidate == picked,
-                onClick = { picked = candidate; onUnit(candidate) },
-            )
+    if (customMode) {
+        SectionLabel("Custom size")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (candidate in PageSizeUnit.entries) {
+                SetupChip(
+                    label = candidate.label,
+                    picked = candidate == picked,
+                    onClick = { picked = candidate; onUnit(candidate) },
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            SetupChip(label = "Swap", picked = false, onClick = { onSize(page.height, page.width) })
         }
-        Spacer(Modifier.weight(1f))
-        SetupChip(label = "Swap", picked = false, onClick = { onSize(page.height, page.width) })
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Two halves of the panel, not two full-width fields: `Field` fills the width it is given, so
-        // each dimension gets half the row and the pair cannot overflow the surface.
-        Box(Modifier.weight(1f)) {
-            DimensionField(
-                label = "Width (${picked.label})",
-                initial = formatDimension(picked.fromPt(page.width)),
-                unit = picked,
-                onCommit = { pt -> pt.takeIf { it in MIN_PAGE_PT..MAX_PAGE_PT }?.let { onSize(it, page.height) } },
-            )
-        }
-        Box(Modifier.weight(1f)) {
-            DimensionField(
-                label = "Height (${picked.label})",
-                initial = formatDimension(picked.fromPt(page.height)),
-                unit = picked,
-                onCommit = { pt -> pt.takeIf { it in MIN_PAGE_PT..MAX_PAGE_PT }?.let { onSize(page.width, it) } },
-            )
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) {
+                DimensionField(
+                    label = "Width (${picked.label})",
+                    initial = formatDimension(picked.fromPt(page.width)),
+                    unit = picked,
+                    onCommit = { pt -> pt.takeIf { it in MIN_PAGE_PT..MAX_PAGE_PT }?.let { onSize(it, page.height) } },
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                DimensionField(
+                    label = "Height (${picked.label})",
+                    initial = formatDimension(picked.fromPt(page.height)),
+                    unit = picked,
+                    onCommit = { pt -> pt.takeIf { it in MIN_PAGE_PT..MAX_PAGE_PT }?.let { onSize(page.width, it) } },
+                )
+            }
         }
     }
     Text(

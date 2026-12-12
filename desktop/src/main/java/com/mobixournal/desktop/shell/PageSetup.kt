@@ -319,15 +319,15 @@ internal fun ChipRow(content: @Composable androidx.compose.foundation.layout.Flo
     ) { content() }
 }
 
-/** One choice of a segmented group: a 4 dp control that wears the steel when it is the live one. */
+/** One choice of a segmented/chip group using the shared `chip` recipe (no underline). */
 @Composable
 internal fun SetupChip(label: String, picked: Boolean, onClick: () -> Unit) {
     DesktopTextAction(
         label,
         onClick,
         picked = picked,
-        role = Role.Tab,
-        ghostFill = true,
+        chip = true,
+        showUnderline = false,
         minHeight = 28.dp,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     )

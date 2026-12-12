@@ -4,9 +4,16 @@ package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.sheet.drawPaper
 import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.tools.Field
+import com.mobixournal.desktop.tools.ValueField
 import com.mobixournal.format.model.Background
 import com.mobixournal.render.PageSetupSpecs
 import com.mobixournal.render.PageSizeUnit
+import com.mobixournal.render.decimalText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -116,19 +123,26 @@ private fun StudioControlsColumn(
     modifier: Modifier = Modifier,
 ) {
     val landscape = d.widthPt > d.heightPt
+    val isPreset = PageSetupSpecs.presetFor(d.widthPt, d.heightPt) != null
+    var customMode by remember(d.widthPt, d.heightPt) { mutableStateOf(!isPreset) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StudioLabel("Size & orientation")
         StudioChips {
             for (preset in PageSetupSpecs.PRESETS) {
                 StudioChip(
                     label = preset.name,
-                    picked = PageSetupSpecs.matchesSize(d.widthPt, d.heightPt, preset.widthPt, preset.heightPt),
+                    picked = !customMode && PageSetupSpecs.matchesSize(d.widthPt, d.heightPt, preset.widthPt, preset.heightPt),
                     onClick = {
+                        customMode = false
                         if (landscape) d.setSize(preset.heightPt, preset.widthPt)
                         else d.setSize(preset.widthPt, preset.heightPt)
                     },
                 )
             }
+            StudioChip("Custom", customMode) { customMode = true }
+        }
+        if (customMode) {
+            StudioCustomSizeFields(d = d, unit = unit)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -197,6 +211,36 @@ private fun StudioControlsColumn(
 }
 
 @Composable
+private fun StudioCustomSizeFields(d: DesktopPageDefaultsState, unit: PageSizeUnit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) {
+            Field("Width (${unit.label})") {
+                ValueField(
+                    initial = decimalText(unit.fromPt(d.widthPt)),
+                    numeric = true,
+                    onCommit = { raw ->
+                        raw.replace(',', '.').trim().toDoubleOrNull()
+                            ?.let(unit::toPt)?.takeIf { it in 72.0..14_400.0 }?.let { d.setSize(it, d.heightPt) }
+                    },
+                )
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            Field("Height (${unit.label})") {
+                ValueField(
+                    initial = decimalText(unit.fromPt(d.heightPt)),
+                    numeric = true,
+                    onCommit = { raw ->
+                        raw.replace(',', '.').trim().toDoubleOrNull()
+                            ?.let(unit::toPt)?.takeIf { it in 72.0..14_400.0 }?.let { d.setSize(d.widthPt, it) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun StudioLabel(text: String) {
     Text(text, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
 }
@@ -216,8 +260,8 @@ private fun StudioChip(label: String, picked: Boolean, onClick: () -> Unit) {
         label,
         onClick,
         picked = picked,
-        role = Role.Tab,
-        ghostFill = true,
+        chip = true,
+        showUnderline = false,
         minHeight = 26.dp,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     )

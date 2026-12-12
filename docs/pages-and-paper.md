@@ -104,7 +104,7 @@ buttons and the commands behind them cannot disagree.
 
 **The menu's shape** is the tablet's on both shells: a page **navigator** at the top (the sheet
 in view between the arrows that step it), a unified **Page setup** hero row onto the horizontal
-page-setup dialog (`DialogWidth.Studio` at 640 dp on desktop, with a centred live preview, paper tint, format, orientation, unit, custom dimensions, ruling, spacing, and `Stationery` templates from `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
+page-setup dialog (`DialogWidth.Studio` at 640 dp on desktop, with a centred live preview, paper tint, format presets plus `Custom` size toggle, orientation, unit, ruling, spacing, and `Stationery` templates from `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
 that nudge the measure by the shared `PageSizeStep` without opening a dialog (each row gives its number
 a fixed, trailing-aligned slot in tabular figures — `TabularFiguresStyle` — so the two measures end on
 the same line and the arrows never touch the digits), and *Add page* / *Remove page*. Both shells keep
