@@ -527,6 +527,59 @@ class PagePictureTest {
     }
 
     @Test
+    fun `erasing a stroke written in this session leaves the picture honest`() {
+        // A dense page: its ink lives in chunks, so an edit is patched instead of re-recorded whole.
+        var page = page(strokes = 600)
+        val shot = mutableStateOf(page)
+        val picture = PagePicture()
+        val scene = ImageComposeScene(width, height, Density(1f)) {
+            val measurer = rememberTextMeasurer()
+            Canvas(Modifier.fillMaxSize()) {
+                picture.draw(this, shot.value, Viewport(zoom = 1f), 1f, 1f, null, emptySet(), measurer)
+            }
+        }
+        try {
+            frame(scene)
+            // Five strokes written one lift at a time, as a hand writes: each one is a tail.
+            for (y in listOf(430.0, 445.0, 460.0, 475.0, 490.0)) {
+                page = page.copy(
+                    layers = listOf(Layer(page.layers[0].elements + thinStroke(y), page.layers[0].name)),
+                )
+                shot.value = page
+                frame(scene)
+            }
+            assertEquals("the run is recorded as tails", 5, picture.tailRecords)
+
+            // The reader rubs out the stroke in the **middle** of that run. The tails then describe a
+            // page that no longer exists, which patching used to keep: the sheet drew the stroke the
+            // reader had just removed and dropped the last stroke of the run instead.
+            val middle = page.layers[0].elements.size - 3
+            val erased = page.copy(
+                layers = listOf(
+                    Layer(
+                        page.layers[0].elements.filterIndexed { index, _ -> index != middle },
+                        page.layers[0].name,
+                    ),
+                ),
+            )
+            shot.value = erased
+            val patched = frame(scene)
+            val directPixels = headless(width, height) {
+                val measurer = rememberTextMeasurer()
+                Canvas(Modifier.fillMaxSize()) {
+                    drawPageContent(erased, 1f, measurer)
+                }
+            }
+            assertTrue(
+                "the sheet the reader sees is the sheet the document holds",
+                patched.contentEquals(directPixels),
+            )
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
     fun `skipRefs excludes elements for live selection without re-recording on replay`() {
         val page = page(strokes = 20)
         val picture = PagePicture()

@@ -280,8 +280,16 @@ internal class PagePicture {
         if (added.size > MAX_TAIL_ELEMENTS || page.layers.lastIndex in wanted.hiddenLayers) {
             return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
-        if (added.size < tailCount && !dropTailsDown(added.size)) {
-            return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
+        // The run may only lose ink from its **end** for the tails to still describe the page: a stroke
+        // rubbed out of the middle leaves a picture of ink the page no longer has, and takes the last
+        // stroke's picture away with it — both halves of the same lie (`PagePictureTest`). Patching cannot
+        // repair that, because the chunk list stops where the base page stopped; the page is recorded
+        // **once** instead, which is the honest answer to the rare edit.
+        if (added.size < tailCount) {
+            // A removal that is not the run's end leaves the tails one stroke too old: the page is
+            // recorded once, because the chunks stop where the base page stopped.
+            if (!stillTheSameRun(added)) return recordAll(wanted, page, measurer, skipRefs)
+            if (!dropTailsDown(added.size)) return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
         }
         if (!stillTheSameRun(added)) {
             return patchChunksOrRecordAll(wanted, page, measurer, skipRefs)
@@ -305,6 +313,27 @@ internal class PagePicture {
     private fun stillTheSameRun(added: List<Element>): Boolean {
         val shared = minOf(tailCount, added.size)
         for (position in 0 until shared) if (tailElements[position] !== added[position]) return false
+        return true
+    }
+
+    /**
+     * True when the page's top layer still **ends** with exactly the run the tails drew, in order.
+     *
+     * That is the condition for folding the tails into the chunks: a tail holds a picture of the elements
+     * it was recorded from, so the page must still carry those very elements at its end. An erase inside
+     * the run breaks it — the page lost one of the middle strokes, and the run's pictures belong to a page
+     * that no longer exists ([PagePictureTest]).
+     */
+    private fun tailsDescribeRun(page: Page): Boolean {
+        if (tailCount == 0) return true
+        val top = page.layers.lastIndex
+        if (top < 0) return false
+        val elements = page.layers[top].elements
+        if (elements.size < tailCount) return false
+        val from = elements.size - tailCount
+        for (position in 0 until tailCount) {
+            if (elements[from + position] !== tailElements[position]) return false
+        }
         return true
     }
 
@@ -346,11 +375,13 @@ internal class PagePicture {
 
         if (tails.isNotEmpty()) {
             val top = page.layers.lastIndex
-            if (top >= 0 && top !in wanted.hiddenLayers) {
-                layerChunks[top] = layerChunks[top] + tails
-            } else {
-                for (tail in tails) tail.picture.close()
+            // Folding is only honest while the run still describes the page's last ink. An erase that
+            // touched the run leaves pictures of strokes the page no longer has, so the page is recorded
+            // once rather than patched — a stale picture is a sheet that lies about its own document.
+            if (top < 0 || top in wanted.hiddenLayers || !tailsDescribeRun(page)) {
+                return recordAll(wanted, page, measurer, skipRefs)
             }
+            layerChunks[top] = layerChunks[top] + tails
             tails.clear()
             tailCount = 0
             tailElements = emptyList()

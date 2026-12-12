@@ -240,7 +240,9 @@ the status bar names whichever answered: `pen: Wintab`, `pen: Windows Ink` or `p
   (`DesktopShellState.thumbnailRevision`), one page at a time. What is left per lift is the stroke itself.
   The two properties are pinned where they belong: `PagePictureTest` (three appends leave `records` at
   one, and base plus tail is pixel-identical to the direct paint) and `DesktopShellTest` (an edit writes
-  nothing into the thumbnail cache; one quiet moment paints one page).
+  nothing into the thumbnail cache; one quiet moment paints one page). A tail is only **dropped from its
+  end**: an erase inside the run makes the pictures older than the page, so the page is recorded once
+  instead ([rendering.md](rendering.md)).
 - **The pen gets a pen's pointer, and the arrow always stays.** Over the page a ring the size of the line
   the tool will write is painted at the pointer (`DesktopCursor.kt`, `drawToolCursor`), in the window's own
   ink of the tool in hand (`ringInk`): the colour is the **band**, edged in and out by a hairline of the desk,

@@ -201,6 +201,17 @@ instead of trusting it. The one element a live in-place field has taken over (th
 left out of the recording (`PagePicture`'s `skip`, part of its key, so opening and closing a box re-records
 once each) — otherwise the old words are painted under the new ones for the whole edit.
 
+**A recorded page keeps its tails honest.** The desktop picture is a base plus a **tail** per lift, and a
+tail is a picture of the elements it was recorded from: it describes the page only while the page still
+ends with those very elements. An erase **inside** the run breaks that — the page loses a middle stroke,
+so the pictures after it belong to a page that no longer exists. Dropping the last pictures *by count*
+(the old rule) then drew a stroke the reader had just rubbed out and left the run's last stroke unpainted:
+ink that would not erase beside ink that vanished, until the next re-record brought it back. `PagePicture.adopt`
+drops tails only when the removed strokes really are the run's end, and otherwise — or when the page no
+longer ends with the run (`tailsDescribeRun`) — records the page **once** instead of patching it.
+`PagePictureTest` pins the pixels: a 600-stroke page, a five-lift run, the middle stroke erased, the sheet
+compared byte for byte with the direct paint.
+
 The compilers themselves (`LivingInk`, `TableInk`, `PlotInk`, `ShapeInk`, `CircuitInk`, and the
 function/geometry helpers they use) are **platform-free and live in `mobix-core`**: they turn a recipe
 into ordinary ink — strokes and text boxes — rather than painting it, so whoever paints (Android
