@@ -166,7 +166,7 @@ scripts/build.sh :app:testDebugUnitTest --tests "com.mobixournal.guards.*"
 ```
 
 A failure names the file and the rule in the assertion's message. What each guard protects is
-[testing.md](testing.md)'s inventory, and the build front doors are [tools.md](tools.md)'s.
+[guards.md](guards.md)'s index, and the build front doors are [tools.md](tools.md)'s.
 
 ## In CI, and in review
 
@@ -180,6 +180,6 @@ patch starts, and [writing-docs.md](writing-docs.md) is how a page is judged onc
 ## Where these rules live
 
 The rule is stated once in [writing-docs.md](writing-docs.md), the owners in [AGENTS.md](../AGENTS.md)
-and [architecture.md](architecture.md), the checks in [testing.md](testing.md) and the code under
+and [architecture.md](architecture.md), the checks in [guards.md](guards.md) and the code under
 `app/src/test/java/com/mobixournal/guards/`. This page adds only what none of them answers: which pages a
 given change touches, and what happens to a page that has stopped being true.

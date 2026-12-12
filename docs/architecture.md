@@ -58,13 +58,15 @@ it answers — so a change loads one topic instead of the whole architecture.
 | [`interface-contract.md`](interface-contract.md) | what every **new** UI element must satisfy: material, colour, geometry, glyphs, text, states, motion, keyboard, parity | you add anything to the interface |
 | [`chunked-documents.md`](chunked-documents.md) | the file's geometry modes, the spatial chunking that stores them, and how a chunked document exports as pages | you work on chunk geometry, a geometry mode, or export slicing |
 | [`math-engine.md`](math-engine.md) | expression evaluation, numerical calculus, parametric curves, plot interaction | you work on mathematical plotting or formula parsing |
-| [`audio.md`](audio.md) | recording and the recorders, bundled audio, the playhead, the karaoke replay and the window's audio | you change how a recording is made, kept, or followed by the ink |
+| [`audio.md`](audio.md) | recording and the recorders, bundled audio, stamping a stroke, and the window's own engine | you change how a recording is made, kept, or carried into a file |
+| [`audio-replay.md`](audio-replay.md) | the playhead, seeking, the karaoke replay and the transport on both shells | you change what a recording does to the page while it sounds |
 | [`images.md`](images.md) | image import, pixmap background, path resolution | you change image handling or background pixmaps |
 | [`pdf.md`](pdf.md) | PDF backgrounds, font caches, text selection, bookmarks outline | you change PDF rendering, text selection or export |
 | [`pdf-backgrounds.md`](pdf-backgrounds.md) | a PDF page shown as a background: the renderer, its caches, and a reference that still resolves | you change how a background is drawn, cached or written |
 | [`text-and-markdown.md`](text-and-markdown.md) | text/markdown import, paginator, layout engine | you change text or markdown import |
 | [`search.md`](search.md) | document search, handwriting index, recognition engines | you change search or recognition |
-| [`testing.md`](testing.md) | unit test coverage, architectural guards, mechanical rules | you want to know what protects a change |
+| [`testing.md`](testing.md) | what the suites cover, the corpora, and the jobs CI runs | you want to know which test protects a change |
+| [`guards.md`](guards.md) | the rules the build enforces: the index of guards and what each one fails on | you add a rule you want the build to check |
 | [`desktop-workstation.md`](desktop-workstation.md) | the `desktop/` window: module, shell, page painting and the tool strips | you work on the PC window |
 | [`desktop-documents.md`](desktop-documents.md) | what the window does with a file: opening and its refusals, saving and its refusals, the dirty dot, the crash snapshot | you change how a document is opened, saved or recovered on the PC |
 | [`desktop-editing.md`](desktop-editing.md) | the window's editing surface: figures, vertical space, placing a living element, the selection | you change what a drag on the page does |

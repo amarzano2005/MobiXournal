@@ -172,7 +172,7 @@ class DocClaimsTest {
                 "the page budget that DocsGuardTest enforces",
             ),
             QuotedNumber(
-                "docs/testing.md",
+                "docs/guards.md",
                 "every doc fits its **$budget-line** budget",
                 "the page budget that DocsGuardTest enforces",
             ),
@@ -182,17 +182,17 @@ class DocClaimsTest {
                 "the page budget that DocsGuardTest enforces",
             ),
             QuotedNumber(
-                "docs/testing.md",
+                "docs/guards.md",
                 "capped at ${thousands(README_WORD_BUDGET.toLong())} words total",
                 "README_WORD_BUDGET, which DocsGuardTest enforces",
             ),
             QuotedNumber(
-                "docs/testing.md",
+                "docs/guards.md",
                 "no paragraph of running prose past ${thousands(PROSE_PARAGRAPH_CHAR_BUDGET.toLong())} characters",
                 "PROSE_PARAGRAPH_CHAR_BUDGET, which DocsGuardTest enforces",
             ),
             QuotedNumber(
-                "docs/testing.md",
+                "docs/guards.md",
                 "and $README_BULLET_CHAR_BUDGET visible characters per bullet item",
                 "README_BULLET_CHAR_BUDGET, which DocsGuardTest enforces",
             ),

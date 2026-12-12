@@ -35,15 +35,15 @@ facts are worth carrying in your head before you run anything:
 Most of these fail a test rather than a review, which is the point: a rule a machine can check is not a
 matter of taste.
 
-- **Size.** [SourceStructureTest](testing.md) ratchets file and function length, and `AGENTS.md` states the
+- **Size.** [SourceStructureTest](guards.md) ratchets file and function length, and `AGENTS.md` states the
   numbers and why they exist. The remedy is a split, never a raised ceiling without a written reason.
 - **One fact, one home.** If you find the same rule in two pages, move it to its owner and leave a link —
   and if the two can drift apart unnoticed, add a line to `DocClaimsTest`
-  ([testing.md](testing.md) lists what each guard is for).
+  ([guards.md](guards.md) lists what each guard is for).
 - **A UI change** is checked against [interface-contract.md](interface-contract.md), and the declaration it
   needs is [design-workflow.md](design-workflow.md)'s.
 - **A document-format change** is bounded by the contract in [xopp-bridge.md](xopp-bridge.md) and the
-  coverage ratchet that enforces it, described in [testing.md](testing.md).
+  coverage ratchet that enforces it, described in [guards.md](guards.md).
 
 ## Writing it down
 
@@ -70,6 +70,7 @@ Releases are cut by CI from a tag, never by hand, and the procedure is *Cutting 
 | where a file lives | [repo-layout.md](repo-layout.md) |
 | how the system works | [architecture.md](architecture.md) |
 | how to build, run or release it | [tools.md](tools.md) |
-| what the suites and guards enforce | [testing.md](testing.md) |
+| what the suites cover | [testing.md](testing.md) |
+| the rules the build enforces | [guards.md](guards.md) |
 | what a user sees, and what is missing | [the guide](guide-index.md) |
 | how to report a bug or send a patch | [CONTRIBUTING.md](../CONTRIBUTING.md) |
