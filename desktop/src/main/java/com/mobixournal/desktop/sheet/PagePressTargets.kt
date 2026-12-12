@@ -19,8 +19,11 @@ import com.mobixournal.render.ShapeRecognition
  * test that only inks can leave every answer at its default instead of writing a lambda per slot.
  */
 internal class PagePressTargets(
-    /** A lifted living-slot drag: the shell asks the family's values before anything is written. */
-    val onPlaceLiving: (LivingSlot, Bounds) -> Unit = { _, _ -> },
+    /**
+     * A lifted living-slot drag: the shell asks the family's values before anything is written, and takes
+     * the width the box was dragged at so a table's rules follow the pen.
+     */
+    val onPlaceLiving: (LivingSlot, Bounds, Double) -> Unit = { _, _, _ -> },
     /**
      * The **Text slot**'s press: open a box at a page point, on a sheet this wide and this tall. Null when
      * the canvas has no shell behind it (a test that only inks).

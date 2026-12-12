@@ -83,9 +83,9 @@ native for stylus latency and platform fit).
   thickness — the window's draft is painted at the tool's width, so its samples carry that number as
   a factor (`figurePreviewFactor`), never a plain 1. That covers the figures (rectangle, square, triangle, trapezoid, polygon, ellipse), the
   shapes that stay strokes (line, arrow, double arrow, coordinate axis, dimension, a circuit part) and
-  the spline, whose taps are its samples. The **table** is that list's one shell difference: a table is
-  a drag on the tablet, so it takes the filtered width there, while the window places it from its card —
-  a card reads no pressure, so the setting stands. A shape is one width and cannot carry a taper, so
+  the spline, whose taps are its samples. A **table** takes the filtered width on both shells: the tablet
+  draws one with the drag, and the window's card carries the number its box was dragged at, which it also
+  prints before Place. A shape is one width and cannot carry a taper, so
   before this the same hand drew a thin pen stroke and a full-width rectangle beside it. A gesture with
   no usable pressure keeps the size setting **verbatim**
   (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws it: an app-invented scale
@@ -93,8 +93,8 @@ native for stylus latency and platform fit).
   pressure off makes the two the same number. **A dialog insertion is that case with no gesture at all**:
   `insertPlotElement`, the plain-ink `insertMultiPlot`/`insertPlot` and `insertTable` take the setting
   verbatim, and **no pressure is read or remembered** — a remembered reading would not be the width the
-  rail shows, and the window keeps no pressure history either (its placement card builds the same
-  elements from `DesktopInk.width`). A dimension is not one of them: it is a drag, so it takes the
+  rail shows, and the window keeps no pressure history either: its plot card builds from
+  `DesktopInk.width`, and its table card holds one number rather than a reading. A dimension is not one of them: it is a drag, so it takes the
   filtered width like every other dragged shape, and only its label is text. `DialogWidthGuardTest`
   keeps the one expression in place. A recognised freehand shape keeps the mean width of the
   stroke it replaces. The size itself is per tool family:

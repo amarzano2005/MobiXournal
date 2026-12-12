@@ -49,7 +49,7 @@ internal fun PageSheet(
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
-    onPlaceLiving: (LivingSlot, Bounds) -> Unit,
+    onPlaceLiving: (LivingSlot, Bounds, Double) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     text: TextBoxUi,
@@ -267,7 +267,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
-    placeLiving: (LivingSlot, Bounds) -> Unit,
+    placeLiving: (LivingSlot, Bounds, Double) -> Unit,
     /** The shell's commit for a circuit drag, or null to place the family's default here. */
     placeCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     text: TextBoxUi,

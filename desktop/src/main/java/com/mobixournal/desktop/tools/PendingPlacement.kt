@@ -47,6 +47,12 @@ class PendingPlacement(
      * rather than read from the shell so the card is a plain object a JVM test can build.
      */
     private val defaultColour: Int = 0xFF000000.toInt(),
+    /**
+     * The width the box's **drag** settled on — the pen's filtered mean over the gesture, in pt. A table's
+     * rules use it; a plot and a formula keep the tool's setting, exactly as their dialog insertions do on
+     * the tablet. Null only for a card a caller builds with no drag behind it.
+     */
+    val dragWidthPt: Double? = null,
 ) {
 
     // --- plot: the tablet's graph dialog -----------------------------------------------------------
@@ -209,6 +215,12 @@ class PendingPlacement(
     }
 
     /**
+     * The width the table's rules will be written at: the number its box was dragged at, or the tool's
+     * setting for a card that came from a click.
+     */
+    fun tableBorderWidthPt(ink: DesktopInk): Double = dragWidthPt ?: ink.width.toDouble()
+
+    /**
      * The element these answers describe, in [ink] — or null for a question that is not answered yet
      * (no formula, a domain that does not open to the right, a table with no cells).
      */
@@ -224,7 +236,7 @@ class PendingPlacement(
             cols = columns,
             hasHeader = header,
             borderColor = ink.colour,
-            borderWidth = ink.width.toDouble(),
+            borderWidth = tableBorderWidthPt(ink),
         )
         LivingSlot.CIRCUIT -> livingElementFor(slot, bounds, ink, circuitKind)
         LivingSlot.MATH -> mathSource.trim()

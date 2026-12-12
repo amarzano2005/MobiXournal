@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.sheet
+import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.tools.DesktopTool
 
@@ -8,6 +9,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import com.mobixournal.format.model.Element
 import com.mobixournal.render.Bounds
+import com.mobixournal.render.FigureWidthSamples
 import com.mobixournal.render.LivingPlacement
 import com.mobixournal.render.LivingSlot
 import com.mobixournal.render.SelectionRegion
@@ -37,13 +39,19 @@ internal suspend fun AwaitPointerEventScope.livingPress(
     previewRegion: MutableState<SelectionRegion?>?,
     /** The element a drag is drawing right now, painted by the sheet and cleared on the lift. */
     previewLiving: MutableState<Element?>? = null,
+    /** The ink the slot was pressed with: the pen's width the box was dragged at starts here. */
+    ink: DesktopInk = DesktopInk(),
+    /** The pressure a change carries, so the box's drag settles on a width ([FigureWidthSamples]). */
+    pressures: (PointerInputChange) -> Float = { 1f },
     onLiveDrag: ((() -> Unit)?) -> Unit,
-    onPlace: (LivingSlot, Bounds) -> Unit,
+    /** The slot, its box, and the width the drag settled on, in pt. */
+    onPlace: (LivingSlot, Bounds, Double) -> Unit,
 ): Boolean {
     val slot = livingSlotOf(tool) ?: return false
     val (x0, y0) = pagePointOf(start.position.x, start.position.y, density, viewport)
     if (x0 !in 0.0..pageW.toDouble() || y0 !in 0.0..pageH.toDouble()) return true
     val default = LivingPlacement.defaultSize(slot, pageW.toDouble())
+    val widths = FigureWidthSamples().also { it.reset(figureDragWidth(ink, pressures(start))) }
     var cancelled = false
     val cancel = {
         cancelled = true
@@ -54,13 +62,14 @@ internal suspend fun AwaitPointerEventScope.livingPress(
     try {
         while (!cancelled) {
             val change = awaitPointerEvent().changes.firstOrNull() ?: break
+            widths.add(figureDragWidth(ink, pressures(change)))
             val (x1, y1) = pagePointOf(change.position.x, change.position.y, density, viewport)
             val bounds = LivingPlacement.bounds(pageW.toDouble(), pageH.toDouble(), x0, y0, x1, y1, default)
             previewRegion?.value = SelectionRegion.Rect(bounds)
             if (change.changedToUpIgnoreConsumed() || !change.pressed) {
                 previewRegion?.value = null
                 previewLiving?.value = null
-                if (!cancelled) onPlace(slot, bounds)
+                if (!cancelled) onPlace(slot, bounds, widths.mean)
                 break
             }
             change.consume()

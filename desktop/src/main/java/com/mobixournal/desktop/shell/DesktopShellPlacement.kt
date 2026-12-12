@@ -28,14 +28,21 @@ import com.mobixournal.render.LivingSlot
  * next drag carries or resizes what was placed instead of placing a second one. Picking the marquee over
  * the reader's head is what the window used to do, and it cost the slot they had just chosen.
  */
-fun DesktopShellState.placeOrAsk(tab: DesktopTab, slot: LivingSlot, bounds: Bounds) {
+fun DesktopShellState.placeOrAsk(
+    tab: DesktopTab,
+    slot: LivingSlot,
+    bounds: Bounds,
+    /** The width the box was dragged at; null for a caller with no drag (a test, a command). */
+    widthPt: Double? = null,
+) {
     if (slot == LivingSlot.CIRCUIT) {
         val element = livingElementFor(slot, bounds, shapeInk, activeCircuitKind) ?: return
         placeLivingElement(tab, element) { index -> edited(tab, index) }
         return
     }
-    // A graph's first equation starts in the pen's ink until a curve is given its own colour.
-    pendingPlacement = PendingPlacement(slot, bounds, tab.key, shapeInk.colour)
+    // A graph's first equation starts in the pen's ink until a curve is given its own colour. The width the
+    // box was dragged at rides along: a table's rules follow it, and a plot or a formula keeps the setting.
+    pendingPlacement = PendingPlacement(slot, bounds, tab.key, shapeInk.colour, dragWidthPt = widthPt)
 }
 
 /** Pick the selection tool, so the element just placed can be moved with the next press. */

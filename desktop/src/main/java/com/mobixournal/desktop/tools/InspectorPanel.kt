@@ -168,7 +168,7 @@ internal fun InspectorLane(
 private fun PlacementBody(pending: PendingPlacement, shapeInk: DesktopInk) {
     when (pending.slot) {
         LivingSlot.PLOT -> PlotQuestion(pending, shapeInk)
-        LivingSlot.TABLE -> TableQuestion(pending)
+        LivingSlot.TABLE -> TableQuestion(pending, shapeInk)
         // A component's part was the palette's question, so a circuit never reaches this card.
         LivingSlot.CIRCUIT -> SectionCard("Component", first = true) { Readout("part", pending.slot.label()) }
         LivingSlot.MATH -> MathQuestion(pending)
@@ -273,9 +273,15 @@ private fun ReportSideChoice(picked: PlotInfoSide, onPick: (PlotInfoSide) -> Uni
 /** How many equations the card offers before its Add button greys out — `PendingPlacement`'s own cap. */
 private const val MAX_EQUATIONS = 6
 
-/** The table's questions: how many columns and rows, and whether the first row is a header. */
+/**
+ * The table's questions: how many columns and rows, whether the first row is a header, and the weight of
+ * its rules.
+ *
+ * The rules' weight is the pen's own when the box was **dragged** — the same number the tablet's drag
+ * writes — so the card prints it rather than leaving the reader to guess which one Place will use.
+ */
 @Composable
-private fun TableQuestion(pending: PendingPlacement) {
+private fun TableQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     SectionCard("Grid", first = true) {
         NumberField("columns", pending.columns.toDouble()) { value ->
             pending.columns = value.toInt().coerceIn(1, 30)
@@ -284,6 +290,9 @@ private fun TableQuestion(pending: PendingPlacement) {
             pending.rows = value.toInt().coerceIn(1, 200)
         }
         SwitchRow("Header row", pending.header) { pending.header = it }
+    }
+    SectionCard("Rules") {
+        Readout("border pt", "${pending.tableBorderWidthPt(shapeInk).roundToTenth()} pt")
     }
 }
 

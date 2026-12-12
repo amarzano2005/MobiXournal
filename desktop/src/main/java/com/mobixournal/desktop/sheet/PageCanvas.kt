@@ -127,7 +127,7 @@ internal fun PageCanvas(
      * What a lifted living-slot drag means. The window asks the family's values first ([DesktopShellState]'s
      * placement card); a canvas on its own commits the family's defaults, which is what a test drives.
      */
-    onPlaceLiving: ((LivingSlot, Bounds) -> Unit)? = null,
+    onPlaceLiving: ((LivingSlot, Bounds, Double) -> Unit)? = null,
     /** What a lifted **circuit** drag means: the part, the two page points it spanned and its width. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)? = null,
     /** The Text slot's box and callbacks; nothing is on the page until the shell commits it. */
@@ -304,7 +304,7 @@ internal fun SheetCanvas(
     figures: FigureShape = FigureShape(),
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
-    onPlaceLiving: (LivingSlot, Bounds) -> Unit,
+    onPlaceLiving: (LivingSlot, Bounds, Double) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)?,
@@ -432,7 +432,7 @@ private fun DrawScope.drawSheetChrome(
  * set of meanings a press has is written in one place (`SourceStructureTest`).
  */
 private fun sheetTargets(
-    onPlaceLiving: (LivingSlot, Bounds) -> Unit,
+    onPlaceLiving: (LivingSlot, Bounds, Double) -> Unit,
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     circuitKind: ShapeKind,
     figures: FigureShape,
@@ -648,7 +648,7 @@ internal fun pageLabel(page: Int, count: Int): String = "Page ${page + 1} / ${co
  */
 private class PageCanvasMemory(
     val measurer: TextMeasurer,
-    val placeLiving: (LivingSlot, Bounds) -> Unit,
+    val placeLiving: (LivingSlot, Bounds, Double) -> Unit,
     val density: Float,
     val page: Result<Page>,
     val canvas: CanvasState,
@@ -659,7 +659,7 @@ private fun rememberPageCanvasMemory(
     tab: DesktopTab,
     ink: DesktopInk,
     circuitKind: ShapeKind,
-    onPlaceLiving: ((LivingSlot, Bounds) -> Unit)?,
+    onPlaceLiving: ((LivingSlot, Bounds, Double) -> Unit)?,
     onEdited: (Int) -> Unit,
 ): PageCanvasMemory = PageCanvasMemory(
     measurer = rememberTextMeasurer(),

@@ -80,7 +80,8 @@ internal fun defaultPlacer(
     ink: DesktopInk,
     circuitKind: ShapeKind,
     onEdited: (Int) -> Unit,
-): (LivingSlot, Bounds) -> Unit = { slot, bounds ->
+): (LivingSlot, Bounds, Double) -> Unit = { slot, bounds, _ ->
+    // No shell means no card: the family's defaults, and the tool's width for every slot that builds one.
     livingElementFor(slot, bounds, ink, circuitKind)?.let { placeLivingElement(tab, it, onEdited) }
 }
 

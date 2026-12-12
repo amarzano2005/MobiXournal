@@ -411,6 +411,9 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     taps: TapTracker = TapTracker(),
     targets: PagePressTargets = PagePressTargets(),
     liveSelection: MutableState<LiveSelection?>? = null,
+    /** The ink of the slots that place: the pen's width a dragged box settles on. */
+    ink: DesktopInk = DesktopInk(),
+    pressures: (PointerInputChange) -> Float = { 1f },
 ): Boolean {
     if (selectionPress(
             down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid, liveSelection,
@@ -420,7 +423,7 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     }
     return livingPress(
         down, tool, view.current(), pageW, pageH, previewRegion,
-        targets.livingPreview, targets.onLiveDrag, targets.onPlaceLiving,
+        targets.livingPreview, ink, pressures, targets.onLiveDrag, targets.onPlaceLiving,
     )
 }
 
