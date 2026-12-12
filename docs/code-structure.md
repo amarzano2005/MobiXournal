@@ -44,9 +44,10 @@ in this table.
 shrink-only) — every other file states its subject by choosing a package, which is the whole point: a new
 a `Desktop…` file dropped beside `Main.kt` is exactly how the flat 200-file package grew.
 
-**No package may become the next flat one.** A topic package holds at most **50 files**; past that it is two
-subjects and is split (the doc and the guard gain the new row in the same commit). No census is kept
-here: `PackageStructureTest` measures each package from the tree, so a count copied into this paragraph cannot go stale.
+**No package may become the next flat one.** A topic package holds only so many files before it is two
+subjects; `PackageStructureTest.filesPerPackage` is that number, and a package past it is split (the doc and
+the guard gain the new row in the same commit). No census is kept here: the guard measures each package from
+the tree, so a count copied into this paragraph cannot go stale.
 
 ## The tablet's canvas (`app/`)
 
@@ -86,6 +87,6 @@ tree slowly stops meaning anything.
 
 1. **Does an existing package own it?** Read the table. Most new code is a file in one of them.
 2. **If not**, the new package is a deliberate change: add its row to this doc **and** to the guard in the same
-   commit, keep it under the 50-file cap, and give it a subject name — never a bucket.
+   commit, keep it under the guard's file cap, and give it a subject name — never a bucket.
 3. **A new subsystem that both shells need** is not a package here: it belongs in `mobix-core`, where the
    arithmetic is shared and tested once ([codebase.md](codebase.md) owns that rule).
