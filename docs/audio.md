@@ -1,6 +1,6 @@
-# Audio: recording, the playhead and the karaoke
+# Audio: recording, bundling and what leaves the file
 
-> Read when you touch audio recording, playback, bundling or karaoke, or the sidecar files a `.xopp` refers to.
+> Read when you touch audio recording, bundling, or the sidecar files a `.xopp` refers to.
 > For the task: [Recording audio while you write](guide-audio.md), [The words this guide uses](guide-glossary.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
@@ -118,7 +118,8 @@ $$t_{\text{abs}}(P_i) = T_{\text{stroke\_start}} + \sum_{k=0}^{i} \Delta t_k$$
 
 **The window's audio (`desktop/`).** The three facts both shells must agree on live in `mobix-core/audio/`:
 the `fn`/`ts` link (`AudioFiles.kt` — `withAudio`, `documentAudioFiles`, `audioFileName`), the RIFF writer
-a `.xopp` sidecar needs (`WavWriter`), and the playhead's rules (`Playhead`). The window is a client of
+a `.xopp` sidecar needs (`WavWriter`), and the playhead's rules (`Playhead`, which
+[audio-replay.md](audio-replay.md) owns). The window is a client of
 them, so a stroke stamped on the PC replays on the tablet and a position means the same thing on both
 screens.
 
