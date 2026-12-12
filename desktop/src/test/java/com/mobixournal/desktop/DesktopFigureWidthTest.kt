@@ -1,14 +1,21 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.DesktopInk
+import com.mobixournal.desktop.ink.InkSample
+import com.mobixournal.desktop.ink.strokeOf
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.sheet.commitShape
 import com.mobixournal.desktop.sheet.figureDragWidth
+import com.mobixournal.desktop.sheet.figurePreviewFactor
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.Tool
+import com.mobixournal.render.InkPointer
+import com.mobixournal.render.InkPointerPhase
+import com.mobixournal.render.PointerKind
 import com.mobixournal.render.PressureCurve
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
@@ -24,8 +31,9 @@ import org.junit.rules.TemporaryFolder
  * the lift writes, for a rectangle and for a line beside it alike.
  *
  * The rule itself is `FigureWidthTest` in `mobix-core`; this suite is the window's half — that the drag
- * computes it from the press ([figureDragWidth]) and the commit writes it instead of `ink.width`, which
- * is what a `.mobix` save then stores.
+ * computes it from the press ([figureDragWidth]), that the live preview is painted at that same number
+ * ([figurePreviewFactor]), and that the commit writes it instead of `ink.width`, which is what a `.mobix`
+ * save then stores.
  */
 class DesktopFigureWidthTest {
 
@@ -55,6 +63,25 @@ class DesktopFigureWidthTest {
         } finally {
             tabs.closeAll()
         }
+    }
+
+    @Test
+    fun thePreviewPaintsTheWidthTheLiftWrites() {
+        val ink = DesktopInk(width = 6f)
+        val half = figureDragWidth(ink, pressure = 0.5f)
+        val pointer = InkPointer(
+            id = 1, x = 0f, y = 0f, pressure = 0.5f, timeMs = 0L,
+            tool = PointerKind.STYLUS, phase = InkPointerPhase.MOVE,
+        )
+        val samples = listOf(0.0, 1.0, 2.0).map { x -> InkSample(x, 0.0, figurePreviewFactor(ink, half), pointer) }
+
+        // The draft is painted at the tool's width; the factor is what makes that paint the drag's number.
+        val preview = strokeOf(Tool.PEN, 0xFF000000.toInt(), ink.width, samples)
+            ?: error("a draft of three samples is a stroke")
+        assertTrue(
+            "the preview paints the 3 pt the lift writes, not the 6 pt setting",
+            preview.points.all { it.width == 3.0 },
+        )
     }
 
     @Test

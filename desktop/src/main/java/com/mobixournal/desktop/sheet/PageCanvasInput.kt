@@ -444,6 +444,18 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
 internal fun figureDragWidth(ink: DesktopInk, pressure: Float): Double =
     ink.width.toDouble() * PressureFeel.factor(pressure)
 
+/**
+ * The factor a figure draft's samples carry while the drag is live.
+ *
+ * The sheet paints a draft at the tool's own width (`paintDraftPreviews`), and a figure's width is the
+ * pen's mean over the drag ([FigureWidthSamples]), so the preview's samples are scaled by the ratio of
+ * the two. With a plain factor of 1 the preview was the generic setting while the lift wrote the pen's
+ * width: the figure was drawn at one thickness and landed at another. Follows the drag, so it tracks
+ * the pressure over the whole gesture.
+ */
+internal fun figurePreviewFactor(ink: DesktopInk, widthPt: Double): Float =
+    if (ink.width > 0f) (widthPt / ink.width).toFloat() else 1f
+
 internal suspend fun AwaitPointerEventScope.shapeDrag(
     start: PointerInputChange,
     kind: ShapeKind,
@@ -510,7 +522,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
         }
         if (points.size < 2 || points.none { it.x != points.first().x || it.y != points.first().y }) return
         val pointer = samplePointer(lastChange)
-        val samples = points.map { point -> InkSample(point.x, point.y, 1f, pointer) }
+        val samples = points.map { point -> InkSample(point.x, point.y, figurePreviewFactor(ink, widths.mean), pointer) }
         Snapshot.withMutableSnapshot {
             draft.clear()
             draft.addAll(samples)
