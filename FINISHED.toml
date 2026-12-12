@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-settings-mobile-parity"
+title = "Align Desktop Settings Input, Files, and About with Mobile"
+description = "Removed sidebar 2dp blue stripe, replaced Input preset Save/Cancel text links with DesktopButton controls, protected Default preset from deletion, removed ZIPPED from Files default format cards and added .mobix/.xopp icons, and updated About to use appIcon() and two door cards."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: DesktopTheme & DesktopButton; glyph: appIcon, xournalppIcon & ChromeGlyph; parity: aligned Files & About with mobile; tests: DesktopSettings* (36/36), DocsGuardTest, SourceStructureTest & :desktop:createDistributable"
+
+[[task]]
 id = "redesign-desktop-settings-inspector"
 title = "Redesign Desktop Settings and Inspector UI"
 description = "Centralized DesktopSpacing and group surface tokens in DesignTokens/DesktopTheme; rebuilt Settings modal (224 dp full-height sidebar without live previews, unified pane header, neutral group headings, 8 dp tonal groups, horizontal sliders, inline pencil rename on preset chips, MX About card) and Inspector lane (340 dp width, 16 dp grid, 2-col domain/geometry/display rows, left-aligned checkboxes, None fill swatch, extracted PlotInspector); updated desktop-settings, desktop-controls, interface-contract, and selection-actions docs; refreshed :desktop:createDistributable; verified :app:testDebugUnitTest (1800/1800), :app:compileDebugAndroidTestKotlin, and desktop UI/settings/inspector/theme/popup suites (1274/1279 in :desktop:test; 1 unrelated pre-existing DesktopDwellTest failure)."

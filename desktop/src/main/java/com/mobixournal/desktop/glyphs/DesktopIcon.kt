@@ -16,8 +16,13 @@ import androidx.compose.ui.res.useResource
  *
  * Null when the resource cannot be read, so a broken asset costs an icon and never the window.
  */
-internal fun appIcon(): Painter? = runCatching {
-    useResource("icon.png") { stream -> BitmapPainter(loadImageBitmap(stream)) }
+internal fun appIcon(): Painter? = loadResourcePainter("icon.png")
+
+/** The Xournal++ document format icon bundled in desktop resources, matching Android's format card. */
+internal fun xournalppIcon(): Painter? = loadResourcePainter("xournalpp_icon.png")
+
+private fun loadResourcePainter(resource: String): Painter? = runCatching {
+    useResource(resource) { stream -> BitmapPainter(loadImageBitmap(stream)) }
 }.getOrNull()
 
 /**

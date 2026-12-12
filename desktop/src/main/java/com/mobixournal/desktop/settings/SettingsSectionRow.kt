@@ -25,9 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -65,14 +63,6 @@ internal fun SettingsSectionRow(
             .fillMaxWidth()
             .heightIn(min = SettingsMetrics.INDEX_ROW_HEIGHT)
             .hoverFill(DesktopTheme.controlShape, active = selected, base = rowFill)
-            .drawBehind {
-                if (selected) drawLine(
-                    DesktopTheme.accent,
-                    Offset(2.dp.toPx(), 8.dp.toPx()),
-                    Offset(2.dp.toPx(), size.height - 8.dp.toPx()),
-                    strokeWidth = 2.dp.toPx(),
-                )
-            }
             .border(
                 width = 1.dp,
                 color = if (focused && !selected) DesktopTheme.accent else Color.Transparent,

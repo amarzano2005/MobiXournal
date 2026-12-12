@@ -1,5 +1,7 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.glyphs.appIcon
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
+import com.mobixournal.desktop.glyphs.xournalppIcon
 import com.mobixournal.design.BuildVersions
 import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.ink.FrameMeter
@@ -17,6 +19,7 @@ import com.mobixournal.desktop.tools.FiguresSettings
 import com.mobixournal.desktop.tools.formatNumber
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -261,7 +265,7 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
         StylusPresetCarousel(policy)
         SettingsFullSliderRow(
             label = "Minimum pressure",
-            note = "Floor threshold: the thinnest stroke drawn under light contact.",
+            note = "Thinnest stroke drawn under light contact.",
             value = policy.minimumPressure,
             range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
             step = 0.01f,
@@ -443,28 +447,44 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
 /** **Documents**: the container a new file is written as, and the sheet it starts on. */
 @Composable
 private fun DocumentsSettings(policy: DesktopSettingsState) {
-    SettingsGroup("New documents", summary = "Opened files keep their format; Save As converts either way.") {
+    val mobixPainter = remember { appIcon() }
+    val xoppPainter = remember { xournalppIcon() }
+    val formats = DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS
+    SettingsGroup("New documents", summary = "Used for new documents. Opened files keep their format; Save As converts.") {
         Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
             Text("Default format", color = DesktopTheme.ink, style = DesktopTheme.body)
             Spacer(Modifier.height(10.dp))
-            SettingsAdaptiveGrid(itemCount = DesktopNewDocumentFormat.entries.size, columns = 3) { idx ->
-                val format = DesktopNewDocumentFormat.entries[idx]
+            SettingsAdaptiveGrid(itemCount = formats.size, columns = 2) { idx ->
+                val format = formats[idx]
                 val selected = policy.newDocumentFormat == format
                 val cardTitle = when (format) {
                     DesktopNewDocumentFormat.MOBIX -> ".mobix"
-                    DesktopNewDocumentFormat.XOPP -> ".xopp (Gzip)"
-                    DesktopNewDocumentFormat.ZIPPED -> ".xopp (Package)"
+                    DesktopNewDocumentFormat.XOPP,
+                    DesktopNewDocumentFormat.ZIPPED -> ".xopp"
                 }
                 val cardDescription = when (format) {
                     DesktopNewDocumentFormat.MOBIX -> "Native format with editable figures, tables and audio."
-                    DesktopNewDocumentFormat.XOPP -> "Standard single-file Xournal++ document."
-                    DesktopNewDocumentFormat.ZIPPED -> "Zipped Xournal++ bundle with embedded assets."
+                    DesktopNewDocumentFormat.XOPP,
+                    DesktopNewDocumentFormat.ZIPPED -> "Standard Xournal++ document for universal compatibility."
+                }
+                val iconPainter = when (format) {
+                    DesktopNewDocumentFormat.MOBIX -> mobixPainter
+                    DesktopNewDocumentFormat.XOPP,
+                    DesktopNewDocumentFormat.ZIPPED -> xoppPainter
                 }
                 SettingsSchematicTile(
                     selected = selected,
                     onClick = { policy.chooseNewDocumentFormat(format) },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (iconPainter != null) {
+                            Image(
+                                painter = iconPainter,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp).clip(DesktopTheme.controlShape),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(
                             cardTitle,
                             color = if (selected) DesktopTheme.accent else DesktopTheme.ink,
@@ -483,14 +503,20 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
                     )
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                ".mobix preserves live interactive elements (plots, tables, shapes). .xopp exports elements as standard ink for universal compatibility.",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+            )
         }
+    }
+    SettingsGroup("Saving & backgrounds") {
         SettingsRow(
             label = "Embed PDF backgrounds",
             note = "Store imported PDFs inside .mobix and .xopp files so notebooks stay self-contained.",
             checked = policy.embedPdfBackgrounds, onClick = { policy.chooseEmbedPdfBackgrounds(!policy.embedPdfBackgrounds) },
         ) { SettingsSwitch(policy.embedPdfBackgrounds) }
-    }
-    SettingsGroup("Saving & defaults") {
         SettingsRow(
             label = "Save automatically",
             note = "Writes the document after you stop writing. Only for one that already has a file.",

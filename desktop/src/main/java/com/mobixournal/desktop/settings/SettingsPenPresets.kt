@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
@@ -90,9 +91,10 @@ internal fun StylusPresetCarousel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val live = policy.selectedPenPresetId
-            val deletable = policy.penPresets.size > 1
+            val multiPreset = policy.penPresets.size > 1
             for (preset in policy.penPresets) {
                 val selected = preset.id == live
+                val deletable = multiPreset && preset.id != DesktopPenPreset.DEFAULT_ID
                 val rim = if (selected) DesktopTheme.accent else DesktopTheme.borderStrong
                 val fill = if (selected) DesktopTheme.accent.copy(alpha = 0.14f) else DesktopTheme.control
                 Row(
@@ -145,19 +147,25 @@ private fun PresetNameBlock(policy: DesktopSettingsState, inset: Dp) {
                 onCancel = policy::cancelPresetSave,
             )
             Spacer(Modifier.width(DesktopSpacing.space2))
-            SettingsTextAction(
-                text = "Save",
-                enabled = !policy.presetDraft.isNullOrBlank(),
+            com.mobixournal.desktop.tools.DesktopButton(
+                label = "Save",
                 onClick = policy::commitPresetSave,
+                variant = com.mobixournal.desktop.tools.DesktopButtonVariant.Primary,
+                enabled = !policy.presetDraft.isNullOrBlank(),
+                minHeight = PRESET_MARK_SIZE,
+                style = DesktopTheme.label,
             )
-            SettingsTextAction(
-                text = "Cancel",
-                tone = DesktopTheme.inkSecondary,
+            Spacer(Modifier.width(DesktopSpacing.space1))
+            com.mobixournal.desktop.tools.DesktopButton(
+                label = "Cancel",
                 onClick = policy::cancelPresetSave,
+                variant = com.mobixournal.desktop.tools.DesktopButtonVariant.Ghost,
+                minHeight = PRESET_MARK_SIZE,
+                style = DesktopTheme.label,
             )
         }
         Text(
-            "Enter saves it, Esc puts the field away.",
+            "Enter saves, Esc cancels.",
             color = DesktopTheme.inkMuted,
             style = DesktopTheme.label,
             modifier = Modifier.padding(top = DesktopSpacing.space1),
@@ -182,7 +190,7 @@ private fun PresetRenameMark(name: String, enabled: Boolean, onRename: () -> Uni
         Canvas(Modifier.size(12.dp)) {
             drawChromeGlyph(
                 ChromeGlyph.EDIT,
-                if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted,
+                if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkSecondary.copy(alpha = 0.5f),
             )
         }
     }

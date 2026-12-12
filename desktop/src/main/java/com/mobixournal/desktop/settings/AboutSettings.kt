@@ -6,6 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ProjectLinks
+import com.mobixournal.desktop.glyphs.appIcon
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 
@@ -48,6 +54,7 @@ internal fun AboutSettings() {
 @Composable
 private fun AboutBuildGroup() {
     var copied by remember { mutableStateOf(false) }
+    val icon = remember { appIcon() }
     SettingsGroup("MobiXournal Desktop") {
         Column(Modifier.fillMaxWidth().padding(DesktopSpacing.space4)) {
             Row(
@@ -55,14 +62,22 @@ private fun AboutBuildGroup() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
             ) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
-                        .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
+                if (icon != null) {
+                    Image(
+                        painter = icon,
+                        contentDescription = "MobiXournal",
+                        modifier = Modifier.size(44.dp).clip(DesktopTheme.controlShape),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
+                            .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
+                    }
                 }
                 Column(Modifier.weight(1f)) {
                     Row(
@@ -129,25 +144,44 @@ private fun AboutBuildGroup() {
 
 @Composable
 private fun AboutProjectGroup() {
-    SettingsGroup("Tell the project", summary = "Each command opens the project's own page in your browser.") {
-        SettingsCommandRow(
-            SettingsCommandAction(
-                label = "Report a problem",
-                note = "Opens the bug report form: what you did, what happened, and the build in hand.",
-                onClick = { openPage(ProjectLinks.newIssue(ProjectLinks.BUG_TEMPLATE)) },
-            ),
-            SettingsCommandAction(
-                label = "Suggest an idea",
-                note = "Opens the feature request form: something you want to do that the window cannot do yet.",
-                onClick = { openPage(ProjectLinks.newIssue(ProjectLinks.FEATURE_TEMPLATE)) },
-            ),
-            SettingsCommandAction(
-                label = "Open the project on GitHub",
-                note = "Source code, release downloads, and every report already filed.",
+    SettingsGroup("Tell the project", summary = "Each card opens the project's own page in your browser.") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
+            SettingsAdaptiveGrid(itemCount = 2, columns = 2) { idx ->
+                val isBug = idx == 0
+                val glyph = if (isBug) ChromeGlyph.DESCRIPTION else ChromeGlyph.ADD
+                val title = if (isBug) "Report a problem" else "Suggest an idea"
+                val note = if (isBug) {
+                    "Opens the bug form: what you did, what happened, and the build in hand."
+                } else {
+                    "Opens the feature form: something you want to do that the app cannot do yet."
+                }
+                val url = ProjectLinks.newIssue(if (isBug) ProjectLinks.BUG_TEMPLATE else ProjectLinks.FEATURE_TEMPLATE)
+                SettingsSchematicTile(
+                    selected = false,
+                    onClick = { openPage(url) },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(16.dp)) { drawChromeGlyph(glyph, DesktopTheme.accent) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(title, color = DesktopTheme.ink, style = DesktopTheme.subtitle)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                }
+            }
+        }
+        SettingsRow(
+            label = "Project repository",
+            note = "Source code, release downloads, and every report already filed.",
+        ) {
+            DesktopButton(
+                label = "Open on GitHub",
+                variant = com.mobixournal.desktop.tools.DesktopButtonVariant.Secondary,
+                style = DesktopTheme.label,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
                 onClick = { openProjectPage() },
-            ),
-            spacing = DesktopSpacing.space3,
-        )
+            )
+        }
     }
 }
 

@@ -205,6 +205,9 @@ enum class DesktopNewDocumentFormat(
          */
         val DEFAULT: DesktopNewDocumentFormat = MOBIX
 
+        /** Formats offered as the default for new documents (aligned with mobile `NewDocumentFormat`). */
+        val NEW_DOCUMENT_OPTIONS: List<DesktopNewDocumentFormat> = listOf(MOBIX, XOPP)
+
         fun of(name: String?): DesktopNewDocumentFormat =
             entries.firstOrNull { it.name.equals(name?.trim(), ignoreCase = true) } ?: DEFAULT
 
