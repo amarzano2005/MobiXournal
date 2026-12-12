@@ -30,4 +30,5 @@ This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 ## How it works
 
-- [audio.md](audio.md) — audio capture, stroke timestamps, karaoke replay, and export rules.
+- [audio.md](audio.md) — audio capture, stroke timestamps, and where a recording goes when the file leaves.
+- [audio-replay.md](audio-replay.md) — the playhead, seeking, and the karaoke that follows the ink.

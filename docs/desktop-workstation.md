@@ -176,8 +176,9 @@ previewed while it is drawn and committed on lift as **one edit** through the ta
   sitting **immediately left of Save**, with the take's `mm:ss` and level beside them, and the take
   indicator plus any one-sentence report on the status bar. Recordings are `.wav` sidecars in
   `%APPDATA%\MobiXournal\audio`, adopted on open and written back on save, so an edit here cannot lose them
-  ([`audio.md`](audio.md) owns the format). A clip makes the capsule the **transport** — readout, scrubber,
-  speed (1×–2×) — and while it sounds the page is painted **per stroke**, the writing following the
+  ([`audio.md`](audio.md) owns the format, [`audio-replay.md`](audio-replay.md) the transport and the
+  karaoke). A clip makes the capsule the **transport** — readout, scrubber, speed (1×–2×) — and while it
+  sounds the page is painted **per stroke**, the writing following the
   recording. **Audio tap** — the pill's Play, or `Y` — replays from the point touched, and a take or a clip belongs to **its tab**; Settings → Audio picks the devices.
 - **Opens its file commands from one flat list**: the header's hamburger opens a 272 dp surface with one
   hairline, and every command in it is the **same row** — a 16 dp catalogue glyph, its name, and its

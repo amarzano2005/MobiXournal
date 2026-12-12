@@ -1,6 +1,7 @@
 # Audio replay: the playhead and the karaoke
 
 > Read when you touch playback, the playhead, seeking, or the karaoke that follows the ink.
+> For the task: [Recording audio while you write](guide-audio.md), [The words this guide uses](guide-glossary.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
 
