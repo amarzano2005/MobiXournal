@@ -22,7 +22,7 @@ the JVM suite rather than being caught in review. The sizes are enforced by `Sou
 
 ## The window's packages (`desktop/`)
 
-The window used to be **200 files in one flat package**. It is now eight, by subject — and this list is the
+The window used to be **200 files in one flat package**. It is now one package per subject — and this list is the
 closed part of the rule: a file that is not in one of them fails the build, and so does a package that is not
 in this table.
 

@@ -11,7 +11,7 @@ import org.junit.Test
  * `SourceStructureTest` owns how big a file and a function may be; this owns **where code lives**, which is the
  * half a size budget cannot see: a project can pass every line limit and still be a pile if every file sits in
  * one package. The window was exactly that — 200 files in `com.mobixournal.desktop` — and the guard exists so
- * it cannot happen again, and so the seven packages it was split into keep meaning something.
+ * it cannot happen again, and so the packages it was split into keep meaning something.
  *
  * What is checked, and why each one is here rather than in a review:
  *
