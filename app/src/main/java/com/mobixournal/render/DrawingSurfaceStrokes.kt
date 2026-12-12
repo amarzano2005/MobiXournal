@@ -564,7 +564,7 @@ internal fun DrawingSurfaceView.audioTap(event: MotionEvent, pointerIndex: Int) 
     val stroke = AudioTap.pickStroke(page, xPt, yPt)
     val baseRef = stroke?.audioRef()
     // The tap hands over the recording the stroke names, and nothing else: playback **starts at 0:00**
-    // (`docs/audio.md`, mode 2). A stroke's offset records when it was drawn — telemetry about the ink —
+    // (`docs/audio-replay.md`, mode 2). A stroke's offset records when it was drawn — telemetry about the ink —
     // and is not a place the user asked the clip to begin at, so the tap does not seek into it.
     onAudioTap?.invoke(baseRef)
 }

@@ -1,6 +1,6 @@
 # Audio replay: the playhead and the karaoke
 
-> Read when you touch playback, the playhead, seeking, or the karaoke that follows the ink.
+> Read when you touch playback, the playhead, seeking, the audio tap, or the karaoke that follows the ink.
 > For the task: [Recording audio while you write](guide-audio.md), [The words this guide uses](guide-glossary.md).
 
 _One spoke of the architecture docs; the index is [architecture.md](architecture.md)._
@@ -46,17 +46,27 @@ the loop ends.
 carries a **scrubber** over the clip's own length. Dragging it moves the playhead (`AudioSession.seek`,
 which walks a held clip and seeks a sounding one, reusing the one player), and the canvas repaints where
 it landed — one publish per drag step rather than a frame per vsync, since nothing moves between the
-drag's events. The **ink-to-audio** direction is the Play object tap, and the clip it starts **always begins at 0:00**: a
-stroke's offset records when it was drawn — telemetry about the ink — and is not a place the user asked
-playback to begin, so neither a tap nor the Play control seeks into the recording. `KaraokeStrokeAnimator.seekTimeMs`
-still lands a point-precise start for a caller that wants one, and is library code in both shells. **Which** stroke that is comes from `AudioTap.pickStroke`, and the stroke's **ink** decides
-it: a box rule is the right tolerance for grabbing an element and the wrong one for asking where in a
-recording a tap landed, because a diagonal stroke's rectangle covers everything around its ink — so the
-tap takes the topmost stroke whose **path** passes within reach of the point, falls back to the recorded
-stroke whose ink is nearest when the ink under the pointer carries no recording, and never lets a stroke
-drawn over a recording make that recording unreachable. Reading a timeline is the same question on the desktop: a stroke with no
-deltas — a `.xopp` import, a `.mobix` written before the telemetry landed — has no times to be precise
-with, and a gap *inside* one has its earlier points trusted and its later ones not, because summing a
+drag's events.
+
+*The ink-to-audio direction is the Play object tap.* `AudioTap.pickStroke` says which stroke the point
+landed on, and the stroke's **ink** decides it: a box rule is the right tolerance for grabbing
+an element and the wrong one for asking where in a recording a tap landed, because a diagonal
+stroke's rectangle covers everything around its ink. So the pick takes the topmost stroke whose
+**path** passes within reach of the point (its own half-width or `ElementBounds.TAP_PAD`, whichever
+is greater); when that ink carries no recording it falls back to the recorded stroke whose ink is
+nearest, so a stroke drawn over a recording never makes that recording unreachable; and it answers
+null when the point hit no ink at all, so the shell can say in one sentence why nothing plays instead
+of leaving the tap looking broken. With finger drawing off, a finger still pans the page and only the
+pen picks (`InputClassifier.playModePans`).
+
+*What that tap starts.* The two shells start the clip differently, and both are deliberate. The
+tablet hands over the recording itself, so playback begins **at 0:00**: a stroke's offset records
+when it was drawn, which is telemetry about the ink, not a place the user asked the clip to begin.
+The window seeks to the point touched instead (`DesktopAudioSession.tapAt`), through
+`KaraokeStrokeAnimator.seekTimeMs`, which adds the stroke's own deltas up to the nearest point. A
+stroke with no deltas — a `.xopp` import, a `.mobix` written before the telemetry landed — has no
+times to be precise with, so that seek falls back to its stamp, which is all it can promise; and a
+gap *inside* one keeps its earlier points trusted and its later ones unknown, because summing a
 missing delta as zero would start a clip too early rather than say it does not know.
 
 **The window runs both modes from the same objects.** `DesktopKaraoke` publishes the player's own position

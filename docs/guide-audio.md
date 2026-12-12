@@ -17,9 +17,11 @@ This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 ## Play back from your handwriting
 
-1. Tap the **Audio** tool/mode (**Play object**) and tap any recorded stroke.
-2. Playback jumps directly to the moment you wrote that word or stroke.
-3. While playing, future ink is dimmed and the active stroke grows in sync with the audio. Use the scrubber to seek anywhere in the clip.
+1. Tap the **Audio** tool/mode (**Play object**) and tap any recorded stroke to play its recording.
+   [audio-replay.md](audio-replay.md) owns what the tap picks and what it starts, and what a tap on a
+   blank spot answers.
+2. While playing, future ink is dimmed and the active stroke grows in sync with the audio. Use the
+   scrubber to seek anywhere in the clip.
 
 > **Tip:** With finger drawing turned off, you can scroll and pan the page with your finger while listening.
 
@@ -31,4 +33,4 @@ This page is true for Android **2.6.0** and desktop **1.6.0**.
 ## How it works
 
 - [audio.md](audio.md) — audio capture, stroke timestamps, and where a recording goes when the file leaves.
-- [audio-replay.md](audio-replay.md) — the playhead, seeking, and the karaoke that follows the ink.
+- [audio-replay.md](audio-replay.md) — the playhead, the audio tap, seeking, and the karaoke that follows the ink.
