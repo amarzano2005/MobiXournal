@@ -83,8 +83,8 @@ pushed the speed selector out of the pill.
 
 ## The window's playback (`desktop/`)
 
-The window has one player: the shared `Playhead` over the JVM's own decoders, so a clip behaves on the
-PC the way the same rules say it behaves on the tablet.
+The window has one player: the `Playhead` rules above, over the JVM's own decoders, so a clip behaves on
+the PC as those rules say it does on the tablet.
 
 *Playing back.* `DesktopAudioSources` reads a `.wav` as seekable PCM and an `.ogg` as Ogg pages
 (`OggOpus`, the container layer, pure Kotlin and tested without a device) around Opus packets decoded by
@@ -93,6 +93,25 @@ is refused in words — a plain JVM has no AAC decoder, and renaming it would be
 few kilobytes at a time (a lecture is never a `ShortArray`), writes them to a `SourceDataLine`, and
 reports its position through the shared `Playhead`, so a seek reads as where it was asked for until the
 sound arrives.
+
+*The transport.* A clip on screen turns the header's audio pill into the **transport**, because the window
+has no second surface for it: the pill's **Playback** state offers `[Play / Pause]` (accented) and `[Close]`
+(its Idle and Recording states are [audio.md](audio.md)'s), the readout becomes `position / length`, the
+buttons are joined by a **scrubber** (a hairline whose drag calls `seek`, landing on the clip's ends rather
+than past them — `scrubMs`), a **speed** button walks `1× · 1.25× · 1.5× · 2×`, and a **close** (the × after the speed)
+lets the clip go — nothing else in the window can, so without it a recording stayed on the header for
+good. A pause **holds** the streamed feeder rather than reading on: the loop waits at the held clip and a
+stopped line's empty write is never taken for the end of the take, which used to jump the playhead to its
+last word and close the transport on the pause. The speed is the feeder's own resample (`resample`,
+linear, applied per chunk), while the clock keeps counting the *recording's* frames — a clock counting
+written samples would run at half speed at 2× and put the karaoke a word behind. The transport's controls
+are the pill's, not a floating panel: the owner asked for the tablet's capsule in the window's header, and
+a second transport over the page would be a second place where "where am I" can be wrong. **Play starts
+the take, not a stroke**: the button plays the recording from its head, because a stroke's `ts` links that
+stroke to the sound rather than marking where the take begins — starting at the last stroke's stamp, which
+is what the page's last element answers, dropped the first seconds of any take written over more than one
+stroke. A clip already on screen resumes where it stands instead, and one that has ended plays again from
+its head.
 
 *What a seek costs.* A tap or a scrub is a **seek**, never a second open: the window keeps the decoder and
 the output line for the clip it already holds, and tapping that recording again repositions them, where
@@ -108,23 +127,6 @@ and a stutter. On a `.wav` it is arithmetic.
 sound already handed over; and the feeder finishes a chunk even when `SourceDataLine.write` accepts only
 part of it, because a dropped tail is a hole in the sound.
 
-*The transport.* A clip on screen turns the same capsule into the transport, because the window has no
-second surface for it: the readout becomes `position / length`, a **scrubber** appears between the buttons
-and the time (a hairline whose drag calls `seek`, landing on the clip's ends rather than past them —
-`scrubMs`), a **speed** button walks `1× · 1.25× · 1.5× · 2×`, and a **close** (the × after the speed)
-lets the clip go — nothing else in the window can, so without it a recording stayed on the header for
-good. A pause **holds** the streamed feeder rather than reading on: the loop waits at the held clip and a
-stopped line's empty write is never taken for the end of the take, which used to jump the playhead to its
-last word and close the transport on the pause. The speed is the feeder's own resample (`resample`,
-linear, applied per chunk), while the clock keeps counting the *recording's* frames — a clock counting
-written samples would run at half speed at 2× and put the karaoke a word behind. The transport's controls
-are the pill's, not a floating panel: the owner asked for the tablet's capsule in the window's header, and
-a second transport over the page would be a second place where "where am I" can be wrong. **Play starts
-the take, not a stroke**: the button plays the recording from its head, because a stroke's `ts` links that
-stroke to the sound rather than marking where the take begins — starting at the last stroke's stamp, which
-is what the page's last element answers, dropped the first seconds of any take written over more than one
-stroke. A clip already on screen resumes where it stands instead, and one that has ended plays again from
-its head.
-
-*A clip belongs to its tab too.* Switching documents lets the sound go, so the pill, the transport and
-the karaoke always describe the document on screen (`DesktopAudioSession.of` answers per tab).
+*A clip belongs to its tab, like a take.* Switching documents lets the sound go, so the pill, the
+transport and the karaoke always describe the document on screen (`DesktopAudioSession.of` answers per
+tab); [audio.md](audio.md) states the same rule for the take.

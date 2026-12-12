@@ -144,18 +144,17 @@ sentence and leaves no file behind.
 *The pill.* The audio controls adapt to the active mode on both shells (`AudioMiniCapsule` on Android,
 `HeaderAudioPill` left of Save on Desktop): **Idle** offers `[Mic]` and `[Play]` (with no disabled
 pause button); **Recording** switches to `[Stop]` and `[Pause / Resume recording]` (plus the take's
-`mm:ss` and level bar on Desktop); **Playback** switches to `[Play / Pause]` (accented) and `[Close]`
-(plus scrubber and speed on Desktop), while Play also **picks the audio tap** since the tool strip
-carries no slot for it. The status bar carries the take indicator (a record dot, the clock and the level)
-and the one sentence a failure has to say.
+`mm:ss` and level bar on Desktop), while Play also **picks the audio tap** since the tool strip carries
+no slot for it. **Playback** — `[Play / Pause]`, `[Close]`, the scrubber and the speed — is the
+transport, which [audio-replay.md](audio-replay.md) states. The status bar carries the take indicator (a
+record dot, the clock and the level) and the one sentence a failure has to say.
 
 *One document's audio, not the window's.* A machine has one microphone and one output, but a take belongs
 to the **tab it was started in** — `ownsRecording` in `mobix-core/audio/` is that rule, asked by both
 shells at the one place a stroke is committed. Its `fn`/`ts` land only on its own tab's ink; it is paused
 and stopped only from that tab, whose capsule shows the red stop while every other tab shows a disabled
 microphone naming the recording tab (`DesktopTabAudio.takeElsewhere`, `AudioUiState.recordingElsewhere`);
-and closing that tab finishes the take. A **clip** belongs to its tab too, which
-[audio-replay.md](audio-replay.md) states with the rest of the transport's rules.
+and closing that tab finishes the take.
 
 *The devices.* **Settings → Audio** picks the microphone and the output by the platform's own names, with
 **System default** first; the choice is stored as `audio.inputDevice` / `audio.outputDevice` and reaches
