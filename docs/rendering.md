@@ -210,8 +210,8 @@ into ordinary ink — strokes and text boxes — rather than painting it, so who
 
 Android background drawing uses one `BackgroundPainter` per thread behind `BackgroundRenderer`.
 Its Paint objects, destination rectangle and ruling memo are not shared by canvas and export workers.
-Desktop `StrokePathCache` uses identity-keyed LRU retention: at most 4096 recorded strokes and 32 draft
-identities, additionally bounded by 250000 and 200000 weighted input points respectively. A pressure
+Desktop `StrokePathCache` uses identity-keyed LRU retention: at most 16,384 recorded strokes and 32 draft
+identities, additionally bounded by 1,000,000 and 200,000 weighted input points respectively. A pressure
 outline counts twice; these are retention budgets, not exact native-byte estimates. Oversized geometry
 is drawn without caching. Eviction changes rebuild cost, never the stroke model or pressure rule.
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
