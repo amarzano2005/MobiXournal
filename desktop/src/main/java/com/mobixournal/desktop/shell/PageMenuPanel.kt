@@ -99,6 +99,8 @@ internal fun PageMenuPanel(actions: PageMenuActions, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(PageMenuMetrics.gap),
     ) {
         PageNavRow(actions, onClose)
+        PageSetupHeroRow(actions, onClose)
+        PageMenuRule()
         PageMenuHeading("Quick size")
         QuickSizeRow(actions, axis = PageMenuMetrics.Item.WIDTH)
         QuickSizeRow(actions, axis = PageMenuMetrics.Item.HEIGHT)
@@ -107,33 +109,36 @@ internal fun PageMenuPanel(actions: PageMenuActions, onClose: () -> Unit) {
             onClose()
             actions.removePage()
         }
-        PageMenuRule()
-        PageMenuRow(glyph = ChromeGlyph.PAGE_FORMAT, label = "Page format", enabled = true, value = actions.formatLabel) {
-            onClose()
-            actions.format()
+    }
+}
+
+@Composable
+private fun PageSetupHeroRow(actions: PageMenuActions, onClose: () -> Unit) {
+    val summary = listOfNotNull(actions.formatLabel, actions.backgroundLabel).joinToString(" · ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(PageMenuMetrics.heroHeight)
+            .background(DesktopTheme.control, DesktopTheme.popupRowShape)
+            .hoverFill(DesktopTheme.popupRowShape, active = false)
+            .pointerInput(Unit) { detectTapGestures { onClose(); actions.format() } }
+            .padding(horizontal = PageMenuMetrics.rowInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(PageMenuMetrics.glyphSlot), contentAlignment = Alignment.CenterStart) {
+            Canvas(Modifier.size(PageMenuMetrics.rowGlyph)) {
+                drawChromeGlyph(ChromeGlyph.DESCRIPTION, DesktopTheme.accent)
+            }
         }
-        PageMenuRow(
-            glyph = ChromeGlyph.PAGE_BACKGROUND,
-            label = "Page background",
-            enabled = true,
-            value = actions.backgroundLabel,
-        ) {
-            onClose()
-            actions.background()
+        Spacer(Modifier.width(PageMenuMetrics.glyphGap))
+        Column(Modifier.weight(1f)) {
+            Text("Page setup", color = DesktopTheme.ink, style = DesktopTheme.body, maxLines = 1)
+            if (summary.isNotEmpty()) {
+                Text(summary, color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
+            }
         }
-        PageMenuRule()
-        PageMenuHeading("Manage pages")
-        PageMenuRow(glyph = ChromeGlyph.CHEVRON_UP, label = "Move page up", enabled = actions.canMoveUp) {
-            onClose()
-            actions.movePageUp()
-        }
-        PageMenuRow(glyph = ChromeGlyph.CHEVRON_DOWN, label = "Move page down", enabled = actions.canMoveDown) {
-            onClose()
-            actions.movePageDown()
-        }
-        PageMenuRow(glyph = ChromeGlyph.DESCRIPTION, label = "Manage pages…", enabled = actions.canManage) {
-            onClose()
-            actions.managePages()
+        Canvas(Modifier.size(12.dp)) {
+            rotate(90f) { drawChromeGlyph(ChromeGlyph.CHEVRON_UP, DesktopTheme.accent) }
         }
     }
 }
@@ -280,6 +285,7 @@ internal object PageMenuMetrics {
     val width = 236.dp
     val padding = 4.dp
     val rowHeight = 30.dp
+    val heroHeight = 44.dp
     val headingHeight = 22.dp
     val ruleHeight = 7.dp
     val gap = 1.dp
@@ -305,17 +311,15 @@ internal object PageMenuMetrics {
      * wants "the format row" should say so instead of counting past the quick sizes to index seven.
      */
     enum class Item {
-        NAV, QUICK_SIZE, WIDTH, HEIGHT, ADD, REMOVE, RULE_ONE, FORMAT, BACKGROUND, RULE_TWO, MANAGE, MOVE_UP,
-        MOVE_DOWN, MANAGE_PAGES,
+        NAV, PAGE_SETUP, RULE_ONE, QUICK_SIZE, WIDTH, HEIGHT, ADD, REMOVE,
     }
 
     /** How tall each of those is; a rule is its own band of air. */
     fun heightOf(item: Item): Dp = when (item) {
-        Item.NAV, Item.WIDTH, Item.HEIGHT, Item.ADD, Item.REMOVE, Item.FORMAT, Item.BACKGROUND,
-        Item.MOVE_UP, Item.MOVE_DOWN, Item.MANAGE_PAGES,
-        -> rowHeight
-        Item.QUICK_SIZE, Item.MANAGE -> headingHeight
-        Item.RULE_ONE, Item.RULE_TWO -> ruleHeight
+        Item.NAV, Item.WIDTH, Item.HEIGHT, Item.ADD, Item.REMOVE -> rowHeight
+        Item.PAGE_SETUP -> heroHeight
+        Item.QUICK_SIZE -> headingHeight
+        Item.RULE_ONE -> ruleHeight
     }
 
     /** The top edge of [item], from the panel's own padding and the gaps between what stands above it. */
@@ -342,7 +346,7 @@ internal object PageMenuMetrics {
         if (next) width - padding - navInset - glyphButton / 2 else padding + navInset + glyphButton / 2
 
     /** The bottom of the panel's content, plus its padding — how tall the panel is. */
-    val bottom: Dp get() = top(Item.MANAGE_PAGES) + rowHeight + padding
+    val bottom: Dp get() = top(Item.REMOVE) + rowHeight + padding
 }
 
 /**

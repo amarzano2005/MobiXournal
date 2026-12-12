@@ -532,20 +532,14 @@ class DesktopSettings(val file: File = defaultFile()) {
     var pageSizeUnit: PageSizeUnit
         get() = PageSizeUnit.fromName(properties.getProperty(KEY_PAGE_UNIT))
         set(value) { properties.setProperty(KEY_PAGE_UNIT, value.name); save() }
+    internal fun readProp(key: String): String? = properties.getProperty(key)
+    internal fun writeProps(vararg pairs: Pair<String, String>) { for ((k, v) in pairs) properties.setProperty(k, v); save() }
 
-    /**
-     * Whether the window writes a document by itself once its edits go quiet.
-     *
-     * Off until asked (`AutoSavePolicy`), and stored under the Documents section that owns the switch: a
-     * window that writes files on its own before being told to is a window that surprises people.
-     */
+    /** Whether the window writes a document by itself once its edits go quiet. */
     var autoSave: Boolean
         get() = properties.getProperty(KEY_AUTO_SAVE)?.trim()?.toBooleanStrictOrNull()
             ?: SharedSettings.bool("documents.autoSave")
-        set(value) {
-            properties.setProperty(KEY_AUTO_SAVE, value.toString())
-            save()
-        }
+        set(value) { properties.setProperty(KEY_AUTO_SAVE, value.toString()); save() }
 
     private fun writePageSize(widthPt: Double, heightPt: Double) {
         if (!(widthPt > 0.0) || !(heightPt > 0.0)) return

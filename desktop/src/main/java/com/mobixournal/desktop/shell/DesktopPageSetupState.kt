@@ -5,9 +5,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.Tool
+import com.mobixournal.render.BackgroundGrid
 import com.mobixournal.render.BackgroundRuling
+import com.mobixournal.render.PageSetupSpecs
 import com.mobixournal.render.PageSizeStep
+import com.mobixournal.render.PageTemplates
+import com.mobixournal.render.Stationery
 
 /**
  * The window's **page setup**, as a piece of the shell's state: which section of the surface is up, and
@@ -60,10 +68,60 @@ internal class DesktopPageSetupState(
         if (mm <= 0.0) return
         editActive { page ->
             val solid = page.background as? Background.Solid ?: return@editActive page
-            val config = BackgroundRuling.parse(solid.config)
-                .withPt(BackgroundRuling.KEY_SPACING, mm * PageSetup.MM_PT)
-                .text()
+            val config = PageSetupSpecs.rulingConfig(solid.style, mm, solid.config)
             page.copy(background = solid.copy(config = config))
+        }
+    }
+
+    /** Change the active page's solid **paper tint**. */
+    fun setColor(colorArgb: Int) {
+        editActive { page ->
+            val solid = page.background as? Background.Solid ?: return@editActive page
+            if (solid.color == colorArgb) page else page.copy(background = solid.copy(color = colorArgb))
+        }
+    }
+
+    /** Apply a [Stationery] preset (paper ruling or drawn Cornell layer) as one undo step. */
+    fun applyStationery(kind: Stationery) {
+        editActive { page ->
+            val style = PageTemplates.styleOf(kind)
+            val bg = page.background
+            if (style != null) {
+                if (bg is Background.Solid) {
+                    page.copy(background = bg.copy(style = style, config = PageTemplates.configOf(kind)))
+                } else {
+                    page
+                }
+            } else {
+                val rules = PageTemplates.strokesOf(kind, page.width, page.height)
+                if (rules.isEmpty()) {
+                    page
+                } else {
+                    val templateInk = 0xFF000000.toInt() or BackgroundGrid.LINED_RGB
+                    val elements = rules.map { points ->
+                        Stroke(Tool.PEN, templateInk, "round", points, true, lineStyle = LineStyle.PLAIN)
+                    }
+                    page.copy(layers = page.layers + Layer(elements, PageTemplates.layerName(kind)))
+                }
+            }
+        }
+    }
+
+    /** Restore default size and (for solid sheets) default paper background in one undo step. */
+    fun applyDefaults(widthPt: Double, heightPt: Double, style: String, rulingMm: Double, colorArgb: Int) {
+        if (widthPt <= 0.0 || heightPt <= 0.0) return
+        editActive { page ->
+            val bg = page.background
+            val nextBg = if (bg is Background.Solid) {
+                bg.copy(
+                    style = PageSetupSpecs.sanitizeStyle(style),
+                    config = PageSetupSpecs.rulingConfig(style, rulingMm, bg.config),
+                    color = colorArgb,
+                )
+            } else {
+                bg
+            }
+            page.copy(width = widthPt, height = heightPt, background = nextBg)
         }
     }
 

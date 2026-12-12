@@ -535,18 +535,7 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
  */
 @Composable
 private fun PageSettings(policy: DesktopSettingsState) {
-    SettingsGroup("Page") {
-        SettingsRow(
-            label = "Default page",
-            note = "Starting dimensions for new pages (configured in Page format).",
-        ) {
-            Text(
-                formatNumber(policy.pageWidthPt) + " × " + formatNumber(policy.pageHeightPt) + " pt",
-                color = DesktopTheme.ink,
-                style = DesktopTheme.numeric,
-            )
-        }
-    }
+    DefaultSheetSettingsStudio(policy)
 }
 
 /**

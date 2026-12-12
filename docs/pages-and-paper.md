@@ -102,18 +102,16 @@ A selection is refused rather than half-honoured when it would empty the
 document or already starts where the move asks, and `PageRanges` owns those sentences, so the panel's dead
 buttons and the commands behind them cannot disagree.
 
-**The menu's shape** is the tablet's, and the window keeps it: a page **navigator** at the top (the sheet
-in view between the arrows that step it), two **quick sizes** that nudge the measure by the shared
-`PageSizeStep` without opening a dialog (each row gives its number a fixed, trailing-aligned slot in tabular
-figures — `TabularFiguresStyle` — so the two measures end on the same line and the arrows never touch the
-digits), *Add page* / *Remove page*, then *Page format* and *Page
-background* with their live answers printed at the end of the row and every row wearing its **glyph** in a
-leading slot, as the phone's menu items do. The window keeps **Manage pages** as a section of its own at
-the foot of that menu — *Move page up*, *Move page down*, *Manage pages…* — so the rows the two shells share
-(quick size, add/remove, the page's two questions) stay adjacent. The tablet keeps none of those three rows:
-its page list steps a pick by one place with its own arrows, and the typed range is the gear that stands
-between the lane's two tabs and its close (`ChromeGlyph.PAGE_RANGE` — the **Settings** gear with the **Pages**
-sheet in its hub), so a command that asks about the whole list lives where the list is read.
+**The menu's shape** is the tablet's on both shells: a page **navigator** at the top (the sheet
+in view between the arrows that step it), a unified **Page setup** hero row onto the horizontal
+page-setup dialog (live preview, paper tint, format, orientation, unit, custom dimensions, ruling,
+spacing, and `Stationery` templates from `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
+that nudge the measure by the shared `PageSizeStep` without opening a dialog (each row gives its number
+a fixed, trailing-aligned slot in tabular figures — `TabularFiguresStyle` — so the two measures end on
+the same line and the arrows never touch the digits), and *Add page* / *Remove page*. Both shells keep
+**Manage pages** (`PageRangePanel` on desktop, `PageRangeDialog` on Android) inside the **Pages** view
+header of the navigation sidebar (`ChromeGlyph.SWAP_VERT`), so bulk page operations live where the page
+list is read.
 
 **The tablet's page list.** The window keeps a page strip down its edge; the tablet opens one from the
 **capsule beside the search** in the top bar (`NavigationCapsule`: its page-list half is an icon on compact

@@ -63,8 +63,6 @@ internal fun FormatSection(
     /** The stored unit the fields are written in ([PageSizeUnit]) — the quick size's too. */
     unit: PageSizeUnit,
     onUnit: (PageSizeUnit) -> Unit,
-    /** A new default sheet, in points: the last line of the section (`DefaultLine`). */
-    onDefault: (Double, Double) -> Unit,
 ) {
     var picked by remember { mutableStateOf(unit) }
     val landscape = page.width > page.height
@@ -143,12 +141,8 @@ internal fun FormatSection(
         ),
         color = DesktopTheme.inkMuted,
         style = DesktopTheme.numeric,
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = 6.dp),
     )
-    // The tablet keeps its **page settings** in this same dialog: what a new sheet is born on, under the
-    // size of the one in view, so the two cannot drift apart or become two places to look. One list, not a
-    // section of its own — the default is a line of the page's own settings, the way the tablet draws it.
-    DefaultLine(page, defaultSize, onDefault)
 }
 
 /**

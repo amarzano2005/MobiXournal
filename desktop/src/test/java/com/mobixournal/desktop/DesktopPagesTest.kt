@@ -162,13 +162,9 @@ class DesktopPagesTest {
         try {
             var at = 2_000L
             for (item in listOf(
+                PageMenuMetrics.Item.PAGE_SETUP,
                 PageMenuMetrics.Item.ADD,
                 PageMenuMetrics.Item.REMOVE,
-                PageMenuMetrics.Item.FORMAT,
-                PageMenuMetrics.Item.BACKGROUND,
-                PageMenuMetrics.Item.MOVE_UP,
-                PageMenuMetrics.Item.MOVE_DOWN,
-                PageMenuMetrics.Item.MANAGE_PAGES,
             )) {
                 tap(scene, PageMenuMetrics.width.value / 2f, PageMenuMetrics.centre(item).value, at)
                 at += 512L
@@ -176,11 +172,7 @@ class DesktopPagesTest {
 
             assertEquals("add ran", 1, add)
             assertEquals("remove ran", 1, remove)
-            assertEquals("format ran", 1, format)
-            assertEquals("and so did the paper", 1, background)
-            assertEquals("move up ran", 1, up)
-            assertEquals("move down ran", 1, down)
-            assertEquals("the typed range ran", 1, manage)
+            assertEquals("page setup ran", 1, format)
         } finally {
             scene.close()
         }
@@ -220,12 +212,9 @@ class DesktopPagesTest {
         try {
             var at = 3_000L
             for (item in listOf(
+                PageMenuMetrics.Item.PAGE_SETUP,
                 PageMenuMetrics.Item.ADD,
                 PageMenuMetrics.Item.REMOVE,
-                PageMenuMetrics.Item.MOVE_UP,
-                PageMenuMetrics.Item.MOVE_DOWN,
-                PageMenuMetrics.Item.FORMAT,
-                PageMenuMetrics.Item.BACKGROUND,
             )) {
                 tap(scene, PageMenuMetrics.width.value / 2f, PageMenuMetrics.centre(item).value, at)
                 at += 512L
@@ -233,10 +222,7 @@ class DesktopPagesTest {
 
             assertEquals("add still works", 1, add)
             assertEquals("remove is dead", 0, remove)
-            assertEquals("moving up is dead", 0, up)
-            assertEquals("and so is moving down", 0, down)
-            assertEquals("format still works", 1, format)
-            assertEquals("and so does the paper", 1, background)
+            assertEquals("page setup still works", 1, format)
         } finally {
             scene.close()
         }

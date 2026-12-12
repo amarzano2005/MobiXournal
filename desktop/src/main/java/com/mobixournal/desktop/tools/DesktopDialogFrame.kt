@@ -47,6 +47,9 @@ internal enum class DialogWidth(val dp: Dp) {
 
     /** A question that carries a grid or a preview beside its words. */
     Wide(520.dp),
+
+    /** A two-column studio dialog (unified Page setup with live sheet preview). */
+    Studio(640.dp),
 }
 
 /**

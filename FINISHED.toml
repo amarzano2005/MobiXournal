@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-unified-page-setup"
+title = "Unify desktop Page setup, sidebar Manage pages, and Canvas Sheet Studio"
+description = "Shared PageTemplates/PageSetupSpecs in mobix-core; unified desktop PageSetup dialog with live preview, tint, templates, and defaults; cleaned PageMenuPanel and moved Manage pages to PageSidebar; added live Default sheet studio in desktop Canvas Settings; removed Figure width from Settings; verified DocsGuardTest, SourceStructureTest, targeted desktop tests, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: DesktopDialogFrame Studio modal with opaque DesktopTheme tokens; glyph: ChromeGlyph.SWAP_VERT in SidebarViewSwitch; parity: unified PageSetup, sidebar Manage, and Default sheet studio matching mobile; docs: updated pages-and-paper.md and desktop-ui-layout.md; tests: DocsGuardTest, SourceStructureTest, DesktopPagesTest, DesktopPageSetupTest, PageSidebarDragTest, PageSelectionSceneTest"
+
+[[task]]
 id = "desktop-settings-mobile-parity"
 title = "Align Desktop Settings Input, Files, and About with Mobile"
 description = "Removed sidebar 2dp blue stripe, replaced Input preset Save/Cancel text links with DesktopButton controls, protected Default preset from deletion, removed ZIPPED from Files default format cards and added .mobix/.xopp icons, and updated About to use appIcon() and two door cards."

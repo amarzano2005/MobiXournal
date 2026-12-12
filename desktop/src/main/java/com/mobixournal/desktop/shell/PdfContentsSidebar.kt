@@ -23,6 +23,7 @@ import com.mobixournal.design.ToolGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.clickable
@@ -96,10 +97,16 @@ enum class DesktopSidebarView {
  * ([DesktopTab.contentsView]), so switching tabs and coming back finds the view where it was left.
  */
 @Composable
-internal fun SidebarViewSwitch(view: DesktopSidebarView, onView: (DesktopSidebarView) -> Unit) {
+internal fun SidebarViewSwitch(
+    view: DesktopSidebarView,
+    canManage: Boolean = false,
+    onManagePages: () -> Unit = {},
+    onView: (DesktopSidebarView) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         DesktopSidebarView.entries.forEach { option ->
             val picked = option == view
@@ -112,6 +119,31 @@ internal fun SidebarViewSwitch(view: DesktopSidebarView, onView: (DesktopSidebar
                 style = DesktopTheme.field,
             )
         }
+        if (view == DesktopSidebarView.PAGES && canManage) {
+            DesktopIconAction(
+                glyph = ChromeGlyph.SWAP_VERT,
+                label = "Manage pages",
+                onClick = onManagePages,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DesktopIconAction(
+    glyph: ChromeGlyph,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(28.dp)
+            .background(DesktopTheme.control, DesktopTheme.controlShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(14.dp)) { drawChromeGlyph(glyph, DesktopTheme.inkSecondary) }
     }
 }
 

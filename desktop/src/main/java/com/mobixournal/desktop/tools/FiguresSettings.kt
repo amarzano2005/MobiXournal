@@ -20,7 +20,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun FiguresSettings(policy: DesktopSettingsState) {
     FigureRecognitionSettings(policy)
-    FigureWidthSettings(policy)
     FigureLockSettings(policy)
     SettingsGroup("Placement") {
         val shape = policy.figures.shape
@@ -76,37 +75,6 @@ private fun FigureRecognitionSettings(policy: DesktopSettingsState) {
                     onValue = policy.figures::chooseRecognitionSensitivity,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun FigureWidthSettings(policy: DesktopSettingsState) {
-    val widths = PenPalette.DEFAULT_WIDTHS
-    val letters = listOf("S", "M", "L")
-    SettingsGroup("Figure width") {
-        SettingsSelect(
-            label = "Preset",
-            note = "Standard stroke widths for figure tools (pen widths stay in toolbar color capsule).",
-            options = widths.indices.toList(),
-            picked = PenPalette.widthSlot(policy.figures.width),
-            optionLabel = { index ->
-                val name = letters.getOrNull(index) ?: "${index + 1}"
-                "$name — ${String.format(Locale.ROOT, "%.1f", widths[index])} pt"
-            },
-            onPick = { index -> policy.figures.chooseWidth(widths[index]) },
-        )
-        SettingsRow(
-            label = "Width",
-            note = "Custom stroke width in points (figure tools ignore pen pressure).",
-        ) {
-            SettingsSlider(
-                value = policy.figures.width,
-                range = widths.first()..widths.last(),
-                step = 0.25f,
-                format = { String.format(Locale.ROOT, "%.2f pt", it) },
-                onValue = policy.figures::chooseWidth,
-            )
         }
     }
 }

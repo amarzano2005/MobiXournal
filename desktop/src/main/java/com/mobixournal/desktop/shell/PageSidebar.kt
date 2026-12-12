@@ -158,6 +158,8 @@ fun PageSidebar(
     onPastePages: () -> Unit = {},
     /** A row of the search results: the page goes there and that match becomes the one in view. */
     onSearchHit: (Int) -> Unit = {},
+    /** Opens the bulk page range manager (`PageRangePanel`) from the Pages tab header. */
+    onManagePages: () -> Unit = {},
     /** The Contents section's own edits: a row named for the page in view, retitled, or removed. */
     contentsEdits: ContentsEdits = ContentsEdits(),
     modifier: Modifier = Modifier,
@@ -181,7 +183,12 @@ fun PageSidebar(
     ) {
         // Pages or Contents: one persistent switch, and the view it names fills the sidebar. The choice lives
         // on the tab, so two tabs can read two different views and neither loses its own.
-        SidebarViewSwitch(view = tab.contentsView, onView = { tab.contentsView = it })
+        SidebarViewSwitch(
+            view = tab.contentsView,
+            canManage = tab.pageCount > 1,
+            onManagePages = onManagePages,
+            onView = { tab.contentsView = it },
+        )
         AnimatedContent(
             targetState = tab.contentsView,
             modifier = Modifier.weight(1f).fillMaxWidth(),

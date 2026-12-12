@@ -14,14 +14,15 @@
  * hidden or removed by deleting the layer, and needs nothing from the format. That split is the
  * honest one: the paper templates are paper, the drawing template is drawing.
  *
- * Pure geometry and strings only — no Android types — so the presets are unit-tested on the JVM.
+ * Pure geometry and strings only — no Android or desktop UI types — so the presets are shared
+ * between both shells and unit-tested on the JVM.
  */
 package com.mobixournal.render
 
 import com.mobixournal.format.model.StrokePoint
 
 /**
- * The stationery the background pop-up offers.
+ * The stationery the background pop-up / Page setup offers.
  *
  * @param label Menu label.
  */

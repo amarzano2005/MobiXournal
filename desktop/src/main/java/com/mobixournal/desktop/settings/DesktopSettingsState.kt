@@ -167,15 +167,10 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         autoSave = on
     }
 
-    /** The unit the page format and the quick size are read in ([PageSizeUnit]), as both compose it. */
     var pageSizeUnit by mutableStateOf(store.pageSizeUnit)
         private set
-
-    /** Pick that unit and store it — the format section and the Pages menu read this one value. */
-    fun pickPageSizeUnit(unit: PageSizeUnit) {
-        store.pageSizeUnit = unit
-        pageSizeUnit = unit
-    }
+    fun pickPageSizeUnit(unit: PageSizeUnit) { store.pageSizeUnit = unit; pageSizeUnit = unit }
+    val pageDefaults = DesktopPageDefaultsState(store)
 
     /** The strips' own arrangement — the slot order and the one command that follows a slot (`StripOrderState`). */
     internal val strips = StripOrderState(store)
@@ -608,6 +603,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         documentFormatChosen = store.documentFormatChosen
         embedPdfBackgrounds = store.embedPdfBackgrounds
         pageSizeUnit = store.pageSizeUnit
+        pageDefaults.reload()
         strips.reload()
         toggleEraserTool = toolNamed(store.toggleEraser, DesktopTool.ERASER)
         toggleSelectionTool = toolNamed(store.toggleSelection, DesktopTool.MARQUEE)

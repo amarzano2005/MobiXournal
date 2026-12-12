@@ -1,16 +1,21 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.mobixournal.desktop.shell
+
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.sheet.drawPaper
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DialogWidth
-import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.smoothSectionTransform
-import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.bandDivider
+import com.mobixournal.desktop.tools.BandEdge
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,159 +30,220 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.BackgroundRuling
-import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.BackgroundRulings
+import com.mobixournal.render.PageSetupSpecs
+import com.mobixournal.render.PageSizeUnit
+import com.mobixournal.render.Stationery
+import java.util.Locale
 import kotlin.math.abs
 
-/** Which question the page-setup surface is answering. */
+/** Which focus the unified page-setup surface was opened from. */
 enum class PageSetupSection {
-    /** What the sheet is: its paper style and ruling spacing. */
     PAPER,
-
-    /**
-     * How big **this** sheet is: a preset, any size, in either orientation — and, under it, the **defaults**
-     * every new sheet is born on, as the tablet keeps them in the same page-format dialog.
-     */
     FORMAT,
 }
 
-/** Points per millimetre — the unit the tablet's ruling chips use, written here because the app's own. */
+/** Shared page-setup constants backed by [PageSetupSpecs] in `mobix-core`. */
 internal object PageSetup {
-    const val MM_PT: Double = 72.0 / 25.4
+    const val MM_PT: Double = PageSetupSpecs.MM_PT
+    val STYLES: List<Pair<String, String>> = PageSetupSpecs.STYLES
+    val SPACING_MM: List<Double> = PageSetupSpecs.RULING_SPACINGS_MM
 
-    /** The paper styles the window's painter draws, named as the `.xopp` values desktop understands. */
-    val STYLES: List<Pair<String, String>> = listOf(
-        "plain" to "Plain",
-        "lined" to "Lined",
-        "ruled" to "Ruled",
-        "graph" to "Graph",
-        "dotted" to "Dotted",
-        "isograph" to "Isometric",
-    )
-
-    /** The ruling spacings the tablet offers, in millimetres. */
-    val SPACING_MM: List<Double> = listOf(2.0, 3.0, 5.0, 7.0, 10.0)
-
-    /** A common page size in points, portrait. */
     data class Preset(val label: String, val widthPt: Double, val heightPt: Double)
 
-    /** The tablet's page-size presets (`PAGE_PRESETS`). */
-    val PRESETS: List<Preset> = listOf(
-        Preset("A4", 595.276, 841.89),
-        Preset("A5", 419.528, 595.276),
-        Preset("Letter", 612.0, 792.0),
-        Preset("Legal", 612.0, 1008.0),
-    )
+    val PRESETS: List<Preset> = PageSetupSpecs.PRESETS.map { Preset(it.name, it.widthPt, it.heightPt) }
 }
 
 /**
- * The shell's overlay for **page setup**, in the window's own glass: paper style, ruling spacing and
- * page format, applied to the page in view as one undo step each.
- *
- * It is the desktop half of the tablet's Pages ▸ Page background and Page format dialogs. The two
- * sections share one surface because they are the same question — *what is this sheet?* — and it floats
- * over the page (a transient surface, not a band) while the sheet behind it repaints with every tap.
+ * Unified **Page setup** overlay on desktop: live sheet preview, paper tint, format, orientation,
+ * unit, custom dimensions, ruling style, spacing, and stationery templates in one modal.
  */
 @Composable
 internal fun BoxScope.PageSetupHost(state: DesktopShellState) {
-    var lastSection by remember { mutableStateOf(PageSetupSection.PAPER) }
     val open = state.pageSetup
-    SideEffect { if (open != null) lastSection = open }
     GlassPresence(visible = open != null) {
-        val section = open ?: lastSection
         val tab = state.active ?: return@GlassPresence
-        val page = remember(tab, tab.page, tab.document.edits) { state.activePage() } ?: return@GlassPresence
+        val page = state.activePage() ?: return@GlassPresence
         Box(
             Modifier
                 .fillMaxSize()
-                // A question takes no stroke on the page behind it.
                 .pointerInput(Unit) { detectTapGestures { } },
             contentAlignment = Alignment.Center,
         ) {
             PageSetupPanel(
-                section = section,
                 page = page,
-                onStyle = state::setPageStyle,
-                onSpacing = state::setPageSpacingMm,
-                onSize = state::setPageSize,
-                defaultSize = state.defaultPageSize,
-                // The settings **state**, not the file: this is the value the menu and this section both
-                // compose from, so picking a unit re-reads every measure at once (`DesktopSettingsState`).
-                unit = state.prefs.pageSizeUnit,
-                onUnit = state.prefs::pickPageSizeUnit,
-                onSetDefault = state::setDefaultPageSize,
+                state = state,
                 onDone = { state.closePageSetup() },
             )
         }
     }
 }
 
-/** The panel itself: its title, the section's chips and the one button that closes it. */
 @Composable
 private fun PageSetupPanel(
-    section: PageSetupSection,
     page: Page,
-    onStyle: (String) -> Unit,
-    onSpacing: (Double) -> Unit,
-    onSize: (Double, Double) -> Unit,
-    /** The size new sheets are born with — the format section's **Default** entry. */
-    defaultSize: Pair<Double, Double>,
-    /** The unit the format is read in, and stored in when a chip picks another (`DesktopSettings`). */
-    unit: PageSizeUnit,
-    onUnit: (PageSizeUnit) -> Unit,
-    onSetDefault: (Double, Double) -> Unit,
+    state: DesktopShellState,
     onDone: () -> Unit,
 ) {
+    val defaults = state.prefs.pageDefaults
+    val solid = page.background as? Background.Solid
+    val currentMm = solid?.let {
+        BackgroundRulings.spacingPt(it.style, BackgroundRuling.parse(it.config)) / PageSetup.MM_PT
+    } ?: defaults.rulingMm
+    val isDefault = abs(page.width - defaults.widthPt) <= 1.0 &&
+        abs(page.height - defaults.heightPt) <= 1.0 &&
+        (solid == null || (solid.style == defaults.style &&
+            (solid.style == "plain" || abs(currentMm - defaults.rulingMm) < 0.05) &&
+            solid.color == defaults.colorArgb))
+
     DesktopDialogFrame(
-        title = if (section == PageSetupSection.PAPER) "Page background" else "Page format",
-        width = DialogWidth.Standard,
+        title = "Page setup",
+        width = DialogWidth.Studio,
         onDismiss = onDone,
         footer = {
-            if (section == PageSetupSection.FORMAT) {
-                // The tablet's own two answers, in the same order: store this sheet as the default, or
-                // close the surface. Storing is a *setting*, not a page edit, so the page keeps its size
-                // and the next new sheet is born with this one; the defaults themselves are the block at
-                // the last line of the format section (`DefaultLine`).
-                PanelButton(
-                    label = "Set as default",
-                    primary = false,
-                    enabled = true,
-                    onClick = { onSetDefault(page.width, page.height) },
-                )
-            }
+            PanelButton(
+                label = "Use defaults",
+                primary = false,
+                enabled = !isDefault,
+                onClick = {
+                    state.pageSetupState.applyDefaults(
+                        defaults.widthPt,
+                        defaults.heightPt,
+                        defaults.style,
+                        defaults.rulingMm,
+                        defaults.colorArgb,
+                    )
+                },
+            )
+            PanelButton(
+                label = "Save as default",
+                primary = false,
+                enabled = !isDefault,
+                onClick = {
+                    defaults.setSize(page.width, page.height)
+                    if (solid != null) defaults.setBackground(solid.style, currentMm, solid.color)
+                },
+            )
+            Spacer(Modifier.weight(1f))
             PanelButton(label = "Done", primary = true, enabled = true, onClick = onDone)
         },
     ) {
-        AnimatedContent(
-            targetState = section,
-            transitionSpec = { smoothSectionTransform(animateSize = false) },
-        ) { active ->
-            if (active == PageSetupSection.PAPER) {
-                PaperSection(page, onStyle, onSpacing)
-            } else {
-                FormatSection(page, onSize, defaultSize, unit, onUnit, onDefault = onSetDefault)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            PageSetupPreviewColumn(
+                page = page,
+                unit = state.prefs.pageSizeUnit,
+                onColor = state.pageSetupState::setColor,
+                modifier = Modifier.width(196.dp),
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                FormatSection(
+                    page = page,
+                    onSize = state::setPageSize,
+                    defaultSize = defaults.widthPt to defaults.heightPt,
+                    unit = state.prefs.pageSizeUnit,
+                    onUnit = state.prefs::pickPageSizeUnit,
+                )
+                Spacer(Modifier.height(8.dp).fillMaxWidth().bandDivider(BandEdge.BOTTOM))
+                PaperSection(
+                    page = page,
+                    onStyle = state::setPageStyle,
+                    onSpacing = state::setPageSpacingMm,
+                )
+                Spacer(Modifier.height(8.dp).fillMaxWidth().bandDivider(BandEdge.BOTTOM))
+                TemplatesSection(onStationery = state.pageSetupState::applyStationery)
             }
         }
     }
 }
 
-/** Paper style and the ruling's spacing, both read from the live page so the chips say what is on it. */
+@Composable
+private fun PageSetupPreviewColumn(
+    page: Page,
+    unit: PageSizeUnit,
+    onColor: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val solid = page.background as? Background.Solid
+    val orient = if (page.width > page.height) "Landscape" else "Portrait"
+    val preset = PageSetupSpecs.presetFor(page.width, page.height)?.name ?: "Custom"
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(210.dp)
+                .background(DesktopTheme.glass, DesktopTheme.surfaceShape)
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
+                .padding(12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val ratio = (page.width / page.height).toFloat().coerceIn(0.25f, 4f)
+                val maxW = size.width
+                val maxH = size.height
+                val drawW = if (maxW / maxH > ratio) maxH * ratio else maxW
+                val drawH = drawW / ratio
+                val scale = (drawW / page.width).toFloat()
+                drawPaper(page.background, page.width, page.height, scale, Size(drawW, drawH))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "$preset · ${unit.print(page.width)} × ${unit.print(page.height)} ${unit.label} · $orient",
+            color = DesktopTheme.inkSecondary,
+            style = DesktopTheme.numeric,
+        )
+        if (solid != null) {
+            Spacer(Modifier.height(10.dp))
+            SectionLabel("Paper tint")
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (tint in PageSetupSpecs.TINTS) {
+                    val active = solid.color == tint.argb
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(Color(tint.argb))
+                            .border(
+                                width = if (active) 2.dp else 1.dp,
+                                color = if (active) DesktopTheme.accent else DesktopTheme.borderStrong,
+                                shape = CircleShape,
+                            )
+                            .semantics { contentDescription = tint.label }
+                            .clickable(role = Role.RadioButton) { onColor(tint.argb) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Double) -> Unit) {
     val solid = page.background as? Background.Solid
@@ -189,37 +255,40 @@ private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Doub
         )
         return
     }
-    SectionLabel("Paper")
+    SectionLabel("Paper & ruling")
     ChipRow {
         for ((value, label) in PageSetup.STYLES) {
             SetupChip(label = label, picked = solid.style == value, onClick = { onStyle(value) })
         }
     }
-    SectionLabel("Rule spacing")
     val ruling = BackgroundRuling.parse(solid.config)
     val currentMm = BackgroundRulings.spacingPt(solid.style, ruling) / PageSetup.MM_PT
-    ChipRow {
-        for (mm in PageSetup.SPACING_MM) {
-            SetupChip(
-                label = "${mm.toInt()} mm",
-                picked = abs(currentMm - mm) < 0.05,
-                onClick = { onSpacing(mm) },
+    if (solid.style != "plain") {
+        ChipRow {
+            for (mm in PageSetup.SPACING_MM) {
+                SetupChip(
+                    label = "${mm.toInt()} mm",
+                    picked = abs(currentMm - mm) < 0.05,
+                    onClick = { onSpacing(mm) },
+                )
+            }
+            Text(
+                String.format(Locale.US, "%.1f mm", currentMm),
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.numeric,
+                modifier = Modifier.padding(start = 6.dp),
             )
         }
-        Text(
-            String.format(java.util.Locale.US, "%.1f mm", currentMm),
-            color = DesktopTheme.inkMuted,
-            style = DesktopTheme.numeric,
-            modifier = Modifier.padding(start = 6.dp),
-        )
     }
-    if (solid.style == "plain") {
-        Text(
-            "Plain paper has no ruling to space.",
-            color = DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+}
+
+@Composable
+private fun TemplatesSection(onStationery: (Stationery) -> Unit) {
+    SectionLabel("Templates")
+    ChipRow {
+        for (kind in Stationery.entries) {
+            SetupChip(label = kind.label, picked = false, onClick = { onStationery(kind) })
+        }
     }
 }
 
@@ -230,11 +299,11 @@ internal fun SectionLabel(text: String) {
         text,
         color = DesktopTheme.inkMuted,
         style = DesktopTheme.label,
-        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
     )
 }
 
-/** A wrapping row of chips: the six paper styles fit two rows in a 430 dp panel. */
+/** A wrapping row of chips: the six paper styles fit two rows cleanly. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChipRow(content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit) {
@@ -245,19 +314,14 @@ internal fun ChipRow(content: @Composable androidx.compose.foundation.layout.Flo
     ) { content() }
 }
 
-/**
- * One choice of a segmented group: a 4 dp control that wears the steel when it is the live one.
- *
- * It is a label that acts ([DesktopTextAction]) with its Ghost fill, so a chip and the row beside it share
- * the control corner of `docs/interface-contract.md` §3 instead of drawing a capsule no other control has.
- */
+/** One choice of a segmented group: a 4 dp control that wears the steel when it is the live one. */
 @Composable
 internal fun SetupChip(label: String, picked: Boolean, onClick: () -> Unit) {
     DesktopTextAction(
         label,
         onClick,
         picked = picked,
-        role = androidx.compose.ui.semantics.Role.Tab,
+        role = Role.Tab,
         ghostFill = true,
         minHeight = 28.dp,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),

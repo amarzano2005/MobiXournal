@@ -199,6 +199,7 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         onPastePages = { state.pastePages() },
         // A row of the search results: that match becomes the one in view, and its page the page on screen.
         onSearchHit = { index -> state.showSearchHit(index) },
+        onManagePages = { state.pagesSection.openRange() },
         // The Contents section's three edits: a row on the page in view, a retitle, a removal — one undo step
         // each, through the same commands the Pages section runs.
         contentsEdits = ContentsEdits(

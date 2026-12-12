@@ -34,7 +34,8 @@ scaling a mobile touch interface up produces clumsy, oversized controls. The win
   contract). **Pages** is the tablet's page section — add, remove, step, format, paper — **Layers** the page's
   stack with the manager's edits ([search.md](search.md), [desktop-workstation.md](desktop-workstation.md)).
 - **Collapsible navigation sidebar (`Ctrl+B`)**: one sidebar, two views chosen by a persistent **Pages /
-  Bookmarks** switch that each tab remembers. **Pages** holds the thumbnails, the current page's layers (with an
+  Bookmarks** switch that each tab remembers, with the **Manage pages** button (`ChromeGlyph.SWAP_VERT`) beside
+  the switch while **Pages** is active on multi-page documents. **Pages** holds the thumbnails, the current page's layers (with an
   eye per layer that hides it without writing to the document) and the search results; it opens itself only
   when the document has **more than one page**. **Bookmarks** is the outline at the sidebar's full height — Add
   bookmark, a filter and the outline, with the row naming the page in view moving with the page without
