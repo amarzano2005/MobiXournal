@@ -178,6 +178,22 @@ class DocClaimsTest {
                 "README_WORD_BUDGET, which DocsGuardTest enforces",
             ),
             QuotedNumber(
+                "docs/testing.md",
+                "no paragraph of running prose past ${thousands(PROSE_PARAGRAPH_CHAR_BUDGET.toLong())} characters",
+                "PROSE_PARAGRAPH_CHAR_BUDGET, which DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/testing.md",
+                "and $README_BULLET_CHAR_BUDGET visible characters per bullet item",
+                "README_BULLET_CHAR_BUDGET, which DocsGuardTest enforces",
+            ),
+            QuotedNumber(
+                "docs/writing-docs.md",
+                "walls of ${thousands(PROSE_PARAGRAPH_CHAR_BUDGET.toLong())} characters for prose and " +
+                    "${thousands(DOC_LINE_CHAR_BUDGET.toLong())} for a line",
+                "PROSE_PARAGRAPH_CHAR_BUDGET and DOC_LINE_CHAR_BUDGET, which DocsGuardTest enforces",
+            ),
+            QuotedNumber(
                 "docs/releasing.md",
                 "at most $RELEASE_NOTE_LINES lines",
                 "RELEASE_NOTE_LINES, which DocsGuardTest enforces",

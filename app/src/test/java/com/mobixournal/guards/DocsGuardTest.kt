@@ -62,6 +62,15 @@ internal const val RELEASE_NOTE_LINES = 55
 /** `README.md`'s word budget: enforced here, quoted by `docs/testing.md`, checked by `DocClaimsTest`. */
 internal const val README_WORD_BUDGET = 1_400
 
+/** `README.md`'s per-bullet character cap: one home, read by the claim guard as well as here. */
+internal const val README_BULLET_CHAR_BUDGET = 300
+
+/** The longest a paragraph of running prose may get in a front door, in characters. */
+internal const val PROSE_PARAGRAPH_CHAR_BUDGET = 1_200
+
+/** The longest a single line of a doc may get, in characters: one wall, one number. */
+internal const val DOC_LINE_CHAR_BUDGET = 1_000
+
 class DocsGuardTest {
 
     /**
@@ -110,7 +119,7 @@ class DocsGuardTest {
      * 13 369 characters describing every command the window has, and a paragraph that long has no
      * sentence a reader can find again.
      */
-    private val proseParagraphWall = 1_200
+    private val proseParagraphWall = PROSE_PARAGRAPH_CHAR_BUDGET
 
     /**
      * Hard readability caps for `README.md` so it stays a scannable human overview rather than a
@@ -120,7 +129,7 @@ class DocsGuardTest {
      *   closing the loophole where 2 000-character essays were packed into `- **Feature**: ...` lines.
      */
     private val readmeMaxWords = README_WORD_BUDGET
-    private val readmeBulletWall = 300
+    private val readmeBulletWall = README_BULLET_CHAR_BUDGET
 
     @Test
     fun everySpokeIsReachableFromTheIndex() {
@@ -900,7 +909,7 @@ class DocsGuardTest {
      */
     @Test
     fun noSpokeLineIsAWallOfText() {
-        val maxLineChars = 1_000
+        val maxLineChars = DOC_LINE_CHAR_BUDGET
         val walls = mutableListOf<String>()
         for (file in spokes()) {
             var fenced = false

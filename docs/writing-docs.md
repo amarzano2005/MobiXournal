@@ -221,8 +221,9 @@ A documentation task is finished when:
 ## What the build enforces, and what only review can
 
 - **`DocsGuardTest`** — the shape: an opening title and reader line on every doc, a working index, no
-  broken link or anchor, the 300-line budget, one title and one section per subject, no sentence in two
-  files, and every code file, doc and task id a doc names existing.
+  broken link or anchor, the 300-line budget, walls of 1 200 characters for prose and 1 000 for a line,
+  one title and one section per subject, no sentence in two files, and every code file, doc and task id a
+  doc names existing.
 - **`DocClaimsTest`** — the statements: sentences that were false once, a compatibility claim dressed in
   adjectives instead of evidence, the desktop's Settings list, the test classes a doc names, and this
   standard's own vocabulary, phases and Definition of Done. It also reads the numbers a page quotes from a
