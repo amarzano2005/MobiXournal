@@ -100,6 +100,43 @@ class PackageStructureTest {
         assertTrue("these documented packages have no files any more: $empty — drop them from the doc", empty.isEmpty())
     }
 
+    /**
+     * The table and the closed list name the same packages.
+     *
+     * [windowPackages] is what the build enforces; the table in `docs/code-structure.md` is what a reader
+     * finds, and the two drifted: that page said the window had eight packages above a table of eleven,
+     * because a count retyped in prose moves while the list stays. Reading the table's first column is what
+     * stops it — `com.mobixournal.desktop` is the root, and every other row is written `…desktop.<subject>`.
+     */
+    @Test
+    fun `the package table and the closed list name the same packages`() {
+        val doc = File(repoRoot(), "docs/code-structure.md").readText().replace("\r\n", "\n")
+        val documented = mutableSetOf<String>()
+        for (line in doc.lines()) {
+            val cell = Regex("""^\|\s*`([^`]+)`\s*\|""").find(line)?.groupValues?.get(1)?.trim() ?: continue
+            when {
+                cell == "com.mobixournal.desktop" -> documented += "desktop"
+                cell.startsWith("…desktop") -> documented += cell.removePrefix("…")
+            }
+        }
+        assertTrue(
+            "no row of docs/code-structure.md names a window package — did the table move or change shape?",
+            documented.isNotEmpty(),
+        )
+        val undocumented = (windowPackages - documented).sorted()
+        assertTrue(
+            "these packages are in the guard's closed list and have no row in docs/code-structure.md's " +
+                "table: $undocumented — the table is what a reader finds, so give each one its row",
+            undocumented.isEmpty(),
+        )
+        val unlisted = (documented - windowPackages).sorted()
+        assertTrue(
+            "these rows of docs/code-structure.md are not in PackageStructureTest.windowPackages: " +
+                "$unlisted — add them to the closed list in the same commit, or drop the row",
+            unlisted.isEmpty(),
+        )
+    }
+
     @Test
     fun `the window's root package holds the entry points and nothing else`() {
         val root = File(repoRoot(), "desktop/src/main/java/com/mobixournal/desktop")
