@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "the-unreadable-readback-says-nothing"
+title = "Say nothing when a provider will not read the file back"
+description = "The read-back notice on a cloud file is gone for good: a provider that will not open the file back is not a bad write, so it says nothing on any save — manual or auto. Only a file that reads back with **different** bytes is reported, with \"The file reads back different from what was saved: the save may be incomplete.\" MainActivitySaves.saveDocument loses the quiet gate for the notice (quiet still covers the portable-copy refusal), docs/data-path.md now states the rule, and the check itself is unchanged: UriStaging.stageOut still answers VERIFIED / MISMATCH / UNREADABLE. Green: :app:compileDebugKotlin, DocsGuardTest and SourceStructureTest. Not verified: no cloud provider was exercised here, so which answer the user's provider gives is still their pass; the signed release APK was rebuilt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: only when an existing notice is said."
+
+[[task]]
 id = "figures-size-on-the-drags-mean-pressure"
 title = "Size a drawn figure on the drag's mean pressure"
 description = "A figure is no longer sized on the press alone. The press is the lightest reading of a drag — a pen lands softly and the force arrives after — so a shape took that single sample and came out far thinner than the same hand's writing. The width is now the running mean of the drag's filtered widths, held as one number so the preview and the lift stay the same thickness. mobix-core's FigureWidthSamples does the arithmetic (reset/add/mean); Android's ShapeDraft.widthPt is that mean (a sample per move, fed from extendStrokeFrom), and the desktop's shapeDrag keeps its own, fed by PageInkGesture.pressureAt (the Wintab/Windows Ink contact, else Compose). Nothing about the file changed: still one strokeWidth in .mobix, still a uniform-width stroke in .xopp. Tests: FigureWidthTest (mobix-core, 5 cases now, the mean and its reset among them), ShapeDraftTest (2 new cases: the mean of 0.6/1.2/1.8 is 1.2, a new drag starts over), DesktopFigureWidthTest (2) and DesktopGeometryTest green, :app:compileDebugKotlin, DocsGuardTest and SourceStructureTest green, signed release APK rebuilt. Not verified: nothing was drawn on a device or with the tablet's pen, so whether the mean lands where the user expects is their pass."

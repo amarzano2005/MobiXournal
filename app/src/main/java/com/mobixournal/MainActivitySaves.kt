@@ -114,14 +114,11 @@ internal fun MainActivity.saveDocument(uri: Uri, request: PendingSave? = capture
         result.onFailure { toast("Save failed: ${it.message}") }.onSuccess { (identified, uncompiled, readBack) ->
             afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
-            // A provider that will not open the file back says nothing about the bytes, and an auto save
-            // must not say it on every tick; a file that reads back **different** is said either way.
-            when (readBack) {
-                ReadBack.VERIFIED -> Unit
-                ReadBack.MISMATCH -> toast("The file reads back different from what was saved: the save may be incomplete.")
-                ReadBack.UNREADABLE -> if (!quiet) {
-                    toast("The file was written but could not be read back: the save may be incomplete.")
-                }
+            // Only a file that reads back **different** is a save that may be incomplete. A provider that
+            // will not open the file back (a cloud provider answering from its sync state) says nothing
+            // about the bytes — the copy itself threw nothing — so it is not reported, on any save.
+            if (readBack == ReadBack.MISMATCH) {
+                toast("The file reads back different from what was saved: the save may be incomplete.")
             }
         }
     }
