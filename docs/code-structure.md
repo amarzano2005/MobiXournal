@@ -22,7 +22,7 @@ the JVM suite rather than being caught in review. The sizes are enforced by `Sou
 
 ## The window's packages (`desktop/`)
 
-The window used to be **200 files in one flat package**. It is now seven, by subject — and this list is the
+The window used to be **200 files in one flat package**. It is now eight, by subject — and this list is the
 closed part of the rule: a file that is not in one of them fails the build, and so does a package that is not
 in this table.
 
@@ -33,7 +33,8 @@ in this table.
 | `…desktop.ink` | the **devices** and the pen's preview: `Tablet*` (Wintab, dial, wheel, area), `PenPacket*`, `WinInk`/`WinRt`, `DesktopInk*`, pressure, smoothing, the probe, the frame meter |
 | `…desktop.previews` | **pictures of pages before they are pages**: `DesktopPdfThumbnails` (the bounded, off-thread raster cache) and `ImportPdfPagesGrid` (the import card's selectable preview grid) |
 | `…desktop.io` | **files in and out**: `DocumentLoader`, save and recovery, PDF (import, merge, export, text), audio (record, play, store), file pickers, PNG/SVG export, the clipboard and the drop target |
-| `…desktop.settings` | the **Settings window** and the stores behind it: `DesktopSettings*`, rows/sections/surface/select, shortcuts, the theme and its glyphs, pen presets |
+| `…desktop.settings` | the **Settings window** and the stores behind it: `DesktopSettings*`, rows/sections/surface/select, shortcuts, the theme, pen presets |
+| `…desktop.glyphs` | the window's **pictures**: the `ChromeGlyph`/`SettingsGlyph`/`ToolGlyph` adapters that draw the shared catalogues, the SVG path reader behind the chrome set, and the app icon |
 | `…desktop.tools` | the **controls** the hand works with: tool strips and groups, the pickers for figures and circuits, colour flyouts, inspector, panel buttons, the glass material, text and math authoring |
 | `…desktop.navigation` | page and bookmark list drag gestures, measured drop targeting and edge scrolling |
 | `…desktop.shell` | the **window around the sheet**: shell state/views, tabs and title bar, menu, workspace, status, and the page/bookmarks sidebar with its panels |

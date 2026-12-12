@@ -4,8 +4,8 @@ import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.ROW_INSET
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.Header
 import com.mobixournal.desktop.shell.HEADER_CONTROL

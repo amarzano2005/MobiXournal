@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.render.OutlineDragOrder
 import com.mobixournal.render.OutlineRow
 import com.mobixournal.render.OutlineSiblingOrder

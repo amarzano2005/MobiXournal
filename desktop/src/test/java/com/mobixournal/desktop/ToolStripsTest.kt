@@ -10,7 +10,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.RailSide
 import com.mobixournal.desktop.settings.ShortcutTable
 import com.mobixournal.desktop.settings.StripPlacement
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.Viewport
 import com.mobixournal.desktop.sheet.number

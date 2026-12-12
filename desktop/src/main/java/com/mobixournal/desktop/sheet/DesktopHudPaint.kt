@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.PenPalette
 import com.mobixournal.render.RadialHud

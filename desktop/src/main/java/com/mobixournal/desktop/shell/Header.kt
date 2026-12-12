@@ -9,8 +9,8 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopAudioSession
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.GlassPresence
 

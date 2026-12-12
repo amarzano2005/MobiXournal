@@ -5,7 +5,7 @@ import com.mobixournal.desktop.sheet.label
 import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.LivingFamily
 import com.mobixournal.desktop.sheet.LivingTarget
 import com.mobixournal.desktop.sheet.attachedLivingEditor

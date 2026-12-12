@@ -18,9 +18,9 @@ import com.mobixournal.desktop.io.documentFromCommandLine
 import com.mobixournal.desktop.io.launchDocument
 import com.mobixournal.desktop.io.rawCommandLine
 import com.mobixournal.desktop.io.save
-import com.mobixournal.desktop.settings.appIcon
-import com.mobixournal.desktop.settings.captionIcon
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.appIcon
+import com.mobixournal.desktop.glyphs.captionIcon
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.runScrollProbe
 import com.mobixournal.desktop.shell.DesktopDiagnostics
 import com.mobixournal.desktop.shell.DesktopShellState

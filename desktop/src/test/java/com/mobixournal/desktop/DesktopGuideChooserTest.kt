@@ -8,7 +8,7 @@ import com.mobixournal.desktop.tools.selectTool
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopSettings
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.DesktopGuidePose
 import com.mobixournal.desktop.sheet.guideSlotGlyph
 import com.mobixournal.desktop.sheet.placedGuideOn

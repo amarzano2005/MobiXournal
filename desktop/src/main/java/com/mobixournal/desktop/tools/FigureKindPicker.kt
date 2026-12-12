@@ -1,9 +1,9 @@
 package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawGlyphParts
-import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawGlyphParts
+import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.design.ToolGlyphCatalogue
 import com.mobixournal.desktop.sheet.FigureShape
 

@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.MenuMetrics
 import com.mobixournal.desktop.shell.MenuPanel
 

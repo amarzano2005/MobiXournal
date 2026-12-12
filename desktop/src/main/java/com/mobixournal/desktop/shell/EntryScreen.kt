@@ -47,7 +47,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.io.DesktopDocuments
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.GroupHeading

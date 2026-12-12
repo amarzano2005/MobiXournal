@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween

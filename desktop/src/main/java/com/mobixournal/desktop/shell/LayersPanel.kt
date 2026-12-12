@@ -4,7 +4,7 @@ import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.PanelButton

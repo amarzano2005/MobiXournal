@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.io
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.tools.StripSide
 import com.mobixournal.desktop.tools.ToolStripMetrics

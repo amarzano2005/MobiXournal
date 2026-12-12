@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import kotlinx.coroutines.delay
 
 /**

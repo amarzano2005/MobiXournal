@@ -5,8 +5,8 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopTabAudio
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.sheet.barWidth
 import com.mobixournal.desktop.sheet.number

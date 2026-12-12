@@ -2,7 +2,7 @@ package com.mobixournal.desktop.shell.search
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.isSearchPending
 import com.mobixournal.desktop.sheet.pageLabel

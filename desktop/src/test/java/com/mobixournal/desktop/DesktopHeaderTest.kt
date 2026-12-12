@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.desktop.shell.HEADER_CONTROL
 import com.mobixournal.desktop.shell.HEADER_EDGE

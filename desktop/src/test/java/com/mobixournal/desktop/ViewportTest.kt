@@ -1,7 +1,7 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.REVEAL_MARGIN_DP
 import com.mobixournal.desktop.sheet.Viewport

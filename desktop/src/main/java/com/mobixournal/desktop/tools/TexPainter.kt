@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color

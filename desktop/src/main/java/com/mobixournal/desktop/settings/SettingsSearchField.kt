@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size

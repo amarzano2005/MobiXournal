@@ -7,8 +7,8 @@ import com.mobixournal.desktop.io.DesktopPdfExport
 import com.mobixournal.desktop.io.PdfPageReferences
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.PageSelection
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.FloatingSurface

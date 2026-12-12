@@ -17,8 +17,8 @@ import com.mobixournal.desktop.io.visibleContentsRows
 import com.mobixournal.render.OutlineEdits
 import com.mobixournal.render.OutlineRow
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.design.ToolGlyph
 
 import androidx.compose.foundation.Canvas

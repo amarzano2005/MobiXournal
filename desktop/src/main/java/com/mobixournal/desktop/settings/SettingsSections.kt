@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.design.BuildVersions
 import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.ink.FrameMeter

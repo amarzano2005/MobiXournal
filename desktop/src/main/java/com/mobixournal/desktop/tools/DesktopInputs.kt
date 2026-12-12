@@ -1,7 +1,7 @@
 package com.mobixournal.desktop.tools
 
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.foundation.Canvas

@@ -38,8 +38,8 @@ class PackageStructureTest {
 
     /** The window's packages, exactly as [docs/code-structure.md] states them. */
     private val windowPackages = setOf(
-        "desktop", "desktop.sheet", "desktop.ink", "desktop.io", "desktop.settings", "desktop.tools",
-        "desktop.shell", "desktop.shell.search", "desktop.previews", "desktop.navigation",
+        "desktop", "desktop.sheet", "desktop.ink", "desktop.io", "desktop.settings", "desktop.glyphs",
+        "desktop.tools", "desktop.shell", "desktop.shell.search", "desktop.previews", "desktop.navigation",
     )
 
     /** The files the window's root package may hold: the entry points, and nothing else. */

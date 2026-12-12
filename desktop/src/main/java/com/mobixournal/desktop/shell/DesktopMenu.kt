@@ -12,9 +12,9 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.SettingsSliderTrack
 import com.mobixournal.desktop.settings.SettingsSwitch
 import com.mobixournal.desktop.settings.StylusPresetCarousel
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawSettingsGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawSettingsGlyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.MenuSurface

@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopContainer
 import com.mobixournal.desktop.io.DesktopDocument
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.PageBackdrop
 import com.mobixournal.desktop.shell.DesktopSearch
 import com.mobixournal.desktop.shell.DesktopTab

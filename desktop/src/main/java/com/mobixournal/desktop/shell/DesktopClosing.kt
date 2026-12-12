@@ -6,7 +6,7 @@ import com.mobixournal.desktop.io.DesktopRecovery
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.describeSaveFailure
 import com.mobixournal.desktop.io.save
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 
 /**
  * The window's **close path**: the one road from "the user wants this gone" to a tab that is closed,

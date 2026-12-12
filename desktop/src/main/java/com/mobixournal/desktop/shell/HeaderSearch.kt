@@ -3,8 +3,8 @@ import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable

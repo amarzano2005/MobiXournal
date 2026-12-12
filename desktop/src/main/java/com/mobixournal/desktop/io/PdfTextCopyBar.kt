@@ -2,8 +2,8 @@ package com.mobixournal.desktop.io
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.animation.AnimatedVisibility

@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.OpenFailureCard
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.PageView
 import com.mobixournal.desktop.sheet.number

@@ -2,7 +2,7 @@ package com.mobixournal.desktop.shell
 
 import com.mobixournal.desktop.navigation.PageDragHandle
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.sheet.PageSelection
 import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.rememberSelectionTap

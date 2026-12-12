@@ -8,7 +8,7 @@ import com.mobixournal.desktop.tools.DesktopTool
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.mobixournal.desktop.settings.drawToolGlyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.design.ToolGlyph
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.unit.dp

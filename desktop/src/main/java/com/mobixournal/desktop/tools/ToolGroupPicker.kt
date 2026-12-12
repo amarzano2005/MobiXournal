@@ -1,9 +1,9 @@
 package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.drawChromeGlyph
-import com.mobixournal.desktop.settings.drawToolGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
+import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

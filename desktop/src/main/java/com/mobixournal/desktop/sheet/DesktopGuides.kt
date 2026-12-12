@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.ToolStripState
 

@@ -1,8 +1,8 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.drawToolGlyph
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.drawToolGlyph
+import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box

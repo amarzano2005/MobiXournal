@@ -9,7 +9,7 @@ import com.mobixournal.desktop.settings.SettingsMetrics
 import com.mobixournal.desktop.settings.SettingsRow
 import com.mobixournal.desktop.settings.SettingsSelect
 import com.mobixournal.desktop.settings.SettingsSurface
-import com.mobixournal.desktop.settings.glyph
+import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.tools.bandSurface
