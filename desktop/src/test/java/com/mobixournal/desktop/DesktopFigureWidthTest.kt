@@ -9,7 +9,6 @@ import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.Stroke
-import com.mobixournal.render.FigureWidth
 import com.mobixournal.render.PressureCurve
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
@@ -21,8 +20,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * A figure's width is the pen's, not the strip's: the number [FigureWidth] settles on is the one the lift
- * writes, and a line beside it keeps the tool's width.
+ * A figure's width is the pen's, not the strip's: the number [FigureWidthSamples] settles on is the one
+ * the lift writes, for a rectangle and for a line beside it alike.
  *
  * The rule itself is `FigureWidthTest` in `mobix-core`; this suite is the window's half — that the drag
  * computes it from the press ([figureDragWidth]) and the commit writes it instead of `ink.width`, which
@@ -46,7 +45,7 @@ class DesktopFigureWidthTest {
             val tab = tabs.open(DocumentLoader.load(notebook("figure-pressure.mobix")))
             val ink = DesktopInk(width = 6f)
             val points = ShapeBuilder.build(ShapeKind.RECTANGLE, 10.0, 10.0, 60.0, 40.0, ink.width.toDouble())
-            val half = figureDragWidth(ShapeKind.RECTANGLE, ink, pressure = 0.5f)
+            val half = figureDragWidth(ink, pressure = 0.5f)
             assertEquals("half pressure on a 6 pt figure is 3 pt", 3.0, half, 1e-5)
 
             commitShape(points, ShapeKind.RECTANGLE, tab, ink, onEdited = {}, widthPt = half)
@@ -59,25 +58,19 @@ class DesktopFigureWidthTest {
     }
 
     @Test
-    fun aLineStillCommitsAtTheToolsWidth() {
+    fun aLineTakesThePensWidthToo() {
         val tabs = DesktopTabs()
         try {
             val tab = tabs.open(DocumentLoader.load(notebook("line-width.mobix")))
             val ink = DesktopInk(width = 6f)
             val points = ShapeBuilder.build(ShapeKind.LINE, 10.0, 10.0, 60.0, 40.0, ink.width.toDouble())
-            val kept = figureDragWidth(ShapeKind.LINE, ink, pressure = 0.5f)
-            assertEquals("a line is a stroke: the tool's width", ink.width.toDouble(), kept, 1e-5)
-            assertEquals(
-                "and the rule says the same",
-                6.0,
-                FigureWidth.of(ShapeKind.LINE, 6.0, PressureCurve.widthPt(6f, 0.5f, true, 1f, PressureCurve.MINIMUM_PRESSURE_DEFAULT)),
-                1e-5,
-            )
+            val half = figureDragWidth(ink, pressure = 0.5f)
+            assertEquals("half pressure on a 6 pt line is 3 pt", 3.0, half, 1e-5)
 
-            commitShape(points, ShapeKind.LINE, tab, ink, onEdited = {}, widthPt = kept)
+            commitShape(points, ShapeKind.LINE, tab, ink, onEdited = {}, widthPt = half)
 
             val line = elements(tab).filterIsInstance<Stroke>().last()
-            assertTrue("every point carries the strip's width", line.points.all { it.width == 6.0 })
+            assertTrue("every point carries the pen's width", line.points.all { it.width == 3.0 })
         } finally {
             tabs.closeAll()
         }

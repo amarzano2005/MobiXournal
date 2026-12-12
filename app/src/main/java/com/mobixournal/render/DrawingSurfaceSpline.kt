@@ -31,6 +31,15 @@ internal class SplineDraft {
     var downY: Float = 0f
     var onChanged: (() -> Unit)? = null
 
+    /**
+     * The width the spline draws at: the mean of the filtered widths of the taps that placed its knots.
+     *
+     * A spline is placed tap by tap, so there is no single drag to average; the taps are the samples, and
+     * the mean is the same rule a dragged figure follows (`FigureWidthSamples`), so a curve and a box
+     * drawn with the same hand weigh the same.
+     */
+    val widths = FigureWidthSamples()
+
     fun cancelDrag() {
         draggingGesture = false
         draggingHandles = false
@@ -41,6 +50,7 @@ internal class SplineDraft {
         active = false
         nodes.clear()
         closed = false
+        widths.reset(0.0)
         cancelDrag()
         onChanged?.invoke()
     }
@@ -118,6 +128,8 @@ internal fun DrawingSurfaceView.handleSplineDown(event: MotionEvent, pointerInde
         }
     }
 
+    val tapWidth = widthForPressure(event.getPressure(pointerIndex))
+    if (splineDraft.nodes.isEmpty()) splineDraft.widths.reset(tapWidth) else splineDraft.widths.add(tapWidth)
     splineDraft.nodes.add(SplineNode(x = ptX, y = ptY))
     splineDraft.draftGrab = null
     splineDraft.draggingGesture = true
@@ -173,12 +185,12 @@ internal fun DrawingSurfaceView.confirmSplineDraft() {
     val nodes = splineDraft.nodes.toList()
     val closed = splineDraft.closed
     val pageIdx = splineDraft.pageIndex
+    val widthPt = splineDraft.widths.mean
     splineDraft.reset()
     if (nodes.size < 2) {
         render()
         return
     }
-    val widthPt = nominalShapeWidthPt()
     val spline = SplineElement(
         nodes = nodes,
         closed = closed,
@@ -271,8 +283,8 @@ fun DrawingSurfaceView.addSplineMidpointNode(editing: SplineElement): SplineElem
 internal fun DrawingSurfaceView.drawSplineDraft(canvas: Canvas) {
     if (!splineDraft.active || splineDraft.nodes.isEmpty()) return
     val box = layout.boxes.getOrNull(splineDraft.pageIndex) ?: return
-    val widthPt = nominalShapeWidthPt()
-    val pts = SplineInk.samplePoints(splineDraft.nodes, splineDraft.closed, widthPt.toDouble())
+    val widthPt = splineDraft.widths.mean
+    val pts = SplineInk.samplePoints(splineDraft.nodes, splineDraft.closed, widthPt)
     if (pts != null && pts.size >= 2) {
         val path = Path()
         path.moveTo(box.toViewX(pts[0].x, scrollX), box.toViewY(pts[0].y, scrollY))

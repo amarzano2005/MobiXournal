@@ -516,3 +516,17 @@ depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
+
+[[task]]
+id = "plots-and-menu-inserted-elements-take-the-pen-s-width"
+title = "Plots and menu-inserted elements take the pen's width"
+description = "A plot and a measurement are inserted from a dialog (DrawingSurfaceView.insertPlot/insertMultiPlot and the measurement inspector), so there is no press to read at that moment: their strokes take baseWidthPt. Decide which pressure a dialog insertion should use — the last pen pressure on the page, the width the current tool would draw at, or nothing — then carry it into MultiFunctionPlotter.plot's strokeWidthPt and into the measurement's stroke on both shells. Investigate first: list every insertion path that writes baseWidthPt rather than a filtered width (insertPlot, insertMultiPlot, measurement text, the table placed from the menu if it differs from the dragged one), and state in docs/stack.md what a dialog insertion reads. Break into tasks once the answer is chosen."
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 2160
+created = 2026-12-12
+tags = []
+rebuild = false
+emulator_debug = false

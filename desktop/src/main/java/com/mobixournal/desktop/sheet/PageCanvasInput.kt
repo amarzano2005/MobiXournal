@@ -21,7 +21,6 @@ import com.mobixournal.desktop.shell.search.find
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.GUIDE_TOOLS
 import com.mobixournal.desktop.tools.PointerOwnership
-import com.mobixournal.render.FigureWidth
 import com.mobixournal.render.FigureWidthSamples
 
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -439,11 +438,11 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
  * while the pointer rests against the edge.
  */
 /**
- * The width a figure drag settles on ([FigureWidth]): the pen's filtered width for a figure kind, the
- * tool's setting for every other shape. Read once, at the press.
+ * The width a figure drag settles on: the pen's filtered width ([FigureWidthSamples]) for every shape
+ * kind. Read once, at the press.
  */
-internal fun figureDragWidth(kind: ShapeKind, ink: DesktopInk, pressure: Float): Double =
-    FigureWidth.of(kind, ink.width.toDouble(), ink.width.toDouble() * PressureFeel.factor(pressure))
+internal fun figureDragWidth(ink: DesktopInk, pressure: Float): Double =
+    ink.width.toDouble() * PressureFeel.factor(pressure)
 
 internal suspend fun AwaitPointerEventScope.shapeDrag(
     start: PointerInputChange,
@@ -464,7 +463,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
     /** The pressure a change carries, so a figure's width follows the whole drag (`FigureWidthSamples`). */
     pressures: (PointerInputChange) -> Float = { 1f },
 ) {
-    val widths = FigureWidthSamples().also { it.reset(figureDragWidth(kind, ink, pressures(start))) }
+    val widths = FigureWidthSamples().also { it.reset(figureDragWidth(ink, pressures(start))) }
     val (anchorX, anchorY) = pagePointOf(start.position.x, start.position.y, density, view.current())
     if (anchorX !in 0.0..view.pageW.toDouble() || anchorY !in 0.0..view.pageH.toDouble()) return
     // The slot in hand **lets go** of the selection (`letGoForSlot`): a click draws nothing, a drag still draws.
@@ -497,7 +496,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             kotlin.math.abs(pointerX - anchorX) <= pixel && kotlin.math.abs(pointerY - anchorY) <= pixel) return
         val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
         val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
-        widths.add(figureDragWidth(kind, ink, pressures(lastChange)))
+        widths.add(figureDragWidth(ink, pressures(lastChange)))
         val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, widths.mean.toFloat(), constrained, figures)
         val threshold = CircuitSnapping.thresholdFor(view.current().zoom * density)
         val (points, caughtTargets) = when {

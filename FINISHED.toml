@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "every-dragged-shape-takes-the-pen-s-width"
+title = "Every dragged shape takes the pen's width"
+description = "The width rule now has no exceptions among dragged shapes. mobix-core/FigureWidth.kt keeps only FigureWidthSamples; the FigureWidth.takesPressure/of pair is gone, because after groups 2 and 3 every ShapeKind takes the pen width. App: DrawingSurfaceView.figureWidthPt returns widthForPressure(pressure) for any kind (the tool setting only when no shape is in hand), and the spline samples the filtered width of each knot tap in SplineDraft.widths, so its preview and its element draw at that mean. Desktop: figureDragWidth(ink, pressure) drops the kind and shapeDrag feeds the same mean. Tests: FigureWidthTest now covers the samples and the empty case, DesktopFigureWidthTest asserts a line commits at the pen width instead of the strip width; whole mobix-core, app and desktop suites ran with only the five failures that are on HEAD already. docs/stack.md one width source paragraph rewritten. Not done: plots and measurements inserted from a dialog still take baseWidthPt — there is no press at that moment, so which reading they should use is a decision, and it is filed as the scope plots-and-menu-inserted-elements-take-the-pen-s-width. Not verified on a tablet or with the window: the widths were not seen on screen, only asserted in tests."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-12
+completed = 2026-12-12
+tags = []
+design = "none: only the number a drawn shape is stroked at changed, and no chrome surface did."
+
+[[task]]
 id = "the-chemistry-guide-leaves-the-code"
 title = "The chemistry guide leaves the code"
 description = "The 60°/120° chemistry lattice is out of the app, together with the ring glyph it drew. mobix-core: DrawingGuide.Chemistry, GuideKind.CHEMISTRY and DrawingGuide.DEFAULT_BOND_PT are deleted, and render/TriangularLattice.kt goes with its test (no caller was left); ToolGlyph.BENZENE and its art leave design/ToolGlyphs.kt, the spline art moves into that same file, and design/ToolGlyphsChemistry.kt is deleted. App: benzeneGlyph/BenzeneIcon removed from ui/ToolGlyphs.kt, both CHEMISTRY icon branches and the Chemistry lattice row removed from the guide menu, the mesh overlay removed from DrawingSurfacePaint.kt and guideMesh plus GUIDE_MESH_ALPHA removed from CanvasChrome.kt. A stored pose that still names CHEMISTRY reads back as no pose, so an old preference places nothing. Tests updated: DrawingGuideTest, GuidePoseTest, DrawingGuidePopupTest, ToolGlyphsTest, DesktopGuidesTest, DesktopGuideGestureTest. Docs: drawing-tools.md (the lattice paragraph and the chooser list), guide-stem-tools.md, codebase.md. Verified: targeted mobix-core, app and desktop tests green, DocsGuardTest and SourceStructureTest green, :app:compileDebugKotlin, signed APK rebuilt, desktop distributable regenerated. Not viewed on a device or window, so the menu itself was not seen."

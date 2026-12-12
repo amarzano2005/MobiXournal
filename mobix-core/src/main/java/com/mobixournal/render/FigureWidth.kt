@@ -8,32 +8,21 @@ package com.mobixournal.render
  * the recogniser turned into a figure already does (its width is the mean of the drawn samples' filtered
  * widths). Without this the same hand produced a thin pen stroke and a full-width rectangle beside it.
  *
- * Only the kinds that become a living figure take that width — rectangle, square, triangle, trapezoid,
- * polygon and ellipse ([ParametricShapes.shapeNameForTool]). A line, an arrow, a table, a circuit part or
- * a bond keeps the tool's width: their geometry is a stroke, and a tapered reading is not what a drawn
- * wire or a table's rules should get.
+ * **Every** shape kind takes that width now: the figures, and the shapes that stay strokes — a line, an
+ * arrow, an axis, a dimension, a table, a circuit part. A wire drawn with the same hand as the writing
+ * beside it should weigh the same, and the kind was only an exception while the rule was new. The one
+ * case that keeps the tool's setting is a gesture with no usable pressure, which is what switching
+ * **Pressure sensitivity** off produces — the filter then returns the setting itself.
  *
- * Pure and JVM-testable (`FigureWidthTest`).
+ * Pure and JVM-testable (`FigureWidthTest`); both shells hold one [FigureWidthSamples] per drag.
  */
-object FigureWidth {
-
-    /** True when a drag of [kind] becomes a living figure, so its width follows the pen. */
-    fun takesPressure(kind: ShapeKind): Boolean = ParametricShapes.shapeNameForTool(kind) != null
-
-    /**
-     * The width the figure draws at: [pressureWidthPt] (the pen's filtered width) for a figure kind, and
-     * [nominalWidthPt] (the tool's setting) for every other shape.
-     */
-    fun of(kind: ShapeKind, nominalWidthPt: Double, pressureWidthPt: Double): Double =
-        if (takesPressure(kind)) pressureWidthPt else nominalWidthPt
-}
 
 /**
  * A figure's width over one drag: the running **mean** of the widths the drag sampled.
  *
  * The press alone is a bad reading — a pen lands light and the force comes after it, so a figure sized
  * on that one sample came out far thinner than the same hand's writing. The mean over the whole drag
- * is the number the freehand recogniser already uses for the figure it replaces, so a figure and a
+ * is the number the freehand recogniser already uses for the figure it replaces, so a shape and a
  * recognised figure drawn with the same hand weigh the same.
  *
  * Pure and JVM-testable (`FigureWidthTest`); both shells hold one while a shape is dragged.

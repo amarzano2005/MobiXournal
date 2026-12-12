@@ -300,24 +300,23 @@ internal fun DrawingSurfaceView.widthForPressure(pressure: Float): Double = if (
 /**
  * The width a shape **stroke** draws at, in pt: the tool's width setting, verbatim.
  *
- * This is the width of the shapes that stay strokes — a line, an arrow, a bond, a table, a circuit part —
- * and the fallback of a **figure** whose gesture carried no usable pressure. Sharing the setting
- * unchanged, rather than an app-invented scale, is what keeps such a shape drawn here and one drawn on
- * the desktop the same thickness. A figure takes the pen's filtered width instead (`figureWidthPt`);
- * switch **Pressure sensitivity** off and that filter returns this same number. See "one width source"
- * in docs/stack.md.
+ * This is the width of every shape whose gesture carried no usable pressure, and the number the pen's
+ * filter returns when **Pressure sensitivity** is off. Sharing the setting unchanged, rather than an
+ * app-invented scale, is what keeps a shape drawn here and one drawn on the desktop the same thickness.
+ * A shape takes the pen's filtered width instead (`figureWidthPt`). See "one width source" in
+ * docs/stack.md.
  */
 internal fun DrawingSurfaceView.nominalShapeWidthPt(): Double = baseWidthPt.toDouble()
 
 /**
- * The width this shape gesture draws at: the pen's filtered width for a figure kind, the tool's setting
- * for every other shape ([FigureWidth]). Read once, at the press, so the preview and the committed figure
- * are the same thickness.
+ * The width this shape gesture draws at: the pen's filtered width, in pt.
+ *
+ * Every shape kind takes it — a rectangle and a resistor were drawn by the same hand, so they weigh the
+ * same. A gesture with no shape in hand keeps the tool's setting. Read at the press and then sampled
+ * over the drag ([FigureWidthSamples]), so the preview and the committed shape are one thickness.
  */
-internal fun DrawingSurfaceView.figureWidthPt(pressure: Float): Double {
-    val kind = shapeKind ?: return nominalShapeWidthPt()
-    return FigureWidth.of(kind, nominalShapeWidthPt(), widthForPressure(pressure))
-}
+internal fun DrawingSurfaceView.figureWidthPt(pressure: Float): Double =
+    if (shapeKind == null) nominalShapeWidthPt() else widthForPressure(pressure)
 
 internal fun DrawingSurfaceView.point(
     box: PageBox,

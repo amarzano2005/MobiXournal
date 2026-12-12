@@ -50,8 +50,7 @@ internal class ShapeDraft {
 
     /**
      * The width the shape draws at, in pt: the **running mean** of the pen's filtered widths over the
-     * drag for a figure, the tool's setting for every other shape (where every sample is the same
-     * number, so the mean is too). See [figureWidthPt], which is where a sample comes from.
+     * drag, whatever the kind. See [figureWidthPt], which is where a sample comes from.
      */
     val widthPt: Double get() = widths.mean
 

@@ -77,15 +77,16 @@ native for stylus latency and platform fit).
   `adjustmentPressureMultiplier` 0.5–4, mirrored as `PressureCurve.MINIMUM_PRESSURE_*` /
   `MULTIPLIER_*`): a narrower ceiling is what made the multiplier feel inert. And because half of a
   switched-off filter can only do nothing, both controls are shown **disabled with the reason** while
-  `pressureEnabled` is false — desktop Xournal++ greys the same frame out — rather than looking broken. *Decision (2026-12-12):* a **figure** drawn with a shape tool — rectangle, square, triangle,
-  trapezoid, polygon, ellipse — takes the pen's **filtered** width (`FigureWidth`), read as the **mean**
-  of the drag's samples (`FigureWidthSamples`) so the press's single, lightest reading does not set it,
-  and held as one number so the preview and the lift are the same thickness. A figure is one width and cannot carry a
-  taper, so before this the same hand drew a thin pen stroke and a full-width rectangle beside it.
-  The shapes that stay strokes (line, arrow, double arrow, coordinate axis, table, a circuit part, a
-  bond) and every figure whose gesture carried no usable pressure keep the size setting **verbatim**
-  (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws them: an app-invented
-  scale would make a shape drawn here a different thickness from one drawn on the desktop. Switching
+  `pressureEnabled` is false — desktop Xournal++ greys the same frame out — rather than looking broken. *Decision (2026-12-12, extended):* **every** shape drawn with a shape tool takes the pen's **filtered**
+  width, read as the **mean** of the drag's samples (`FigureWidthSamples`) so the press's single,
+  lightest reading does not set it, and held as one number so the preview and the lift are the same
+  thickness. That covers the figures (rectangle, square, triangle, trapezoid, polygon, ellipse), the
+  shapes that stay strokes (line, arrow, double arrow, coordinate axis, dimension, table, a circuit
+  part) and the spline, whose taps are its samples. A shape is one width and cannot carry a taper, so
+  before this the same hand drew a thin pen stroke and a full-width rectangle beside it. A gesture with
+  no usable pressure keeps the size setting **verbatim**
+  (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws it: an app-invented scale
+  would make a shape drawn here a different thickness from one drawn on the desktop. Switching
   pressure off makes the two the same number. A recognised freehand shape keeps the mean width of the
   stroke it replaces. The size itself is per tool family:
   `AppSettings.lastWidth` feeds the pen, `highlighterWidth` the highlighter, and `shapeWidth` the
