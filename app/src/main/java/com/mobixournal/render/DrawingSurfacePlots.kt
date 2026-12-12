@@ -48,6 +48,10 @@ fun DrawingSurfaceView.insertPlot(
 /**
  * Inserts one or more plotted functions onto the active page, along with optional critical points
  * and analysis summary text table.
+ *
+ * The strokes take the width the tool in hand shows ([nominalShapeWidthPt]): a dialog insertion has no
+ * press to read, so nothing is filtered, exactly as the desktop places it from its own ink — "one width
+ * source" in docs/stack.md.
  */
 fun DrawingSurfaceView.insertMultiPlot(
     curves: List<PlotCurve>,
@@ -79,7 +83,7 @@ fun DrawingSurfaceView.insertMultiPlot(
         topPt = topPt,
         widthPt = widthPt,
         heightPt = heightPt,
-        strokeWidthPt = baseWidthPt.toDouble().coerceAtLeast(0.5),
+        strokeWidthPt = nominalShapeWidthPt(),
         samples = samples,
         showCriticalPoints = showCriticalPoints,
         includeDerivative = includeDerivative,
@@ -159,6 +163,9 @@ fun DrawingSurfaceView.insertMultiPlot(
  *   the range the summary's integral is taken over (`docs/math-engine.md`, section 3).
  * @param bounds The box a **slot's press** reserved for this graph ([Placement.bounds]), or null for a caller
  *   that has only a viewport: the plot lands in the hand's box instead of a centred default.
+ *
+ * Its strokes take the width the tool in hand shows ([nominalShapeWidthPt]) — the same number the plain-ink
+ * [insertMultiPlot] uses, because a dialog insertion reads no pressure ("one width source", docs/stack.md).
  */
 fun DrawingSurfaceView.insertPlotElement(
     curves: List<PlotCurve>,
@@ -183,8 +190,9 @@ fun DrawingSurfaceView.insertPlotElement(
         xMax = xMax,
         showCriticalPoints = showCriticalPoints,
         includeDerivative = includeDerivative,
-        // The pen's own width and colour: the ink this replaces was drawn with them.
-        strokeWidthPt = baseWidthPt.toDouble().coerceAtLeast(0.5),
+        // The tool's own width and colour, verbatim: a dialog insertion has no press to filter, so the
+        // number is the one the rail shows (`nominalShapeWidthPt`, docs/stack.md, one width source).
+        strokeWidthPt = nominalShapeWidthPt(),
         axisColor = strokeColor(),
         includeSummary = includeSummary,
         infoSide = infoSide,

@@ -518,28 +518,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "the-dialog-insertion-width-has-one-expression"
-title = "The dialog insertion width has one expression"
-description = """
-A dialog insertion has no press to read, so it draws at the width the tool rail shows (`baseWidthPt`), verbatim: no pressure, no filter. This task records that decision and makes the code say it once.
-
-Change `app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt`: in `insertMultiPlot` (the `MultiFunctionPlotter.plot(...)` call, `strokeWidthPt = baseWidthPt.toDouble().coerceAtLeast(0.5)`) and in `insertPlotElement` (`PlotElementFactory.plotElementIn(...)`, the same expression) replace the inline expression with `nominalShapeWidthPt()`, the one function `render/DrawingSurfaceStrokes.kt` already defines and `insertTable` in the same package already uses. The invented `0.5` floor goes with it: `PenPalette.clampWidth` keeps every settings width at 0.5 or more, so the floor could only ever disagree with the table. Update the KDoc of both functions: a dialog insertion reads the width the tool in hand shows, verbatim, because there is no press at that moment; link `docs/stack.md` (One width source). No visible change: the numbers on the page stay the same.
-
-Docs, same commit: `docs/stack.md`, the One width source bullet. Add one sentence after the existing `nominalShapeWidthPt()` sentence that names every dialog insertion (`insertPlotElement`, the plain-ink `insertMultiPlot`/`insertPlot`, and `insertTable`) and states their rule: the tool's setting verbatim, no pressure is read or remembered. Give the reasons: a remembered pressure would not be the width the rail shows, and the window keeps no pressure history, so it places from `DesktopInk.width` for the same insertions. Add that a dimension is not a dialog insertion: it is a drag, so it takes the filtered width like every other dragged shape.
-
-Verification, same commit: a new guard test `app/src/test/java/com/mobixournal/guards/DialogWidthGuardTest.kt`, plain JUnit 4 on source text with `repoRoot()` as the other guards do, no Compose and no Android. It asserts four things: (1) `DrawingSurfacePlots.kt` contains no `baseWidthPt.toDouble()`; (2) both `insertMultiPlot` and `insertPlotElement` contain `nominalShapeWidthPt()`; (3) `DrawingSurfaceStrokes.kt` still passes `nominalShapeWidthPt()` in `insertTable`; (4) `docs/stack.md` contains the sentence `no pressure is read`, which the doc change writes. Run `scripts/build.sh :app:testDebugUnitTest --tests "*DialogWidthGuardTest*"`, then `scripts/build.sh :app:testDebugUnitTest --tests "com.mobixournal.guards.*"`. Keep the file under 700 lines; it is 201 now."""
-status = "active"
-level = "task"
-category = "refactor"
-urgency = "normal"
-order = 2161
-created = 2026-12-12
-tags = []
-targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "docs/stack.md"]
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "the-graph-dialog-preview-draws-at-the-placed-width"
 title = "The graph dialog's preview draws at the width its Insert places"
 description = """

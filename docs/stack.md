@@ -87,7 +87,13 @@ native for stylus latency and platform fit).
   no usable pressure keeps the size setting **verbatim**
   (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws it: an app-invented scale
   would make a shape drawn here a different thickness from one drawn on the desktop. Switching
-  pressure off makes the two the same number. A recognised freehand shape keeps the mean width of the
+  pressure off makes the two the same number. **A dialog insertion is that case with no gesture at all**:
+  `insertPlotElement`, the plain-ink `insertMultiPlot`/`insertPlot` and `insertTable` take the setting
+  verbatim, and **no pressure is read or remembered** — a remembered reading would not be the width the
+  rail shows, and the window keeps no pressure history either (its placement card builds the same
+  elements from `DesktopInk.width`). A dimension is not one of them: it is a drag, so it takes the
+  filtered width like every other dragged shape, and only its label is text. `DialogWidthGuardTest`
+  keeps the one expression in place. A recognised freehand shape keeps the mean width of the
   stroke it replaces. The size itself is per tool family:
   `AppSettings.lastWidth` feeds the pen, `highlighterWidth` the highlighter, and `shapeWidth` the
   line/shape tools — the last kept separate (and defaulting to the same middle pen-width slot
