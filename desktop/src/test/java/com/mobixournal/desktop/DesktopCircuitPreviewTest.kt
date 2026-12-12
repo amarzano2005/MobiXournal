@@ -251,10 +251,10 @@ class DesktopCircuitPreviewTest {
             val ink = state.shapeInk
             val firstSpan = CircuitSpan(160.0, 200.0, 240.0, 200.0)
             state.selectTool(DesktopTool.CIRCUIT)
-            state.placeCircuit(tab, ShapeKind.RESISTOR, firstSpan)
+            state.placeCircuit(tab, ShapeKind.RESISTOR, firstSpan, ink.width.toDouble())
             assertEquals("the placement leaves the circuit slot in hand", DesktopTool.CIRCUIT, state.tools.current)
             val secondSpan = CircuitSpan(400.0, 200.0, 480.0, 200.0)
-            state.placeCircuit(tab, ShapeKind.RESISTOR, secondSpan)
+            state.placeCircuit(tab, ShapeKind.RESISTOR, secondSpan, ink.width.toDouble())
             require(ink.colour != 0)
             assertEquals("two parts on the page", 2, elements(tab).count { it is CircuitElement })
 

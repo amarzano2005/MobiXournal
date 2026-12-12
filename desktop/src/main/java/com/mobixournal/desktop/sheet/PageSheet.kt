@@ -51,7 +51,7 @@ internal fun PageSheet(
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     onPlaceLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
-    onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
+    onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     text: TextBoxUi,
     /** What a double-click on the selected living element means: open its editor. */
     onEditLiving: (() -> Unit)?,
@@ -269,7 +269,7 @@ internal fun BoxWithConstraintsScope.CanvasBox(
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     placeLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag, or null to place the family's default here. */
-    placeCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
+    placeCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     text: TextBoxUi,
     onEditLiving: (() -> Unit)?,
     draft: SnapshotStateList<InkSample>,

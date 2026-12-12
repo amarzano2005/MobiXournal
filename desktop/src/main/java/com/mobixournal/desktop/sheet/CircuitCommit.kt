@@ -18,7 +18,13 @@ import com.mobixournal.render.ShapeKind
  * and is already at its line budget, and the two halves of a circuit placement read better together
  * (`SourceStructureTest`).
  */
-internal fun DesktopShellState.placeCircuit(tab: DesktopTab, kind: ShapeKind, span: CircuitSpan) {
-    val element = circuitElementForSpan(kind, span, shapeInk) ?: return
+internal fun DesktopShellState.placeCircuit(
+    tab: DesktopTab,
+    kind: ShapeKind,
+    span: CircuitSpan,
+    /** The width the drag settled on — the pen's filtered mean, not the strip's setting. */
+    widthPt: Double,
+) {
+    val element = circuitElementForSpan(kind, span, shapeInk, widthPt) ?: return
     placeLivingElement(tab, element) { index -> edited(tab, index) }
 }

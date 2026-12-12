@@ -82,8 +82,10 @@ native for stylus latency and platform fit).
   lightest reading does not set it, and held as one number so the preview and the lift are the same
   thickness — the window's draft is painted at the tool's width, so its samples carry that number as
   a factor (`figurePreviewFactor`), never a plain 1. That covers the figures (rectangle, square, triangle, trapezoid, polygon, ellipse), the
-  shapes that stay strokes (line, arrow, double arrow, coordinate axis, dimension, table, a circuit
-  part) and the spline, whose taps are its samples. A shape is one width and cannot carry a taper, so
+  shapes that stay strokes (line, arrow, double arrow, coordinate axis, dimension, a circuit part) and
+  the spline, whose taps are its samples. The **table** is that list's one shell difference: a table is
+  a drag on the tablet, so it takes the filtered width there, while the window places it from its card —
+  a card reads no pressure, so the setting stands. A shape is one width and cannot carry a taper, so
   before this the same hand drew a thin pen stroke and a full-width rectangle beside it. A gesture with
   no usable pressure keeps the size setting **verbatim**
   (`DrawingSurfaceView.nominalShapeWidthPt()`), exactly as the desktop draws it: an app-invented scale

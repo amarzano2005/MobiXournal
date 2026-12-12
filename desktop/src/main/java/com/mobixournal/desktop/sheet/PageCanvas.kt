@@ -128,8 +128,8 @@ internal fun PageCanvas(
      * placement card); a canvas on its own commits the family's defaults, which is what a test drives.
      */
     onPlaceLiving: ((LivingSlot, Bounds) -> Unit)? = null,
-    /** What a lifted **circuit** drag means: the part, and the two page points it spanned. */
-    onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)? = null,
+    /** What a lifted **circuit** drag means: the part, the two page points it spanned and its width. */
+    onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)? = null,
     /** The Text slot's box and callbacks; nothing is on the page until the shell commits it. */
     text: TextBoxUi = TextBoxUi(),
     /** What a double-click on the selected living element means: open its editor (the shell's pencil). */
@@ -306,7 +306,7 @@ internal fun SheetCanvas(
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     onPlaceLiving: (LivingSlot, Bounds) -> Unit,
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
-    onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
+    onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)?,
     /** The text box the in-place field has taken over, or null — the sheet leaves it to the field. */
     editingText: Element? = null,
@@ -433,7 +433,7 @@ private fun DrawScope.drawSheetChrome(
  */
 private fun sheetTargets(
     onPlaceLiving: (LivingSlot, Bounds) -> Unit,
-    onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)?,
+    onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     circuitKind: ShapeKind,
     figures: FigureShape,
     onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)?,

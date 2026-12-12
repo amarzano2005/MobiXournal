@@ -34,11 +34,11 @@ internal class PagePressTargets(
      */
     val livingPreview: MutableState<Element?>? = null,
     /**
-     * A lifted **circuit** drag: the part and the two page points it was pulled out between, already
-     * snapped to the pins in reach (`CircuitGesture`). Null on a canvas with no shell behind it, which
-     * commits the family's defaults itself.
+     * A lifted **circuit** drag: the part, the two page points it was pulled out between — already
+     * snapped to the pins in reach — and the width the drag settled on (`CircuitGesture`). Null on a
+     * canvas with no shell behind it, which commits the family's defaults itself.
      */
-    val onPlaceCircuit: ((ShapeKind, CircuitSpan) -> Unit)? = null,
+    val onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)? = null,
     /** The part the circuit slot in hand would place — the picker's answer, read by the drag. */
     val circuitKind: ShapeKind = com.mobixournal.render.LivingPlacement.DEFAULT_CIRCUIT_KIND,
     /**

@@ -236,9 +236,11 @@ two different questions:
 ## Canvas, the figures — a width of their own
 
 Under **Canvas**: the **preset** (the tablet's three S/M/L slots, `PenPalette.DEFAULT_WIDTHS`) and a
-**slider** for anything between them (`figures.width`). A figure has no pressure — it is drawn at its full
-width — so this value is what a rectangle, an arrow, a circuit or a placed element is stroked with, and it
-is why a figure can match a light pen stroke instead of the pen's widest slot. The pen's own widths stay in
+**slider** for anything between them (`figures.width`). A figure has no **taper** — it is one width — and
+the pen's pressure filters that width ([stack.md](stack.md), one width source), so this value is the base a
+rectangle, an arrow or a circuit is stroked with, and it is why a figure can match a light pen stroke
+instead of the pen's widest slot. A placed element (a table, a plot) comes from its card, which reads no
+pressure, so it keeps this value verbatim. The pen's own widths stay in
 the strip's colour capsule, per tool. **Snap to grid** aligns the endpoints of new figures and circuit parts to the page ruling. Pins take priority.
 
 The page also carries the two figures whose shape a drag does not fully say: a **triangle**'s kind

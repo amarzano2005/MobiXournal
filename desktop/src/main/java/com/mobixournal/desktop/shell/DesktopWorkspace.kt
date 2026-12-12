@@ -136,7 +136,7 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
             recognition = state.prefs.figures.recognition,
             recognitionSensitivity = state.prefs.figures.recognitionSensitivity,
             onPlaceLiving = { slot, bounds -> state.placeOrAsk(tab, slot, bounds) },
-            onPlaceCircuit = { kind, span -> state.placeCircuit(tab, kind, span) },
+            onPlaceCircuit = { kind, span, widthPt -> state.placeCircuit(tab, kind, span, widthPt) },
             onEditLiving = { state.runSelection(SelectionAction.EDIT) },
             text = TextBoxUi(
                 box = state.textBox.box,

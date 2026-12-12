@@ -91,7 +91,7 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     // A **circuit** slot pulls the part out along the pen, from the press to the pointer, aimed at the
     // page's pins: its own two ends, not a box — the tablet's rule, and the one a rotated part needs
     // (`CircuitGesture.circuitPress`).
-    if (circuitPress(down, tool, tab, shapeInk, dragView, targets, onEdited)) return
+    if (circuitPress(down, tool, tab, shapeInk, dragView, targets, onEdited, pressures = gesture::pressureAt)) return
     // A press on the placed **instrument** poses it, whatever tool is in hand: the guide is an aid on the
     // page, not a tool that inks, and this is the gesture the guides slot exists for (`GuideGesture`).
     if (guideDrag(down, tool, tab, dragView, targets.onLiveDrag, guideAim)) return

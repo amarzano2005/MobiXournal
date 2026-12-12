@@ -10,6 +10,9 @@ import com.mobixournal.desktop.sheet.figurePreviewFactor
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.desktop.sheet.CircuitSpan
+import com.mobixournal.desktop.sheet.circuitElementForSpan
+import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.Tool
@@ -21,6 +24,7 @@ import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -82,6 +86,18 @@ class DesktopFigureWidthTest {
             "the preview paints the 3 pt the lift writes, not the 6 pt setting",
             preview.points.all { it.width == 3.0 },
         )
+    }
+
+    @Test
+    fun aCircuitPartTakesThePensWidthToo() {
+        val ink = DesktopInk(width = 6f)
+        val half = figureDragWidth(ink, pressure = 0.5f)
+
+        val part = circuitElementForSpan(ShapeKind.RESISTOR, CircuitSpan(10.0, 10.0, 70.0, 10.0), ink, half)
+            as? CircuitElement
+
+        assertNotNull("the resistor is in the library", part)
+        assertEquals("the part is stroked at the pen's 3 pt, not the 6 pt setting", 3.0, part!!.strokeWidth, 1e-5)
     }
 
     @Test

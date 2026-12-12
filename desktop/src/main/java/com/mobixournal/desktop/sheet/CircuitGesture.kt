@@ -14,6 +14,7 @@ import com.mobixournal.format.model.Page
 import com.mobixournal.render.CircuitElementFactory
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.EndsMagnet
+import com.mobixournal.render.FigureWidthSamples
 import com.mobixournal.render.LivingPlacement
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.Vec2
@@ -88,13 +89,20 @@ internal fun circuitSpan(
 }
 
 /**
- * The component [span] places, drawn in [ink] — the preview the sheet paints while the pen is still
- * down, and (with an id minted at the commit) the element that lands.
+ * The component [span] places, drawn in [ink] at [widthPt] — the preview the sheet paints while the pen
+ * is still down, and (with an id minted at the commit) the element that lands.
  *
  * It is `CircuitElementFactory.placedElementFor`, the same placement rule the tablet commits with: a tap
- * is the family's canonical length, a drag spans its two ends. Nothing here decides geometry.
+ * is the family's canonical length, a drag spans its two ends. Nothing here decides geometry. The width
+ * is the drag's own number ([FigureWidthSamples]) — the pen's filtered mean — not the strip's setting;
+ * it defaults to the setting for a caller with no drag behind it (a test, a click).
  */
-internal fun circuitPreview(kind: ShapeKind, span: CircuitSpan, ink: DesktopInk): Element? {
+internal fun circuitPreview(
+    kind: ShapeKind,
+    span: CircuitSpan,
+    ink: DesktopInk,
+    widthPt: Double = ink.width.toDouble(),
+): Element? {
     if (hypot(span.endX - span.startX, span.endY - span.startY) < 2.0) return null
     return CircuitElementFactory.placedElementFor(
         symbol = kind.name,
@@ -103,15 +111,20 @@ internal fun circuitPreview(kind: ShapeKind, span: CircuitSpan, ink: DesktopInk)
         endX = span.endX,
         endY = span.endY,
         strokeColor = ink.colour,
-        strokeWidth = ink.width.toDouble(),
+        strokeWidth = widthPt,
     )
 }
 
 /**
- * The element a lifted [span] commits: the same geometry the preview drew, with the identity the model
- * mints at a placement ([LivingPlacement.circuitBetween]).
+ * The element a lifted [span] commits: the same geometry and the same width the preview drew
+ * ([circuitPreview]), with the identity the model mints at a placement ([LivingPlacement.circuitBetween]).
  */
-internal fun circuitElementForSpan(kind: ShapeKind, span: CircuitSpan, ink: DesktopInk): Element? =
+internal fun circuitElementForSpan(
+    kind: ShapeKind,
+    span: CircuitSpan,
+    ink: DesktopInk,
+    widthPt: Double = ink.width.toDouble(),
+): Element? =
     LivingPlacement.circuitBetween(
         kind = kind,
         startX = span.startX,
@@ -119,7 +132,7 @@ internal fun circuitElementForSpan(kind: ShapeKind, span: CircuitSpan, ink: Desk
         endX = span.endX,
         endY = span.endY,
         colour = ink.colour,
-        strokeWidthPt = ink.width.toDouble(),
+        strokeWidthPt = widthPt,
     )
 
 /**
@@ -143,8 +156,11 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
     view: DragView,
     previewLiving: MutableState<Element?>?,
     snapToGrid: Boolean,
+    /** The pressure a change carries, so the part's width follows the whole drag ([FigureWidthSamples]). */
+    pressures: (PointerInputChange) -> Float = { 1f },
     onLiveDrag: ((() -> Unit)?) -> Unit,
-    onPlace: (ShapeKind, CircuitSpan) -> Unit,
+    /** The part's span and the width the drag settled on, in pt. */
+    onPlace: (ShapeKind, CircuitSpan, Double) -> Unit,
 ) {
     val (x0, y0) = pagePointOf(start.position.x, start.position.y, density, view.current())
     if (x0 !in 0.0..view.pageW.toDouble() || y0 !in 0.0..view.pageH.toDouble()) return
@@ -163,6 +179,7 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
     // One hold per end, for the whole drag: the part does not flicker between a pin and the hand while the
     // pen rests on the edge of the reach.
     val placement = FigurePlacementDrag(kind, page, Vec2(x0, y0), view.current().zoom * density, tab.hiddenOn(tab.page), snapToGrid)
+    val widths = FigureWidthSamples().also { it.reset(figureDragWidth(ink, pressures(start))) }
 
     /** The span from the press to the pointer at ([px], [py]), magnet and preview in one place. */
     fun spanAt(px: Float, py: Float): CircuitSpan {
@@ -176,7 +193,7 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
         // user has already seen, not on one that only appears at the lift.
         tab.magnetTargets = placement.caught
         tab.draftPinSpan = span
-        previewLiving?.value = circuitPreview(kind, span, ink)
+        previewLiving?.value = circuitPreview(kind, span, ink, widths.mean)
     }
 
     tab.draftPinSpan = placement.initialSpan.guided(tab)
@@ -190,11 +207,12 @@ internal suspend fun AwaitPointerEventScope.circuitDrag(
             lastX = change.position.x
             lastY = change.position.y
             view.moved(lastX, lastY)
+            widths.add(figureDragWidth(ink, pressures(change)))
             preview(lastX, lastY)
             if (change.changedToUpIgnoreConsumed() || !change.pressed) {
                 val span = tab.draftPinSpan ?: break
                 previewLiving?.value = null
-                if (!cancelled) onPlace(kind, span)
+                if (!cancelled) onPlace(kind, span, widths.mean)
                 break
             }
             change.consume()
@@ -223,6 +241,8 @@ internal suspend fun AwaitPointerEventScope.circuitPress(
     view: DragView,
     targets: PagePressTargets,
     onEdited: (Int) -> Unit,
+    /** The pressure a change carries, so a dragged part takes the pen's filtered width. */
+    pressures: (PointerInputChange) -> Float = { 1f },
 ): Boolean {
     if (circuitFamilyOf(tool) == null) return false
     val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
@@ -235,9 +255,10 @@ internal suspend fun AwaitPointerEventScope.circuitPress(
         view = view,
         previewLiving = targets.livingPreview,
         snapToGrid = targets.figures.snapToGrid,
+        pressures = pressures,
         onLiveDrag = targets.onLiveDrag,
-        onPlace = targets.onPlaceCircuit ?: { kind, span ->
-            circuitElementForSpan(kind, span, ink)?.let { element -> placeLivingElement(tab, element, onEdited) }
+        onPlace = targets.onPlaceCircuit ?: { kind, span, widthPt ->
+            circuitElementForSpan(kind, span, ink, widthPt)?.let { element -> placeLivingElement(tab, element, onEdited) }
             Unit
         },
     )
