@@ -19,7 +19,7 @@ This page is true for Android **2.6.0** and desktop **1.6.0**.
 
 1. Tap the **Audio** tool/mode (**Play object**) and tap any recorded stroke.
 2. Playback jumps directly to the moment you wrote that word or stroke.
-3. While playing, future ink is dimmed and the active stroke grows in sync with the audio. Use the scrubber pop-up to seek anywhere in the clip.
+3. While playing, future ink is dimmed and the active stroke grows in sync with the audio. Use the scrubber to seek anywhere in the clip.
 
 > **Tip:** With finger drawing turned off, you can scroll and pan the page with your finger while listening.
 
