@@ -357,20 +357,51 @@ internal object AndroidRichText {
         if (text.isEmpty()) return TextRange.Zero
         val clamped = offset.coerceIn(0, text.length)
         fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
-        val anchor = when {
+        var anchor = when {
             clamped < text.length && isWordChar(text[clamped]) -> clamped
             clamped > 0 && isWordChar(text[clamped - 1]) -> clamped - 1
-            else -> return if (clamped < text.length && !text[clamped].isWhitespace()) {
-                TextRange(clamped, clamped + 1)
-            } else {
-                TextRange(clamped)
+            clamped < text.length && !text[clamped].isWhitespace() ->
+                return TextRange(clamped, clamped + 1)
+            else -> -1
+        }
+        if (anchor < 0) {
+            // Double-tapped on whitespace or past trailing whitespace: snap to the nearest
+            // non-whitespace token so selection is never collapsed on non-empty text.
+            var left = (clamped - 1).coerceAtLeast(-1)
+            var right = clamped.coerceAtMost(text.length)
+            while (left >= 0 || right < text.length) {
+                if (left >= 0 && !text[left].isWhitespace()) {
+                    if (!isWordChar(text[left])) return TextRange(left, left + 1)
+                    anchor = left
+                    break
+                }
+                if (right < text.length && !text[right].isWhitespace()) {
+                    if (!isWordChar(text[right])) return TextRange(right, right + 1)
+                    anchor = right
+                    break
+                }
+                left--
+                right++
             }
+            if (anchor < 0) return TextRange(0, text.length)
         }
         var start = anchor
         while (start > 0 && isWordChar(text[start - 1])) start--
         var end = anchor + 1
         while (end < text.length && isWordChar(text[end])) end++
         return TextRange(start, end)
+    }
+
+    /** Map an original [plainText] offset to the transformed [TextLayoutResult] offset. */
+    fun originalToTransformedOffset(listKind: TextListKind, plainText: String, originalOffset: Int): Int {
+        if (listKind == TextListKind.NONE) return originalOffset.coerceIn(0, plainText.length)
+        val info = computeListTransform(listKind, plainText)
+        return mapOriginalToTransformed(
+            originalOffset.coerceIn(0, plainText.length),
+            info.srcStarts,
+            info.dstStarts,
+            info.prefixLens,
+        )
     }
 
     /** Map a transformed [TextLayoutResult] offset back to the original [plainText] offset. */

@@ -167,6 +167,23 @@ class AndroidRichTextTest {
     }
 
     @Test
+    fun `wordRangeAt never returns collapsed range on whitespace in non-empty text`() {
+        val spaced = "Hello   world  "
+        val middleGap = AndroidRichText.wordRangeAt(spaced, 6)
+        assertTrue(!middleGap.collapsed)
+        val trailing = AndroidRichText.wordRangeAt(spaced, spaced.length)
+        assertTrue(!trailing.collapsed)
+        val onlySpaces = AndroidRichText.wordRangeAt("   ", 1)
+        assertEquals(TextRange(0, 3), onlySpaces)
+    }
+
+    @Test
+    fun `originalToTransformedOffset accounts for bullet prefix`() {
+        assertEquals(2, AndroidRichText.originalToTransformedOffset(TextListKind.BULLET, "one\ntwo", 0))
+        assertEquals(8, AndroidRichText.originalToTransformedOffset(TextListKind.BULLET, "one\ntwo", 4))
+    }
+
+    @Test
     fun `transformedToOriginalOffset maps bullet prefix offsets back cleanly`() {
         assertEquals(0, AndroidRichText.transformedToOriginalOffset(TextListKind.BULLET, "one\ntwo", 1))
         assertEquals(1, AndroidRichText.transformedToOriginalOffset(TextListKind.BULLET, "one\ntwo", 3))

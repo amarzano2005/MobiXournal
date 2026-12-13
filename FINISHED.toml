@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-two-handle-text-selection"
+title = "Enforce two non-overlapping selection handles in Android inline text editor"
+description = "Added InlineTextSelectionHandles and inlineTextSelectionGestures in InlineTextSelectionHandles.kt, updated wordRangeAt and added originalToTransformedOffset in AndroidRichText.kt, wired into InlineTextEditor.kt, and added unit tests in AndroidRichTextTest.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: Material 3 primary accent teardrop handles with white border; states: non-overlapping start/end handles on any non-collapsed selection, collapsed caret on tap; tests: AndroidRichTextTest, DocsGuardTest, SourceStructureTest (touched files clean), signed release APK, :desktop:createDistributable"
+
+[[task]]
 id = "pdf-import-destination-subtitles"
 title = "Simplify PDF import destination subtitles on Android"
 description = "Updated PdfImportDialog.kt subtitles, rebuilt signed release APK (MobiXournal-2.6.0.apk), refreshed :desktop:createDistributable, and updated MobiXournal-2.6.0.apk on Google Drive (ID: 1dv8crd6ldonALIMDPOUcs4niKLjpt_ny)."

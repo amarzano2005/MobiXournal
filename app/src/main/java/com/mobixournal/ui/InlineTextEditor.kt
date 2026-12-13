@@ -1,11 +1,8 @@
 package com.mobixournal.ui
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,13 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -410,29 +406,13 @@ private fun InlineTextBoxFrame(
     }.coerceAtLeast(28.dp)
     var measuredSizePx by remember(session.id) { mutableStateOf(IntSize.Zero) }
     var textLayoutResult by remember(session.id) { mutableStateOf<TextLayoutResult?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val haptic = LocalHapticFeedback.current
     val accent = MaterialTheme.colorScheme.primary
     val selectionColors = remember(accent) {
         TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = 0.42f))
     }
-    val visualTransformation = remember(
-        state.runs,
-        state.baseFont,
-        state.baseSize,
-        state.baseColor,
-        state.listKind,
-        transform.scale,
-        density,
-    ) {
-        AndroidRichText.richVisualTransformation(
-            runs = state.runs,
-            baseFont = state.baseFont,
-            baseSizePt = state.baseSize,
-            baseColorArgb = state.baseColor,
-            listKind = state.listKind,
-            scale = transform.scale,
-            density = density,
-        )
-    }
+    val visualTransformation = rememberInlineVisualTransformation(state, transform.scale, density)
 
     Box(
         modifier = Modifier
@@ -465,7 +445,14 @@ private fun InlineTextBoxFrame(
                         .requiredWidth(boxWidthDp)
                         .defaultMinSize(minHeight = minHeightDp)
                         .focusRequester(focusRequester)
-                        .doubleTapWordSelection(session.id, state) { textLayoutResult },
+                        .inlineTextSelectionGestures(
+                            sessionId = session.id,
+                            state = state,
+                            focusRequester = focusRequester,
+                            keyboard = keyboard,
+                            haptic = haptic,
+                            layoutProvider = { textLayoutResult },
+                        ),
                 )
             }
         }
@@ -480,51 +467,37 @@ private fun InlineTextBoxFrame(
             accent = accent,
             visibleBottomPx = visibleBottomPx,
         )
+        InlineTextSelectionHandles(
+            sessionId = session.id,
+            state = state,
+            layout = textLayoutResult,
+            framePadPx = framePadPx,
+            accent = accent,
+        )
     }
 }
 
-private fun Modifier.doubleTapWordSelection(
-    sessionId: Long,
+@Composable
+private fun rememberInlineVisualTransformation(
     state: InlineTextBoxState,
-    layoutProvider: () -> TextLayoutResult?,
-): Modifier = pointerInput(sessionId) {
-    var lastTapUpMs = 0L
-    var lastTapUpPos = Offset.Zero
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-        val downPos = down.position
-        val downMs = SystemClock.uptimeMillis()
-        var moved = false
-        var lastPos = downPos
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Final)
-            val active = event.changes.firstOrNull { it.id == down.id }
-            if (active != null) {
-                lastPos = active.position
-                if ((lastPos - downPos).getDistance() > viewConfiguration.touchSlop) moved = true
-            }
-            if (event.changes.all { !it.pressed }) break
-        }
-        val upMs = SystemClock.uptimeMillis()
-        if (!moved && upMs - downMs < viewConfiguration.longPressTimeoutMillis) {
-            val isDoubleTap = upMs - lastTapUpMs <= viewConfiguration.doubleTapTimeoutMillis &&
-                (lastPos - lastTapUpPos).getDistance() <= viewConfiguration.touchSlop * 2f
-            if (isDoubleTap) {
-                lastTapUpMs = 0L
-                val layout = layoutProvider()
-                val text = state.textFieldValue.text
-                if (layout != null && text.isNotEmpty()) {
-                    val transformedOffset = layout.getOffsetForPosition(lastPos)
-                    val originalOffset = AndroidRichText.transformedToOriginalOffset(
-                        state.listKind, text, transformedOffset,
-                    )
-                    val wordRange = AndroidRichText.wordRangeAt(text, originalOffset)
-                    state.onValueChange(state.textFieldValue.copy(selection = wordRange))
-                }
-            } else {
-                lastTapUpMs = upMs
-                lastTapUpPos = lastPos
-            }
-        }
-    }
+    scale: Float,
+    density: androidx.compose.ui.unit.Density,
+) = remember(
+    state.runs,
+    state.baseFont,
+    state.baseSize,
+    state.baseColor,
+    state.listKind,
+    scale,
+    density,
+) {
+    AndroidRichText.richVisualTransformation(
+        runs = state.runs,
+        baseFont = state.baseFont,
+        baseSizePt = state.baseSize,
+        baseColorArgb = state.baseColor,
+        listKind = state.listKind,
+        scale = scale,
+        density = density,
+    )
 }
