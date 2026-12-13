@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-import-pdf-polish"
+title = "Polish mobile Import PDF pages field, grid header, and bookmark reveal"
+description = "app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt, app/src/main/java/com/mobixournal/ui/PdfImportPagesGrid.kt"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: AnimatedVisibility + BringIntoViewRequester + compact TextButton header; glyph: ChromeGlyph.BOOKMARK/SAVE/ADD/SWAP_VERT; states: bookmark-on-revealed/bookmark-off-hidden; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "mobile-bookmark-scroll-add-rename-fix"
 title = "Fix mobile bookmark scroll jump on Rename and reveal on Add"
 description = "app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt"

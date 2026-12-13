@@ -1,8 +1,12 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +33,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -297,11 +302,19 @@ private fun ImportOptionCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BookmarkField(
     request: PdfImportPrompt,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
 ) {
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(request.bookmark) {
+        if (request.bookmark) {
+            kotlinx.coroutines.yield()
+            bringIntoView.bringIntoView()
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ImportOptionCard(
             selected = request.bookmark,
@@ -311,14 +324,15 @@ private fun BookmarkField(
             isRadio = false,
             onClick = { onEdit { it.copy(bookmark = !it.bookmark) } },
         )
-        OutlinedTextField(
-            value = request.bookmarkTitle,
-            onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
-            label = { Text("Bookmark title") },
-            singleLine = true,
-            enabled = request.bookmark,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        AnimatedVisibility(visible = request.bookmark) {
+            OutlinedTextField(
+                value = request.bookmarkTitle,
+                onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
+                label = { Text("Bookmark title") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
+            )
+        }
     }
 }
 
@@ -336,7 +350,7 @@ private fun ImportGridPanel(
             .clip(shape)
             .background(scheme.surfaceVariant.copy(alpha = 0.25f))
             .border(1.dp, scheme.outlineVariant, shape)
-            .padding(12.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp),
     ) {
         ImportPagesGrid(
             prompt = request,
@@ -357,9 +371,6 @@ private fun PagesField(
         value = request.pages,
         onValueChange = { typed ->
             onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
-        },
-        leadingIcon = {
-            Icon(ChromeGlyph.PAGE_RANGE.imageVector(), contentDescription = null, modifier = Modifier.size(18.dp))
         },
         label = { Text("Pages") },
         singleLine = true,

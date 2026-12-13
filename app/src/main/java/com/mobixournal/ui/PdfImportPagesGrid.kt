@@ -6,11 +6,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -65,17 +67,30 @@ internal fun ImportPagesGrid(
     DisposableEffect(cache) { onDispose { cache.close() } }
     val chosen = prompt.chosen.orEmpty().toSet()
     Column(modifier = modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 countLabel(chosen.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onPages(ImportPageSelection.text(ImportPageSelection.all(prompt.pageCount))) }) {
+            TextButton(
+                onClick = { onPages(ImportPageSelection.text(ImportPageSelection.all(prompt.pageCount))) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.heightIn(min = 32.dp),
+            ) {
                 Text("Select all")
             }
-            TextButton(onClick = { onPages("") }) { Text("Clear") }
+            TextButton(
+                onClick = { onPages("") },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.heightIn(min = 32.dp),
+            ) {
+                Text("Clear")
+            }
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 68.dp),
