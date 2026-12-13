@@ -159,4 +159,25 @@ class PageSelectionTest {
         assertTrue("both moved", boxes.all { it > 19.0 })
         assertEquals(10.0, after.bounds.left, 1e-6)
     }
+
+    @Test
+    fun `scaling a wrapped rich text element scales widthPt and run sizes`() {
+        val text = com.mobixournal.format.model.TextElement(
+            font = "Sans",
+            size = 12.0,
+            x = 20.0,
+            y = 30.0,
+            color = 0xFF000000.toInt(),
+            content = "Hello",
+            widthPt = 100.0,
+            runs = listOf(com.mobixournal.format.model.TextRun(text = "Hello", size = 16.0)),
+        )
+        val page = pageOf(text)
+        val refs = setOf(ElementRef(0, 0))
+        val scaled = SelectionOps.scale(listOf(page), 0, refs, anchorX = 20.0, anchorY = 30.0, factor = 1.5)[0]
+        val out = scaled.layers[0].elements[0] as com.mobixournal.format.model.TextElement
+        assertEquals(150.0, out.widthPt!!, 1e-6)
+        assertEquals(18.0, out.size, 1e-6)
+        assertEquals(24.0, out.runs!![0].size!!, 1e-6)
+    }
 }

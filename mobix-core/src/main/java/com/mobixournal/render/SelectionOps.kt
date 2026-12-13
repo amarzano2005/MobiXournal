@@ -133,6 +133,8 @@ object SelectionOps {
                 x = element.x * sx + dx,
                 y = element.y * sy + dy,
                 size = element.size * scalar,
+                widthPt = element.widthPt?.let { it * sx },
+                runs = element.runs?.map { r -> r.copy(size = r.size?.let { it * scalar }) },
             )
             is ImageElement -> element.copy(
                 left = element.left * sx + dx, top = element.top * sy + dy,

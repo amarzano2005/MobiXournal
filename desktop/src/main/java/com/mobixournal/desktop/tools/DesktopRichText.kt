@@ -34,6 +34,7 @@ internal object DesktopRichText {
         scaleForToSp: Float,
         useToSp: Boolean = false,
         density: Float = 1f,
+        fontScale: Float = 1f,
     ): AnnotatedString {
         if (runs == null) return AnnotatedString(fallbackText)
         return buildAnnotatedString {
@@ -47,7 +48,7 @@ internal object DesktopRichText {
                     val isBold = run.bold || (run.font != null && desc.bold)
                     val isItalic = run.italic || (run.font != null && desc.italic)
                     val pxSize = ((run.size ?: defaultSize) * scaleForToSp).toFloat()
-                    val fontSize = if (useToSp) (pxSize / density).sp else pxSize.sp
+                    val fontSize = if (useToSp) (pxSize / (density * fontScale)).sp else pxSize.sp
                     val decoration = when {
                         run.underline && run.strikethrough ->
                             TextDecoration.combine(listOf(TextDecoration.Underline, TextDecoration.LineThrough))
@@ -83,12 +84,13 @@ internal object DesktopRichText {
         scaleForToSp: Float,
         useToSp: Boolean = false,
         density: Float = 1f,
+        fontScale: Float = 1f,
     ): Pair<AnnotatedString, androidx.compose.ui.text.input.OffsetMapping> {
         if (listKind == com.mobixournal.format.model.TextListKind.NONE) {
             return annotated to androidx.compose.ui.text.input.OffsetMapping.Identity
         }
         val pxSize = (defaultSize * scaleForToSp).toFloat()
-        val fontSize = if (useToSp) (pxSize / density).sp else pxSize.sp
+        val fontSize = if (useToSp) (pxSize / (density * fontScale)).sp else pxSize.sp
         val prefixStyle = SpanStyle(color = Color(defaultColor), fontSize = fontSize)
         val lineStarts = mutableListOf(0)
         rawText.forEachIndexed { idx, ch -> if (ch == '\n') lineStarts += idx + 1 }

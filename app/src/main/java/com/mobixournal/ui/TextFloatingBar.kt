@@ -68,7 +68,7 @@ import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import kotlin.math.roundToInt
 
-private val DEFAULT_HIGHLIGHT_ARGB = 0x80FFE066.toInt()
+private val DEFAULT_HIGHLIGHT_ARGB = 0x55FFE066.toInt()
 private val BAR_ITEM_SHAPE = RoundedCornerShape(10.dp)
 private val POPUP_CORNER_SHAPE = RoundedCornerShape(14.dp)
 private val BAR_LABEL_STYLE = TextStyle(
@@ -156,7 +156,7 @@ internal fun TextFloatingBar(
         onDismiss = { editingCustomHighlight = false },
         onRedefine = { c ->
             palette.redefineCustom(c)
-            val hl = (c and 0x00FFFFFF) or 0x70000000
+            val hl = (c and 0x00FFFFFF) or 0x55000000
             lastHighlightArgb = hl
             state.setHighlightColor(hl)
         },
@@ -343,7 +343,7 @@ private fun HighlightPalettePopupContent(
         ColorPaletteRows(
             selected = activeHighlight?.let { it or 0xFF000000.toInt() },
             palette = palette,
-            onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x70000000) },
+            onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x55000000) },
             onEditCustom = onEditCustom,
             compact = true,
         )

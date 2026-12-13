@@ -328,9 +328,9 @@ internal object AndroidRichText {
         listKind: TextListKind,
         scale: Float,
         density: Density,
-        selStart: Int,
-        selEnd: Int,
-        selectionOverlay: Color?,
+        selStart: Int = 0,
+        selEnd: Int = 0,
+        selectionOverlay: Color? = null,
     ): VisualTransformation = VisualTransformation { text ->
         val styled = toAnnotatedString(
             plainText = text.text,

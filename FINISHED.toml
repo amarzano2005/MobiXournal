@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-desktop-text-handles-and-zoom-fix"
+title = "Fix Android native selection/handles and Desktop zoom-independent box width"
+description = "Fixed Android double-tap word selection and handle dragging via stably-memoized richVisualTransformation + native TextSelectionColors, attached 8 handles directly to the 8dp-padded text box border with localToWindow drag deltas, added wrapContentSize(unbounded=true) + requiredWidth on Android and Desktop, added localToWindow deltas on Desktop resize handles, locked Desktop font sp against OS fontScale, and scaled TextElement.widthPt and TextRun.size in SelectionOps."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: transparent-alpha highlight with native TextSelectionColors; glyph: SelectionHandlesPaint-aligned corner squares and edge pills; states: smooth 60fps handle dragging and zoom-invariant wrap width; copy: English labels; tests: PageSelectionTest, DesktopRichTextTest, DesktopTextPaintTest, TextAuthoringTest, DesktopTextBoxTest, AndroidRichTextTest, and 8 Android guard suites."
+
+[[task]]
 id = "android-inline-text-staticlayout-ime-and-popups-fix"
 title = "Fix Android IME focus loop, StaticLayout alignment, InkCache bypass, and animated floating bar popups"
 description = "Fixed IME open/close loop in EditorRegions paneFocus, switched BasicTextField to richVisualTransformation with plain TextFieldValue for native selection handles, added paneIndex split-view isolation and BackHandler, bypassed InkCache during inline editing and matched hidden TextElement by ref/id/value, unified ElementRenderer rich-text drawing on StaticLayout for zero-jump open/close, offset 8-handle touch targets outward, and replaced Popup alignment with AboveAnchorPopupPositionProvider + DialogPresence + liquidGlassSpringAnimation + immediate custom-color apply."

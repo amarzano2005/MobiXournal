@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -34,9 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -391,6 +396,8 @@ private fun InlineTextBoxFrame(
     focusRequester: FocusRequester,
 ) {
     val density = LocalDensity.current
+    val framePad = 8.dp
+    val framePadPx = with(density) { framePad.roundToPx() }
     val boxWidthPx = (state.widthPt * transform.scale).toFloat().coerceAtLeast(with(density) { 72.dp.toPx() })
     val boxWidthDp = with(density) { boxWidthPx.toDp() }
     val minHeightDp = with(density) {
@@ -399,32 +406,39 @@ private fun InlineTextBoxFrame(
     var measuredSizePx by remember(session.id) { mutableStateOf(IntSize.Zero) }
     val accent = MaterialTheme.colorScheme.primary
     val selectionColors = remember(accent) {
-        TextSelectionColors(handleColor = accent, backgroundColor = Color.Transparent)
+        TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = 0.42f))
     }
-    val visualTransformation = AndroidRichText.richVisualTransformation(
-        runs = state.runs,
-        baseFont = state.baseFont,
-        baseSizePt = state.baseSize,
-        baseColorArgb = state.baseColor,
-        listKind = state.listKind,
-        scale = transform.scale,
-        density = density,
-        selStart = state.textFieldValue.selection.start,
-        selEnd = state.textFieldValue.selection.end,
-        selectionOverlay = accent.copy(alpha = 0.36f),
-    )
+    val visualTransformation = remember(
+        state.runs,
+        state.baseFont,
+        state.baseSize,
+        state.baseColor,
+        state.listKind,
+        transform.scale,
+        density,
+    ) {
+        AndroidRichText.richVisualTransformation(
+            runs = state.runs,
+            baseFont = state.baseFont,
+            baseSizePt = state.baseSize,
+            baseColorArgb = state.baseColor,
+            listKind = state.listKind,
+            scale = transform.scale,
+            density = density,
+        )
+    }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset(boxLeftPx.roundToInt(), boxTopPx.roundToInt()) },
+            .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+            .offset { IntOffset(boxLeftPx.roundToInt() - framePadPx, boxTopPx.roundToInt() - framePadPx) },
     ) {
         Box(
             modifier = Modifier
-                .width(boxWidthDp)
-                .defaultMinSize(minHeight = minHeightDp)
                 .onSizeChanged { measuredSizePx = it }
                 .border(1.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
-                .background(Color.White.copy(alpha = 0.03f), RoundedCornerShape(4.dp)),
+                .background(Color.White.copy(alpha = 0.03f), RoundedCornerShape(4.dp))
+                .padding(framePad),
         ) {
             CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
                 BasicTextField(
@@ -441,7 +455,8 @@ private fun InlineTextBoxFrame(
                     cursorBrush = SolidColor(accent),
                     visualTransformation = visualTransformation,
                     modifier = Modifier
-                        .width(boxWidthDp)
+                        .requiredWidth(boxWidthDp)
+                        .defaultMinSize(minHeight = minHeightDp)
                         .focusRequester(focusRequester),
                 )
             }
@@ -451,9 +466,9 @@ private fun InlineTextBoxFrame(
             state = state,
             surface = surface,
             transform = transform,
-            boxWidthPx = measuredSizePx.width.takeIf { it > 0 }?.toFloat() ?: boxWidthPx,
+            boxWidthPx = measuredSizePx.width.takeIf { it > 0 }?.toFloat() ?: (boxWidthPx + framePadPx * 2f),
             boxHeightPx = measuredSizePx.height.takeIf { it > 0 }?.toFloat()
-                ?: with(density) { minHeightDp.toPx() },
+                ?: (with(density) { minHeightDp.toPx() } + framePadPx * 2f),
             accent = accent,
         )
     }
@@ -470,9 +485,8 @@ private fun InlineTextHandles(
     accent: Color,
 ) {
     val density = LocalDensity.current
-    val hitPx = with(density) { 24.dp.toPx() }
+    val hitPx = with(density) { 18.dp.toPx() }
     val halfHit = hitPx / 2f
-    val outward = with(density) { 10.dp.toPx() }
 
     fun curScale(): Float = surface.pageTransform(transform.pageIndex)?.scale ?: transform.scale
 
@@ -504,21 +518,21 @@ private fun InlineTextHandles(
         state.minHeightPt = (curH + dyPx / curScale()).coerceIn(24.0, maxH)
     }
 
-    // 4 diagonal corner squares pushed outward so touch targets sit outside the text field
-    CornerHandle(sessionId, -halfHit - outward, -halfHit - outward, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit + outward, -halfHit - outward, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
-    CornerHandle(sessionId, -halfHit - outward, boxHeightPx - halfHit + outward, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit + outward, boxHeightPx - halfHit + outward, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
+    // 4 diagonal corner squares directly on the border
+    CornerHandle(sessionId, -halfHit, -halfHit, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit, -halfHit, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
+    CornerHandle(sessionId, -halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
 
-    // 4 edge pills pushed outward: top moves box, left/right/bottom resize
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit - outward, horizontal = true, accent = accent) { dx, dy ->
+    // 4 edge pills directly on the border: top moves box, left/right/bottom resize
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit, horizontal = true, accent = accent) { dx, dy ->
         val s = curScale()
         state.xPt = (state.xPt + dx / s).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
         state.yPt = (state.yPt + dy / s).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
     }
-    EdgePillHandle(sessionId, -halfHit - outward, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
-    EdgePillHandle(sessionId, boxWidthPx - halfHit + outward, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit + outward, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
+    EdgePillHandle(sessionId, -halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
+    EdgePillHandle(sessionId, boxWidthPx - halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
 }
 
 @Composable
@@ -529,15 +543,23 @@ private fun CornerHandle(
     accent: Color,
     onDrag: (Float, Float) -> Unit,
 ) {
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier = Modifier
             .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
-            .size(24.dp)
+            .size(18.dp)
+            .onGloballyPositioned { coords = it }
             .pointerInput(sessionId) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    onDrag(dragAmount.x, dragAmount.y)
-                }
+                var lastWin = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { start -> lastWin = coords?.localToWindow(start) ?: start },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        val cur = coords?.localToWindow(change.position) ?: change.position
+                        onDrag(cur.x - lastWin.x, cur.y - lastWin.y)
+                        lastWin = cur
+                    },
+                )
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -559,15 +581,23 @@ private fun EdgePillHandle(
     accent: Color,
     onDrag: (Float, Float) -> Unit,
 ) {
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier = Modifier
             .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
-            .size(24.dp)
+            .size(18.dp)
+            .onGloballyPositioned { coords = it }
             .pointerInput(sessionId) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    onDrag(dragAmount.x, dragAmount.y)
-                }
+                var lastWin = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { start -> lastWin = coords?.localToWindow(start) ?: start },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        val cur = coords?.localToWindow(change.position) ?: change.position
+                        onDrag(cur.x - lastWin.x, cur.y - lastWin.y)
+                        lastWin = cur
+                    },
+                )
             },
         contentAlignment = Alignment.Center,
     ) {

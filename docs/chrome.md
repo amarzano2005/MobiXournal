@@ -294,6 +294,6 @@ shape a pressed pen does.
 ## Inline text editing and the floating formatting bar
 
 On Android, tapping with the Text tool, double-tapping a text box in Select mode, or tapping **Edit** on a
-selected text box opens an on-canvas `InlineTextBoxOverlay` (`ui/InlineTextEditor.kt`) with 8-handle resize/move
+selected text box opens an on-canvas `InlineTextBoxOverlay` (`ui/InlineTextEditor.kt`) with border-attached 8-handle resize/move
 and `StaticLayout`-matched placement. A single-row frosted-glass `TextFloatingBar` (`ui/TextFloatingBar.kt`) rides above
 `WindowInsets.ime` with animated popups for font, ink/highlight colour, `B`/`I`/`U`/`S`, list, align, and **Done**.

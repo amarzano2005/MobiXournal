@@ -530,6 +530,7 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
         scaleForToSp = scale,
         useToSp = true,
         density = density,
+        fontScale = fontScale,
     )
     val (annotated, _) = DesktopRichText.toListVisualAnnotatedString(
         annotated = baseAnnotated,
@@ -540,6 +541,7 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
         scaleForToSp = scale,
         useToSp = true,
         density = density,
+        fontScale = fontScale,
     )
     val composeAlign = when (box.align) {
         com.mobixournal.format.model.TextAlign.LEFT -> TextAlign.Start
