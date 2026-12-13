@@ -14,16 +14,24 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,8 +54,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -452,4 +463,81 @@ fun <T : Any> rememberClosingArgument(value: T?): T? {
 /** A plain cell [rememberClosingArgument] writes into — deliberately not snapshot state. */
 private class HeldValue<T> {
     var value: T? = null
+}
+
+/**
+ * Standard hairline [BorderStroke] for interactive pills, chips, keys, and tonal buttons sitting
+ * inside an Android glass surface (`FloatingSurface`, `ToolbarPopup`, `FloatingDialog`, inspector).
+ */
+@Composable
+fun rememberGlassControlBorder(
+    selected: Boolean = false,
+    focused: Boolean = false,
+    accentAlpha: Float = 0.65f,
+): BorderStroke {
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        focused -> scheme.primary
+        selected -> scheme.primary.copy(alpha = accentAlpha)
+        else -> ModernTheme.hairlineBorder(chromeIsDark())
+    }
+    return BorderStroke(DesignTokens.RIM_WIDTH_DP.dp, color)
+}
+
+/**
+ * Applies the standard hairline border around [shape] for interactive controls inside Android glass
+ * surfaces so darker/tonal fills stay separated from the glass behind them.
+ */
+@Composable
+fun Modifier.glassControlBorder(
+    shape: Shape,
+    selected: Boolean = false,
+    focused: Boolean = false,
+    accentAlpha: Float = 0.65f,
+): Modifier = border(rememberGlassControlBorder(selected, focused, accentAlpha), shape)
+
+/**
+ * Shared glass-native filter chip replacing raw Material `FilterChip` inside Android glass
+ * surfaces (`FloatingDialog`, `FloatingSurface`, `ToolbarPopup`).
+ */
+@Composable
+fun GlassFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = CircleShape,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = when {
+        !enabled -> scheme.surfaceVariant.copy(alpha = 0.18f)
+        selected -> scheme.primaryContainer
+        else -> scheme.surfaceVariant.copy(alpha = 0.28f)
+    }
+    val fg = when {
+        !enabled -> scheme.onSurfaceVariant.copy(alpha = 0.38f)
+        selected -> scheme.onPrimaryContainer
+        else -> scheme.onSurfaceVariant
+    }
+    Surface(
+        shape = shape,
+        color = bg,
+        border = rememberGlassControlBorder(selected = selected && enabled),
+        modifier = modifier
+            .defaultMinSize(minHeight = 32.dp)
+            .clip(shape)
+            .semantics { role = Role.Checkbox }
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides fg) {
+                label()
+            }
+        }
+    }
 }

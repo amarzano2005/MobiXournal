@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.LineStyle
+import com.mobixournal.ui.theme.glassControlBorder
 
 /** Line-style labels, paired with their [LineStyle] — the set the pop-ups offer. */
 internal val LINE_STYLE_LABELS: List<Pair<LineStyle, String>> = listOf(
@@ -67,6 +68,7 @@ internal fun LineStyleChips(lineStyle: LineStyle, onLineStyle: (LineStyle) -> Un
                             MaterialTheme.colorScheme.surfaceVariant
                         },
                     )
+                    .glassControlBorder(RoundedCornerShape(8.dp), selected = selected)
                     .clickable { onLineStyle(style) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {

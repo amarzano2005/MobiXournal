@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.mobixournal.ui.theme.glassControlBorder
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -238,6 +239,7 @@ private fun HeaderPillAction(label: String, enabled: Boolean, accent: Boolean, o
         modifier = Modifier
             .clip(CircleShape)
             .background(bg)
+            .glassControlBorder(CircleShape, selected = accent && enabled)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 4.dp),
     ) {

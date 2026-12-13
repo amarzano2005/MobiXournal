@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
+import com.mobixournal.ui.theme.GlassFilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -570,7 +570,7 @@ private fun CurveRow(
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    FilterChip(
+                    GlassFilterChip(
                         selected = curve.lineStyle == style,
                         onClick = { curve.lineStyle = style },
                         label = { Text(label, style = MaterialTheme.typography.bodySmall) },

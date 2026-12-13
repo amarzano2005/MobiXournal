@@ -14,13 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.GlassFilterChip
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,7 +131,7 @@ fun LatexPalette(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             for (cat in LatexCategory.entries) {
-                FilterChip(
+                GlassFilterChip(
                     selected = cat == selectedCategory,
                     onClick = { onSelectCategory(cat) },
                     label = { Text(cat.label, style = MaterialTheme.typography.labelSmall) },
@@ -150,6 +151,7 @@ fun LatexPalette(
                     shape = RoundedCornerShape(8.dp),
                     tonalElevation = 1.dp,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    border = rememberGlassControlBorder(),
                 ) {
                     Text(
                         text = sym.label,

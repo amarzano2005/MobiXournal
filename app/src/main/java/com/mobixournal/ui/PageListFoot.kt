@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.ui.theme.glassControlBorder
 
 /**
  * The list's three commands and what they will act on.
@@ -125,6 +126,7 @@ internal fun PagesSubHeader(
             Modifier
                 .clip(pillShape)
                 .background(bgColor, pillShape)
+                .glassControlBorder(pillShape, selected = enabled)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onManagePages)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,

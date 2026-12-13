@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +24,7 @@ import com.mobixournal.render.PageTemplates
 import com.mobixournal.render.Stationery
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.GlassFilterChip
 import kotlin.math.abs
 
 /**
@@ -94,7 +94,7 @@ internal fun PageBackgroundDialog(
                     SectionLabel("Paper")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for ((value, label) in BACKGROUND_STYLES) {
-                            FilterChip(
+                            GlassFilterChip(
                                 selected = value == style,
                                 enabled = style != null,
                                 onClick = { onStyle(value) },
@@ -108,7 +108,7 @@ internal fun PageBackgroundDialog(
                     SectionLabel("Stationery")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (kind in Stationery.entries) {
-                            FilterChip(
+                            GlassFilterChip(
                                 selected = false,
                                 enabled = style != null || kind == Stationery.CORNELL,
                                 onClick = { onStationery(kind) },
@@ -159,7 +159,7 @@ private fun RuleSpacingChips(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (mm in RULE_SPACING_MM) {
-            FilterChip(
+            GlassFilterChip(
                 selected = abs(currentMm - mm) < 0.05,
                 onClick = { write(mm) },
                 label = { Text("${mm.toInt()} mm") },

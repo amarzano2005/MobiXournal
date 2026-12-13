@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.decimalText
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -220,8 +220,9 @@ private fun ActiveFormatActionButtons(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalButton(
+        OutlinedButton(
             onClick = onOpenDefaults,
+            border = rememberGlassControlBorder(),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) {
             Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(16.dp))

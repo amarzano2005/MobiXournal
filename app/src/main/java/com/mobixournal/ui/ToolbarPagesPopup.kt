@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mobixournal.ui.theme.glassControlBorder
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.PageSizeStep
@@ -241,6 +242,7 @@ private fun CompactPageNavActions(callbacks: ToolbarPagesCallbacks) {
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(bg)
+                    .glassControlBorder(CircleShape)
                     .clickable(role = Role.Button) { callbacks.onAddPage() }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {

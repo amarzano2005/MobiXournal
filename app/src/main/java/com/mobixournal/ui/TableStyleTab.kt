@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.mobixournal.ui.theme.glassControlBorder
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -393,6 +394,7 @@ private fun FormulaArrowButton(
             .size(30.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(scheme.surfaceVariant.copy(alpha = 0.28f))
+            .glassControlBorder(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

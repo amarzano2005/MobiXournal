@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 
 /**
  * The keyboard a circuit value is written with — **a keyboard instead of the system IME**, not a strip
@@ -243,6 +244,7 @@ private fun CircuitKeyCap(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
         color = fill,
+        border = rememberGlassControlBorder(selected = selected || emphasis),
         modifier = modifier.height(44.dp),
     ) {
         Column(

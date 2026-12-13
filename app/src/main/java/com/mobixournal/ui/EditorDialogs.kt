@@ -25,8 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.GlassFilterChip
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import androidx.compose.material3.Icon
@@ -177,8 +177,8 @@ fun TextBoxDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FontFamilyPicker(family = family, onFamily = { family = it })
-                    FilterChip(selected = bold, onClick = { bold = !bold }, label = { Text("Bold") })
-                    FilterChip(selected = italic, onClick = { italic = !italic }, label = { Text("Italic") })
+                    GlassFilterChip(selected = bold, onClick = { bold = !bold }, label = { Text("Bold") })
+                    GlassFilterChip(selected = italic, onClick = { italic = !italic }, label = { Text("Italic") })
                 }
                 Text("Size: ${size.roundToInt()} pt")
                 Slider(

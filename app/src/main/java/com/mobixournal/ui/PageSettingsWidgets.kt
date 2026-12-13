@@ -590,7 +590,9 @@ internal fun StudioPill(label: String, selected: Boolean, dashed: Boolean, onCli
                             style = Stroke(width = (if (selected) 1.5.dp else 1.1.dp).toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)),
                         )
                     }
-                } else Modifier,
+                } else {
+                    Modifier.border(1.dp, border, CircleShape)
+                },
             )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),

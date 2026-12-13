@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.TransformOrigin
 import com.mobixournal.ui.theme.floatingRim
+import com.mobixournal.ui.theme.glassControlBorder
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import kotlin.math.roundToInt
@@ -429,6 +430,7 @@ private fun SpeedSelectorPill(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                .glassControlBorder(RoundedCornerShape(6.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )

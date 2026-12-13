@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +139,7 @@ internal fun InspectorChip(
     Surface(
         shape = shape,
         color = if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceVariant.copy(alpha = 0.22f),
+        border = rememberGlassControlBorder(selected = selected),
         modifier = modifier
             .height(30.dp)
             .clip(shape)
@@ -508,6 +510,7 @@ private fun KeyboardActionRow(
         Surface(
             shape = btnShape,
             color = scheme.surfaceVariant.copy(alpha = 0.55f),
+            border = rememberGlassControlBorder(),
             modifier = Modifier
                 .weight(1f)
                 .height(36.dp)
@@ -523,6 +526,7 @@ private fun KeyboardActionRow(
         Surface(
             shape = btnShape,
             color = scheme.surfaceVariant.copy(alpha = 0.55f),
+            border = rememberGlassControlBorder(),
             modifier = Modifier
                 .weight(1f)
                 .height(36.dp)
@@ -574,6 +578,7 @@ private fun CompactKeyButton(
     Surface(
         shape = keyShape,
         color = if (isAction) scheme.secondaryContainer.copy(alpha = 0.65f) else scheme.surfaceVariant.copy(alpha = 0.45f),
+        border = rememberGlassControlBorder(selected = isAction),
         modifier = modifier
             .height(38.dp)
             .clip(keyShape)

@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import com.mobixournal.ui.theme.GlassFilterChip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.LineStyle
@@ -170,7 +170,7 @@ internal fun OptionsRow(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (side in PlotInfoSide.entries) {
-                        FilterChip(
+                        GlassFilterChip(
                             selected = side == infoSide,
                             onClick = { onInfoSideChange(side) },
                             label = { Text(side.label, style = MaterialTheme.typography.bodySmall) },
