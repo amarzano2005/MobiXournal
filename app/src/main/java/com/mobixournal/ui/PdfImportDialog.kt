@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -311,7 +310,8 @@ private fun BookmarkField(
     val bringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(request.bookmark) {
         if (request.bookmark) {
-            kotlinx.coroutines.yield()
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
             bringIntoView.bringIntoView()
         }
     }
@@ -324,7 +324,7 @@ private fun BookmarkField(
             isRadio = false,
             onClick = { onEdit { it.copy(bookmark = !it.bookmark) } },
         )
-        AnimatedVisibility(visible = request.bookmark) {
+        if (request.bookmark) {
             OutlinedTextField(
                 value = request.bookmarkTitle,
                 onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
