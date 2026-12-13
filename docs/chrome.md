@@ -296,5 +296,6 @@ shape a pressed pen does.
 On Android, tapping with the Text tool, double-tapping a text box in Select mode, or tapping **Edit** on a
 selected text box opens an on-canvas `InlineTextBoxOverlay` (`ui/InlineTextEditor.kt`) with move and
 wrap-width handles instead of a modal dialog. A single-row frosted-glass `TextFloatingBar`
-(`ui/TextFloatingBar.kt`) rides above `WindowInsets.ime` with font cycling, size stepping, `B`/`I`/`U`/`S`,
-ink colours, highlight toggle, bulleted list, alignment, and **Done** without stealing editor focus.
+(`ui/TextFloatingBar.kt`) rides above `WindowInsets.ime` with non-focus-stealing popups for font family,
+ink palette + custom colour, and highlight colour, plus size stepping, `B`/`I`/`U`/`S`, bulleted list,
+alignment, and **Done**.

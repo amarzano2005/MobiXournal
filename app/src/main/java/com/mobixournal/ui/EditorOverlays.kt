@@ -91,6 +91,7 @@ fun BoxScope.EditorOverlays(
     if (activeTextSession != null && activeTextState != null) {
         TextFloatingBar(
             state = activeTextState,
+            palette = palette,
             onDone = { commitAndCloseInlineText(ui, pane, activeTextSession, activeTextState) },
             modifier = barModifier.padding(horizontal = 8.dp),
         )

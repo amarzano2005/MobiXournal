@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-inline-text-popups-and-selection-fix"
+title = "Fix Android inline text selection, InkCache ghosting, and font/color/highlight popups"
+description = "Removed detectTapGestures blocker around BasicTextField so native mobile long-press selection and IME stay intact, hid active TextElement in InkCache workerElements and DrawingSurfacePaint.drawSelectionBox to eliminate duplicate ghosting on double-tap edit, and replaced cycling/fixed color buttons with non-focus-stealing popups for font family, ColorPaletteRows + CustomColorEditor text color, and highlight color picker."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: FloatingSurface popups with PopupProperties(focusable=false); glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP state sync; states: highlight toggle + clear option; copy: English labels/contentDescriptions; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, LivingEditCoverageTest."
+
+[[task]]
 id = "android-inline-text-and-floating-bar"
 title = "Android inline on-canvas text editing and direct floating formatting bar above IME"
 description = "Replaced modal TextBoxDialog on Android with inline on-canvas rich-text editing (AndroidRichText, InlineTextEditor, InlineTextSurfaceBridge, ElementRenderer rich-text layout, TextEditController id/extraAttrs/unknown preservation, SelectionActionBar Edit + Select double-tap) and single-row frosted-glass TextFloatingBar with non-focus-stealing controls and IME auto-pan."

@@ -195,15 +195,18 @@ internal class InlineTextBoxState(
         applyOrUpdateTyping({ it.copy(strikethrough = target) }, { it.copy(strikethrough = target) })
     }
 
+    fun setFontFamily(family: String) {
+        val fd = FontDescription.parse(baseFont)
+        if (textFieldValue.text.isEmpty() || textFieldValue.selection.collapsed) {
+            baseFont = FontDescription(family, fd.bold, fd.italic).compose()
+        }
+        applyOrUpdateTyping({ it.copy(font = family) }, { it.copy(font = family) })
+    }
+
     fun cycleFontFamily() {
         val cur = activeStyle().font
         val idx = INLINE_TEXT_FAMILIES.indexOfFirst { it.equals(cur, ignoreCase = true) }
-        val next = INLINE_TEXT_FAMILIES[(idx + 1) % INLINE_TEXT_FAMILIES.size]
-        val fd = FontDescription.parse(baseFont)
-        if (textFieldValue.text.isEmpty() || textFieldValue.selection.collapsed) {
-            baseFont = FontDescription(next, fd.bold, fd.italic).compose()
-        }
-        applyOrUpdateTyping({ it.copy(font = next) }, { it.copy(font = next) })
+        setFontFamily(INLINE_TEXT_FAMILIES[(idx + 1) % INLINE_TEXT_FAMILIES.size])
     }
 
     fun stepSize(deltaPt: Double) {
@@ -217,9 +220,13 @@ internal class InlineTextBoxState(
         applyOrUpdateTyping({ it.copy(color = colorArgb) }, { it.copy(color = colorArgb) })
     }
 
+    fun setHighlightColor(highlightArgb: Int?) {
+        applyOrUpdateTyping({ it.copy(highlightColor = highlightArgb) }, { it.copy(highlightColor = highlightArgb) })
+    }
+
     fun toggleHighlight(highlightArgb: Int) {
         val nextHighlight = if (activeStyle().highlightColor != null) null else highlightArgb
-        applyOrUpdateTyping({ it.copy(highlightColor = nextHighlight) }, { it.copy(highlightColor = nextHighlight) })
+        setHighlightColor(nextHighlight)
     }
 
     fun toggleBulletedList() {
@@ -390,8 +397,7 @@ private fun InlineTextBoxFrame(
 
     Box(
         modifier = Modifier
-            .offset { IntOffset(boxLeftPx.roundToInt(), boxTopPx.roundToInt()) }
-            .pointerInput(session.id) { detectTapGestures { /* consume taps inside box */ } },
+            .offset { IntOffset(boxLeftPx.roundToInt(), boxTopPx.roundToInt()) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

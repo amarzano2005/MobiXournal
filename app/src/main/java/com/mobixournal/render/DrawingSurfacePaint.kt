@@ -452,6 +452,8 @@ internal fun DrawingSurfaceView.drawTextSelection(canvas: Canvas) {
  * [drawSelectionHandleDots] for the handles themselves.
  */
 internal fun DrawingSurfaceView.drawSelectionBox(canvas: Canvas, sel: ActiveSelection) {
+    val hiddenText = elementRenderer.hiddenTextElement
+    if (hiddenText != null && singleSelectedText() === hiddenText) return
     val box = layout.boxes.getOrNull(sel.pageIndex) ?: return
     val page = pageAt(sel.pageIndex) ?: return
     val b = SelectionTester.boundsOf(page, sel.refs) ?: return

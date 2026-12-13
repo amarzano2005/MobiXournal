@@ -191,6 +191,13 @@ class InkCache(
     /** Drop everything (surface teardown, document swap). */
     fun clear() = retain(emptySet())
 
+    /** Hide [element] in the background worker renderer and drop cached page rasters. */
+    fun setHiddenTextElement(element: com.mobixournal.format.model.TextElement?) {
+        if (workerElements.hiddenTextElement === element) return
+        workerElements.hiddenTextElement = element
+        clear()
+    }
+
     /** Stop the worker and release every raster. The view builds a fresh cache with the next view. */
     fun close() {
         synchronized(lock) {

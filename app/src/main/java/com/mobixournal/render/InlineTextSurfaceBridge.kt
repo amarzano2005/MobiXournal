@@ -50,11 +50,11 @@ fun DrawingSurfaceView.singleSelectedTextPage(): Int =
 fun DrawingSurfaceView.commitInlineText(pageIndex: Int, existing: TextElement?, edited: TextElement?) =
     textEdits.commitInlineText(pageIndex, existing, edited)
 
-/** Hide [element] in [ElementRenderer] while the inline Compose editor is active over it. */
+/** Hide [element] in both [ElementRenderer] and [InkCache] while the inline Compose editor is active. */
 fun DrawingSurfaceView.setHiddenTextElement(element: TextElement?) {
     if (elementRenderer.hiddenTextElement === element) return
     elementRenderer.hiddenTextElement = element
-    inkCache.clear()
+    inkCache.setHiddenTextElement(element)
     render()
 }
 
