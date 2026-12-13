@@ -218,6 +218,9 @@ enum class ChromeGlyph {
     /** A collapsed outline branch points into its children. */
     CHEVRON_RIGHT,
 
+    /** Four-way arrows: move an element or floating text box on the canvas (Material's `OpenWith`). */
+    MOVE,
+
     /**
      * The grip a row is carried by — the Toolbar section's tool slots, dragged into a new order.
      *
@@ -424,6 +427,8 @@ object ChromeGlyphCatalogue {
         ChromeGlyph.CHEVRON_DOWN -> "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"
         ChromeGlyph.CHEVRON_RIGHT -> "M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"
         ChromeGlyph.DRAG_HANDLE -> "M20 9H4v2h16V9zM4 15h16v-2H4v2z"
+        ChromeGlyph.MOVE ->
+            "M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"
         ChromeGlyph.RESTORE ->
             "M13 3c-4.97 0 -9 4.03 -9 9H1l3.89 3.89 0.07 0.14L9 12H6c0 -3.87 3.13 -7 7 -7s7 3.13 " +
                 "7 7 -3.13 7 -7 7c-1.93 0 -3.68 -0.79 -4.94 -2.06l-1.42 1.42C8.27 19.99 10.51 21 13 " +

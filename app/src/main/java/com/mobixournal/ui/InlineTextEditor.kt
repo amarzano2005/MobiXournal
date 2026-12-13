@@ -1,27 +1,24 @@
 package com.mobixournal.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,13 +36,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
@@ -53,7 +50,6 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.ElementId
 import com.mobixournal.format.model.TextAlign
@@ -404,6 +400,7 @@ private fun InlineTextBoxFrame(
         max(state.baseSize * 1.4, state.minHeightPt).toFloat().let { (it * transform.scale).toDp() }
     }.coerceAtLeast(28.dp)
     var measuredSizePx by remember(session.id) { mutableStateOf(IntSize.Zero) }
+    var textLayoutResult by remember(session.id) { mutableStateOf<TextLayoutResult?>(null) }
     val accent = MaterialTheme.colorScheme.primary
     val selectionColors = remember(accent) {
         TextSelectionColors(handleColor = accent, backgroundColor = accent.copy(alpha = 0.42f))
@@ -454,10 +451,12 @@ private fun InlineTextBoxFrame(
                     ),
                     cursorBrush = SolidColor(accent),
                     visualTransformation = visualTransformation,
+                    onTextLayout = { textLayoutResult = it },
                     modifier = Modifier
                         .requiredWidth(boxWidthDp)
                         .defaultMinSize(minHeight = minHeightDp)
-                        .focusRequester(focusRequester),
+                        .focusRequester(focusRequester)
+                        .doubleTapWordSelection(session.id, state) { textLayoutResult },
                 )
             }
         }
@@ -474,138 +473,48 @@ private fun InlineTextBoxFrame(
     }
 }
 
-@Composable
-private fun InlineTextHandles(
+private fun Modifier.doubleTapWordSelection(
     sessionId: Long,
     state: InlineTextBoxState,
-    surface: com.mobixournal.render.DrawingSurfaceView,
-    transform: PageTransform,
-    boxWidthPx: Float,
-    boxHeightPx: Float,
-    accent: Color,
-) {
-    val density = LocalDensity.current
-    val hitPx = with(density) { 18.dp.toPx() }
-    val halfHit = hitPx / 2f
-
-    fun curScale(): Float = surface.pageTransform(transform.pageIndex)?.scale ?: transform.scale
-
-    fun resizeLeft(dxPx: Float) {
-        val dxPt = dxPx / curScale()
-        val rightPt = state.xPt + state.widthPt
-        val newX = (state.xPt + dxPt).coerceIn(0.0, (rightPt - 60.0).coerceAtLeast(0.0))
-        state.widthPt = (rightPt - newX).coerceAtLeast(60.0)
-        state.xPt = newX
-    }
-
-    fun resizeRight(dxPx: Float) {
-        val maxW = (transform.pageWidthPt - state.xPt).coerceAtLeast(60.0)
-        state.widthPt = (state.widthPt + dxPx / curScale()).coerceIn(60.0, maxW)
-    }
-
-    fun resizeTop(dyPx: Float) {
-        val dyPt = dyPx / curScale()
-        val baseH = max(state.baseSize * 1.4, state.minHeightPt)
-        val bottomPt = state.yPt + baseH
-        val newY = (state.yPt + dyPt).coerceIn(0.0, (bottomPt - 24.0).coerceAtLeast(0.0))
-        state.minHeightPt = (bottomPt - newY).coerceAtLeast(24.0)
-        state.yPt = newY
-    }
-
-    fun resizeBottom(dyPx: Float) {
-        val curH = max(state.baseSize * 1.4, state.minHeightPt)
-        val maxH = (transform.pageHeightPt - state.yPt).coerceAtLeast(24.0)
-        state.minHeightPt = (curH + dyPx / curScale()).coerceIn(24.0, maxH)
-    }
-
-    // 4 diagonal corner squares directly on the border
-    CornerHandle(sessionId, -halfHit, -halfHit, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit, -halfHit, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
-    CornerHandle(sessionId, -halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
-
-    // 4 edge pills directly on the border: top moves box, left/right/bottom resize
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit, horizontal = true, accent = accent) { dx, dy ->
-        val s = curScale()
-        state.xPt = (state.xPt + dx / s).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
-        state.yPt = (state.yPt + dy / s).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
-    }
-    EdgePillHandle(sessionId, -halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
-    EdgePillHandle(sessionId, boxWidthPx - halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
-}
-
-@Composable
-private fun CornerHandle(
-    sessionId: Long,
-    xPx: Float,
-    yPx: Float,
-    accent: Color,
-    onDrag: (Float, Float) -> Unit,
-) {
-    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    Box(
-        modifier = Modifier
-            .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
-            .size(18.dp)
-            .onGloballyPositioned { coords = it }
-            .pointerInput(sessionId) {
-                var lastWin = Offset.Zero
-                detectDragGestures(
-                    onDragStart = { start -> lastWin = coords?.localToWindow(start) ?: start },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val cur = coords?.localToWindow(change.position) ?: change.position
-                        onDrag(cur.x - lastWin.x, cur.y - lastWin.y)
-                        lastWin = cur
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(accent, RoundedCornerShape(2.5.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(2.5.dp)),
-        )
-    }
-}
-
-@Composable
-private fun EdgePillHandle(
-    sessionId: Long,
-    xPx: Float,
-    yPx: Float,
-    horizontal: Boolean,
-    accent: Color,
-    onDrag: (Float, Float) -> Unit,
-) {
-    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    Box(
-        modifier = Modifier
-            .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
-            .size(18.dp)
-            .onGloballyPositioned { coords = it }
-            .pointerInput(sessionId) {
-                var lastWin = Offset.Zero
-                detectDragGestures(
-                    onDragStart = { start -> lastWin = coords?.localToWindow(start) ?: start },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val cur = coords?.localToWindow(change.position) ?: change.position
-                        onDrag(cur.x - lastWin.x, cur.y - lastWin.y)
-                        lastWin = cur
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = if (horizontal) 14.dp else 5.dp, height = if (horizontal) 5.dp else 14.dp)
-                .background(accent, CircleShape)
-                .border(0.75.dp, Color.White.copy(alpha = 0.9f), CircleShape),
-        )
+    layoutProvider: () -> TextLayoutResult?,
+): Modifier = pointerInput(sessionId) {
+    var lastTapUpMs = 0L
+    var lastTapUpPos = Offset.Zero
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+        val downPos = down.position
+        val downMs = SystemClock.uptimeMillis()
+        var moved = false
+        var lastPos = downPos
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+            val active = event.changes.firstOrNull { it.id == down.id }
+            if (active != null) {
+                lastPos = active.position
+                if ((lastPos - downPos).getDistance() > viewConfiguration.touchSlop) moved = true
+            }
+            if (event.changes.all { !it.pressed }) break
+        }
+        val upMs = SystemClock.uptimeMillis()
+        if (!moved && upMs - downMs < viewConfiguration.longPressTimeoutMillis) {
+            val isDoubleTap = upMs - lastTapUpMs <= viewConfiguration.doubleTapTimeoutMillis &&
+                (lastPos - lastTapUpPos).getDistance() <= viewConfiguration.touchSlop * 2f
+            if (isDoubleTap) {
+                lastTapUpMs = 0L
+                val layout = layoutProvider()
+                val text = state.textFieldValue.text
+                if (layout != null && text.isNotEmpty()) {
+                    val transformedOffset = layout.getOffsetForPosition(lastPos)
+                    val originalOffset = AndroidRichText.transformedToOriginalOffset(
+                        state.listKind, text, transformedOffset,
+                    )
+                    val wordRange = AndroidRichText.wordRangeAt(text, originalOffset)
+                    state.onValueChange(state.textFieldValue.copy(selection = wordRange))
+                }
+            } else {
+                lastTapUpMs = upMs
+                lastTapUpPos = lastPos
+            }
+        }
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-text-doubletap-move-highlight-fix"
+title = "Android text double-tap word selection, explicit Move handle, and highlight colour selection"
+description = "Added double-tap word selection via AndroidRichText.wordRangeAt/transformedToOriginalOffset and InlineTextEditor Final-pass pointerInput; extracted InlineTextHandles with an explicit top Move pill using ChromeGlyph.MOVE; fixed TextFloatingBar highlight popup to use PenPalette.YELLOW default and select activeHighlight ?: fallbackColor. Verified AndroidRichTextTest, ChromeGlyphPathsTest, ChromeGlyphsTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, and signed release APK (desktop distributable blocked by running MobiXournal.exe; gdrive upload hit 403 rateLimitExceeded)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "glyph: ChromeGlyph.MOVE added to ChromeGlyphCatalogue (ChromeGlyphPathsTest, ChromeGlyphsTest); tokens: DEFAULT_HIGHLIGHT_ARGB reads PenPalette.YELLOW, no hex literals in ui/ (ColorContractGuardTest, GlassControlBorderGuardTest); copy: Move pill label and Move text box contentDescription; tests: AndroidRichTextTest, SourceStructureTest, DocsGuardTest."
+
+[[task]]
 id = "android-desktop-text-handles-and-zoom-fix"
 title = "Fix Android native selection/handles and Desktop zoom-independent box width"
 description = "Fixed Android double-tap word selection and handle dragging via stably-memoized richVisualTransformation + native TextSelectionColors, attached 8 handles directly to the 8dp-padded text box border with localToWindow drag deltas, added wrapContentSize(unbounded=true) + requiredWidth on Android and Desktop, added localToWindow deltas on Desktop resize handles, locked Desktop font sp against OS fontScale, and scaled TextElement.widthPt and TextRun.size in SelectionOps."

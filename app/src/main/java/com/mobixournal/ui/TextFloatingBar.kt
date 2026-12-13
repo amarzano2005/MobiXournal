@@ -58,6 +58,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.design.PenPalette
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextListKind
 import com.mobixournal.ui.theme.DialogPresence
@@ -68,7 +69,7 @@ import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import kotlin.math.roundToInt
 
-private val DEFAULT_HIGHLIGHT_ARGB = 0x55FFE066.toInt()
+private val DEFAULT_HIGHLIGHT_ARGB = (PenPalette.YELLOW and 0x00FFFFFF) or 0x55000000
 private val BAR_ITEM_SHAPE = RoundedCornerShape(10.dp)
 private val POPUP_CORNER_SHAPE = RoundedCornerShape(14.dp)
 private val BAR_LABEL_STYLE = TextStyle(
@@ -331,6 +332,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
 @Composable
 private fun HighlightPalettePopupContent(
     activeHighlight: Int?,
+    fallbackColor: Int,
     palette: ColorPaletteState,
     onSelect: (Int?) -> Unit,
     onEditCustom: () -> Unit,
@@ -341,7 +343,7 @@ private fun HighlightPalettePopupContent(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ColorPaletteRows(
-            selected = activeHighlight?.let { it or 0xFF000000.toInt() },
+            selected = (activeHighlight ?: fallbackColor) or 0xFF000000.toInt(),
             palette = palette,
             onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x55000000) },
             onEditCustom = onEditCustom,
@@ -588,7 +590,7 @@ private fun HighlightSplitButton(
             }
         }
         AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
-            HighlightPalettePopupContent(activeColor, palette, onSelectHighlight, onEditCustom)
+            HighlightPalettePopupContent(activeColor, fallbackColor, palette, onSelectHighlight, onEditCustom)
         }
     }
 }

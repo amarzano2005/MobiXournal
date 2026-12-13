@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -351,33 +352,73 @@ internal object AndroidRichText {
         }
     }
 
+    /** Return the [TextRange] of the word at [offset] in [text] for double-tap word selection. */
+    fun wordRangeAt(text: String, offset: Int): TextRange {
+        if (text.isEmpty()) return TextRange.Zero
+        val clamped = offset.coerceIn(0, text.length)
+        fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
+        val anchor = when {
+            clamped < text.length && isWordChar(text[clamped]) -> clamped
+            clamped > 0 && isWordChar(text[clamped - 1]) -> clamped - 1
+            else -> return if (clamped < text.length && !text[clamped].isWhitespace()) {
+                TextRange(clamped, clamped + 1)
+            } else {
+                TextRange(clamped)
+            }
+        }
+        var start = anchor
+        while (start > 0 && isWordChar(text[start - 1])) start--
+        var end = anchor + 1
+        while (end < text.length && isWordChar(text[end])) end++
+        return TextRange(start, end)
+    }
+
+    /** Map a transformed [TextLayoutResult] offset back to the original [plainText] offset. */
+    fun transformedToOriginalOffset(listKind: TextListKind, plainText: String, transformedOffset: Int): Int {
+        if (listKind == TextListKind.NONE) return transformedOffset.coerceIn(0, plainText.length)
+        val info = computeListTransform(listKind, plainText)
+        return mapTransformedToOriginal(transformedOffset, info.srcStarts, info.dstStarts, info.prefixLens, plainText.length)
+    }
+
+    private class ListTransform(
+        val transformedText: String,
+        val srcStarts: IntArray,
+        val dstStarts: IntArray,
+        val prefixLens: IntArray,
+    )
+
+    private fun computeListTransform(listKind: TextListKind, src: String): ListTransform {
+        val lines = src.split('\n')
+        val out = StringBuilder()
+        val srcStarts = IntArray(lines.size)
+        val dstStarts = IntArray(lines.size)
+        val prefixLens = IntArray(lines.size)
+        var sOff = 0
+        for (i in lines.indices) {
+            srcStarts[i] = sOff
+            dstStarts[i] = out.length
+            val prefix = if (listKind == TextListKind.BULLET) "• " else "${i + 1}. "
+            prefixLens[i] = prefix.length
+            out.append(prefix).append(lines[i])
+            if (i < lines.lastIndex) out.append('\n')
+            sOff += lines[i].length + 1
+        }
+        return ListTransform(out.toString(), srcStarts, dstStarts, prefixLens)
+    }
+
     /** [VisualTransformation] that prefixes each paragraph with `• ` or `1. ` without mutating model text. */
     fun listVisualTransformation(listKind: TextListKind): VisualTransformation {
         if (listKind == TextListKind.NONE) return VisualTransformation.None
         return VisualTransformation { text ->
             val src = text.text
-            val lines = src.split('\n')
-            val out = StringBuilder()
-            val srcStarts = IntArray(lines.size)
-            val dstStarts = IntArray(lines.size)
-            val prefixLens = IntArray(lines.size)
-            var sOff = 0
-            for (i in lines.indices) {
-                srcStarts[i] = sOff
-                dstStarts[i] = out.length
-                val prefix = if (listKind == TextListKind.BULLET) "• " else "${i + 1}. "
-                prefixLens[i] = prefix.length
-                out.append(prefix).append(lines[i])
-                if (i < lines.lastIndex) out.append('\n')
-                sOff += lines[i].length + 1
-            }
+            val info = computeListTransform(listKind, src)
 
             // Preserve span styles shifted by prefix lengths
             val annotated = buildAnnotatedString {
-                append(out.toString())
+                append(info.transformedText)
                 for (span in text.spanStyles) {
-                    val mappedStart = mapOriginalToTransformed(span.start, srcStarts, dstStarts, prefixLens)
-                    val mappedEnd = mapOriginalToTransformed(span.end, srcStarts, dstStarts, prefixLens)
+                    val mappedStart = mapOriginalToTransformed(span.start, info.srcStarts, info.dstStarts, info.prefixLens)
+                    val mappedEnd = mapOriginalToTransformed(span.end, info.srcStarts, info.dstStarts, info.prefixLens)
                     if (mappedStart < mappedEnd) {
                         addStyle(span.item, mappedStart, mappedEnd)
                     }
@@ -386,10 +427,10 @@ internal object AndroidRichText {
 
             val mapping = object : OffsetMapping {
                 override fun originalToTransformed(offset: Int): Int =
-                    mapOriginalToTransformed(offset, srcStarts, dstStarts, prefixLens)
+                    mapOriginalToTransformed(offset, info.srcStarts, info.dstStarts, info.prefixLens)
 
                 override fun transformedToOriginal(offset: Int): Int =
-                    mapTransformedToOriginal(offset, srcStarts, dstStarts, prefixLens, src.length)
+                    mapTransformedToOriginal(offset, info.srcStarts, info.dstStarts, info.prefixLens, src.length)
             }
             TransformedText(annotated, mapping)
         }

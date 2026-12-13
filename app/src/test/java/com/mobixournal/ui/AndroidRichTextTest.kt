@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import com.mobixournal.format.model.TextListKind
@@ -153,5 +154,22 @@ class AndroidRichTextTest {
         assertEquals(2, transformed.text.spanStyles[0].start)
         assertEquals(6, transformed.text.spanStyles[0].end)
         assertEquals(FontWeight.Bold, transformed.text.spanStyles[0].item.fontWeight)
+    }
+
+    @Test
+    fun `wordRangeAt selects whole word around interior or trailing offset`() {
+        val text = "Hello, world!"
+        assertEquals(TextRange(0, 5), AndroidRichText.wordRangeAt(text, 2))
+        assertEquals(TextRange(0, 5), AndroidRichText.wordRangeAt(text, 5))
+        assertEquals(TextRange(7, 12), AndroidRichText.wordRangeAt(text, 9))
+        assertEquals(TextRange(7, 12), AndroidRichText.wordRangeAt(text, 12))
+        assertEquals(TextRange.Zero, AndroidRichText.wordRangeAt("", 0))
+    }
+
+    @Test
+    fun `transformedToOriginalOffset maps bullet prefix offsets back cleanly`() {
+        assertEquals(0, AndroidRichText.transformedToOriginalOffset(TextListKind.BULLET, "one\ntwo", 1))
+        assertEquals(1, AndroidRichText.transformedToOriginalOffset(TextListKind.BULLET, "one\ntwo", 3))
+        assertEquals(4, AndroidRichText.transformedToOriginalOffset(TextListKind.BULLET, "one\ntwo", 8))
     }
 }
