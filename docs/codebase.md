@@ -160,7 +160,9 @@ smooth digital stylus intersected by a mathematical S-curve and central control 
 vector foregrounds (`ic_launcher_foreground_dark.xml` on `#161618` for `.LauncherDark` and
 `ic_launcher_foreground_light.xml` on `#F8FAFC` for `.LauncherLight`), with a matching vector
 `ic_launcher_monochrome.xml` for Android 13+ themed icons and vector splash marks
-(`ic_splash_logo_dark.xml` / `ic_splash_logo_light.xml`). Front-door brand exports live in
+(`ic_splash_logo_dark.xml` / `ic_splash_logo_light.xml`), and backgroundless About symbols
+(`ic_brand_symbol_dark.xml` / `ic_brand_symbol_light.xml` on Android; `brand_mark_dark.png` /
+`brand_mark_light.png` on Desktop). Front-door brand exports live in
 `docs/assets/` (`logo.png`, `logo-light.png`, `banner-lockup.png`, `og-image.png`). **The whole silhouette fits the mask
 each surface draws through**: the mark is scaled inside the launcher's central 72/108 circle and
 inside the 192/288 circle Android 12 masks the splash logo with, so nothing is sliced off on a

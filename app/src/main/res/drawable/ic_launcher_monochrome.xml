@@ -19,7 +19,7 @@
             android:rotation="-45">
             <path
                 android:fillColor="#000000"
-                android:pathData="M236,66 A20,20 0 0,1 276,66 L276,204 L236,204 Z M236,308 L276,308 L276,382 C276,412 261,448 256,472 C251,448 236,412 236,382 Z" />
+                android:pathData="M236,66 A20,20 0 0,1 276,66 L276,222 L236,222 Z M236,290 L276,290 L276,382 C276,412 261,448 256,472 C251,448 236,412 236,382 Z" />
         </group>
         <path
             android:strokeColor="#000000"

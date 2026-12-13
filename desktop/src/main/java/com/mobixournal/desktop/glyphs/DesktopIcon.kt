@@ -21,6 +21,10 @@ internal fun appIcon(): Painter? = loadResourcePainter("icon.png")
 /** The Xournal++ document format icon bundled in desktop resources, matching Android's format card. */
 internal fun xournalppIcon(): Painter? = loadResourcePainter("xournalpp_icon.png")
 
+/** Backgroundless brand symbol for the About summary card, matching the active shell theme. */
+internal fun brandMark(isDark: Boolean): Painter? =
+    loadResourcePainter(if (isDark) "brand_mark_dark.png" else "brand_mark_light.png")
+
 private fun loadResourcePainter(resource: String): Painter? = runCatching {
     useResource(resource) { stream -> BitmapPainter(loadImageBitmap(stream)) }
 }.getOrNull()

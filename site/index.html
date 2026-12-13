@@ -123,21 +123,17 @@
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.42rem;
       font-weight: 700;
       letter-spacing: -0.03em;
-      font-size: 1.05rem;
+      font-size: 1.3rem;
     }
     .brand .xo { margin-left: -0.025em; }
-    .brand img {
-      width: 2.15rem;
-      height: 2.15rem;
-      border-radius: 0.6rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    .brand-mark {
+      width: 2.95rem;
+      height: 2.95rem;
+      flex-shrink: 0;
     }
-    .brand .brand-logo-dark { display: none; }
-    html.dark .brand .brand-logo-dark { display: block; }
-    html.dark .brand .brand-logo-light { display: none; }
     .nav {
       display: flex;
       align-items: center;
@@ -173,7 +169,7 @@
 
     .hero { padding-top: 2.5rem; }
     .hero-copy {
-      max-width: 48rem;
+      max-width: 58rem;
       margin: 0 auto;
       text-align: center;
       display: flex;
@@ -187,10 +183,16 @@
       color: var(--muted);
     }
     .hero h1 {
-      font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+      font-size: clamp(2.15rem, 4.4vw, 3.45rem);
       font-weight: 700;
       letter-spacing: -0.035em;
-      line-height: 1.06;
+      line-height: 1.18;
+    }
+    @media (min-width: 768px) {
+      .hero-line-single { white-space: nowrap; }
+    }
+    .sci-accent {
+      color: var(--accent);
     }
     .ink-underline { position: relative; display: inline-block; }
     .ink-underline svg {
@@ -396,8 +398,14 @@
 
   <header class="container site-header">
     <a class="brand" href="#top">
-      <img class="brand-logo-light" src="assets/logo-light.png" alt="MobiXournal logo" />
-      <img class="brand-logo-dark" src="assets/logo.png" alt="MobiXournal logo" />
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+        <g transform="rotate(-45 256 256)">
+          <path d="M 236 66 A 20 20 0 0 1 276 66 L 276 382 C 276 412, 261 448, 256 472 C 251 448, 236 412, 236 382 Z" fill="var(--ink)"/>
+        </g>
+        <path d="M 106 406 C 186 406, 226 316, 256 256 C 286 196, 326 106, 406 106"
+              fill="none" stroke="var(--accent)" stroke-width="40" stroke-linecap="round"/>
+        <circle cx="256" cy="256" r="38" fill="var(--bg)" stroke="var(--accent)" stroke-width="24"/>
+      </svg>
       <span>MobiX<span class="xo">o</span>urnal</span>
     </a>
     <nav class="nav" aria-label="Primary navigation">
@@ -420,7 +428,6 @@
   <main id="top">
     <section class="container-narrow hero">
       <div class="hero-copy" data-reveal>
-        <p class="eyebrow">Open-source for Android tablets &amp; Windows 11 · v2.6.0</p>
         <h1>
           Think in
           <span class="ink-underline">
@@ -430,7 +437,7 @@
             </svg>
           </span>
           <br />
-          Work on a living scientific page.
+          <span class="hero-line-single">Work on a <span class="sci-accent">living scientific page.</span></span>
         </h1>
         <p class="hero-lead">
           Handwritten notes, PDF annotation, and editable STEM plots, circuits, and LaTeX —
@@ -440,6 +447,7 @@
           <a class="btn-pill btn-solid" href="#download">Download v2.6.0</a>
           <a class="btn-pill btn-ghost" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Track with Obtainium →</a>
         </div>
+        <p class="eyebrow">Open-source for Android tablets &amp; Windows 11 · v2.6.0</p>
       </div>
 
       <div class="stage" data-reveal style="--reveal-delay: 120ms">

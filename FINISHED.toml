@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "brand-site-and-about-polish"
+title = "Polish site hero/header and backgroundless About brand symbols"
+description = "Updated site/index.html, Android AboutSection.kt (72dp ic_brand_symbol_*), Desktop AboutSettings.kt (60dp brand_mark_*), and monochrome/symbol ring cutouts; verified DocsGuardTest, DocClaimsTest, signed release APK, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: inline SVG header uses var(--ink)/var(--accent)/var(--bg) matching DesignTokens; glyph: backgroundless X symbols with transparent ring centers on Android and Desktop About cards; states: light/dark theme switching verified; copy: English hero and eyebrow layout."
+
+[[task]]
 id = "brand-identity-rebrand"
 title = "Rebrand logo, motto, icons, splash, and landing page"
 description = "Replaced logo, motto, Android dark/light adaptive & splash VectorDrawables, monochrome icon, About/Format marks, Windows ICO/PNG icons, README banner lockup, and site/index.html; verified DocsGuardTest, DocClaimsTest, signed release APK (MobiXournal-2.6.0.apk), and :desktop:createDistributable."

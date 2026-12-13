@@ -31,10 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ProjectLinks
-import com.mobixournal.desktop.glyphs.appIcon
+import com.mobixournal.desktop.glyphs.brandMark
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
@@ -54,7 +55,8 @@ internal fun AboutSettings() {
 @Composable
 private fun AboutBuildGroup() {
     var copied by remember { mutableStateOf(false) }
-    val icon = remember { appIcon() }
+    val isDark = DesktopTheme.ink.luminance() > 0.5f
+    val icon = remember(isDark) { brandMark(isDark) }
     SettingsGroup("MobiXournal Desktop") {
         Column(Modifier.fillMaxWidth().padding(DesktopSpacing.space4)) {
             Row(
@@ -66,12 +68,12 @@ private fun AboutBuildGroup() {
                     Image(
                         painter = icon,
                         contentDescription = "MobiXournal",
-                        modifier = Modifier.size(44.dp).clip(DesktopTheme.controlShape),
+                        modifier = Modifier.size(60.dp),
                     )
                 } else {
                     Box(
                         Modifier
-                            .size(44.dp)
+                            .size(60.dp)
                             .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
                             .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
                         contentAlignment = Alignment.Center,

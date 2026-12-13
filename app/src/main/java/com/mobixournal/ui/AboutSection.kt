@@ -275,14 +275,14 @@ private fun BuildIdentity(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val brandMark = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-                        R.drawable.ic_brand_mark_dark
+                        R.drawable.ic_brand_symbol_dark
                     } else {
-                        R.drawable.ic_brand_mark_light
+                        R.drawable.ic_brand_symbol_light
                     }
                     Image(
                         painter = painterResource(brandMark),
                         contentDescription = null,
-                        modifier = Modifier.size(64.dp),
+                        modifier = Modifier.size(72.dp),
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
