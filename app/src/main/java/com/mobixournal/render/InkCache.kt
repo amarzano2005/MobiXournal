@@ -69,6 +69,7 @@ class InkCache(
         val hidden: Set<Int>,
         val widthPx: Int,
         val heightPx: Int,
+        val generation: Int = 0,
     )
 
     /** Guards [entries], [retained], [jobs] and [closed]. */
@@ -97,6 +98,8 @@ class InkCache(
 
     @Volatile
     private var closed = false
+    @Volatile
+    private var hiddenGeneration = 0
 
     private val blit = Paint(Paint.FILTER_BITMAP_FLAG)
     private val dst = RectF()
@@ -193,8 +196,11 @@ class InkCache(
 
     /** Hide [element] in the background worker renderer and drop cached page rasters. */
     fun setHiddenTextElement(element: com.mobixournal.format.model.TextElement?) {
-        if (workerElements.hiddenTextElement === element) return
-        workerElements.hiddenTextElement = element
+        synchronized(lock) {
+            if (workerElements.hiddenTextElement === element) return
+            workerElements.hiddenTextElement = element
+            hiddenGeneration += 1
+        }
         clear()
     }
 
@@ -248,7 +254,8 @@ class InkCache(
             if (closed) return
             val wanted = jobs[index] ?: inFlight[index]
             if (wanted != null && wanted.page === page && wanted.widthPx == widthPx) return
-            jobs[index] = Raster(index, page, HashSet(hidden), widthPx, heightPx)
+            val gen = hiddenGeneration
+            jobs[index] = Raster(index, page, HashSet(hidden), widthPx, heightPx, gen)
             if (working) return
             working = true
         }
@@ -312,7 +319,7 @@ class InkCache(
         var replaced = 0L
         synchronized(lock) {
             inFlight.remove(job.index)
-            if (closed) return
+            if (closed || job.generation != hiddenGeneration) return
             val newer = jobs[job.index]
             if (newer != null && newer.widthPx != job.widthPx) return
             replaced = entries.put(job.index, entry)?.bitmap?.byteCount?.toLong() ?: 0L

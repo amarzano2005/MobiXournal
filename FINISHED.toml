@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-inline-text-ux-polish"
+title = "Polish Android inline text handles, popup anchoring, chevron toggle, borders, and InkCache sync"
+description = "Anchored font/ink/highlight popups to their trigger buttons, fixed chevron reopen race with dismiss timestamp debounce, replaced borderless 0.06f pill fills with glassControlBorder, added 8-handle Desktop-parity resize/move handles matching SelectionHandlesPaint, disabled includeFontPadding for zero-jump open/close, and added InkCache hiddenGeneration + synchronous hiding on double-tap."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: glassControlBorder on floating bar pills and FloatingSurface popups; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP toggle; states: 8-handle diagonal/edge resize + zero-jump text box; copy: English labels; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, LivingEditCoverageTest."
+
+[[task]]
 id = "android-inline-text-popups-and-selection-fix"
 title = "Fix Android inline text selection, InkCache ghosting, and font/color/highlight popups"
 description = "Removed detectTapGestures blocker around BasicTextField so native mobile long-press selection and IME stay intact, hid active TextElement in InkCache workerElements and DrawingSurfacePaint.drawSelectionBox to eliminate duplicate ghosting on double-tap edit, and replaced cycling/fixed color buttons with non-focus-stealing popups for font family, ColorPaletteRows + CustomColorEditor text color, and highlight color picker."

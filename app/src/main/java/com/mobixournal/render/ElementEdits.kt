@@ -117,6 +117,8 @@ internal object ElementEdits {
             candidate is CircuitElement && old is CircuitElement ->
                 candidate == old || (candidate.positionX == old.positionX &&
                     candidate.positionY == old.positionY && candidate.symbol == old.symbol)
+            candidate is TextElement && old is TextElement ->
+                candidate == old || (candidate.x == old.x && candidate.y == old.y && candidate.content == old.content)
             else -> false
         }
     }

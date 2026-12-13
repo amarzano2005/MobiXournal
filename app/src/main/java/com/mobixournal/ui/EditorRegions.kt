@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import com.mobixournal.render.setHiddenTextElement
 import com.mobixournal.render.textSelectionFocusHandleBox
 
 import androidx.compose.foundation.BorderStroke
@@ -1120,6 +1121,7 @@ private fun DrawingSurfaceView.bindEditorActions(
     }
     textEdits.onTextDoubleTap = { pageIndex, element ->
         onActivePane(index)
+        setHiddenTextElement(element)
         ui.openInlineText(pageIndex, element.x, element.y, element, openedFromSelect = true)
     }
     // Remember where an instrument was posed, so it comes back there after a restart. Only the

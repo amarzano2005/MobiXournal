@@ -1,8 +1,8 @@
 package com.mobixournal.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +53,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextListKind
 import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.glassControlBorder
 import kotlin.math.roundToInt
 
 private val DEFAULT_HIGHLIGHT_ARGB = 0x80FFE066.toInt()
@@ -84,100 +86,89 @@ internal fun TextFloatingBar(
     val accent = MaterialTheme.colorScheme.primary
     val onSurface = MaterialTheme.colorScheme.onSurface
     var openPopup by remember { mutableStateOf<FloatingBarPopup?>(null) }
+    var dismissedAtMs by remember { mutableLongStateOf(0L) }
     var lastHighlightArgb by remember { mutableIntStateOf(DEFAULT_HIGHLIGHT_ARGB) }
     var editingCustomInk by remember { mutableStateOf(false) }
     var editingCustomHighlight by remember { mutableStateOf(false) }
 
-    CustomColorEditor(
-        visible = editingCustomInk,
-        palette = palette,
-        onDismiss = { editingCustomInk = false },
-    )
-    CustomColorEditor(
-        visible = editingCustomHighlight,
-        palette = palette,
-        onDismiss = { editingCustomHighlight = false },
-    )
+    fun togglePopup(target: FloatingBarPopup) {
+        if (SystemClock.uptimeMillis() - dismissedAtMs < 250L) return
+        openPopup = if (openPopup == target) null else target
+    }
 
-    Box(modifier = modifier) {
-        FloatingBarPopups(
-            openPopup = openPopup,
-            active = active,
-            palette = palette,
-            onDismiss = { openPopup = null },
-            onSelectFont = { state.setFontFamily(it); openPopup = null },
-            onSelectInk = { state.setInkColor(it); openPopup = null },
-            onEditCustomInk = { openPopup = null; editingCustomInk = true },
-            onSelectHighlight = { hl ->
-                if (hl != null) lastHighlightArgb = hl
-                state.setHighlightColor(hl)
-                openPopup = null
-            },
-            onEditCustomHighlight = { openPopup = null; editingCustomHighlight = true },
-        )
+    fun dismissPopup() {
+        dismissedAtMs = SystemClock.uptimeMillis()
+        openPopup = null
+    }
 
-        FloatingSurface(modifier = Modifier.blockCanvasPointers()) {
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FontPickerPill(
-                    family = active.font,
-                    expanded = openPopup == FloatingBarPopup.FONT,
-                    onClick = {
-                        openPopup = if (openPopup == FloatingBarPopup.FONT) null else FloatingBarPopup.FONT
-                    },
-                )
-                BarDivider()
-                SizeStepperPill(
-                    sizePt = active.size,
-                    onDecrease = { state.stepSize(-2.0) },
-                    onIncrease = { state.stepSize(2.0) },
-                )
-                BarDivider()
-                StyleToggleButtons(active, accent, onSurface, state)
-                BarDivider()
-                InkColorPickerButton(
-                    colorArgb = active.color,
-                    expanded = openPopup == FloatingBarPopup.INK_COLOR,
-                    onSurface = onSurface,
-                    onClick = {
-                        openPopup = if (openPopup == FloatingBarPopup.INK_COLOR) null else FloatingBarPopup.INK_COLOR
-                    },
-                )
-                HighlightSplitButton(
-                    activeColor = active.highlightColor,
-                    fallbackColor = lastHighlightArgb,
-                    expanded = openPopup == FloatingBarPopup.HIGHLIGHT_COLOR,
-                    accent = accent,
-                    onSurface = onSurface,
-                    onToggle = { state.toggleHighlight(lastHighlightArgb) },
-                    onToggleMenu = {
-                        openPopup = if (openPopup == FloatingBarPopup.HIGHLIGHT_COLOR) {
-                            null
-                        } else {
-                            FloatingBarPopup.HIGHLIGHT_COLOR
-                        }
-                    },
-                )
-                BarDivider()
-                BulletListChip(
-                    active = state.listKind == TextListKind.BULLET,
-                    accent = accent,
-                    onSurface = onSurface,
-                    onClick = { state.toggleBulletedList() },
-                )
-                AlignCycleChip(
-                    align = state.align,
-                    onSurface = onSurface,
-                    onClick = { state.cycleAlign() },
-                )
-                BarDivider()
-                DonePillButton(accent = accent, onClick = onDone)
-            }
+    CustomColorEditor(visible = editingCustomInk, palette = palette, onDismiss = { editingCustomInk = false })
+    CustomColorEditor(visible = editingCustomHighlight, palette = palette, onDismiss = { editingCustomHighlight = false })
+
+    FloatingSurface(modifier = modifier.blockCanvasPointers()) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FontPickerPill(
+                family = active.font,
+                expanded = openPopup == FloatingBarPopup.FONT,
+                onClick = { togglePopup(FloatingBarPopup.FONT) },
+                onDismiss = ::dismissPopup,
+                onSelectFont = { state.setFontFamily(it); openPopup = null },
+            )
+            BarDivider()
+            SizeStepperPill(
+                sizePt = active.size,
+                onDecrease = { state.stepSize(-2.0) },
+                onIncrease = { state.stepSize(2.0) },
+            )
+            BarDivider()
+            StyleToggleButtons(active, accent, onSurface, state)
+            BarDivider()
+            InkColorPickerButton(
+                colorArgb = active.color,
+                expanded = openPopup == FloatingBarPopup.INK_COLOR,
+                palette = palette,
+                onSurface = onSurface,
+                onClick = { togglePopup(FloatingBarPopup.INK_COLOR) },
+                onDismiss = ::dismissPopup,
+                onPickColor = { state.setInkColor(it); openPopup = null },
+                onEditCustom = { openPopup = null; editingCustomInk = true },
+            )
+            HighlightSplitButton(
+                activeColor = active.highlightColor,
+                fallbackColor = lastHighlightArgb,
+                expanded = openPopup == FloatingBarPopup.HIGHLIGHT_COLOR,
+                palette = palette,
+                accent = accent,
+                onSurface = onSurface,
+                onToggle = { state.toggleHighlight(lastHighlightArgb) },
+                onToggleMenu = { togglePopup(FloatingBarPopup.HIGHLIGHT_COLOR) },
+                onDismiss = ::dismissPopup,
+                onSelectHighlight = { hl ->
+                    if (hl != null) lastHighlightArgb = hl
+                    state.setHighlightColor(hl)
+                    openPopup = null
+                },
+                onEditCustom = { openPopup = null; editingCustomHighlight = true },
+            )
+            BarDivider()
+            BulletListChip(
+                active = state.listKind == TextListKind.BULLET,
+                accent = accent,
+                onSurface = onSurface,
+                onClick = { state.toggleBulletedList() },
+            )
+            AlignCycleChip(
+                align = state.align,
+                onSurface = onSurface,
+                onClick = { state.cycleAlign() },
+            )
+            BarDivider()
+            DonePillButton(accent = accent, onClick = onDone)
         }
     }
 }
@@ -189,86 +180,36 @@ private fun StyleToggleButtons(
     onSurface: Color,
     state: InlineTextBoxState,
 ) {
-    StyleToggleChip(
-        label = "B",
-        selected = active.bold,
-        contentDesc = "Bold",
-        style = BAR_LABEL_STYLE.copy(fontWeight = FontWeight.Bold),
-        accent = accent,
-        onSurface = onSurface,
-        onClick = { state.toggleBold() },
-    )
-    StyleToggleChip(
-        label = "I",
-        selected = active.italic,
-        contentDesc = "Italic",
-        style = BAR_LABEL_STYLE.copy(fontStyle = FontStyle.Italic, fontWeight = FontWeight.Medium),
-        accent = accent,
-        onSurface = onSurface,
-        onClick = { state.toggleItalic() },
-    )
-    StyleToggleChip(
-        label = "U",
-        selected = active.underline,
-        contentDesc = "Underline",
-        style = BAR_LABEL_STYLE.copy(textDecoration = TextDecoration.Underline),
-        accent = accent,
-        onSurface = onSurface,
-        onClick = { state.toggleUnderline() },
-    )
-    StyleToggleChip(
-        label = "S",
-        selected = active.strikethrough,
-        contentDesc = "Strikethrough",
-        style = BAR_LABEL_STYLE.copy(textDecoration = TextDecoration.LineThrough),
-        accent = accent,
-        onSurface = onSurface,
-        onClick = { state.toggleStrikethrough() },
-    )
+    StyleToggleChip("B", active.bold, "Bold", BAR_LABEL_STYLE.copy(fontWeight = FontWeight.Bold), accent, onSurface) {
+        state.toggleBold()
+    }
+    StyleToggleChip("I", active.italic, "Italic", BAR_LABEL_STYLE.copy(fontStyle = FontStyle.Italic, fontWeight = FontWeight.Medium), accent, onSurface) {
+        state.toggleItalic()
+    }
+    StyleToggleChip("U", active.underline, "Underline", BAR_LABEL_STYLE.copy(textDecoration = TextDecoration.Underline), accent, onSurface) {
+        state.toggleUnderline()
+    }
+    StyleToggleChip("S", active.strikethrough, "Strikethrough", BAR_LABEL_STYLE.copy(textDecoration = TextDecoration.LineThrough), accent, onSurface) {
+        state.toggleStrikethrough()
+    }
 }
 
 @Composable
-private fun FloatingBarPopups(
-    openPopup: FloatingBarPopup?,
-    active: AndroidRichText.ResolvedRunStyle,
-    palette: ColorPaletteState,
+private fun AnchoredBarPopup(
+    expanded: Boolean,
     onDismiss: () -> Unit,
-    onSelectFont: (String) -> Unit,
-    onSelectInk: (Int) -> Unit,
-    onEditCustomInk: () -> Unit,
-    onSelectHighlight: (Int?) -> Unit,
-    onEditCustomHighlight: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    if (openPopup == null) return
-    val density = LocalDensity.current
-    val yOffsetPx = -with(density) { 54.dp.roundToPx() }
+    if (!expanded) return
+    val yOffsetPx = -with(LocalDensity.current) { 46.dp.roundToPx() }
     Popup(
-        alignment = Alignment.BottomCenter,
+        alignment = Alignment.TopCenter,
         offset = IntOffset(0, yOffsetPx),
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = false),
     ) {
         FloatingSurface(modifier = Modifier.blockCanvasPointers()) {
-            when (openPopup) {
-                FloatingBarPopup.FONT -> FontListPopupContent(
-                    current = active.font,
-                    onSelect = onSelectFont,
-                )
-                FloatingBarPopup.INK_COLOR -> ColorPaletteRows(
-                    selected = active.color,
-                    palette = palette,
-                    onPick = onSelectInk,
-                    onEditCustom = onEditCustomInk,
-                    compact = true,
-                    modifier = Modifier.padding(6.dp),
-                )
-                FloatingBarPopup.HIGHLIGHT_COLOR -> HighlightPalettePopupContent(
-                    activeHighlight = active.highlightColor,
-                    palette = palette,
-                    onSelect = onSelectHighlight,
-                    onEditCustom = onEditCustomHighlight,
-                )
-            }
+            content()
         }
     }
 }
@@ -292,6 +233,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
                     .focusProperties { canFocus = false }
                     .clip(BAR_ITEM_SHAPE)
                     .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)
+                    .then(if (selected) Modifier.glassControlBorder(BAR_ITEM_SHAPE, selected = true) else Modifier)
                     .clickable(role = Role.Button) { onSelect(family) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -339,7 +281,7 @@ private fun HighlightPalettePopupContent(
                 modifier = Modifier
                     .focusProperties { canFocus = false }
                     .clip(BAR_ITEM_SHAPE)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .glassControlBorder(BAR_ITEM_SHAPE)
                     .clickable(role = Role.Button) { onSelect(null) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -351,11 +293,7 @@ private fun HighlightPalettePopupContent(
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(14.dp),
                 )
-                Text(
-                    text = "No highlight",
-                    style = BAR_LABEL_STYLE,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Text(text = "No highlight", style = BAR_LABEL_STYLE, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -373,29 +311,40 @@ private fun BarDivider() {
 }
 
 @Composable
-private fun FontPickerPill(family: String, expanded: Boolean, onClick: () -> Unit) {
+private fun FontPickerPill(
+    family: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelectFont: (String) -> Unit,
+) {
     val label = when (family.lowercase()) {
         "serif" -> "Serif"
         "monospace", "mono" -> "Mono"
         else -> "Sans"
     }
-    Row(
-        modifier = Modifier
-            .focusProperties { canFocus = false }
-            .clip(BAR_ITEM_SHAPE)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(text = label, style = BAR_LABEL_STYLE, color = MaterialTheme.colorScheme.onSurface)
-        Icon(
-            imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
-            contentDescription = "Choose font family",
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-            modifier = Modifier.size(12.dp),
-        )
+    Box {
+        Row(
+            modifier = Modifier
+                .focusProperties { canFocus = false }
+                .clip(BAR_ITEM_SHAPE)
+                .glassControlBorder(BAR_ITEM_SHAPE, selected = expanded)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(text = label, style = BAR_LABEL_STYLE, color = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
+                contentDescription = "Choose font family",
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                modifier = Modifier.size(12.dp),
+            )
+        }
+        AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
+            FontListPopupContent(current = family, onSelect = onSelectFont)
+        }
     }
 }
 
@@ -405,7 +354,7 @@ private fun SizeStepperPill(sizePt: Double, onDecrease: () -> Unit, onIncrease: 
     Row(
         modifier = Modifier
             .clip(BAR_ITEM_SHAPE)
-            .background(onSurface.copy(alpha = 0.06f))
+            .glassControlBorder(BAR_ITEM_SHAPE)
             .padding(horizontal = 2.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -419,12 +368,7 @@ private fun SizeStepperPill(sizePt: Double, onDecrease: () -> Unit, onIncrease: 
                 .semantics { contentDescription = "Decrease font size" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = ChromeGlyph.MINUS.imageVector(),
-                contentDescription = null,
-                tint = onSurface,
-                modifier = Modifier.size(14.dp),
-            )
+            Icon(ChromeGlyph.MINUS.imageVector(), null, tint = onSurface, modifier = Modifier.size(14.dp))
         }
         Text(
             text = "${sizePt.roundToInt()}",
@@ -441,12 +385,7 @@ private fun SizeStepperPill(sizePt: Double, onDecrease: () -> Unit, onIncrease: 
                 .semantics { contentDescription = "Increase font size" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = ChromeGlyph.ADD.imageVector(),
-                contentDescription = null,
-                tint = onSurface,
-                modifier = Modifier.size(14.dp),
-            )
+            Icon(ChromeGlyph.ADD.imageVector(), null, tint = onSurface, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -467,16 +406,12 @@ private fun StyleToggleChip(
             .size(32.dp)
             .clip(BAR_ITEM_SHAPE)
             .background(if (selected) accent.copy(alpha = 0.22f) else Color.Transparent)
-            .then(if (selected) Modifier.border(1.dp, accent.copy(alpha = 0.55f), BAR_ITEM_SHAPE) else Modifier)
+            .then(if (selected) Modifier.glassControlBorder(BAR_ITEM_SHAPE, selected = true) else Modifier)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .semantics { contentDescription = contentDesc },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = style,
-            color = if (selected) accent else onSurface,
-        )
+        Text(text = label, style = style, color = if (selected) accent else onSurface)
     }
 }
 
@@ -484,39 +419,51 @@ private fun StyleToggleChip(
 private fun InkColorPickerButton(
     colorArgb: Int,
     expanded: Boolean,
+    palette: ColorPaletteState,
     onSurface: Color,
     onClick: () -> Unit,
+    onDismiss: () -> Unit,
+    onPickColor: (Int) -> Unit,
+    onEditCustom: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .focusProperties { canFocus = false }
-            .clip(BAR_ITEM_SHAPE)
-            .background(onSurface.copy(alpha = 0.06f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 5.dp)
-            .semantics { contentDescription = "Text color" },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "A",
-                style = BAR_LABEL_STYLE.copy(fontWeight = FontWeight.Bold),
-                color = onSurface,
-            )
-            Box(
-                modifier = Modifier
-                    .width(14.dp)
-                    .height(3.dp)
-                    .background(Color(colorArgb), RoundedCornerShape(1.5.dp)),
+    Box {
+        Row(
+            modifier = Modifier
+                .focusProperties { canFocus = false }
+                .clip(BAR_ITEM_SHAPE)
+                .glassControlBorder(BAR_ITEM_SHAPE, selected = expanded)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 7.dp, vertical = 5.dp)
+                .semantics { contentDescription = "Text color" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("A", style = BAR_LABEL_STYLE.copy(fontWeight = FontWeight.Bold), color = onSurface)
+                Box(
+                    modifier = Modifier
+                        .width(14.dp)
+                        .height(3.dp)
+                        .background(Color(colorArgb), RoundedCornerShape(1.5.dp)),
+                )
+            }
+            Icon(
+                imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
+                contentDescription = null,
+                tint = onSurface.copy(alpha = 0.72f),
+                modifier = Modifier.size(12.dp),
             )
         }
-        Icon(
-            imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
-            contentDescription = null,
-            tint = onSurface.copy(alpha = 0.72f),
-            modifier = Modifier.size(12.dp),
-        )
+        AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
+            ColorPaletteRows(
+                selected = colorArgb,
+                palette = palette,
+                onPick = onPickColor,
+                onEditCustom = onEditCustom,
+                compact = true,
+                modifier = Modifier.padding(6.dp),
+            )
+        }
     }
 }
 
@@ -525,44 +472,53 @@ private fun HighlightSplitButton(
     activeColor: Int?,
     fallbackColor: Int,
     expanded: Boolean,
+    palette: ColorPaletteState,
     accent: Color,
     onSurface: Color,
     onToggle: () -> Unit,
     onToggleMenu: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelectHighlight: (Int?) -> Unit,
+    onEditCustom: () -> Unit,
 ) {
     val active = activeColor != null
     val barColor = Color((activeColor ?: fallbackColor)).copy(alpha = 1f)
-    Row(
-        modifier = Modifier
-            .clip(BAR_ITEM_SHAPE)
-            .background(if (active) accent.copy(alpha = 0.22f) else onSurface.copy(alpha = 0.06f))
-            .then(if (active) Modifier.border(1.dp, accent.copy(alpha = 0.55f), BAR_ITEM_SHAPE) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
+    Box {
+        Row(
             modifier = Modifier
-                .focusProperties { canFocus = false }
-                .size(width = 28.dp, height = 32.dp)
-                .clickable(role = Role.Checkbox, onClick = onToggle)
-                .semantics { contentDescription = "Toggle highlight" },
-            contentAlignment = Alignment.Center,
+                .clip(BAR_ITEM_SHAPE)
+                .background(if (active) accent.copy(alpha = 0.22f) else Color.Transparent)
+                .glassControlBorder(BAR_ITEM_SHAPE, selected = active || expanded),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ColumnHighlightMark(color = if (active) accent else onSurface, swatchColor = barColor)
+            Box(
+                modifier = Modifier
+                    .focusProperties { canFocus = false }
+                    .size(width = 28.dp, height = 32.dp)
+                    .clickable(role = Role.Checkbox, onClick = onToggle)
+                    .semantics { contentDescription = "Toggle highlight" },
+                contentAlignment = Alignment.Center,
+            ) {
+                ColumnHighlightMark(color = if (active) accent else onSurface, swatchColor = barColor)
+            }
+            Box(
+                modifier = Modifier
+                    .focusProperties { canFocus = false }
+                    .size(width = 20.dp, height = 32.dp)
+                    .clickable(role = Role.Button, onClick = onToggleMenu)
+                    .semantics { contentDescription = "Choose highlight color" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
+                    contentDescription = null,
+                    tint = onSurface.copy(alpha = 0.72f),
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
-        Box(
-            modifier = Modifier
-                .focusProperties { canFocus = false }
-                .size(width = 20.dp, height = 32.dp)
-                .clickable(role = Role.Button, onClick = onToggleMenu)
-                .semantics { contentDescription = "Choose highlight color" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (expanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
-                contentDescription = null,
-                tint = onSurface.copy(alpha = 0.72f),
-                modifier = Modifier.size(12.dp),
-            )
+        AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
+            HighlightPalettePopupContent(activeColor, palette, onSelectHighlight, onEditCustom)
         }
     }
 }
@@ -572,20 +528,8 @@ private fun ColumnHighlightMark(color: Color, swatchColor: Color) {
     Canvas(modifier = Modifier.size(16.dp)) {
         val w = size.width
         val h = size.height
-        drawLine(
-            color = color,
-            start = Offset(w * 0.2f, h * 0.62f),
-            end = Offset(w * 0.72f, h * 0.14f),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = swatchColor,
-            start = Offset(w * 0.12f, h * 0.88f),
-            end = Offset(w * 0.88f, h * 0.88f),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
+        drawLine(color, Offset(w * 0.2f, h * 0.62f), Offset(w * 0.72f, h * 0.14f), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(swatchColor, Offset(w * 0.12f, h * 0.88f), Offset(w * 0.88f, h * 0.88f), 3.dp.toPx(), StrokeCap.Round)
     }
 }
 
@@ -597,7 +541,7 @@ private fun BulletListChip(active: Boolean, accent: Color, onSurface: Color, onC
             .size(32.dp)
             .clip(BAR_ITEM_SHAPE)
             .background(if (active) accent.copy(alpha = 0.22f) else Color.Transparent)
-            .then(if (active) Modifier.border(1.dp, accent.copy(alpha = 0.55f), BAR_ITEM_SHAPE) else Modifier)
+            .then(if (active) Modifier.glassControlBorder(BAR_ITEM_SHAPE, selected = true) else Modifier)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .semantics { contentDescription = "Bulleted list" },
         contentAlignment = Alignment.Center,
@@ -606,16 +550,9 @@ private fun BulletListChip(active: Boolean, accent: Color, onSurface: Color, onC
         Canvas(modifier = Modifier.size(15.dp)) {
             val w = size.width
             val h = size.height
-            val ys = floatArrayOf(h * 0.22f, h * 0.5f, h * 0.78f)
-            for (y in ys) {
-                drawCircle(color = tint, radius = 1.5.dp.toPx(), center = Offset(w * 0.16f, y))
-                drawLine(
-                    color = tint,
-                    start = Offset(w * 0.36f, y),
-                    end = Offset(w * 0.92f, y),
-                    strokeWidth = 1.6.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
+            for (y in floatArrayOf(h * 0.22f, h * 0.5f, h * 0.78f)) {
+                drawCircle(tint, 1.5.dp.toPx(), Offset(w * 0.16f, y))
+                drawLine(tint, Offset(w * 0.36f, y), Offset(w * 0.92f, y), 1.6.dp.toPx(), StrokeCap.Round)
             }
         }
     }
@@ -638,12 +575,7 @@ private fun AlignCycleChip(align: TextAlign, onSurface: Color, onClick: () -> Un
             .semantics { contentDescription = "Cycle text alignment" },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = glyph.imageVector(),
-            contentDescription = null,
-            tint = onSurface,
-            modifier = Modifier.size(16.dp),
-        )
+        Icon(glyph.imageVector(), null, tint = onSurface, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -654,18 +586,13 @@ private fun DonePillButton(accent: Color, onClick: () -> Unit) {
             .focusProperties { canFocus = false }
             .clip(BAR_ITEM_SHAPE)
             .background(accent.copy(alpha = 0.20f))
-            .border(1.dp, accent.copy(alpha = 0.55f), BAR_ITEM_SHAPE)
+            .glassControlBorder(BAR_ITEM_SHAPE, selected = true)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            imageVector = ChromeGlyph.CHECK.imageVector(),
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(14.dp),
-        )
+        Icon(ChromeGlyph.CHECK.imageVector(), null, tint = accent, modifier = Modifier.size(14.dp))
         Text(text = "Done", style = BAR_LABEL_STYLE, color = accent)
     }
 }

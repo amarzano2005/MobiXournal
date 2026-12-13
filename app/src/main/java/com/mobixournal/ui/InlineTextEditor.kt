@@ -36,11 +36,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,7 @@ internal class InlineTextBoxState(
     var xPt by mutableStateOf(existing?.x ?: session.initialXPt)
     var yPt by mutableStateOf(existing?.y ?: session.initialYPt)
     var widthPt by mutableStateOf(existing?.widthPt ?: 260.0)
+    var minHeightPt by mutableStateOf(0.0)
     var baseFont by mutableStateOf(
         existing?.font ?: FontDescription(defaults.family, defaults.bold, defaults.italic).compose(),
     )
@@ -375,6 +379,10 @@ private fun InlineTextBoxFrame(
     val density = LocalDensity.current
     val boxWidthPx = (state.widthPt * transform.scale).toFloat().coerceAtLeast(with(density) { 72.dp.toPx() })
     val boxWidthDp = with(density) { boxWidthPx.toDp() }
+    val minHeightDp = with(density) {
+        max(state.baseSize * 1.4, state.minHeightPt).toFloat().let { (it * transform.scale).toDp() }
+    }.coerceAtLeast(28.dp)
+    var measuredSizePx by remember(session.id) { mutableStateOf(IntSize.Zero) }
     val accent = MaterialTheme.colorScheme.primary
     val selectionColors = remember(accent) {
         TextSelectionColors(handleColor = accent, backgroundColor = Color.Transparent)
@@ -399,83 +407,167 @@ private fun InlineTextBoxFrame(
         modifier = Modifier
             .offset { IntOffset(boxLeftPx.roundToInt(), boxTopPx.roundToInt()) },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(boxWidthDp)
-                    .defaultMinSize(minHeight = with(density) { (state.baseSize * 1.4 * transform.scale).toFloat().toDp() }.coerceAtLeast(28.dp))
-                    .border(1.5.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(4.dp)),
-            ) {
-                CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
-                    BasicTextField(
-                        value = state.textFieldValue.copy(annotatedString = annotated),
-                        onValueChange = { state.onValueChange(it) },
-                        textStyle = TextStyle(
-                            color = Color(state.baseColor),
-                            fontFamily = AndroidRichText.fontFamilyOf(FontDescription.parse(state.baseFont).family),
-                            fontSize = AndroidRichText.scaledSp(state.baseSize, transform.scale, density),
-                            textAlign = AndroidRichText.composeAlign(state.align),
+        Box(
+            modifier = Modifier
+                .width(boxWidthDp)
+                .defaultMinSize(minHeight = minHeightDp)
+                .onSizeChanged { measuredSizePx = it }
+                .border(1.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = 0.03f), RoundedCornerShape(4.dp)),
+        ) {
+            CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
+                BasicTextField(
+                    value = state.textFieldValue.copy(annotatedString = annotated),
+                    onValueChange = { state.onValueChange(it) },
+                    textStyle = TextStyle(
+                        color = Color(state.baseColor),
+                        fontFamily = AndroidRichText.fontFamilyOf(FontDescription.parse(state.baseFont).family),
+                        fontSize = AndroidRichText.scaledSp(state.baseSize, transform.scale, density),
+                        lineHeight = AndroidRichText.scaledSp(state.baseSize * state.lineSpacing, transform.scale, density),
+                        textAlign = AndroidRichText.composeAlign(state.align),
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        lineHeightStyle = LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Proportional,
+                            trim = LineHeightStyle.Trim.Both,
                         ),
-                        cursorBrush = SolidColor(accent),
-                        visualTransformation = visualTransformation,
-                        modifier = Modifier
-                            .width(boxWidthDp)
-                            .focusRequester(focusRequester),
-                    )
-                }
-            }
-
-            // Right-edge wrap-width resize handle (stable pointerInput key = session.id)
-            Box(
-                modifier = Modifier
-                    .padding(start = 2.dp)
-                    .size(width = 18.dp, height = 32.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(accent.copy(alpha = 0.16f))
-                    .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
-                    .pointerInput(session.id) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val curScale = surface.pageTransform(session.pageIndex)?.scale ?: transform.scale
-                            val maxW = (transform.pageWidthPt - state.xPt).coerceAtLeast(60.0)
-                            state.widthPt = (state.widthPt + dragAmount.x / curScale).coerceIn(60.0, maxW)
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
+                    ),
+                    cursorBrush = SolidColor(accent),
+                    visualTransformation = visualTransformation,
                     modifier = Modifier
-                        .size(width = 2.dp, height = 14.dp)
-                        .background(accent, CircleShape),
+                        .width(boxWidthDp)
+                        .focusRequester(focusRequester),
                 )
             }
         }
+        InlineTextHandles(
+            sessionId = session.id,
+            state = state,
+            surface = surface,
+            transform = transform,
+            boxWidthPx = measuredSizePx.width.takeIf { it > 0 }?.toFloat() ?: boxWidthPx,
+            boxHeightPx = measuredSizePx.height.takeIf { it > 0 }?.toFloat()
+                ?: with(density) { minHeightDp.toPx() },
+            accent = accent,
+        )
+    }
+}
 
-        // Top-left drag handle to reposition the box smoothly
+@Composable
+private fun InlineTextHandles(
+    sessionId: Long,
+    state: InlineTextBoxState,
+    surface: com.mobixournal.render.DrawingSurfaceView,
+    transform: PageTransform,
+    boxWidthPx: Float,
+    boxHeightPx: Float,
+    accent: Color,
+) {
+    val density = LocalDensity.current
+    val hitPx = with(density) { 24.dp.toPx() }
+    val halfHit = hitPx / 2f
+
+    fun curScale(): Float = surface.pageTransform(transform.pageIndex)?.scale ?: transform.scale
+
+    fun resizeLeft(dxPx: Float) {
+        val dxPt = dxPx / curScale()
+        val rightPt = state.xPt + state.widthPt
+        val newX = (state.xPt + dxPt).coerceIn(0.0, (rightPt - 60.0).coerceAtLeast(0.0))
+        state.widthPt = (rightPt - newX).coerceAtLeast(60.0)
+        state.xPt = newX
+    }
+
+    fun resizeRight(dxPx: Float) {
+        val maxW = (transform.pageWidthPt - state.xPt).coerceAtLeast(60.0)
+        state.widthPt = (state.widthPt + dxPx / curScale()).coerceIn(60.0, maxW)
+    }
+
+    fun resizeTop(dyPx: Float) {
+        val dyPt = dyPx / curScale()
+        val baseH = max(state.baseSize * 1.4, state.minHeightPt)
+        val bottomPt = state.yPt + baseH
+        val newY = (state.yPt + dyPt).coerceIn(0.0, (bottomPt - 24.0).coerceAtLeast(0.0))
+        state.minHeightPt = (bottomPt - newY).coerceAtLeast(24.0)
+        state.yPt = newY
+    }
+
+    fun resizeBottom(dyPx: Float) {
+        val curH = max(state.baseSize * 1.4, state.minHeightPt)
+        val maxH = (transform.pageHeightPt - state.yPt).coerceAtLeast(24.0)
+        state.minHeightPt = (curH + dyPx / curScale()).coerceIn(24.0, maxH)
+    }
+
+    // 4 diagonal corner squares (matching SelectionHandlesPaint)
+    CornerHandle(sessionId, -halfHit, -halfHit, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit, -halfHit, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
+    CornerHandle(sessionId, -halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
+
+    // 4 edge pills: top moves box, left/right/bottom resize
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit, horizontal = true, accent = accent) { dx, dy ->
+        val s = curScale()
+        state.xPt = (state.xPt + dx / s).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
+        state.yPt = (state.yPt + dy / s).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
+    }
+    EdgePillHandle(sessionId, -halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
+    EdgePillHandle(sessionId, boxWidthPx - halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
+}
+
+@Composable
+private fun CornerHandle(
+    sessionId: Long,
+    xPx: Float,
+    yPx: Float,
+    accent: Color,
+    onDrag: (Float, Float) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
+            .size(24.dp)
+            .pointerInput(sessionId) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    onDrag(dragAmount.x, dragAmount.y)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             modifier = Modifier
-                .offset(x = (-10).dp, y = (-26).dp)
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
-                .border(1.dp, accent.copy(alpha = 0.8f), CircleShape)
-                .pointerInput(session.id) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        val curScale = surface.pageTransform(session.pageIndex)?.scale ?: transform.scale
-                        state.xPt = (state.xPt + dragAmount.x / curScale).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
-                        state.yPt = (state.yPt + dragAmount.y / curScale).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = ChromeGlyph.DRAG_HANDLE.imageVector(),
-                contentDescription = "Move text box",
-                tint = accent,
-                modifier = Modifier.size(14.dp),
-            )
-        }
+                .size(10.dp)
+                .background(accent, RoundedCornerShape(2.5.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(2.5.dp)),
+        )
+    }
+}
+
+@Composable
+private fun EdgePillHandle(
+    sessionId: Long,
+    xPx: Float,
+    yPx: Float,
+    horizontal: Boolean,
+    accent: Color,
+    onDrag: (Float, Float) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
+            .size(24.dp)
+            .pointerInput(sessionId) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    onDrag(dragAmount.x, dragAmount.y)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = if (horizontal) 14.dp else 5.dp, height = if (horizontal) 5.dp else 14.dp)
+                .background(accent, CircleShape)
+                .border(0.75.dp, Color.White.copy(alpha = 0.9f), CircleShape),
+        )
     }
 }

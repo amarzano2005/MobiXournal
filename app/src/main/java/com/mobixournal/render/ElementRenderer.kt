@@ -103,7 +103,12 @@ class ElementRenderer(
 
     fun draw(canvas: Canvas, element: Element, scale: Float, offsetX: Float, offsetY: Float) {
         when (element) {
-            is TextElement -> if (element !== hiddenTextElement) drawText(canvas, element, scale, offsetX, offsetY)
+            is TextElement -> {
+                val hidden = hiddenTextElement
+                if (hidden == null || (element !== hidden && element != hidden)) {
+                    drawText(canvas, element, scale, offsetX, offsetY)
+                }
+            }
             is ImageElement -> drawImage(canvas, element, scale, offsetX, offsetY)
             is TexImageElement -> drawTex(canvas, element, scale, offsetX, offsetY)
             is MathBlockElement -> drawMath(canvas, element, scale, offsetX, offsetY)
