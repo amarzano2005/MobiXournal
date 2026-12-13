@@ -43,7 +43,8 @@ private enum class TextFlyout { NONE, FONT, SIZE, INK, HIGHLIGHT, SPACING }
 
 /**
  * Word-style contextual formatting ribbon for the Desktop Text tool.
- * Sits in a docked band (`ToolStripMetrics.ribbonHeight`) using `DesktopTheme` workstation tokens.
+ * Groups controls into 4 clear visual blocks with unified [ChromeGlyph.CHEVRON_DOWN] chevrons,
+ * crisp 1.5 px vector icons, hover tooltips, and safe chevron toggle-to-close behaviour.
  */
 @Composable
 internal fun TextFormattingRibbon(
@@ -55,6 +56,7 @@ internal fun TextFormattingRibbon(
     val draft = textBox.box
     val activeStyle = remember(draft) { draft?.let { DesktopRichText.activeRunStyle(it) } }
     var openFlyout by remember { mutableStateOf(TextFlyout.NONE) }
+    var lastDismissed by remember { mutableStateOf(TextFlyout.NONE to 0L) }
     var activeInk by remember { mutableStateOf(fallbackInk) }
     var activeHighlight by remember { mutableStateOf(0xFFFEF08A.toInt()) }
     var showCustomHsv by remember { mutableStateOf(false) }
@@ -62,48 +64,36 @@ internal fun TextFormattingRibbon(
         mutableStateListOf(0xFF2563EB.toInt(), 0xFFDC2626.toInt(), 0xFF15803D.toInt(), 0xFF7C3AED.toInt(), 0xFF18181B.toInt())
     }
 
+    val toggleFlyout: (TextFlyout) -> Unit = { target ->
+        val (prev, ts) = lastDismissed
+        val justDismissedThis = prev == target && (System.currentTimeMillis() - ts) < 250L
+        openFlyout = if (openFlyout == target || justDismissedThis) TextFlyout.NONE else target
+    }
+    val dismissFlyout: (TextFlyout) -> Unit = { target ->
+        lastDismissed = target to System.currentTimeMillis()
+        showCustomHsv = false
+        if (openFlyout == target) openFlyout = TextFlyout.NONE
+    }
+
     val currentFont = activeStyle?.font ?: draft?.font ?: TEXT_FONT
     val currentSize = (activeStyle?.size ?: draft?.size ?: fallbackSizePt).roundToInt()
     val currentInk = activeStyle?.color ?: draft?.colour ?: activeInk
-    val scroll = rememberScrollState()
 
     Box(
         modifier.fillMaxWidth().height(ToolStripMetrics.ribbonHeight).bandSurface().bandDivider(BandEdge.BOTTOM),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.fillMaxSize().horizontalScroll(scroll).padding(horizontal = ToolStripMetrics.stripPadding),
+            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(horizontal = ToolStripMetrics.stripPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FontFamilyControl(
-                currentFont = currentFont,
-                isOpen = openFlyout == TextFlyout.FONT,
-                onToggle = { openFlyout = if (openFlyout == TextFlyout.FONT) TextFlyout.NONE else TextFlyout.FONT },
-                onPick = { family -> textBox.setFontFamily(family); openFlyout = TextFlyout.NONE },
-                onDismiss = { openFlyout = TextFlyout.NONE },
-            )
-            FontSizeControl(
-                currentSize = currentSize,
-                isOpen = openFlyout == TextFlyout.SIZE,
-                onToggle = { openFlyout = if (openFlyout == TextFlyout.SIZE) TextFlyout.NONE else TextFlyout.SIZE },
-                onPick = { sz -> textBox.setFontSize(sz.toDouble()); openFlyout = TextFlyout.NONE },
-                onStep = { delta -> textBox.setFontSize((currentSize + delta).toDouble()) },
-                onDismiss = { openFlyout = TextFlyout.NONE },
-            )
+            FontAndSizeGroup(currentFont, currentSize, openFlyout, toggleFlyout, dismissFlyout, textBox)
             RibbonDivider()
             InlineStyleGroup(activeStyle, textBox)
-            RibbonDivider()
             ColorAndHighlightControls(
-                currentInk = currentInk,
-                activeInk = activeInk,
-                activeHighlight = activeHighlight,
-                openFlyout = openFlyout,
-                recentInks = recentInks,
-                showCustomHsv = showCustomHsv,
-                onToggleInk = { openFlyout = if (openFlyout == TextFlyout.INK) TextFlyout.NONE else TextFlyout.INK },
-                onToggleHighlight = { openFlyout = if (openFlyout == TextFlyout.HIGHLIGHT) TextFlyout.NONE else TextFlyout.HIGHLIGHT },
-                onToggleCustomHsv = { showCustomHsv = !showCustomHsv },
+                currentInk, activeInk, activeHighlight, openFlyout, recentInks, showCustomHsv,
+                toggleFlyout, dismissFlyout, { showCustomHsv = !showCustomHsv },
                 onApplyActiveInk = { textBox.setInkColor(activeInk) },
                 onPickInk = { argb ->
                     activeInk = argb
@@ -117,31 +107,156 @@ internal fun TextFormattingRibbon(
                     textBox.setHighlightColor(argb)
                     openFlyout = TextFlyout.NONE
                 },
-                onDismiss = { showCustomHsv = false; openFlyout = TextFlyout.NONE },
             )
             RibbonDivider()
             ParagraphControls(
-                currentAlign = draft?.align ?: TextAlign.LEFT,
-                currentList = draft?.listKind ?: TextListKind.NONE,
-                lineSpacing = draft?.lineSpacing ?: 1.0,
-                spacingOpen = openFlyout == TextFlyout.SPACING,
-                textBox = textBox,
-                onToggleSpacing = { openFlyout = if (openFlyout == TextFlyout.SPACING) TextFlyout.NONE else TextFlyout.SPACING },
-                onDismissSpacing = { openFlyout = TextFlyout.NONE },
+                draft?.align ?: TextAlign.LEFT,
+                draft?.listKind ?: TextListKind.NONE,
+                draft?.lineSpacing ?: 1.0,
+                openFlyout == TextFlyout.SPACING,
+                textBox,
+                onToggleSpacing = { toggleFlyout(TextFlyout.SPACING) },
+                onDismissSpacing = { dismissFlyout(TextFlyout.SPACING) },
             )
             RibbonDivider()
-            RibbonTextButton("Tx", "Clear formatting") { textBox.clearFormatting() }
+            RibbonTooltipBox("Clear formatting") {
+                RibbonIconButton("Clear formatting", onClick = { textBox.clearFormatting() }) { ClearFormattingGlyph() }
+            }
         }
     }
 }
 
 @Composable
+private fun FontAndSizeGroup(
+    currentFont: String,
+    currentSize: Int,
+    openFlyout: TextFlyout,
+    onToggle: (TextFlyout) -> Unit,
+    onDismiss: (TextFlyout) -> Unit,
+    textBox: DesktopTextBox,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box {
+            RibbonTooltipBox("Font family") {
+                RibbonDropdownButton(currentFont, 136.dp) { onToggle(TextFlyout.FONT) }
+            }
+            if (openFlyout == TextFlyout.FONT) {
+                FontPickerFlyout(currentFont, { f -> textBox.setFontFamily(f); openFlyoutClose(onDismiss, TextFlyout.FONT) }) {
+                    onDismiss(TextFlyout.FONT)
+                }
+            }
+        }
+        Box {
+            Row(
+                Modifier
+                    .height(28.dp)
+                    .clip(DesktopTheme.controlShape)
+                    .background(DesktopTheme.control)
+                    .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RibbonTooltipBox("Font size") {
+                    Row(
+                        Modifier.height(28.dp).clickable { onToggle(TextFlyout.SIZE) }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(currentSize.toString(), color = DesktopTheme.ink, fontSize = 12.sp)
+                        RibbonChevron()
+                    }
+                }
+                Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
+                RibbonTooltipBox("Decrease size") {
+                    Box(Modifier.width(24.dp).height(28.dp).clickable { textBox.setFontSize((currentSize - 2).toDouble()) }, contentAlignment = Alignment.Center) {
+                        MinusGlyph()
+                    }
+                }
+                Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
+                RibbonTooltipBox("Increase size") {
+                    Box(Modifier.width(24.dp).height(28.dp).clickable { textBox.setFontSize((currentSize + 2).toDouble()) }, contentAlignment = Alignment.Center) {
+                        PlusGlyph()
+                    }
+                }
+            }
+            if (openFlyout == TextFlyout.SIZE) {
+                SizePickerFlyout(currentSize, { sz -> textBox.setFontSize(sz.toDouble()); onDismiss(TextFlyout.SIZE) }) {
+                    onDismiss(TextFlyout.SIZE)
+                }
+            }
+        }
+    }
+}
+
+private fun openFlyoutClose(onDismiss: (TextFlyout) -> Unit, kind: TextFlyout) = onDismiss(kind)
+
+@Composable
 private fun InlineStyleGroup(activeStyle: com.mobixournal.format.model.TextRun?, textBox: DesktopTextBox) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        RibbonStyleToggle("B", activeStyle?.bold == true, FontWeight.Bold, FontStyle.Normal, TextDecoration.None) { textBox.toggleBold() }
-        RibbonStyleToggle("I", activeStyle?.italic == true, FontWeight.Normal, FontStyle.Italic, TextDecoration.None) { textBox.toggleItalic() }
-        RibbonStyleToggle("U", activeStyle?.underline == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.Underline) { textBox.toggleUnderline() }
-        RibbonStyleToggle("S", activeStyle?.strikethrough == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.LineThrough) { textBox.toggleStrikethrough() }
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.control)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RibbonTooltipBox("Bold", "Ctrl+B") {
+            RibbonStyleToggle("B", activeStyle?.bold == true, FontWeight.Bold, FontStyle.Normal, TextDecoration.None) { textBox.toggleBold() }
+        }
+        RibbonTooltipBox("Italic", "Ctrl+I") {
+            RibbonStyleToggle("I", activeStyle?.italic == true, FontWeight.Normal, FontStyle.Italic, TextDecoration.None) { textBox.toggleItalic() }
+        }
+        RibbonTooltipBox("Underline", "Ctrl+U") {
+            RibbonStyleToggle("U", activeStyle?.underline == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.Underline) { textBox.toggleUnderline() }
+        }
+        RibbonTooltipBox("Strikethrough") {
+            RibbonStyleToggle("S", activeStyle?.strikethrough == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.LineThrough) { textBox.toggleStrikethrough() }
+        }
+    }
+}
+
+@Composable
+private fun ColorAndHighlightControls(
+    currentInk: Int,
+    activeInk: Int,
+    activeHighlight: Int,
+    openFlyout: TextFlyout,
+    recentInks: List<Int>,
+    showCustomHsv: Boolean,
+    onToggle: (TextFlyout) -> Unit,
+    onDismiss: (TextFlyout) -> Unit,
+    onToggleCustomHsv: () -> Unit,
+    onApplyActiveInk: () -> Unit,
+    onPickInk: (Int) -> Unit,
+    onApplyActiveHighlight: () -> Unit,
+    onPickHighlight: (Int?) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            RibbonSplitColorButton(
+                tooltip = "Text color",
+                barColor = Color(currentInk),
+                onApply = onApplyActiveInk,
+                onExpand = { onToggle(TextFlyout.INK) },
+                glyph = { Text("A", color = DesktopTheme.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+            )
+            if (openFlyout == TextFlyout.INK) {
+                InkColorFlyout(currentInk, recentInks, showCustomHsv, onToggleCustomHsv, onPickInk) { onDismiss(TextFlyout.INK) }
+            }
+        }
+        Box {
+            RibbonSplitColorButton(
+                tooltip = "Highlight color",
+                barColor = Color(activeHighlight),
+                onApply = onApplyActiveHighlight,
+                onExpand = { onToggle(TextFlyout.HIGHLIGHT) },
+                glyph = { HighlightPenGlyph() },
+            )
+            if (openFlyout == TextFlyout.HIGHLIGHT) {
+                HighlightFlyout(activeHighlight, onPickHighlight) { onDismiss(TextFlyout.HIGHLIGHT) }
+            }
+        }
     }
 }
 
@@ -155,89 +270,44 @@ private fun ParagraphControls(
     onToggleSpacing: () -> Unit,
     onDismissSpacing: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        AlignGlyphButton(TextAlign.LEFT, currentAlign == TextAlign.LEFT) { textBox.setAlign(TextAlign.LEFT) }
-        AlignGlyphButton(TextAlign.CENTER, currentAlign == TextAlign.CENTER) { textBox.setAlign(TextAlign.CENTER) }
-        AlignGlyphButton(TextAlign.RIGHT, currentAlign == TextAlign.RIGHT) { textBox.setAlign(TextAlign.RIGHT) }
-        AlignGlyphButton(TextAlign.JUSTIFY, currentAlign == TextAlign.JUSTIFY) { textBox.setAlign(TextAlign.JUSTIFY) }
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.control)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RibbonTooltipBox("Align left", "Ctrl+L") { AlignGlyphButton(TextAlign.LEFT, currentAlign == TextAlign.LEFT) { textBox.setAlign(TextAlign.LEFT) } }
+        RibbonTooltipBox("Center", "Ctrl+E") { AlignGlyphButton(TextAlign.CENTER, currentAlign == TextAlign.CENTER) { textBox.setAlign(TextAlign.CENTER) } }
+        RibbonTooltipBox("Align right", "Ctrl+R") { AlignGlyphButton(TextAlign.RIGHT, currentAlign == TextAlign.RIGHT) { textBox.setAlign(TextAlign.RIGHT) } }
+        RibbonTooltipBox("Justify") { AlignGlyphButton(TextAlign.JUSTIFY, currentAlign == TextAlign.JUSTIFY) { textBox.setAlign(TextAlign.JUSTIFY) } }
     }
-    RibbonDivider()
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        RibbonToggleChip("•", currentList == TextListKind.BULLET) { textBox.toggleList(TextListKind.BULLET) }
-        RibbonToggleChip("1.", currentList == TextListKind.NUMBERED) { textBox.toggleList(TextListKind.NUMBERED) }
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.control)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RibbonTooltipBox("Bulleted list") {
+            RibbonIconToggle(currentList == TextListKind.BULLET, { textBox.toggleList(TextListKind.BULLET) }) { c -> BulletedListGlyph(c) }
+        }
+        RibbonTooltipBox("Numbered list") {
+            RibbonIconToggle(currentList == TextListKind.NUMBERED, { textBox.toggleList(TextListKind.NUMBERED) }) { c -> NumberedListGlyph(c) }
+        }
         Box {
-            RibbonTextButton("↕", "Line spacing", onToggleSpacing)
-            if (spacingOpen) {
-                LineSpacingFlyout(
-                    current = lineSpacing,
-                    onPick = { v -> textBox.setLineSpacing(v); onDismissSpacing() },
-                    onDismiss = onDismissSpacing,
-                )
+            RibbonTooltipBox("Line spacing") {
+                RibbonIconButton("Line spacing", onClick = onToggleSpacing) { LineSpacingGlyph() }
             }
-        }
-    }
-}
-
-@Composable
-private fun FontFamilyControl(
-    currentFont: String,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-    onPick: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Box {
-        RibbonDropdownButton(label = currentFont, width = 128.dp, onClick = onToggle)
-        if (isOpen) FontPickerFlyout(selectedFont = currentFont, onPick = onPick, onDismiss = onDismiss)
-    }
-}
-
-@Composable
-private fun FontSizeControl(
-    currentSize: Int,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-    onPick: (Int) -> Unit,
-    onStep: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box {
-            RibbonDropdownButton(label = currentSize.toString(), width = 52.dp, onClick = onToggle)
-            if (isOpen) SizePickerFlyout(selectedSize = currentSize, onPick = onPick, onDismiss = onDismiss)
-        }
-        RibbonTextButton("A+", "Increase size") { onStep(2) }
-        RibbonTextButton("A-", "Decrease size") { onStep(-2) }
-    }
-}
-
-@Composable
-private fun ColorAndHighlightControls(
-    currentInk: Int,
-    activeInk: Int,
-    activeHighlight: Int,
-    openFlyout: TextFlyout,
-    recentInks: List<Int>,
-    showCustomHsv: Boolean,
-    onToggleInk: () -> Unit,
-    onToggleHighlight: () -> Unit,
-    onToggleCustomHsv: () -> Unit,
-    onApplyActiveInk: () -> Unit,
-    onPickInk: (Int) -> Unit,
-    onApplyActiveHighlight: () -> Unit,
-    onPickHighlight: (Int?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Box {
-        RibbonSplitColorButton(label = "A", barColor = Color(currentInk), onApply = onApplyActiveInk, onExpand = onToggleInk)
-        if (openFlyout == TextFlyout.INK) {
-            InkColorFlyout(currentInk, recentInks, showCustomHsv, onToggleCustomHsv, onPickInk, onDismiss)
-        }
-    }
-    Box {
-        RibbonSplitColorButton(label = "ab", barColor = Color(activeHighlight), onApply = onApplyActiveHighlight, onExpand = onToggleHighlight)
-        if (openFlyout == TextFlyout.HIGHLIGHT) {
-            HighlightFlyout(activeHighlight, onPickHighlight, onDismiss)
+            if (spacingOpen) {
+                LineSpacingFlyout(lineSpacing, { v -> textBox.setLineSpacing(v); onDismissSpacing() }, onDismissSpacing)
+            }
         }
     }
 }
@@ -262,22 +332,28 @@ private fun RibbonDropdownButton(label: String, width: androidx.compose.ui.unit.
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, color = DesktopTheme.ink, fontSize = 12.sp, maxLines = 1)
-        Text("▾", color = DesktopTheme.inkMuted, fontSize = 10.sp)
+        RibbonChevron()
     }
 }
 
 @Composable
-private fun RibbonTextButton(label: String, description: String, onClick: () -> Unit) {
+private fun RibbonIconButton(description: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Box(
+        Modifier.size(24.dp).clip(DesktopTheme.controlShape).clickable(onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { icon() }
+}
+
+@Composable
+private fun RibbonIconToggle(active: Boolean, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
     Box(
         Modifier
-            .height(28.dp)
+            .size(24.dp)
             .clip(DesktopTheme.controlShape)
-            .clickable(onClickLabel = description, onClick = onClick)
-            .padding(horizontal = 7.dp),
+            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = DesktopTheme.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    }
+    ) { icon(if (active) DesktopTheme.accent else DesktopTheme.ink) }
 }
 
 @Composable
@@ -291,44 +367,24 @@ private fun RibbonStyleToggle(
 ) {
     Box(
         Modifier
-            .size(28.dp)
+            .size(24.dp)
             .clip(DesktopTheme.controlShape)
             .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = if (active) DesktopTheme.accent else DesktopTheme.ink,
-            fontSize = 12.sp,
-            fontWeight = weight,
-            fontStyle = style,
-            textDecoration = decoration,
-        )
+        Text(label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, fontSize = 12.sp, fontWeight = weight, fontStyle = style, textDecoration = decoration)
     }
 }
 
 @Composable
-private fun RibbonToggleChip(label: String, active: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(28.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (active) DesktopTheme.accent else DesktopTheme.ink,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
-private fun RibbonSplitColorButton(label: String, barColor: Color, onApply: () -> Unit, onExpand: () -> Unit) {
+private fun RibbonSplitColorButton(
+    tooltip: String,
+    barColor: Color,
+    onApply: () -> Unit,
+    onExpand: () -> Unit,
+    glyph: @Composable () -> Unit,
+) {
     Row(
         Modifier
             .height(28.dp)
@@ -337,16 +393,18 @@ private fun RibbonSplitColorButton(label: String, barColor: Color, onApply: () -
             .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            Modifier.clickable(onClick = onApply).padding(horizontal = 7.dp, vertical = 3.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(label, color = DesktopTheme.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Box(Modifier.width(14.dp).height(3.dp).clip(DesktopTheme.controlShape).background(barColor))
+        RibbonTooltipBox(tooltip) {
+            Column(
+                Modifier.clickable(onClick = onApply).padding(horizontal = 7.dp, vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                glyph()
+                Box(Modifier.width(14.dp).height(3.dp).clip(DesktopTheme.controlShape).background(barColor))
+            }
         }
         Box(Modifier.width(1.dp).height(20.dp).background(DesktopTheme.hairline))
         Box(Modifier.height(28.dp).clickable(onClick = onExpand).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-            Text("▾", color = DesktopTheme.inkMuted, fontSize = 10.sp)
+            RibbonChevron()
         }
     }
 }
@@ -356,15 +414,15 @@ private fun AlignGlyphButton(align: TextAlign, active: Boolean, onClick: () -> U
     val lineColor = if (active) DesktopTheme.accent else DesktopTheme.ink
     Box(
         Modifier
-            .size(28.dp)
+            .size(24.dp)
             .clip(DesktopTheme.controlShape)
             .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(14.dp)) {
+        Canvas(Modifier.size(13.dp)) {
             val w = size.width
-            val ys = listOf(2f, 6f, 10f, 13f)
+            val ys = listOf(1.5f, 5f, 8.5f, 11.5f)
             val widths = listOf(1f, 0.7f, 0.88f, 0.55f)
             ys.forEachIndexed { idx, y ->
                 val lw = if (align == TextAlign.JUSTIFY) w else w * widths[idx]

@@ -68,4 +68,22 @@ class DesktopShapeContractTest {
             offenders.isEmpty(),
         )
     }
+
+    @Test
+    fun noUnicodeChevronLiteralsInDesktopUi() {
+        val forbidden = listOf("▾", "▴", "▼", "▲")
+        val offenders = mutableListOf<String>()
+        source.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                val text = file.readText()
+                if (forbidden.any { text.contains(it) }) {
+                    offenders += file.relativeTo(source).invariantSeparatorsPath
+                }
+            }
+        assertTrue(
+            "Found Unicode chevron literals (use ChromeGlyph.CHEVRON_DOWN / CHEVRON_UP via drawChromeGlyph): $offenders",
+            offenders.isEmpty(),
+        )
+    }
 }

@@ -212,7 +212,7 @@ internal fun InkColorFlyout(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Custom color…", color = DesktopTheme.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text(if (showCustomHsv) "▴" else "▾", color = DesktopTheme.inkMuted, fontSize = 11.sp)
+                RibbonChevron(up = showCustomHsv)
             }
 
             if (showCustomHsv) {

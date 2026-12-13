@@ -79,38 +79,27 @@ internal fun InspectorLane(
     // stayed up after the user had moved on to another element or to empty paper, reading as a permanent
     // panel rather than as the open editor it is.
     val editing = attachedLivingEditor(tab, state.editingLiving)
-    val live = editing?.let { livingTarget(tab, it) }
+    val live = editing?.let { livingTarget(tab, it) }?.takeIf { it.family != LivingFamily.TEXT }
     LaunchedEffect(editing, tab.key, tab.page) {
         if (state.editingLiving != null && editing == null) state.closeLivingEditor()
     }
-    // A text box **being typed** owns the lane too, and for the same reason: it has a face, a size and an
-    // ink, and the moment to set them is while the words are being written. It comes first, so opening the
-    // field opens the panel and committing it closes both — one gesture, no hunting for the box afterwards.
-    val drafting = state.textBox.box?.takeIf { it.tabKey == tab.key && it.page == tab.page }
-    // Nothing to edit, nothing to draw: a selection alone is the bar's business, not this column's.
-    val open = pending != null || drafting != null || live != null
-    val lastTarget = rememberClosingValue(if (open) Triple(pending, drafting, live) else null)
-    val commitBox = { state.textBox.commit(tab, state::edited) }
+    // Text boxes are formatted inline via TextFormattingRibbon, never in the inspector lane.
+    val open = pending != null || live != null
+    val lastTarget = rememberClosingValue(if (open) Pair(pending, live) else null)
 
     AnimatedVisibility(
         visible = open,
         enter = fadeIn(tween(140)),
         exit = fadeOut(tween(110)),
     ) {
-        val (shownPending, shownDrafting, shownLive) = lastTarget ?: return@AnimatedVisibility
+        val (shownPending, shownLive) = lastTarget ?: return@AnimatedVisibility
         InspectorFrame(state.prefs.inspectorSizing, modifier) {
             LaneHeader(
                 title = shownPending?.let { "New ${it.slot.label().lowercase()}" }
-                    ?: shownDrafting?.let { "Text" }
                     ?: shownLive?.family?.title.orEmpty(),
                 summary = shownPending?.summary()
-                    ?: shownDrafting?.let { textSummary(it.element()) }
                     ?: shownLive?.let { livingSummary(it) },
-                onClose = when {
-                    shownPending != null -> ({ state.cancelPlacement() })
-                    shownDrafting != null -> commitBox
-                    else -> ({ state.closeLivingEditor() })
-                },
+                onClose = if (shownPending != null) ({ state.cancelPlacement() }) else ({ state.closeLivingEditor() }),
             )
             Column(
                 Modifier
@@ -120,11 +109,6 @@ internal fun InspectorLane(
             ) {
                 when {
                     shownPending != null -> PlacementBody(shownPending, state.shapeInk)
-                    // The draft's own element is what the controls read and write: a restyle here changes
-                    // what the commit will write, and the field above follows it as it is typed.
-                    shownDrafting != null -> TextBody(shownDrafting.element()) { edited ->
-                        if (edited is TextElement) state.textBox.restyle(edited)
-                    }
                     shownLive != null -> EditorBody(shownLive, tab) { element -> state.commitLiving(element) }
                     else -> Unit
                 }
@@ -132,14 +116,9 @@ internal fun InspectorLane(
             LaneFooter {
                 when {
                     shownPending != null -> {
-                        // The lane's answers close on the right, in the order every dialog in the window uses:
-                        // the ordinary answer first, the commit last.
                         InspectorButton("Cancel", primary = false, enabled = true, onClick = { state.cancelPlacement() })
                         InspectorButton("Place", primary = true, enabled = shownPending.ready, onClick = { state.confirmPlacement() })
                     }
-                    // A box being typed is finished by the same answer the field's `Esc` gives: it is written.
-                    shownDrafting != null -> InspectorButton("Done", primary = true, enabled = true, onClick = commitBox)
-                    // Written as it is edited: the answer is Close, never a primary Done that promises a save.
                     else -> InspectorButton("Close", primary = false, enabled = true, onClick = { state.closeLivingEditor() })
                 }
             }
@@ -219,7 +198,7 @@ private fun EditorBody(
         LivingFamily.SHAPE -> ShapeBody(live.element as ParametricShapeElement, commit)
         LivingFamily.CIRCUIT -> CircuitBody(live.element as CircuitElement, commit)
         LivingFamily.MATH -> MathBody(live.element as MathBlockElement, commit)
-        LivingFamily.TEXT -> TextBody(live.element as TextElement, commit)
+        LivingFamily.TEXT -> Unit
         LivingFamily.SPLINE -> SplineBody(live.element as com.mobixournal.format.model.SplineElement, tab, commit)
     }
 }

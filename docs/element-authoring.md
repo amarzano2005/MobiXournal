@@ -56,12 +56,7 @@ typing records nothing. The caret travels with the text (`TextBoxDraft.typing` i
 string), so a word can be fixed in the middle. While the field is up the sheet stops painting the box it
 has taken over (`PagePicture`'s `skip`), or the old words would show through the new ones.
 
-**Its face, size and ink are the inspector lane's** (`InspectorText.kt`): a text box is one of the families
-`hasInspector` opens, so a click to select it and the bar's pencil (or a double-click) brings up the same
-[resizable column](selection-actions.md) a table or a plot uses, with **family** (Sans / Serif / Monospace — any other family a file
-names joins the row as the picked answer), **Bold**, **Italic**, **size** in pt and the palette's colour.
-Each is one committed field and one undo step, and all five write what the tablet's dialog writes: a Pango
-font description, a size in pt, an ARGB colour, so the box reopens on the tablet with the same face. Its group's second member is the tablet's **LaTeX**
+**Its face, size, colour and rich formatting are the contextual ribbon's** (`TextFormattingRibbon.kt`): when the Text tool or an inline box is active, the 44 dp ribbon band opens above the canvas with **family**, **size** in pt, **Bold / Italic / Underline / Strikethrough**, ink and highlight colours, alignment, lists and line spacing — replacing the legacy text inspector lane. Its group's second member is the tablet's **LaTeX**
 tool, and it asks before it writes, as Plot and Table do: a press with Formula (`Shift+T`) reserves the box
 and the lane asks for the source (LaTeX, or Typst with the switch) with a live typeset preview, and **Place**
 appends one `MathBlockElement` as one undo step, left selected — a blank source disables Place rather than

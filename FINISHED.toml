@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-text-ribbon-polish-and-inspector-removal"
+title = "Unify chevrons, fix flyout toggle close, add vector icons/tooltips, remove InspectorText"
+description = "Enforced unified ChromeGlyph.CHEVRON_DOWN/UP in docs/interface-contract.md and DesktopShapeContractTest; fixed chevron click-to-close toggle; replaced text labels with 1.5px vector icons, grouped controls, and StripPill tooltips in TextFormattingRibbon/TextRibbonIcons; deleted obsolete InspectorText.kt and removed InspectorLane text opening."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: Band + Floating surface; tokens: DesktopTheme.control/activeSlot/borderStrong/inkSecondary; states: active+focus+hover; copy: English"
+
+[[task]]
 id = "desktop-word-text-ribbon-and-box"
 title = "Windows desktop Word-style contextual text ribbon, color/font flyouts & resize handles"
 description = "Implemented DesktopRichText, Word-style contextual TextFormattingRibbon and TextFormattingFlyouts (searchable Font, Size steppers, B/I/U/S, 8x5+HSV ColourPickerPanel Ink, Highlight, Alignment, Lists, Line Spacing, Clear Formatting), drag-move grip, right-edge word-wrap resize handle, selection mini-toolbar, and Ctrl+B/I/U/L/E/R shortcuts."

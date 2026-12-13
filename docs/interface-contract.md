@@ -112,6 +112,7 @@ Every surface is one of three objects. Pick the class from what the element *doe
   hand-draw a mark of its own, which is how a phone and a PC came to show two nearly-equal icons for one
   command. `ChromeGlyphsTest` holds every glyph to a shape that parses, stays on the grid and is its own
   picture.
+- **Unified chevrons across the entire interface**: every dropdown, split-button, and disclosure chevron in both shells must use `ChromeGlyph.CHEVRON_DOWN` / `ChromeGlyph.CHEVRON_UP` / `ChromeGlyph.CHEVRON_RIGHT` from `ChromeGlyphCatalogue` (never Unicode triangle literals such as `▾`, `▴`, `▼`, `▲` or custom chevron paths). `DesktopShapeContractTest` enforces this rule on the desktop shell.
 - The `when` in `ToolGlyphCatalogue.parts` is exhaustive: a new tool does not compile without art.
   `ToolGlyphCoverageTest` additionally requires **every** `EditorTool` — the rail's slots, the STEM dock's
   families, every member a picker row offers, the variant faces a slot takes on and the authoring modes —
