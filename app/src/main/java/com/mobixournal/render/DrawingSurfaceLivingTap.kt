@@ -29,10 +29,11 @@ private data class TextDoubleTap(
  * so a component under the pen is drawn over rather than opened.
  */
 internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
+    val isFingerNav = pointerKindOf(event, 0) == PointerKind.FINGER && !inputSettings.fingerDraws
     val inSelection = selectMode || lassoMode
     val toolKind = shapeKind
     val isPlotTool = placeKind == PlaceKind.PLOT
-    if (!inSelection && toolKind == null && !isPlotTool) {
+    if (!isFingerNav && !inSelection && toolKind == null && !isPlotTool) {
         taps.clearPendingLiving()
         return
     }
@@ -46,7 +47,7 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
     }
     val hit = livingEditHit(page, box.toPtX(event.x, scrollX), box.toPtY(event.y, scrollY))
     if (hit == null) {
-        if (inSelection) {
+        if (inSelection || isFingerNav) {
             val xPt = box.toPtX(event.x, scrollX)
             val yPt = box.toPtY(event.y, scrollY)
             val textEl = ElementEdits.pickText(doc, box.index, xPt, yPt)
@@ -63,7 +64,7 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
         taps.clearPendingLiving()
         return
     }
-    if (!inSelection) {
+    if (!inSelection && !isFingerNav) {
         val expected = when {
             isPlotTool -> LivingEditFamily.PLOT
             toolKind != null -> livingFamilyOf(toolKind) ?: LivingEditFamily.SHAPE

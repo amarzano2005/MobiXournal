@@ -175,6 +175,7 @@ object AppSettingsBackup {
         b.append("  \"pdfCacheLimitMb\": ").append(settings.pdfCacheLimitMb).append(",\n")
         b.append("  \"twoFingerTapAction\": \"").append(settings.twoFingerTapAction.name).append("\",\n")
         b.append("  \"threeFingerTapAction\": \"").append(settings.threeFingerTapAction.name).append("\",\n")
+        b.append("  \"touchDoubleTapEnabled\": ").append(settings.touchDoubleTapEnabled).append(",\n")
         b.append("  \"gestureVariants\": \"").append(encodeGestureVariants(settings.gestureVariants)).append("\",\n")
         b.append("  \"hasSeenOnboarding\": ").append(settings.hasSeenOnboarding).append(",\n")
         b.append("  \"focusBarSlots\": [")
@@ -397,6 +398,7 @@ object AppSettingsBackup {
                 if (legacyFingerTaps) fallback.threeFingerTapAction else QuickAction.NONE,
             ),
             gestureVariants = decodeGestureVariants(root.getStr("gestureVariants", "")),
+            touchDoubleTapEnabled = root.getBool("touchDoubleTapEnabled", fallback.touchDoubleTapEnabled),
             hasSeenOnboarding = root.getBool("hasSeenOnboarding", fallback.hasSeenOnboarding),
             focusBarSlots = root.getStrList("focusBarSlots") ?: fallback.focusBarSlots,
             focusBarAnchor = root.getStr("focusBarAnchor", fallback.focusBarAnchor),

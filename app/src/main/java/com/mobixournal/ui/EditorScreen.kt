@@ -209,6 +209,7 @@ fun DrawingSurfaceView.applySettings(s: AppSettings) {
     showHover = s.showHover
     fingerTaps.twoFingerTapAction = s.twoFingerTapAction
     fingerTaps.threeFingerTapAction = s.threeFingerTapAction
+    fingerTaps.touchDoubleTapEnabled = s.touchDoubleTapEnabled
     penPressure.enabled = s.pressureEnabled
     penPressure.multiplier = s.pressureMultiplier
     penPressure.minimum = s.minimumPressure

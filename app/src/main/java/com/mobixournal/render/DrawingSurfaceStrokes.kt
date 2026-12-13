@@ -258,12 +258,17 @@ internal fun DrawingSurfaceView.placeMove(event: MotionEvent) {
  * [upX]/[upY]), or the family's default size centred on a tap (`LivingPlacement.bounds`) — and the graph
  * dialog's answer lands in it.
  */
-internal fun DrawingSurfaceView.commitPlace(upX: Float = placeDownX, upY: Float = placeDownY) {
+internal fun DrawingSurfaceView.commitPlace(
+    upX: Float = placeDownX,
+    upY: Float = placeDownY,
+    downX: Float = placeDownX,
+    downY: Float = placeDownY,
+) {
     val kind = placeKind ?: return
-    val box = layout.pageAt(placeDownX + scrollX, placeDownY + scrollY) ?: return
+    val box = layout.pageAt(downX + scrollX, downY + scrollY) ?: return
     val page = pageAt(box.index)
-    val xPt = box.toPtX(placeDownX, scrollX)
-    val yPt = box.toPtY(placeDownY, scrollY)
+    val xPt = box.toPtX(downX, scrollX)
+    val yPt = box.toPtY(downY, scrollY)
     val existing = if (kind == PlaceKind.TEXT) textEdits.pickForEditing(box.index, xPt, yPt) else null
     val math = if (kind == PlaceKind.TEX) page?.let { pickMathBlock(it, xPt, yPt) } else null
     val bounds = if (kind == PlaceKind.PLOT && page != null) {

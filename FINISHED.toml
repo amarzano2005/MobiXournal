@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-finger-text-and-gesture-polish"
+title = "Android finger text, living-element double-tap, selection drag, and canvas double-tap toggle"
+description = "Added AppSettings.touchDoubleTapEnabled + AppSettingsBackup + FingerGesturesSection toggle; enabled finger double-tap on text/living elements (with precedence over 3-zone canvas double-tap), finger single-tap in PlaceKind.TEXT, and finger pressSelection inside active selections when fingerDraws=false. Verified AppSettingsBackupTest, GestureToolActionsTest, SettingsOverviewTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "states: SwitchRow in FingerGesturesSection toggles touchDoubleTapEnabled; copy: English title/subtitle in FingerGesturesSection; docs: updated docs/gestures.md; tests: AppSettingsBackupTest, DocsGuardTest, ColorContractGuardTest, GlassControlBorderGuardTest."
+
+[[task]]
 id = "text-box-edge-drag-scroll"
 title = "Enable edge drag-to-scroll when moving text boxes on Android and Desktop"
 description = "Added edge drag-to-scroll when moving a text box in both Android (InlineTextSurfaceBridge.edgeScrollForTextBox + MoveBoxHandle frame loop) and Desktop (EdgeScroll in SheetOverlays + TopMovePillHandle frame loop). Updated docs/chrome.md; verified AndroidRichTextTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, EdgePanTest, EdgeScrollTest, DesktopTextAuthoringTest, DesktopTextPaintTest, and signed release APK."

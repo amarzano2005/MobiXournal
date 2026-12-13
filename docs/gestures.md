@@ -182,6 +182,13 @@ thing a user must be able to turn off. An install from before this choice carrie
 `multiFingerShortcuts` switch: its **off** loads as both taps `NONE`, its on (or absence) as the
 defaults, and a save clears the retired key.
 
+**Touch double-tap and finger element editing.** In **Settings → Input → Finger gestures**, **Canvas
+double-tap** (`touchDoubleTapEnabled`, default `true`) toggles the 3-zone page-turn / Focus-mode
+double-tap on empty paper. Even when `fingerDraws` is `false`, a finger double-tap opens a text box
+or living element (taking precedence over the 3-zone action), a finger single-tap places or edits text
+when the Text tool is active, and a finger touch inside an active selection moves or resizes it while
+touching outside still pans.
+
 ## Telemetry: stored, never drawn
 
 **Telemetry: stored, never drawn.** `.xopp` stores only per-vertex width, so nothing about tilt or

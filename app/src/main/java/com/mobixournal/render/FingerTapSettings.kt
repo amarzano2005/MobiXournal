@@ -17,6 +17,9 @@ class FingerTapSettings(private val detector: MultiFingerTapDetector) {
     var threeFingerTapAction: QuickAction = QuickAction.REDO
         set(value) { field = value; sync() }
 
+    /** Whether a finger double-tap on empty canvas turns pages or toggles Focus mode. */
+    var touchDoubleTapEnabled: Boolean = true
+
     private fun sync() {
         detector.shortcutsEnabled =
             twoFingerTapAction != QuickAction.NONE || threeFingerTapAction != QuickAction.NONE

@@ -43,8 +43,11 @@ fun FingerGesturesSection(settings: AppSettings, onChange: (AppSettings) -> Unit
         QuickGestureControls(settings, GestureTrigger.THREE_FINGERS, onChange)
     }
     SettingsGroup("Touch double-tap") {
-        SettingsNote(
-            "Double-tap the canvas with a finger (any tool): left third for previous page, centre for Focus mode, right third for next page.",
+        SwitchRow(
+            title = "Canvas double-tap",
+            subtitle = "Double-tap empty paper with a finger: left third for previous page, centre for Focus mode, right third for next page.",
+            checked = settings.touchDoubleTapEnabled,
+            onCheckedChange = { onChange(settings.copy(touchDoubleTapEnabled = it)) },
         )
     }
 }

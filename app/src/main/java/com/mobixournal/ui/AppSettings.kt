@@ -309,6 +309,8 @@ data class AppSettings(
     val twoFingerTapAction: QuickAction = QuickAction.UNDO,
     /** What a still **three-finger tap** on the canvas runs; [QuickAction.NONE] turns it off. */
     val threeFingerTapAction: QuickAction = QuickAction.REDO,
+    /** Whether a finger double-tap on empty canvas switches pages (edge thirds) or toggles Focus mode (centre). */
+    val touchDoubleTapEnabled: Boolean = true,
     val gestureVariants: Map<GestureTrigger, GestureVariants> = emptyMap(),
     /** Whether the user has seen or dismissed the first-launch onboarding popup. */
     val hasSeenOnboarding: Boolean = false,
@@ -642,6 +644,7 @@ class SettingsStore(context: Context) {
             pdfCacheLimitMb = prefs.getInt(KEY_PDF_CACHE_LIMIT, d.pdfCacheLimitMb).coerceAtLeast(1),
             twoFingerTapAction = enumOr(prefs.getString(KEY_TWO_FINGER_TAP, null), if (legacyTaps) d.twoFingerTapAction else QuickAction.NONE),
             threeFingerTapAction = enumOr(prefs.getString(KEY_THREE_FINGER_TAP, null), if (legacyTaps) d.threeFingerTapAction else QuickAction.NONE),
+            touchDoubleTapEnabled = prefs.getBoolean(KEY_TOUCH_DOUBLE_TAP_ENABLED, d.touchDoubleTapEnabled),
             gestureVariants = decodeGestureVariants(prefs.getString(GESTURE_VARIANTS_KEY, "").orEmpty()),
             hasSeenOnboarding = prefs.getBoolean(KEY_HAS_SEEN_ONBOARDING, d.hasSeenOnboarding),
             focusBarSlots = decodeFocusBarSlotIds(prefs.getString(KEY_FOCUS_BAR_SLOTS, null)),
@@ -778,6 +781,7 @@ class SettingsStore(context: Context) {
     private fun SharedPreferences.Editor.putGesturePreferences(s: AppSettings) {
         putString(KEY_TWO_FINGER_TAP, s.twoFingerTapAction.name)
         putString(KEY_THREE_FINGER_TAP, s.threeFingerTapAction.name)
+        putBoolean(KEY_TOUCH_DOUBLE_TAP_ENABLED, s.touchDoubleTapEnabled)
         putString(GESTURE_VARIANTS_KEY, encodeGestureVariants(s.gestureVariants))
     }
 
@@ -896,6 +900,7 @@ class SettingsStore(context: Context) {
         const val KEY_MULTI_FINGER_SHORTCUTS = "multi_finger_shortcuts"
         const val KEY_TWO_FINGER_TAP = "two_finger_tap_action"
         const val KEY_THREE_FINGER_TAP = "three_finger_tap_action"
+        const val KEY_TOUCH_DOUBLE_TAP_ENABLED = "touch_double_tap_enabled"
         const val KEY_LIQUID_GLASS_ANIMATIONS = "liquid_glass_animations"
         const val KEY_LIQUID_GLASS_SHADERS = "liquid_glass_shaders"
 

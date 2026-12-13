@@ -49,6 +49,7 @@ class AppSettingsBackupTest {
             panSensitivity = 1.5f,
             twoFingerTapAction = QuickAction.TOGGLE_ERASER,
             threeFingerTapAction = QuickAction.NONE,
+            touchDoubleTapEnabled = false,
             barrelEraserMode = com.mobixournal.render.EraserMode.STANDARD,
             toggleEraserMode = com.mobixournal.render.EraserMode.WHOLE_STROKE,
             toggleSelectionTool = EditorTool.LASSO_SELECT,

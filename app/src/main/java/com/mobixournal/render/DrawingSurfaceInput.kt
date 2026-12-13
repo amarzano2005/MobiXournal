@@ -260,9 +260,9 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
     // eraser tip and a barrel modifier all keep the gesture they were classified with.
     val placingPlot = intent == GestureIntent.PLACE && placeKind == PlaceKind.PLOT
     if ((intent == GestureIntent.DRAW || placingPlot) && beginPlacementPress(event, pointerIndex)) return
-    if (intent == GestureIntent.DRAW && selection != null) {
+    if ((intent == GestureIntent.DRAW || kind == PointerKind.FINGER) && selection != null) {
         if (gestures.pressSelection(event)) return
-        clearSelection()
+        if (intent == GestureIntent.DRAW) clearSelection()
     }
     if (placingPlot && selection != null) {
         gestures.clearSelection()
@@ -563,9 +563,18 @@ internal fun DrawingSurfaceView.beginHandTap(event: MotionEvent) {
 /** On lift, confirm a tap and — if it pairs with the previous one in time and place — fire the double-tap. */
 internal fun DrawingSurfaceView.handleHandTapUp() {
     if (!taps.endHand(flicked = momentum.hasRelease)) {
+        if (taps.singleTap && !inputSettings.fingerDraws && placeKind == PlaceKind.TEXT) {
+            taps.resetPendingDoubleTap()
+            commitPlace(taps.tapX, taps.tapY, taps.tapX, taps.tapY)
+            return
+        }
         if (taps.singleTap && !hasTextSelection() && (handMode || !inputSettings.fingerDraws)) {
             if (tryTapPdfAnnotation(taps.tapX, taps.tapY)) taps.resetPendingDoubleTap()
         }
+        return
+    }
+    if (tryFinishLivingDoubleTap(taps.tapX, taps.tapY)) {
+        taps.resetPendingDoubleTap()
         return
     }
     if (handMode) {
@@ -583,7 +592,7 @@ internal fun DrawingSurfaceView.handleHandTapUp() {
             return
         }
     }
-    onHandDoubleTap(taps.tapX)
+    if (fingerTaps.touchDoubleTapEnabled) onHandDoubleTap(taps.tapX)
 }
 
 /** Route a Hand-tool double-tap by horizontal zone: left third → prev page, right third → next, centre → toggle full-page. */
