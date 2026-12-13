@@ -130,7 +130,7 @@ internal fun SidebarViewSwitch(
                     Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .background(if (picked) DesktopTheme.activeSlot else Color.Transparent)
+                        .background(if (picked) DesktopTheme.accent.copy(alpha = 0.18f) else Color.Transparent)
                         .then(if (picked) Modifier else Modifier.hoverFill(androidx.compose.ui.graphics.RectangleShape))
                         .clickable(role = Role.Tab) { onView(option) }
                         .semantics { contentDescription = label },
@@ -138,7 +138,7 @@ internal fun SidebarViewSwitch(
                 ) {
                     Text(
                         text = label,
-                        color = if (picked) DesktopTheme.ink else DesktopTheme.inkSecondary,
+                        color = if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary,
                         style = DesktopTheme.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
