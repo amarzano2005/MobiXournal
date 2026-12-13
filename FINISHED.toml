@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "brand-identity-rebrand"
+title = "Rebrand logo, motto, icons, splash, and landing page"
+description = "Replaced logo, motto, Android dark/light adaptive & splash VectorDrawables, monochrome icon, About/Format marks, Windows ICO/PNG icons, README banner lockup, and site/index.html; verified DocsGuardTest, DocClaimsTest, signed release APK (MobiXournal-2.6.0.apk), and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: #161618/#F8FAFC surfaces and #60A5FA/#2563EB accents match DesignTokens; glyph: crisp VectorDrawable brand/splash/monochrome marks with zero phantom-padding crop hacks in AboutSection.kt and DocumentFormatPresentation.kt; states: dark/light adaptive icons and site theme switcher verified; copy: English motto 'Think in ink. Work on a living scientific page.' across README.md and site/index.html."
+
+[[task]]
 id = "android-finger-text-and-gesture-polish"
 title = "Android finger text, living-element double-tap, selection drag, and canvas double-tap toggle"
 description = "Added AppSettings.touchDoubleTapEnabled + AppSettingsBackup + FingerGesturesSection toggle; enabled finger double-tap on text/living elements (with precedence over 3-zone canvas double-tap), finger single-tap in PlaceKind.TEXT, and finger pressSelection inside active selections when fingerDraws=false. Verified AppSettingsBackupTest, GestureToolActionsTest, SettingsOverviewTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, and signed release APK."

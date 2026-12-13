@@ -155,14 +155,17 @@ the shared ones touched; `NOTICE` carries the full list). The headline changes:
   toggles, one key per tool and per pen colour) are read from the native `dispatchKeyEvent`
   instead of a Compose `onKeyEvent`, so any character matches, upper or lower case.
 
-The **app icon is this project's own artwork**: a ruled sheet of paper carrying a stylus `X` and a
-pencil laid across it — a per-density `ic_launcher_foreground.png` over the
-`@color/ic_launcher_background` white field, with a matching vector `ic_launcher_monochrome.xml` for
-Android 13+ themed icons. **The whole silhouette fits the mask each surface draws through**: the
-symbol is inset so the pencil's capped end sits 2 dp inside the launcher's central 72/108 circle and
-inside the 192/288 circle Android 12 masks the splash logo with, which is what stops that end from
-being sliced off on a home screen and on the starting window. No upstream logo is used, so the icon
-belongs to this app while the credit to Xournal++ stays in the About page and README.
+The **app icon is this project's own artwork**: an engineering-grid field carrying an `X` formed by a
+smooth digital stylus intersected by a mathematical S-curve and central control node — separate
+vector foregrounds (`ic_launcher_foreground_dark.xml` on `#161618` for `.LauncherDark` and
+`ic_launcher_foreground_light.xml` on `#F8FAFC` for `.LauncherLight`), with a matching vector
+`ic_launcher_monochrome.xml` for Android 13+ themed icons and vector splash marks
+(`ic_splash_logo_dark.xml` / `ic_splash_logo_light.xml`). Front-door brand exports live in
+`docs/assets/` (`logo.png`, `logo-light.png`, `banner-lockup.png`, `og-image.png`). **The whole silhouette fits the mask
+each surface draws through**: the mark is scaled inside the launcher's central 72/108 circle and
+inside the 192/288 circle Android 12 masks the splash logo with, so nothing is sliced off on a
+home screen or starting window. No upstream logo is used, so the icon belongs to this app while
+the credit to Xournal++ stays in the About page and README.
 
 The Kotlin package, the namespace and **`applicationId` are all `com.mobixournal`** — the install
 identity of this unofficial app, kept distinct from upstream and from any other build. Debug and

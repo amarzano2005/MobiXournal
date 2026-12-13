@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" alt="MobiXournal logo" width="128" height="128" />
+<img src="docs/assets/banner-lockup.png" alt="MobiXournal — Think in ink. Work on a living scientific page." width="760" />
 
-# MobiXournal
-
-### Think in ink. Keep every diagram, plot, and circuit alive.
+### Think in ink. Work on a living scientific page.
 
 **Open-source, offline-first handwritten note-taking, PDF annotation, and STEM drafting app for Android tablets &amp; Windows 11 — with lossless Xournal++ (`.xopp`) compatibility.**
 

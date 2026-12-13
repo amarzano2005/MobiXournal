@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -73,13 +74,12 @@ internal val NewDocumentFormat.userDescription: String
 
 @Composable
 internal fun DocumentFormatMark(format: NewDocumentFormat, modifier: Modifier = Modifier) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val resource = when (format) {
-        NewDocumentFormat.MOBIX -> R.drawable.ic_splash_logo
+        NewDocumentFormat.MOBIX -> if (isDark) R.drawable.ic_brand_mark_dark else R.drawable.ic_brand_mark_light
         NewDocumentFormat.XOPP -> R.drawable.ic_document_format_xournalpp
     }
-    // Uniform scale (scaleX == scaleY) so neither mark is stretched, matching the white sheet
-    // inside both assets cleanly inside the 32 dp slot.
-    val uniformScale = if (format == NewDocumentFormat.MOBIX) 1.702f else 0.957f
+    val uniformScale = if (format == NewDocumentFormat.MOBIX) 1f else 0.957f
     Box(modifier = modifier.size(32.dp), contentAlignment = Alignment.Center) {
         Image(
             painterResource(resource),

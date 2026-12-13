@@ -20,11 +20,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -275,21 +274,16 @@ private fun BuildIdentity(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // `ic_splash_logo` has ~27% transparent padding around the mark for the splash
-                    // screen; crop/scale to its visible bounds so the left edge aligns with the
-                    // "About" heading at 16.dp and there is no phantom gap before the title text.
-                    Box(
-                        modifier = Modifier.size(width = 78.dp, height = 80.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_splash_logo),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .requiredSize(148.dp)
-                                .offset(x = (-5).dp, y = 5.dp),
-                        )
+                    val brandMark = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                        R.drawable.ic_brand_mark_dark
+                    } else {
+                        R.drawable.ic_brand_mark_light
                     }
+                    Image(
+                        painter = painterResource(brandMark),
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp),
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
