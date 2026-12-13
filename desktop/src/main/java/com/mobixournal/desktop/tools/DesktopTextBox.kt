@@ -69,6 +69,9 @@ class DesktopTextBox {
     var defaultListKind: TextListKind by mutableStateOf(TextListKind.NONE)
         private set
 
+    /** Whether the current box was opened from Select mode (so commit keeps selection in Select mode). */
+    private var openedFromSelect: Boolean = false
+
     /**
      * Open a box at ([x], [y]) on [tab]'s page, or commit and close the open box when clicking empty
      * paper outside it (avoiding a phantom cursor on deselect).
@@ -89,6 +92,8 @@ class DesktopTextBox {
         val hit = page?.let { textBoxHit(it, x, y) }
         if (wasOpen && (hit == null || hit === prevEditing)) return
 
+        openedFromSelect = false
+        tab.selection = null
         val opened = textBoxAt(tab, x, y, pageW, pageH, ink)
         box = if (hit != null) {
             opened
@@ -121,6 +126,19 @@ class DesktopTextBox {
                 typingStyle = initialTypingStyle,
             )
         }
+    }
+
+    /** Open an existing [element] for inline editing from Select mode. */
+    fun openExisting(
+        tab: DesktopTab,
+        element: TextElement,
+        pageW: Double,
+        pageH: Double,
+    ) {
+        if (box?.editing === element) return
+        openedFromSelect = true
+        tab.selection = null
+        box = editingBox(tab, pageW, pageH, element, element.x, element.y)
     }
 
     /**
@@ -250,7 +268,11 @@ class DesktopTextBox {
     /** Set paragraph alignment on the active box or pending default. */
     fun setAlign(align: TextAlign) {
         defaultAlign = align
-        box = box?.copy(align = align)
+        val current = box ?: return
+        box = current.copy(
+            align = align,
+            widthPt = current.widthPt ?: current.width,
+        )
     }
 
     /** Set line spacing multiplier on the active box or pending default. */
@@ -280,7 +302,16 @@ class DesktopTextBox {
             defaultUnderline = false
             defaultStrikethrough = false
             defaultHighlight = null
+            defaultListKind = TextListKind.NONE
             return
+        }
+        if (current.typing.selection.collapsed) {
+            defaultBold = false
+            defaultItalic = false
+            defaultUnderline = false
+            defaultStrikethrough = false
+            defaultHighlight = null
+            defaultListKind = TextListKind.NONE
         }
         box = current.withoutFormatting()
     }
@@ -294,28 +325,32 @@ class DesktopTextBox {
      */
     fun commit(tab: DesktopTab?, onEdited: (DesktopTab, Int) -> Unit) {
         val draft = box ?: return
+        val selectAfter = openedFromSelect
+        openedFromSelect = false
         box = null
         if (tab == null || draft.tabKey != tab.key || draft.page != tab.page) return
         val existing = draft.editing
         if (existing == null) {
             if (draft.blank) return
             placeLivingElement(tab, draft.element()) { index -> onEdited(tab, index) }
+            if (!selectAfter) tab.selection = null
             return
         }
         val fresh = if (draft.blank) null else draft.element()
         // A box closed exactly as it was opened is not an edit: no element, no undo step.
         if (fresh == existing) return
-        rewrite(tab, existing, fresh, onEdited)
+        rewrite(tab, existing, fresh, selectAfter, onEdited)
     }
 
     /**
      * Replace (or, with [fresh] null, remove) one text box in the place it held, as one edit and one undo
-     * step, and leave the box selected the way a placement is.
+     * step, and leave the box selected only when [selectAfter] is true (opened from Select mode).
      */
     private fun rewrite(
         tab: DesktopTab,
         existing: TextElement,
         fresh: TextElement?,
+        selectAfter: Boolean,
         onEdited: (DesktopTab, Int) -> Unit,
     ) {
         val index = tab.page
@@ -324,10 +359,14 @@ class DesktopTextBox {
         val before = tab.document.snapshot()
         if (tab.document.editPage(index) { rewritten.page } == null) return
         tab.record(before)
-        tab.selection = rewritten.ref?.let { ref ->
-            val element = fresh ?: return@let null
-            val bounds = ElementBounds.of(element)
-            PageSelection(rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom), setOf(ref))
+        tab.selection = if (selectAfter) {
+            rewritten.ref?.let { ref ->
+                val element = fresh ?: return@let null
+                val bounds = ElementBounds.of(element)
+                PageSelection(rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom), setOf(ref))
+            }
+        } else {
+            null
         }
         onEdited(tab, index)
     }

@@ -36,7 +36,6 @@ internal object DesktopRichText {
         density: Float = 1f,
     ): AnnotatedString {
         if (runs == null) return AnnotatedString(fallbackText)
-        val baseDesc = FontDescription.parse(defaultFont)
         return buildAnnotatedString {
             for (run in runs) {
                 val start = length
@@ -45,8 +44,8 @@ internal object DesktopRichText {
                 if (end > start) {
                     val runFont = run.font ?: defaultFont
                     val desc = FontDescription.parse(runFont)
-                    val isBold = run.bold || (run.font == null && baseDesc.bold) || desc.bold
-                    val isItalic = run.italic || (run.font == null && baseDesc.italic) || desc.italic
+                    val isBold = run.bold || (run.font != null && desc.bold)
+                    val isItalic = run.italic || (run.font != null && desc.italic)
                     val pxSize = ((run.size ?: defaultSize) * scaleForToSp).toFloat()
                     val fontSize = if (useToSp) (pxSize / density).sp else pxSize.sp
                     val decoration = when {
@@ -74,14 +73,89 @@ internal object DesktopRichText {
         }
     }
 
+    /** Build a display [AnnotatedString] with bullet/number prefixes for [listKind] plus its [OffsetMapping]. */
+    fun toListVisualAnnotatedString(
+        annotated: AnnotatedString,
+        rawText: String,
+        listKind: com.mobixournal.format.model.TextListKind,
+        defaultSize: Double,
+        defaultColor: Int,
+        scaleForToSp: Float,
+        useToSp: Boolean = false,
+        density: Float = 1f,
+    ): Pair<AnnotatedString, androidx.compose.ui.text.input.OffsetMapping> {
+        if (listKind == com.mobixournal.format.model.TextListKind.NONE) {
+            return annotated to androidx.compose.ui.text.input.OffsetMapping.Identity
+        }
+        val pxSize = (defaultSize * scaleForToSp).toFloat()
+        val fontSize = if (useToSp) (pxSize / density).sp else pxSize.sp
+        val prefixStyle = SpanStyle(color = Color(defaultColor), fontSize = fontSize)
+        val lineStarts = mutableListOf(0)
+        rawText.forEachIndexed { idx, ch -> if (ch == '\n') lineStarts += idx + 1 }
+        val prefixes = lineStarts.indices.map { i ->
+            if (listKind == com.mobixournal.format.model.TextListKind.BULLET) "• " else "${i + 1}. "
+        }
+        val transformed = buildAnnotatedString {
+            for (i in lineStarts.indices) {
+                val start = lineStarts[i]
+                val end = if (i + 1 < lineStarts.size) lineStarts[i + 1] else rawText.length
+                val pStart = length
+                append(prefixes[i])
+                addStyle(prefixStyle, pStart, length)
+                append(annotated.subSequence(start, end))
+            }
+        }
+        val mapping = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val clamped = offset.coerceIn(0, rawText.length)
+                var extra = 0
+                for (i in lineStarts.indices) {
+                    if (lineStarts[i] <= clamped) extra += prefixes[i].length else break
+                }
+                return (clamped + extra).coerceIn(0, transformed.length)
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                val clamped = offset.coerceIn(0, transformed.length)
+                var remaining = clamped
+                var orig = 0
+                for (i in lineStarts.indices) {
+                    val pLen = prefixes[i].length
+                    val lineEnd = if (i + 1 < lineStarts.size) lineStarts[i + 1] else rawText.length
+                    val rawLen = lineEnd - lineStarts[i]
+                    if (remaining <= pLen) return orig
+                    remaining -= pLen
+                    if (remaining <= rawLen) return (orig + remaining).coerceIn(0, rawText.length)
+                    remaining -= rawLen
+                    orig += rawLen
+                }
+                return rawText.length
+            }
+        }
+        return transformed to mapping
+    }
+
     /** Apply [transform] to the character slice `[range.min, range.max)`, splitting and merging runs. */
     fun applyStyle(
         runs: List<TextRun>?,
         fallbackText: String,
         range: TextRange,
+        baseFont: String = TEXT_FONT,
+        baseSize: Double? = null,
+        baseColor: Int? = null,
         transform: (TextRun) -> TextRun,
     ): List<TextRun> {
-        val source = runs ?: listOf(TextRun(text = fallbackText))
+        val baseDesc = FontDescription.parse(baseFont)
+        val source = runs ?: listOf(
+            TextRun(
+                text = fallbackText,
+                bold = baseDesc.bold,
+                italic = baseDesc.italic,
+                font = baseDesc.family,
+                size = baseSize,
+                color = baseColor,
+            ),
+        )
         if (source.isEmpty()) return source
         val selStart = min(range.start, range.end).coerceIn(0, fallbackText.length)
         val selEnd = max(range.start, range.end).coerceIn(0, fallbackText.length)
@@ -198,20 +272,34 @@ internal object DesktopRichText {
                 size = draft.size,
             )
         }
-        val pos = min(draft.typing.selection.start, draft.typing.selection.end).coerceIn(0, draft.text.length)
+        val sel = draft.typing.selection
+        val pos = min(sel.start, sel.end).coerceIn(0, draft.text.length)
+        val nonEmptySel = !sel.collapsed && draft.text.isNotEmpty()
         var offset = 0
         for (run in runs) {
             val end = offset + run.text.length
-            if (pos <= end) {
+            val matches = if (nonEmptySel) pos < end else pos <= end
+            if (matches && (run.text.isNotEmpty() || runs.size == 1)) {
+                val runDesc = run.font?.let { FontDescription.parse(it) }
                 return run.copy(
+                    bold = run.bold || (runDesc?.bold == true),
+                    italic = run.italic || (runDesc?.italic == true),
                     color = run.color ?: draft.colour,
-                    font = run.font ?: baseDesc.family,
+                    font = runDesc?.family ?: baseDesc.family,
                     size = run.size ?: draft.size,
                 )
             }
             offset = end
         }
-        return runs.last()
+        val last = runs.last()
+        val lastDesc = last.font?.let { FontDescription.parse(it) }
+        return last.copy(
+            bold = last.bold || (lastDesc?.bold == true),
+            italic = last.italic || (lastDesc?.italic == true),
+            color = last.color ?: draft.colour,
+            font = lastDesc?.family ?: baseDesc.family,
+            size = last.size ?: draft.size,
+        )
     }
 
     private fun mergeAdjacent(runs: List<TextRun>): List<TextRun> {

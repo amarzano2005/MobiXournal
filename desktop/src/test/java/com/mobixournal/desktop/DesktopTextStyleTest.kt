@@ -158,39 +158,38 @@ class DesktopTextStyleTest {
     }
 
     @Test
-    fun `the selection's pencil opens the lane on a text box, and one control is one undo step`() {
+    fun `the selection's pencil opens the inline text editor on a text box, and commit keeps selection`() {
         val state = DesktopShellState()
         val tab = state.tabs.open(DocumentLoader.load(notebook()))
         placeLivingElement(tab, box())
 
         state.runSelection(SelectionAction.EDIT)
 
-        val opened = state.editingLiving
-        assertNotNull("the lane opens on a selected text box, as on a table or a plot", opened)
-        assertEquals("Text", livingTarget(tab, opened!!)!!.family.title)
-        assertNotNull("and it stays attached while the selection names it", attachedLivingEditor(tab, opened))
+        val opened = state.textBox.box
+        assertNotNull("Edit on a selected text box opens the inline text box", opened)
+        assertEquals("first line\nsecond line", opened!!.text)
+        assertNull("selection bar hides while typing", tab.selection)
 
-        val current = textElement(tab)
-        state.commitLiving(current.withBold(true))
+        state.textBox.change(opened.typing.copy(selection = TextRange(0, opened.text.length)))
+        state.textBox.toggleBold()
+        state.textBox.commit(tab) { _, _ -> }
 
-        assertEquals("one box, its face changed", "Sans Bold", textElement(tab).font)
+        assertTrue("all selected text is bold", textElement(tab).runs?.all { it.bold } == true)
         assertEquals("the words are untouched", "first line\nsecond line", textElement(tab).content)
+        assertNotNull("and Select mode keeps the box selected after commit", tab.selection)
         assertTrue("one undo takes the restyle back", tab.undo())
-        assertEquals("Sans", textElement(tab).font)
+        assertNull("undo restores unbolded plain text", textElement(tab).runs)
     }
 
     @Test
-    fun `setting the value a box already has records nothing`() {
+    fun `closing an unchanged inline box opened from Select records no undo step`() {
         val state = DesktopShellState()
         val tab = state.tabs.open(DocumentLoader.load(notebook()))
         placeLivingElement(tab, box())
         state.runSelection(SelectionAction.EDIT)
-        val current = textElement(tab)
+        state.textBox.commit(tab) { _, _ -> }
 
-        val wrote = replaceLiving(tab, state.editingLiving!!, current.copy(font = current.font))
-
-        assertFalse("the same element is not an edit", wrote)
-        assertTrue("so the placement is the only step left to undo", tab.undo())
+        assertTrue("only the placement is in the undo history", tab.undo())
         assertTrue(
             "and the box is what the undo took",
             tab.document.page(tab.page).layers.flatMap { it.elements }.none { it is TextElement },

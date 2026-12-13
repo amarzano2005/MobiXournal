@@ -521,10 +521,20 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
         drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
         return
     }
-    val annotated = DesktopRichText.toAnnotatedString(
+    val baseAnnotated = DesktopRichText.toAnnotatedString(
         runs = box.runs,
         fallbackText = plain,
         defaultFont = box.font,
+        defaultSize = box.size,
+        defaultColor = box.color,
+        scaleForToSp = scale,
+        useToSp = true,
+        density = density,
+    )
+    val (annotated, _) = DesktopRichText.toListVisualAnnotatedString(
+        annotated = baseAnnotated,
+        rawText = plain,
+        listKind = box.listKind,
         defaultSize = box.size,
         defaultColor = box.color,
         scaleForToSp = scale,

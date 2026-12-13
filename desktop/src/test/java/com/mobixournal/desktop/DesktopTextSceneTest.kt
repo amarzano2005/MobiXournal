@@ -143,7 +143,7 @@ class DesktopTextSceneTest {
             assertEquals("the ink's colour, as the strip is set", fixture.state.ink.colour, written.color)
             assertNull("the field closes on its commit", fixture.state.textBox.box)
             assertTrue("the commit is one undo step", fixture.tab.canUndo)
-            assertNotNull("and the box stays selected", fixture.tab.selection)
+            assertNull("in Text mode, commit leaves no selection box over the text", fixture.tab.selection)
             assertNotEquals(
                 "the page now paints the text",
                 typed.toList(),

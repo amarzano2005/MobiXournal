@@ -68,7 +68,8 @@ internal fun RibbonTooltipBox(
 internal fun MinusGlyph(tint: Color = DesktopTheme.ink) {
     Canvas(Modifier.size(11.dp)) {
         val y = size.height / 2f
-        drawLine(tint, Offset(2f, y), Offset(size.width - 2f, y), strokeWidth = 1.6f, cap = StrokeCap.Round)
+        val pad = size.width * 0.16f
+        drawLine(tint, Offset(pad, y), Offset(size.width - pad, y), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
@@ -77,8 +78,10 @@ internal fun PlusGlyph(tint: Color = DesktopTheme.ink) {
     Canvas(Modifier.size(11.dp)) {
         val cx = size.width / 2f
         val cy = size.height / 2f
-        drawLine(tint, Offset(2f, cy), Offset(size.width - 2f, cy), strokeWidth = 1.6f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(cx, 2f), Offset(cx, size.height - 2f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+        val pad = size.width * 0.16f
+        val stroke = 1.5.dp.toPx()
+        drawLine(tint, Offset(pad, cy), Offset(size.width - pad, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(cx, pad), Offset(cx, size.height - pad), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
 
@@ -95,7 +98,7 @@ internal fun HighlightPenGlyph(tint: Color = DesktopTheme.ink) {
             lineTo(w * 0.20f, h * 0.60f)
             close()
         }
-        drawPath(p, tint, style = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(p, tint, style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -104,10 +107,12 @@ internal fun BulletedListGlyph(tint: Color) {
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
+        val stroke = 1.4.dp.toPx()
+        val r = 1.2.dp.toPx()
         listOf(0.22f, 0.5f, 0.78f).forEach { frac ->
             val y = h * frac
-            drawCircle(tint, radius = 1.3f, center = Offset(w * 0.16f, y))
-            drawLine(tint, Offset(w * 0.36f, y), Offset(w * 0.90f, y), strokeWidth = 1.5f, cap = StrokeCap.Round)
+            drawCircle(tint, radius = r, center = Offset(w * 0.16f, y))
+            drawLine(tint, Offset(w * 0.36f, y), Offset(w * 0.90f, y), strokeWidth = stroke, cap = StrokeCap.Round)
         }
     }
 }
@@ -117,15 +122,17 @@ internal fun NumberedListGlyph(tint: Color) {
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
+        val numStroke = 1.2.dp.toPx()
+        val lineStroke = 1.4.dp.toPx()
         // "1"
-        drawLine(tint, Offset(w * 0.14f, h * 0.18f), Offset(w * 0.14f, h * 0.38f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.14f, h * 0.18f), Offset(w * 0.14f, h * 0.38f), strokeWidth = numStroke, cap = StrokeCap.Round)
         // "2"
-        drawLine(tint, Offset(w * 0.09f, h * 0.62f), Offset(w * 0.21f, h * 0.62f), strokeWidth = 1.3f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.21f, h * 0.62f), Offset(w * 0.09f, h * 0.82f), strokeWidth = 1.3f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.09f, h * 0.82f), Offset(w * 0.21f, h * 0.82f), strokeWidth = 1.3f, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.09f, h * 0.62f), Offset(w * 0.21f, h * 0.62f), strokeWidth = numStroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.21f, h * 0.62f), Offset(w * 0.09f, h * 0.82f), strokeWidth = numStroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.09f, h * 0.82f), Offset(w * 0.21f, h * 0.82f), strokeWidth = numStroke, cap = StrokeCap.Round)
         listOf(0.24f, 0.50f, 0.76f).forEach { frac ->
             val y = h * frac
-            drawLine(tint, Offset(w * 0.38f, y), Offset(w * 0.90f, y), strokeWidth = 1.5f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(w * 0.38f, y), Offset(w * 0.90f, y), strokeWidth = lineStroke, cap = StrokeCap.Round)
         }
     }
 }
@@ -135,16 +142,17 @@ internal fun LineSpacingGlyph(tint: Color = DesktopTheme.ink) {
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
+        val stroke = 1.3.dp.toPx()
         // Left double arrow
-        drawLine(tint, Offset(w * 0.20f, h * 0.18f), Offset(w * 0.20f, h * 0.82f), strokeWidth = 1.4f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.10f, h * 0.30f), Offset(w * 0.20f, h * 0.18f), strokeWidth = 1.4f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.30f, h * 0.30f), Offset(w * 0.20f, h * 0.18f), strokeWidth = 1.4f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.10f, h * 0.70f), Offset(w * 0.20f, h * 0.82f), strokeWidth = 1.4f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.30f, h * 0.70f), Offset(w * 0.20f, h * 0.82f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.20f, h * 0.18f), Offset(w * 0.20f, h * 0.82f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.10f, h * 0.30f), Offset(w * 0.20f, h * 0.18f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.30f, h * 0.30f), Offset(w * 0.20f, h * 0.18f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.10f, h * 0.70f), Offset(w * 0.20f, h * 0.82f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.30f, h * 0.70f), Offset(w * 0.20f, h * 0.82f), strokeWidth = stroke, cap = StrokeCap.Round)
         // Lines
         listOf(0.24f, 0.50f, 0.76f).forEach { frac ->
             val y = h * frac
-            drawLine(tint, Offset(w * 0.44f, y), Offset(w * 0.92f, y), strokeWidth = 1.5f, cap = StrokeCap.Round)
+            drawLine(tint, Offset(w * 0.44f, y), Offset(w * 0.92f, y), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }
@@ -154,11 +162,12 @@ internal fun ClearFormattingGlyph(tint: Color = DesktopTheme.ink) {
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
+        val stroke = 1.4.dp.toPx()
         // "T" bar + stem
-        drawLine(tint, Offset(w * 0.14f, h * 0.20f), Offset(w * 0.72f, h * 0.20f), strokeWidth = 1.6f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.43f, h * 0.20f), Offset(w * 0.32f, h * 0.82f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.14f, h * 0.20f), Offset(w * 0.72f, h * 0.20f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.43f, h * 0.20f), Offset(w * 0.32f, h * 0.82f), strokeWidth = stroke, cap = StrokeCap.Round)
         // Small clear X
-        drawLine(tint, Offset(w * 0.64f, h * 0.58f), Offset(w * 0.90f, h * 0.84f), strokeWidth = 1.5f, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.90f, h * 0.58f), Offset(w * 0.64f, h * 0.84f), strokeWidth = 1.5f, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.64f, h * 0.58f), Offset(w * 0.90f, h * 0.84f), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.90f, h * 0.58f), Offset(w * 0.64f, h * 0.84f), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
     }
 }

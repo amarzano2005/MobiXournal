@@ -97,4 +97,44 @@ class DesktopRichTextTest {
         assertEquals(" World", runs[1].text)
         assertTrue(runs[1].bold)
     }
+
+    @Test
+    fun activeRunStyleAtRunBoundaryInspectsSelectedRunAndCanToggleBoldOff() {
+        val draft = TextBoxDraft(
+            tabKey = "note.mobix",
+            page = 0,
+            pageW = 595.0,
+            pageH = 842.0,
+            x = 40.0,
+            y = 50.0,
+            size = 14.0,
+            colour = 0xFF18181B.toInt(),
+            font = "Sans Bold",
+            typing = TextFieldValue("Hello World", TextRange(6, 11)),
+        ).withRunStyle { it.copy(bold = false) }
+
+        val active = DesktopRichText.activeRunStyle(draft)
+        assertFalse("toggling bold off on selected slice reports bold=false", active.bold)
+        assertEquals(2, draft.runs!!.size)
+        assertTrue(draft.runs!![0].bold)
+        assertFalse(draft.runs!![1].bold)
+    }
+
+    @Test
+    fun listVisualTransformationInsertsPrefixesAndMapsOffsets() {
+        val raw = "First\nSecond"
+        val (transformed, mapping) = DesktopRichText.toListVisualAnnotatedString(
+            annotated = androidx.compose.ui.text.AnnotatedString(raw),
+            rawText = raw,
+            listKind = TextListKind.NUMBERED,
+            defaultSize = 14.0,
+            defaultColor = 0xFF18181B.toInt(),
+            scaleForToSp = 1f,
+        )
+        assertEquals("1. First\n2. Second", transformed.text)
+        assertEquals(3, mapping.originalToTransformed(0))
+        assertEquals(12, mapping.originalToTransformed(6))
+        assertEquals(0, mapping.transformedToOriginal(3))
+        assertEquals(6, mapping.transformedToOriginal(12))
+    }
 }

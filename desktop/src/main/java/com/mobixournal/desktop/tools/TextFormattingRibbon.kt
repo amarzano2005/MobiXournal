@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,11 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -168,23 +172,41 @@ private fun FontAndSizeGroup(
             ) {
                 RibbonTooltipBox("Font size") {
                     Row(
-                        Modifier.height(28.dp).clickable { onToggle(TextFlyout.SIZE) }.padding(horizontal = 8.dp),
+                        Modifier
+                            .height(28.dp)
+                            .focusProperties { canFocus = false }
+                            .clickable { onToggle(TextFlyout.SIZE) }
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(currentSize.toString(), color = DesktopTheme.ink, fontSize = 12.sp, lineHeight = 12.sp)
+                        Text(currentSize.toString(), style = ribbonLabelStyle(DesktopTheme.ink, 12))
                         RibbonChevron()
                     }
                 }
                 Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
                 RibbonTooltipBox("Decrease size") {
-                    Box(Modifier.width(24.dp).height(28.dp).clickable { textBox.setFontSize((currentSize - 2).toDouble()) }, contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .width(24.dp)
+                            .height(28.dp)
+                            .focusProperties { canFocus = false }
+                            .clickable { textBox.setFontSize((currentSize - 2).toDouble()) },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         MinusGlyph()
                     }
                 }
                 Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
                 RibbonTooltipBox("Increase size") {
-                    Box(Modifier.width(24.dp).height(28.dp).clickable { textBox.setFontSize((currentSize + 2).toDouble()) }, contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .width(24.dp)
+                            .height(28.dp)
+                            .focusProperties { canFocus = false }
+                            .clickable { textBox.setFontSize((currentSize + 2).toDouble()) },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         PlusGlyph()
                     }
                 }
@@ -256,7 +278,7 @@ private fun ColorAndHighlightControls(
                 barColor = Color(currentInk),
                 onApply = onApplyActiveInk,
                 onExpand = { onToggle(TextFlyout.INK) },
-                glyph = { Text("A", color = DesktopTheme.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                glyph = { Text("A", style = ribbonLabelStyle(DesktopTheme.ink, 11, FontWeight.Bold)) },
             )
             if (openFlyout == TextFlyout.INK) {
                 InkColorFlyout(currentInk, recentInks, showCustomHsv, onToggleCustomHsv, onPickInk) { onDismiss(TextFlyout.INK) }
@@ -343,12 +365,13 @@ private fun RibbonDropdownButton(label: String, width: androidx.compose.ui.unit.
             .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.control)
             .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)
+            .focusProperties { canFocus = false }
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = DesktopTheme.ink, fontSize = 12.sp, lineHeight = 12.sp, maxLines = 1)
+        Text(label, style = ribbonLabelStyle(DesktopTheme.ink, 12), maxLines = 1)
         RibbonChevron()
     }
 }
@@ -356,19 +379,50 @@ private fun RibbonDropdownButton(label: String, width: androidx.compose.ui.unit.
 @Composable
 private fun RibbonIconButton(description: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
     Box(
-        Modifier.size(24.dp).clip(DesktopTheme.controlShape).clickable(onClickLabel = description, onClick = onClick),
+        Modifier
+            .size(24.dp)
+            .clip(DesktopTheme.controlShape)
+            .focusProperties { canFocus = false }
+            .clickable(onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { icon() }
 }
 
+private fun ribbonToggleModifier(active: Boolean, onClick: () -> Unit): Modifier =
+    Modifier
+        .size(24.dp)
+        .clip(DesktopTheme.controlShape)
+        .background(if (active) DesktopTheme.accent.copy(alpha = 0.22f) else Color.Transparent)
+        .then(
+            if (active) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = 0.7f), DesktopTheme.controlShape)
+            else Modifier,
+        )
+        .focusProperties { canFocus = false }
+        .clickable(onClick = onClick)
+
+internal fun ribbonLabelStyle(
+    color: Color,
+    sizeSp: Int,
+    weight: FontWeight = FontWeight.Normal,
+    style: FontStyle = FontStyle.Normal,
+    decoration: TextDecoration = TextDecoration.None,
+): TextStyle = TextStyle(
+    color = color,
+    fontSize = sizeSp.sp,
+    lineHeight = sizeSp.sp,
+    fontWeight = weight,
+    fontStyle = style,
+    textDecoration = decoration,
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both,
+    ),
+)
+
 @Composable
 private fun RibbonIconToggle(active: Boolean, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
     Box(
-        Modifier
-            .size(24.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-            .clickable(onClick = onClick),
+        ribbonToggleModifier(active, onClick),
         contentAlignment = Alignment.Center,
     ) { icon(if (active) DesktopTheme.accent else DesktopTheme.ink) }
 }
@@ -383,14 +437,19 @@ private fun RibbonStyleToggle(
     onClick: () -> Unit,
 ) {
     Box(
-        Modifier
-            .size(24.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-            .clickable(onClick = onClick),
+        ribbonToggleModifier(active, onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, fontSize = 12.sp, fontWeight = weight, fontStyle = style, textDecoration = decoration)
+        Text(
+            label,
+            style = ribbonLabelStyle(
+                color = if (active) DesktopTheme.accent else DesktopTheme.ink,
+                sizeSp = 12,
+                weight = weight,
+                style = style,
+                decoration = decoration,
+            ),
+        )
     }
 }
 
@@ -412,8 +471,13 @@ private fun RibbonSplitColorButton(
     ) {
         RibbonTooltipBox(tooltip) {
             Column(
-                Modifier.clickable(onClick = onApply).padding(horizontal = 7.dp, vertical = 3.dp),
+                Modifier
+                    .fillMaxHeight()
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = onApply)
+                    .padding(horizontal = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 glyph()
                 Box(
@@ -427,7 +491,14 @@ private fun RibbonSplitColorButton(
             }
         }
         Box(Modifier.width(1.dp).height(20.dp).background(DesktopTheme.hairline))
-        Box(Modifier.height(28.dp).clickable(onClick = onExpand).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .height(28.dp)
+                .focusProperties { canFocus = false }
+                .clickable(onClick = onExpand)
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             RibbonChevron()
         }
     }
@@ -440,11 +511,12 @@ private fun RibbonDoneButton(onDone: () -> Unit) {
             .height(26.dp)
             .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.accent)
+            .focusProperties { canFocus = false }
             .clickable(onClick = onDone)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Done", color = DesktopTheme.onAccent, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Done", style = ribbonLabelStyle(DesktopTheme.onAccent, 12, FontWeight.SemiBold))
     }
 }
 
@@ -452,25 +524,24 @@ private fun RibbonDoneButton(onDone: () -> Unit) {
 private fun AlignGlyphButton(align: TextAlign, active: Boolean, onClick: () -> Unit) {
     val lineColor = if (active) DesktopTheme.accent else DesktopTheme.ink
     Box(
-        Modifier
-            .size(24.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-            .clickable(onClick = onClick),
+        ribbonToggleModifier(active, onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(13.dp)) {
             val w = size.width
-            val ys = listOf(1.5f, 5f, 8.5f, 11.5f)
+            val h = size.height
+            val stroke = 1.4.dp.toPx()
+            val ys = listOf(0.16f, 0.39f, 0.62f, 0.85f)
             val widths = listOf(1f, 0.7f, 0.88f, 0.55f)
-            ys.forEachIndexed { idx, y ->
+            ys.forEachIndexed { idx, yFrac ->
+                val y = h * yFrac
                 val lw = if (align == TextAlign.JUSTIFY) w else w * widths[idx]
                 val x0 = when (align) {
                     TextAlign.LEFT, TextAlign.JUSTIFY -> 0f
                     TextAlign.CENTER -> (w - lw) / 2f
                     TextAlign.RIGHT -> w - lw
                 }
-                drawLine(lineColor, Offset(x0, y), Offset(x0 + lw, y), strokeWidth = 1.5f, cap = StrokeCap.Round)
+                drawLine(lineColor, Offset(x0, y), Offset(x0 + lw, y), strokeWidth = stroke, cap = StrokeCap.Round)
             }
         }
     }

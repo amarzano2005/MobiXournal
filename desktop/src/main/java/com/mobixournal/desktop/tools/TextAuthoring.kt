@@ -232,14 +232,27 @@ data class TextBoxDraft(
             val base = typingStyle ?: DesktopRichText.activeRunStyle(this)
             return copy(typingStyle = transform(base))
         }
-        return copy(runs = DesktopRichText.applyStyle(runs, text, typing.selection, transform))
+        val baseFamily = FontDescription.parse(font).family
+        val updatedRuns = DesktopRichText.applyStyle(
+            runs = runs,
+            fallbackText = text,
+            range = typing.selection,
+            baseFont = font,
+            baseSize = size,
+            baseColor = colour,
+            transform = transform,
+        )
+        return copy(font = baseFamily, runs = updatedRuns)
     }
 
     /** Clear inline formatting on the active selection (or whole box when collapsed). */
     fun withoutFormatting(): TextBoxDraft {
-        if (typing.selection.collapsed) return copy(runs = null)
+        val baseFamily = FontDescription.parse(font).family
+        if (typing.selection.collapsed) {
+            return copy(font = baseFamily, runs = null, typingStyle = null, listKind = TextListKind.NONE)
+        }
         return withRunStyle {
-            TextRun(text = it.text)
+            TextRun(text = it.text, font = baseFamily, size = size, color = colour)
         }
     }
 

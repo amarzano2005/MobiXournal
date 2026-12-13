@@ -246,7 +246,14 @@ class DesktopShellState(
     fun runSelection(action: SelectionAction) {
         val tab = tabs.active ?: return
         if (action == SelectionAction.EDIT) {
-            editingLiving = livingTargetOf(tab)?.let { LivingTargetRef(tab.key, tab.page, it) }
+            val ref = livingTargetOf(tab) ?: return
+            val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return
+            val element = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+            if (element is com.mobixournal.format.model.TextElement) {
+                textBox.openExisting(tab, element, page.width, page.height)
+            } else {
+                editingLiving = LivingTargetRef(tab.key, tab.page, ref)
+            }
             return
         }
         performSelection(tab, action, ink, clipboard) { index -> edited(tab, index) }

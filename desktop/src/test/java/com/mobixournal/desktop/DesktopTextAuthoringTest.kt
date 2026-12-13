@@ -135,7 +135,7 @@ class DesktopTextAuthoringTest {
         assertEquals(before + 1, elements(tab).size)
         assertNull("the field closes with the commit", state.textBox.box)
         assertTrue("the commit is one undo step", tab.canUndo)
-        assertNotNull("what was just typed stays selected", tab.selection)
+        assertNull("in Text mode, commit leaves no selection box over the text", tab.selection)
 
         assertTrue(tab.undo())
         assertTrue("undo takes the whole box back", elements(tab).none { it is TextElement })
@@ -256,7 +256,7 @@ class DesktopTextAuthoringTest {
         assertEquals("in the place it held", 120.0, box.x, 1e-9)
         assertEquals(200.0, box.y, 1e-9)
         assertEquals("its identity survives too, so a .mobix save keeps keying the same element", "txt_1", box.id)
-        assertNotNull("the corrected box stays selected", tab.selection)
+        assertNull("retyping in Text mode does not leave a selection box", tab.selection)
 
         assertTrue("one undo takes the retype back", tab.undo())
         assertEquals(

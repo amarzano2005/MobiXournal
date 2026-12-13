@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-text-focus-drag-lists-and-select-fix"
+title = "Fix desktop text ribbon focus/alignment/active-state, box drag/resize/lists, and Select vs Text separation"
+description = "Desktop text ribbon focus/alignment/active-state, zero-jump box drag/resize, live lists and system fonts, and Select Edit vs Text separation"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: DesktopTheme.accent and controlShape; states: ribbon and mini-toolbar active highlights with non-focusable controls; glyph: proportional dp.toPx vector icons and LineHeightStyle centered labels; tests: 59 desktop text, contract, and structure tests pass"
+
+[[task]]
 id = "desktop-text-word-parity-and-cursor-polish"
 title = "Add typingStyle, pre-box ribbon defaults, perimeter move, Ctrl+J, caret padding, and ribbon polish"
 description = "Added typingStyle at collapsed cursor, pre-box ribbon defaults, click-outside-to-finish + Done button, full perimeter drag-to-move border, Ctrl+J justify, caret padding inside box border, color preview border, and vertical text centering."

@@ -92,7 +92,7 @@ internal fun SheetOverlays(
     // SelectionBarHost so each plays its arrival/departure spring in place.
     SelectionBarHost(
         bar = selectionBar,
-        selectionBounds = selectionBounds,
+        selectionBounds = if (text.box != null) null else selectionBounds,
         zoom = zoom,
         density = density,
         offsetX = offsetX,
