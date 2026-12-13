@@ -44,9 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-private val TWO_COLUMN_MIN_WIDTH = 520.dp
-private val LEFT_COLUMN_WIDTH = 276.dp
-private val STUDIO_GRID_HEIGHT = 336.dp
+private val TWO_COLUMN_MIN_WIDTH = 560.dp
+private val LEFT_COLUMN_WIDTH = 300.dp
+private val STUDIO_GRID_HEIGHT = 304.dp
 
 /**
  * **Where the pages of an imported PDF go** — the two-column desktop studio ([DialogWidth.Studio]).
@@ -69,7 +69,7 @@ internal fun ImportPdfDialog(
     val scroll = rememberScrollState()
     DesktopDialogFrame(
         title = "Import PDF",
-        width = DialogWidth.Studio,
+        width = DialogWidth.StudioWide,
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
@@ -89,7 +89,7 @@ internal fun ImportPdfDialog(
                 if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Column(Modifier.width(LEFT_COLUMN_WIDTH).verticalScroll(scroll)) {
@@ -100,7 +100,7 @@ internal fun ImportPdfDialog(
                                 .weight(1f)
                                 .background(DesktopTheme.glass, DesktopTheme.surfaceShape)
                                 .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
-                                .padding(10.dp),
+                                .padding(12.dp),
                         ) {
                             ImportPdfPagesGrid(
                                 request = request,
@@ -134,7 +134,7 @@ private fun ImportControlsColumn(
             picked = picked,
             onPick = { mode -> onEdit { it.copy(mode = mode) } },
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
     }
     SectionLabel("Page range")
     PagesSection(
@@ -142,15 +142,15 @@ private fun ImportControlsColumn(
         invalidMessage = (range as? PageRangePlan.Invalid)?.message,
         onEdit = onEdit,
     )
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     SectionLabel("Options")
     DesktopCheckboxRow(
         label = "Embed PDF in document",
-        note = "Stores ${fileSizeLabel(request.file.length())} inside the notebook.",
+        note = fileSizeLabel(request.file.length()),
         checked = request.embedPdf,
         onChange = { on -> onEdit { it.copy(embedPdf = on) } },
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(6.dp))
     BookmarkSection(request = request, onEdit = onEdit)
 }
 
@@ -168,7 +168,6 @@ private fun BookmarkSection(
     Column(Modifier.fillMaxWidth()) {
         DesktopCheckboxRow(
             label = "Create bookmark",
-            note = "Jumps to the first imported page.",
             checked = request.bookmark,
             onChange = { on -> onEdit { it.copy(bookmark = on) } },
         )
@@ -248,17 +247,15 @@ private fun selectionReadout(request: ImportPdfRequest): String {
 private fun ModeChoices(picked: ImportPdfMode, onPick: (ImportPdfMode) -> Unit) {
     Column(
         Modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         DesktopRadioRow(
             label = "Add to this document",
-            note = "Inserts after the current page (undoable).",
             picked = picked == ImportPdfMode.APPEND,
             onPick = { onPick(ImportPdfMode.APPEND) },
         )
         DesktopRadioRow(
             label = "Open in a new tab",
-            note = "Creates a separate document from the picked pages.",
             picked = picked == ImportPdfMode.REPLACE,
             onPick = { onPick(ImportPdfMode.REPLACE) },
         )

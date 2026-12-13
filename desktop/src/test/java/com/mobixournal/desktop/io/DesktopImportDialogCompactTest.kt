@@ -57,9 +57,9 @@ class DesktopImportDialogCompactTest {
     }
 
     @Test
-    fun `a roomy window keeps the card at its 640 dp studio width`() {
+    fun `a roomy window keeps the card at its 740 dp studio width`() {
         val size = cardSize(900, 640)
-        assertEquals(640, size.width)
+        assertEquals(740, size.width)
         assertTrue("the card must fit the window: $size", size.height <= 640)
     }
 

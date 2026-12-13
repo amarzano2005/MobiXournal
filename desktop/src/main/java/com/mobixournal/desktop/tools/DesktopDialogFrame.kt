@@ -50,6 +50,9 @@ internal enum class DialogWidth(val dp: Dp) {
 
     /** A two-column studio dialog (unified Page setup with live sheet preview). */
     Studio(640.dp),
+
+    /** A spacious two-column studio dialog with room for a multi-column preview grid (Import PDF). */
+    StudioWide(740.dp),
 }
 
 /**
@@ -113,7 +116,7 @@ internal fun DesktopDialogFrame(
                 .graphicsLayer { alpha = scrimAlpha }
                 .background(DesktopTheme.scrim),
         )
-        val room = if (width == DialogWidth.Studio) {
+        val room = if (width == DialogWidth.Studio || width == DialogWidth.StudioWide) {
             (maxWidth - ImportCardLayout.EDGE_DP.dp * 2).coerceAtLeast(0.dp)
         } else {
             ImportCardLayout.cardWidth(maxWidth.value).dp
