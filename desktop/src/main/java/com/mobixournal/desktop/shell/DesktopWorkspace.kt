@@ -15,9 +15,12 @@ import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.SelectionAction
 import com.mobixournal.desktop.sheet.selectionBarUi
 import com.mobixournal.desktop.tools.DesktopTextBox
+import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.InkActions
 import com.mobixournal.desktop.tools.InspectorLane
 import com.mobixournal.desktop.tools.TextBoxUi
+import com.mobixournal.desktop.tools.TextFormattingRibbon
+import com.mobixournal.desktop.tools.textSizeFor
 import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.tools.ToolRail
 import com.mobixournal.desktop.tools.ToolRibbon
@@ -89,6 +92,17 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
                 ) {
                     StripRibbon(state)
                 }
+                AnimatedVisibility(
+                    visible = state.tools.current == DesktopTool.TEXT || state.textBox.box != null,
+                    enter = expandVertically(tween(150)) + fadeIn(tween(150)),
+                    exit = shrinkVertically(tween(120)) + fadeOut(tween(120)),
+                ) {
+                    TextFormattingRibbon(
+                        textBox = state.textBox,
+                        fallbackInk = state.ink.colour,
+                        fallbackSizePt = textSizeFor(state.ink.width),
+                    )
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = placement.showsRail && railOnLeft,
@@ -144,6 +158,15 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
                     state.textBox.begin(tab, x, y, pageW, pageH, state.ink, state::edited)
                 },
                 onChange = { text -> state.textBox.change(text) },
+                onMoveBy = { dx, dy -> state.textBox.moveBy(dx, dy) },
+                onResizeWidth = { w -> state.textBox.resizeWidth(w) },
+                onBold = { state.textBox.toggleBold() },
+                onItalic = { state.textBox.toggleItalic() },
+                onUnderline = { state.textBox.toggleUnderline() },
+                onInkColor = { argb -> state.textBox.setInkColor(argb) },
+                onHighlight = { argb -> state.textBox.setHighlightColor(argb) },
+                onAlign = { align -> state.textBox.setAlign(align) },
+                onCommit = { state.textBox.commit(tab, state::edited) },
             ),
             pen = tablet?.pen,
             packets = tablet?.wintab,

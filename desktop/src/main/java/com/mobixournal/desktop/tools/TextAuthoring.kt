@@ -11,7 +11,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.ElementRef
 
@@ -43,7 +46,18 @@ internal const val TEXT_FONT: String = "Sans"
  * The format carries a free-form Pango description, so a file may name any family and it is kept: this
  * list is only what the picker *offers*, never what it accepts.
  */
-internal val TEXT_FAMILIES: List<String> = listOf("Sans", "Serif", "Monospace")
+internal val TEXT_FAMILIES: List<String> = listOf(
+    "Sans",
+    "Serif",
+    "Monospace",
+    "Inter",
+    "Liberation Sans",
+    "JetBrains Mono",
+    "Georgia",
+    "Times New Roman",
+    "Segoe UI",
+    "Cambria",
+)
 
 /** How much of the page's width a new box spans: a third, so a line of prose fits before it wraps. */
 internal const val TEXT_WIDTH_FRACTION: Double = 1.0 / 3.0
@@ -121,6 +135,16 @@ data class TextBoxDraft(
     val typing: TextFieldValue = TextFieldValue(),
     /** The box being re-typed, or null for a new one — what decides replace-in-place on commit. */
     val editing: TextElement? = null,
+    /** Explicit wrap width in points, or null for auto-width. */
+    val widthPt: Double? = null,
+    /** Styled inline runs, or null for plain [typing.text]. */
+    val runs: List<TextRun>? = null,
+    /** Paragraph horizontal alignment. */
+    val align: TextAlign = TextAlign.LEFT,
+    /** Line-height multiplier. */
+    val lineSpacing: Double = 1.0,
+    /** Paragraph list style. */
+    val listKind: TextListKind = TextListKind.NONE,
 ) {
 
     /** The typing, as the element and the painter read it. */
@@ -135,7 +159,7 @@ data class TextBoxDraft(
      * words re-flowed while being typed and went back on the commit, and why a caret placed from the field's
      * layout pointed at a different letter than the page shows.
      */
-    val width: Double get() = textBoxWidth(pageW)
+    val width: Double get() = widthPt ?: textBoxWidth(pageW)
 
     /** One line's height in page points. */
     val lineHeight: Double get() = size * TEXT_LINE_HEIGHT
@@ -159,13 +183,45 @@ data class TextBoxDraft(
         content = text,
         extraAttrs = editing?.extraAttrs ?: emptyMap(),
         id = editing?.id,
+        unknown = editing?.unknown ?: emptyMap(),
+        widthPt = widthPt,
+        runs = runs,
+        align = align,
+        lineSpacing = lineSpacing,
+        listKind = listKind,
     )
 
     /** The same box with the typed text replaced (the caret going to its end, as typing does). */
     fun withText(text: String): TextBoxDraft = withField(TextFieldValue(text, TextRange(text.length)))
 
     /** The same box with the field's own answer — text **and** caret — taken over. */
-    fun withField(value: TextFieldValue): TextBoxDraft = copy(typing = value)
+    fun withField(value: TextFieldValue): TextBoxDraft {
+        val nextRuns = runs?.let { DesktopRichText.syncRunsWithTextChange(it, typing.text, value.text) }
+        return copy(typing = value, runs = nextRuns)
+    }
+
+    /** Move the box anchor by ([dxPt], [dyPt]) clamped to the page. */
+    fun movedBy(dxPt: Double, dyPt: Double): TextBoxDraft = copy(
+        x = (x + dxPt).coerceIn(0.0, (pageW - 40.0).coerceAtLeast(0.0)),
+        y = (y + dyPt).coerceIn(0.0, (pageH - lineHeight).coerceAtLeast(0.0)),
+    )
+
+    /** Resize the box wrap width in page points (clamped to `[60.0, pageW - x]`). */
+    fun resizedTo(newWidthPt: Double): TextBoxDraft = copy(
+        widthPt = newWidthPt.coerceIn(60.0, (pageW - x).coerceAtLeast(60.0)),
+    )
+
+    /** Apply an inline style change to the active selection (or whole box when collapsed). */
+    fun withRunStyle(transform: (TextRun) -> TextRun): TextBoxDraft =
+        copy(runs = DesktopRichText.applyStyle(runs, text, typing.selection, transform))
+
+    /** Clear inline formatting on the active selection (or whole box when collapsed). */
+    fun withoutFormatting(): TextBoxDraft {
+        if (typing.selection.collapsed) return copy(runs = null)
+        return withRunStyle {
+            TextRun(text = it.text)
+        }
+    }
 
     /**
      * The same box with another element's **face, size and ink** — the lane's answer while the box is
@@ -220,6 +276,7 @@ internal fun textBoxAt(
         y = placement.y,
         size = placement.size,
         colour = placement.color,
+        widthPt = textBoxWidth(pageW),
     )
 }
 
@@ -266,8 +323,13 @@ internal fun editingBox(
     font = element.font,
     pressX = pressX,
     pressY = pressY,
-    typing = TextFieldValue(element.content, TextRange(element.content.length)),
+    typing = TextFieldValue(element.plainText, TextRange(element.plainText.length)),
     editing = element,
+    widthPt = element.widthPt,
+    runs = element.runs,
+    align = element.align,
+    lineSpacing = element.lineSpacing,
+    listKind = element.listKind,
 )
 
 /** A page rewritten by one text edit, plus the reference the selection should name afterwards. */

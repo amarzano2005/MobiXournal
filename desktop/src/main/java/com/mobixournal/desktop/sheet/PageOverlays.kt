@@ -53,6 +53,7 @@ internal fun SheetOverlays(
         offsetX = offsetX,
         offsetY = offsetY,
         onChange = text.onChange,
+        textUi = text,
     )
     // One canvas size for the selection's chrome: the handles and the capsule must agree about the pane they
     // are clamped to, so neither computes its own fallback while the sheet has not been measured yet.

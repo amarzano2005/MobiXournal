@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.input.TextFieldValue
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.rectRegion
@@ -74,6 +76,110 @@ class DesktopTextBox {
      */
     fun restyle(edited: TextElement) {
         box = box?.withStyle(edited)
+    }
+
+    /** Move the active draft by ([dxPt], [dyPt]). */
+    fun moveBy(dxPt: Double, dyPt: Double) {
+        box = box?.movedBy(dxPt, dyPt)
+    }
+
+    /** Resize the active draft's wrap width in page points. */
+    fun resizeWidth(widthPt: Double) {
+        box = box?.resizedTo(widthPt)
+    }
+
+    /** Toggle bold on the selection (or whole box if collapsed). */
+    fun toggleBold() {
+        val current = box ?: return
+        val next = !DesktopRichText.activeRunStyle(current).bold
+        box = if (current.typing.selection.collapsed && current.runs == null) {
+            current.withStyle(current.element().withBold(next))
+        } else {
+            current.withRunStyle { it.copy(bold = next) }
+        }
+    }
+
+    /** Toggle italic on the selection (or whole box if collapsed). */
+    fun toggleItalic() {
+        val current = box ?: return
+        val next = !DesktopRichText.activeRunStyle(current).italic
+        box = if (current.typing.selection.collapsed && current.runs == null) {
+            current.withStyle(current.element().withItalic(next))
+        } else {
+            current.withRunStyle { it.copy(italic = next) }
+        }
+    }
+
+    /** Toggle underline on the selection (or whole box if collapsed). */
+    fun toggleUnderline() {
+        val current = box ?: return
+        val next = !DesktopRichText.activeRunStyle(current).underline
+        box = current.withRunStyle { it.copy(underline = next) }
+    }
+
+    /** Toggle strikethrough on the selection (or whole box if collapsed). */
+    fun toggleStrikethrough() {
+        val current = box ?: return
+        val next = !DesktopRichText.activeRunStyle(current).strikethrough
+        box = current.withRunStyle { it.copy(strikethrough = next) }
+    }
+
+    /** Set font family on the selection or whole box. */
+    fun setFontFamily(family: String) {
+        val current = box ?: return
+        box = if (current.typing.selection.collapsed && current.runs == null) {
+            current.withStyle(current.element().withFamily(family))
+        } else {
+            current.withRunStyle { it.copy(font = family) }
+        }
+    }
+
+    /** Set font size (pt) on the selection or whole box. */
+    fun setFontSize(sizePt: Double) {
+        val current = box ?: return
+        val clamped = sizePt.coerceIn(TEXT_MIN_SIZE_PT, 72.0)
+        box = if (current.typing.selection.collapsed && current.runs == null) {
+            current.copy(size = clamped)
+        } else {
+            current.withRunStyle { it.copy(size = clamped) }
+        }
+    }
+
+    /** Set ink color on the selection or whole box. */
+    fun setInkColor(argb: Int) {
+        val current = box ?: return
+        box = if (current.typing.selection.collapsed && current.runs == null) {
+            current.copy(colour = argb)
+        } else {
+            current.withRunStyle { it.copy(color = argb) }
+        }
+    }
+
+    /** Set or clear highlight color (`null` removes highlight) on the selection or whole box. */
+    fun setHighlightColor(argb: Int?) {
+        val current = box ?: return
+        box = current.withRunStyle { it.copy(highlightColor = argb) }
+    }
+
+    /** Set paragraph alignment on the active box. */
+    fun setAlign(align: TextAlign) {
+        box = box?.copy(align = align)
+    }
+
+    /** Set line spacing multiplier on the active box. */
+    fun setLineSpacing(spacing: Double) {
+        box = box?.copy(lineSpacing = spacing)
+    }
+
+    /** Toggle list kind ([TextListKind.BULLET] or [TextListKind.NUMBERED]). */
+    fun toggleList(kind: TextListKind) {
+        val current = box ?: return
+        box = current.copy(listKind = if (current.listKind == kind) TextListKind.NONE else kind)
+    }
+
+    /** Clear inline formatting on the selection or whole box. */
+    fun clearFormatting() {
+        box = box?.withoutFormatting()
     }
 
     /**

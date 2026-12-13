@@ -4,6 +4,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopImageCache
 import com.mobixournal.desktop.io.DesktopKaraoke
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.DesktopRichText
 import com.mobixournal.desktop.tools.drawTexImage
 import com.mobixournal.desktop.tools.textFace
 
@@ -25,7 +26,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -501,21 +504,52 @@ internal fun DrawScope.drawStrokeShapes(
 }
 
 private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: TextMeasurer) {
-    if (box.content.isBlank()) return
+    val plain = box.plainText
+    if (plain.isBlank()) return
     val face = textFace(box.font)
+    if (!box.isRichOrWrapped) {
+        val layout = textMeasurer.measure(
+            text = box.content,
+            style = TextStyle(
+                color = Color(box.color),
+                fontSize = (box.size * scale).toFloat().toSp(),
+                fontFamily = face.family,
+                fontWeight = face.weight,
+                fontStyle = face.style,
+            ),
+        )
+        drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
+        return
+    }
+    val annotated = DesktopRichText.toAnnotatedString(
+        runs = box.runs,
+        fallbackText = plain,
+        defaultFont = box.font,
+        defaultSize = box.size,
+        defaultColor = box.color,
+        scaleForToSp = scale,
+        useToSp = true,
+        density = density,
+    )
+    val composeAlign = when (box.align) {
+        com.mobixournal.format.model.TextAlign.LEFT -> TextAlign.Start
+        com.mobixournal.format.model.TextAlign.CENTER -> TextAlign.Center
+        com.mobixournal.format.model.TextAlign.RIGHT -> TextAlign.End
+        com.mobixournal.format.model.TextAlign.JUSTIFY -> TextAlign.Justify
+    }
+    val maxWidthPx = box.widthPt?.let { (it * scale).roundToInt().coerceAtLeast(1) } ?: Constraints.Infinity
     val layout = textMeasurer.measure(
-        text = box.content,
+        text = annotated,
         style = TextStyle(
             color = Color(box.color),
-            // [scale] is **pixels per point** (pt × zoom × density), so the size has to come back out of
-            // px before it can be asked for in sp: `.sp` on a page point multiplied the display density
-            // in a second time and painted every box — and every formula — [density] times too large,
-            // while its position stayed right. `toSp` divides the canvas's own density back out.
             fontSize = (box.size * scale).toFloat().toSp(),
             fontFamily = face.family,
             fontWeight = face.weight,
             fontStyle = face.style,
+            textAlign = composeAlign,
+            lineHeight = (box.size * scale * 1.3 * box.lineSpacing).toFloat().toSp(),
         ),
+        constraints = Constraints(maxWidth = maxWidthPx),
     )
     drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
 }

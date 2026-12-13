@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-word-text-ribbon-and-box"
+title = "Windows desktop Word-style contextual text ribbon, color/font flyouts & resize handles"
+description = "Implemented DesktopRichText, Word-style contextual TextFormattingRibbon and TextFormattingFlyouts (searchable Font, Size steppers, B/I/U/S, 8x5+HSV ColourPickerPanel Ink, Highlight, Alignment, Lists, Line Spacing, Clear Formatting), drag-move grip, right-edge word-wrap resize handle, selection mini-toolbar, and Ctrl+B/I/U/L/E/R shortcuts."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = ["text", "desktop"]
+design = "material: Band + Floating surface; tokens: DesktopTheme.glass/popupSurface/control/activeSlot/borderStrong/accent; states: active+focus+hover; copy: English"
+
+[[task]]
 id = "mobix-core-rich-text-model"
 title = "Extend TextElement for rich runs, word-wrap, layout, and .xopp bridge"
 description = "Extended TextElement with rich runs, word-wrap, alignment, spacing, and listKind; updated MobixElementCodec, text.schema.json, RichTextLayout, ElementBounds, RichTextInk, XoppSynthesis, and MobixMeta."
