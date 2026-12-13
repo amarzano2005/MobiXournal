@@ -65,8 +65,8 @@ private val HIGHLIGHT_COLORS: List<Pair<String, Int>> = listOf(
 internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { searchFocus.requestFocus() }
     GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss, properties = MenuSurface) {
+        LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
         Column(
             Modifier
                 .width(220.dp)
