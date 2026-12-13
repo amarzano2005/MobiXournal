@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,6 +116,7 @@ internal fun TextBoxHost(
     modifier: Modifier = Modifier,
     textUi: TextBoxUi = TextBoxUi(),
     onDragCursor: (Int?) -> Unit = {},
+    onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double> = { _, _, _ -> 0.0 to 0.0 },
 ) {
     if (box == null) return
     val focus = remember { FocusRequester() }
@@ -191,7 +193,7 @@ internal fun TextBoxHost(
                     modifier = Modifier.focusRequester(focus).then(widthMod).then(minHMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
                 )
             }
-            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, onDragCursor)
+            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, onDragCursor, onEdgeScroll)
         }
     }
 }
@@ -277,6 +279,7 @@ private fun BoxScope.TextBoxHandles(
     scalePx: Float,
     textUi: TextBoxUi,
     onDragCursor: (Int?) -> Unit,
+    onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
 ) {
     val latestOnMoveBy by rememberUpdatedState(textUi.onMoveBy)
     val latestOnResizeWidth by rememberUpdatedState(textUi.onResizeWidth)
@@ -288,39 +291,15 @@ private fun BoxScope.TextBoxHandles(
     val latestScalePx by rememberUpdatedState(scalePx)
     val latestMaxW by rememberUpdatedState((box.pageW - box.x).coerceAtLeast(60.0))
     val latestMaxH by rememberUpdatedState((box.pageH - box.y).coerceAtLeast(box.lineHeight))
-    var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var leftCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-    // Top drag-to-move pill handle (window-coordinate delta avoids offset feedback loop)
-    Box(
-        Modifier
-            .align(Alignment.TopStart)
-            .offset(x = 2.dp, y = (-12).dp)
-            .width(28.dp)
-            .height(10.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.accent)
-            .border(1.dp, Color.White, DesktopTheme.controlShape)
-            .onGloballyPositioned { moveCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
-            .pointerInput(box.tabKey, box.page) {
-                var lastPos = androidx.compose.ui.geometry.Offset.Zero
-                detectDragGestures(
-                    onDragStart = { start ->
-                        latestOnDragCursor(Cursor.MOVE_CURSOR)
-                        lastPos = moveCoords?.localToWindow(start) ?: start
-                    },
-                    onDragEnd = { latestOnDragCursor(null) },
-                    onDragCancel = { latestOnDragCursor(null) },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val cur = moveCoords?.localToWindow(change.position) ?: change.position
-                        val s = latestScalePx
-                        latestOnMoveBy(((cur.x - lastPos.x) / s).toDouble(), ((cur.y - lastPos.y) / s).toDouble())
-                        lastPos = cur
-                    },
-                )
-            },
+    TopMovePillHandle(
+        box = box,
+        scalePx = scalePx,
+        onMoveBy = latestOnMoveBy,
+        onDragCursor = latestOnDragCursor,
+        onEdgeScroll = onEdgeScroll,
+        modifier = Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-12).dp),
     )
 
     // Left-edge resize pill
@@ -484,6 +463,70 @@ private fun BoxScope.EdgeResizeHandles(
                         lastPos = cur
                         onResizeWidth(liveW)
                         onResizeHeight(liveH)
+                    },
+                )
+            },
+    )
+}
+
+@Composable
+private fun TopMovePillHandle(
+    box: TextBoxDraft,
+    scalePx: Float,
+    onMoveBy: (Double, Double) -> Unit,
+    onDragCursor: (Int?) -> Unit,
+    onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
+    modifier: Modifier = Modifier,
+) {
+    val latestScalePx by rememberUpdatedState(scalePx)
+    val latestOnMoveBy by rememberUpdatedState(onMoveBy)
+    val latestOnDragCursor by rememberUpdatedState(onDragCursor)
+    val latestOnEdgeScroll by rememberUpdatedState(onEdgeScroll)
+    var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var dragging by remember { mutableStateOf(false) }
+    var pointerWin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+
+    LaunchedEffect(box.tabKey, box.page, dragging) {
+        if (!dragging) return@LaunchedEffect
+        var prevNanos = 0L
+        while (dragging) {
+            withFrameNanos { now ->
+                val dtMs = if (prevNanos == 0L) 16f else ((now - prevNanos) / 1_000_000f).coerceIn(1f, 50f)
+                prevNanos = now
+                val (dxPt, dyPt) = latestOnEdgeScroll(pointerWin.x, pointerWin.y, dtMs)
+                if (dxPt != 0.0 || dyPt != 0.0) latestOnMoveBy(dxPt, dyPt)
+            }
+        }
+    }
+
+    Box(
+        modifier
+            .width(28.dp)
+            .height(10.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.accent)
+            .border(1.dp, Color.White, DesktopTheme.controlShape)
+            .onGloballyPositioned { moveCoords = it }
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
+            .pointerInput(box.tabKey, box.page) {
+                var lastPos = androidx.compose.ui.geometry.Offset.Zero
+                detectDragGestures(
+                    onDragStart = { start ->
+                        latestOnDragCursor(Cursor.MOVE_CURSOR)
+                        lastPos = moveCoords?.localToWindow(start) ?: start
+                        pointerWin = lastPos
+                        latestOnEdgeScroll(lastPos.x, lastPos.y, 0f)
+                        dragging = true
+                    },
+                    onDragEnd = { dragging = false; latestOnDragCursor(null) },
+                    onDragCancel = { dragging = false; latestOnDragCursor(null) },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        val cur = moveCoords?.localToWindow(change.position) ?: change.position
+                        pointerWin = cur
+                        val s = latestScalePx
+                        latestOnMoveBy(((cur.x - lastPos.x) / s).toDouble(), ((cur.y - lastPos.y) / s).toDouble())
+                        lastPos = cur
                     },
                 )
             },

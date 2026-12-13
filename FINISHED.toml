@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "text-box-edge-drag-scroll"
+title = "Enable edge drag-to-scroll when moving text boxes on Android and Desktop"
+description = "Added edge drag-to-scroll when moving a text box in both Android (InlineTextSurfaceBridge.edgeScrollForTextBox + MoveBoxHandle frame loop) and Desktop (EdgeScroll in SheetOverlays + TopMovePillHandle frame loop). Updated docs/chrome.md; verified AndroidRichTextTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, EdgePanTest, EdgeScrollTest, DesktopTextAuthoringTest, DesktopTextPaintTest, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "parity: both Android MoveBoxHandle and Desktop TopMovePillHandle now edge-scroll the viewport while keeping the box under the pointer; docs: updated docs/chrome.md; tests: EdgePanTest, EdgeScrollTest, DesktopTextAuthoringTest, DesktopTextPaintTest, AndroidRichTextTest, DocsGuardTest."
+
+[[task]]
 id = "android-text-doubletap-move-highlight-fix"
 title = "Android text double-tap word selection, explicit Move handle, and highlight colour selection"
 description = "Added double-tap word selection via AndroidRichText.wordRangeAt/transformedToOriginalOffset and InlineTextEditor Final-pass pointerInput; extracted InlineTextHandles with an explicit top Move pill using ChromeGlyph.MOVE; fixed TextFloatingBar highlight popup to use PenPalette.YELLOW default and select activeHighlight ?: fallbackColor. Verified AndroidRichTextTest, ChromeGlyphPathsTest, ChromeGlyphsTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, and signed release APK (desktop distributable blocked by running MobiXournal.exe; gdrive upload hit 403 rateLimitExceeded)."

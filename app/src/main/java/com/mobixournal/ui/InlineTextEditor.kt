@@ -370,6 +370,13 @@ internal fun BoxScope.InlineTextBoxOverlay(
             },
     )
 
+    val visibleBottomPx = if (imeBottomPx > 0 && canvasSizePx.height > 0) {
+        val barReservePx = with(density) { 76.dp.toPx() }
+        (canvasSizePx.height - imeBottomPx - barReservePx).coerceAtLeast(80f)
+    } else {
+        Float.MAX_VALUE
+    }
+
     InlineTextBoxFrame(
         session = session,
         state = state,
@@ -377,6 +384,7 @@ internal fun BoxScope.InlineTextBoxOverlay(
         transform = transform,
         boxLeftPx = boxLeftPx,
         boxTopPx = boxTopPx,
+        visibleBottomPx = visibleBottomPx,
         focusRequester = focusRequester,
     )
 }
@@ -389,6 +397,7 @@ private fun InlineTextBoxFrame(
     transform: PageTransform,
     boxLeftPx: Float,
     boxTopPx: Float,
+    visibleBottomPx: Float,
     focusRequester: FocusRequester,
 ) {
     val density = LocalDensity.current
@@ -469,6 +478,7 @@ private fun InlineTextBoxFrame(
             boxHeightPx = measuredSizePx.height.takeIf { it > 0 }?.toFloat()
                 ?: (with(density) { minHeightDp.toPx() } + framePadPx * 2f),
             accent = accent,
+            visibleBottomPx = visibleBottomPx,
         )
     }
 }

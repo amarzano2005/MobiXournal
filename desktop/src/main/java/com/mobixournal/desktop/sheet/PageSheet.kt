@@ -134,7 +134,7 @@ internal fun PageSheet(
         onEdited = onEdited,
         hud = hud,
     )
-    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, pointer.liveSelection.value?.region?.bounds)
+    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds)
 }
 
 /**
@@ -154,6 +154,7 @@ private fun SheetOverlaysOf(
     highlightInk: DesktopInk,
     penInk: DesktopInk,
     onEdited: (Int) -> Unit,
+    onViewport: (Viewport) -> Unit,
     liveSelectionBounds: Bounds? = null,
 ) {
     SheetOverlays(
@@ -167,6 +168,10 @@ private fun SheetOverlaysOf(
         canvas = extent(),
         viewW = sheet.viewW,
         viewH = sheet.viewH,
+        pageW = sheet.pageW,
+        pageH = sheet.pageH,
+        viewport = sheet.viewport,
+        onViewport = onViewport,
         pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
         pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(tab, onEdited),
     )

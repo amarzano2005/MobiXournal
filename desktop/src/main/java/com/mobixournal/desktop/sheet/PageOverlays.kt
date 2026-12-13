@@ -18,13 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.mobixournal.render.Bounds
 
 /**
@@ -49,12 +53,20 @@ internal fun SheetOverlays(
     canvas: Size,
     viewW: Float,
     viewH: Float,
+    pageW: Float = 0f,
+    pageH: Float = 0f,
+    viewport: Viewport? = null,
+    onViewport: (Viewport) -> Unit = {},
     /** The PDF text selection's own Copy bar, or null when nothing is selected on the page. */
     pdfText: PdfTextCopyUi? = null,
     /** Tapped existing PDF annotation editor, or null. */
     pdfAnnotationEdit: PdfAnnotationEditUi? = null,
 ) {
     var activeDragCursor by remember { mutableStateOf<Int?>(null) }
+    var overlayCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val currentViewport by rememberUpdatedState(viewport)
+    val edgeScroll = remember(text.box?.tabKey, text.box?.page) { EdgeScroll() }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { overlayCoords = it })
     TextBoxHost(
         box = text.box,
         zoom = zoom,
@@ -64,6 +76,23 @@ internal fun SheetOverlays(
         onChange = text.onChange,
         textUi = text,
         onDragCursor = { activeDragCursor = it },
+        onEdgeScroll = { winX, winY, dtMs ->
+            if (dtMs <= 0f) {
+                edgeScroll.reset()
+                return@TextBoxHost 0.0 to 0.0
+            }
+            val coords = overlayCoords ?: return@TextBoxHost 0.0 to 0.0
+            val vp = currentViewport ?: return@TextBoxHost 0.0 to 0.0
+            val local = coords.windowToLocal(Offset(winX, winY))
+            val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW * density, viewH * density)
+            if (dxPx == 0f && dyPx == 0f) return@TextBoxHost 0.0 to 0.0
+            val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH)
+            val actualDxDp = next.offsetX - vp.offsetX
+            val actualDyDp = next.offsetY - vp.offsetY
+            if (actualDxDp == 0f && actualDyDp == 0f) return@TextBoxHost 0.0 to 0.0
+            onViewport(next)
+            (-actualDxDp / zoom).toDouble() to (-actualDyDp / zoom).toDouble()
+        },
     )
     (if (text.box != null) activeDragCursor else null)?.let { cursorType ->
         Box(
