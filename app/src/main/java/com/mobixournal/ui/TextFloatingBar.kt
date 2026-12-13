@@ -259,7 +259,7 @@ private fun AnchoredBarPopup(
                     .liquidGlassSpringAnimation(origin = origin, role = DesignTokens.GlassMotion.SurfaceRole.POPOVER)
                     .clip(POPUP_CORNER_SHAPE)
                     .background(fill)
-                    .floatingRim()
+                    .floatingRim(cornerRadius = 14.dp)
                     .blockCanvasPointers(),
             ) {
                 content()
@@ -276,9 +276,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
         modifier = Modifier
             .width(176.dp)
             .heightIn(max = 240.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
         for (family in INLINE_TEXT_FAMILIES) {
             val selected = family.equals(current, ignoreCase = true)
@@ -286,11 +284,9 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusProperties { canFocus = false }
-                    .clip(BAR_ITEM_SHAPE)
                     .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)
-                    .then(if (selected) Modifier.glassControlBorder(BAR_ITEM_SHAPE, selected = true) else Modifier)
                     .clickable(role = Role.Button) { onSelect(family) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "make-android-fontlistpopupcontent-selection-highlight-edge-to-edge"
+title = "Make Android FontListPopupContent selection highlight edge-to-edge"
+description = "Removed Column padding/spacing and per-row clip/glassControlBorder in FontListPopupContent and matched AnchoredBarPopup floatingRim cornerRadius to 14dp in TextFloatingBar.kt. Verified full scripts/verify.cmd --ui-guards --build-apk (all green, MobiXournal-2.6.0.apk signed)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: AnchoredBarPopup clips edge-to-edge row highlights concentrically with its 14dp floatingRim; tests: scripts/verify.cmd --ui-guards --build-apk passed."
+
+[[task]]
 id = "fix-github-ci-failures"
 title = "Fix GitHub CI build and desktop test failures"
 description = "Updated GUARD_CLASSES in scripts/verify.py, restored SettingsPill delegation to DesktopTextAction with vertical centering, added selected semantics to SidebarViewSwitch, enforced identity-first ElementEdits.findOn, kept TypeContractGuardTest/SourceStructureTest/PackageStructureTest/CrossShellParityGuardTest/ElementHitTesterTest compliant, and aligned stale desktop test assertions with shipped UI and figure-adjustment behavior."
