@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
@@ -220,7 +221,14 @@ internal fun ContentsDeleteQuestion(
     onDelete: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 8.dp)
+            .background(DesktopTheme.danger.copy(alpha = 0.08f), DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.danger.copy(alpha = 0.35f), DesktopTheme.controlShape)
+            .padding(10.dp),
+    ) {
         Text(
             "Delete \"${row.title.ifBlank { "this bookmark" }}\"? The sections under it move up, and the page stays in the notebook.",
             color = DesktopTheme.inkSecondary,
@@ -228,7 +236,7 @@ internal fun ContentsDeleteQuestion(
         )
         if (error != null) Text(error, color = DesktopTheme.danger, style = DesktopTheme.label)
         Row(
-            Modifier.fillMaxWidth().padding(top = 6.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
             PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)

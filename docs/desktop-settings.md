@@ -283,3 +283,7 @@ when it was written. A file that is not a backup, or one written by a newer buil
 reason** and nothing changes — the sentence appears under the rows, not in a dialog. A successful import
 re-reads the inks and the palette, so the change is visible on the page behind the panel rather than only on
 the rows. **Export**, **Import** and **Reset all settings…** have equal height and stack when the panel is narrow. The global reset opens a centred confirmation over Settings. Confirm to restore app settings on this device. Notebook files stay intact.
+
+## About
+
+Under **About** (`AboutSettings.kt`), the build card places app identity and version on the left with **Check for updates**, **Copy app details**, and the version/clipboard status line right-aligned beside it.

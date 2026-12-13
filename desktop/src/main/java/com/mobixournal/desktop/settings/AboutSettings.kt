@@ -57,10 +57,20 @@ private fun AboutBuildGroup() {
     var copied by remember { mutableStateOf(false) }
     val isDark = DesktopTheme.ink.luminance() > 0.5f
     val icon = remember(isDark) { brandMark(isDark) }
+    val updateAnswer = DesktopUpdates.answerLine()
+    val statusText = when {
+        copied -> "Copied to the clipboard — paste it into your report."
+        updateAnswer != null -> updateAnswer
+        else -> null
+    }
     SettingsGroup("MobiXournal Desktop") {
-        Column(Modifier.fillMaxWidth().padding(DesktopSpacing.space4)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(DesktopSpacing.space4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space4),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
             ) {
@@ -68,12 +78,12 @@ private fun AboutBuildGroup() {
                     Image(
                         painter = icon,
                         contentDescription = "MobiXournal",
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(56.dp),
                     )
                 } else {
                     Box(
                         Modifier
-                            .size(60.dp)
+                            .size(56.dp)
                             .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
                             .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
                         contentAlignment = Alignment.Center,
@@ -81,7 +91,7 @@ private fun AboutBuildGroup() {
                         Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
                     }
                 }
-                Column(Modifier.weight(1f)) {
+                Column {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
@@ -103,43 +113,45 @@ private fun AboutBuildGroup() {
                     )
                 }
             }
-            Spacer(Modifier.height(DesktopSpacing.space3))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+            Column(
+                horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
             ) {
-                DesktopButton(
-                    label = "Check for updates",
-                    variant = DesktopButtonVariant.Secondary,
-                    style = DesktopTheme.label,
-                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                    onClick = { DesktopUpdates.offerOrCheck() },
-                    modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
-                )
-                DesktopButton(
-                    label = "Copy app details",
-                    variant = DesktopButtonVariant.Ghost,
-                    style = DesktopTheme.label,
-                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                    onClick = { copied = copyAppDetailsToClipboard() },
-                    modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+                    verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+                ) {
+                    DesktopButton(
+                        label = "Check for updates",
+                        variant = DesktopButtonVariant.Secondary,
+                        style = DesktopTheme.label,
+                        minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                        onClick = { DesktopUpdates.offerOrCheck() },
+                        modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
+                    )
+                    DesktopButton(
+                        label = "Copy app details",
+                        variant = DesktopButtonVariant.Ghost,
+                        style = DesktopTheme.label,
+                        minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                        onClick = { copied = copyAppDetailsToClipboard() },
+                        modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = statusText != null,
+                    enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+                    exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
+                ) {
+                    statusText?.let {
+                        Text(
+                            text = it,
+                            color = DesktopTheme.inkMuted,
+                            style = DesktopTheme.label,
+                        )
+                    }
+                }
             }
-        }
-        val updateAnswer = DesktopUpdates.answerLine()
-        AnimatedVisibility(
-            visible = updateAnswer != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
-            updateAnswer?.let { SettingsAnswer(it) }
-        }
-        AnimatedVisibility(
-            visible = copied,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
-            SettingsAnswer("Copied to the clipboard — paste it into your report.")
         }
     }
 }

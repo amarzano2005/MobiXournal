@@ -277,12 +277,18 @@ private fun Modifier.tabItemReorderModifier(
         .height(TAB_HEIGHT)
         .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
         .clip(shape)
-        .background(if (active || dragging) DesktopTheme.control else Color.Transparent, shape)
+        .background(
+            when {
+                active || dragging -> DesktopTheme.control
+                else -> DesktopTheme.control.copy(alpha = 0.32f)
+            },
+            shape,
+        )
         .then(
             when {
                 dragging -> Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
                 active -> Modifier.border(1.dp, DesktopTheme.hairline, shape)
-                else -> Modifier
+                else -> Modifier.border(1.dp, DesktopTheme.hairline.copy(alpha = 0.55f), shape)
             },
         )
         .then(if (active || dragging) Modifier else Modifier.hoverFill(shape))

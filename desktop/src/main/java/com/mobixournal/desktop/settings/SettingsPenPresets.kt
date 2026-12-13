@@ -99,6 +99,7 @@ internal fun StylusPresetCarousel(
                 val fill = if (selected) DesktopTheme.accent.copy(alpha = 0.14f) else DesktopTheme.control
                 Row(
                     modifier = Modifier
+                        .height(PRESET_MARK_SIZE)
                         .border(1.dp, rim, DesktopTheme.controlShape)
                         .background(fill, DesktopTheme.controlShape),
                     verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +176,6 @@ private fun PresetNameBlock(policy: DesktopSettingsState, inset: Dp) {
 
 /** The strip's one mark measure: a chip, its rename pencil and its **×** are all 28 dp tall. */
 private val PRESET_MARK_SIZE = 28.dp
-private val PRESET_ACTION_WIDTH = 24.dp
 
 /** Inline pencil icon beside the delete mark to rename a preset in place. */
 @Composable
@@ -184,7 +184,7 @@ private fun PresetRenameMark(name: String, enabled: Boolean, onRename: () -> Uni
         description = "Rename $name",
         onClick = onRename,
         enabled = enabled,
-        size = PRESET_ACTION_WIDTH,
+        size = PRESET_MARK_SIZE,
         tooltip = "Rename $name",
     ) {
         Canvas(Modifier.size(12.dp)) {
@@ -204,7 +204,7 @@ private fun PresetDeleteMark(name: String, onDelete: () -> Unit) {
     com.mobixournal.desktop.tools.DesktopIconButton(
         description = "Delete $name",
         onClick = onDelete,
-        size = PRESET_ACTION_WIDTH,
+        size = PRESET_MARK_SIZE,
         tooltip = "Delete $name",
     ) {
         Canvas(Modifier.size(11.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.danger) }

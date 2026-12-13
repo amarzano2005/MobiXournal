@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-desktop-about-layout-inactive-tabs-preset-alignment-and-bookmark-delete-card"
+title = "Polish Desktop About layout, inactive tabs, preset alignment, and bookmark delete card"
+description = "Redesigned Desktop AboutBuildGroup (AboutSettings.kt) into two columns with right-aligned update/copy buttons and version status; added subtle surface and hairline border to inactive tabs (TabStrip.kt); vertically centered SettingsPill (SettingsRows.kt) and matched preset rename/delete icons to 28dp (SettingsPenPresets.kt); wrapped ContentsDeleteQuestion (ContentsEditing.kt) in a spaced tonal danger card. Verified :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: inactive tabs and bookmark delete card use tonal surfaces and hairline/danger borders; states: active vs inactive tab contrast and delete confirmation separation verified in :desktop:createDistributable."
+
+[[task]]
 id = "add-all-system-fonts-and-focusable-search-on-desktop-main-fonts-on-android-default-arial"
 title = "Add all system fonts and focusable search on Desktop, main fonts on Android, default Arial"
 description = "Added ALL_TEXT_FAMILIES (curated + GraphicsEnvironment system fonts) and lazy Windows font-file resolution in Desktop TextAuthoring.kt/TextEditor.kt, switched FontPickerFlyout GlassPopup to MenuSurface with FocusRequester so search takes keyboard focus, expanded Android INLINE_TEXT_FAMILIES and FontListPopupContent/AndroidRichText/ElementRenderer with main cross-platform fonts, and set default authoring font to Arial on both shells. Updated docs/text-and-markdown.md. Verified DesktopTextAuthoringTest, DesktopFilePickerTest, DocsGuardTest, :desktop:createDistributable, and signed MobiXournal-2.6.0.apk."

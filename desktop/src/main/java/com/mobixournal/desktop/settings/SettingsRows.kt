@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -567,7 +568,8 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
     DesktopTextAction(
         text, onPick, picked = selected, role = androidx.compose.ui.semantics.Role.Tab,
         style = DesktopTheme.label, minHeight = 28.dp, chip = false, showUnderline = false,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DesktopSpacing.space2, vertical = DesktopSpacing.space1),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DesktopSpacing.space2, vertical = 0.dp),
+        modifier = Modifier.wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
