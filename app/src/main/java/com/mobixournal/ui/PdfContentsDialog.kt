@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
@@ -102,13 +104,29 @@ internal fun PdfContentsPanel(
         }
         // Renaming is in the row it names and a new bookmark is a draft above its neighbours: the
         // filter and the surrounding rows stay where they were while a name is typed.
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        val hasBranches = remember(rows) { PdfOutlineView.branchRows(rows).isNotEmpty() }
+        val anyExpanded = remember(rows, navigation.collapsed) { navigation.hasAnyExpandedBranch(rows) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             ContentsFilter(
                 query = query,
                 onQuery = { session.navigation = session.navigation.withQuery(it) },
                 onClear = { session.navigation = session.navigation.withQuery("") },
                 modifier = Modifier.weight(1f),
             )
+            IconButton(
+                onClick = { session.navigation = session.navigation.toggledAll(rows) },
+                enabled = hasBranches,
+                modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp),
+            ) {
+                Icon(
+                    imageVector = (if (anyExpanded) ChromeGlyph.CHEVRON_UP else ChromeGlyph.CHEVRON_DOWN).imageVector(),
+                    contentDescription = if (anyExpanded) "Collapse all" else "Expand all",
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             IconButton(onClick = { editing.adding(currentPage) }, enabled = !adding,
                 modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp)) {
                 Icon(ChromeGlyph.ADD.imageVector(), "Add bookmark", modifier = Modifier.size(20.dp))
@@ -223,12 +241,12 @@ private fun ContentsRowsBlock(
                     )
                 }
             }
-            items(shown, key = { it.id }, contentType = { "bookmark" }) { row ->
+            itemsIndexed(shown, key = { _, row -> row.id }, contentType = { _, _ -> "bookmark" }) { index, row ->
                 val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
                 ContentsRow(
                     row = row,
                     rowWidthDp = widthDp,
-                    largestPageNumber = widest,
+                    showChapterGap = index > 0 && row.depth <= 0,
                     onToggle = { session.navigation = session.navigation.toggled(row.id) },
                     onClick = { row.page?.let(onGoToPage) },
                     // Only the notebook's own rows can be edited: a row read out of the PDF is the file's
@@ -265,7 +283,7 @@ private fun largestPageNumber(rows: List<OutlineRow>): Int =
 private fun ContentsRow(
     row: OutlineRow,
     rowWidthDp: Float,
-    largestPageNumber: Int,
+    showChapterGap: Boolean = false,
     onToggle: () -> Unit,
     onClick: () -> Unit,
     onRename: (() -> Unit)?,
@@ -277,45 +295,51 @@ private fun ContentsRow(
     onSaveDraft: () -> Unit = {},
     onCancelDraft: () -> Unit = {},
 ) {
-    val pageColumnDp = ContentsRowLayout.pageColumnDp(
-        largestPageNumber = largestPageNumber,
-        rowWidthDp = rowWidthDp,
-        fontScale = LocalDensity.current.fontScale,
-    )
     val heading = ContentsRowLayout.isHeading(row.depth)
     val number = row.page?.plus(1)
     val ink = when {
-        row.context -> MaterialTheme.colorScheme.onSurfaceVariant
-        row.hasDestination -> MaterialTheme.colorScheme.onSurface
+        row.context || !row.hasDestination -> MaterialTheme.colorScheme.onSurfaceVariant
+        heading -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val titleStyle = if (heading) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+    val titleStyle = if (heading) {
+        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+    } else {
+        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal)
+    }
+    val startIndentDp = if (heading) {
+        4f
+    } else {
+        (40f + (row.depth - 1).coerceAtLeast(0) * 12f).coerceAtMost((rowWidthDp - 140f).coerceAtLeast(24f))
+    }
+    val rowShape = RoundedCornerShape(8.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = ContentsRowLayout.MOBILE_ROW_DP.dp)
-            .background(if (row.current) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(top = if (showChapterGap) 8.dp else 0.dp)
+            .heightIn(min = if (heading) ContentsRowLayout.MOBILE_ROW_DP.dp else 40.dp)
+            .clip(rowShape)
+            .background(
+                if (row.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                else androidx.compose.ui.graphics.Color.Transparent,
+            )
             // A disabled clickable ancestor also blocks the inline field's focus.
             .then(if (renaming) Modifier else Modifier.clickable(enabled = row.hasDestination, role = Role.Button, onClick = onClick))
-            // One announcement for the whole row: a title, a page and whether it opens at all, instead of a
-            // title with a lone number beside it and a click that may do nothing.
             .semantics(mergeDescendants = true) {
                 contentDescription = ContentsRowLayout.announcement(row.title, number)
             }
-            // The indent is what the **whole** row leaves it: the branch gutter, the action gutter, the page
-            // column and the title's minimum are room the hierarchy cannot spend.
             .padding(
-                start = ContentsRowLayout.mobileIndent(row.depth, rowWidthDp, pageColumnDp).dp,
-                top = 2.dp,
-                bottom = 2.dp,
+                start = startIndentDp.dp,
+                top = 4.dp,
+                bottom = 4.dp,
+                end = 4.dp,
             ),
-        // Controls, labels and page numbers share the row centre, including two-line chapter titles.
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ContentsChevron(branched = row.branch, expanded = row.expanded, title = row.title, onToggle = onToggle)
+        if (heading) {
+            ContentsChevron(branched = row.branch, expanded = row.expanded, title = row.title, onToggle = onToggle)
+        }
         if (renaming) {
-            // Retitling happens **in the row it names**: the name is typed where the old one was read, between
-            // the same paragraphs, not in a form that replaces the list.
             ContentsTitleField(
                 value = title,
                 error = error,
@@ -326,18 +350,28 @@ private fun ContentsRow(
                 modifier = Modifier.weight(1f).padding(vertical = 2.dp),
             )
         } else {
+            if (number != null) {
+                Text(
+                    text = "$number.",
+                    style = if (heading) {
+                        MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = "tnum",
+                        )
+                    } else {
+                        MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+                    },
+                    color = if (row.current) MaterialTheme.colorScheme.primary else ink,
+                    modifier = Modifier.padding(end = 6.dp),
+                )
+            }
             ContentsRowTitle(
                 row = row,
                 titleStyle = titleStyle,
-                heading = heading,
                 ink = ink,
-                onClick = onClick,
             )
-            ContentsRowTrailing(
+            ContentsRowOverflow(
                 row = row,
-                titleStyle = titleStyle,
-                pageColumnDp = pageColumnDp,
-                number = number,
                 onRename = onRename,
                 onDelete = onDelete,
             )
@@ -345,99 +379,68 @@ private fun ContentsRow(
     }
 }
 
-/**
- * A row's title, and the way to read all of it: two lines then an ellipsis, with a long press opening the whole
- * name. The row's own tap stays the page jump, so inspecting a title never navigates.
- */
-@OptIn(ExperimentalFoundationApi::class)
+/** A row's title, kept single-column with up to two lines and ellipsis. */
 @Composable
 private fun RowScope.ContentsRowTitle(
     row: OutlineRow,
     titleStyle: androidx.compose.ui.text.TextStyle,
-    heading: Boolean,
     ink: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit,
 ) {
-    var fullTitle by remember(row.id) { mutableStateOf(false) }
-    Box(Modifier.weight(1f)) {
-        Text(
-            text = row.title,
-            style = titleStyle,
-            // Inter ships 400, 500 and 700 (`TypeContractGuardTest`): the heading step is the larger face plus
-            // the one weight the theme owns, not a 600 the family answers with 700.
-            fontWeight = if (heading) FontWeight.Medium else FontWeight.Normal,
-            color = if (row.current) MaterialTheme.colorScheme.primary else ink,
-            maxLines = ContentsRowLayout.TITLE_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = { if (row.hasDestination) onClick() }, enabled = true, onLongClick = { fullTitle = true }),
-        )
-        ToolbarMenu(expanded = fullTitle, onDismissRequest = { fullTitle = false }, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
-            Text(
-                row.title.ifBlank { "Bookmark" },
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-    }
+    Text(
+        text = row.title,
+        style = titleStyle,
+        color = if (row.current) MaterialTheme.colorScheme.primary else ink,
+        maxLines = ContentsRowLayout.TITLE_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+    )
 }
 
-/**
- * The page column and the one action gutter: the column is kept on every row (empty where a row leads nowhere)
- * so the titles end on one line and a four-digit page never narrows its neighbours, and the gutter stays empty on
- * a row the file owns because a source-PDF bookmark offers no command this app may run.
- */
+/** Single overflow menu (`⋯`) for editable notebook bookmarks: Rename and Delete. */
 @Composable
-private fun ContentsRowTrailing(
+private fun ContentsRowOverflow(
     row: OutlineRow,
-    titleStyle: androidx.compose.ui.text.TextStyle,
-    pageColumnDp: Float,
-    number: Int?,
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    Box(
-        modifier = Modifier.width(pageColumnDp.dp),
-        contentAlignment = Alignment.TopEnd,
-    ) {
-        if (number != null) {
-            Text(
-                text = "$number",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFeatureSettings = "tnum",
-                    lineHeight = titleStyle.lineHeight,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
+    if (onRename == null && onDelete == null) return
+    var menuOpen by remember(row.id) { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuOpen = true },
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = ChromeGlyph.MORE_HORIZ.imageVector(),
+                contentDescription = "Bookmark actions for ${row.title.ifBlank { "bookmark" }}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (row.current) 0.9f else 0.45f),
+                modifier = Modifier.size(18.dp),
             )
         }
-    }
-    if (onRename != null || onDelete != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        ToolbarMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            fill = com.mobixournal.ui.theme.rememberPopupPanelColor(),
+        ) {
             if (onRename != null) {
-                IconButton(onClick = onRename, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        Icons.Outlined.Edit,
-                        contentDescription = "Rename ${row.title.ifBlank { "bookmark" }}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Rename") },
+                    onClick = {
+                        menuOpen = false
+                        onRename()
+                    },
+                )
             }
             if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        ChromeGlyph.CLOSE.imageVector(),
-                        contentDescription = "Delete ${row.title.ifBlank { "bookmark" }}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    },
+                )
             }
         }
-    } else {
-        Spacer(Modifier.width(ContentsRowLayout.ACTION_DP.dp))
     }
 }
 
@@ -526,13 +529,13 @@ private fun DeleteQuestion(
 @Composable
 private fun ContentsChevron(branched: Boolean, expanded: Boolean, title: String, onToggle: () -> Unit) {
     if (!branched) {
-        Spacer(Modifier.width(ContentsRowLayout.BRANCH_DP.dp))
+        Spacer(Modifier.width(28.dp))
         return
     }
     IconButton(
         onClick = onToggle,
         modifier = Modifier
-            .size(ContentsRowLayout.BRANCH_DP.dp)
+            .size(28.dp)
             .semantics {
                 contentDescription = if (expanded) "Collapse $title" else "Expand $title"
             },
@@ -541,7 +544,7 @@ private fun ContentsChevron(branched: Boolean, expanded: Boolean, title: String,
             imageVector = (if (expanded) ChromeGlyph.CHEVRON_DOWN else ChromeGlyph.CHEVRON_RIGHT).imageVector(),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
         )
     }
 }

@@ -172,12 +172,9 @@ fun PageSidebar(
     val drag = remember(listState) { PageDragHandle(listState) }
     val selection = tab.pickedPages.sanitized(tab.pageCount)
     PageListGestures(listState, drag)
-
     Column(
         modifier
             .width(SIDEBAR_WIDTH).fillMaxHeight()
-            // The flat dock's material, the same one the inspector lane wears on the other side: the band's
-            // opaque tone and **one** 1 dp divider against the canvas, no rim all round and no lift.
             .bandSurface(DesktopTheme.glass)
             .bandDivider(BandEdge.END)
             .padding(top = 12.dp),

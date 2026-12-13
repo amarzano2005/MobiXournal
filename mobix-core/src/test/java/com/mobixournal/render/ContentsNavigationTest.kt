@@ -88,4 +88,26 @@ class ContentsNavigationTest {
         val start = ContentsNavigation()
         assertEquals(start, start.against(rows))
     }
+
+    @Test
+    fun `toggledAll collapses all open branches and expands them again when all are closed`() {
+        val tree = listOf(
+            OutlineRow(id = "bkm_1", title = "Ch 1", depth = 0, page = 0),
+            OutlineRow(id = "bkm_2", title = "Sec 1.1", depth = 1, page = 1),
+            OutlineRow(id = "bkm_3", title = "Ch 2", depth = 0, page = 2),
+            OutlineRow(id = "bkm_4", title = "Sec 2.1", depth = 1, page = 3),
+        )
+        val initial = ContentsNavigation().against(tree, closeNewBranches = true)
+        assertEquals(setOf("bkm_1", "bkm_3"), initial.collapsed)
+        assertEquals(false, initial.hasAnyExpandedBranch(tree))
+
+        val expanded = initial.toggledAll(tree)
+        assertEquals(emptySet<String>(), expanded.collapsed)
+        assertEquals(true, expanded.hasAnyExpandedBranch(tree))
+
+        val partial = expanded.toggled("bkm_1")
+        assertEquals(true, partial.hasAnyExpandedBranch(tree))
+        val collapsedAll = partial.toggledAll(tree)
+        assertEquals(setOf("bkm_1", "bkm_3"), collapsedAll.collapsed)
+    }
 }

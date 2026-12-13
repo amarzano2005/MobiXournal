@@ -34,6 +34,18 @@ data class ContentsNavigation(
     fun toggled(id: String): ContentsNavigation =
         copy(collapsed = if (id in collapsed) collapsed - id else collapsed + id)
 
+    /** True when at least one branch in [rows] is currently expanded. */
+    fun hasAnyExpandedBranch(rows: List<OutlineRow>): Boolean =
+        PdfOutlineView.branchRows(rows).any { rows[it].id !in collapsed }
+
+    /** Collapse every branch in [rows] when any is open, or expand them all when all are closed. */
+    fun toggledAll(rows: List<OutlineRow>): ContentsNavigation {
+        val branches = PdfOutlineView.branchRows(rows).mapTo(HashSet()) { rows[it].id }
+        if (branches.isEmpty()) return this
+        val anyOpen = branches.any { it !in collapsed }
+        return copy(collapsed = if (anyOpen) collapsed + branches else collapsed - branches)
+    }
+
     /** Where the list is now: the id it shows first and that row's place among the resolved rows. */
     fun scrolledTo(id: String?, index: Int): ContentsNavigation = copy(anchorId = id, anchorIndex = index)
 

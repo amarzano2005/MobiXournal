@@ -19,6 +19,7 @@ import org.junit.Test
 import java.io.File
 
 /** Measure actual descendants, including the tooltip's text and a four-digit destination. */
+@OptIn(ExperimentalTestApi::class)
 class DesktopContentsMeasurementTest {
     @get:Rule val compose = createComposeRule()
     private val title = "A very long chapter title about optical experiments and measurements"
@@ -44,26 +45,38 @@ class DesktopContentsMeasurementTest {
     }
 
     private fun verifyRow(name: String, number: String) {
-        val titleNode = compose.onNodeWithText(name, useUnmergedTree = true)
-        val pageNode = compose.onNodeWithText(number, useUnmergedTree = true)
-        val renameNode = compose.onNodeWithContentDescription("Rename $name", useUnmergedTree = true)
-        val deleteNode = compose.onNodeWithContentDescription("Delete $name", useUnmergedTree = true)
+        val titleNode = compose.onAllNodesWithText(name, useUnmergedTree = true).onFirst()
+        val pageNode = compose.onNodeWithText("$number.", useUnmergedTree = true)
         val bounds = compose.onNodeWithTag("sidebar").fetchSemanticsNode().boundsInRoot
-        val parts = listOf(titleNode, pageNode, renameNode, deleteNode).map { it.fetchSemanticsNode().boundsInRoot }
-        parts.forEach {
+        val pageBounds = pageNode.fetchSemanticsNode().boundsInRoot
+        val titleBounds = titleNode.fetchSemanticsNode().boundsInRoot
+        listOf(pageBounds, titleBounds).forEach {
             assertTrue("$it inside $bounds", it.left >= bounds.left && it.right <= bounds.right)
             assertTrue(it.top >= bounds.top && it.bottom <= bounds.bottom)
             assertTrue(it.width > 0 && it.height > 0)
         }
-        assertTrue(parts[0].right <= parts[1].left)
-        assertTrue(parts[1].right <= parts[2].left)
-        assertTrue(parts[2].right <= parts[3].left)
-        assertTrue("actions retain a 40 dp gutter", parts[3].right - parts[2].left >= 40f)
+        assertTrue("number precedes title", pageBounds.right <= titleBounds.left)
+        compose.onNodeWithContentDescription("Rename $name", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete $name", useUnmergedTree = true).assertDoesNotExist()
+        titleNode.performMouseInput {
+            enter(center)
+            moveTo(center)
+        }
+        compose.waitForIdle()
+        val renameBounds = compose.onNodeWithContentDescription("Rename $name", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val deleteBounds = compose.onNodeWithContentDescription("Delete $name", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("actions appear inside bounds on hover", renameBounds.left >= bounds.left && deleteBounds.right <= bounds.right)
+        assertTrue("rename precedes delete", renameBounds.right <= deleteBounds.left)
+        titleNode.performMouseInput { exit() }
+        compose.waitForIdle()
         val layouts = mutableListOf<TextLayoutResult>()
         pageNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals(1, layouts.single().lineCount)
-        assertFalse("all digits fit", layouts.single().hasVisualOverflow)
-        assertTrue(layouts.single().getLineRight(0) <= parts[1].width)
+        val layout = layouts.single()
+        assertEquals(1, layout.lineCount)
+        assertFalse("no vertical overflow", layout.didOverflowHeight)
+        assertTrue("all digits fit: ${layout.getLineRight(0)} <= ${pageBounds.width}", layout.getLineRight(0) <= pageBounds.width)
     }
 
     private fun screenshot(name: String) {
@@ -77,18 +90,12 @@ class DesktopContentsMeasurementTest {
         show(true)
         verifyRow(title, "1234")
         verifyRow("Child section with a long title", "13")
-        val parent = compose.onNodeWithText("1234", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val child = compose.onNodeWithText("13", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(parent.right, child.right, 0.5f)
-        val parentMenu = compose.onNodeWithContentDescription("Delete $title", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val childMenu = compose.onNodeWithContentDescription("Delete Child section with a long title", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals(parentMenu.right, childMenu.right, 0.5f)
+        val parent = compose.onNodeWithText("1234.", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val child = compose.onNodeWithText("13.", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("child is indented further right than parent", child.left > parent.left)
         val arrow = compose.onNodeWithContentDescription("Collapse $title", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val titleBounds = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue(arrow.left >= 0 && arrow.right <= titleBounds.left)
+        assertTrue(arrow.left >= 0 && arrow.right <= parent.left)
         screenshot("expanded")
     }
 
