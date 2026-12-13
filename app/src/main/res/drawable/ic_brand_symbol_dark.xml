@@ -20,8 +20,11 @@
         <path
             android:strokeColor="#60A5FA"
             android:strokeWidth="40"
-            android:strokeLineCap="round"
-            android:pathData="M106,406 C186,406 226,316 256,256 C286,196 326,106 406,106" />
+            android:strokeLineCap="butt"
+            android:pathData="M106,406 C171.9,406 210.6,345 239,290 M273,222 C301.4,167 340.1,106 406,106" />
+        <path
+            android:fillColor="#60A5FA"
+            android:pathData="M106,386 A20,20 0 1,1 105.9,386 Z M406,86 A20,20 0 1,1 405.9,86 Z" />
         <path
             android:strokeColor="#60A5FA"
             android:strokeWidth="24"
