@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-inline-text-staticlayout-ime-and-popups-fix"
+title = "Fix Android IME focus loop, StaticLayout alignment, InkCache bypass, and animated floating bar popups"
+description = "Fixed IME open/close loop in EditorRegions paneFocus, switched BasicTextField to richVisualTransformation with plain TextFieldValue for native selection handles, added paneIndex split-view isolation and BackHandler, bypassed InkCache during inline editing and matched hidden TextElement by ref/id/value, unified ElementRenderer rich-text drawing on StaticLayout for zero-jump open/close, offset 8-handle touch targets outward, and replaced Popup alignment with AboveAnchorPopupPositionProvider + DialogPresence + liquidGlassSpringAnimation + immediate custom-color apply."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: AboveAnchorPopupPositionProvider with floatingRim and rememberFloatingSurfaceColor; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP; states: DialogPresence + liquidGlassSpringAnimation arrival/departure, zero-jump StaticLayout parity; copy: English labels; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, ToolbarMenuGuardTest, DocsGuardTest, LivingEditCoverageTest."
+
+[[task]]
 id = "android-inline-text-ux-polish"
 title = "Polish Android inline text handles, popup anchoring, chevron toggle, borders, and InkCache sync"
 description = "Anchored font/ink/highlight popups to their trigger buttons, fixed chevron reopen race with dismiss timestamp debounce, replaced borderless 0.06f pill fills with glassControlBorder, added 8-handle Desktop-parity resize/move handles matching SelectionHandlesPaint, disabled includeFontPadding for zero-jump open/close, and added InkCache hiddenGeneration + synchronous hiding on double-tap."

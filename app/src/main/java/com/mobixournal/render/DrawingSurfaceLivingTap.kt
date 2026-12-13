@@ -84,11 +84,16 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
 internal fun DrawingSurfaceView.tryFinishLivingDoubleTap(upX: Float, upY: Float): Boolean {
     val raw = taps.consumePendingLiving(upX, upY, DrawingSurfaceDefaults.TAP_SLOP_PX) ?: return false
     if (raw is TextDoubleTap) {
+        val liveElement = (pageAt(raw.pageIndex)
+            ?.layers?.getOrNull(raw.ref.layerIndex)
+            ?.elements?.getOrNull(raw.ref.elementIndex) as? TextElement)
+            ?: raw.element
         selection = ActiveSelection(raw.pageIndex, setOf(raw.ref))
         onSelectionChanged?.invoke(true)
         reportSelectionRect()
+        setHiddenTextElement(liveElement)
         render()
-        textEdits.onTextDoubleTap?.invoke(raw.pageIndex, raw.element)
+        textEdits.onTextDoubleTap?.invoke(raw.pageIndex, liveElement)
         return true
     }
     @Suppress("UNCHECKED_CAST")

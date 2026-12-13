@@ -1103,6 +1103,7 @@ private fun DrawingSurfaceView.bindEditorActions(
                 placement.yPt,
                 placement.existing,
                 openedFromSelect = false,
+                paneIndex = index,
             )
             // A formula under the LaTeX slot's tap is **picked**, not stacked on (`openPlacedTex`): the slot
             // stays in hand after it places, so the tap that means "this one" opens that formula's editor
@@ -1122,7 +1123,7 @@ private fun DrawingSurfaceView.bindEditorActions(
     textEdits.onTextDoubleTap = { pageIndex, element ->
         onActivePane(index)
         setHiddenTextElement(element)
-        ui.openInlineText(pageIndex, element.x, element.y, element, openedFromSelect = true)
+        ui.openInlineText(pageIndex, element.x, element.y, element, openedFromSelect = true, paneIndex = index)
     }
     // Remember where an instrument was posed, so it comes back there after a restart. Only the
     // instruments qualify: the ruling snap re-derives its anchor from the page. Writing only on a real change also keeps the place/restore pass from echoing a settings
@@ -1186,7 +1187,7 @@ fun EditorPaneView(
             state.surface?.applyLiveStyle(ui)
             // Request focus so key events arrive only when we are not editing an element or searching
             if (ui.editingCircuit == null && ui.editingPlot == null && ui.editingTableCell == null &&
-                ui.editingShape == null && !state.searchOpen) state.surface?.requestFocus()
+                ui.editingShape == null && ui.inlineTextSession == null && !state.searchOpen) state.surface?.requestFocus()
         }
     }
     val insetPadding = ApplyPaneChromeInsets(state, index)
@@ -1294,7 +1295,7 @@ fun EditorPaneView(
                 safeInsets = insetPadding,
                 modifier = Modifier.align(Alignment.TopStart),
             )
-            if (ui.inlineTextSession != null) {
+            if (ui.inlineTextSession?.paneIndex == index) {
                 val imeBottomPx = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
                 InlineTextBoxOverlay(
                     ui = ui,

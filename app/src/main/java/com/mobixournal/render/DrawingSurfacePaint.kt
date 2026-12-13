@@ -344,7 +344,9 @@ internal fun DrawingSurfaceView.drawPageElements(canvas: Canvas, box: PageBox) {
         return
     }
     val scrolling = scroll.active || momentum.isFlinging || viewport.chromeAnimating
-    if (inkCacheUsable && inkCache.draw(canvas, box, scrollX, scrollY, hidden, preferStandIn = scrolling, skipRasterize = deferRaster())) return
+    if (elementRenderer.hiddenTextElement == null && inkCacheUsable &&
+        inkCache.draw(canvas, box, scrollX, scrollY, hidden, preferStandIn = scrolling, skipRasterize = deferRaster())
+    ) return
     PageRenderer.drawElements(
         canvas, box.page, box.scale, box.leftPx - scrollX, box.topPx - scrollY,
         strokePainter, elementRenderer, hidden, visibleBounds(box),

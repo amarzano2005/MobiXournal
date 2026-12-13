@@ -6,16 +6,33 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
+import android.text.Layout
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.MetricAffectingSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.UnderlineSpan
 import android.util.Log
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.ImageElement
 import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.TexImageElement
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import java.util.IdentityHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Draws the non-stroke [Element]s — text boxes, images, and LaTeX images — onto the page canvas.
@@ -41,7 +58,7 @@ class ElementRenderer(
     /** Guards [bitmapCache]: [trim] can arrive from another cache's worker thread. */
     private val lock = Any()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val richTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     /** Text element currently open in the inline Compose editor; skipped here to avoid ghosting. */
     @Volatile
@@ -105,9 +122,12 @@ class ElementRenderer(
         when (element) {
             is TextElement -> {
                 val hidden = hiddenTextElement
-                if (hidden == null || (element !== hidden && element != hidden)) {
-                    drawText(canvas, element, scale, offsetX, offsetY)
-                }
+                val isHidden = hidden != null && (
+                    element === hidden ||
+                        (element.id != null && element.id == hidden.id) ||
+                        element == hidden
+                    )
+                if (!isHidden) drawText(canvas, element, scale, offsetX, offsetY)
             }
             is ImageElement -> drawImage(canvas, element, scale, offsetX, offsetY)
             is TexImageElement -> drawTex(canvas, element, scale, offsetX, offsetY)
@@ -136,40 +156,100 @@ class ElementRenderer(
     }
 
     private fun drawRichText(canvas: Canvas, t: TextElement, scale: Float, offsetX: Float, offsetY: Float) {
-        val result = RichTextLayout.layout(t)
+        val spannable = buildRichSpannable(t, scale)
+        richTextPaint.typeface = typefaceFor(t.font)
+        richTextPaint.textSize = (t.size * scale).toFloat().coerceAtLeast(1f)
+        richTextPaint.color = t.color
+        val widthPx = if (t.widthPt != null) {
+            (t.widthPt!! * scale).roundToInt().coerceAtLeast(1)
+        } else {
+            val maxLine = (0..spannable.length).let {
+                spannable.toString().split('\n').maxOfOrNull { line ->
+                    StaticLayout.getDesiredWidth(line, richTextPaint)
+                } ?: 0f
+            }
+            ceil(maxLine).toInt().coerceAtLeast(1)
+        }
+        val layoutAlign = when (t.align) {
+            TextAlign.LEFT, TextAlign.JUSTIFY -> Layout.Alignment.ALIGN_NORMAL
+            TextAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
+            TextAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
+        }
+        val spacingMult = t.lineSpacing.toFloat().coerceAtLeast(0.5f)
+        val staticLayout = StaticLayout.Builder
+            .obtain(spannable, 0, spannable.length, richTextPaint, widthPx)
+            .setAlignment(layoutAlign)
+            .setIncludePad(false)
+            .setLineSpacing(0f, spacingMult)
+            .apply {
+                if (t.align == TextAlign.JUSTIFY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
+                }
+            }
+            .build()
         val originX = offsetX + (t.x * scale).toFloat()
         val originY = offsetY + (t.y * scale).toFloat()
-        for (line in result.lines) {
-            val baselineY = originY + (line.baselineYOffsetPt * scale).toFloat()
-            val topY = originY + (line.topOffsetPt * scale).toFloat()
-            val bottomY = topY + (line.lineHeightPt * scale).toFloat()
-            val lineStartX = originX + (line.lineXOffsetPt * scale).toFloat()
-            if (line.prefix != null) {
-                textPaint.isUnderlineText = false
-                textPaint.isStrikeThruText = false
-                textPaint.color = t.color
-                textPaint.textSize = (t.size * scale).toFloat()
-                textPaint.typeface = typefaceFor(t.font)
-                val prefixX = originX + ((line.lineXOffsetPt - line.prefixWidthPt).coerceAtLeast(0.0) * scale).toFloat()
-                canvas.drawText(line.prefix!!, prefixX, baselineY, textPaint)
-            }
-            for (seg in line.segments) {
-                val segX = lineStartX + (seg.xOffsetPt * scale).toFloat()
-                val segW = (seg.widthPt * scale).toFloat()
-                if (seg.highlightColor != null && segW > 0f) {
-                    highlightPaint.color = seg.highlightColor!!
-                    canvas.drawRect(segX, topY, segX + segW, bottomY, highlightPaint)
+        canvas.save()
+        canvas.translate(originX, originY)
+        staticLayout.draw(canvas)
+        canvas.restore()
+    }
+
+    private fun buildRichSpannable(t: TextElement, scale: Float): SpannableStringBuilder {
+        val fd = FontDescription.parse(t.font)
+        val runs = t.runs ?: listOf(TextRun(text = t.content, bold = fd.bold, italic = fd.italic))
+        val sb = SpannableStringBuilder()
+        var lineIndex = 0
+        var atLineStart = true
+
+        fun appendListPrefixIfNeeded() {
+            if (!atLineStart || t.listKind == TextListKind.NONE) return
+            val prefix = if (t.listKind == TextListKind.BULLET) "• " else "${lineIndex + 1}. "
+            val pStart = sb.length
+            sb.append(prefix)
+            sb.setSpan(ForegroundColorSpan(t.color), pStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(
+                AbsoluteSizeSpan((t.size * scale).roundToInt().coerceAtLeast(1), false),
+                pStart,
+                sb.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            sb.setSpan(TypefaceSpanCompat(typefaceFor(t.font)), pStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            atLineStart = false
+        }
+
+        for (run in runs) {
+            val parts = run.text.split('\n')
+            parts.forEachIndexed { idx, part ->
+                if (idx > 0) {
+                    sb.append('\n')
+                    lineIndex += 1
+                    atLineStart = true
                 }
-                textPaint.color = seg.color
-                textPaint.textSize = (seg.size * scale).toFloat()
-                textPaint.typeface = typefaceFor(FontDescription(seg.font, seg.bold, seg.italic).compose())
-                textPaint.isUnderlineText = seg.underline
-                textPaint.isStrikeThruText = seg.strikethrough
-                canvas.drawText(seg.text, segX, baselineY, textPaint)
+                appendListPrefixIfNeeded()
+                if (part.isNotEmpty()) {
+                    val start = sb.length
+                    sb.append(part)
+                    val end = sb.length
+                    val rFont = FontDescription(run.font ?: fd.family, run.bold, run.italic).compose()
+                    val rSizePx = ((run.size ?: t.size) * scale).roundToInt().coerceAtLeast(1)
+                    sb.setSpan(TypefaceSpanCompat(typefaceFor(rFont)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(AbsoluteSizeSpan(rSizePx, false), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(ForegroundColorSpan(run.color ?: t.color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (run.highlightColor != null) {
+                        sb.setSpan(BackgroundColorSpan(run.highlightColor!!), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    if (run.underline) sb.setSpan(UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (run.strikethrough) sb.setSpan(StrikethroughSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
         }
-        textPaint.isUnderlineText = false
-        textPaint.isStrikeThruText = false
+        return sb
+    }
+
+    private class TypefaceSpanCompat(private val typeface: Typeface) : MetricAffectingSpan() {
+        override fun updateDrawState(tp: TextPaint) { tp.typeface = typeface }
+        override fun updateMeasureState(tp: TextPaint) { tp.typeface = typeface }
     }
 
     /**

@@ -182,6 +182,7 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         yPt: Double,
         existing: com.mobixournal.format.model.TextElement?,
         openedFromSelect: Boolean,
+        paneIndex: Int = 0,
     ) {
         nextInlineTextSessionId += 1L
         inlineTextSession = InlineTextSession(
@@ -191,6 +192,7 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
             openedFromSelect = openedFromSelect,
             initialXPt = xPt,
             initialYPt = yPt,
+            paneIndex = paneIndex,
         )
     }
 

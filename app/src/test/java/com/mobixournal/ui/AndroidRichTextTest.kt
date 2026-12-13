@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import com.mobixournal.format.model.TextListKind
 import com.mobixournal.format.model.TextRun
@@ -115,5 +116,42 @@ class AndroidRichTextTest {
         assertNotNull(state.activeStyle().highlightColor)
         state.toggleHighlight(0x80FFE066.toInt())
         assertNull(state.activeStyle().highlightColor)
+    }
+
+    @Test
+    fun `toAnnotatedString preserves legacy baseFont bold when runs are empty`() {
+        val annotated = AndroidRichText.toAnnotatedString(
+            plainText = "Legacy",
+            runs = emptyList(),
+            baseFont = "Sans Bold",
+            baseSizePt = 12.0,
+            baseColorArgb = 0xFF000000.toInt(),
+            scale = 1f,
+            density = Density(1f),
+        )
+        assertEquals(1, annotated.spanStyles.size)
+        assertEquals(FontWeight.Bold, annotated.spanStyles[0].item.fontWeight)
+    }
+
+    @Test
+    fun `richVisualTransformation styles runs and prepends list bullets`() {
+        val vt = AndroidRichText.richVisualTransformation(
+            runs = listOf(TextRun(text = "Item", bold = true)),
+            baseFont = "Sans",
+            baseSizePt = 12.0,
+            baseColorArgb = 0xFF000000.toInt(),
+            listKind = TextListKind.BULLET,
+            scale = 1f,
+            density = Density(1f),
+            selStart = 0,
+            selEnd = 0,
+            selectionOverlay = null,
+        )
+        val transformed = vt.filter(AnnotatedString("Item"))
+        assertEquals("• Item", transformed.text.text)
+        assertEquals(1, transformed.text.spanStyles.size)
+        assertEquals(2, transformed.text.spanStyles[0].start)
+        assertEquals(6, transformed.text.spanStyles[0].end)
+        assertEquals(FontWeight.Bold, transformed.text.spanStyles[0].item.fontWeight)
     }
 }

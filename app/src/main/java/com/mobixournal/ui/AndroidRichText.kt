@@ -268,7 +268,7 @@ internal object AndroidRichText {
     ): AnnotatedString = buildAnnotatedString {
         val fd = FontDescription.parse(baseFont)
         val effectiveRuns = if (runs.isEmpty() && plainText.isNotEmpty()) {
-            listOf(TextRun(text = plainText))
+            listOf(TextRun(text = plainText, bold = fd.bold, italic = fd.italic))
         } else {
             runs
         }
@@ -313,6 +313,41 @@ internal object AndroidRichText {
                 addStyle(SpanStyle(background = compositedBg), overlapStart, overlapEnd)
             }
             pos = runEnd
+        }
+    }
+
+    /**
+     * Rich [VisualTransformation] that styles runs, composites selection over highlight, and
+     * prepends list prefixes without mutating [TextFieldValue.text] or resetting IME selection.
+     */
+    fun richVisualTransformation(
+        runs: List<TextRun>,
+        baseFont: String,
+        baseSizePt: Double,
+        baseColorArgb: Int,
+        listKind: TextListKind,
+        scale: Float,
+        density: Density,
+        selStart: Int,
+        selEnd: Int,
+        selectionOverlay: Color?,
+    ): VisualTransformation = VisualTransformation { text ->
+        val styled = toAnnotatedString(
+            plainText = text.text,
+            runs = runs,
+            baseFont = baseFont,
+            baseSizePt = baseSizePt,
+            baseColorArgb = baseColorArgb,
+            scale = scale,
+            density = density,
+            selStart = selStart,
+            selEnd = selEnd,
+            selectionOverlay = selectionOverlay,
+        )
+        if (listKind == TextListKind.NONE) {
+            TransformedText(styled, OffsetMapping.Identity)
+        } else {
+            listVisualTransformation(listKind).filter(styled)
         }
     }
 

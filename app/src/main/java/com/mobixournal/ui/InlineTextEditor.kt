@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -49,10 +50,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.format.FontDescription
+import com.mobixournal.format.model.ElementId
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
 import com.mobixournal.format.model.TextListKind
 import com.mobixournal.format.model.TextRun
+import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.PageTransform
 import com.mobixournal.render.clearSelection
 import com.mobixournal.render.commitInlineText
@@ -70,6 +73,7 @@ class InlineTextSession(
     val openedFromSelect: Boolean,
     val initialXPt: Double,
     val initialYPt: Double,
+    val paneIndex: Int = 0,
 )
 
 internal val INLINE_TEXT_FAMILIES = listOf("Sans", "Serif", "Monospace")
@@ -84,7 +88,11 @@ internal class InlineTextBoxState(
 
     var xPt by mutableStateOf(existing?.x ?: session.initialXPt)
     var yPt by mutableStateOf(existing?.y ?: session.initialYPt)
-    var widthPt by mutableStateOf(existing?.widthPt ?: 260.0)
+    var widthPt by mutableStateOf(
+        existing?.widthPt
+            ?: existing?.let { max(260.0, ElementBounds.of(it).width + 24.0) }
+            ?: 260.0,
+    )
     var minHeightPt by mutableStateOf(0.0)
     var baseFont by mutableStateOf(
         existing?.font ?: FontDescription(defaults.family, defaults.bold, defaults.italic).compose(),
@@ -246,7 +254,7 @@ internal class InlineTextBoxState(
         val text = textFieldValue.text
         if (text.isBlank()) return null
         val effectiveRuns = runs.takeIf { it.isNotEmpty() }
-        return TextElement(
+        val base = TextElement(
             font = baseFont,
             size = baseSize,
             x = xPt,
@@ -258,7 +266,11 @@ internal class InlineTextBoxState(
             align = align,
             lineSpacing = lineSpacing,
             listKind = listKind,
+            id = existing?.id,
+            extraAttrs = existing?.extraAttrs ?: emptyMap(),
+            unknown = existing?.unknown ?: emptyMap(),
         )
+        return if (base.id != null) base else ElementId.withId(base) as TextElement
     }
 
     fun updateDefaults(defaults: TextDefaults) {
@@ -346,6 +358,8 @@ internal fun BoxScope.InlineTextBoxOverlay(
     val boxTopPx = transform.toViewY(state.yPt)
     val commitClose = { commitAndCloseInlineText(ui, pane, session, state) }
 
+    BackHandler { commitClose() }
+
     // Outside-tap backdrop commits and closes cleanly (and clears selection when opened from Select).
     Box(
         modifier = Modifier
@@ -387,15 +401,12 @@ private fun InlineTextBoxFrame(
     val selectionColors = remember(accent) {
         TextSelectionColors(handleColor = accent, backgroundColor = Color.Transparent)
     }
-    val visualTransformation = remember(state.listKind) {
-        AndroidRichText.listVisualTransformation(state.listKind)
-    }
-    val annotated = AndroidRichText.toAnnotatedString(
-        plainText = state.textFieldValue.text,
+    val visualTransformation = AndroidRichText.richVisualTransformation(
         runs = state.runs,
         baseFont = state.baseFont,
         baseSizePt = state.baseSize,
         baseColorArgb = state.baseColor,
+        listKind = state.listKind,
         scale = transform.scale,
         density = density,
         selStart = state.textFieldValue.selection.start,
@@ -417,7 +428,7 @@ private fun InlineTextBoxFrame(
         ) {
             CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
                 BasicTextField(
-                    value = state.textFieldValue.copy(annotatedString = annotated),
+                    value = state.textFieldValue,
                     onValueChange = { state.onValueChange(it) },
                     textStyle = TextStyle(
                         color = Color(state.baseColor),
@@ -426,10 +437,6 @@ private fun InlineTextBoxFrame(
                         lineHeight = AndroidRichText.scaledSp(state.baseSize * state.lineSpacing, transform.scale, density),
                         textAlign = AndroidRichText.composeAlign(state.align),
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Proportional,
-                            trim = LineHeightStyle.Trim.Both,
-                        ),
                     ),
                     cursorBrush = SolidColor(accent),
                     visualTransformation = visualTransformation,
@@ -465,6 +472,7 @@ private fun InlineTextHandles(
     val density = LocalDensity.current
     val hitPx = with(density) { 24.dp.toPx() }
     val halfHit = hitPx / 2f
+    val outward = with(density) { 10.dp.toPx() }
 
     fun curScale(): Float = surface.pageTransform(transform.pageIndex)?.scale ?: transform.scale
 
@@ -496,21 +504,21 @@ private fun InlineTextHandles(
         state.minHeightPt = (curH + dyPx / curScale()).coerceIn(24.0, maxH)
     }
 
-    // 4 diagonal corner squares (matching SelectionHandlesPaint)
-    CornerHandle(sessionId, -halfHit, -halfHit, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit, -halfHit, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
-    CornerHandle(sessionId, -halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
-    CornerHandle(sessionId, boxWidthPx - halfHit, boxHeightPx - halfHit, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
+    // 4 diagonal corner squares pushed outward so touch targets sit outside the text field
+    CornerHandle(sessionId, -halfHit - outward, -halfHit - outward, accent) { dx, dy -> resizeLeft(dx); resizeTop(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit + outward, -halfHit - outward, accent) { dx, dy -> resizeRight(dx); resizeTop(dy) }
+    CornerHandle(sessionId, -halfHit - outward, boxHeightPx - halfHit + outward, accent) { dx, dy -> resizeLeft(dx); resizeBottom(dy) }
+    CornerHandle(sessionId, boxWidthPx - halfHit + outward, boxHeightPx - halfHit + outward, accent) { dx, dy -> resizeRight(dx); resizeBottom(dy) }
 
-    // 4 edge pills: top moves box, left/right/bottom resize
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit, horizontal = true, accent = accent) { dx, dy ->
+    // 4 edge pills pushed outward: top moves box, left/right/bottom resize
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, -halfHit - outward, horizontal = true, accent = accent) { dx, dy ->
         val s = curScale()
         state.xPt = (state.xPt + dx / s).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
         state.yPt = (state.yPt + dy / s).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
     }
-    EdgePillHandle(sessionId, -halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
-    EdgePillHandle(sessionId, boxWidthPx - halfHit, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
-    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
+    EdgePillHandle(sessionId, -halfHit - outward, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeLeft(dx) }
+    EdgePillHandle(sessionId, boxWidthPx - halfHit + outward, boxHeightPx / 2f - halfHit, horizontal = false, accent = accent) { dx, _ -> resizeRight(dx) }
+    EdgePillHandle(sessionId, boxWidthPx / 2f - halfHit, boxHeightPx - halfHit + outward, horizontal = true, accent = accent) { _, dy -> resizeBottom(dy) }
 }
 
 @Composable

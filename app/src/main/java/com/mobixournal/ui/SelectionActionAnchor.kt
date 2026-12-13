@@ -160,7 +160,11 @@ fun SelectionActionAnchor(
         canEditText = caps.canEditText,
         onEditText = {
             if (selectedText != null && selectedTextPage != null) {
-                ui.openInlineText(selectedTextPage, selectedText.x, selectedText.y, selectedText, openedFromSelect = true)
+                val paneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
+                ui.openInlineText(
+                    selectedTextPage, selectedText.x, selectedText.y, selectedText,
+                    openedFromSelect = true, paneIndex = paneIndex,
+                )
             }
         },
         splineSelected = caps.canEditSpline,

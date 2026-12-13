@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,20 +45,32 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextListKind
+import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.glassControlBorder
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import kotlin.math.roundToInt
 
 private val DEFAULT_HIGHLIGHT_ARGB = 0x80FFE066.toInt()
 private val BAR_ITEM_SHAPE = RoundedCornerShape(10.dp)
+private val POPUP_CORNER_SHAPE = RoundedCornerShape(14.dp)
 private val BAR_LABEL_STYLE = TextStyle(
     fontSize = 13.sp,
     fontWeight = FontWeight.Medium,
@@ -69,6 +82,33 @@ private val BAR_LABEL_STYLE = TextStyle(
 )
 
 private enum class FloatingBarPopup { FONT, INK_COLOR, HIGHLIGHT_COLOR }
+
+/**
+ * Positions a floating-bar popup directly above [anchorBounds] with [gapDp] clearance so it
+ * never overlaps its trigger button, and reports the matching [TransformOrigin] for spring motion.
+ */
+private class AboveAnchorPopupPositionProvider(
+    density: Density,
+    gapDp: Dp = 6.dp,
+    private val onOrigin: (TransformOrigin) -> Unit,
+) : PopupPositionProvider {
+    private val gapPx = with(density) { gapDp.roundToPx() }
+    private val marginPx = with(density) { 8.dp.roundToPx() }
+
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
+        val x = (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(marginPx, maxX)
+        val y = (anchorBounds.top - popupContentSize.height - gapPx).coerceAtLeast(marginPx)
+        val pivotX = ((anchorBounds.center.x - x).toFloat() / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        onOrigin(TransformOrigin(pivotX, 1f))
+        return IntOffset(x, y)
+    }
+}
 
 /**
  * Single-row frosted-glass formatting bar hovering directly above the IME while an inline text
@@ -101,8 +141,26 @@ internal fun TextFloatingBar(
         openPopup = null
     }
 
-    CustomColorEditor(visible = editingCustomInk, palette = palette, onDismiss = { editingCustomInk = false })
-    CustomColorEditor(visible = editingCustomHighlight, palette = palette, onDismiss = { editingCustomHighlight = false })
+    CustomColorEditor(
+        visible = editingCustomInk,
+        palette = palette,
+        onDismiss = { editingCustomInk = false },
+        onRedefine = { c ->
+            palette.redefineCustom(c)
+            state.setInkColor(c)
+        },
+    )
+    CustomColorEditor(
+        visible = editingCustomHighlight,
+        palette = palette,
+        onDismiss = { editingCustomHighlight = false },
+        onRedefine = { c ->
+            palette.redefineCustom(c)
+            val hl = (c and 0x00FFFFFF) or 0x70000000
+            lastHighlightArgb = hl
+            state.setHighlightColor(hl)
+        },
+    )
 
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
@@ -200,16 +258,28 @@ private fun AnchoredBarPopup(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (!expanded) return
-    val yOffsetPx = -with(LocalDensity.current) { 46.dp.roundToPx() }
-    Popup(
-        alignment = Alignment.TopCenter,
-        offset = IntOffset(0, yOffsetPx),
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = false),
-    ) {
-        FloatingSurface(modifier = Modifier.blockCanvasPointers()) {
-            content()
+    DialogPresence(expanded) {
+        val density = LocalDensity.current
+        var origin by remember { mutableStateOf(TransformOrigin(0.5f, 1f)) }
+        val provider = remember(density) {
+            AboveAnchorPopupPositionProvider(density = density) { origin = it }
+        }
+        val fill = rememberFloatingSurfaceColor()
+        Popup(
+            popupPositionProvider = provider,
+            onDismissRequest = onDismiss,
+            properties = PopupProperties(focusable = false),
+        ) {
+            Box(
+                modifier = Modifier
+                    .liquidGlassSpringAnimation(origin = origin, role = DesignTokens.GlassMotion.SurfaceRole.POPOVER)
+                    .clip(POPUP_CORNER_SHAPE)
+                    .background(fill)
+                    .floatingRim()
+                    .blockCanvasPointers(),
+            ) {
+                content()
+            }
         }
     }
 }
@@ -220,8 +290,8 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = Modifier
-            .width(156.dp)
-            .heightIn(max = 180.dp)
+            .width(132.dp)
+            .heightIn(max = 160.dp)
             .verticalScroll(rememberScrollState())
             .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -235,7 +305,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
                     .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)
                     .then(if (selected) Modifier.glassControlBorder(BAR_ITEM_SHAPE, selected = true) else Modifier)
                     .clickable(role = Role.Button) { onSelect(family) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -250,7 +320,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
                         imageVector = ChromeGlyph.CHECK.imageVector(),
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(13.dp),
                     )
                 }
             }
@@ -265,9 +335,10 @@ private fun HighlightPalettePopupContent(
     onSelect: (Int?) -> Unit,
     onEditCustom: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    Row(
+        modifier = Modifier.padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ColorPaletteRows(
             selected = activeHighlight?.let { it or 0xFF000000.toInt() },
@@ -277,15 +348,15 @@ private fun HighlightPalettePopupContent(
             compact = true,
         )
         if (activeHighlight != null) {
-            Row(
+            Box(
                 modifier = Modifier
                     .focusProperties { canFocus = false }
+                    .size(28.dp)
                     .clip(BAR_ITEM_SHAPE)
                     .glassControlBorder(BAR_ITEM_SHAPE)
                     .clickable(role = Role.Button) { onSelect(null) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .semantics { contentDescription = "Clear highlight" },
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = ChromeGlyph.CLOSE.imageVector(),
@@ -293,7 +364,6 @@ private fun HighlightPalettePopupContent(
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(14.dp),
                 )
-                Text(text = "No highlight", style = BAR_LABEL_STYLE, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -461,7 +531,7 @@ private fun InkColorPickerButton(
                 onPick = onPickColor,
                 onEditCustom = onEditCustom,
                 compact = true,
-                modifier = Modifier.padding(6.dp),
+                modifier = Modifier.padding(4.dp),
             )
         }
     }
