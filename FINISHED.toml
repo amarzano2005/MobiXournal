@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-import-crash-pc-open-and-bookmark-dialog"
+title = "Fix mobile Import PDF crash, align PC Open PDF, and add modal bookmark dialog"
+description = "app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt, desktop/src/main/java/com/mobixournal/desktop/shell/DesktopShell.kt, app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt, docs/pdf.md"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: FloatingDialog modal + measured two-column tablet grid; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/ADD/BOOKMARK; states: tablet-two-col/phone-single-col/modal-edit/error; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "mobile-import-pdf-studio-and-bookmark-align"
 title = "Align desktop bookmark indent and redesign mobile Import PDF dialog"
 description = "desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt, app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt, app/src/main/java/com/mobixournal/ui/PdfImportPagesGrid.kt, docs/pdf.md"

@@ -26,7 +26,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import com.mobixournal.ui.theme.FloatingDialog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
@@ -148,15 +156,14 @@ internal fun PdfContentsPanel(
         ContentsRowsBlock(
             rows = rows,
             shown = shown,
-            adding = adding,
             session = session,
             onGoToPage = onGoToPage,
-            onAdd = onAdd,
             onRename = onRename,
             onDelete = onDelete,
             onMove = onMove,
             modifier = Modifier.weight(1f),
         )
+        BookmarkEditDialogHost(editing = editing, session = session, onAdd = onAdd, onRename = onRename)
     }
 }
 
@@ -201,51 +208,18 @@ private fun ContentsScrollAnchor(session: ContentsSession, shown: List<OutlineRo
 private fun ContentsRowsBlock(
     rows: List<OutlineRow>,
     shown: List<OutlineRow>,
-    adding: Boolean,
     session: ContentsSession,
     onGoToPage: (Int) -> Unit,
-    onAdd: (String, Int?) -> OutlineEdits.Result,
-    onRename: (String, String) -> OutlineEdits.Result,
-    onDelete: (String) -> OutlineEdits.Result,
+    @Suppress("UNUSED_PARAMETER") onRename: (String, String) -> OutlineEdits.Result,
+    @Suppress("UNUSED_PARAMETER") onDelete: (String) -> OutlineEdits.Result,
     @Suppress("UNUSED_PARAMETER") onMove: (String, Int) -> OutlineEdits.Result,
     modifier: Modifier,
 ) {
     val editing = session.editing
-    val widest = remember(rows) { largestPageNumber(rows) }
     BoxWithConstraints(modifier) {
         val widthDp = maxWidth.value
-        val pageColumnDp = ContentsRowLayout.pageColumnDp(
-            largestPageNumber = widest,
-            rowWidthDp = widthDp,
-            fontScale = LocalDensity.current.fontScale,
-        )
         LazyColumn(state = session.list) {
-            item(key = "add-draft") {
-                AnimatedVisibility(
-                    visible = adding,
-                    enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-                    exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
-                ) {
-                    AddDraftRow(
-                        page = editing.addPage,
-                        pageColumnDp = pageColumnDp,
-                        title = editing.title,
-                        error = editing.error,
-                        onTitle = editing::typed,
-                        onSave = {
-                            val result = onAdd(editing.title, editing.addPage)
-                            if (result is OutlineEdits.Result.Ok) {
-                                session.revealId = result.tree.nodes.last().id
-                                session.navigation = session.navigation.withQuery("")
-                            }
-                            editing.submit(result)
-                        },
-                        onCancel = editing::cancel,
-                    )
-                }
-            }
             itemsIndexed(shown, key = { _, row -> row.id }, contentType = { _, _ -> "bookmark" }) { index, row ->
-                val renaming = (editing.draft as? ContentsEdit.Renaming)?.takeIf { it.row.id == row.id }
                 ContentsRow(
                     row = row,
                     rowWidthDp = widthDp,
@@ -259,21 +233,11 @@ private fun ContentsRowsBlock(
                     // bookmark, and it becomes the notebook's the moment one is added.
                     onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
                     onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
-                    renaming = renaming != null,
-                    title = editing.title,
-                    error = editing.error,
-                    onTitle = editing::typed,
-                    onSaveDraft = { editing.submit(onRename(row.id, editing.title)) },
-                    onCancelDraft = editing::cancel,
                 )
             }
         }
     }
 }
-
-/** The widest page number the card will print — the number its column is reserved from. */
-private fun largestPageNumber(rows: List<OutlineRow>): Int =
-    rows.maxOfOrNull { if (it.hasDestination) it.page!! + 1 else 0 } ?: 0
 
 /**
  * One Contents row: its chevron, its title indented by depth, and the page it leads to in a column of its own.
@@ -284,7 +248,6 @@ private fun largestPageNumber(rows: List<OutlineRow>): Int =
  * (a chapter's row still jumps to the chapter), and an ancestor kept only for the filter's context is drawn
  * dimmer than the hit, so a search shows its one answer instead of shouting the path to it.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContentsRow(
     row: OutlineRow,
@@ -294,12 +257,6 @@ private fun ContentsRow(
     onClick: () -> Unit,
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
-    renaming: Boolean = false,
-    title: String = "",
-    error: String? = null,
-    onTitle: (String) -> Unit = {},
-    onSaveDraft: () -> Unit = {},
-    onCancelDraft: () -> Unit = {},
 ) {
     val heading = ContentsRowLayout.isHeading(row.depth)
     val number = row.page?.plus(1)
@@ -314,9 +271,9 @@ private fun ContentsRow(
         MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal)
     }
     val startIndentDp = if (heading) {
-        8f
+        0f
     } else {
-        (36f + (row.depth - 1).coerceAtLeast(0) * 14f).coerceAtMost((rowWidthDp - 140f).coerceAtLeast(24f))
+        (28f + (row.depth - 1).coerceAtLeast(0) * 14f).coerceAtMost((rowWidthDp - 140f).coerceAtLeast(24f))
     }
     val rowShape = RoundedCornerShape(10.dp)
     Row(
@@ -329,8 +286,7 @@ private fun ContentsRow(
                 if (row.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                 else androidx.compose.ui.graphics.Color.Transparent,
             )
-            // A disabled clickable ancestor also blocks the inline field's focus.
-            .then(if (renaming) Modifier else Modifier.clickable(enabled = row.hasDestination, role = Role.Button, onClick = onClick))
+            .clickable(enabled = row.hasDestination, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = ContentsRowLayout.announcement(row.title, number)
             }
@@ -345,36 +301,24 @@ private fun ContentsRow(
         if (heading) {
             ContentsChevron(branched = row.branch, expanded = row.expanded, title = row.title, onToggle = onToggle)
         }
-        if (renaming) {
-            ContentsTitleField(
-                value = title,
-                error = error,
-                placeholder = "Title",
-                onValue = onTitle,
-                onSave = onSaveDraft,
-                onCancel = onCancelDraft,
-                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
-            )
-        } else {
-            ContentsRowTitle(
-                row = row,
-                titleStyle = titleStyle,
-                ink = ink,
-            )
-            if (number != null) {
-                Text(
-                    text = "$number",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    color = if (row.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            ContentsRowOverflow(
-                row = row,
-                onRename = onRename,
-                onDelete = onDelete,
+        ContentsRowTitle(
+            row = row,
+            titleStyle = titleStyle,
+            ink = ink,
+        )
+        if (number != null) {
+            Text(
+                text = "$number",
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                color = if (row.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp),
             )
         }
+        ContentsRowOverflow(
+            row = row,
+            onRename = onRename,
+            onDelete = onDelete,
+        )
     }
 }
 
@@ -443,46 +387,89 @@ private fun ContentsRowOverflow(
     }
 }
 
-/**
- * The draft **Add bookmark** opens: a compact row above its neighbours, holding the name being typed and the
- * page it captured when the command was pressed. A page turned while typing cannot move the bookmark, because
- * the destination was fixed before the first letter.
- */
 @Composable
-private fun AddDraftRow(
+private fun BookmarkEditDialogHost(
+    editing: ContentsEditHost,
+    session: ContentsSession,
+    onAdd: (String, Int?) -> OutlineEdits.Result,
+    onRename: (String, String) -> OutlineEdits.Result,
+) {
+    val draft = editing.draft
+    if (draft !is ContentsEdit.Adding && draft !is ContentsEdit.Renaming) return
+    BookmarkEditDialog(
+        isAdd = draft is ContentsEdit.Adding,
+        page = (draft as? ContentsEdit.Adding)?.page ?: (draft as? ContentsEdit.Renaming)?.row?.page,
+        title = editing.title,
+        error = editing.error,
+        onTitle = editing::typed,
+        onSave = {
+            if (draft is ContentsEdit.Adding) {
+                val result = onAdd(editing.title, draft.page)
+                if (result is OutlineEdits.Result.Ok) {
+                    session.revealId = result.tree.nodes.last().id
+                    session.navigation = session.navigation.withQuery("")
+                }
+                editing.submit(result)
+            } else if (draft is ContentsEdit.Renaming) {
+                editing.submit(onRename(draft.row.id, editing.title))
+            }
+        },
+        onCancel = editing::cancel,
+    )
+}
+
+/** Dedicated modal dialog for adding or renaming a bookmark on mobile without shifting the sidebar list. */
+@Composable
+private fun BookmarkEditDialog(
+    isAdd: Boolean,
     page: Int?,
-    pageColumnDp: Float,
     title: String,
     error: String?,
     onTitle: (String) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Spacer(Modifier.width(ContentsRowLayout.BRANCH_DP.dp))
-        ContentsTitleField(
-            value = title,
-            error = error,
-            placeholder = "New bookmark",
-            onValue = onTitle,
-            onSave = onSave,
-            onCancel = onCancel,
-            modifier = Modifier.weight(1f),
-        )
-        Box(Modifier.width(pageColumnDp.dp), contentAlignment = Alignment.TopEnd) {
-            if (page != null) {
-                Text(
-                    text = "${page + 1}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                )
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    FloatingDialog(
+        onDismissRequest = onCancel,
+        title = {
+            Column {
+                Text(if (isAdd) "Add bookmark" else "Rename bookmark")
+                if (page != null) {
+                    Text(
+                        text = "Page ${page + 1}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
-    }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = onTitle,
+                    label = { Text("Bookmark title") },
+                    singleLine = true,
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                )
+                if (error != null) {
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onCancel) { Text("Cancel") }
+                Button(onClick = onSave) { Text("Save") }
+            }
+        },
+        dismissButton = null,
+    )
 }
 
 /**
@@ -528,13 +515,13 @@ private fun DeleteQuestion(
 @Composable
 private fun ContentsChevron(branched: Boolean, expanded: Boolean, title: String, onToggle: () -> Unit) {
     if (!branched) {
-        Spacer(Modifier.width(28.dp))
+        Spacer(Modifier.width(24.dp))
         return
     }
     IconButton(
         onClick = onToggle,
         modifier = Modifier
-            .size(28.dp)
+            .size(24.dp)
             .semantics {
                 contentDescription = if (expanded) "Collapse $title" else "Expand $title"
             },

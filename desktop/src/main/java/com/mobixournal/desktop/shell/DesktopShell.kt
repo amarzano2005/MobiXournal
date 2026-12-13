@@ -9,7 +9,8 @@ import com.mobixournal.desktop.io.DesktopRecovery
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.ImportPdfRequest
 import com.mobixournal.desktop.io.OpenFailure
-import com.mobixournal.desktop.io.askImportPdf
+import com.mobixournal.desktop.io.importPdf
+import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.desktop.io.clipboardCommand
 import com.mobixournal.desktop.io.describeOpenFailure
 import com.mobixournal.desktop.io.save
@@ -509,13 +510,12 @@ class DesktopShellState(
      * with it.
      */
     fun open(file: File) {
-        if (DocumentLoader.isPdf(file)) { askImportPdf(file, chooseMode = false); return }
+        if (DocumentLoader.isPdf(file)) { importPdf(file, ImportPdfMode.REPLACE); return }
         recovery?.entryFor(file)?.let { pending -> if (adoptRecovered(pending)) return }
         runCatching { DocumentLoader.load(file) }
             .onSuccess { document -> opened(document, file) }
             .onFailure { failure = describeOpenFailure(it) }
     }
-
     /** Close the active tab, activating its neighbour. A dirty tab must go through [requestCloseActive]. */
     fun closeActive() = closeActiveTab()
 
