@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,8 +45,8 @@ import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.render.OutlineRow
 
 /**
- * One Contents row in the desktop sidebar: chevron on top-level chapters, left page-number prefix,
- * typographically distinct chapter vs. subtitle title, and hover/focus-only edit/delete actions.
+ * One Contents row in the desktop sidebar: chevron + single-line title on the left, muted page number
+ * on the right (replaced on hover/focus by rename/delete actions without reflowing the title).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -82,17 +83,18 @@ internal fun OutlineRowView(
     val rowHovered by interactions.collectIsHoveredAsState()
     val rowFocused by interactions.collectIsFocusedAsState()
     val startIndent = if (heading) {
-        4f
+        6f
     } else {
-        minOf(28f + ((row.depth - 1).coerceAtLeast(0) * 10f), (rowWidthDp - 96f).coerceAtLeast(16f))
+        minOf(26f + ((row.depth - 1).coerceAtLeast(0) * 14f), (rowWidthDp - 96f).coerceAtLeast(16f))
     }
+    val showActions = (rowHovered || rowFocused) && (onRename != null || onDelete != null)
     Row(
         modifier
             .fillMaxWidth()
             .padding(top = if (showChapterGap) 6.dp else 0.dp)
             .hoverFill(
                 DesktopTheme.controlShape,
-                base = if (row.current) DesktopTheme.accent.copy(alpha = 0.14f) else Color.Transparent,
+                base = if (row.current) DesktopTheme.accent.copy(alpha = 0.13f) else Color.Transparent,
                 focused = rowFocused,
             )
             .combinedClickable(
@@ -108,36 +110,30 @@ internal fun OutlineRowView(
             }
             .padding(
                 start = startIndent.dp,
-                top = if (heading) 5.dp else 3.dp,
-                bottom = if (heading) 5.dp else 3.dp,
-                end = 4.dp,
+                top = if (heading) 6.dp else 5.dp,
+                bottom = if (heading) 6.dp else 5.dp,
+                end = 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (heading) {
             ContentsChevron(row = row, onToggle = onToggle)
         }
-        if (number != null) {
-            Text(
-                text = "$number.",
-                color = when {
-                    row.current -> DesktopTheme.accent
-                    row.context -> DesktopTheme.inkMuted
-                    heading -> DesktopTheme.ink
-                    else -> DesktopTheme.inkMuted
-                },
-                style = if (heading) {
-                    DesktopTheme.field.copy(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
-                } else {
-                    DesktopTheme.numeric.copy(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal)
-                },
-                maxLines = 1,
-                modifier = Modifier.padding(end = 5.dp),
-            )
-        }
         OutlineRowTitle(row = row, heading = heading, target = target)
-        if ((rowHovered || rowFocused) && (onRename != null || onDelete != null)) {
-            ContentsRowActions(title = row.title, onRename = onRename, onDelete = onDelete)
+        Box(
+            modifier = Modifier.width(38.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            if (showActions) {
+                ContentsRowActions(title = row.title, onRename = onRename, onDelete = onDelete)
+            } else if (number != null) {
+                Text(
+                    text = "$number",
+                    color = if (row.current) DesktopTheme.accent else DesktopTheme.inkMuted,
+                    style = DesktopTheme.numeric.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -186,21 +182,21 @@ private fun ContentsGlyphAction(
     }
     Box(
         Modifier
-            .size(width = 20.dp, height = 24.dp)
+            .size(width = 18.dp, height = 22.dp)
             .quietSidebarClick(interactions = interactions, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(12.dp)) { drawGlyph(tint) }
+        Canvas(Modifier.size(11.dp)) { drawGlyph(tint) }
     }
 }
 
-/** A row's title, with the full name behind a hover tooltip when truncated. */
+/** A row's title on one clean line, with the full name behind a hover tooltip when truncated. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: Int?) {
     TooltipArea(
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f).padding(end = 6.dp),
         tooltip = {
             Box(Modifier.glassSurface().padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Text(
@@ -223,11 +219,11 @@ private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: 
                 else -> DesktopTheme.inkSecondary
             },
             style = DesktopTheme.field.copy(
-                fontSize = if (heading) 13.5.sp else 11.5.sp,
-                lineHeight = if (heading) 18.sp else 15.sp,
-                fontWeight = if (heading) FontWeight.SemiBold else FontWeight.Normal,
+                fontSize = if (heading) 13.sp else 12.5.sp,
+                lineHeight = if (heading) 18.sp else 17.sp,
+                fontWeight = if (heading) FontWeight.Medium else FontWeight.Normal,
             ),
-            maxLines = ContentsRowLayout.TITLE_MAX_LINES,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -238,12 +234,13 @@ private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: 
 @Composable
 private fun ContentsChevron(row: OutlineRow, onToggle: (() -> Unit)?) {
     if (!row.branch || onToggle == null) {
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(20.dp))
         return
     }
     Box(
         Modifier
-            .size(18.dp)
+            .padding(end = 4.dp)
+            .size(16.dp)
             .quietSidebarClick(onClick = onToggle)
             .semantics {
                 contentDescription = if (row.expanded) "Collapse ${row.title}" else "Expand ${row.title}"

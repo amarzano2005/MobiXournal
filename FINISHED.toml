@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "bookmarks-preview-pattern-fix"
+title = "Refine bookmarks to PDF Expert single-line layout and fix chevron scroll jump"
+description = "desktop/src/main/java/com/mobixournal/desktop/shell/PageSidebar.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsSidebar.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt, app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt, docs/pdf.md"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: DesktopTheme.panel/control + Material3 primaryContainer pill; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/MORE_HORIZ/CLOSE + ToolGlyph.PEN; states: rest/hover-replace/focus/active-pill/collapsed-branch; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "bookmarks-hierarchy-redesign"
 title = "Redesign bookmarks hierarchy across desktop and mobile"
 description = "mobix-core/src/main/java/com/mobixournal/render/ContentsNavigation.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsSidebar.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt, app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt, docs/pdf.md"

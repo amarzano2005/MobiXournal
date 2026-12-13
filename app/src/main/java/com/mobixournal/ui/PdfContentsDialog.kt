@@ -117,7 +117,10 @@ internal fun PdfContentsPanel(
                 modifier = Modifier.weight(1f),
             )
             IconButton(
-                onClick = { session.navigation = session.navigation.toggledAll(rows) },
+                onClick = {
+                    session.skipNextAnchorRestore = true
+                    session.navigation = session.navigation.toggledAll(rows)
+                },
                 enabled = hasBranches,
                 modifier = Modifier.size(ContentsRowLayout.ACTION_DP.dp),
             ) {
@@ -246,8 +249,11 @@ private fun ContentsRowsBlock(
                 ContentsRow(
                     row = row,
                     rowWidthDp = widthDp,
-                    showChapterGap = index > 0 && row.depth <= 0,
-                    onToggle = { session.navigation = session.navigation.toggled(row.id) },
+                    showChapterGap = index > 0 && row.depth <= 0 && shown[index - 1].depth > 0,
+                    onToggle = {
+                        session.skipNextAnchorRestore = true
+                        session.navigation = session.navigation.toggled(row.id)
+                    },
                     onClick = { row.page?.let(onGoToPage) },
                     // Only the notebook's own rows can be edited: a row read out of the PDF is the file's
                     // bookmark, and it becomes the notebook's the moment one is added.
@@ -308,16 +314,16 @@ private fun ContentsRow(
         MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal)
     }
     val startIndentDp = if (heading) {
-        4f
+        8f
     } else {
-        (40f + (row.depth - 1).coerceAtLeast(0) * 12f).coerceAtMost((rowWidthDp - 140f).coerceAtLeast(24f))
+        (36f + (row.depth - 1).coerceAtLeast(0) * 14f).coerceAtMost((rowWidthDp - 140f).coerceAtLeast(24f))
     }
-    val rowShape = RoundedCornerShape(8.dp)
+    val rowShape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = if (showChapterGap) 8.dp else 0.dp)
-            .heightIn(min = if (heading) ContentsRowLayout.MOBILE_ROW_DP.dp else 40.dp)
+            .padding(top = if (showChapterGap) 6.dp else 0.dp)
+            .heightIn(min = if (heading) 46.dp else 40.dp)
             .clip(rowShape)
             .background(
                 if (row.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -332,7 +338,7 @@ private fun ContentsRow(
                 start = startIndentDp.dp,
                 top = 4.dp,
                 bottom = 4.dp,
-                end = 4.dp,
+                end = 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -350,26 +356,19 @@ private fun ContentsRow(
                 modifier = Modifier.weight(1f).padding(vertical = 2.dp),
             )
         } else {
-            if (number != null) {
-                Text(
-                    text = "$number.",
-                    style = if (heading) {
-                        MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontFeatureSettings = "tnum",
-                        )
-                    } else {
-                        MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-                    },
-                    color = if (row.current) MaterialTheme.colorScheme.primary else ink,
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-            }
             ContentsRowTitle(
                 row = row,
                 titleStyle = titleStyle,
                 ink = ink,
             )
+            if (number != null) {
+                Text(
+                    text = "$number",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = if (row.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
             ContentsRowOverflow(
                 row = row,
                 onRename = onRename,
@@ -379,7 +378,7 @@ private fun ContentsRow(
     }
 }
 
-/** A row's title, kept single-column with up to two lines and ellipsis. */
+/** A row's title on one clean line with ellipsis. */
 @Composable
 private fun RowScope.ContentsRowTitle(
     row: OutlineRow,
@@ -390,7 +389,7 @@ private fun RowScope.ContentsRowTitle(
         text = row.title,
         style = titleStyle,
         color = if (row.current) MaterialTheme.colorScheme.primary else ink,
-        maxLines = ContentsRowLayout.TITLE_MAX_LINES,
+        maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
     )

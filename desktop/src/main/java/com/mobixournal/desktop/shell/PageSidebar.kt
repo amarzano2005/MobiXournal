@@ -271,7 +271,7 @@ internal fun pageProgress(page: Int, count: Int): Float =
 /** The thumbnail width the sidebar uses, in dp. */
 internal val THUMB_WIDTH = 148.dp
 
-private val SIDEBAR_WIDTH = 240.dp
+private val SIDEBAR_WIDTH = 280.dp
 
 /**
  * What sits **under** the page list: the current page's layers, or the picked pages' bar, then the search's

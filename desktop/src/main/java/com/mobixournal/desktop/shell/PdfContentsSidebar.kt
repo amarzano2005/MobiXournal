@@ -210,9 +210,7 @@ internal fun ContentsPanel(
     // So the rows are resolved once per document edit and the view is decorated per page — scrolling a long
     // index must not re-resolve it, and turning a page must not load a notebook page to move one accent.
     val resolved = remember(tab, tab.pdfIndex, tab.document.edits) { contentsResolved(tab) }
-    LaunchedEffect(resolved) {
-        tab.contentsNavigation = tab.contentsNavigation.against(resolved, closeNewBranches = true)
-    }
+    LaunchedEffect(resolved) { tab.contentsNavigation = tab.contentsNavigation.against(resolved, closeNewBranches = true) }
     val rows = remember(resolved, navigation.collapsed, query, tab.page) {
         visibleContentsRows(resolved, navigation.collapsed, query, tab.page)
     }
@@ -238,7 +236,7 @@ internal fun ContentsPanel(
             hasBranches = hasBranches,
             anyExpanded = anyExpanded,
             onQuery = { tab.contentsNavigation = tab.contentsNavigation.withQuery(it) },
-            onToggleAll = { tab.contentsNavigation = tab.contentsNavigation.toggledAll(resolved) },
+            onToggleAll = { editing.skipAnchorRestore = true; tab.contentsNavigation = tab.contentsNavigation.toggledAll(resolved) },
             onAdd = { editing.adding(tab.page) },
         )
         val deleting = editing.deleting
@@ -350,8 +348,11 @@ private fun ColumnScope.ContentsListBlock(
                     rowWidthDp = widthDp,
                     largestPageNumber = widest,
                     onSelectPage = onSelectPage,
-                    showChapterGap = index > 0 && row.depth <= 0,
-                    onToggle = { tab.contentsNavigation = tab.contentsNavigation.toggled(row.id) },
+                    showChapterGap = index > 0 && row.depth <= 0 && rows[index - 1].depth > 0,
+                    onToggle = {
+                        editing.skipAnchorRestore = true
+                        tab.contentsNavigation = tab.contentsNavigation.toggled(row.id)
+                    },
                     // Only the notebook's own rows can be edited: the PDF's rows are the file's, and a first
                     // bookmark seeds the tree from them so they stay in the list.
                     onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
