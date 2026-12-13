@@ -19,6 +19,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -271,9 +274,12 @@ private fun PageRow(
     onRemovePage: (Int) -> Unit,
 ) {
     val preview = rememberThumbnail(tab, index, tab.hiddenOn(index), revision, cache)
+    val pointer = remember { MutableInteractionSource() }
+    val hovered by pointer.collectIsHoveredAsState()
     Row(
         Modifier
             .then(pageRowSurface(index, current, picked, dimmed))
+            .hoverable(pointer)
             // The row is the target, padding included: a click on its air still picks the page, and the
             // keyboard decides whether it also extends the selection.
             .then(rememberSelectionTap(onPick))
@@ -282,13 +288,16 @@ private fun PageRow(
     ) {
         PageThumbnail(preview = preview, index = index, current = current, picked = picked)
         Spacer(Modifier.weight(1f))
-        // The row's own delete, where the page is: the last page of a document is never removed
-        // (`PageOps.removeAt`), so the glyph wears the muted ink and does nothing.
-        PageRemoveGlyph(
-            enabled = tab.pageCount > 1,
-            label = "Remove page ${index + 1}",
-            onRemove = { onRemovePage(index) },
-        )
+        // The row's own delete, shown on hover, selection, or the active page so long lists stay calm.
+        if (hovered || picked || index == current) {
+            PageRemoveGlyph(
+                enabled = tab.pageCount > 1,
+                label = "Remove page ${index + 1}",
+                onRemove = { onRemovePage(index) },
+            )
+        } else {
+            Spacer(Modifier.size(HEADER_CONTROL))
+        }
     }
 }
 

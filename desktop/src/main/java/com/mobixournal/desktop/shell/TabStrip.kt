@@ -225,15 +225,6 @@ private fun TabItem(
             // it only while the pointer is on it, so a row of tabs is not a row of crosses.
             if (active || tab.isDirty || hovered) CloseTabButton(onClose)
         }
-        if (active) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(ACTIVE_BAR_HEIGHT)
-                    .background(DesktopTheme.accent),
-            )
-        }
     }
 }
 
@@ -394,9 +385,6 @@ private val TAB_GAP = 4.dp
 
 /** The close cross's own box: one step inside the tab it closes. */
 private val CLOSE_BUTTON = 20.dp
-
-/** The bar under the document in front: the strip's one mark of place. */
-private val ACTIVE_BAR_HEIGHT = 2.dp
 
 /** Fallback width of a tab before its first layout pass has been measured. */
 private const val TAB_FALLBACK_PX = 140f

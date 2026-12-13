@@ -197,6 +197,7 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         onCopyPages = { state.copyPickedPages() },
         onCutPages = { state.cutPickedPages() },
         onPastePages = { state.pastePages() },
+        canPastePages = !state.pagesSection.pageClipboard.isEmpty,
         // A row of the search results: that match becomes the one in view, and its page the page on screen.
         onSearchHit = { index -> state.showSearchHit(index) },
         onManagePages = { state.pagesSection.openRange() },

@@ -30,8 +30,8 @@ What it does today:
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
   display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is
   the app's **own tones** (the shared tokens, `DesktopTheme`) over a `#000000` desk: a 40 dp header carrying
-  the **hamburger menu**, one 28 dp flat tab per document (the active one on the panel tone with a 2 dp
-  accent bar, the list scrolling beside a fixed `+`), the search field always beside them, which `Ctrl + F`
+  the **hamburger menu**, one 28 dp flat tab per document (the active one on the elevated panel tone with a 1 dp
+  hairline border and no bottom underline, the list scrolling beside a fixed `+`), the search field always beside them, which `Ctrl + F`
   only hands the keyboard ([search.md](search.md) owns it), and, on the right, **undo, redo, Save and
   Export PDF** as 28 dp icon commands (`DesktopTheme.headerHeight`), under the **system caption**: the window
   names the document in front and DWM paints that caption in the band's tone and the chrome ink
@@ -96,7 +96,8 @@ What it does today:
   takes the run from the last one clicked — and the pick is what a drag then carries, as one block, and
   what the bar that replaces the layers list deletes, in a single undo step either way
   (`PageSelection`, `DesktopPages`, `PageSelectionSceneTest`); the list's **`+` row** inserts a blank sheet,
-  **Duplicate page** copies one under fresh ids, and the bar's **Copy/Cut/Paste** carry pages between tabs
+  **Duplicate page** copies one under fresh ids, and the bar's four-icon row (**Copy/Cut/Paste** with
+  empty-clipboard dimming, plus destructive-outline **Delete**; `Esc` clears) carries pages between tabs
   (`DesktopPageInsertTest`, `DesktopPageClipboardTest`). A page
   that names no PDF of its own is drawn through the reference the document carries on one page
   (`PdfPageReferences`, the shape desktop Xournal++ reads by inheritance) — that is what makes pages two

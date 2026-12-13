@@ -554,10 +554,10 @@ private fun SlotFace(
                 text = badge,
                 color = if (active) DesktopTheme.accent else DesktopTheme.chromeInk,
                 style = DesktopTheme.numeric,
-                fontSize = 10.sp,
+                fontSize = 8.5.sp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 4.dp, top = 2.dp),
+                    .padding(start = 2.dp, top = 1.dp),
             )
         }
         if (onEditFigure != null) {
@@ -578,7 +578,7 @@ private fun SlotFace(
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 3.dp, bottom = 3.dp)
+                    .padding(end = 2.dp, bottom = 2.dp)
                     .size(SlotChevronFrame),
                 contentAlignment = Alignment.Center,
             ) {

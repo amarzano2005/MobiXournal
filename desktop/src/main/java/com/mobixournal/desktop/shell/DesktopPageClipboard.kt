@@ -1,4 +1,7 @@
 package com.mobixournal.desktop.shell
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.DesktopClipboard
 
@@ -20,7 +23,7 @@ import java.io.File
 internal class DesktopPageClipboard {
 
     /** The pages a copy took, in document order. */
-    var pages: List<Page> = emptyList()
+    var pages: List<Page> by mutableStateOf(emptyList())
         private set
 
     /** The PDF the copied pages came from, when at least one of them sits on one. */

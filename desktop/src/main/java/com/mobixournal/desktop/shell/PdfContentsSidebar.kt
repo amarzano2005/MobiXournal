@@ -24,6 +24,7 @@ import com.mobixournal.design.ToolGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.clickable
@@ -104,20 +105,45 @@ internal fun SidebarViewSwitch(
     onView: (DesktopSidebarView) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DesktopSidebarView.entries.forEach { option ->
-            val picked = option == view
-            DesktopTextAction(
-                label = if (option == DesktopSidebarView.PAGES) "Pages" else "Bookmarks",
-                onClick = { onView(option) },
-                modifier = Modifier.weight(1f),
-                picked = picked,
-                role = Role.Tab,
-                style = DesktopTheme.field,
-            )
+        Row(
+            Modifier
+                .weight(1f)
+                .height(28.dp)
+                .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DesktopSidebarView.entries.forEach { option ->
+                val picked = option == view
+                val label = if (option == DesktopSidebarView.PAGES) "Pages" else "Bookmarks"
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .background(
+                            if (picked) DesktopTheme.control else Color.Transparent,
+                            DesktopTheme.controlShape,
+                        )
+                        .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
+                        .clickable(role = Role.Tab) { onView(option) }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = if (picked) DesktopTheme.ink else DesktopTheme.inkSecondary,
+                        style = DesktopTheme.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         if (view == DesktopSidebarView.PAGES && canManage) {
             DesktopIconAction(
@@ -139,6 +165,8 @@ private fun DesktopIconAction(
         Modifier
             .size(28.dp)
             .background(DesktopTheme.control, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+            .hoverFill(DesktopTheme.controlShape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

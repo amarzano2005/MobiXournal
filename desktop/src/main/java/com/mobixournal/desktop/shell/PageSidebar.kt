@@ -156,6 +156,7 @@ fun PageSidebar(
     onCopyPages: () -> Unit = {},
     onCutPages: () -> Unit = {},
     onPastePages: () -> Unit = {},
+    canPastePages: Boolean = false,
     /** A row of the search results: the page goes there and that match becomes the one in view. */
     onSearchHit: (Int) -> Unit = {},
     /** Opens the bulk page range manager (`PageRangePanel`) from the Pages tab header. */
@@ -227,6 +228,7 @@ fun PageSidebar(
                         onCopyPages = onCopyPages,
                         onCutPages = onCutPages,
                         onPastePages = onPastePages,
+                        canPastePages = canPastePages,
                         onSearchHit = onSearchHit,
                     )
                 }
@@ -291,6 +293,7 @@ private fun SidebarSections(
     onCopyPages: () -> Unit,
     onCutPages: () -> Unit,
     onPastePages: () -> Unit,
+    canPastePages: Boolean,
     onSearchHit: (Int) -> Unit,
 ) {
     Spacer(Modifier.height(6.dp))
@@ -303,10 +306,10 @@ private fun SidebarSections(
                 onRemovePages(selection.pages)
                 tab.pickedPages = PageSelection()
             },
-            onClear = { tab.pickedPages = PageSelection() },
             onCopy = onCopyPages,
             onCut = onCutPages,
             onPaste = onPastePages,
+            canPaste = canPastePages,
         )
     }
     // The search's own list: while a query is up, the matches are what the reader is looking for. The

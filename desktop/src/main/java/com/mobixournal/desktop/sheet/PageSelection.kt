@@ -1,22 +1,30 @@
 package com.mobixournal.desktop.sheet
-import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.glyphs.glyph
+import com.mobixournal.desktop.tools.hoverFill
+import com.mobixournal.design.ChromeGlyph
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,9 +32,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
@@ -124,68 +139,130 @@ internal fun rememberSelectionTap(pick: (ctrl: Boolean, shift: Boolean) -> Unit)
 }
 
 /**
- * The strip under the page list while pages are picked: how many, and the two things a selection is for.
+ * The strip under the page list while pages are picked: how many, and the four actions a selection is for.
  *
- * It sits where the layers section was and takes its place rather than pushing the list taller, because a
- * selection is a **mode** and the reader is looking at rows, not layers. The count is the accent's word —
- * the list already shows the pick in its own tint — and *Clear* is the way out without touching a row.
+ * A single row of four icon buttons (`Copy`, `Cut`, `Paste`, `Delete`) with tooltips keeps the `240 dp`
+ * sidebar uncluttered; `Paste` dims when the page clipboard is empty, and `Delete` stands on the right
+ * in the destructive outline tone.
  */
 @Composable
 internal fun PageSelectionBar(
     count: Int,
     onDelete: () -> Unit,
-    onClear: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onClear: () -> Unit = {},
     /** The pick's clipboard: pages, not the caught elements the canvas's clipboard holds. */
     onCopy: () -> Unit = {},
     onCut: () -> Unit = {},
     onPaste: () -> Unit = {},
+    canPaste: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier
             .fillMaxWidth()
             .height(PageSelectionMetrics.BAR_HEIGHT)
-            .background(DesktopTheme.panelField)
-            .padding(top = 10.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.Center,
+            .background(DesktopTheme.panelField),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 PageSelectionRules.title(count),
                 color = DesktopTheme.accent,
                 style = DesktopTheme.label,
-                modifier = Modifier.weight(1f),
             )
-            DesktopTextAction(
-                "Clear",
-                onClear,
-                minHeight = 22.dp,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        // 6 dp outer padding + 6 dp action padding aligns Copy with "1 page selected" at 12 dp
-        // and Delete on the right, with even breathing room across all four actions.
-        val actionPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DesktopTextAction("Copy", onCopy, tone = DesktopTheme.ink, minHeight = 26.dp, contentPadding = actionPadding)
-            Spacer(Modifier.width(4.dp))
-            DesktopTextAction("Cut", onCut, tone = DesktopTheme.ink, minHeight = 26.dp, contentPadding = actionPadding)
-            Spacer(Modifier.width(4.dp))
-            DesktopTextAction("Paste", onPaste, tone = DesktopTheme.ink, minHeight = 26.dp, contentPadding = actionPadding)
-            Spacer(Modifier.weight(1f))
-            DesktopTextAction("Delete", onDelete, tone = DesktopTheme.danger, minHeight = 26.dp, contentPadding = actionPadding)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SelectionIconAction(
+                    glyph = ChromeGlyph.COPY,
+                    label = "Copy",
+                    onClick = onCopy,
+                )
+                SelectionIconAction(
+                    glyph = ChromeGlyph.CUT,
+                    label = "Cut",
+                    onClick = onCut,
+                )
+                SelectionIconAction(
+                    glyph = ChromeGlyph.PASTE,
+                    label = if (canPaste) "Paste" else "Paste (clipboard empty)",
+                    enabled = canPaste,
+                    onClick = onPaste,
+                )
+                Spacer(Modifier.weight(1f))
+                SelectionIconAction(
+                    glyph = ChromeGlyph.DELETE,
+                    label = "Delete",
+                    destructive = true,
+                    onClick = onDelete,
+                )
+            }
         }
     }
 }
 
-/** The bar's one measurement: tall enough for its count and compact single-row actions. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SelectionIconAction(
+    glyph: ChromeGlyph,
+    label: String,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val fill = when {
+        !enabled -> Color.Transparent
+        destructive -> DesktopTheme.danger.copy(alpha = 0.10f)
+        else -> DesktopTheme.control
+    }
+    val rim = when {
+        !enabled -> DesktopTheme.hairline
+        destructive -> DesktopTheme.danger.copy(alpha = 0.38f)
+        else -> DesktopTheme.hairline
+    }
+    val ink = when {
+        destructive -> DesktopTheme.danger
+        else -> DesktopTheme.ink
+    }
+    TooltipArea(
+        tooltip = {
+            Box(
+                Modifier
+                    .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(label, color = DesktopTheme.ink, style = DesktopTheme.label)
+            }
+        },
+        delayMillis = 350,
+        tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(0.dp, (-28).dp)),
+    ) {
+        Box(
+            Modifier
+                .size(width = 36.dp, height = 30.dp)
+                .graphicsLayer { alpha = if (enabled) 1f else 0.36f }
+                .clip(DesktopTheme.controlShape)
+                .background(fill, DesktopTheme.controlShape)
+                .border(1.dp, rim, DesktopTheme.controlShape)
+                .then(if (enabled) Modifier.hoverFill(DesktopTheme.controlShape).clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(15.dp)) { drawChromeGlyph(glyph, ink) }
+        }
+    }
+}
+
+/** The bar's one measurement: tall enough for its count and single-row icon actions. */
 internal object PageSelectionMetrics {
-    val BAR_HEIGHT = 78.dp
+    val BAR_HEIGHT = 76.dp
 }

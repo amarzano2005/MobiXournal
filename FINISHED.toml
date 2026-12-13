@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-sidebar-rail-tab-polish"
+title = "Polish desktop sidebar selection bar, tab strip, and rail badges"
+description = "desktop/src/main/java/com/mobixournal/desktop/sheet/PageSelection.kt, DesktopPageClipboard.kt, PageSidebar.kt, DesktopWorkspace.kt, PdfContentsSidebar.kt, TabStrip.kt, PageSidebarRows.kt, ToolStrips.kt"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: control/panelField/hairline surfaces without underline bars; glyph: ChromeGlyph COPY/CUT/PASTE/DELETE in PageSelectionBar and tucked ToolStrip badges/chevrons; states: Paste disabled when clipboard empty and hover-only PageRow close; tests: PageSelection, PageSidebar, DesktopTab, DesktopPageClipboard, DesktopThemeTest, SourceStructureTest, DocsGuardTest"
+
+[[task]]
 id = "desktop-import-pdf-studio-layout"
 title = "Desktop: redesign Import PDF dialog into a two-column Studio layout"
 description = "Redesigned ImportPdfDialog into two-column Studio layout with responsive single-column fallback"
