@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "update-github-issue-templates"
+title = "Update GitHub issue templates and add config.yml"
+description = "Updated .github/ISSUE_TEMPLATE/bug_report.yml (textarea for multi-line Copy app details, current version placeholders, document format and input method dropdowns), refined .github/ISSUE_TEMPLATE/feature_request.yml interchange wording, and added .github/ISSUE_TEMPLATE/config.yml with troubleshooting and limitations links. Verified DocsGuardTest."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "none: GitHub issue template YAML files only"
+
+[[task]]
 id = "desktop-text-lock-drag-cursor"
 title = "Lock resize/move cursor across full canvas while dragging text box handles"
 description = "Full-canvas cursor lock during text box move/resize handle drags"

@@ -28,12 +28,20 @@ body:
         3. Tap Pages
     validations:
       required: true
-  - type: input
+  - type: textarea
     id: version
     attributes:
-      label: MobiXournal version
-      description: The version on Settings → About, e.g. 2.3.1 (build 18).
-      placeholder: 2.3.1 (build 18)
+      label: App details & version
+      description: Paste the output of **Settings → About → Copy app details**, or enter your version and OS.
+      placeholder: |
+        MobiXournal 2.6.0 (build 24)
+        Android 14 (API 34)
+        Samsung SM-X810
+
+        — or on Windows —
+
+        MobiXournal Desktop 1.6.0
+        Windows 11 10.0
     validations:
       required: true
   - type: dropdown
@@ -47,6 +55,30 @@ body:
         - Both
     validations:
       required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Document format
+      description: Which kind of file was open when this happened? Optional.
+      options:
+        - .mobix
+        - .xopp
+        - Imported / linked PDF
+        - None / new unsaved note
+    validations:
+      required: false
+  - type: dropdown
+    id: input_method
+    attributes:
+      label: Primary input used
+      description: Helpful for ink, hover, palm rejection, or selection issues. Optional.
+      options:
+        - Active stylus (S Pen, Surface Pen, USI, Wacom, etc.)
+        - Finger / touch
+        - Mouse / trackpad / keyboard
+        - Not applicable
+    validations:
+      required: false
   - type: textarea
     id: details
     attributes:

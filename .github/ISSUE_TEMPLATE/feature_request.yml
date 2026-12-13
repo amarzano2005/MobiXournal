@@ -43,7 +43,7 @@ body:
     id: interchange
     attributes:
       label: Saving and interchange
-      description: MobiXournal only builds what survives save and reopen in `.mobix` or `.xopp`.
+      description: MobiXournal only builds document features that survive save and reopen in `.mobix` or `.xopp`.
       options:
-        - label: I understand the idea has to survive save and reopen to be built.
+        - label: I understand that changes to document content must survive save and reopen.
           required: false

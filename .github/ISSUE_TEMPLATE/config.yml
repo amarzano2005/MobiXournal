@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting Guide
+    url: https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-troubleshooting.md
+    about: Check refused opens, failed saves, and crash recovery before reporting a bug.
+  - name: Capabilities & Limitations
+    url: https://github.com/amarzano2005/MobiXournal/blob/main/docs/guide-limitations.md
+    about: See what is currently supported on Android vs. Windows 11.
