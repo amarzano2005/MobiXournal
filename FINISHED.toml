@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-text-selection-over-highlight"
+title = "Composite selection tint over highlighted text in TextBoxHost"
+description = "Selection tint composited over highlighted text in TextBoxHost"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: DesktopTheme.accent; states: visible selection over highlighted runs; tests: desktop text and structure tests pass"
+
+[[task]]
 id = "desktop-text-select-outside-dismiss-and-highlight-toggle"
 title = "Dismiss inline text on outside click in Select, remove selection popup, and toggle highlight"
 description = "Outside-click text dismissal in Select mode, selection mini-toolbar removal, and highlight active-state toggle"

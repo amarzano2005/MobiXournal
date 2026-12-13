@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +34,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -155,27 +159,37 @@ internal fun TextBoxHost(
 
     Box(modifier.offset { IntOffset(leftPx - padHPx, topPx - padVPx) }) {
         Box(frameBorderMod) {
-            BasicTextField(
-                value = box.typing,
-                onValueChange = onChange,
-                textStyle = style,
-                cursorBrush = SolidColor(DesktopTheme.accent),
-                visualTransformation = visual,
-                modifier = Modifier.focusRequester(focus).then(widthMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
-            )
+            val selectionColors = remember(DesktopTheme.accent) {
+                TextSelectionColors(
+                    handleColor = DesktopTheme.accent,
+                    backgroundColor = DesktopTheme.accent.copy(alpha = 0.32f),
+                )
+            }
+            CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
+                BasicTextField(
+                    value = box.typing,
+                    onValueChange = onChange,
+                    textStyle = style,
+                    cursorBrush = SolidColor(DesktopTheme.accent),
+                    visualTransformation = visual,
+                    modifier = Modifier.focusRequester(focus).then(widthMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
+                )
+            }
             TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi.onMoveBy, textUi.onResizeWidth)
         }
     }
 }
 
 @Composable
-private fun rememberRichVisualTransformation(box: TextBoxDraft, zoom: Float): VisualTransformation =
-    remember(box.runs, box.text, box.listKind, box.font, box.size, box.colour, zoom) {
+private fun rememberRichVisualTransformation(box: TextBoxDraft, zoom: Float): VisualTransformation {
+    val selTint = DesktopTheme.accent.copy(alpha = 0.38f)
+    val sel = box.typing.selection
+    return remember(box.runs, box.text, box.listKind, box.font, box.size, box.colour, zoom, sel, selTint) {
         val runs = box.runs
         if (runs == null && box.listKind == TextListKind.NONE) {
             VisualTransformation.None
         } else {
-            val baseAnnotated = if (runs != null) {
+            val base = if (runs != null) {
                 DesktopRichText.toAnnotatedString(
                     runs = runs,
                     fallbackText = box.text,
@@ -187,8 +201,36 @@ private fun rememberRichVisualTransformation(box: TextBoxDraft, zoom: Float): Vi
             } else {
                 AnnotatedString(box.text)
             }
+            val withSelection = if (!sel.collapsed && runs != null) {
+                val minSel = minOf(sel.start, sel.end).coerceIn(0, box.text.length)
+                val maxSel = maxOf(sel.start, sel.end).coerceIn(0, box.text.length)
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append(base)
+                    var offset = 0
+                    for (run in runs) {
+                        val rEnd = offset + run.text.length
+                        val hl = run.highlightColor
+                        if (hl != null && rEnd > minSel && offset < maxSel) {
+                            val s = maxOf(offset, minSel)
+                            val e = minOf(rEnd, maxSel)
+                            if (e > s) {
+                                addStyle(
+                                    androidx.compose.ui.text.SpanStyle(
+                                        background = selTint.compositeOver(Color(hl)),
+                                    ),
+                                    s,
+                                    e,
+                                )
+                            }
+                        }
+                        offset = rEnd
+                    }
+                }
+            } else {
+                base
+            }
             val (finalAnnotated, mapping) = DesktopRichText.toListVisualAnnotatedString(
-                annotated = baseAnnotated,
+                annotated = withSelection,
                 rawText = box.text,
                 listKind = box.listKind,
                 defaultSize = box.size,
@@ -198,6 +240,7 @@ private fun rememberRichVisualTransformation(box: TextBoxDraft, zoom: Float): Vi
             VisualTransformation { TransformedText(finalAnnotated, mapping) }
         }
     }
+}
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.TextBoxHandles(
