@@ -168,9 +168,32 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     /** Where the split bar sits, as the left pane's share of the width. Dragged, not persisted. */
     var splitFraction by mutableStateOf(0.5f)
 
-    // An authoring tap is waiting on its dialog: where the text / LaTeX element goes.
-    /** Pending text box placement, or null if none. */
-    var textPlacement by mutableStateOf<Placement?>(null)
+    // An authoring tap is waiting on its inline editor / dialog: where the text / LaTeX element goes.
+    /** Active inline text editing session, or null when none. */
+    var inlineTextSession by mutableStateOf<InlineTextSession?>(null)
+    /** Live Compose state for [inlineTextSession], consumed by [TextFloatingBar]. */
+    internal var activeInlineTextState by mutableStateOf<InlineTextBoxState?>(null)
+    private var nextInlineTextSessionId = 0L
+
+    /** Open the on-canvas inline text editor for a new or existing [TextElement]. */
+    fun openInlineText(
+        pageIndex: Int,
+        xPt: Double,
+        yPt: Double,
+        existing: com.mobixournal.format.model.TextElement?,
+        openedFromSelect: Boolean,
+    ) {
+        nextInlineTextSessionId += 1L
+        inlineTextSession = InlineTextSession(
+            id = nextInlineTextSessionId,
+            pageIndex = pageIndex,
+            existing = existing,
+            openedFromSelect = openedFromSelect,
+            initialXPt = xPt,
+            initialYPt = yPt,
+        )
+    }
+
     /** Pending LaTeX image placement, or null if none. */
     var texPlacement by mutableStateOf<Placement?>(null)
 

@@ -532,23 +532,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "android-inline-text-and-floating-bar"
-title = "Android inline on-canvas text editing and direct floating formatting bar above IME"
-description = "Replace modal TextBoxDialog editing with inline on-canvas rich-text editing in app/, keeping the active cursor/selection auto-panned above WindowInsets.ime, supporting double-tap edit from Select (LivingEditTargets.kt), and fixing TextEditController.kt to preserve target x/y, id, extraAttrs, and unknown fields. Dock a single frosted-glass floating formatting bar directly above the IME with direct inline controls (no submenus): font cycle pill, -/size/+ steppers, B/I/U/S, quick ink color dots, highlight toggle, list, alignment cycle, and Done, plus touch-friendly move/wrap handles. Verify with :app:testDebugUnitTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, scripts/release-apk.sh, and emulator verification."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 2190
-created = 2026-12-13
-tags = ["text", "android"]
-epic = "mobix-word-text-redesign"
-depends_on = ["mobix-core-rich-text-model"]
-targets = ["app/src/main/java/com/mobixournal/ui/EditorDialogs.kt", "app/src/main/java/com/mobixournal/render/TextEditController.kt", "app/src/main/java/com/mobixournal/render/LivingEditTargets.kt"]
-rebuild = true
-emulator_debug = true
-
-[[task]]
 id = "text-search-pdf-svg-and-docs"
 title = "Update PDF/SVG export, search index, and architecture docs for rich text"
 description = "Update PageTextIndex.kt, DocumentSearch.kt, PdfPagePlan.kt, and PageSvgWriter.kt in mobix-core to render and index wrapped rich-text runs accurately. Add fixtures/tests in XoppExportCoverageTest and MobixV1FixturesTest. Update docs/element-authoring.md, docs/mobix-elements.md, and docs/guide-limitations.md in the same commit. Verify with :mobix-core:test, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."

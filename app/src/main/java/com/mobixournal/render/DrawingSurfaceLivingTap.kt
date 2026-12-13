@@ -12,6 +12,13 @@
 package com.mobixournal.render
 
 import android.view.MotionEvent
+import com.mobixournal.format.model.TextElement
+
+private data class TextDoubleTap(
+    val pageIndex: Int,
+    val element: TextElement,
+    val ref: ElementRef,
+)
 
 /**
  * If this `ACTION_DOWN` completes a double-tap on a living element, select that element, open its
@@ -37,7 +44,22 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
         taps.clearPendingLiving()
         return
     }
-    val hit = livingEditHit(page, box.toPtX(event.x, scrollX), box.toPtY(event.y, scrollY)) ?: run {
+    val hit = livingEditHit(page, box.toPtX(event.x, scrollX), box.toPtY(event.y, scrollY))
+    if (hit == null) {
+        if (inSelection) {
+            val xPt = box.toPtX(event.x, scrollX)
+            val yPt = box.toPtY(event.y, scrollY)
+            val textEl = ElementEdits.pickText(doc, box.index, xPt, yPt)
+            val ref = textEl?.let { findElementRef(page, it) }
+            if (textEl != null && ref != null) {
+                taps.livingDown(
+                    event.eventTime, event.x, event.y,
+                    box.index to ref,
+                    TextDoubleTap(box.index, textEl, ref),
+                )
+                return
+            }
+        }
         taps.clearPendingLiving()
         return
     }
@@ -60,9 +82,17 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
  * If the lift completes an un-dragged double-tap on a living element, select it and open its editor.
  */
 internal fun DrawingSurfaceView.tryFinishLivingDoubleTap(upX: Float, upY: Float): Boolean {
+    val raw = taps.consumePendingLiving(upX, upY, DrawingSurfaceDefaults.TAP_SLOP_PX) ?: return false
+    if (raw is TextDoubleTap) {
+        selection = ActiveSelection(raw.pageIndex, setOf(raw.ref))
+        onSelectionChanged?.invoke(true)
+        reportSelectionRect()
+        render()
+        textEdits.onTextDoubleTap?.invoke(raw.pageIndex, raw.element)
+        return true
+    }
     @Suppress("UNCHECKED_CAST")
-    val pair = taps.consumePendingLiving(upX, upY, DrawingSurfaceDefaults.TAP_SLOP_PX) as? Pair<Int, LivingEditHit>
-        ?: return false
+    val pair = raw as? Pair<Int, LivingEditHit> ?: return false
     val (pageIndex, hit) = pair
     selection = ActiveSelection(pageIndex, setOf(hit.ref))
     onSelectionChanged?.invoke(true)
@@ -70,4 +100,14 @@ internal fun DrawingSurfaceView.tryFinishLivingDoubleTap(upX: Float, upY: Float)
     render()
     onLivingDoubleTap?.invoke(hit.target)
     return true
+}
+
+private fun findElementRef(page: com.mobixournal.format.model.Page, target: TextElement): ElementRef? {
+    for (layerIdx in page.layers.indices.reversed()) {
+        val els = page.layers[layerIdx].elements
+        for (elIdx in els.indices.reversed()) {
+            if (els[elIdx] === target) return ElementRef(layerIdx, elIdx)
+        }
+    }
+    return null
 }

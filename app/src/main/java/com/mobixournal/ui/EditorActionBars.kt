@@ -99,6 +99,8 @@ fun SelectionActionBar(
     onEditTable: () -> Unit = {},
     canEditCircuit: Boolean = false,
     onEditCircuit: () -> Unit = {},
+    canEditText: Boolean = false,
+    onEditText: () -> Unit = {},
     splineSelected: Boolean = false,
     splineCanRemoveNode: Boolean = false,
     splineCanToggleClosed: Boolean = false,
@@ -126,32 +128,15 @@ fun SelectionActionBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (hasSelection) {
-                if (canEditShape) {
-                    BarIconButton("Edit shape", ChromeGlyph.EDIT.imageVector(), onEditShape)
-                }
-                if (canEditPlot) {
-                    BarIconButton("Edit plot", ChromeGlyph.EDIT.imageVector(), onEditPlot)
-                }
-                if (canEditTable) {
-                    BarIconButton("Edit table", ChromeGlyph.EDIT.imageVector(), onEditTable)
-                }
-                if (canEditCircuit) {
-                    BarIconButton("Edit circuit", ChromeGlyph.EDIT.imageVector(), onEditCircuit)
-                }
-                if (splineSelected) {
-                    BarIconButton("Add knot", Icons.Outlined.Add, onSplineAddNode)
-                    BarIconButton("Toggle smooth or sharp corner", Icons.Outlined.Timeline, onSplineToggleSmooth)
-                    if (splineCanRemoveNode) {
-                        BarIconButton("Remove selected knot", Icons.Outlined.Remove, onSplineRemoveNode)
-                    }
-                    if (splineCanToggleClosed) {
-                        BarIconButton(
-                            if (splineClosed) "Open curve" else "Close loop",
-                            Icons.Outlined.Loop,
-                            onSplineToggleClosed,
-                        )
-                    }
-                }
+                LivingEditActionButtons(
+                    canEditShape, onEditShape,
+                    canEditPlot, onEditPlot,
+                    canEditTable, onEditTable,
+                    canEditCircuit, onEditCircuit,
+                    canEditText, onEditText,
+                    splineSelected, splineCanRemoveNode, splineCanToggleClosed, splineClosed,
+                    onSplineAddNode, onSplineToggleSmooth, onSplineRemoveNode, onSplineToggleClosed,
+                )
                 BarIconButton("Cut", ChromeGlyph.CUT.imageVector(), onCut)
                 BarIconButton("Copy", ChromeGlyph.COPY.imageVector(), onCopy)
             }
@@ -186,6 +171,46 @@ fun SelectionActionBar(
  * `Modifier.size` can undo — using it is what previously made this bar as tall as a rail button and
  * twice as wide as it needed to be.
  */
+@Composable
+private fun LivingEditActionButtons(
+    canEditShape: Boolean,
+    onEditShape: () -> Unit,
+    canEditPlot: Boolean,
+    onEditPlot: () -> Unit,
+    canEditTable: Boolean,
+    onEditTable: () -> Unit,
+    canEditCircuit: Boolean,
+    onEditCircuit: () -> Unit,
+    canEditText: Boolean,
+    onEditText: () -> Unit,
+    splineSelected: Boolean,
+    splineCanRemoveNode: Boolean,
+    splineCanToggleClosed: Boolean,
+    splineClosed: Boolean,
+    onSplineAddNode: () -> Unit,
+    onSplineToggleSmooth: () -> Unit,
+    onSplineRemoveNode: () -> Unit,
+    onSplineToggleClosed: () -> Unit,
+) {
+    if (canEditShape) BarIconButton("Edit shape", ChromeGlyph.EDIT.imageVector(), onEditShape)
+    if (canEditPlot) BarIconButton("Edit plot", ChromeGlyph.EDIT.imageVector(), onEditPlot)
+    if (canEditTable) BarIconButton("Edit table", ChromeGlyph.EDIT.imageVector(), onEditTable)
+    if (canEditCircuit) BarIconButton("Edit circuit", ChromeGlyph.EDIT.imageVector(), onEditCircuit)
+    if (canEditText) BarIconButton("Edit text", ChromeGlyph.EDIT.imageVector(), onEditText)
+    if (splineSelected) {
+        BarIconButton("Add knot", Icons.Outlined.Add, onSplineAddNode)
+        BarIconButton("Toggle smooth or sharp corner", Icons.Outlined.Timeline, onSplineToggleSmooth)
+        if (splineCanRemoveNode) BarIconButton("Remove selected knot", Icons.Outlined.Remove, onSplineRemoveNode)
+        if (splineCanToggleClosed) {
+            BarIconButton(
+                if (splineClosed) "Open curve" else "Close loop",
+                Icons.Outlined.Loop,
+                onSplineToggleClosed,
+            )
+        }
+    }
+}
+
 @Composable
 private fun BarIconButton(
     contentDescription: String,

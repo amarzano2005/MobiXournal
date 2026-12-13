@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -1094,7 +1096,13 @@ private fun DrawingSurfaceView.bindEditorActions(
     onPlace = { kind, placement ->
         onActivePane(index)
         when (kind) {
-            PlaceKind.TEXT -> ui.textPlacement = placement
+            PlaceKind.TEXT -> ui.openInlineText(
+                placement.pageIndex,
+                placement.xPt,
+                placement.yPt,
+                placement.existing,
+                openedFromSelect = false,
+            )
             // A formula under the LaTeX slot's tap is **picked**, not stacked on (`openPlacedTex`): the slot
             // stays in hand after it places, so the tap that means "this one" opens that formula's editor
             // instead of asking for the source a second time.
@@ -1109,6 +1117,10 @@ private fun DrawingSurfaceView.bindEditorActions(
     onLivingDoubleTap = { target ->
         onActivePane(index)
         ui.openLivingEditor(target)
+    }
+    textEdits.onTextDoubleTap = { pageIndex, element ->
+        onActivePane(index)
+        ui.openInlineText(pageIndex, element.x, element.y, element, openedFromSelect = true)
     }
     // Remember where an instrument was posed, so it comes back there after a restart. Only the
     // instruments qualify: the ruling snap re-derives its anchor from the page. Writing only on a real change also keeps the place/restore pass from echoing a settings
@@ -1280,6 +1292,15 @@ fun EditorPaneView(
                 safeInsets = insetPadding,
                 modifier = Modifier.align(Alignment.TopStart),
             )
+            if (ui.inlineTextSession != null) {
+                val imeBottomPx = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+                InlineTextBoxOverlay(
+                    ui = ui,
+                    pane = state,
+                    canvasSizePx = canvasSizePx,
+                    imeBottomPx = imeBottomPx,
+                )
+            }
             DialogPresence(ui.editingPlot != null) {
                 PlotInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }

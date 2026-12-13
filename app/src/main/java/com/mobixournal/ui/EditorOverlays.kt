@@ -86,32 +86,13 @@ fun BoxScope.EditorOverlays(
 
     SelectionOverlays(ui, pane, barModifier, settings, onSettingsChange)
 
-    DialogPresence(ui.textPlacement != null) {
-        // The placement outlives the flag, so the dialog still knows what it is editing while it closes.
-        val placement = rememberClosingArgument(ui.textPlacement)
-        if (placement == null) return@DialogPresence
-        val existing = placement.existing
-        val defaults = ui.textDefaults
-        TextBoxDialog(
-            title = if (existing != null) "Edit text" else "Add text",
-            initialContent = existing?.content ?: "",
-            initialFamily = existing?.let { com.mobixournal.format.FontDescription.parse(it.font) }?.family ?: defaults.family,
-            initialBold = existing?.let { com.mobixournal.format.FontDescription.parse(it.font) }?.bold ?: defaults.bold,
-            initialItalic = existing?.let { com.mobixournal.format.FontDescription.parse(it.font) }?.italic ?: defaults.italic,
-            initialSize = existing?.size ?: defaults.size,
-            initialColor = existing?.color ?: defaults.color,
-            palette = palette,
-            onConfirm = { content, family, bold, italic, sizePt, colorArgb ->
-                surface?.insertText(
-                    placement, content, com.mobixournal.format.FontDescription(family, bold, italic).compose(), sizePt, colorArgb
-                )
-                if (existing == null) {
-                    defaults.family = family; defaults.bold = bold; defaults.italic = italic
-                    defaults.size = sizePt; defaults.color = colorArgb
-                }
-                ui.textPlacement = null
-            },
-            onDismiss = { surface?.cancelTextEdit(); ui.textPlacement = null },
+    val activeTextSession = ui.inlineTextSession
+    val activeTextState = ui.activeInlineTextState
+    if (activeTextSession != null && activeTextState != null) {
+        TextFloatingBar(
+            state = activeTextState,
+            onDone = { commitAndCloseInlineText(ui, pane, activeTextSession, activeTextState) },
+            modifier = barModifier.padding(horizontal = 8.dp),
         )
     }
     DialogPresence(ui.texPlacement != null) {

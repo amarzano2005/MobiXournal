@@ -1,0 +1,475 @@
+package com.mobixournal.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.format.FontDescription
+import com.mobixournal.format.model.TextAlign
+import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
+import com.mobixournal.render.PageTransform
+import com.mobixournal.render.clearSelection
+import com.mobixournal.render.commitInlineText
+import com.mobixournal.render.pageTransform
+import com.mobixournal.render.panForTextBox
+import com.mobixournal.render.setHiddenTextElement
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** Active inline text-editing session hosted directly over the canvas. */
+class InlineTextSession(
+    val id: Long,
+    val pageIndex: Int,
+    val existing: TextElement?,
+    val openedFromSelect: Boolean,
+    val initialXPt: Double,
+    val initialYPt: Double,
+)
+
+internal val INLINE_TEXT_FAMILIES = listOf("Sans", "Serif", "Monospace")
+
+/** Mutable Compose state for an active [InlineTextSession]. */
+internal class InlineTextBoxState(
+    session: InlineTextSession,
+    defaults: TextDefaults,
+) {
+    private val existing = session.existing
+    private val initialFd = existing?.let { FontDescription.parse(it.font) }
+
+    var xPt by mutableStateOf(existing?.x ?: session.initialXPt)
+    var yPt by mutableStateOf(existing?.y ?: session.initialYPt)
+    var widthPt by mutableStateOf(existing?.widthPt ?: 260.0)
+    var baseFont by mutableStateOf(
+        existing?.font ?: FontDescription(defaults.family, defaults.bold, defaults.italic).compose(),
+    )
+    var baseSize by mutableStateOf(existing?.size ?: defaults.size)
+    var baseColor by mutableStateOf(existing?.color ?: defaults.color)
+    var align by mutableStateOf(existing?.align ?: TextAlign.LEFT)
+    var lineSpacing by mutableStateOf(existing?.lineSpacing ?: 1.15)
+    var listKind by mutableStateOf(existing?.listKind ?: TextListKind.NONE)
+    var runs by mutableStateOf(
+        existing?.runs ?: existing?.content?.takeIf { it.isNotEmpty() }?.let {
+            listOf(
+                TextRun(
+                    text = it,
+                    bold = initialFd?.bold ?: false,
+                    italic = initialFd?.italic ?: false,
+                ),
+            )
+        } ?: emptyList(),
+    )
+
+    private val initText = existing?.content ?: ""
+    var textFieldValue by mutableStateOf(
+        TextFieldValue(text = initText, selection = TextRange(initText.length)),
+    )
+    var typingStyle by mutableStateOf(
+        AndroidRichText.activeRunStyle(
+            runs = runs,
+            selectionStart = initText.length,
+            selectionEnd = initText.length,
+            baseFont = baseFont,
+            baseSize = baseSize,
+            baseColor = baseColor,
+        ),
+    )
+
+    fun activeStyle(): AndroidRichText.ResolvedRunStyle {
+        val sel = textFieldValue.selection
+        return if (sel.collapsed) {
+            typingStyle
+        } else {
+            AndroidRichText.activeRunStyle(
+                runs = runs,
+                selectionStart = sel.start,
+                selectionEnd = sel.end,
+                baseFont = baseFont,
+                baseSize = baseSize,
+                baseColor = baseColor,
+            )
+        }
+    }
+
+    fun onValueChange(next: TextFieldValue) {
+        val oldText = textFieldValue.text
+        if (next.text != oldText) {
+            runs = AndroidRichText.syncRunsWithTextChange(
+                oldRuns = runs,
+                oldText = oldText,
+                newText = next.text,
+                baseFont = baseFont,
+                typingStyle = typingStyle,
+            )
+        } else if (next.selection != textFieldValue.selection && next.selection.collapsed) {
+            typingStyle = AndroidRichText.activeRunStyle(
+                runs = runs,
+                selectionStart = next.selection.start,
+                selectionEnd = next.selection.end,
+                baseFont = baseFont,
+                baseSize = baseSize,
+                baseColor = baseColor,
+            )
+        }
+        textFieldValue = next
+    }
+
+    private fun applyOrUpdateTyping(
+        updateTyping: (AndroidRichText.ResolvedRunStyle) -> AndroidRichText.ResolvedRunStyle,
+        updateRun: (TextRun) -> TextRun,
+    ) {
+        val sel = textFieldValue.selection
+        val nextTyping = updateTyping(activeStyle())
+        typingStyle = nextTyping
+        if (!sel.collapsed) {
+            runs = AndroidRichText.applyStyle(
+                runs = runs,
+                plainText = textFieldValue.text,
+                selStart = sel.start,
+                selEnd = sel.end,
+                baseFont = baseFont,
+                transform = updateRun,
+            )
+        }
+    }
+
+    fun toggleBold() {
+        val target = !activeStyle().bold
+        applyOrUpdateTyping({ it.copy(bold = target) }, { it.copy(bold = target) })
+    }
+
+    fun toggleItalic() {
+        val target = !activeStyle().italic
+        applyOrUpdateTyping({ it.copy(italic = target) }, { it.copy(italic = target) })
+    }
+
+    fun toggleUnderline() {
+        val target = !activeStyle().underline
+        applyOrUpdateTyping({ it.copy(underline = target) }, { it.copy(underline = target) })
+    }
+
+    fun toggleStrikethrough() {
+        val target = !activeStyle().strikethrough
+        applyOrUpdateTyping({ it.copy(strikethrough = target) }, { it.copy(strikethrough = target) })
+    }
+
+    fun cycleFontFamily() {
+        val cur = activeStyle().font
+        val idx = INLINE_TEXT_FAMILIES.indexOfFirst { it.equals(cur, ignoreCase = true) }
+        val next = INLINE_TEXT_FAMILIES[(idx + 1) % INLINE_TEXT_FAMILIES.size]
+        val fd = FontDescription.parse(baseFont)
+        if (textFieldValue.text.isEmpty() || textFieldValue.selection.collapsed) {
+            baseFont = FontDescription(next, fd.bold, fd.italic).compose()
+        }
+        applyOrUpdateTyping({ it.copy(font = next) }, { it.copy(font = next) })
+    }
+
+    fun stepSize(deltaPt: Double) {
+        val nextSize = (activeStyle().size + deltaPt).coerceIn(TEXT_SIZE_MIN.toDouble(), TEXT_SIZE_MAX.toDouble())
+        if (textFieldValue.text.isEmpty()) baseSize = nextSize
+        applyOrUpdateTyping({ it.copy(size = nextSize) }, { it.copy(size = nextSize) })
+    }
+
+    fun setInkColor(colorArgb: Int) {
+        if (textFieldValue.text.isEmpty()) baseColor = colorArgb
+        applyOrUpdateTyping({ it.copy(color = colorArgb) }, { it.copy(color = colorArgb) })
+    }
+
+    fun toggleHighlight(highlightArgb: Int) {
+        val nextHighlight = if (activeStyle().highlightColor != null) null else highlightArgb
+        applyOrUpdateTyping({ it.copy(highlightColor = nextHighlight) }, { it.copy(highlightColor = nextHighlight) })
+    }
+
+    fun toggleBulletedList() {
+        listKind = if (listKind == TextListKind.BULLET) TextListKind.NONE else TextListKind.BULLET
+    }
+
+    fun cycleAlign() {
+        val values = TextAlign.entries
+        align = values[(align.ordinal + 1) % values.size]
+    }
+
+    fun toTextElement(): TextElement? {
+        val text = textFieldValue.text
+        if (text.isBlank()) return null
+        val effectiveRuns = runs.takeIf { it.isNotEmpty() }
+        return TextElement(
+            font = baseFont,
+            size = baseSize,
+            x = xPt,
+            y = yPt,
+            color = baseColor,
+            content = text,
+            widthPt = widthPt,
+            runs = effectiveRuns,
+            align = align,
+            lineSpacing = lineSpacing,
+            listKind = listKind,
+        )
+    }
+
+    fun updateDefaults(defaults: TextDefaults) {
+        val fd = FontDescription.parse(baseFont)
+        defaults.family = typingStyle.font.ifBlank { fd.family }
+        defaults.bold = typingStyle.bold
+        defaults.italic = typingStyle.italic
+        defaults.size = typingStyle.size
+        defaults.color = typingStyle.color
+    }
+}
+
+/** Commit [state] into [pane] and close the active [EditorUiState.inlineTextSession]. */
+internal fun commitAndCloseInlineText(
+    ui: EditorUiState,
+    pane: PaneState,
+    session: InlineTextSession,
+    state: InlineTextBoxState,
+) {
+    val surface = pane.surface
+    val edited = state.toTextElement()
+    if (session.existing == null && edited != null) {
+        state.updateDefaults(ui.textDefaults)
+    }
+    surface?.setHiddenTextElement(null)
+    surface?.commitInlineText(session.pageIndex, session.existing, edited)
+    if (session.openedFromSelect) {
+        surface?.clearSelection()
+    }
+    ui.inlineTextSession = null
+    ui.activeInlineTextState = null
+}
+
+/**
+ * On-canvas inline rich-text editor overlay rendered inside `PaneViewport` so it tracks page zoom
+ * and scroll 1:1 and supports direct touch drag/wrap handles.
+ */
+@Composable
+internal fun BoxScope.InlineTextBoxOverlay(
+    ui: EditorUiState,
+    pane: PaneState,
+    canvasSizePx: IntSize,
+    imeBottomPx: Int,
+) {
+    val session = ui.inlineTextSession ?: return
+    val surface = pane.surface ?: return
+    val state = remember(session.id) {
+        InlineTextBoxState(session, ui.textDefaults).also { ui.activeInlineTextState = it }
+    }
+    val density = LocalDensity.current
+    val focusRequester = remember(session.id) { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    DisposableEffect(session.id, surface) {
+        surface.setHiddenTextElement(session.existing)
+        onDispose {
+            surface.setHiddenTextElement(null)
+            if (ui.activeInlineTextState === state) ui.activeInlineTextState = null
+        }
+    }
+
+    LaunchedEffect(session.id) {
+        focusRequester.requestFocus()
+        keyboard?.show()
+    }
+
+    // Pan the canvas so the box stays visible above the IME + floating formatting bar.
+    LaunchedEffect(session.id, imeBottomPx, canvasSizePx.height) {
+        if (imeBottomPx > 0 && canvasSizePx.height > 0) {
+            val barReservePx = with(density) { 76.dp.toPx() }
+            val visibleBottom = (canvasSizePx.height - imeBottomPx - barReservePx).coerceAtLeast(80f)
+            val estLines = max(1, state.textFieldValue.text.count { it == '\n' } + 1)
+            val estHeightPt = estLines * state.baseSize * state.lineSpacing + 16.0
+            surface.panForTextBox(session.pageIndex, state.yPt, estHeightPt, visibleBottom)
+        }
+    }
+
+    // Recompute page transform whenever scroll/zoom/layout updates.
+    val tick = pane.scrollY + pane.scrollX + pane.zoom + pane.selectionLiveTick
+    val transform: PageTransform = remember(session.id, tick) {
+        surface.pageTransform(session.pageIndex)
+    } ?: return
+
+    val boxLeftPx = transform.toViewX(state.xPt)
+    val boxTopPx = transform.toViewY(state.yPt)
+    val commitClose = { commitAndCloseInlineText(ui, pane, session, state) }
+
+    // Outside-tap backdrop commits and closes cleanly (and clears selection when opened from Select).
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(session.id) {
+                detectTapGestures { commitClose() }
+            },
+    )
+
+    InlineTextBoxFrame(
+        session = session,
+        state = state,
+        surface = surface,
+        transform = transform,
+        boxLeftPx = boxLeftPx,
+        boxTopPx = boxTopPx,
+        focusRequester = focusRequester,
+    )
+}
+
+@Composable
+private fun InlineTextBoxFrame(
+    session: InlineTextSession,
+    state: InlineTextBoxState,
+    surface: com.mobixournal.render.DrawingSurfaceView,
+    transform: PageTransform,
+    boxLeftPx: Float,
+    boxTopPx: Float,
+    focusRequester: FocusRequester,
+) {
+    val density = LocalDensity.current
+    val boxWidthPx = (state.widthPt * transform.scale).toFloat().coerceAtLeast(with(density) { 72.dp.toPx() })
+    val boxWidthDp = with(density) { boxWidthPx.toDp() }
+    val accent = MaterialTheme.colorScheme.primary
+    val selectionColors = remember(accent) {
+        TextSelectionColors(handleColor = accent, backgroundColor = Color.Transparent)
+    }
+    val visualTransformation = remember(state.listKind) {
+        AndroidRichText.listVisualTransformation(state.listKind)
+    }
+    val annotated = AndroidRichText.toAnnotatedString(
+        plainText = state.textFieldValue.text,
+        runs = state.runs,
+        baseFont = state.baseFont,
+        baseSizePt = state.baseSize,
+        baseColorArgb = state.baseColor,
+        scale = transform.scale,
+        density = density,
+        selStart = state.textFieldValue.selection.start,
+        selEnd = state.textFieldValue.selection.end,
+        selectionOverlay = accent.copy(alpha = 0.36f),
+    )
+
+    Box(
+        modifier = Modifier
+            .offset { IntOffset(boxLeftPx.roundToInt(), boxTopPx.roundToInt()) }
+            .pointerInput(session.id) { detectTapGestures { /* consume taps inside box */ } },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(boxWidthDp)
+                    .defaultMinSize(minHeight = with(density) { (state.baseSize * 1.4 * transform.scale).toFloat().toDp() }.coerceAtLeast(28.dp))
+                    .border(1.5.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(4.dp)),
+            ) {
+                CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
+                    BasicTextField(
+                        value = state.textFieldValue.copy(annotatedString = annotated),
+                        onValueChange = { state.onValueChange(it) },
+                        textStyle = TextStyle(
+                            color = Color(state.baseColor),
+                            fontFamily = AndroidRichText.fontFamilyOf(FontDescription.parse(state.baseFont).family),
+                            fontSize = AndroidRichText.scaledSp(state.baseSize, transform.scale, density),
+                            textAlign = AndroidRichText.composeAlign(state.align),
+                        ),
+                        cursorBrush = SolidColor(accent),
+                        visualTransformation = visualTransformation,
+                        modifier = Modifier
+                            .width(boxWidthDp)
+                            .focusRequester(focusRequester),
+                    )
+                }
+            }
+
+            // Right-edge wrap-width resize handle (stable pointerInput key = session.id)
+            Box(
+                modifier = Modifier
+                    .padding(start = 2.dp)
+                    .size(width = 18.dp, height = 32.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(accent.copy(alpha = 0.16f))
+                    .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+                    .pointerInput(session.id) {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            val curScale = surface.pageTransform(session.pageIndex)?.scale ?: transform.scale
+                            val maxW = (transform.pageWidthPt - state.xPt).coerceAtLeast(60.0)
+                            state.widthPt = (state.widthPt + dragAmount.x / curScale).coerceIn(60.0, maxW)
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 2.dp, height = 14.dp)
+                        .background(accent, CircleShape),
+                )
+            }
+        }
+
+        // Top-left drag handle to reposition the box smoothly
+        Box(
+            modifier = Modifier
+                .offset(x = (-10).dp, y = (-26).dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                .border(1.dp, accent.copy(alpha = 0.8f), CircleShape)
+                .pointerInput(session.id) {
+                    detectDragGestures { change, dragAmount ->
+                        change.consume()
+                        val curScale = surface.pageTransform(session.pageIndex)?.scale ?: transform.scale
+                        state.xPt = (state.xPt + dragAmount.x / curScale).coerceIn(0.0, (transform.pageWidthPt - 40.0).coerceAtLeast(0.0))
+                        state.yPt = (state.yPt + dragAmount.y / curScale).coerceIn(0.0, (transform.pageHeightPt - 20.0).coerceAtLeast(0.0))
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = ChromeGlyph.DRAG_HANDLE.imageVector(),
+                contentDescription = "Move text box",
+                tint = accent,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}

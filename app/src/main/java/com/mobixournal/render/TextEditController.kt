@@ -33,6 +33,9 @@ internal class TextEditController(
      */
     private var editingTargetPage = -1
 
+    /** Invoked when a double-tap in selection mode lands on a [TextElement]. */
+    var onTextDoubleTap: ((pageIndex: Int, element: TextElement) -> Unit)? = null
+
     /**
      * The text box at ([xPt], [yPt]) on [pageIndex], remembered as the pending edit target so the
      * next [insertText] edits it instead of creating a new box. Null when the tap hit empty page.
@@ -64,8 +67,41 @@ internal class TextEditController(
             if (target != null) replace(targetPage, target, null)
             return
         }
-        val text = TextElement(font, sizePt, p.xPt, p.yPt, colorArgb, content)
+        val text = if (target != null) {
+            target.copy(
+                font = font,
+                size = sizePt,
+                color = colorArgb,
+                content = content,
+                runs = null,
+            )
+        } else {
+            TextElement(font, sizePt, p.xPt, p.yPt, colorArgb, content)
+        }
         if (target != null) replace(targetPage, target, text) else add(p.pageIndex, text)
+    }
+
+    /**
+     * Commit an inline rich-text edit on [pageIndex]: blank content deletes [existing], otherwise
+     * replaces [existing] (preserving its `id`, `extraAttrs`, and `unknown`) or adds [edited].
+     */
+    fun commitInlineText(pageIndex: Int, existing: TextElement?, edited: TextElement?) {
+        editingTarget = null
+        editingTargetPage = -1
+        if (edited == null || edited.content.isBlank()) {
+            if (existing != null) replace(pageIndex, existing, null)
+            return
+        }
+        if (existing != null) {
+            val preserved = edited.copy(
+                id = existing.id,
+                extraAttrs = existing.extraAttrs,
+                unknown = existing.unknown,
+            )
+            replace(pageIndex, existing, preserved)
+        } else {
+            add(pageIndex, edited)
+        }
     }
 
     /**

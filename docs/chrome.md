@@ -290,3 +290,11 @@ left to paint.
 and its glyph turns `primary` — in the Secondary Toolbar's compact slots and on the rail alike. The rail's
 panel slots (Pages, Layers) take the rail's slot shape rather than a circle, so a pressed panel has the
 shape a pressed pen does.
+
+## Inline text editing and the floating formatting bar
+
+On Android, tapping with the Text tool, double-tapping a text box in Select mode, or tapping **Edit** on a
+selected text box opens an on-canvas `InlineTextBoxOverlay` (`ui/InlineTextEditor.kt`) with move and
+wrap-width handles instead of a modal dialog. A single-row frosted-glass `TextFloatingBar`
+(`ui/TextFloatingBar.kt`) rides above `WindowInsets.ime` with font cycling, size stepping, `B`/`I`/`U`/`S`,
+ink colours, highlight toggle, bulleted list, alignment, and **Done** without stealing editor focus.

@@ -32,6 +32,8 @@ import com.mobixournal.render.removeSplineNode
 import com.mobixournal.render.singleSelectedSpline
 import com.mobixournal.render.singleSelectedStroke
 import com.mobixournal.render.singleSelectedTable
+import com.mobixournal.render.singleSelectedText
+import com.mobixournal.render.singleSelectedTextPage
 import com.mobixournal.render.storedAspectLocked
 import com.mobixournal.render.toggleSplineClosed
 import com.mobixournal.render.toggleSplineNodeSmooth
@@ -44,6 +46,7 @@ private data class SelectionBarCapabilities(
     val canEditTable: Boolean = false,
     val canEditCircuit: Boolean = false,
     val canEditSpline: Boolean = false,
+    val canEditText: Boolean = false,
     val splineCanRemoveNode: Boolean = false,
     val splineCanToggleClosed: Boolean = false,
     val splineClosed: Boolean = false,
@@ -61,6 +64,7 @@ private fun currentSelectionCapabilities(
         canEditTable = surface?.singleSelectedTable() != null,
         canEditCircuit = surface?.singleSelectedCircuit() != null,
         canEditSpline = spline != null,
+        canEditText = surface?.singleSelectedText() != null,
         splineCanRemoveNode = (spline?.nodes?.size ?: 0) > 2,
         splineCanToggleClosed = spline?.let { it.nodes.size >= 3 || it.closed } == true,
         splineClosed = spline?.closed == true,
@@ -100,7 +104,8 @@ fun SelectionActionAnchor(
     val surface = pane.surface
     val isLiveSelection = pane.selectionRect != null &&
         ui.editingTableCell == null && ui.editingPlot == null &&
-        ui.editingCircuit == null && ui.editingShape == null
+        ui.editingCircuit == null && ui.editingShape == null &&
+        ui.inlineTextSession == null
     val rect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect) ?: return
     val canPaste = com.mobixournal.ui.theme.rememberClosingArgument(
         canPasteOnCanvas(pane, ui).takeIf { isLiveSelection },
@@ -110,6 +115,10 @@ fun SelectionActionAnchor(
     val caps = com.mobixournal.ui.theme.rememberClosingArgument(liveCaps) ?: SelectionBarCapabilities()
     val selectedShape = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedShape())
     val selectedStroke = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedStroke())
+    val selectedText = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedText())
+    val selectedTextPage = com.mobixournal.ui.theme.rememberClosingArgument(
+        surface?.singleSelectedTextPage()?.takeIf { it >= 0 },
+    )
     var aspectLocked by remember(surface, rect, selectedShape?.id, selectedShape?.aspectLocked, selectedStroke?.id, selectedStroke?.storedAspectLocked()) {
         mutableStateOf(surface?.isSelectionAspectLocked() ?: settings.defaultFigureAspectLock)
     }
@@ -148,6 +157,12 @@ fun SelectionActionAnchor(
         onEditTable = { surface?.singleSelectedTable()?.let { ui.openTableInspector(it, 0, 0) } },
         canEditCircuit = caps.canEditCircuit,
         onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it) } },
+        canEditText = caps.canEditText,
+        onEditText = {
+            if (selectedText != null && selectedTextPage != null) {
+                ui.openInlineText(selectedTextPage, selectedText.x, selectedText.y, selectedText, openedFromSelect = true)
+            }
+        },
         splineSelected = caps.canEditSpline,
         splineCanRemoveNode = caps.splineCanRemoveNode,
         splineCanToggleClosed = caps.splineCanToggleClosed,

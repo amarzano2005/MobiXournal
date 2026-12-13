@@ -41,7 +41,11 @@ class ElementRenderer(
     /** Guards [bitmapCache]: [trim] can arrive from another cache's worker thread. */
     private val lock = Any()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    /** Text element currently open in the inline Compose editor; skipped here to avoid ghosting. */
+    @Volatile
+    var hiddenTextElement: TextElement? = null
     /** Access order, so the iterator hands [trim] the least recently drawn image first. */
     private val bitmapCache = LinkedHashMap<IdentityKey, Bitmap?>(16, 0.75f, true)
     private val pendingImages = HashSet<IdentityKey>()
@@ -99,7 +103,7 @@ class ElementRenderer(
 
     fun draw(canvas: Canvas, element: Element, scale: Float, offsetX: Float, offsetY: Float) {
         when (element) {
-            is TextElement -> drawText(canvas, element, scale, offsetX, offsetY)
+            is TextElement -> if (element !== hiddenTextElement) drawText(canvas, element, scale, offsetX, offsetY)
             is ImageElement -> drawImage(canvas, element, scale, offsetX, offsetY)
             is TexImageElement -> drawTex(canvas, element, scale, offsetX, offsetY)
             is MathBlockElement -> drawMath(canvas, element, scale, offsetX, offsetY)
@@ -108,6 +112,12 @@ class ElementRenderer(
     }
 
     private fun drawText(canvas: Canvas, t: TextElement, scale: Float, offsetX: Float, offsetY: Float) {
+        if (t.isRichOrWrapped) {
+            drawRichText(canvas, t, scale, offsetX, offsetY)
+            return
+        }
+        textPaint.isUnderlineText = false
+        textPaint.isStrikeThruText = false
         textPaint.color = t.color
         textPaint.textSize = (t.size * scale).toFloat()
         textPaint.typeface = typefaceFor(t.font)
@@ -118,6 +128,43 @@ class ElementRenderer(
         val lines = TextBlock.lines(t.content)
         val baselines = TextBlock.baselines(lines.size, topPx, fm.ascent, lineHeight)
         for (i in lines.indices) canvas.drawText(lines[i], xPx, baselines[i], textPaint)
+    }
+
+    private fun drawRichText(canvas: Canvas, t: TextElement, scale: Float, offsetX: Float, offsetY: Float) {
+        val result = RichTextLayout.layout(t)
+        val originX = offsetX + (t.x * scale).toFloat()
+        val originY = offsetY + (t.y * scale).toFloat()
+        for (line in result.lines) {
+            val baselineY = originY + (line.baselineYOffsetPt * scale).toFloat()
+            val topY = originY + (line.topOffsetPt * scale).toFloat()
+            val bottomY = topY + (line.lineHeightPt * scale).toFloat()
+            val lineStartX = originX + (line.lineXOffsetPt * scale).toFloat()
+            if (line.prefix != null) {
+                textPaint.isUnderlineText = false
+                textPaint.isStrikeThruText = false
+                textPaint.color = t.color
+                textPaint.textSize = (t.size * scale).toFloat()
+                textPaint.typeface = typefaceFor(t.font)
+                val prefixX = originX + ((line.lineXOffsetPt - line.prefixWidthPt).coerceAtLeast(0.0) * scale).toFloat()
+                canvas.drawText(line.prefix!!, prefixX, baselineY, textPaint)
+            }
+            for (seg in line.segments) {
+                val segX = lineStartX + (seg.xOffsetPt * scale).toFloat()
+                val segW = (seg.widthPt * scale).toFloat()
+                if (seg.highlightColor != null && segW > 0f) {
+                    highlightPaint.color = seg.highlightColor!!
+                    canvas.drawRect(segX, topY, segX + segW, bottomY, highlightPaint)
+                }
+                textPaint.color = seg.color
+                textPaint.textSize = (seg.size * scale).toFloat()
+                textPaint.typeface = typefaceFor(FontDescription(seg.font, seg.bold, seg.italic).compose())
+                textPaint.isUnderlineText = seg.underline
+                textPaint.isStrikeThruText = seg.strikethrough
+                canvas.drawText(seg.text, segX, baselineY, textPaint)
+            }
+        }
+        textPaint.isUnderlineText = false
+        textPaint.isStrikeThruText = false
     }
 
     /**
