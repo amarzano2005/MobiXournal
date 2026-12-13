@@ -39,14 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -159,9 +154,6 @@ private fun ImportDialogBody(
     modifier: Modifier = Modifier,
 ) {
     if (twoColumn) {
-        val density = LocalDensity.current
-        var controlsHeightPx by remember { mutableIntStateOf(0) }
-        val gridPanelHeight = with(density) { controlsHeightPx.toDp() }.coerceAtLeast(280.dp)
         Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -170,19 +162,25 @@ private fun ImportDialogBody(
             ImportControlsColumn(
                 request = request,
                 merging = merging,
+                scrollToBookmarkOnExpand = false,
                 onEdit = onEdit,
-                modifier = Modifier.width(320.dp).onSizeChanged { controlsHeightPx = it.height },
+                modifier = Modifier.width(320.dp),
             )
             ImportGridPanel(
                 request = request,
                 onEdit = onEdit,
-                modifier = Modifier.weight(1f).height(gridPanelHeight),
+                modifier = Modifier.weight(1f).height(430.dp),
                 gridModifier = Modifier.weight(1f),
             )
         }
     } else {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ImportControlsColumn(request = request, merging = merging, onEdit = onEdit)
+            ImportControlsColumn(
+                request = request,
+                merging = merging,
+                scrollToBookmarkOnExpand = true,
+                onEdit = onEdit,
+            )
             ImportGridPanel(
                 request = request,
                 onEdit = onEdit,
@@ -197,6 +195,7 @@ private fun ImportDialogBody(
 private fun ImportControlsColumn(
     request: PdfImportPrompt,
     merging: Boolean,
+    scrollToBookmarkOnExpand: Boolean,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -237,7 +236,11 @@ private fun ImportControlsColumn(
             isRadio = false,
             onClick = { onEdit { it.copy(embedPdf = !it.embedPdf) } },
         )
-        BookmarkField(request = request, onEdit = onEdit)
+        BookmarkField(
+            request = request,
+            scrollIntoViewOnExpand = scrollToBookmarkOnExpand,
+            onEdit = onEdit,
+        )
     }
 }
 
@@ -311,11 +314,12 @@ private fun ImportOptionCard(
 @Composable
 private fun BookmarkField(
     request: PdfImportPrompt,
+    scrollIntoViewOnExpand: Boolean,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
 ) {
-    val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(request.bookmark) {
-        if (request.bookmark) {
+    val bringIntoView = androidx.compose.runtime.remember { BringIntoViewRequester() }
+    LaunchedEffect(request.bookmark, scrollIntoViewOnExpand) {
+        if (request.bookmark && scrollIntoViewOnExpand) {
             kotlinx.coroutines.delay(150L)
             androidx.compose.runtime.withFrameNanos { }
             bringIntoView.bringIntoView()
