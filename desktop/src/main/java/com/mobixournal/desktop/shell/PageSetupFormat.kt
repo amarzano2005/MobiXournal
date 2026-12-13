@@ -69,7 +69,7 @@ internal fun FormatSection(
     var customMode by remember(page.width, page.height) { mutableStateOf(!isPreset) }
     val landscape = page.width > page.height
 
-    SectionLabel("Paper size")
+    SectionLabel("Format")
     FlowRowChips {
         for (preset in PageSetup.PRESETS) {
             SetupChip(
@@ -83,25 +83,26 @@ internal fun FormatSection(
             )
         }
         SetupChip(
-            label = "Custom",
+            label = "Custom…",
             picked = customMode,
             onClick = { customMode = true },
         )
     }
 
-    SectionLabel("Orientation")
-    FlowRowChips {
-        SetupChip(label = "Portrait", picked = !landscape, onClick = {
-            onSize(minOf(page.width, page.height), maxOf(page.width, page.height))
-        })
-        SetupChip(label = "Landscape", picked = landscape, onClick = {
-            onSize(maxOf(page.width, page.height), minOf(page.width, page.height))
-        })
-    }
-
-    if (customMode) {
-        SectionLabel("Custom size")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SetupChip(label = "Portrait", picked = !landscape, onClick = {
+                onSize(minOf(page.width, page.height), maxOf(page.width, page.height))
+            })
+            SetupChip(label = "Landscape", picked = landscape, onClick = {
+                onSize(maxOf(page.width, page.height), minOf(page.width, page.height))
+            })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (candidate in PageSizeUnit.entries) {
                 SetupChip(
                     label = candidate.label,
@@ -109,10 +110,15 @@ internal fun FormatSection(
                     onClick = { picked = candidate; onUnit(candidate) },
                 )
             }
-            Spacer(Modifier.weight(1f))
-            SetupChip(label = "Swap", picked = false, onClick = { onSize(page.height, page.width) })
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    }
+
+    if (customMode) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Box(Modifier.weight(1f)) {
                 DimensionField(
                     label = "Width (${picked.label})",
@@ -129,6 +135,7 @@ internal fun FormatSection(
                     onCommit = { pt -> pt.takeIf { it in MIN_PAGE_PT..MAX_PAGE_PT }?.let { onSize(page.width, it) } },
                 )
             }
+            SetupChip(label = "Swap", picked = false, onClick = { onSize(page.height, page.width) })
         }
     }
     Text(

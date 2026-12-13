@@ -3,6 +3,7 @@
 package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.sheet.drawPaper
+import com.mobixournal.desktop.shell.PaperPatternTile
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.Field
 import com.mobixournal.desktop.tools.ValueField
@@ -126,7 +127,7 @@ private fun StudioControlsColumn(
     val isPreset = PageSetupSpecs.presetFor(d.widthPt, d.heightPt) != null
     var customMode by remember(d.widthPt, d.heightPt) { mutableStateOf(!isPreset) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StudioLabel("Size & orientation")
+        StudioLabel("Format")
         StudioChips {
             for (preset in PageSetupSpecs.PRESETS) {
                 StudioChip(
@@ -139,10 +140,7 @@ private fun StudioControlsColumn(
                     },
                 )
             }
-            StudioChip("Custom", customMode) { customMode = true }
-        }
-        if (customMode) {
-            StudioCustomSizeFields(d = d, unit = unit)
+            StudioChip("Custom…", customMode) { customMode = true }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -155,11 +153,20 @@ private fun StudioControlsColumn(
                 }
             }
         }
+        if (customMode) {
+            StudioCustomSizeFields(d = d, unit = unit)
+        }
 
-        StudioLabel("Paper & spacing")
-        StudioChips {
+        StudioLabel("Paper")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((value, label) in PageSetupSpecs.STYLES) {
-                StudioChip(label, d.style == value) { d.setBackground(value, d.rulingMm, d.colorArgb) }
+                PaperPatternTile(
+                    style = value,
+                    label = label,
+                    picked = d.style == value,
+                    onClick = { d.setBackground(value, d.rulingMm, d.colorArgb) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         if (d.style != "plain") {

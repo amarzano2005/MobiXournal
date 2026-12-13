@@ -155,13 +155,15 @@ private fun PageSetupPanel(
             PageSetupPreviewColumn(
                 page = page,
                 unit = state.prefs.pageSizeUnit,
+                onRotate = { state.setPageSize(page.height, page.width) },
                 onColor = state.pageSetupState::setColor,
-                modifier = Modifier.width(196.dp),
+                modifier = Modifier.width(204.dp),
             )
             Column(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 FormatSection(
                     page = page,
@@ -170,13 +172,13 @@ private fun PageSetupPanel(
                     unit = state.prefs.pageSizeUnit,
                     onUnit = state.prefs::pickPageSizeUnit,
                 )
-                Spacer(Modifier.height(8.dp).fillMaxWidth().bandDivider(BandEdge.BOTTOM))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
                 PaperSection(
                     page = page,
                     onStyle = state::setPageStyle,
                     onSpacing = state::setPageSpacingMm,
                 )
-                Spacer(Modifier.height(8.dp).fillMaxWidth().bandDivider(BandEdge.BOTTOM))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
                 TemplatesSection(onStationery = state.pageSetupState::applyStationery)
             }
         }
@@ -187,19 +189,20 @@ private fun PageSetupPanel(
 private fun PageSetupPreviewColumn(
     page: Page,
     unit: PageSizeUnit,
+    onRotate: () -> Unit,
     onColor: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val solid = page.background as? Background.Solid
-    val orient = if (page.width > page.height) "Landscape" else "Portrait"
     val preset = PageSetupSpecs.presetFor(page.width, page.height)?.name ?: "Custom"
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(200.dp)
                 .background(DesktopTheme.glass, DesktopTheme.surfaceShape)
                 .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
+                .clickable(role = Role.Button, onClick = onRotate)
                 .padding(12.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -217,7 +220,7 @@ private fun PageSetupPreviewColumn(
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "$preset · ${unit.print(page.width)} × ${unit.print(page.height)} ${unit.label} · $orient",
+            "$preset · ${unit.print(page.width)} × ${unit.print(page.height)} ${unit.label}",
             color = DesktopTheme.inkSecondary,
             style = DesktopTheme.numeric,
             textAlign = TextAlign.Center,
@@ -233,7 +236,7 @@ private fun PageSetupPreviewColumn(
                     val active = solid.color == tint.argb
                     Box(
                         Modifier
-                            .size(24.dp)
+                            .size(22.dp)
                             .clip(CircleShape)
                             .background(Color(tint.argb))
                             .border(
@@ -261,16 +264,27 @@ private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Doub
         )
         return
     }
-    SectionLabel("Paper & ruling")
-    ChipRow {
+    SectionLabel("Paper")
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((value, label) in PageSetup.STYLES) {
-            SetupChip(label = label, picked = solid.style == value, onClick = { onStyle(value) })
+            PaperPatternTile(
+                style = value,
+                label = label,
+                picked = solid.style == value,
+                onClick = { onStyle(value) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
     val ruling = BackgroundRuling.parse(solid.config)
     val currentMm = BackgroundRulings.spacingPt(solid.style, ruling) / PageSetup.MM_PT
     if (solid.style != "plain") {
-        ChipRow {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Spacing", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             for (mm in PageSetup.SPACING_MM) {
                 SetupChip(
                     label = "${mm.toInt()} mm",
@@ -283,7 +297,6 @@ private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Doub
                     String.format(Locale.US, "%.1f mm", currentMm),
                     color = DesktopTheme.inkMuted,
                     style = DesktopTheme.numeric,
-                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
         }
@@ -293,9 +306,14 @@ private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Doub
 @Composable
 private fun TemplatesSection(onStationery: (Stationery) -> Unit) {
     SectionLabel("Templates")
-    ChipRow {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (kind in Stationery.entries) {
-            SetupChip(label = kind.label, picked = false, onClick = { onStationery(kind) })
+            TemplateMiniTile(
+                kind = kind,
+                picked = false,
+                onClick = { onStationery(kind) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
