@@ -17,7 +17,7 @@ kind = "finished"
 purpose = "The archive of completed work for this project."
 documentation_map = "AGENTS.md"
 order = "newest first"
-latest_release = "2.6.0"
+latest_release = "2.7.0"
 
 [meta.rules]
 finish_work = "Tasks arrive here via `todo.py done <id> --shipped`, which replaces the plan with what actually shipped; newest first, append-only."
@@ -33,6 +33,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: AnchoredBarPopup clips edge-to-edge row highlights concentrically with its 14dp floatingRim; tests: scripts/verify.cmd --ui-guards --build-apk passed."
 
@@ -45,6 +46,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: SettingsPill uses DesktopTextAction tokens; states: SidebarViewSwitch exposes Role.Tab selected semantics"
 
@@ -57,6 +59,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: inactive tabs and bookmark delete card use tonal surfaces and hairline/danger borders; states: active vs inactive tab contrast and delete confirmation separation verified in :desktop:createDistributable."
 
@@ -69,6 +72,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "keyboard: FontPickerFlyout uses MenuSurface + FocusRequester so the search field receives keyboard focus; parity: both shells default to Arial and offer the main cross-platform fonts."
 
@@ -81,6 +85,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "parity: Desktop Save As now matches Settings NEW_DOCUMENT_OPTIONS (.mobix and .xopp) and DejaVu Sans/Monospace rendering matches across Desktop and Android; tests: DesktopFilePickerTest, SaveAsPickerTest, TextAuthoringTest, and DocsGuardTest passed."
 
@@ -93,6 +98,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: Material 3 primary accent teardrop handles with white border; states: non-overlapping start/end handles on any non-collapsed selection, collapsed caret on tap; tests: AndroidRichTextTest, DocsGuardTest, SourceStructureTest (touched files clean), signed release APK, :desktop:createDistributable"
 
@@ -105,6 +111,7 @@ level = "task"
 category = "chore"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "copy: simplified English destination subtitles in PdfImportDialog.kt ('Inserts after the current page.' / 'Creates a fresh notebook.'); states: APPEND and REPLACE radio cards unchanged; tests: signed release APK build and :desktop:createDistributable passed."
 
@@ -117,6 +124,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: inline SVG header uses var(--ink)/var(--accent)/var(--bg) matching DesignTokens; glyph: backgroundless X symbols with transparent ring centers on Android and Desktop About cards; states: light/dark theme switching verified; copy: English hero and eyebrow layout."
 
@@ -129,6 +137,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: #161618/#F8FAFC surfaces and #60A5FA/#2563EB accents match DesignTokens; glyph: crisp VectorDrawable brand/splash/monochrome marks with zero phantom-padding crop hacks in AboutSection.kt and DocumentFormatPresentation.kt; states: dark/light adaptive icons and site theme switcher verified; copy: English motto 'Think in ink. Work on a living scientific page.' across README.md and site/index.html."
 
@@ -141,6 +150,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "states: SwitchRow in FingerGesturesSection toggles touchDoubleTapEnabled; copy: English title/subtitle in FingerGesturesSection; docs: updated docs/gestures.md; tests: AppSettingsBackupTest, DocsGuardTest, ColorContractGuardTest, GlassControlBorderGuardTest."
 
@@ -153,6 +163,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "parity: both Android MoveBoxHandle and Desktop TopMovePillHandle now edge-scroll the viewport while keeping the box under the pointer; docs: updated docs/chrome.md; tests: EdgePanTest, EdgeScrollTest, DesktopTextAuthoringTest, DesktopTextPaintTest, AndroidRichTextTest, DocsGuardTest."
 
@@ -165,6 +176,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "glyph: ChromeGlyph.MOVE added to ChromeGlyphCatalogue (ChromeGlyphPathsTest, ChromeGlyphsTest); tokens: DEFAULT_HIGHLIGHT_ARGB reads PenPalette.YELLOW, no hex literals in ui/ (ColorContractGuardTest, GlassControlBorderGuardTest); copy: Move pill label and Move text box contentDescription; tests: AndroidRichTextTest, SourceStructureTest, DocsGuardTest."
 
@@ -177,6 +189,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: transparent-alpha highlight with native TextSelectionColors; glyph: SelectionHandlesPaint-aligned corner squares and edge pills; states: smooth 60fps handle dragging and zoom-invariant wrap width; copy: English labels; tests: PageSelectionTest, DesktopRichTextTest, DesktopTextPaintTest, TextAuthoringTest, DesktopTextBoxTest, AndroidRichTextTest, and 8 Android guard suites."
 
@@ -189,6 +202,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: AboveAnchorPopupPositionProvider with floatingRim and rememberFloatingSurfaceColor; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP; states: DialogPresence + liquidGlassSpringAnimation arrival/departure, zero-jump StaticLayout parity; copy: English labels; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, ToolbarMenuGuardTest, DocsGuardTest, LivingEditCoverageTest."
 
@@ -201,6 +215,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: glassControlBorder on floating bar pills and FloatingSurface popups; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP toggle; states: 8-handle diagonal/edge resize + zero-jump text box; copy: English labels; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, LivingEditCoverageTest."
 
@@ -213,6 +228,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: FloatingSurface popups with PopupProperties(focusable=false); glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_UP state sync; states: highlight toggle + clear option; copy: English labels/contentDescriptions; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, LivingEditCoverageTest."
 
@@ -225,6 +241,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = ["text", "android"]
 design = "material: TextFloatingBar uses FloatingSurface glass tokens; glyph: ChromeGlyph chevrons/icons throughout; states: active toggles illuminated and highlight toggles off cleanly; copy: all English labels/contentDescriptions; tests: AndroidRichTextTest, ColorContractGuardTest, InteractionContractGuardTest, TypeContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, LivingEditCoverageTest, and Pixel_Tablet emulator verification."
 
@@ -237,6 +254,7 @@ level = "task"
 category = "chore"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "none: GitHub issue template YAML files only"
 
@@ -249,6 +267,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "states: active drag cursor lock in SheetOverlays; tests: desktop text and structure tests pass"
 
@@ -261,6 +280,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme.accent and controlShape; glyph: A+eraser vector icon; states: side, vertical, and corner resize handles; tests: 60 desktop tests pass"
 
@@ -273,6 +293,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme.accent; states: visible selection over highlighted runs; tests: desktop text and structure tests pass"
 
@@ -285,6 +306,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme.accent; states: active highlight split button and toggle-off; tests: 60 desktop text, contract, and structure tests pass"
 
@@ -297,6 +319,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme.accent and controlShape; states: ribbon and mini-toolbar active highlights with non-focusable controls; glyph: proportional dp.toPx vector icons and LineHeightStyle centered labels; tests: 59 desktop text, contract, and structure tests pass"
 
@@ -309,6 +332,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: Band + Floating surface; tokens: DesktopTheme.control/borderStrong/accent/onAccent; states: active+focus+hover; copy: English"
 
@@ -321,6 +345,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: Band + Floating surface; tokens: DesktopTheme.control/activeSlot/borderStrong/inkSecondary; states: active+focus+hover; copy: English"
 
@@ -333,6 +358,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = ["text", "desktop"]
 design = "material: Band + Floating surface; tokens: DesktopTheme.glass/popupSurface/control/activeSlot/borderStrong/accent; states: active+focus+hover; copy: English"
 
@@ -345,6 +371,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = ["text", "mobix-core"]
 design = "none: mobix-core data model, codec, layout, and .xopp synthesis only"
 
@@ -357,6 +384,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: InWindowFloatingDialog uses glassSurface(0.90f) and floatingRim(); tokens: DesignTokens.SectionMotion (260/220/180, CubicBezier 0.2,0,0,1); parity: Android FloatingGlass.kt and Desktop GlassMotion.kt share SectionMotion; docs: interface-contract.md, ui-modernization.md, chrome.md updated; tests: MotionContractGuardTest, SourceStructureTest, DocsGuardTest, SettingsRowFullBleedTest, SettingsPresenceTest, ToolbarMenuGuardTest pass"
 
@@ -369,6 +397,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: unified hairline border on glass and inspector controls; tokens: ModernTheme.hairlineBorder replacing dark outlineVariant; tests: GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest green"
 
@@ -381,6 +410,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: 1 dp hairline border on clipped shape via glassControlBorder and GlassFilterChip; tokens: ModernTheme.hairlineBorder and DesignTokens.RIM_WIDTH_DP; docs: docs/interface-contract.md updated; tests: GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest green"
 
@@ -393,6 +423,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: compact 20dp RadioButton/Checkbox + 370dp ImportGridPanel; glyph: ChromeGlyph.ADD/SWAP_VERT/SAVE/BOOKMARK; states: expanded-no-clip/collapsed; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -405,6 +436,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: steady 430dp ImportGridPanel + 140ms AnimatedVisibility; glyph: ChromeGlyph.BOOKMARK; states: tablet-no-scroll/phone-bring-into-view; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -417,6 +449,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: AnimatedVisibility(140ms) + compact option cards; glyph: ChromeGlyph.BOOKMARK/SAVE/ADD/SWAP_VERT; states: expanded-without-scroll/collapsed; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -429,6 +462,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: OutlinedTextField + BringIntoViewRequester; glyph: ChromeGlyph.BOOKMARK; states: bookmark-on-fully-revealed/bookmark-off-hidden; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -441,6 +475,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: AnimatedVisibility + BringIntoViewRequester + compact TextButton header; glyph: ChromeGlyph.BOOKMARK/SAVE/ADD/SWAP_VERT; states: bookmark-on-revealed/bookmark-off-hidden; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -453,6 +488,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: FloatingDialog modal; glyph: ChromeGlyph.ADD/MORE_HORIZ; states: modal-add-reveal/modal-rename-keep-scroll; tests: NavigationPanelTest + SourceStructureTest + DocsGuardTest"
 
@@ -465,6 +501,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: FloatingDialog modal + measured two-column tablet grid; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/ADD/BOOKMARK; states: tablet-two-col/phone-single-col/modal-edit/error; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -477,6 +514,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: Material3 primaryContainer/surfaceVariant option cards + FloatingDialog 820dp; glyph: ChromeGlyph.PDF/ADD/SWAP_VERT/PAGE_RANGE/SAVE/BOOKMARK; states: selected/unselected/error/two-column-tablet/compact-phone; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -489,6 +527,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: hoverFill(DesktopTheme.controlShape); glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/CLOSE + ToolGlyph.PEN; states: rest/hover/focus with fixed 18dp action slot; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + SourceStructureTest + DocsGuardTest"
 
@@ -501,6 +540,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: DesktopTheme.panel/control + Material3 primaryContainer pill; glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/MORE_HORIZ/CLOSE + ToolGlyph.PEN; states: rest/hover-replace/focus/active-pill/collapsed-branch; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -513,6 +553,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: DesktopTheme.panel/control + Material3 primaryContainer pill; glyph: ChromeGlyph.SEARCH/ADD/CHEVRON_DOWN/CHEVRON_RIGHT/CHEVRON_UP/MORE_HORIZ/CLOSE + ToolGlyph.PEN; states: rest/hover/focus/active-pill/collapsed-all/filtered; tests: ContentsNavigationTest + DesktopContentsMeasurementTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
 
@@ -525,6 +566,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: control/panelField/hairline surfaces without underline bars; glyph: ChromeGlyph COPY/CUT/PASTE/DELETE in PageSelectionBar and tucked ToolStrip badges/chevrons; states: Paste disabled when clipboard empty and hover-only PageRow close; tests: PageSelection, PageSidebar, DesktopTab, DesktopPageClipboard, DesktopThemeTest, SourceStructureTest, DocsGuardTest"
 
@@ -537,6 +579,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: DialogWidth.Studio with DesktopTheme.glass thumbnail container; tokens: DesktopTheme; glyph: none; states: conditional bookmark field and dynamic confirm CTA count; copy: concise English section labels and notes; keyboard: preserves selectableGroup and grid focus navigation; parity: desktop studio layout matching Page setup; docs: verified existing docs via DocsGuardTest; tests: DesktopImport*, DesktopPdf*, DesktopDialogContractTest, SourceStructureTest, DocsGuardTest (150 tests passed)."
 
@@ -549,6 +592,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: DesktopDialogFrame (DialogWidth.Standard); tokens: DesktopTheme surface/ink/accent/hairline; glyph: SettingsGlyph.STYLUS in MenuPanel; states: disabled sliders + hint when pressure off and disabled Restore defaults when at factory defaults; copy: English labels and hint matching mobile; parity: mirrors mobile PenParametersDialog; docs: updated docs/desktop-settings.md; tests: DesktopMenuTest, DesktopDialogContractTest, SourceStructureTest, DocsGuardTest, and :desktop:createDistributable."
 
@@ -561,6 +605,7 @@ level = "task"
 category = "feature"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "material: DesktopDialogFrame Studio modal with opaque DesktopTheme tokens; glyph: ChromeGlyph.SWAP_VERT in SidebarViewSwitch; parity: unified PageSetup, sidebar Manage, and Default sheet studio matching mobile; docs: updated pages-and-paper.md and desktop-ui-layout.md; tests: DocsGuardTest, SourceStructureTest, DesktopPagesTest, DesktopPageSetupTest, PageSidebarDragTest, PageSelectionSceneTest"
 
@@ -573,6 +618,7 @@ level = "task"
 category = "bug"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme & DesktopButton; glyph: appIcon, xournalppIcon & ChromeGlyph; parity: aligned Files & About with mobile; tests: DesktopSettings* (36/36), DocsGuardTest, SourceStructureTest & :desktop:createDistributable"
 
@@ -585,6 +631,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-13
 completed = 2026-12-13
+release = "2.7.0"
 tags = []
 design = "tokens: added DESKTOP_SETTINGS_PANEL_DARK_RGB, DESKTOP_GROUP_*, DesktopSpacing, and inspectorTitle in DesignTokens and DesktopTheme; material: opaque 8 dp tonal settings groups and 4 dp control corners with hairline dividers and popupSurface menus; glyph: added ChromeGlyph.EDIT pencil beside delete X in StylusPresetCarousel; states: hover/focus/active-slot steps on SettingsSectionRow and PresetChip plus None fill clear swatch; copy: concise English headings, units, and sidebar footer hint across Settings and Inspector; docs: updated desktop-settings.md, desktop-controls.md, interface-contract.md, and selection-actions.md; tests: updated DesktopThemeTest, DesktopSettingsStyleTest, DesktopTextFeedbackContractTest, DesktopInspectorSizingTest, and DesktopInspectorLaneTest."
 
@@ -597,6 +644,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "material: the sheet's own pixels — the recorded page keeps its paper, ruling and ink recipe, and only which strokes it holds changes; states: a stroke rubbed out during the session no longer leaves a picture of itself on the sheet, and the run's last stroke keeps its picture, so the sheet shows exactly the document until the next re-record; tests: PagePictureTest compares the drawn bytes with the direct paint for exactly that erase, and the case fails on the old code"
 
@@ -609,6 +657,7 @@ level = "task"
 category = "feature"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "material: the table's card gains a Rules card with the lane's Readout row, the same material as the editor's own border row; copy: 'border pt' in English, the words the table's editor uses; states: a readout only, no pointer states; parity: a dragged table weighs the same on both shells; tests: DesktopPlacementWidthTest pins the drag's number and the no-drag fallback"
 
@@ -621,6 +670,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "parity: a dragged circuit part now takes the pen's filtered width on both shells, the same number its live preview shows; docs: stack.md and desktop-settings.md say which shapes filter and which card keeps the setting; tests: DesktopFigureWidthTest pins the part's width"
 
@@ -633,6 +683,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "parity: the window's draft now paints the pen's mean width, the same number the tablet's drag draws and the lift writes; tests: DesktopFigureWidthTest pins the preview's width against the committed one"
 
@@ -645,6 +696,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "parity: one shared AudioTap.seekRef answers the tap's start for both shells, so the tablet now begins where the point was drawn and the window keeps the behaviour it had, and the stroke's stamp answers whenever a timeline has no delta; tests: four cases in AudioTapTest pin the point-precise start, the stamp fallback for an untimed import, the hole that answers the stamp and ink with no recording, and the guards package and the desktop audio tests are green"
 
@@ -657,6 +709,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: the page now says what each shell starts a tapped clip at, and names the point touched as the rule both should keep, with the tablet marked as the one behind; tests: the guards package ran green after the correction, and the shared seekTimeMs rule stays pinned by KaraokeStrokeAnimatorTest, so the target the page names is the one the core already holds"
 
@@ -669,6 +722,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: the audio tap has one statement, and it separates what both shells share from where they start the clip, so a reader cannot take the tablet's behaviour for the window's; tests: the guards package ran green after the move, so the guides still find their page, the reader lines still name their readers and no sentence sits on two pages"
 
@@ -681,6 +735,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: the transport, the seek and the karaoke now have one home, and the pages that used to restate them keep a link, so a change to a replay rule is a one-page edit; tests: the guards package ran green after the change, so the links still resolve, the reader blocks still name their pages and the two pages stay inside the line budget"
 
@@ -693,6 +748,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: every moved paragraph names the thing it used to borrow from the page it left, and the transport's controls are stated once, on the page that owns the transport; tests: the guards package ran green after the reread, so the two titles stay unique, the links resolve both ways and no sentence is left in two pages"
 
@@ -705,6 +761,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: the replay page now owns the window's decoder, seek, clock and transport, and the audio page keeps capture, bundling and sidecars and points at it, so each page states one subject and the pointer replaces the copy; tests: the guards package ran green after the move, so no sentence was left in two pages, the titles stay unique and every link and anchor still resolves"
 
@@ -717,6 +774,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: the audio page's title and reader line now describe what it still owns, and the two pages that named the karaoke replay without a link now link audio-replay.md, so no page mixes capture and replay; tests: the guards package ran green after the change, so the titles stay unique, the links and anchors still resolve and the guides still find their owner"
 
@@ -729,6 +787,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: every reference that asks about replay, the playhead or the karaoke now names audio-replay.md, and the ones about capture, bundling or the sidecar still name audio.md, so the split left no page pointing at the wrong home; tests: the guards package ran green after the change, including the link, anchor and reader-block checks, which is what confirms the new For the task line on audio-replay.md and the guides that lean on it"
 
@@ -741,6 +800,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: testing.md and audio.md each give one theme to a new spoke, guards.md and audio-replay.md, with their rows in the architecture index and the pages that pointed at the old home now pointing at the new one; tests: the whole guards package ran green after the split, including the index reachability, link and anchor checks, the one-title rule and the claim table that follows the moved numbers"
 
@@ -753,6 +813,7 @@ level = "task"
 category = "test"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "tests: the claim guard normalises whitespace on both sides, so a re-wrapped sentence passes and a changed number still fails, each shown by its own trial; docs: no page changed, so the guard now follows the pages the way they are written instead of asking the author to keep a sentence on one physical line"
 
@@ -765,6 +826,7 @@ level = "task"
 category = "test"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "tests: the claim table now covers the paragraph wall, the README bullet cap and the single-line wall, all read from DocsGuardTest constants, and a drift trial went red before the pages were restored; docs: writing-docs.md now states the paragraph and line walls, because no page named the line wall before, so the number has a page that quotes it and a guard that holds it"
 
@@ -777,6 +839,7 @@ level = "task"
 category = "test"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "tests: DocClaimsTest gained theNumbersTheDocsQuoteComeFromTheirGuard, which builds each expected phrase from the guard's own constant and fails when a page drifts, proven by a 320-line trial that went red before the page was restored; docs: writing-docs.md says the doc guards now read those numbers from the constants, so the page that explains the checks names the check that holds the numbers"
 
@@ -789,6 +852,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: docs/rendering.md now says what StrokePathCache holds, 16,384 strokes under a 1,000,000-point weight, so the page matches the code, the window's own doc and its test; tests: the guards package ran green after the sweep, and the numbers that do match their guard were left in place rather than renamed"
 
@@ -801,6 +865,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: docs/code-structure.md names PackageStructureTest.canvasFiles and canvasMutableMembers and SourceStructureTest.fileCeilings instead of copying the pile size, the cap and the exception count, so the page cannot quote a number the guard no longer holds; tests: the guards package ran green after the rewrite, so the page the guards read still passes every case they hold, and the budgets that do match the code were left in place"
 
@@ -813,6 +878,7 @@ level = "task"
 category = "docs"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: docs/code-structure.md no longer states a file count for a package, it names PackageStructureTest.filesPerPackage as the cap, so the prose and the guard cannot hold two numbers; tests: the guards package ran green after the change, so the page the guards read still passes every case they hold"
 
@@ -825,6 +891,7 @@ level = "task"
 category = "test"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "tests: PackageStructureTest gained thePackageTableAndTheClosedListNameTheSamePackages, read from the first column of the docs table and failing both ways, checked by deleting the glyphs row and watching it go red before restoring the doc; docs: docs/code-structure.md stays the one home of the table, and the guard now reads it, so a package that lands in the list or in the table alone fails the build instead of a reviewer's eye"
 
@@ -837,6 +904,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "docs: docs/desktop-settings.md now says the index is seven sections, the count the guard derives from the settings enum, and code-structure.md lists the new glyphs package and says the window is eight packages by subject; tests: the whole guards package is green now, DocClaimsTest and PackageStructureTest included, and the desktop glyph render tests still pass at the same counts as before the move"
 
@@ -849,6 +917,7 @@ level = "task"
 category = "test"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "tests: new DesktopPlacementWidthTest with four cases, all green, pinning plotIn and element's plot to the ink width of 3.7 and the table's borderWidth to it too, plus a second ink at 1.2 on both branches so no constant can pass; parity: the card and the sheet now read one number, the ink width, and a test holds the window to it as DialogWidthGuardTest holds the tablet's dialog, while no app or window source changed so nothing needed to be seen on screen"
 
@@ -861,6 +930,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "states: the preview keeps one state and it is the placed one, so no switch, empty or error face changed and no copy changed; parity: the number is the tool width ui.width, the same one nominalShapeWidthPt() hands insertPlotElement and the window card takes from the ink, so both shells show the thickness they place; docs: the docs/function-plots.md live-preview paragraph says the strokes take the width the placement will use and links the stack.md one width source; tests: DialogWidthGuardTest gained theGraphPreviewDrawsAtTheWidthTheInsertionUses, which fails if the file draws at 1 pt, if either composable loses its required strokeWidthPt Double or gains a default, if the box stops passing it to the element, or if EditorOverlays stops handing it ui.width, and the thickness was not seen on screen because no device and no window were opened for this task"
 
@@ -873,6 +943,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: no interface surface - the width a plot or table lands at is unchanged, only the expression that produces the number moved"
 
@@ -885,6 +956,7 @@ level = "scope"
 category = "feature"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: a scope only - it created three tasks and changed no interface surface"
 
@@ -897,6 +969,7 @@ level = "task"
 category = "feature"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: only the number a drawn shape is stroked at changed, and no chrome surface did."
 
@@ -909,6 +982,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "material: the guide menu keeps its DropdownMenuItem rows and the shared ToolGlyph catalogue; states: the menu lists Off, Setsquare, Compass, Protractor and Page ruling, and the toolbar button shows its default icon when no guide is on; copy: English labels unchanged"
 
@@ -921,6 +995,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: the removed entries were retired tools that no visible control offered."
 
@@ -933,6 +1008,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: only when an existing notice is said."
 
@@ -945,6 +1021,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: only the width a drawn figure carries changed."
 
@@ -957,6 +1034,7 @@ level = "task"
 category = "feature"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: only the width a drawn figure carries changed."
 
@@ -969,6 +1047,7 @@ level = "task"
 category = "bug"
 created = 2026-12-12
 completed = 2026-12-12
+release = "2.7.0"
 tags = []
 design = "none: no interface surface, control, glyph or copy changed."
 
@@ -981,6 +1060,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: two settings-page measures tuned to the rendered bands; states: no state change, only the space around a group's name; docs: desktop-settings.md states the 18 dp and the empty padding; tests: the settings style, surface, shape and help tests pass"
 
@@ -993,6 +1073,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: no state change, only the space around a group's name; tokens: two settings-page measures added and the lane's own left alone; docs: desktop-settings.md states the 14 dp on both sides; tests: the settings style, surface, shape and help tests pass"
 
@@ -1005,6 +1086,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: no new state, the index rows keep their rest and focus answers; material: the floating panel, index column and rows are unchanged; glyph: each page wears the tablet page's mark; copy: page titles and group names are the tablet's own words; parity: the window lists the tablet's pages minus Focus mode and draws each page's parts in the tablet's order; docs: desktop-settings.md names the three groups and the seven pages; tests: organization, glyph, copy-parity, style and help tests pass"
 
@@ -1017,6 +1099,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: no new state, the index rows keep their rest and focus answers; material: the floating panel and the index column are unchanged; parity: the desktop index now matches the tablet's areas and order, with only the sections a window cannot answer left out; copy: the App area is named App & data as on the tablet; docs: desktop-settings.md lists the five areas in order; tests: the organization, style, help and copy-parity tests pass"
 
@@ -1029,6 +1112,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: the row's ring is the keyboard's only and the pointer is answered by the control, and the slider's track has no wash; material: no new surface, both controls stay flat on the settings panel; tokens: only the existing accent ring and knob colours remain; parity: the tablet keeps its own row indication and nothing changes there; docs: the interface contract states the keyboard-only ring and the bare slider track; tests: the style and feedback tests pass with the new condition"
 
@@ -1041,6 +1125,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: the row's pointer wash is gone and the switch answers the pointer while the focus ring stays for the keyboard; material: no new surface, the row is flat on the settings panel; tokens: only the existing accent focus ring and the search-hit marker remain; parity: the tablet's rows keep their own indication and nothing changes there; docs: the interface contract's Settings-row sentence is rewritten; tests: the style test renders the hovered row and finds no changed pixel and the feedback test refuses hoverFill in SettingsRow"
 
@@ -1053,6 +1138,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-09
+release = "2.7.0"
 tags = ["parity", "tools"]
 design = "none: the audit adds guard entries and two guide rows and changes no interface element."
 
@@ -1065,6 +1151,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-09
+release = "2.7.0"
 tags = ["parity", "settings"]
 design = "none: the audit adds guard tests and records two platform-only Settings sections and changes no interface element."
 
@@ -1077,6 +1164,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-09
+release = "2.7.0"
 tags = ["parity", "settings"]
 design = "none: the task refactors the settings stores and their defaults and changes no UI element."
 
@@ -1089,6 +1177,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_HEADER_HEIGHT 56 dp, LANE_CHECK_GAP 6 dp, LANE_NAME_GAP 8 dp, LANE_ROW_PADDING 2 dp, LANE_GROUP_GAP 16 dp, LANE_HEADING_GAP 8 dp; material: no new control - the palette moved to InspectorColours.kt unchanged; states: unchanged, the mark keeps hover, press and the accent ring; copy: unchanged; docs: interface-contract.md owns the band and the gaps; tests: 1264 desktop tests apart from the known dwell failure, inspector-text.png looked at; parity: the tablet is untouched"
 
@@ -1101,6 +1190,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_ROW_PADDING 2 dp inside a row, LANE_ROW_GAP 12 dp between lines, LANE_NAME_GAP 8 dp, LANE_GROUP_GAP 16 dp, LANE_HEADING_GAP 8 dp; material: no new control and no new rule - only the row's own air; states: unchanged, every control keeps hover, press, disabled ink and the accent focus ring; copy: unchanged; docs: interface-contract.md's distance list; tests: 1264 desktop tests apart from the known dwell failure, inspector-text.png looked at; parity: the tablet is untouched"
 
@@ -1113,6 +1203,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: unchanged - the rule is the one SectionCard draws, LANE_GROUP_GAP 16 dp and LANE_HEADING_GAP 8 dp; material: one hairline per group boundary, now on every group of the shape panel; states: unchanged; copy: unchanged; docs: interface-contract.md already states the rule, so no doc changed; tests: 1264 desktop tests apart from the known dwell failure, and a scratch render of the shape lane looked at; parity: the tablet is untouched"
 
@@ -1125,6 +1216,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_NAME_GAP 8 dp, LANE_GROUP_GAP 16 dp, LANE_HEADING_GAP 8 dp, LANE_NAME_TO_FIELD 8 dp, LANE_ROW_GAP 12 dp, LANE_NUMBER_FIELD_WIDTH 68 dp; material: one hairline per group boundary, drawn by SectionCard and SettingsGroup, and no rule inside a group; states: unchanged; copy: unchanged; docs: interface-contract.md owns the rule and the ladder, desktop-settings.md the page's grammar; tests: 1264 desktop tests apart from the known dwell failure, three lane fixtures and one scratch Settings render looked at; parity: the tablet is untouched"
 
@@ -1137,6 +1229,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_NUMBER_FIELD_WIDTH 68 dp for a number's box, LANE_NAME_GAP 12 dp, LANE_PAIR_GAP 16 dp between the two rows of a line, LANE_ROW_GAP 12 dp between lines, LANE_ROW_MIN_WIDTH 120 dp for the fold; material: no new control - the flow only arranges rows, every control is the one it was; states: unchanged, marks, capsules, fields and buttons keep hover, press, disabled ink and the accent focus ring; copy: unchanged, and a row's words now sit beside their value; docs: interface-contract.md owns the flow rule and the number's width; tests: 1264 desktop tests apart from the known dwell failure, five lane fixtures looked at, the footer's Cancel/Place checked in the table and plot cards; parity: the tablet is untouched"
 
@@ -1149,6 +1242,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_NAME_GAP 12 dp between a name and its control, LANE_PAIR_GAP 16 dp between two paired rows, LANE_PAIR_MIN_WIDTH 260 dp, LANE_ROW_MIN_WIDTH 120 dp; material: no new control - LanePair only arranges two rows, and every control is the same one; states: unchanged, every control keeps hover, press, disabled ink and the accent focus ring; copy: the row names are unchanged and now sit beside their values; docs: interface-contract.md owns the name-then-control rule and the pair's threshold; tests: 1264 desktop tests apart from the known dwell failure, the text, table and plot fixtures were looked at; parity: the tablet is untouched"
 
@@ -1161,6 +1255,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_ROW_NAME_WIDTH 104 dp, the rest of the lane's measures unchanged; material: an in-group command is the window's Secondary DesktopButton, not a Ghost word, and the footer keeps Primary; states: the command keeps hover, press, the 45 % disabled ink and the accent focus ring, and the switch keeps hover and focus on the mark with the row as the target; copy: unchanged - Make circle, Add equation; docs: interface-contract.md owns the filled command and the name column; tests: 1264 desktop tests apart from the known dwell failure, and the text and plot fixtures were looked at; parity: the tablet is untouched"
 
@@ -1173,6 +1268,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: DesktopTheme.heading 14 sp at 20 dp leading, GROUP_BAR_HEIGHT stays 10 dp because the bar follows the capitals; material: no new control - Settings reuses SettingsChoiceChip in SettingsRow, and the lane keeps its own rows; states: the select keeps hover, press, the accent ring, Tab and arrow stepping, and its menu keeps the dismissal guard; copy: Settings rows are named by their setting (Theme, Stream, Zoom) with the answer in the capsule; docs: desktop-settings.md owns the choice rule, interface-contract the 14 sp ladder, selection-actions the headless menu limit; tests: 1264 desktop tests apart from the known dwell failure, and the Settings render was looked at; parity: the tablet is untouched"
 
@@ -1185,6 +1281,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: GROUP_BAR_HEIGHT is 10 dp (was 14) and the lane's other measures are unchanged; material: no new control - the lane's choices are the window's own SettingsChoiceChip, and the capsule keeps its fill, hover and focus; states: the select keeps its hover, press and accent ring, its menu guard against the closing click, and Tab plus arrow stepping; copy: family, Line style, Report side, rotation and label name their rows, and the quarter turns and the straighten angle became the rotation select's four presets; docs: interface-contract.md owns the bar's height and the select rule; tests: :desktop:test green apart from the known dwell failure, and the circuit, text and plot fixtures were looked at; parity: the tablet is untouched"
 
@@ -1197,6 +1294,7 @@ level = "task"
 category = "feature"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: LANE_ROW_NAME_WIDTH 88 dp, LANE_ROW_MIN_WIDTH 280 dp and COLOUR_SWATCH_SIZE 22 dp join the existing LANE_ROW_GAP and LANE_LABEL_GAP; material: the lane keeps its glass and its controls, and the switch is the Settings page's own PropertyCheckmark; states: the switch band keeps hover and press fill, the accent focus ring and Tab, and a picked chip keeps the steel; copy: the text Face group names its chips family, and Quarter turn and Straighten stay the rotation row's own words; docs: interface-contract.md owns the row rule, the fold-back and the chips; tests: DesktopInspectorLaneTest clicks every moved row and files the circuit at 320 and 520 dp; parity: the tablet is untouched"
 
@@ -1209,6 +1307,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "material: none — no surface touched; states: focus mode enter/exit unchanged, only the timing of the bar hide; tokens: none; copy: no new app strings and no doc change; parity: Android only, the desktop window has no system bars; tests: DocClaimsTest passes, DocsGuardTest and SourceStructureTest fail only on pre-existing offenders in untouched files, and the edge-swipe behaviour was not confirmed on the emulator (AVD SystemUI ANR)."
 
@@ -1221,6 +1320,7 @@ level = "task"
 category = "bug"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "material: none added — no new surface, the change only drives the existing system bars; states: focus mode enter/exit unchanged, only the hide/show of the bars; tokens: none; copy: no new app strings, docs only; parity: Android only — the desktop window has no system bars; tests: DocClaimsTest passes, DocsGuardTest and SourceStructureTest fail only on pre-existing offenders in untouched files, and the edge-swipe behaviour was not confirmed on the emulator (AVD SystemUI ANR)."
 
@@ -1233,6 +1333,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: Settings and dialogs read the lane's own measures instead of their private 26/10/6/12, so one rhythm runs across the window.; states: the header's 2 dp ride is a type correction only, and no state or hit area changed.; copy: a dialog's second line is a label now, not body text, so it reads as a note under the title.; docs: interface-contract.md states the balanced ink and that one rhythm and ladder reach dialogs and Settings.; tests: a new circuitInspectorLayoutFixture files inspector-circuit.png, and the full :desktop:test suite ran with only the known dwell failure."
 
@@ -1245,6 +1346,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: the header keeps its 52 dp band and adds one hairline at its foot, and the first group starts on the existing LANE_GROUP_GAP with no rule.; states: nothing folds, and the header line is a divider only, so the panel header and the groups stay signs.; docs: selection-actions.md and interface-contract.md state the header's own line and the first group without one.; tests: a new tableInspectorLayoutFixture files inspector-table.png, and :desktop:test ran 1263 tests with only the known dwell failure."
 
@@ -1257,6 +1359,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: one left edge is a token (LANE_BODY_INSET = the 12 dp body air plus the 16 dp group inset), and the header, bars and fields all start on it.; glyph: the lane header carries no glyph now, and the family is said in the title, so one mark (the bar) remains per group.; docs: selection-actions.md describes the header without a glyph and with one left edge, and keeps the no-fold rule.; tests: DesktopInspectorLaneTest and the full :desktop:test suite ran, and both lane renders were measured and looked at after the change."
 
@@ -1269,6 +1372,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: a group's name is the 13 sp Medium role in the accent, one step over the 12 sp label and seven under the 20 sp title, and the recipe stays the accent plus the 3 dp bar.; states: nothing folds and the group is still a sign, so the size is the only thing that changed.; docs: interface-contract.md and desktop-settings.md state the 13 sp name in the ladder and in the group heading rule.; tests: everyGroupHeadingIsTheOneRecipeAndNoGroupFolds follows the new role, and the full :desktop:test suite ran with only the known dwell failure."
 
@@ -1281,6 +1385,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: the title role is 20 sp with 26 sp leading, so the three steps are 20, 15 and 12 — each a quarter above the one under it — and no surface writes its own panel title.; states: nothing folds, and a reported value wears no box, so a group's rows are read by their labels alone.; copy: the swatch row is named \"colour\" in every group that holds one, and a row is never left without a name.; docs: interface-contract.md states the step rule and the single row shape next to the spacing and heading rules.; tests: DesktopThemeTest, DesktopInspectorLaneTest and the full :desktop:test suite ran, and both lane renders were looked at after the change."
 
@@ -1293,6 +1398,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "states: a quiet command keeps the window's five states — hover and press fill, the steel for a picked one, 45 % for a disabled one, the accent ring for the keyboard — so it is a word that still answers the pointer and Tab.; tokens: no new measure. A quiet command is the same DesktopButton with the Ghost face, and the label row is the existing ChoiceRow.; copy: Quarter turn says what the command does, and Label became a choice of Above, Below, Left and Right instead of one cycling word.; docs: interface-contract.md states that a group holds quiet words and the footer holds the boxed answers.; tests: DesktopInspectorLaneTest, DesktopLivingSlotsTest and DesktopTextFeedbackContractTest pass, and inspector-plot-light.png was looked at after the change."
 
@@ -1305,6 +1411,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-09
 completed = 2026-12-09
+release = "2.7.0"
 tags = []
 design = "tokens: the lane's distances are five named measures in tools/InspectorControls.kt — 20 between groups, 12 over a name, 8 under it, 12 between fields, 4 between a label and its control — and no call site invents its own gap.; states: nothing folds and no row hides, so the spacing is the only signal of grouping, and a name sits nearer its fields than the group above it.; docs: interface-contract.md states the measures next to the three-step type ladder.; tests: DesktopInspectorLaneTest, DesktopInspectorSizingTest and DesktopTextFeedbackContractTest pass, and inspector-plot-light.png was looked at after the change."
 
@@ -1317,6 +1424,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "tokens: the lane header takes DesktopTheme.title (18 sp) instead of heading (13 sp), so the ladder is 18 panel title, 15 group heading, 12 field label and value, and no surface writes a panel title below a group heading.; copy: the group's name is drawn once by tools/GroupHeading.kt, and the panel's title names the family and the element, so the two lines never say the same thing at the same weight.; docs: DesktopTheme's title and heading token docs and interface-contract.md state the three steps beside the one-heading rule.; tests: DesktopInspectorLaneTest, DesktopThemeTest and DesktopTextFeedbackContractTest pass, and the lane's fields keep their row positions because the header height did not change."
 
@@ -1329,6 +1437,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "tokens: one heading recipe — DesktopTheme.accent at DesktopTheme.subtitle behind a 3 dp accent bar, drawn only by tools/GroupHeading.kt, and no surface writes its own heading type any more.; states: no group folds, because the lane's chevron, expanded state, focus owner and stateDescription are gone and a group's fields are always visible.; glyph: a group heading carries no glyph and no CHEVRON, and the accent bar is the only mark.; keyboard: a heading is not focusable, so no group takes Enter or Space.; docs: interface-contract.md (one heading, a sign and not a control), selection-actions.md, desktop-settings.md.; tests: everyGroupHeadingIsTheOneRecipeAndNoGroupFolds and groupHeadingIsAlwaysOpenAndKeepsItsControlsVisible."
 
@@ -1341,6 +1450,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["desktop", "ui"]
 design = "material: the lane footer's answers are the window's buttons, a live element's Close is the ordinary one and only a real commit is primary; tokens: DesktopTheme.controlShape and surfaceShape replace the last literals, accent, ink, inkMuted and hairline unchanged, no new colour; glyph: unchanged, the restore badge keeps its catalogue glyph; states: the badge stays at rest, on hover and with focus, the remove mark still answers the pointer alone, the footer's Close keeps the five button states; copy: English, \"Close\" says the lane writes nothing while \"Done\" would say it does; keyboard: unchanged, the lane's Esc and close glyph behave as before; parity: desktop only; docs: none needed, no page described the footer's word or the badge's hover; tests: DesktopInspectorLaneTest, DesktopEntryScreenTest, DesktopStatusTest, StatusBandTest, DesktopShapeContractTest, DesktopTextFeedbackContractTest and the full :desktop:test suite"
 
@@ -1353,6 +1463,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["desktop", "ui"]
 design = "material: a settings group is a heading, whitespace and inset hairlines on the panel, with no card, fill or rim; tokens: DesktopTheme.controlShape 4 dp for rows, segmented answers, swatches and the meter, surfaceShape 8 dp for schematic tiles, accent, ink, inkMuted, hairline, panelField, activeSlot and card-derived tones only through the theme, no literal radius left in the five files; glyph: unchanged, the catalogue marks and the accent heading rule; states: row hover, press, the steel on a picked segment or tile, the accent focus ring, 45 % ink when disabled, unchanged; copy: unchanged English, no wording added; keyboard: unchanged, the rows keep their Tab order and Space/Enter; parity: desktop only, the tablet keeps its cards; docs: desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopShapeContractTest, LightMaterialTest, DesktopTextFeedbackContractTest and the full :desktop:test suite"
 
@@ -1365,6 +1476,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "material: the two booleans are the shared square mark on the dialog's opaque 8 dp surface, not the inspector's taller property row; tokens: DesktopTheme.controlShape 4 dp, accent, ink, inkMuted, desk, control-label and note faces, no literal; glyph: ChromeGlyph.CHECK by the shared row, no new mark; states: rest, hover, press, the steel while checked or held, the accent focus ring, 45 % ink when disabled; copy: English, the label loses its bracket and the file size reads on its own note line; keyboard: the shared row registers with WindowKeys, Tab reaches both booleans, Space/Enter answers them; parity: desktop only; docs: none needed, the wording did not change meaning; tests: DesktopDialogContractTest, DesktopShapeContractTest, DesktopTextFeedbackContractTest, PropertyControlsTest"
 
@@ -1377,6 +1489,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["desktop", "ui"]
 design = "material: answer rows are the flat mark on the dialog's 8 dp surface, the Pen block is a flat group under one hairline, the stepper is the window's glyph control; tokens: controlShape 4 dp, surfaceShape 8 dp, activeSlot, hoverSlot, accent, ink, inkMuted, hairline, desk, no new literal and no RoundedCornerShape left in the two cleaned files; glyph: ChromeGlyph.CHECK, an 8 dp accent square for the radio, − / + as text inside DesktopIconButton, no Material icon; states: rest, hover, press, the steel while picked or held, the focus ring, the accent label and mark, 45 % ink when disabled; copy: English, notes in a note line, the stepper says Decrease/Increase with the slider's label; keyboard: WindowKeys registration, Tab walks the answers, Space/Enter takes one, groups are selectableGroup, Esc kept; parity: desktop-only dialog grammar; docs: desktop-workstation.md and interface-contract.md; tests: DesktopDialogContractTest including the drawn first-run card, DesktopShapeContractTest, DesktopTextFeedbackContractTest, plus the full :desktop:test suite"
 
@@ -1389,6 +1502,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["desktop", "ui"]
 design = "material: the two answer rows are the window's flat material, transparent at rest over the dialog's 8 dp opaque surface, never a capsule or a switch; tokens: DesktopTheme.controlShape (4 dp), hoverSlot, activeSlot, accent, ink, inkMuted, desk and the body/label faces, no new literal; glyph: the catalogue's ChromeGlyph.CHECK for the checkbox mark, the radio's centre is an 8 dp accent square, no Material icon; states: rest, hover and press share one background, the steel while held, the 1 dp accent focus ring, the accent label and mark when picked, and 45 % ink when disabled; copy: English, the caller supplies the label and the optional note, no new sentence invented; keyboard: the row registers with WindowKeys, Tab reaches it, Space/Enter answers it, the radio group is a selectableGroup at the call site; parity: desktop-only primitives for deferred-commit forms, the tablet keeps its own dialogs in the shared contract; docs: interface-contract.md names both composables; tests: DesktopThemeTest, DesktopTextFeedbackContractTest, DesktopDialogContractTest and DesktopShapeContractTest green"
 
@@ -1401,6 +1515,7 @@ level = "scope"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["parity", "settings"]
 design = "parity: added CrossShellParityGuardTest for SettingsSection and EditorTool/DesktopTool; docs: aligned docs/desktop-settings.md and docs/interface-contract.md; tests: CrossShellParityGuardTest, SettingsCopyParityTest, DocsGuardTest, SourceStructureTest passed"
 
@@ -1413,6 +1528,7 @@ level = "scope"
 category = "refactor"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = ["desktop", "ui"]
 design = "docs: updated docs/interface-contract.md with desktop shape and action-control rules; tests: DesktopShapeContractTest, DocsGuardTest, and SourceStructureTest passed"
 
@@ -1425,6 +1541,7 @@ level = "task"
 category = "chore"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "material: the switch is a plain SwitchRow in a new SettingsGroup on the Input page, so it wears the settings card fill, full-bleed row feedback and the group heading the page already uses; glyph: none, matching the Hover group's SwitchRow which carries no glyph; states: on (accent switch), off, and the row's toggleable press feedback from SwitchRow itself; copy: English, \"Pen diagnostics\" with \"Float the raw stylus stream over the page: tool types, buttons, pressure, tilt, azimuth and input devices.\"; parity: Android-only, the window has no diagnostics panel; docs: docs/stylus.md (route) and docs/chrome-settings.md (Input groups) updated in the same commit; tests: :app:testDebugUnitTest guards plus the emulator run that switched it on from Settings and showed the panel over the canvas."
 
@@ -1437,6 +1554,7 @@ level = "task"
 category = "chore"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "material: no surface added or removed, the settings card in the Command Sheet simply carries one fewer row and keeps the same fill and corner; glyph: the row's Icons.Outlined.BugReport went with it and the import is gone; states: nothing new, and the removal leaves Keep screen on as the last switch in the card; copy: \"Pen diagnostics\" is no longer a string the sheet renders; docs: docs/chrome.md's Pen & View list and docs/stylus.md's diagnostics section both updated in the same commit; tests: :app:testDebugUnitTest guards plus the emulator run where uiautomator returns no \"Pen diagnostics\" node."
 
@@ -1449,6 +1567,7 @@ level = "task"
 category = "feature"
 created = 2026-12-08
 completed = 2026-12-08
+release = "2.7.0"
 tags = []
 design = "material: reused SheetSwitchRow inside the Command Sheet's settings card (existing sheet surface fill, 20 dp glyph, no new token or surface class); glyph: Icons.Outlined.LightMode at 20 dp, the same Material family the neighbouring switch rows already use; states: on (accent track, thumb right), off (ink track at 16%, thumb left), press feedback from the row's own clickable; copy: English, \"Keep screen on\" with \"The display stays awake while you write\"; parity: Android-only by design, like Finger drawing, because the desktop window has no display timeout to hold off; docs: docs/chrome.md names the switch in the Pen & View list and the Focus mode bullet; tests: :app:testDebugUnitTest guards plus the emulator run that showed fl=KEEP_SCREEN_ON appearing and disappearing with the toggle."
 
@@ -1461,6 +1580,7 @@ level = "task"
 category = "feature"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "parity: Desktop PdfContentsSidebar and Android PdfContentsDialog both sort automatically by page and expose direct inline Rename/Delete controls; glyph: ToolGlyph.PEN, Icons.Outlined.Edit, ChromeGlyph.CLOSE; tokens: existing 40dp ACTION_DP gutter and 140ms AnimatedVisibility; copy: English labels and delete confirmation; tests: OutlineResolutionTest, desktop.shell.*, PdfContentsBackTest"
 
@@ -1473,6 +1593,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "none: internal PDF outline target fix with no UI chrome or interaction contract changes"
 
@@ -1485,6 +1606,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "none: internal rendering and caching optimizations with no UI chrome or interaction contract changes"
 
@@ -1497,6 +1619,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "none: internal rendering and hit-testing performance fix with no UI chrome or interaction contract changes"
 
@@ -1509,6 +1632,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: TabStrip disables showLiftShadow on transparent pills; docs: docs/interface-contract.md updated; tests: Android guard/feedback suites passed"
 
@@ -1521,6 +1645,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: continuous radial corner shadow join in BandEdge.bandClosingEdge; docs: docs/chrome.md updated; tests: Android guard suites passed"
 
@@ -1533,6 +1658,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: integer pixel alignment via roundToPx() on BandEdge.bandClosingEdge; docs: docs/chrome.md updated; tests: Android guard suites passed"
 
@@ -1545,6 +1671,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: PageListCommands respects navigationBarsPadding with 42 dp targets and StudioTabView keeps overflow menu open for presets/diagnostics; docs: docs/chrome.md and docs/pages-and-paper.md updated; tests: Android guard/feedback suites passed"
 
@@ -1557,6 +1684,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: aligned 20 dp floatingRim on PageRangeDialog; glyph: ChromeGlyph.SWAP_VERT on Manage pill; states: single-row PageListCommands + Pages-only PagesSubHeader + pixel-identical BookmarkOverlayGhost subtree settle; copy: removed 'One undoable step' subtitle on both shells; docs: docs/pages-and-paper.md updated; tests: desktop tests and 67 Android guard/feedback tests passed"
 
@@ -1569,6 +1697,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "tokens: SectionMotion timings in DesignTokens; states: SmoothExpandVisibility + smoothSectionTransform transitions + single-line horizontalScroll preview strip; parity: matching Android and Desktop single-line Row (maxVisible = 8) and motion helpers; docs: docs/interface-contract.md updated; tests: targeted core, desktop, and Android guard suites passed"
 
@@ -1581,6 +1710,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: preserved classic dialog glass and desktop popupSurface; tokens: 260ms FastOutSlowInEasing size glide + 220ms/180ms fades, zero literals; states: smooth crossfade on changing text labels and line wraps without spacing snaps; parity: matched easing and durations across Android and Desktop; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
 
@@ -1593,6 +1723,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: in-window classic dialog glass (ModernTheme.glassSurface at 0.90 alpha + AlertDialogDefaults.shape + floatingRim 28dp + ModalScrim) hosted in EditorOverlays; tokens: zero hex literals; states: smooth AnimatedVisibility + scrim fade; parity: consistent modal dimming over all chrome on both shells; docs: docs/interface-contract.md §7 updated; tests: Android guard suites green."
 
@@ -1605,6 +1736,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: DesktopDialogFrame opaque popupSurface on desktop and in-window FloatingSurface modal with rim and scrim on Android; tokens: GlassMotion spring and fade durations, zero hex literals; states: true dynamic expand/shrink without filler boxes; parity: single-pass AnimatedVisibility top-anchored on both shells; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
 
@@ -1617,6 +1749,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked surfaces; tokens: 140ms/110ms GPU crossfades with zero hex literals; states: constant-height Move/Delete and anchor slots with direct ink/border computation; parity: identical constant-height crossfades across Desktop and Android; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
 
@@ -1629,6 +1762,7 @@ level = "task"
 category = "feature"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked surfaces; tokens: Plot spring(0.85f, 420f) + 180ms/140ms fade, zero hex literals; states: 4 dp CircleShape dot separator and smooth crossfades; parity: Desktop and Android share the exact Plot transition timing and layout; tests: Desktop and Android guard suites green."
 
@@ -1641,6 +1775,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: preserved DesktopDialogFrame, FloatingDialog, and docked sidebar surfaces; tokens: FADE_TRANSITION_MS with FastOutSlowInEasing, zero literals; states: single-pass height transitions and direct sheet states; copy: inline Pages · x of y pages readout; parity: identical layout and easing across Desktop and Android; docs: docs/interface-contract.md §7 updated; tests: Desktop and Android guard suites green."
 
@@ -1653,6 +1788,7 @@ level = "task"
 category = "feature"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: preserved DesktopDialogFrame opaque surface, FloatingDialog glass, and docked band surfaces; tokens: zero literals, all motion timings read DesignTokens.GlassMotion and DesignTokens.FADE_TRANSITION_MS; states: smooth colour/alpha transitions for active, refused, and dimmed states; parity: both shells animate Manage pages and section switches with matching curves; docs: docs/interface-contract.md section 7 and Checklist updated; tests: Desktop and Android guard suites green."
 
@@ -1665,6 +1801,7 @@ level = "task"
 category = "feature"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "material: DesktopDialogFrame opaque popupSurface on desktop and FloatingDialog glass on Android; tokens: DesktopTheme tokens on desktop and MaterialTheme.colorScheme on Android with zero hex literals; glyph: shared ChromeGlyph catalogue entries (SWAP_VERT, MOVE_TO_START, MOVE_TO_END, INSERT_BEFORE, INSERT_AFTER, DELETE, DESCRIPTION, INFO); states: active Move accent, active Delete danger red, disabled action buttons when refused, live clickable sheet preview; copy: English labels, explicit Cancel + Move/Delete N pages; parity: both shells evaluate PageManagePlans identically; docs: pages-and-paper.md and desktop-workstation.md updated; tests: PageManagePlansTest, DesktopPageRangeTest, ChromeGlyphsTest, ChromeGlyphPathsTest, ColorContractGuardTest, DesktopDialogContractTest, DesktopTextFeedbackContractTest."
 
@@ -1677,6 +1814,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: balanced spacing between presets, sliders, and action buttons in PenParametersDialog; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1689,6 +1827,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: PenParametersDialog uses standard FloatingDialog spacing with red left-aligned Reset; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1701,6 +1840,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: PenParametersDialog uses theme onSurface text and 380dp max width; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1713,6 +1853,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: zero 1-frame scroll refresh on drop, compact PenParametersDialog spacing, clean ToolbarReorderList fade; docs: updated docs/ui-modernization.md; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1725,6 +1866,7 @@ level = "task"
 category = "feature"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: post-reorder scroll stays anchored on drop, PenParametersDialog shows red left-aligned Reset, Pressure card holds Restore to defaults; docs: updated docs/ui-modernization.md; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1737,6 +1879,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: Pages and Bookmarks stop residual fling on drag start and settle seamlessly without horizontal jump; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1749,6 +1892,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: PageOverlayGhost settles linearly to the exact live row position without scroll jump; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1761,6 +1905,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: jumped-over PageListRow keeps its node identity and highlight state across drop; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1773,6 +1918,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: PageOverlayGhost matches PageListRow bounds, radius, and fill at settle completion; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1785,6 +1931,7 @@ level = "task"
 category = "bug"
 created = 2026-12-07
 completed = 2026-12-07
+release = "2.7.0"
 tags = []
 design = "states: non-consecutive multi-page drag opens the gap aligned with the pointer landing row; docs: updated docs/ui-modernization.md; tests: ReorderMathTest, DocsGuardTest, SourceStructureTest passed"
 
@@ -1797,6 +1944,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "states: multi-page drag ghost shows single-line page number and 'N pages' pill badge; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1809,6 +1957,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "states: multi-page drag animates stationary rows to open a matching gap; docs: updated docs/ui-modernization.md; tests: ReorderMathTest, DocsGuardTest, SourceStructureTest passed"
 
@@ -1821,6 +1970,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "states: RenamePenPresetDialog opens prefilled with preset.name and optional clear icon; docs: updated docs/ui-modernization.md; tests: DocsGuardTest and SourceStructureTest passed"
 
@@ -1833,6 +1983,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: single pill hairline/primary border on TabStrip and PenPresetChip matching SettingsActionShape; tokens: ReorderTokens horizontal drag spring and ModernTheme hairlineBorder; states: tap selects, long-press drags horizontally, inline edit clears field with placeholder; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, SettingsRowFullBleedTest passed"
 
@@ -1845,6 +1996,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "states: every PDF page thumbnail loads reliably without caching blank white fallbacks; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest passed"
 
@@ -1857,6 +2009,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "states: zero per-frame recomposition on sliding rows and synchronous page-list refresh on drop; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest, SettingsRowFullBleedTest passed"
 
@@ -1869,6 +2022,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: elevated surfaceContainerHighest GPU card at 1.03x pickup scale with smooth shadow and primary rim settling to 1.0x; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380/420) and DRAG_GHOST_SHADOW 8 dp; states: live sliding neighbor slot opening with zero static line and synchronous drop-settle without flash; docs: updated docs/ui-modernization.md; tests: DocsGuardTest, SourceStructureTest, PageListMoveTest, SettingsRowFullBleedTest passed"
 
@@ -1881,6 +2035,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: continuous surfaceContainerHighest ghost fading shadow and primary rim smoothly on drop; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380) and DRAG_GHOST_SHADOW 8 dp; states: zero unmount flash, zero sideways thumbnail jump between PageListRow and overlay; tests: SourceStructureTest, DocsGuardTest, PageListMoveTest passed"
 
@@ -1893,6 +2048,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: opaque surfaceContainerHighest settling ghost easing elevation and primary rim alpha to zero; tokens: ReorderTokens spring (dampingRatio 1.0, stiffness 380) and DRAG_GHOST_SHADOW 8 dp; states: source/target row dimmed until ghost landing and new order ready; docs: updated docs/ui-modernization.md; tests: SourceStructureTest, DocsGuardTest, PageListMoveTest, SettingsRowFullBleedTest passed"
 
@@ -1905,6 +2061,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: surfaceContainerLow disc and hairline rim in RingDrawing matching SettingsCard/FloatingGlass tokens; tokens: ReorderTokens critically-damped spring (dampingRatio 1.0, stiffness 380) and ReorderMath.settleResidual; states: full-bleed disclosure highlights, active ring slot primary border, smooth lift-to-rest settle; parity: matching drop-settle, zero-flicker pages remap, and jump-free bookmark moves across Android and Desktop; docs: updated docs/ui-modernization.md; tests: ReorderMathTest, SourceStructureTest, DocsGuardTest, SettingsRowFullBleedTest, ToolbarDragTest, PageListMoveTest, PageReorderTest, PageSidebarDragTest, DesktopShellTest, ToolbarOrderTest, DesktopBookmarkNavigationTest passed"
 
@@ -1917,6 +2074,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: opaque Surface ghosts with crisp 8 dp shadow and 1 dp accent border; parity: zero-recomposition draw/layout drag feedback, clipToBounds containment, and cached thumbnails across Android and Desktop Pages and Bookmarks; tests: PageListMoveTest, SourceStructureTest, DocsGuardTest, PageReorderTest, PageSidebarDragTest, DesktopBookmarkNavigationTest"
 
@@ -1929,6 +2087,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "tokens: consistent rounded highlight without horizontal clipping; parity: floating drag ghosts and exact subtree insertion anchors across Android and Desktop Pages, Bookmarks, and TabStrip; tests: ReorderMathTest, OutlineDragOrderTest, PageSidebarDragTest, DesktopTabsTest, DesktopBookmarkNavigationTest, SourceStructureTest, DocsGuardTest"
 
@@ -1941,6 +2100,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "tokens: critically damped spring (stiffness=380f, dampingRatio=1.0f) eliminating overshoot; parity: synchronous drop-frame glide/lift reset across all Android and Desktop reorderable lists and strips; docs: updated interface-contract.md and ui-modernization.md"
 
@@ -1953,6 +2113,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "tokens: unified ReorderTokens spring motion (k=380, dampingRatio=0.72) and 12 dp lift; glyph: ChromeGlyph.DRAG_HANDLE across all grips; parity: cross-shell TabStrip, Pages, Contents, Layers, Colors, and Toolbar reorder; docs: updated interface-contract.md and ui-modernization.md"
 
@@ -1965,6 +2126,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared ShapeBuilder geometry in mobix-core used identically by Android and Desktop; docs: no UI/contract doc drift (DocsGuardTest passes); tests: ShapeBuilderTest, FigurePinsTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
 
@@ -1977,6 +2139,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared ShapeBuilder geometry in mobix-core used identically by Android and Desktop drafts; docs: no UI doc changes needed and DocsGuardTest passes; tests: ShapeBuilderTest, FigurePinsTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
 
@@ -1989,6 +2152,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared FigurePinSnap.usesOutlineSnap family rule and outline probing used identically on Android and Desktop; docs: updated docs/selection.md; tests: FigurePinsTest, CircuitSnappingTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
 
@@ -2001,6 +2165,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared FigurePinSnap, FigurePins, CircuitSnapping, and ShapeBuilder in mobix-core consumed identically by Android (DrawingSurfaceStrokes/CircuitPinOverlay) and Desktop (CircuitGesture/PageCanvasInput/PageInkGesture); docs: pins and triangle shape contracts preserved without doc drift (DocsGuardTest passes); tests: FigurePinsTest, CircuitSnappingTest, ShapeBuilderTest, CircuitGestureTest, DesktopSelectionPinsTest, DocsGuardTest, SourceStructureTest"
 
@@ -2013,6 +2178,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared ParametricShapes conic vertex builder in mobix-core used by both Android and Desktop; docs: existing docs/shape-perfection-engine.md already documents tilted covariance fitting; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest"
 
@@ -2025,6 +2191,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared MultiStrokePolygon and MultiStrokeRecognizer.tryPolygon in mobix-core consumed identically by Android and Desktop ink commits; docs: updated docs/shape-perfection-engine.md; tests: MultiStrokePolygonTest, ShapePerfectionRulesTest, ShapeRecognizerTest, DesktopShapeRecognitionTest, HoldSnapTest, DocsGuardTest, SourceStructureTest"
 
@@ -2037,6 +2204,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared PolygonCorners and ShapeRecognizer threshold fixes used by both Android and Desktop; docs: updated docs/shape-perfection-engine.md; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, ShapeRecognizerCornersTest, DesktopShapeRecognitionTest, HoldSnapTest, DocsGuardTest, SourceStructureTest"
 
@@ -2049,6 +2217,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: 3-column SettingsAdaptiveGrid of SettingsSchematicTile cards; tokens: DesktopTheme.accent/ink/inkMuted only; docs: updated docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsTest, DesktopTextFeedbackContractTest"
 
@@ -2061,6 +2230,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "parity: shared mobix-core recognition, ShapeAdjuster hold-to-snap, and MultiStrokeRecognizer arrow rules wired identically on Android and Desktop; docs: updated docs/shape-perfection-engine.md with six general rules; tests: ShapePerfectionRulesTest, ShapeRecognizerTest, ShapeRecognizerCornersTest, HoldSnapTest, DesktopShapeRecognitionTest, DocsGuardTest, SourceStructureTest"
 
@@ -2073,6 +2243,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: rounded 12 dp SettingsCard and 10 dp MenuPenBlock card; tokens: DesktopTheme.card/accent/inkMuted/hairline only; states: hoverFill, focus border, integrated preset border; keyboard: Tab/Enter/Esc on preset rename and slider tracks; parity: mobile DocumentFormatChoices and Stylus preset rename; docs: consistent with docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopThemeTest, DocsGuardTest, SourceStructureTest"
 
@@ -2085,6 +2256,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: rounded 12 dp SettingsCard with inset hairlines and segmented pill bars; tokens: DesktopTheme.panelField/activeSlot/accent/hairline/inkMuted only; states: hoverFill, focus border, drag/tap slider track; keyboard: Tab/Arrow/Home/End on SettingsSliderTrack; parity: mobile SettingsSegmentedControl and full-width sliders; docs: updated docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopThemeTest, DocsGuardTest, SourceStructureTest"
 
@@ -2097,6 +2269,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: floating settingsPanel glassSurface with rounded 12 dp DesktopTheme.card groups; tokens: DesktopTheme.subtitle/accent/card/hairline only; states: hoverFill, focus border, animated pill switch; keyboard: Tab/Enter/Space and Esc preserved; parity: mobile SettingsCard and sectionLiveValue grammar; docs: updated docs/desktop-settings.md; tests: DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopThemeTest, DocsGuardTest, SourceStructureTest"
 
@@ -2109,6 +2282,7 @@ level = "task"
 category = "chore"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: static GitHub Pages marketing site outside Android and Windows app shells"
 
@@ -2121,6 +2295,7 @@ level = "task"
 category = "docs"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: release process documentation and CLI reminder with no app UI change"
 
@@ -2133,6 +2308,7 @@ level = "task"
 category = "chore"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: static GitHub Pages marketing site and release/guard tooling outside Android and Windows app shells"
 
@@ -2145,6 +2321,7 @@ level = "task"
 category = "chore"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: static GitHub Pages marketing site outside Android and Windows app shells"
 
@@ -2157,6 +2334,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: CI workflow and internal Kotlin guard/file-size refactor with no UI change"
 
@@ -2169,6 +2347,7 @@ level = "task"
 category = "chore"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "none: static GitHub Pages marketing site outside Android and Windows app shells"
 
@@ -2181,6 +2360,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: symmetric 12.dp padding around SettingsDivider in Snapping & recognition; parity: matches ShapeRecognitionControls 12.dp vertical spacing."
 
@@ -2193,6 +2373,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) on underline tabs and CircleShape 40 dp targets on page dots/controls; tokens: MaterialTheme.colorScheme and ModernTheme.hairlineBorder; glyph: Outlined.Refresh, Outlined.SwapHoriz, Outlined.Lock, Outlined.LockOpen; states: clip-before-selectable/clickable on all updated controls with 48 dp / 40 dp touch targets; copy: unchanged; parity: Android Settings feedback; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
 
@@ -2205,6 +2386,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "copy: updated onboarding format prompt punctuation to trailing colon; parity: Android onboarding copy updated."
 
@@ -2217,6 +2399,7 @@ level = "task"
 category = "bug"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: SettingsCardShape tiles and surfaceContainerLow schematic block matching SettingsAccentBlock 16 dp padding; tokens: MaterialTheme.typography.bodyLarge and ModernTheme.hairlineBorder; glyph: DocumentFormatMark, ChromeGlyph.INFO, Outlined.PictureAsPdf, Outlined.Lock, Outlined.LockOpen; states: 48 dp touch alignment on tabs and slider plus 40% disabled alpha; copy: existing English labels unchanged; parity: Files and Onboarding share spacing/typography fixes; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
 
@@ -2229,6 +2412,7 @@ level = "task"
 category = "feature"
 created = 2026-12-06
 completed = 2026-12-06
+release = "2.7.0"
 tags = []
 design = "material: Theme-style onSurface 4% / primary 12% tonal tiles and surfaceContainerLow schematic card with hairline borders; tokens: MaterialTheme.colorScheme and ModernTheme.hairlineBorder without raw hex literals; glyph: uniform DocumentFormatMark, ChromeGlyph.INFO, Outlined.PictureAsPdf, Outlined.Lock, Outlined.LockOpen; states: clip-before-selectable/toggleable/clickable and 40% disabled alpha on sensitivity slider when Snap when is Off; copy: existing English labels preserved; parity: Android Files and Onboarding share DocumentFormatChoices + EmbedPdfBackgroundsSubOption; docs: docs/chrome-settings.md updated and DocsGuardTest passed."
 
@@ -2241,6 +2425,7 @@ level = "task"
 category = "bug"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: surfaceContainerLow cards with SettingsCardShape and 1 dp outlineVariant/primary border; tokens: MaterialTheme.colorScheme primary/onPrimary/outlineVariant/surfaceContainerLow; glyph: ChromeGlyph.INFO and ChromeGlyph.CHECK plus Outlined.PictureAsPdf; states: clip-before-selectable/toggleable on cards and clip-before-clickable on info button; copy: existing English labels preserved; parity: Android Settings and Onboarding aligned (desktop already uses DesktopDialogFrame and SettingsToggle)."
 
@@ -2253,6 +2438,7 @@ level = "task"
 category = "bug"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: shared floating dialog surface; glyph: catalogue info in the card corner; copy: native description and Files note verified in APK; tests: signed release and lint passed, two pre-existing Android guards failed, device visual check pending"
 
@@ -2265,6 +2451,7 @@ level = "task"
 category = "bug"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: existing settings cards and switch row; glyph: catalogue info and original format marks; states: separate info and radio targets; copy: shared English labels; parity: Files and onboarding share Android controls; docs: chrome settings; tests: release lint passed, two existing Android guards failed, visual check pending"
 
@@ -2277,6 +2464,7 @@ level = "task"
 category = "feature"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: settings tonal cards and a floating information dialog; tokens: theme colors and existing settings shapes; glyph: shared info check and aspect lock marks with a credited original Xournal++ asset; states: checked format and mode disabled slider for Off and an interactive resize handle; copy: English format labels and descriptions; docs: chrome-settings.md and mobix-format.md; tests: FigureLockSettingsTest XoppExportCoverageTest DocsGuardTest and ChromeGlyphsTest"
 
@@ -2289,6 +2477,7 @@ level = "task"
 category = "bug"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: settings rows and flat underlined tabs follow their existing surface geometry; tokens: paper pattern tiles use the settings action shape and cell inset; states: tabs and paper patterns expose single-choice selection and share bounds with their press feedback; parity: Android rows use the card-owned clip contract; docs: chrome-settings.md; tests: SettingsRowFullBleedTest and ShapeFeedbackTest"
 
@@ -2301,6 +2490,7 @@ level = "task"
 category = "bug"
 created = 2026-12-05
 completed = 2026-12-05
+release = "2.7.0"
 tags = []
 design = "material: existing toolbar band; glyph: same chevron with its own mouse input; states: existing resting, hovered, pressed, selected and focused appearance; keyboard: existing picker shortcut; parity: Windows rail and ribbon share the slot face; docs: desktop-workstation.md; tests: mouse clicks beside and on the chevron and a second click on the selected slot"
 
@@ -2313,6 +2503,7 @@ level = "task"
 category = "bug"
 created = 2026-12-04
 completed = 2026-12-04
+release = "2.7.0"
 tags = []
 design = "states: verified proximity-only diamond pin visibility and selection outline feedback; tests: verified via DesktopSelectionPinsTest, CircuitGestureTest, and DocsGuardTest"
 
@@ -2325,6 +2516,7 @@ level = "task"
 category = "bug"
 created = 2026-12-04
 completed = 2026-12-04
+release = "2.7.0"
 tags = []
 design = "parity: matched handle vocabulary, press-relative resize, and pin snapping across shells; tests: verified via DesktopSelectionTest, SelectionResizeMathTest, and InteractionContractGuardTest"
 
@@ -2337,6 +2529,7 @@ level = "task"
 category = "bug"
 created = 2026-12-04
 completed = 2026-12-04
+release = "2.7.0"
 tags = []
 design = "parity: aligned Windows inking, figure placement, and proximity pin rules with Android; tests: verified via DesktopPlacementPressTest, DesktopSelectionPinsTest, and InteractionContractGuardTest"
 
@@ -2349,6 +2542,7 @@ level = "task"
 category = "bug"
 created = 2026-12-04
 completed = 2026-12-04
+release = "2.7.0"
 tags = []
 design = "none: pure stroke-recognition threshold change in mobix-core with no UI chrome changes."
 
@@ -2361,6 +2555,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "none: Bug fix to existing overflow menu format badge using sticky SaveFormat with no new UI controls or copy"
 
@@ -2373,6 +2568,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "none: Bug fix to existing New documents format sync on open untitled tabs and Desktop Wintab stylus shape-recognition settings propagation with no new UI controls or copy"
 
@@ -2385,6 +2581,7 @@ level = "task"
 category = "bug"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "material: SettingsSchematicTile + BoxWithConstraints; tokens: MaterialTheme.colorScheme verified by ColorContractGuardTest; states: linear 200ms expand/shrink without layout jump; copy: unchanged"
 
@@ -2397,6 +2594,7 @@ level = "task"
 category = "chore"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "none: agent workflow and documentation rule only, no UI surface changed"
 
@@ -2409,6 +2607,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "material: SettingsSchematicTile + HorizontalDivider; tokens: MaterialTheme.colorScheme (primary, onSurface, onSurfaceVariant, outlineVariant) verified by ColorContractGuardTest; states: AnimatedVisibility expandVertically/scaleIn/fadeIn on selected tile; copy: English labels (Detail, Size) aligned with chrome-settings.md"
 
@@ -2421,6 +2620,7 @@ level = "task"
 category = "feature"
 created = 2026-12-02
 completed = 2026-12-02
+release = "2.7.0"
 tags = []
 design = "material: SettingsGroup and SettingsSchematicTile; tokens: MaterialTheme.colorScheme (primary, onSurface, onSurfaceVariant) verified by ColorContractGuardTest; glyph: custom StrokePrecisionGlyph Canvas curve preview; states: selected tile highlight + hover/click feedback; copy: English labels and captions aligned with chrome-settings.md"
 
@@ -2433,6 +2633,7 @@ level = "epic"
 category = "refactor"
 created = 2026-11-10
 completed = 2026-12-02
+release = "2.7.0"
 tags = ["mobix", "performance", "security", "p0"]
 design = "none: epic bookkeeping closure for already-shipped container performance and safety work with no UI surface"
 
