@@ -562,11 +562,28 @@ internal fun textFace(font: String): TextFace {
     )
 }
 
+private val dejaVuSans: FontFamily by lazy {
+    FontFamily(
+        PlatformFont("fonts/DejaVuSans.ttf", FontWeight.Normal, FontStyle.Normal),
+        PlatformFont("fonts/DejaVuSans-Bold.ttf", FontWeight.Bold, FontStyle.Normal),
+        PlatformFont("fonts/DejaVuSans-Oblique.ttf", FontWeight.Normal, FontStyle.Italic),
+        PlatformFont("fonts/DejaVuSans-BoldOblique.ttf", FontWeight.Bold, FontStyle.Italic),
+    )
+}
+
+private val dejaVuSansMono: FontFamily by lazy {
+    FontFamily(
+        PlatformFont("fonts/DejaVuSansMono.ttf", FontWeight.Normal, FontStyle.Normal),
+    )
+}
+
 private val loadedSystemFonts = ConcurrentHashMap<String, FontFamily>()
 
 internal fun textFontFamily(family: String): FontFamily = loadedSystemFonts.getOrPut(family.lowercase()) {
     val key = family.trim().lowercase()
     when {
+        key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> dejaVuSans
+        key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" -> dejaVuSansMono
         key == "inter" -> DesktopTheme.inter
         key == "georgia" -> systemFontFamily("georgia.ttf", "georgiab.ttf", "georgiai.ttf", "georgiaz.ttf") ?: FontFamily.Serif
         key == "times new roman" -> systemFontFamily("times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf") ?: FontFamily.Serif

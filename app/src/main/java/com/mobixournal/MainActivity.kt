@@ -242,6 +242,7 @@ class MainActivity : ComponentActivity() {
         // into one document twice.
         val fonts = PdfFonts(assets)
         useExportFonts(fonts)
+        com.mobixournal.render.BundledTextFonts.init(assets)
         DocumentIo(
             resolver = contentResolver,
             cacheDir = cacheDir,

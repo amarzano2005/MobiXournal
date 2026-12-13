@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "align-sans-monospace-fonts-to-dejavu-and-drop-package-from-save-as"
+title = "Align Sans/Monospace fonts to DejaVu and drop package from Save As"
+description = "Mapped Sans/DejaVu Sans and Monospace/DejaVu Sans Mono to bundled DejaVuSans*.ttf and DejaVuSansMono.ttf on Desktop (TextEditor.kt) and Android (BundledTextFonts.kt, ElementRenderer.kt, AndroidRichText.kt, MainActivity.kt), added DejaVu Sans to Desktop TEXT_FAMILIES (TextAuthoring.kt), and restricted Desktop DOCUMENT_SAVE_TYPES (DesktopPickerTypes.kt) to NEW_DOCUMENT_OPTIONS (.mobix and .xopp) while mapping legacy ZIPPED documents onto .xopp in Save As. Verified DesktopFilePickerTest, SaveAsPickerTest, TextAuthoringTest, DocsGuardTest, and signed release APK MobiXournal-2.6.0.apk; :desktop:createDistributable blocked by running MobiXournal.exe."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "parity: Desktop Save As now matches Settings NEW_DOCUMENT_OPTIONS (.mobix and .xopp) and DejaVu Sans/Monospace rendering matches across Desktop and Android; tests: DesktopFilePickerTest, SaveAsPickerTest, TextAuthoringTest, and DocsGuardTest passed."
+
+[[task]]
 id = "android-two-handle-text-selection"
 title = "Enforce two non-overlapping selection handles in Android inline text editor"
 description = "Added InlineTextSelectionHandles and inlineTextSelectionGestures in InlineTextSelectionHandles.kt, updated wordRangeAt and added originalToTransformedOffset in AndroidRichText.kt, wired into InlineTextEditor.kt, and added unit tests in AndroidRichTextTest.kt."

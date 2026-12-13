@@ -286,6 +286,7 @@ class ElementRenderer(
      */
     private fun typefaceFor(font: String): Typeface {
         val fd = FontDescription.parse(font)
+        BundledTextFonts.typefaceFor(fd.family, fd.bold, fd.italic)?.let { return it }
         val style = when {
             fd.bold && fd.italic -> Typeface.BOLD_ITALIC
             fd.bold -> Typeface.BOLD
@@ -293,9 +294,9 @@ class ElementRenderer(
             else -> Typeface.NORMAL
         }
         val androidFamily = when (fd.family.lowercase()) {
-            "sans", "sans-serif" -> "sans-serif"
+            "sans", "sans-serif", "dejavu sans", "dejavusans" -> "sans-serif"
             "serif" -> "serif"
-            "monospace", "mono" -> "monospace"
+            "monospace", "mono", "dejavu sans mono", "dejavusansmono" -> "monospace"
             else -> fd.family
         }
         return Typeface.create(androidFamily, style)

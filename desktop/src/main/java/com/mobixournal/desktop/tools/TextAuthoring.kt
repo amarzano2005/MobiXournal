@@ -50,6 +50,7 @@ internal val TEXT_FAMILIES: List<String> = listOf(
     "Sans",
     "Serif",
     "Monospace",
+    "DejaVu Sans",
     "Inter",
     "Liberation Sans",
     "JetBrains Mono",

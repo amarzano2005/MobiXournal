@@ -205,3 +205,11 @@ needed by every `PDType0Font`) out of the AAR's `assets/` through Android's `Ass
 unit tests don't have. `app/build.gradle.kts` therefore extracts the AAR assets into the unit-test
 resources (`extractPdfboxAssets`), where PDFBox's classpath fallback finds them, and sets
 `unitTests.isReturnDefaultValues` so FontBox's `android.util.Log` calls no-op instead of throwing.
+
+## On-screen font alignment with Xournal++
+
+`Sans`, `DejaVu Sans`, and `Monospace`/`DejaVu Sans Mono` render on both shells using the bundled
+`DejaVuSans*.ttf` and `DejaVuSansMono.ttf` faces (`BundledTextFonts` on Android, `TextEditor.kt` on
+Desktop), matching desktop Xournal++'s default Pango `Sans` / `Monospace` resolution rather than
+platform-specific fallbacks (Roboto on Android, Segoe UI on Windows). `DejaVu Sans` is also offered
+directly in Desktop's `TEXT_FAMILIES` picker (`TextAuthoring.kt`).

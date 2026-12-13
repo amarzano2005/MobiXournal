@@ -32,25 +32,30 @@ import org.junit.Test
 class DesktopFilePickerTest {
 
     @Test
-    fun `the save box lists the three containers in the enum's order`() {
+    fun `the save box lists the two containers in order`() {
         assertEquals(
-            DesktopNewDocumentFormat.entries.map { it.label },
+            DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.map { it.label },
             DOCUMENT_SAVE_TYPES.map { it.label },
         )
         assertEquals(
             "each row names its own suffix",
-            DesktopNewDocumentFormat.entries.map { it.extension },
+            DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.map { it.extension },
             DOCUMENT_SAVE_TYPES.map { it.extensions.single() },
         )
-        assertEquals("three rows, not four", 3, DOCUMENT_SAVE_TYPES.size)
+        assertEquals("two rows, not three", 2, DOCUMENT_SAVE_TYPES.size)
     }
 
     @Test
     fun `a row answers exactly the container it writes`() {
-        DesktopNewDocumentFormat.entries.forEachIndexed { index, format ->
+        DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.forEachIndexed { index, format ->
             assertEquals(format, documentFormatOf(index))
             assertEquals("the picker opens on the document's own container", index, documentTypeIndexOf(format))
         }
+        assertEquals(
+            "a legacy zipped xopp opens on plain xopp",
+            documentTypeIndexOf(DesktopNewDocumentFormat.XOPP),
+            documentTypeIndexOf(DesktopNewDocumentFormat.ZIPPED),
+        )
         assertEquals("an answer outside the box is the default", DesktopNewDocumentFormat.DEFAULT, documentFormatOf(7))
         assertEquals(0, documentTypeIndexOf(DesktopNewDocumentFormat.MOBIX))
     }
@@ -70,7 +75,7 @@ class DesktopFilePickerTest {
 
     @Test
     fun `the type box is one row per container, filters included`() {
-        assertEquals(listOf("*.mobix", "*.xopp", "*.xopp"), DOCUMENT_SAVE_TYPES.map { filterOf(it.extensions.single()) })
+        assertEquals(listOf("*.mobix", "*.xopp"), DOCUMENT_SAVE_TYPES.map { filterOf(it.extensions.single()) })
         assertEquals(
             "three patterns, one row",
             listOf("*.mobix", "*.pmobix", "*.xopp", "*.pdf"),

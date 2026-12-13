@@ -13,8 +13,8 @@ import java.io.File
  * **The save window, asking both of its questions at once**: the name of the file and the container it is
  * written as.
  *
- * One dialog, because the picker's **type box** answers both: the three containers sit in it as `.mobix`,
- * `.xopp` and the zipped `.xopp` package (`DesktopNewDocumentFormat` — the list the Settings *Documents*
+ * One dialog, because the picker's **type box** answers both: the two containers sit in it as `.mobix`
+ * and `.xopp` (`DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS` — the list the Settings *Documents*
  * row shows for a new file), and the name field carries the file. The shell's native box is what made the
  * one-dialog version possible at all: `java.awt.FileDialog` ignores its filter on Windows, which is why
  * this window used to be a Swing chooser beside AWT's open dialog.

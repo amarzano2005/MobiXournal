@@ -28,9 +28,9 @@ internal fun filterOf(extension: String): String = "*." + extension.removePrefix
 /** What a save answered: the file the reader named and the **row** of the type box that decided it. */
 internal data class SaveAnswer(val file: File, val typeIndex: Int)
 
-/** The three containers the window writes, in the order its type box lists them. */
+/** The two containers the Save As box writes: native `.mobix` and plain `.xopp`. */
 internal val DOCUMENT_SAVE_TYPES: List<PickerType> =
-    DesktopNewDocumentFormat.entries.map { PickerType(it.label, listOf(it.extension)) }
+    DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.map { PickerType(it.label, listOf(it.extension)) }
 
 /**
  * One row for every file *Open* accepts: both native containers, a portable copy (a `.mobix` container
@@ -68,8 +68,13 @@ internal val BACKUP_TYPES: List<PickerType> =
 
 /** The container a save row names; an answer outside the list is the default, never a crash. */
 internal fun documentFormatOf(typeIndex: Int): DesktopNewDocumentFormat =
-    DesktopNewDocumentFormat.entries.getOrNull(typeIndex) ?: DesktopNewDocumentFormat.DEFAULT
+    DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.getOrNull(typeIndex) ?: DesktopNewDocumentFormat.DEFAULT
 
-/** The row of [DOCUMENT_SAVE_TYPES] that writes [format] — the picker opens on the document's own. */
+/**
+ * The row of [DOCUMENT_SAVE_TYPES] that writes [format] — the picker opens on the document's own,
+ * mapping a legacy zipped `.xopp` onto plain `.xopp`.
+ */
 internal fun documentTypeIndexOf(format: DesktopNewDocumentFormat): Int =
-    DesktopNewDocumentFormat.entries.indexOf(format).coerceAtLeast(0)
+    DesktopNewDocumentFormat.NEW_DOCUMENT_OPTIONS.indexOf(
+        if (format == DesktopNewDocumentFormat.ZIPPED) DesktopNewDocumentFormat.XOPP else format,
+    ).coerceAtLeast(0)

@@ -30,10 +30,13 @@ import kotlin.math.min
 internal object AndroidRichText {
 
     /** Map a `.xopp` font family name to an Android Compose [FontFamily]. */
-    fun fontFamilyOf(name: String): FontFamily = when (name.lowercase()) {
-        "serif" -> FontFamily.Serif
-        "monospace", "mono" -> FontFamily.Monospace
-        else -> FontFamily.SansSerif
+    fun fontFamilyOf(name: String): FontFamily {
+        com.mobixournal.render.BundledTextFonts.fontFamilyFor(name)?.let { return it }
+        return when (name.lowercase()) {
+            "serif" -> FontFamily.Serif
+            "monospace", "mono", "dejavu sans mono", "dejavusansmono" -> FontFamily.Monospace
+            else -> FontFamily.SansSerif
+        }
     }
 
     /** Convert [pt] at canvas [scale] into exact pixel-sized [TextUnit] for Compose `TextStyle`. */

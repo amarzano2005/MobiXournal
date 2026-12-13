@@ -36,7 +36,7 @@ the portable alias of that same container: it is read and edited like a notebook
 which proposes `<name>.mobix`, so the hand-off file is never written in place
 ([mobix-assets.md](mobix-assets.md)). Save As is the one place the format changes, and then the name it proposes carries the new suffix (the picker's declared
 type changes with it, since a `.mobix` offered to the system as `application/x-xopp` would invite
-desktop Xournal++ to open something it cannot). The `desktop/` window follows the same rule through the same encoder, and its Save As switches it through the **type chosen in its save window** — which names the file in the same dialog; how it stages and moves the write is [desktop-documents.md](desktop-documents.md)'s. The tablet's dialog lists each format **once** — `.xopp`, `.mobix`, then the zipped package — and opens on the one the document already carries (`SaveAsDialog`).
+desktop Xournal++ to open something it cannot). The `desktop/` window follows the same rule through the same encoder, and its Save As switches it through the **type chosen in its save window** — offering `.mobix` and plain `.xopp` (an opened zipped `.xopp` defaults to plain `.xopp`), which names the file in the same dialog; how it stages and moves the write is [desktop-documents.md](desktop-documents.md)'s. The tablet's dialog lists each format **once** — `.xopp`, `.mobix`, then the zipped package — and opens on the one the document already carries (`SaveAsDialog`).
 
 On Android, the picker holds a pending request for its original tab and pane. Cancelling it leaves
 that tab's name, URI and format unchanged; only a successful write commits the chosen format.
