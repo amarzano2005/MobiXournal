@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -301,6 +302,7 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
             val selected = family.equals(current, ignoreCase = true)
             Row(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .focusProperties { canFocus = false }
                     .clip(BAR_ITEM_SHAPE)
                     .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)

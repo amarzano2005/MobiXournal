@@ -18,11 +18,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -565,12 +569,37 @@ private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
-    DesktopTextAction(
-        text, onPick, picked = selected, role = androidx.compose.ui.semantics.Role.Tab,
-        style = DesktopTheme.label, minHeight = 28.dp, chip = false, showUnderline = false,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = DesktopSpacing.space2, vertical = 0.dp),
-        modifier = Modifier.wrapContentHeight(Alignment.CenterVertically),
-    )
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .height(28.dp)
+            .clip(DesktopTheme.controlShape)
+            .semantics {
+                role = androidx.compose.ui.semantics.Role.Tab
+                this.selected = selected
+            }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                onClick = onPick,
+            )
+            .padding(horizontal = DesktopSpacing.space2),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = when {
+                selected || focused -> DesktopTheme.accent
+                hovered -> DesktopTheme.ink
+                else -> DesktopTheme.inkSecondary
+            },
+            style = DesktopTheme.label,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 /** The square indicator; SettingsRow owns the hit target and checked semantics. */
