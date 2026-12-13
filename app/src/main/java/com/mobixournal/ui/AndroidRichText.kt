@@ -32,9 +32,13 @@ internal object AndroidRichText {
     /** Map a `.xopp` font family name to an Android Compose [FontFamily]. */
     fun fontFamilyOf(name: String): FontFamily {
         com.mobixournal.render.BundledTextFonts.fontFamilyFor(name)?.let { return it }
-        return when (name.lowercase()) {
-            "serif" -> FontFamily.Serif
-            "monospace", "mono", "dejavu sans mono", "dejavusansmono" -> FontFamily.Monospace
+        val key = name.trim().lowercase()
+        return when {
+            key == "inter" -> com.mobixournal.ui.theme.Inter
+            key == "serif" || key == "times new roman" || key == "georgia" || key == "cambria" -> FontFamily.Serif
+            key == "monospace" || key == "mono" || key == "courier new" ||
+                key == "dejavu sans mono" || key == "dejavusansmono" ||
+                key == "jetbrains mono" || "mono" in key -> FontFamily.Monospace
             else -> FontFamily.SansSerif
         }
     }

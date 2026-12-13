@@ -293,10 +293,13 @@ class ElementRenderer(
             fd.italic -> Typeface.ITALIC
             else -> Typeface.NORMAL
         }
-        val androidFamily = when (fd.family.lowercase()) {
-            "sans", "sans-serif", "dejavu sans", "dejavusans" -> "sans-serif"
-            "serif" -> "serif"
-            "monospace", "mono", "dejavu sans mono", "dejavusansmono" -> "monospace"
+        val key = fd.family.trim().lowercase()
+        val androidFamily = when {
+            key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> "sans-serif"
+            key == "serif" || key == "times new roman" || key == "georgia" || key == "cambria" -> "serif"
+            key == "monospace" || key == "mono" || key == "courier new" ||
+                key == "dejavu sans mono" || key == "dejavusansmono" ||
+                key == "jetbrains mono" || "mono" in key -> "monospace"
             else -> fd.family
         }
         return Typeface.create(androidFamily, style)

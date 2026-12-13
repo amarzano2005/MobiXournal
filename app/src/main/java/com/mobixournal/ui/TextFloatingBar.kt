@@ -291,8 +291,8 @@ private fun FontListPopupContent(current: String, onSelect: (String) -> Unit) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = Modifier
-            .width(132.dp)
-            .heightIn(max = 160.dp)
+            .width(176.dp)
+            .heightIn(max = 240.dp)
             .verticalScroll(rememberScrollState())
             .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -390,10 +390,10 @@ private fun FontPickerPill(
     onDismiss: () -> Unit,
     onSelectFont: (String) -> Unit,
 ) {
-    val label = when (family.lowercase()) {
-        "serif" -> "Serif"
+    val label = when (family.trim().lowercase()) {
+        "" -> "Arial"
         "monospace", "mono" -> "Mono"
-        else -> "Sans"
+        else -> family.trim()
     }
     Box {
         Row(

@@ -19,8 +19,8 @@ const val TEXT_SIZE_MAX = 96f
  * instead; confirming a brand-new box writes its choices back here so the next one matches.
  */
 class TextDefaults {
-    /** Font family name for new text boxes (e.g. "Sans", "Serif"). */
-    var family by mutableStateOf(FontDescription.DEFAULT_FAMILY)
+    /** Font family name for new text boxes (Arial, the de-facto cross-platform standard). */
+    var family by mutableStateOf("Arial")
     /** Whether new text boxes are bold. */
     var bold by mutableStateOf(false)
     /** Whether new text boxes are italic. */

@@ -208,8 +208,10 @@ resources (`extractPdfboxAssets`), where PDFBox's classpath fallback finds them,
 
 ## On-screen font alignment with Xournal++
 
-`Sans`, `DejaVu Sans`, and `Monospace`/`DejaVu Sans Mono` render on both shells using the bundled
-`DejaVuSans*.ttf` and `DejaVuSansMono.ttf` faces (`BundledTextFonts` on Android, `TextEditor.kt` on
-Desktop), matching desktop Xournal++'s default Pango `Sans` / `Monospace` resolution rather than
-platform-specific fallbacks (Roboto on Android, Segoe UI on Windows). `DejaVu Sans` is also offered
-directly in Desktop's `TEXT_FAMILIES` picker (`TextAuthoring.kt`).
+New text boxes default to `Arial` (`TEXT_FONT` on Desktop, `TextDefaults` on Android) as the
+cross-platform standard. `Sans`, `DejaVu Sans`, and `Monospace`/`DejaVu Sans Mono` render on both
+shells using the bundled `DejaVuSans*.ttf` and `DejaVuSansMono.ttf` faces (`BundledTextFonts` on
+Android, `TextEditor.kt` on Desktop), matching desktop Xournal++'s default Pango `Sans` / `Monospace`
+resolution rather than platform-specific fallbacks. Desktop's `FontPickerFlyout` (`ALL_TEXT_FAMILIES`)
+lists curated families followed by all system-installed fonts with a focusable `MenuSurface` search
+field, while Android's `INLINE_TEXT_FAMILIES` offers the main cross-platform families.

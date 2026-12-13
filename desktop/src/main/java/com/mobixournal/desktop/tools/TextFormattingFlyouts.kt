@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -61,7 +64,9 @@ private val HIGHLIGHT_COLORS: List<Pair<String, Int>> = listOf(
 @Composable
 internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss) {
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { searchFocus.requestFocus() }
+    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss, properties = MenuSurface) {
         Column(
             Modifier
                 .width(220.dp)
@@ -75,6 +80,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
+                modifier = Modifier.focusRequester(searchFocus),
                 textStyle = TextStyle(color = DesktopTheme.ink, fontSize = 12.sp),
                 cursorBrush = SolidColor(DesktopTheme.accent),
                 decorationBox = { inner ->
@@ -94,7 +100,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                 },
             )
             Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
-                TEXT_FAMILIES.filter { it.contains(query, ignoreCase = true) }.forEach { fam ->
+                ALL_TEXT_FAMILIES.filter { it.contains(query, ignoreCase = true) }.forEach { fam ->
                     val active = fam.equals(selectedFont, ignoreCase = true)
                     Box(
                         Modifier

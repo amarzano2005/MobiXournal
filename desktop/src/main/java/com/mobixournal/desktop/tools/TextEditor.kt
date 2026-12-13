@@ -582,6 +582,7 @@ private val loadedSystemFonts = ConcurrentHashMap<String, FontFamily>()
 internal fun textFontFamily(family: String): FontFamily = loadedSystemFonts.getOrPut(family.lowercase()) {
     val key = family.trim().lowercase()
     when {
+        key == "arial" -> systemFontFamily("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf") ?: dejaVuSans
         key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> dejaVuSans
         key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" -> dejaVuSansMono
         key == "inter" -> DesktopTheme.inter
@@ -592,10 +593,47 @@ internal fun textFontFamily(family: String): FontFamily = loadedSystemFonts.getO
         key == "jetbrains mono" -> systemFontFamily("JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf", null, null)
             ?: systemFontFamily("consola.ttf", "consolab.ttf", "consolai.ttf", "consolaz.ttf")
             ?: FontFamily.Monospace
-        key.contains("mono") -> FontFamily.Monospace
-        key.contains("serif") && !key.contains("sans") -> FontFamily.Serif
-        else -> FontFamily.SansSerif
+        else -> installedSystemFontFamily(key) ?: when {
+            key.contains("mono") -> FontFamily.Monospace
+            key.contains("serif") && !key.contains("sans") -> FontFamily.Serif
+            else -> FontFamily.SansSerif
+        }
     }
+}
+
+private val installedFontFilesByFamily: Map<String, List<File>> by lazy {
+    val dirs = buildList {
+        val winDir = System.getenv("WINDIR") ?: "C:\\Windows"
+        add(File(winDir, "Fonts"))
+        System.getenv("LOCALAPPDATA")?.let { add(File(it, "Microsoft\\Windows\\Fonts")) }
+    }
+    val map = HashMap<String, MutableList<File>>()
+    for (dir in dirs) {
+        if (!dir.isDirectory) continue
+        val files = dir.listFiles { f ->
+            f.isFile && (f.extension.equals("ttf", true) || f.extension.equals("otf", true))
+        } ?: continue
+        for (file in files) {
+            val fam = runCatching {
+                java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, file).family
+            }.getOrNull()?.trim()?.lowercase() ?: continue
+            if (fam.isNotEmpty()) map.getOrPut(fam) { ArrayList(4) }.add(file)
+        }
+    }
+    map
+}
+
+private fun installedSystemFontFamily(familyLower: String): FontFamily? {
+    val files = installedFontFilesByFamily[familyLower] ?: return null
+    val fonts = files.mapNotNull { file ->
+        val name = file.nameWithoutExtension.lowercase()
+        val bold = name.endsWith("bd") || name.endsWith("b") || "bold" in name
+        val italic = name.endsWith("i") || name.endsWith("bi") || "italic" in name || "oblique" in name
+        val weight = if (bold) FontWeight.Bold else FontWeight.Normal
+        val style = if (italic) FontStyle.Italic else FontStyle.Normal
+        runCatching { PlatformFont(file, weight, style) }.getOrNull()
+    }
+    return if (fonts.isNotEmpty()) FontFamily(fonts) else null
 }
 
 private fun systemFontFamily(regular: String, bold: String?, italic: String?, boldItalic: String?): FontFamily? {

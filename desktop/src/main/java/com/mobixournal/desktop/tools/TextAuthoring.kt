@@ -37,16 +37,17 @@ import com.mobixournal.render.ElementRef
  * written by the tablet or by desktop Xournal++ stays exactly the text it was.
  */
 
-/** The font a new box is written with — Xournal++'s default CSS-ish family. */
-internal const val TEXT_FONT: String = "Sans"
+/** The font a new box is written with — Arial, the de-facto cross-platform document standard. */
+internal const val TEXT_FONT: String = "Arial"
 
 /**
- * The families the lane offers, the same three the tablet's text dialog does.
+ * The curated families shown first in the picker, covering Xournal++ aliases, bundled faces, and
+ * common cross-platform document fonts.
  *
- * The format carries a free-form Pango description, so a file may name any family and it is kept: this
- * list is only what the picker *offers*, never what it accepts.
+ * The format carries a free-form Pango description, so a file may name any family and it is kept.
  */
 internal val TEXT_FAMILIES: List<String> = listOf(
+    "Arial",
     "Sans",
     "Serif",
     "Monospace",
@@ -59,6 +60,24 @@ internal val TEXT_FAMILIES: List<String> = listOf(
     "Segoe UI",
     "Cambria",
 )
+
+/** Curated families followed by every other font family installed on this machine. */
+internal val ALL_TEXT_FAMILIES: List<String> by lazy {
+    val seen = HashSet<String>(TEXT_FAMILIES.size + 64)
+    val out = ArrayList<String>(TEXT_FAMILIES.size + 128)
+    for (fam in TEXT_FAMILIES) {
+        if (seen.add(fam.lowercase())) out += fam
+    }
+    val system = runCatching {
+        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames
+            .filter { it.isNotBlank() && !it.startsWith("@") }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+    }.getOrDefault(emptyList())
+    for (fam in system) {
+        if (seen.add(fam.lowercase())) out += fam
+    }
+    out
+}
 
 /** How much of the page's width a new box spans: a third, so a line of prose fits before it wraps. */
 internal const val TEXT_WIDTH_FRACTION: Double = 1.0 / 3.0

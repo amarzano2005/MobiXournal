@@ -73,7 +73,19 @@ class InlineTextSession(
     val paneIndex: Int = 0,
 )
 
-internal val INLINE_TEXT_FAMILIES = listOf("Sans", "Serif", "Monospace")
+internal val INLINE_TEXT_FAMILIES = listOf(
+    "Arial",
+    "Sans",
+    "DejaVu Sans",
+    "Inter",
+    "Serif",
+    "Times New Roman",
+    "Georgia",
+    "Cambria",
+    "Monospace",
+    "Courier New",
+    "Segoe UI",
+)
 
 /** Mutable Compose state for an active [InlineTextSession]. */
 internal class InlineTextBoxState(
