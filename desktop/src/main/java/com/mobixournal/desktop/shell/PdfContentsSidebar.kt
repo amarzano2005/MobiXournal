@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import com.mobixournal.desktop.tools.glassSurface
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -109,35 +111,27 @@ internal fun SidebarViewSwitch(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val segmentShape = RoundedCornerShape(3.dp)
         Row(
             Modifier
                 .weight(1f)
                 .height(28.dp)
+                .clip(DesktopTheme.controlShape)
                 .background(DesktopTheme.panel, DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-                .padding(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DesktopSidebarView.entries.forEach { option ->
+            DesktopSidebarView.entries.forEachIndexed { idx, option ->
+                if (idx > 0) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(DesktopTheme.hairline))
+                }
                 val picked = option == view
                 val label = if (option == DesktopSidebarView.PAGES) "Pages" else "Bookmarks"
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .background(
-                            if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                            segmentShape,
-                        )
-                        .then(
-                            if (picked) {
-                                Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = 0.45f), segmentShape)
-                            } else {
-                                Modifier.hoverFill(segmentShape)
-                            },
-                        )
+                        .background(if (picked) DesktopTheme.activeSlot else Color.Transparent)
+                        .then(if (picked) Modifier else Modifier.hoverFill(androidx.compose.ui.graphics.RectangleShape))
                         .clickable(role = Role.Tab) { onView(option) }
                         .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,
