@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.io.ImportPdfRequest
 import com.mobixournal.desktop.settings.DesktopTheme
@@ -62,6 +63,7 @@ internal fun ImportPdfPagesGrid(
     request: ImportPdfRequest,
     onEdit: ((ImportPdfRequest) -> ImportPdfRequest) -> Unit,
     modifier: Modifier = Modifier,
+    gridHeight: Dp = GRID_HEIGHT,
 ) {
     val cache = remember(request.file) { DesktopPdfThumbnails(request.file) }
     DisposableEffect(cache) { onDispose { cache.close() } }
@@ -87,7 +89,7 @@ internal fun ImportPdfPagesGrid(
         Spacer(Modifier.height(8.dp))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 60.dp),
-            modifier = Modifier.fillMaxWidth().height(GRID_HEIGHT),
+            modifier = Modifier.fillMaxWidth().height(gridHeight),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

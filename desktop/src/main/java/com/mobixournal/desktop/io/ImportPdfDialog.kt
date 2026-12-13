@@ -12,19 +12,23 @@ import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.rememberClosingValue
 
+import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.PageRangePlan
-import com.mobixournal.render.PageRanges
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -39,28 +43,18 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mobixournal.render.ImportPdfMode
+
+private val TWO_COLUMN_MIN_WIDTH = 520.dp
+private val LEFT_COLUMN_WIDTH = 276.dp
+private val STUDIO_GRID_HEIGHT = 336.dp
 
 /**
- * **Where the pages of an imported PDF go** — the one question an import asks, in the window's own grammar.
+ * **Where the pages of an imported PDF go** — the two-column desktop studio ([DialogWidth.Studio]).
  *
- * A modal like every other question here ([DesktopDialogFrame]): the window's scrim, the opaque popup
- * surface, the accent on the answer that keeps the work, English copy, and Cancel as a plain word under it.
- * The two answers are [ImportPdfMode]', with the words the reader needs to tell them apart — *add* continues
- * after the page in view, and the second one is titled **Open in a new tab**, because that is its command
- * here: it was called *Replace this document* while it opened a tab, which named the tablet's behaviour
- * rather than this window's. A card whose title contradicts its own sentence teaches the reader not to trust
- * either.
- *
- * The card is read top-down as one story: **which file** (its name and page count, grouped above and
- * allowed to wrap — a scan can be called anything), then **which pages**, then **where they go**. The
- * button under it names the answer that is picked, so a card with no chooser still says what pressing it
- * does ([ImportPdfMode.REPLACE] there: the pages open as a tab).
- *
- * **It is sized by the room it is given, not by a number** ([DesktopDialogFrame] narrows the card to the
- * window and caps its height): a narrow window gets a narrower card instead of one spilling past its edge,
- * a short one scrolls the body — the file, the range and the two answers — while the buttons stay put. The
- * window sets no minimum size of its own, so the card's floor is the space the OS leaves it.
+ * The left column groups **Destination** (`Add to this document` vs `Open in a new tab`), **Page range**,
+ * and **Options** (`Embed PDF in document`, `Create bookmark` with conditional title input). The right
+ * column gives the full height to the thumbnail grid so multi-hundred-page PDFs remain easy to browse.
+ * Narrow or split-screen windows below [TWO_COLUMN_MIN_WIDTH] fall back to a single scrollable column.
  */
 @Composable
 internal fun ImportPdfDialog(
@@ -70,72 +64,102 @@ internal fun ImportPdfDialog(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The answer lives in the request, like the tablet's, so it survives a re-layout and the same field is
-    // what both shells read when the card is confirmed.
     val picked = request.mode
-    val range = request.range
+    val effectiveMode = if (request.chooseMode) picked else ImportPdfMode.REPLACE
     val scroll = rememberScrollState()
     DesktopDialogFrame(
         title = "Import PDF",
-        width = DialogWidth.Standard,
+        width = DialogWidth.Studio,
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
             PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
             PanelButton(
-                label = confirmLabel(if (request.chooseMode) picked else ImportPdfMode.REPLACE),
+                label = confirmLabel(effectiveMode, request.chosen?.size),
                 primary = true,
                 enabled = request.chosen != null,
-                onClick = { onConfirm(if (request.chooseMode) picked else ImportPdfMode.REPLACE) },
+                onClick = { onConfirm(effectiveMode) },
             )
         },
     ) {
-        // Only the title and the two buttons are fixed: on a short window — a split-screen pane, or 150 %
-        // text — the answers must still be readable *and* Cancel still clickable.
-        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+        Column(Modifier.weight(1f, fill = false)) {
             CardHeading(request)
             Spacer(Modifier.height(12.dp))
-            PagesSection(
-                request = request,
-                invalidMessage = (range as? PageRangePlan.Invalid)?.message,
-                onEdit = onEdit,
-            )
-            Spacer(Modifier.height(12.dp))
-            BookmarkSection(request = request, onEdit = onEdit)
-            Spacer(Modifier.height(10.dp))
-            val sizeMb = request.file.length() / (1024.0 * 1024.0)
-            val sizeLabel = if (sizeMb >= 1.0) "%.1f MB".format(sizeMb) else "${(request.file.length() / 1024L).coerceAtLeast(1L)} KB"
-            DesktopCheckboxRow(
-                label = "Embed PDF in document",
-                note = sizeLabel,
-                checked = request.embedPdf,
-                onChange = { on -> onEdit { it.copy(embedPdf = on) } },
-            )
-            if (request.chooseMode) {
-                Spacer(Modifier.height(14.dp))
-                ModeChoices(
-                    picked = picked,
-                    onPick = { mode -> onEdit { it.copy(mode = mode) } },
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(Modifier.width(LEFT_COLUMN_WIDTH).verticalScroll(scroll)) {
+                            ImportControlsColumn(request, picked, onEdit)
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .background(DesktopTheme.glass, DesktopTheme.surfaceShape)
+                                .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
+                                .padding(10.dp),
+                        ) {
+                            ImportPdfPagesGrid(
+                                request = request,
+                                onEdit = onEdit,
+                                gridHeight = STUDIO_GRID_HEIGHT,
+                            )
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+                        ImportControlsColumn(request, picked, onEdit)
+                        Spacer(Modifier.height(12.dp))
+                        ImportPdfPagesGrid(request = request, onEdit = onEdit)
+                    }
+                }
             }
-            // The previews come after the answers so a keyboard reaches *where the pages go* before a
-            // hundred page cells: the destination is one decision, the grid is a place to browse.
-            Spacer(Modifier.height(12.dp))
-            ImportPdfPagesGrid(request = request, onEdit = onEdit)
         }
     }
 }
 
-/**
- * **The index row the import offers**, and its title: on by default, named after the file, editable.
- *
- * The title starts as the file's own name with only its `.pdf` dropped, so the common answer needs no typing;
- * turning the row off leaves the PDF's chapters joining the index at the top level, which is what an import
- * did before this row existed. The field stays visible but disabled when the row is off, so the card does not
- * change height under a pointer reaching for it. Both are ordinary controls — a checkbox row and a field —
- * rather than the boolean-toggle pair of buttons this section used to be: a button labelled *No bookmark*
- * asks the reader to work out whether it describes the state or the command.
- */
+@Composable
+private fun ImportControlsColumn(
+    request: ImportPdfRequest,
+    picked: ImportPdfMode,
+    onEdit: ((ImportPdfRequest) -> ImportPdfRequest) -> Unit,
+) {
+    val range = request.range
+    if (request.chooseMode) {
+        SectionLabel("Destination")
+        ModeChoices(
+            picked = picked,
+            onPick = { mode -> onEdit { it.copy(mode = mode) } },
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+    SectionLabel("Page range")
+    PagesSection(
+        request = request,
+        invalidMessage = (range as? PageRangePlan.Invalid)?.message,
+        onEdit = onEdit,
+    )
+    Spacer(Modifier.height(12.dp))
+    SectionLabel("Options")
+    DesktopCheckboxRow(
+        label = "Embed PDF in document",
+        note = "Stores ${fileSizeLabel(request.file.length())} inside the notebook.",
+        checked = request.embedPdf,
+        onChange = { on -> onEdit { it.copy(embedPdf = on) } },
+    )
+    Spacer(Modifier.height(4.dp))
+    BookmarkSection(request = request, onEdit = onEdit)
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+    Spacer(Modifier.height(6.dp))
+}
+
 @Composable
 private fun BookmarkSection(
     request: ImportPdfRequest,
@@ -143,55 +167,45 @@ private fun BookmarkSection(
 ) {
     Column(Modifier.fillMaxWidth()) {
         DesktopCheckboxRow(
-            label = "A bookmark for this file",
+            label = "Create bookmark",
+            note = "Jumps to the first imported page.",
             checked = request.bookmark,
             onChange = { on -> onEdit { it.copy(bookmark = on) } },
         )
-        Spacer(Modifier.height(6.dp))
-        DesktopTextField(
-            value = request.bookmarkTitle,
-            onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
-            placeholder = "Bookmark title",
-            modifier = Modifier.fillMaxWidth(),
-            height = 32.dp,
-            enabled = request.bookmark,
-        )
+        if (request.bookmark) {
+            Spacer(Modifier.height(6.dp))
+            DesktopTextField(
+                value = request.bookmarkTitle,
+                onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
+                placeholder = "Bookmark title",
+                modifier = Modifier.fillMaxWidth(),
+                height = 32.dp,
+            )
+        }
     }
 }
 
-/** The file, as one block: its name (wrapping, never widening the card) with its page count under it. */
+/** Compact file summary: file name, page count, and size on one scannable line. */
 @Composable
 private fun CardHeading(request: ImportPdfRequest) {
-    Text(
-        request.file.name,
-        color = DesktopTheme.ink,
-        style = DesktopTheme.body,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-    )
-    Spacer(Modifier.height(2.dp))
-    Text(pages(request.pageCount), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-    Spacer(Modifier.height(8.dp))
-    Text(
-        if (request.chooseMode) {
-            "Which of its pages, and where should they go?"
-        } else {
-            "Which of its pages should be imported?"
-        },
-        color = DesktopTheme.inkSecondary,
-        style = DesktopTheme.body,
-    )
+    val meta = "${pages(request.pageCount)} · ${fileSizeLabel(request.file.length())}"
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            request.file.name,
+            color = DesktopTheme.ink,
+            style = DesktopTheme.body,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text("·  $meta", color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
+    }
 }
 
-/**
- * **Which pages to bring**, in the reader's own grammar: `2,4-6,9`, and `3` or `3-5` as the one-run case.
- *
- * The card used to hold two fields, *First page* and *Last page*, which can only name one continuous
- * stretch; a chapter that is pages 2, 4–6 and 9 had to be brought as 2–9. One field says what an import
- * is — a set of source pages — and the words beside it answer back with the count the selection comes to,
- * out of how many the file has. The field takes digits, a comma, a hyphen and spaces: the refusal that
- * follows is always about a page number, never about a keystroke the field could not hold.
- */
 @Composable
 private fun PagesSection(
     request: ImportPdfRequest,
@@ -199,10 +213,8 @@ private fun PagesSection(
     onEdit: ((ImportPdfRequest) -> ImportPdfRequest) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Pages", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-        Spacer(Modifier.width(10.dp))
         Box(
-            Modifier.width(168.dp).semantics {
+            Modifier.weight(1f).semantics {
                 contentDescription = "Pages to import"
                 if (invalidMessage != null) this.error(invalidMessage)
             },
@@ -217,70 +229,63 @@ private fun PagesSection(
                 height = 32.dp,
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Text(selectionReadout(request), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
     }
     if (invalidMessage != null) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(invalidMessage, color = DesktopTheme.danger, style = DesktopTheme.label)
     }
 }
 
-/**
- * The line beside the field: the count the selection comes to, or — while it names nothing — the shape of
- * an answer. "4 of 108 pages" is the number the reader is deciding on; the file's own count is already
- * above, and saying it here is what makes the field's grammar teachable.
- */
 private fun selectionReadout(request: ImportPdfRequest): String {
     val chosen = request.chosen?.size ?: 0
-    if (chosen == 0) return "pages or runs, like 2,4-6,9"
-    val pages = if (chosen == 1) "1 page" else "$chosen pages"
-    return "$pages of ${request.pageCount}"
+    if (chosen == 0) return "e.g. 2,4-6,9"
+    return "$chosen of ${request.pageCount}"
 }
 
-/** The two answers, with the accent and the mark on the one that keeps the work. */
 @Composable
 private fun ModeChoices(picked: ImportPdfMode, onPick: (ImportPdfMode) -> Unit) {
-    // One group, so a screen reader counts the answers ("1 of 2") instead of reading two unrelated radios.
     Column(
         Modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         DesktopRadioRow(
             label = "Add to this document",
-            note = "Continues after the page in view, as one step you can undo.",
+            note = "Inserts after the current page (undoable).",
             picked = picked == ImportPdfMode.APPEND,
             onPick = { onPick(ImportPdfMode.APPEND) },
         )
         DesktopRadioRow(
             label = "Open in a new tab",
-            note = "The PDF's pages become a document of their own; the open one is left alone.",
+            note = "Creates a separate document from the picked pages.",
             picked = picked == ImportPdfMode.REPLACE,
             onPick = { onPick(ImportPdfMode.REPLACE) },
         )
     }
 }
 
-/** "3 pages" / "1 page" — a card that says "1 pages" reads as a machine talking. */
-private fun pages(count: Int): String = if (count == 1) "1 page" else "$count pages"
-
-/**
- * The button that commits the card, named after the command it runs: [ImportPdfMode.REPLACE] opens a tab
- * here, so it says so — including when there was nothing to choose and the card went straight to that
- * answer.
- */
-private fun confirmLabel(mode: ImportPdfMode): String = when (mode) {
-    ImportPdfMode.APPEND -> "Add pages"
-    ImportPdfMode.REPLACE -> "Open in a new tab"
+private fun fileSizeLabel(bytes: Long): String {
+    val sizeMb = bytes / (1024.0 * 1024.0)
+    return if (sizeMb >= 1.0) "%.1f MB".format(sizeMb) else "${(bytes / 1024L).coerceAtLeast(1L)} KB"
 }
 
-/**
- * The shell's overlay for the question: the card, on the family's spring, held for its exit. The frame
- * supplies the blocker — nothing on the page behind a question may take a stroke.
- *
- * With no document open there is still an answer: the second one opens the PDF as a tab of its own, so the
- * card is drawn whenever an import is pending, unlike a Save As.
- */
+private fun pages(count: Int): String = if (count == 1) "1 page" else "$count pages"
+
+private fun confirmLabel(mode: ImportPdfMode, count: Int?): String {
+    if (count == null || count <= 0) {
+        return when (mode) {
+            ImportPdfMode.APPEND -> "Add pages"
+            ImportPdfMode.REPLACE -> "Open in a new tab"
+        }
+    }
+    val noun = if (count == 1) "page" else "pages"
+    return when (mode) {
+        ImportPdfMode.APPEND -> "Add $count $noun"
+        ImportPdfMode.REPLACE -> "Open $count $noun"
+    }
+}
+
 @Composable
 internal fun BoxScope.ImportPdfHost(state: DesktopShellState) {
     val request = rememberClosingValue(state.importRequest)

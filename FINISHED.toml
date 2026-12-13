@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-import-pdf-studio-layout"
+title = "Desktop: redesign Import PDF dialog into a two-column Studio layout"
+description = "Redesigned ImportPdfDialog into two-column Studio layout with responsive single-column fallback"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: DialogWidth.Studio with DesktopTheme.glass thumbnail container; tokens: DesktopTheme; glyph: none; states: conditional bookmark field and dynamic confirm CTA count; copy: concise English section labels and notes; keyboard: preserves selectableGroup and grid focus navigation; parity: desktop studio layout matching Page setup; docs: verified existing docs via DocsGuardTest; tests: DesktopImport*, DesktopPdf*, DesktopDialogContractTest, SourceStructureTest, DocsGuardTest (150 tests passed)."
+
+[[task]]
 id = "desktop-pen-parameters-modal"
 title = "Desktop: replace inline Pen menu accordion with dedicated Pen parameters modal"
 description = "Replaced inline Pen menu accordion with Pen parameters… row and dedicated PenParametersModal"
