@@ -169,7 +169,7 @@ private fun ImportDialogBody(
             ImportGridPanel(
                 request = request,
                 onEdit = onEdit,
-                modifier = Modifier.weight(1f).height(430.dp),
+                modifier = Modifier.weight(1f).height(370.dp),
                 gridModifier = Modifier.weight(1f),
             )
         }
@@ -201,9 +201,9 @@ private fun ImportControlsColumn(
 ) {
     val mode = request.mode
     val invalid = (request.range as? PageRangePlan.Invalid)?.message
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionLabel("Destination")
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             ImportOptionCard(
                 selected = mode == ImportPdfMode.APPEND,
                 glyph = ChromeGlyph.ADD,
@@ -278,8 +278,8 @@ private fun ImportOptionCard(
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(26.dp)
+                .clip(RoundedCornerShape(7.dp))
                 .background(if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -287,7 +287,7 @@ private fun ImportOptionCard(
                 imageVector = glyph.imageVector(),
                 contentDescription = null,
                 tint = if (selected) scheme.primary else scheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
             )
         }
         Column(Modifier.weight(1f)) {
@@ -295,17 +295,21 @@ private fun ImportOptionCard(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = if (selected) scheme.primary else scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (isRadio) {
-            RadioButton(selected = selected, onClick = null)
+            RadioButton(selected = selected, onClick = null, modifier = Modifier.size(20.dp))
         } else {
-            Checkbox(checked = selected, onCheckedChange = null)
+            Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -381,19 +385,29 @@ private fun PagesField(
     error: String?,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
 ) {
-    OutlinedTextField(
-        value = request.pages,
-        onValueChange = { typed ->
-            onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
-        },
-        label = { Text("Pages") },
-        singleLine = true,
-        isError = error != null,
-        supportingText = { Text(selectionReadout(request)) },
-        modifier = Modifier.fillMaxWidth().then(
-            if (error == null) Modifier else Modifier.semantics { this.error(error) }
-        ),
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = request.pages,
+            onValueChange = { typed ->
+                onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
+            },
+            label = { Text("Pages") },
+            singleLine = true,
+            isError = error != null,
+            modifier = Modifier.weight(1f).then(
+                if (error == null) Modifier else Modifier.semantics { this.error(error) }
+            ),
+        )
+        Text(
+            text = selectionReadout(request),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -422,9 +436,7 @@ private fun ImportFooterActions(
 
 private fun selectionReadout(request: PdfImportPrompt): String {
     val chosen = request.count
-    if (chosen == 0) return "Type pages or runs, like 2,4-6,9"
-    val pages = if (chosen == 1) "1 page" else "$chosen pages"
-    return "$pages of ${request.pageCount}"
+    return if (chosen == 0) "0 of ${request.pageCount}" else "$chosen of ${request.pageCount}"
 }
 
 private fun confirmLabel(mode: ImportPdfMode, count: Int): String = when (mode) {
