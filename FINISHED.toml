@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pdf-import-destination-subtitles"
+title = "Simplify PDF import destination subtitles on Android"
+description = "Updated PdfImportDialog.kt subtitles, rebuilt signed release APK (MobiXournal-2.6.0.apk), refreshed :desktop:createDistributable, and updated MobiXournal-2.6.0.apk on Google Drive (ID: 1dv8crd6ldonALIMDPOUcs4niKLjpt_ny)."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "copy: simplified English destination subtitles in PdfImportDialog.kt ('Inserts after the current page.' / 'Creates a fresh notebook.'); states: APPEND and REPLACE radio cards unchanged; tests: signed release APK build and :desktop:createDistributable passed."
+
+[[task]]
 id = "brand-site-and-about-polish"
 title = "Polish site hero/header and backgroundless About brand symbols"
 description = "Updated site/index.html, Android AboutSection.kt (72dp ic_brand_symbol_*), Desktop AboutSettings.kt (60dp brand_mark_*), and monochrome/symbol ring cutouts; verified DocsGuardTest, DocClaimsTest, signed release APK, and :desktop:createDistributable."

@@ -208,8 +208,7 @@ private fun ImportControlsColumn(
                 selected = mode == ImportPdfMode.APPEND,
                 glyph = ChromeGlyph.ADD,
                 title = "Add to this document",
-                subtitle = if (merging) "Continues after current pages, merging PDFs."
-                else "Inserts after the current page (undoable).",
+                subtitle = "Inserts after the current page.",
                 isRadio = true,
                 onClick = { onEdit { it.copy(mode = ImportPdfMode.APPEND) } },
             )
@@ -217,7 +216,7 @@ private fun ImportControlsColumn(
                 selected = mode == ImportPdfMode.REPLACE,
                 glyph = ChromeGlyph.SWAP_VERT,
                 title = "Replace this document",
-                subtitle = "Creates a fresh notebook from the picked pages.",
+                subtitle = "Creates a fresh notebook.",
                 isRadio = true,
                 onClick = { onEdit { it.copy(mode = ImportPdfMode.REPLACE) } },
             )
