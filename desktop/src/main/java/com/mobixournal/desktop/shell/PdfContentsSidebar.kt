@@ -109,11 +109,12 @@ internal fun SidebarViewSwitch(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val segmentShape = RoundedCornerShape(3.dp)
         Row(
             Modifier
                 .weight(1f)
                 .height(28.dp)
-                .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                .background(DesktopTheme.panel, DesktopTheme.controlShape)
                 .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
                 .padding(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -127,10 +128,16 @@ internal fun SidebarViewSwitch(
                         .weight(1f)
                         .fillMaxSize()
                         .background(
-                            if (picked) DesktopTheme.control else Color.Transparent,
-                            DesktopTheme.controlShape,
+                            if (picked) DesktopTheme.activeSlot else Color.Transparent,
+                            segmentShape,
                         )
-                        .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
+                        .then(
+                            if (picked) {
+                                Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = 0.45f), segmentShape)
+                            } else {
+                                Modifier.hoverFill(segmentShape)
+                            },
+                        )
                         .clickable(role = Role.Tab) { onView(option) }
                         .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,

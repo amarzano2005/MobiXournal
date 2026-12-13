@@ -277,7 +277,7 @@ private fun Modifier.tabItemReorderModifier(
         .height(TAB_HEIGHT)
         .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
         .clip(shape)
-        .background(if (active || dragging) DesktopTheme.popupSurface else Color.Transparent, shape)
+        .background(if (active || dragging) DesktopTheme.control else Color.Transparent, shape)
         .then(
             when {
                 dragging -> Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
