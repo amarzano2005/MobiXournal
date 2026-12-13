@@ -1,5 +1,11 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,7 +161,7 @@ private fun ImportDialogBody(
     if (twoColumn) {
         val density = LocalDensity.current
         var controlsHeightPx by remember { mutableIntStateOf(0) }
-        val gridPanelHeight = with(density) { controlsHeightPx.toDp() }.coerceAtLeast(320.dp)
+        val gridPanelHeight = with(density) { controlsHeightPx.toDp() }.coerceAtLeast(280.dp)
         Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -196,9 +202,9 @@ private fun ImportControlsColumn(
 ) {
     val mode = request.mode
     val invalid = (request.range as? PageRangePlan.Invalid)?.message
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel("Destination")
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ImportOptionCard(
                 selected = mode == ImportPdfMode.APPEND,
                 glyph = ChromeGlyph.ADD,
@@ -217,12 +223,12 @@ private fun ImportControlsColumn(
                 onClick = { onEdit { it.copy(mode = ImportPdfMode.REPLACE) } },
             )
         }
-        SectionLabel("Page range", Modifier.padding(top = 4.dp))
+        SectionLabel("Page range", Modifier.padding(top = 2.dp))
         PagesField(request = request, error = invalid, onEdit = onEdit)
         if (invalid != null) {
             Text(invalid, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        SectionLabel("Options", Modifier.padding(top = 4.dp))
+        SectionLabel("Options", Modifier.padding(top = 2.dp))
         ImportOptionCard(
             selected = request.embedPdf,
             glyph = ChromeGlyph.SAVE,
@@ -263,7 +269,7 @@ private fun ImportOptionCard(
             .background(if (selected) scheme.primaryContainer.copy(alpha = 0.42f) else scheme.surfaceVariant.copy(alpha = 0.35f))
             .border(1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
             .clickable(role = if (isRadio) Role.RadioButton else Role.Checkbox, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -310,12 +316,12 @@ private fun BookmarkField(
     val bringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(request.bookmark) {
         if (request.bookmark) {
-            androidx.compose.runtime.withFrameNanos { }
+            kotlinx.coroutines.delay(150L)
             androidx.compose.runtime.withFrameNanos { }
             bringIntoView.bringIntoView()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ImportOptionCard(
             selected = request.bookmark,
             glyph = ChromeGlyph.BOOKMARK,
@@ -324,7 +330,11 @@ private fun BookmarkField(
             isRadio = false,
             onClick = { onEdit { it.copy(bookmark = !it.bookmark) } },
         )
-        if (request.bookmark) {
+        AnimatedVisibility(
+            visible = request.bookmark,
+            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
+        ) {
             OutlinedTextField(
                 value = request.bookmarkTitle,
                 onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },

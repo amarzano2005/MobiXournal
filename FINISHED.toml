@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-import-compact-height-and-anim"
+title = "Compact mobile ImportPdfDialog spacing and keep 140ms bookmark animation"
+description = "app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: AnimatedVisibility(140ms) + compact option cards; glyph: ChromeGlyph.BOOKMARK/SAVE/ADD/SWAP_VERT; states: expanded-without-scroll/collapsed; tests: TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "mobile-import-bookmark-field-reveal-fix"
 title = "Fix Bookmark title bringIntoView covered by bottom bar on mobile Import PDF"
 description = "app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt"
