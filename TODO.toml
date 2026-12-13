@@ -478,6 +478,33 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
+id = "scope-stylus-tilt-rendering"
+title = "Scope: stylus tilt-driven stroke rendering (pencil/shading or opt-in width modulation)"
+description = """
+Goal:
+Give practical rendering utility to the stylus `tilt` (and optionally `azimuth`) telemetry already captured on Android (`MotionEvent.AXIS_TILT` / `AXIS_ORIENTATION`) and Desktop (`TabletInk` / `TabletWintab`) and persisted in `.mobix` `StrokePoint`s.
+
+Design constraints & invariants:
+- Preserve Xournal++ parity on the standard pen tool: default pen width must continue to follow the desktop pressure filter unless a dedicated tool/option (e.g. pencil/shading mode or opt-in tilt-to-width setting) is active.
+- Keep `.xopp` compatibility: any tilt-driven width modulation must bake into `StrokePoint.width` so `.xopp` export preserves the stroke's visual thickness; any directional/shading effect beyond scalar width must degrade cleanly on `.xopp` export.
+- Degrade gracefully when hardware does not declare tilt (`tilt == null`) and behave identically across Android and Windows Desktop via shared logic in `mobix-core`.
+- Keep all UI copy in English and align both shells per `docs/interface-contract.md`.
+
+Investigation & breakdown deliverables:
+1. Audit how stroke width, rendering, and tool settings are shared between `mobix-core`, Android (`DrawingSurfaceStrokes`), and Desktop (`DesktopPen`).
+2. Decide the concrete UX/tool surface (e.g., opt-in tilt width/shading toggle or dedicated pencil/calligraphy mode) and `.xopp` fallback behaviour.
+3. Break down into atomic `task`s covering `mobix-core` math/model, Android & Desktop rendering/UI, unit tests, and updates to `docs/stylus.md`, `docs/guide-limitations.md`, and `docs/mobix-format.md`."""
+status = "active"
+level = "scope"
+category = "feature"
+urgency = "normal"
+order = 2050
+created = 2026-12-13
+tags = ["stylus", "mobix-format", "rendering"]
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "stem-netlist-spice-review"
 title = "From connectors to a checkable circuit: ERC and an SPICE subset (F12)"
 description = """
