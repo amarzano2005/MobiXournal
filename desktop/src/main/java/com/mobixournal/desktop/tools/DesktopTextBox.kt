@@ -371,6 +371,12 @@ class DesktopTextBox {
         onEdited(tab, index)
     }
 
+    /** Commit and close the open box from an outside click, leaving no selection behind. */
+    fun dismissOutside(tab: DesktopTab?, onEdited: (DesktopTab, Int) -> Unit) {
+        openedFromSelect = false
+        commit(tab, onEdited)
+    }
+
     /** Close the box without writing it — the page is exactly what it was. */
     fun drop() {
         box = null

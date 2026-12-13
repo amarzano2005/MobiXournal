@@ -112,6 +112,8 @@ internal fun PageSheet(
         onPlaceLiving = onPlaceLiving,
         onPlaceCircuit = onPlaceCircuit,
         onTextPress = text.onPress,
+        hasOpenTextBox = text.box != null,
+        onDismissText = text.onDismissOutside,
         // The words being retyped belong to the field: the sheet must not paint them underneath it.
         editingText = text.box?.editing,
         onEditLiving = onEditLiving,

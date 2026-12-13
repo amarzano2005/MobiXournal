@@ -87,6 +87,8 @@ internal fun TextFormattingRibbon(
     val isItalic = activeStyle?.italic ?: textBox.defaultItalic
     val isUnderline = activeStyle?.underline ?: textBox.defaultUnderline
     val isStrike = activeStyle?.strikethrough ?: textBox.defaultStrikethrough
+    val currentHighlight = if (draft != null) activeStyle?.highlightColor else textBox.defaultHighlight
+    val isHighlighted = currentHighlight != null
     val currentAlign = draft?.align ?: textBox.defaultAlign
     val currentList = draft?.listKind ?: textBox.defaultListKind
     val currentSpacing = draft?.lineSpacing ?: textBox.defaultLineSpacing
@@ -104,7 +106,7 @@ internal fun TextFormattingRibbon(
             RibbonDivider()
             InlineStyleGroup(isBold, isItalic, isUnderline, isStrike, textBox)
             ColorAndHighlightControls(
-                currentInk, activeInk, activeHighlight, openFlyout, recentInks, showCustomHsv,
+                currentInk, activeInk, currentHighlight ?: activeHighlight, isHighlighted, openFlyout, recentInks, showCustomHsv,
                 toggleFlyout, dismissFlyout, { showCustomHsv = !showCustomHsv },
                 onApplyActiveInk = { textBox.setInkColor(activeInk) },
                 onPickInk = { argb ->
@@ -113,7 +115,9 @@ internal fun TextFormattingRibbon(
                     textBox.setInkColor(argb)
                     openFlyout = TextFlyout.NONE
                 },
-                onApplyActiveHighlight = { textBox.setHighlightColor(activeHighlight) },
+                onApplyActiveHighlight = {
+                    textBox.setHighlightColor(if (isHighlighted) null else activeHighlight)
+                },
                 onPickHighlight = { argb ->
                     if (argb != null) activeHighlight = argb
                     textBox.setHighlightColor(argb)
@@ -260,6 +264,7 @@ private fun ColorAndHighlightControls(
     currentInk: Int,
     activeInk: Int,
     activeHighlight: Int,
+    isHighlighted: Boolean,
     openFlyout: TextFlyout,
     recentInks: List<Int>,
     showCustomHsv: Boolean,
@@ -276,6 +281,7 @@ private fun ColorAndHighlightControls(
             RibbonSplitColorButton(
                 tooltip = "Text color",
                 barColor = Color(currentInk),
+                active = false,
                 onApply = onApplyActiveInk,
                 onExpand = { onToggle(TextFlyout.INK) },
                 glyph = { Text("A", style = ribbonLabelStyle(DesktopTheme.ink, 11, FontWeight.Bold)) },
@@ -286,11 +292,12 @@ private fun ColorAndHighlightControls(
         }
         Box {
             RibbonSplitColorButton(
-                tooltip = "Highlight color",
+                tooltip = if (isHighlighted) "Remove highlight" else "Highlight color",
                 barColor = Color(activeHighlight),
+                active = isHighlighted,
                 onApply = onApplyActiveHighlight,
                 onExpand = { onToggle(TextFlyout.HIGHLIGHT) },
-                glyph = { HighlightPenGlyph() },
+                glyph = { HighlightPenGlyph(if (isHighlighted) DesktopTheme.accent else DesktopTheme.ink) },
             )
             if (openFlyout == TextFlyout.HIGHLIGHT) {
                 HighlightFlyout(activeHighlight, onPickHighlight) { onDismiss(TextFlyout.HIGHLIGHT) }
@@ -457,6 +464,7 @@ private fun RibbonStyleToggle(
 private fun RibbonSplitColorButton(
     tooltip: String,
     barColor: Color,
+    active: Boolean,
     onApply: () -> Unit,
     onExpand: () -> Unit,
     glyph: @Composable () -> Unit,
@@ -465,8 +473,12 @@ private fun RibbonSplitColorButton(
         Modifier
             .height(28.dp)
             .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.control)
-            .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+            .background(if (active) DesktopTheme.accent.copy(alpha = 0.22f) else DesktopTheme.control)
+            .border(
+                1.dp,
+                if (active) DesktopTheme.accent.copy(alpha = 0.7f) else DesktopTheme.borderStrong,
+                DesktopTheme.controlShape,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RibbonTooltipBox(tooltip) {

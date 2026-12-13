@@ -308,6 +308,8 @@ internal fun SheetCanvas(
     /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)?,
+    hasOpenTextBox: Boolean = false,
+    onDismissText: (() -> Unit)? = null,
     /** The text box the in-place field has taken over, or null — the sheet leaves it to the field. */
     editingText: Element? = null,
     /** What a double-click on the selected living element means — the shell's pencil, from the canvas. */
@@ -359,7 +361,7 @@ internal fun SheetCanvas(
                         pen = pen, sheet = sheet, pointer = pointer, draft = draft,
                         ringVisible = mark.ringPx != null, followMouse = mark.followMouse, dialWheel = dialWheel,
                         targets = sheetTargets(
-                            onPlaceLiving, onPlaceCircuit, circuitKind, figures, onTextPress, onEditLiving,
+                            onPlaceLiving, onPlaceCircuit, circuitKind, figures, onTextPress, hasOpenTextBox, onDismissText, onEditLiving,
                             pointer, onLiveDrag, recognition = recognition, recognitionSensitivity = recognitionSensitivity,
                         ),
                         density = density, onViewport = onViewport, onFit = onFit, onEdited = onEdited,
@@ -437,6 +439,8 @@ private fun sheetTargets(
     circuitKind: ShapeKind,
     figures: FigureShape,
     onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)?,
+    hasOpenTextBox: Boolean = false,
+    onDismissText: (() -> Unit)? = null,
     onEditLiving: (() -> Unit)?,
     pointer: PenPointer,
     onLiveDrag: ((() -> Unit)?) -> Unit,
@@ -450,6 +454,8 @@ private fun sheetTargets(
     recognition = recognition,
     recognitionSensitivity = recognitionSensitivity,
     onTextPress = onTextPress,
+    hasOpenTextBox = hasOpenTextBox,
+    onDismissText = onDismissText,
     onEditLiving = onEditLiving,
     // Only the component is drawn live: a plot or table is still waiting for its values.
     livingPreview = pointer.previewLiving,

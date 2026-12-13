@@ -29,6 +29,10 @@ internal class PagePressTargets(
      * the canvas has no shell behind it (a test that only inks).
      */
     val onTextPress: ((x: Double, y: Double, pageW: Double, pageH: Double) -> Unit)? = null,
+    /** Whether an inline text box is currently open on the canvas. */
+    val hasOpenTextBox: Boolean = false,
+    /** Commit and close the open text box when clicking outside it in non-Text tools. */
+    val onDismissText: (() -> Unit)? = null,
     /** A **double-click on a living element**: open its editor, as the tablet's double-tap does. */
     val onEditLiving: (() -> Unit)? = null,
     /**

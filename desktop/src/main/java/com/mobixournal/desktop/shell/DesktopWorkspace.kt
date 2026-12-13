@@ -168,6 +168,7 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
                 onHighlight = { argb -> state.textBox.setHighlightColor(argb) },
                 onAlign = { align -> state.textBox.setAlign(align) },
                 onCommit = { state.textBox.commit(tab, state::edited) },
+                onDismissOutside = { state.textBox.dismissOutside(tab, state::edited) },
             ),
             pen = tablet?.pen,
             packets = tablet?.wintab,

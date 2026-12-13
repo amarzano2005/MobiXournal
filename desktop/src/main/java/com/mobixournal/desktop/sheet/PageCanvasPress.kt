@@ -66,6 +66,10 @@ internal suspend fun AwaitPointerEventScope.pressAfterPan(
     // A slot whose product is not ink **clicks** instead of drawing — the Text box it opens, the take the
     // Audio slot replays — so the gesture ends at the press and no page edit is recorded.
     if (clickSlotTakesThePress(down, tool, tab, viewport, density, pageW, pageH, targets)) return
+    if (targets.hasOpenTextBox) {
+        targets.onDismissText?.invoke()
+        return
+    }
     // A press on the page that begins something else drops a PDF range first: a click off the text and Escape
     // are the same command, and ink must never be laid over the wash (`docs/pdf.md`). The PDF text entry is its
     // own dismissal — its press re-anchors or misses, and a miss clears the range with the notice that says why.

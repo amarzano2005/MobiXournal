@@ -197,6 +197,23 @@ class DesktopTextStyleTest {
     }
 
     @Test
+    fun `clicking outside an inline box opened from Select commits and clears selection`() {
+        val state = DesktopShellState()
+        val tab = state.tabs.open(DocumentLoader.load(notebook()))
+        placeLivingElement(tab, box())
+        state.runSelection(SelectionAction.EDIT)
+        val opened = state.textBox.box!!
+        state.textBox.change(opened.typing.copy(selection = TextRange(0, 5)))
+        state.textBox.setHighlightColor(0xFFFEF08A.toInt())
+
+        state.textBox.dismissOutside(tab) { _, _ -> }
+
+        assertNull("outside click closes the inline box", state.textBox.box)
+        assertNull("and leaves nothing selected", tab.selection)
+        assertEquals(0xFFFEF08A.toInt(), textElement(tab).runs?.first()?.highlightColor)
+    }
+
+    @Test
     fun `the lane's answer reaches the box that is being typed`() {
         val state = DesktopShellState()
         val tab = state.tabs.open(DocumentLoader.load(notebook()))

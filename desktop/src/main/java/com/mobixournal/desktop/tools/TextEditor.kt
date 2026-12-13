@@ -86,6 +86,7 @@ data class TextBoxUi(
     val onHighlight: (Int?) -> Unit = {},
     val onAlign: (TextAlign) -> Unit = {},
     val onCommit: () -> Unit = {},
+    val onDismissOutside: () -> Unit = {},
 )
 
 /**
@@ -164,7 +165,6 @@ internal fun TextBoxHost(
             )
             TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi.onMoveBy, textUi.onResizeWidth)
         }
-        if (!box.typing.selection.collapsed) SelectionMiniToolbar(box, textUi)
     }
 }
 
@@ -282,88 +282,6 @@ private fun handleTextShortcut(ev: androidx.compose.ui.input.key.KeyEvent, textU
         Key.J -> { textUi.onAlign(TextAlign.JUSTIFY); true }
         else -> false
     }
-}
-
-@Composable
-private fun SelectionMiniToolbar(box: TextBoxDraft, textUi: TextBoxUi) {
-    val active = remember(box) { DesktopRichText.activeRunStyle(box) }
-    GlassPopup(onDismissRequest = {}, offset = IntOffset(0, -42)) {
-        Row(
-            Modifier
-                .clip(DesktopTheme.surfaceShape)
-                .background(DesktopTheme.popupSurface)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MiniBtn("B", active.bold, FontWeight.Bold, FontStyle.Normal, TextDecoration.None, textUi.onBold)
-            MiniBtn("I", active.italic, FontWeight.Normal, FontStyle.Italic, TextDecoration.None, textUi.onItalic)
-            MiniBtn("U", active.underline, FontWeight.Normal, FontStyle.Normal, TextDecoration.Underline, textUi.onUnderline)
-            Box(Modifier.width(1.dp).height(16.dp).background(DesktopTheme.hairline))
-            MiniDot(0xFF18181B.toInt()) { textUi.onInkColor(0xFF18181B.toInt()) }
-            MiniDot(0xFF2563EB.toInt()) { textUi.onInkColor(0xFF2563EB.toInt()) }
-            MiniDot(0xFFDC2626.toInt()) { textUi.onInkColor(0xFFDC2626.toInt()) }
-            Box(Modifier.width(1.dp).height(16.dp).background(DesktopTheme.hairline))
-            Box(
-                Modifier
-                    .size(16.dp)
-                    .clip(DesktopTheme.controlShape)
-                    .background(Color(0xFFFEF08A))
-                    .border(1.dp, Color(0xFFFACC15), DesktopTheme.controlShape)
-                    .focusProperties { canFocus = false }
-                    .clickable { textUi.onHighlight(0xFFFEF08A.toInt()) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MiniBtn(
-    label: String,
-    active: Boolean,
-    weight: FontWeight,
-    style: FontStyle,
-    decoration: TextDecoration,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(24.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(if (active) DesktopTheme.accent.copy(alpha = 0.22f) else Color.Transparent)
-            .then(
-                if (active) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = 0.7f), DesktopTheme.controlShape)
-                else Modifier,
-            )
-            .focusProperties { canFocus = false }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = ribbonLabelStyle(
-                color = if (active) DesktopTheme.accent else DesktopTheme.ink,
-                sizeSp = 12,
-                weight = weight,
-                style = style,
-                decoration = decoration,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun MiniDot(argb: Int, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(15.dp)
-            .clip(CircleShape)
-            .background(Color(argb))
-            .border(1.dp, DesktopTheme.borderStrong, CircleShape)
-            .focusProperties { canFocus = false }
-            .clickable(onClick = onClick),
-    )
 }
 
 internal data class TextFace(

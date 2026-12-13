@@ -38,7 +38,7 @@ second line would be).
 
 Nothing is written while typing — the shell holds a `TextBoxDraft` (`DesktopTextBox`), so the page and its
 history are untouched — and the commit (`Esc`, `Done`, a click elsewhere, or leaving the tool) appends **one**
-`TextElement` to the page's top layer as one undo step (without leaving a selection box in Text mode; editing from Select via double-click or Edit keeps the selection on commit). A blank box writes nothing: a press
+`TextElement` to the page's top layer as one undo step (without leaving a selection box in Text mode; editing from Select via double-click or Edit keeps the selection on `Done`/`Esc`, while clicking outside the box commits and deselects). A blank box writes nothing: a press
 you change your mind about leaves no element and no step to undo. While the field is up it owns the
 keyboard — only `Esc` is the shell's — so `Space`, `B`, `H`, `V` and `Delete` are characters, not commands
 (`DesktopTextAuthoringTest`, `DesktopTextSceneTest`).
