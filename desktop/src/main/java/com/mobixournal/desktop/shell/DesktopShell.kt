@@ -339,8 +339,8 @@ class DesktopShellState(
         prefs.onRestored = { inkState.reload() }
     }
 
-    /** The menu's *Parameters…*: the Settings surface, open on the pen's own page. */
-    fun openPenSettings() = prefs.openAt(DesktopSettingSection.INPUT)
+    /** Whether the floating **Pen parameters** modal is open (`PenParametersModal`). */
+    var penParametersOpen by mutableStateOf(false)
 
     /**
      * The window's ink and palette, its own piece of the state, owned here and forwarded below so every

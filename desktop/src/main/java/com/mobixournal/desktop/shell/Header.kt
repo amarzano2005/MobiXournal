@@ -96,10 +96,8 @@ internal fun Header(
     saving: Boolean = false,
     /** Open the Settings surface — the menu's row, and the window behind `Ctrl+,`. */
     onSettings: () -> Unit,
-    /** The menu's Pen block: the door to the Stylus page, behind its heading's glyph. */
+    /** The menu's **Pen parameters…** row: opens the floating Pen parameters modal. */
     onPenParameters: () -> Unit = {},
-    /** The settings the menu's Pen block changes, so its pressure rows act on the open window. */
-    penPolicy: DesktopSettingsState? = null,
     /** The window's audio, or null in a band with none — the render tests draw the pre-audio header. */
     audio: DesktopAudioSession? = null,
     /** The pill's Play also arms the tablet's **Play object**, which the tool strip has no slot for. */
@@ -131,7 +129,7 @@ internal fun Header(
             onPortableCopy = onPortableCopy, onExportAs = onExportAs, onExportPdf = onExportPdf,
             onExportSvg = onExportSvg, onExportPng = onExportPng, onImportPdf = onImportPdf,
             onToggleSidebar = onToggleSidebar, onSettings = onSettings,
-            onPenParameters = onPenParameters, penPolicy = penPolicy,
+            onPenParameters = onPenParameters,
         )
         HeaderDivider()
         TabStrip(tabs = tabs, onActivate = onActivate, onClose = onClose, onMove = onMove, onNew = onNew, modifier = Modifier.weight(1f))

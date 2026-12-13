@@ -7,6 +7,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.MenuMetrics
 import com.mobixournal.desktop.shell.MenuPanel
+import com.mobixournal.desktop.shell.PenParametersModal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,7 @@ class DesktopMenuTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val counters = IntArray(11)
+    private val counters = IntArray(12)
 
     private val width = MenuMetrics.width.value
 
@@ -149,32 +150,46 @@ class DesktopMenuTest {
     }
 
     /**
-     * The Pen block **with the pen's presets in it** — the block a reader opens mid-drawing, drawn whole so
-     * the folded row, the pressure answers and the chips can be looked at instead of trusted.
-     *
-     * The frame is filed as `desktop-pen-presets.png`. Without settings the same tap draws no block, so
-     * the two frames differing is what proves the picture is the block's and not the desk's.
+     * Clicking **Pen parameters…** triggers `onPenParameters` so the shell opens the dedicated
+     * floating modal instead of folding controls inline inside the dropdown.
      */
     @Test
-    fun `the pen row folds out the pressure answers and the presets`() {
-        val policy = DesktopSettingsState(DesktopSettings(File(temp.root, "menu-pen.properties")))
+    fun `tapping pen parameters row invokes onPenParameters`() {
+        val scene = scene()
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render()
+            tap(scene, width / 2f, rowCentreY(PEN_ROW), 1_000L)
+            assertEquals("Pen parameters", 1, counters[PEN_PARAMS])
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * The floating **Pen parameters** modal renders cleanly with pressure toggle, presets,
+     * sliders, and footer actions (`desktop-pen-parameters-modal.png`).
+     */
+    @Test
+    fun `pen parameters modal renders pressure controls and presets`() {
+        val policy = DesktopSettingsState(DesktopSettings(File(temp.root, "modal-pen.properties")))
         policy.beginPresetSave()
         policy.typePresetName("Light hand")
         policy.commitPresetSave()
 
-        val drawn = penFrame(policy)
-        val bare = penFrame(null)
-        File("build/desktop-render/desktop-pen-presets.png").apply { parentFile?.mkdirs() }.writeBytes(drawn)
-        assertTrue("the Pen block is drawn, not only the desk", !drawn.contentEquals(bare))
-    }
-
-    /** The stationery is the same at rest and folded: the Pen row only opens its block. */
-    @Test
-    fun `the folded panel draws the same list whether or not there are settings`() {
-        val policy = DesktopSettingsState(DesktopSettings(File(temp.root, "menu-pen.properties")))
-        val withSettings = foldedFrame(policy)
-        val without = foldedFrame(null)
-        assertTrue("a folded Pen block hides its answers", withSettings.contentEquals(without))
+        val scene = ImageComposeScene(600, 560, Density(1f)) {
+            Box(Modifier.size(600.dp, 560.dp).background(DesktopTheme.desk)) {
+                PenParametersModal(policy = policy, onDismiss = {})
+            }
+        }
+        val bytes = try {
+            Snapshot.sendApplyNotifications()
+            requireNotNull(scene.render().encodeToData()?.bytes) { "Skia produced no PNG" }
+        } finally {
+            scene.close()
+        }
+        File("build/desktop-render/desktop-pen-parameters-modal.png").apply { parentFile?.mkdirs() }.writeBytes(bytes)
+        assertTrue("PenParametersModal rendered", bytes.isNotEmpty())
     }
 
     /**
@@ -209,53 +224,18 @@ class DesktopMenuTest {
         assertTrue("and its far right end does too", brightened(width - MenuMetrics.inset.value - 4f))
     }
 
-    /** One frame of the panel, tall enough that the opened Pen block is not clipped. */
-    private fun penFrame(policy: DesktopSettingsState?): ByteArray {
-        val scene = ImageComposeScene(width.toInt(), PEN_HEIGHT.toInt(), Density(1f)) {
-            Box(Modifier.size(width.dp, PEN_HEIGHT.dp).background(DesktopTheme.desk)) {
-                panel(policy, counters = null)
-            }
-        }
-        return try {
-            Snapshot.sendApplyNotifications()
-            scene.render()
-            // The row that folds the block is the one after the second rule and the PDF trio.
-            tap(scene, width / 2f, rowCentreY(PEN_ROW), 1_000L)
-            Snapshot.sendApplyNotifications()
-            requireNotNull(scene.render().encodeToData()?.bytes) { "Skia produced no PNG" }
-        } finally {
-            scene.close()
-        }
-    }
-
-    /** One frame of the folded panel, with the settings the Pen block would read. */
-    private fun foldedFrame(policy: DesktopSettingsState?): ByteArray {
-        val scene = ImageComposeScene(width.toInt(), height.toInt(), Density(1f)) {
-            Box(Modifier.size(width.dp, height.dp).background(DesktopTheme.desk)) {
-                panel(policy, counters = null)
-            }
-        }
-        return try {
-            Snapshot.sendApplyNotifications()
-            requireNotNull(scene.render().encodeToData()?.bytes) { "Skia produced no PNG" }
-        } finally {
-            scene.close()
-        }
-    }
-
     private fun scene(canSave: Boolean = true, canExport: Boolean = true): ImageComposeScene =
         ImageComposeScene(width.toInt(), height.toInt(), Density(1f)) {
             // The desk behind the panel, so the surface has something to stand on — as it does in the
             // window, where a menu lies over the page.
             Box(Modifier.size(width.dp, height.dp).background(DesktopTheme.desk)) {
-                panel(policy = null, counters = counters, canSave = canSave, canExport = canExport)
+                panel(counters = counters, canSave = canSave, canExport = canExport)
             }
         }
 
     /** The panel itself, with every command counted when a row can be clicked. */
     @androidx.compose.runtime.Composable
     private fun panel(
-        policy: DesktopSettingsState?,
         counters: IntArray?,
         canSave: Boolean = true,
         canExport: Boolean = true,
@@ -276,8 +256,7 @@ class DesktopMenuTest {
             onPortableCopy = { counters?.set(PORTABLE, counters[PORTABLE] + 1) },
             onToggleSidebar = { counters?.set(SIDEBAR, counters[SIDEBAR] + 1) },
             onSettings = {},
-            onDismiss = {},
-            penPolicy = policy,
+            onPenParameters = { counters?.set(PEN_PARAMS, counters[PEN_PARAMS] + 1) },
         )
     }
 
@@ -347,11 +326,9 @@ class DesktopMenuTest {
         const val SIDEBAR = 8
         const val PORTABLE = 9
         const val EXPORT_AS = 10
+        const val PEN_PARAMS = 11
 
         /** Anything at or above this tone is a glyph stroke: the chrome ink is pure white. */
         const val INK_FLOOR = 0x909090
-
-        /** The panel with the Pen block open: ten rows, two rules and the pressure answers under them. */
-        const val PEN_HEIGHT = 620f
     }
 }

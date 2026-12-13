@@ -115,11 +115,8 @@ internal fun DesktopShell(
             onUndo = { state.apply(ShellCommand.UNDO) },
             onRedo = { state.apply(ShellCommand.REDO) },
             onSettings = { state.apply(ShellCommand.OPEN_SETTINGS) },
-            // The menu's Pen block: its heading opens the Stylus page, and the pressure rows and presets
-            // below it are that page's own answers, reached without leaving the sheet.
-            onPenParameters = { state.openPenSettings() },
-            // The menu's own pressure rows: the same settings the Stylus page edits.
-            penPolicy = state.prefs,
+            // The menu's Pen parameters row: opens the dedicated Pen parameters modal over the sheet.
+            onPenParameters = { state.penParametersOpen = true },
             // The recording pill, left of Save: record, pause, play, the take's clock and its level — and
             // the door to the audio tap, now that the tool strip has no slot for it.
             audio = DesktopAudioSession,
@@ -200,6 +197,7 @@ private fun BoxScope.WorkspaceBody(
     }
     ColourPanelHost(state)
     PageSetupHost(state)
+    PenParametersHost(state)
     ImportPdfHost(state)
     // **Export PDF**'s question: which pages, asked before the system's destination picker opens.
     ExportPdfHost()

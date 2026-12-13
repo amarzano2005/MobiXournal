@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-pen-parameters-modal"
+title = "Desktop: replace inline Pen menu accordion with dedicated Pen parameters modal"
+description = "Replaced inline Pen menu accordion with Pen parameters… row and dedicated PenParametersModal"
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: DesktopDialogFrame (DialogWidth.Standard); tokens: DesktopTheme surface/ink/accent/hairline; glyph: SettingsGlyph.STYLUS in MenuPanel; states: disabled sliders + hint when pressure off and disabled Restore defaults when at factory defaults; copy: English labels and hint matching mobile; parity: mirrors mobile PenParametersDialog; docs: updated docs/desktop-settings.md; tests: DesktopMenuTest, DesktopDialogContractTest, SourceStructureTest, DocsGuardTest, and :desktop:createDistributable."
+
+[[task]]
 id = "desktop-unified-page-setup"
 title = "Unify desktop Page setup, sidebar Manage pages, and Canvas Sheet Studio"
 description = "Shared PageTemplates/PageSetupSpecs in mobix-core; unified desktop PageSetup dialog with live preview, tint, templates, and defaults; cleaned PageMenuPanel and moved Manage pages to PageSidebar; added live Default sheet studio in desktop Canvas Settings; removed Figure width from Settings; verified DocsGuardTest, SourceStructureTest, targeted desktop tests, and :desktop:createDistributable."

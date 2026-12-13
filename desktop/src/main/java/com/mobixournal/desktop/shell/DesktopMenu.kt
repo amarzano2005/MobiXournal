@@ -1,17 +1,11 @@
 package com.mobixournal.desktop.shell
-import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopPngExport
 import com.mobixournal.desktop.io.ImportPdfDialog
-import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.settings.SettingsSliderTrack
-import com.mobixournal.desktop.settings.SettingsSwitch
-import com.mobixournal.desktop.settings.StylusPresetCarousel
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.glyphs.glyph
@@ -24,14 +18,10 @@ import com.mobixournal.desktop.tools.GlassPresence
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,8 +45,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
-import com.mobixournal.render.PressureCurve
-import java.util.Locale
 
 /**
  * The window's **overflow menu**: one flat list of commands, grouped by what they act on.
@@ -99,14 +87,11 @@ internal fun HeaderMenu(
     onToggleSidebar: () -> Unit,
     onSettings: () -> Unit,
     onPenParameters: () -> Unit = {},
-    /** The window's settings, for the Pen block's pressure controls; null in a test with no window. */
-    penPolicy: DesktopSettingsState? = null,
     /** The row that writes a copy carrying what this notebook only references ([MenuPanel]). */
     onPortableCopy: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
-    // The menu is the one popup that takes the keyboard (`MenuSurface`): while it is up the window's table
-    // stands down, so the Pen block's name field types rather than switching tools.
+    // The menu is the one popup that takes the keyboard (`MenuSurface`).
     SideEffect { WindowKeys.menuOpen = open }
     DisposableEffect(Unit) { onDispose { WindowKeys.menuOpen = false } }
     // The guard that lets a second click on the hamburger put the menu away (see [DismissGuard]).
@@ -130,12 +115,9 @@ internal fun HeaderMenu(
                 // Air under the **glyph**, not under the band: `headerHeight` left the menu hanging a
                 // whole control's worth of space below the button (the band is taller than the button).
                 offset = with(density) { IntOffset(0, (HEADER_CONTROL + 4.dp).roundToPx()) },
-                // A draft that was being named goes with the panel: a name field reopened by the next
-                // click would be a question the reader already walked away from.
                 onDismissRequest = {
                     guard.closed(MENU_TRIGGER)
                     open = false
-                    penPolicy?.cancelPresetSave()
                 },
                 properties = MenuSurface,
             ) {
@@ -157,8 +139,6 @@ internal fun HeaderMenu(
                     onToggleSidebar = { open = false; onToggleSidebar() },
                     onSettings = { open = false; onSettings() },
                     onPenParameters = { open = false; onPenParameters() },
-                    onDismiss = { open = false },
-                    penPolicy = penPolicy,
                 )
             }
         }
@@ -191,10 +171,6 @@ internal fun MenuPanel(
     onToggleSidebar: () -> Unit,
     onSettings: () -> Unit,
     onPenParameters: () -> Unit = {},
-    /** Put the panel away — the preset rows close it, because they were reached mid-drawing. */
-    onDismiss: () -> Unit = {},
-    /** The pressure controls of the Pen block, when the shell has settings to show (see [MenuPenBlock]). */
-    penPolicy: DesktopSettingsState? = null,
     /** **Export As ▸ .pmobix**: one file carrying the bytes this notebook only names. */
     onPortableCopy: () -> Unit = {},
 ) {
@@ -209,7 +185,7 @@ internal fun MenuPanel(
         MenuDivider()
         MenuPdfRows(canExport, onImportPdf, onExportPdf, onExportAs)
         MenuDivider()
-        MenuWorkspaceRows(sidebarVisible, penPolicy, onPenParameters, onDismiss, onToggleSidebar, onSettings)
+        MenuWorkspaceRows(sidebarVisible, onPenParameters, onToggleSidebar, onSettings)
     }
 }
 
@@ -253,17 +229,22 @@ private fun MenuPdfRows(
     MenuRow("Export As\u2026", ChromeGlyph.EXPORT, enabled = canExport, onClick = onExportAs)
 }
 
-/** The pen and the window: the block that folds, then the two commands that only live here. */
+/** The pen and the window: Pen parameters modal, page list toggle, and Settings. */
 @Composable
 private fun MenuWorkspaceRows(
     sidebarVisible: Boolean,
-    penPolicy: DesktopSettingsState?,
     onPenParameters: () -> Unit,
-    onDismiss: () -> Unit,
     onToggleSidebar: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    MenuPenSection(penPolicy, onPenParameters, onDismiss)
+    MenuRow(
+        label = "Pen parameters\u2026",
+        onClick = onPenParameters,
+    ) {
+        Canvas(Modifier.size(MenuMetrics.glyph)) {
+            drawSettingsGlyph(SettingsGlyph.STYLUS, DesktopTheme.ink)
+        }
+    }
     MenuRow(
         label = if (sidebarVisible) "Hide page list" else "Show page list",
         glyph = ChromeGlyph.DESCRIPTION,
@@ -271,161 +252,6 @@ private fun MenuWorkspaceRows(
         onClick = onToggleSidebar,
     )
     MenuRow("Settings", ChromeGlyph.SETTINGS, shortcut = "Ctrl+,", onClick = onSettings)
-}
-
-/**
- * The **Pen** row and, under it, the pen's own answers when the row is open.
- *
- * Folded at rest: a reader opening the menu for *Hide page list* should not have to walk a pressure
- * sliders block first. The gear at the row's end is the door to the **Stylus page**, where the same
- * answers live at full size — it stands beside the row rather than inside it, so a click on the gear
- * cannot also fold the block.
- */
-@Composable
-private fun MenuPenSection(
-    policy: DesktopSettingsState?,
-    onPenParameters: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {
-            MenuRow(
-                label = "Pen",
-                onClick = { expanded = !expanded },
-            ) {
-                Canvas(Modifier.size(MenuMetrics.glyph)) {
-                    drawSettingsGlyph(SettingsGlyph.STYLUS, DesktopTheme.ink)
-                }
-            }
-        }
-        DesktopIconButton(
-            description = "Stylus settings",
-            onClick = onPenParameters,
-            size = PEN_GEAR_SIZE,
-            tooltip = "Stylus settings",
-        ) {
-            Canvas(Modifier.size(14.dp)) {
-                drawSettingsGlyph(SettingsGlyph.EDITOR, DesktopTheme.inkSecondary)
-            }
-        }
-        Spacer(Modifier.width(2.dp))
-    }
-    if (expanded && policy != null) MenuPenBlock(policy, onDismiss)
-}
-
-/**
- * **The Pen block**, open: how a stroke is drawn, at the menu's scale.
- *
- * It carries the pen's **drawing** answers only: whether pressure counts at all, *which* preset names the
- * two numbers, then those numbers, then the way back to the factory pair. Which **stream** the pen is
- * read from stays on the Stylus page — that is a fact about the driver on this machine, not about the
- * stroke being made. The presets are the page's own carousel, so a preset deleted here is deleted there.
- */
-@Composable
-private fun MenuPenBlock(policy: DesktopSettingsState, onDismiss: () -> Unit) {
-    // A flat group, not a card: one hairline opens it and the sections inside own the rest, so the
-    // opened block is the same list as the menu that holds it (`docs/interface-contract.md`).
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = MenuMetrics.rowInset),
-    ) {
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-        Spacer(Modifier.height(6.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(DesktopTheme.controlShape)
-                .hoverFill(DesktopTheme.controlShape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = { policy.choosePressureEnabled(!policy.pressureEnabled) },
-                )
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Pressure sensitivity",
-                color = DesktopTheme.ink,
-                style = DesktopTheme.label,
-                modifier = Modifier.weight(1f),
-            )
-            SettingsSwitch(policy.pressureEnabled)
-        }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-        StylusPresetCarousel(policy, inset = 0.dp, verticalPadding = 8.dp, onApplied = onDismiss)
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-        Spacer(Modifier.height(8.dp))
-        MenuSliderRow(
-            label = "Minimum pressure",
-            value = policy.minimumPressure,
-            range = PressureCurve.MINIMUM_PRESSURE_MIN..PressureCurve.MINIMUM_PRESSURE_MAX,
-            enabled = policy.pressureEnabled,
-            format = { String.format(Locale.ROOT, "%.2f×", it) },
-            onValue = policy::chooseMinimumPressure,
-        )
-        Spacer(Modifier.height(8.dp))
-        MenuSliderRow(
-            label = "Pressure multiplier",
-            value = policy.pressureMultiplier,
-            range = PressureCurve.MULTIPLIER_MIN..PressureCurve.MULTIPLIER_MAX,
-            enabled = policy.pressureEnabled,
-            format = { String.format(Locale.ROOT, "%.2f×", it) },
-            onValue = policy::choosePressureMultiplier,
-        )
-        Spacer(Modifier.height(10.dp))
-        DesktopButton(
-            label = "Restore to defaults",
-            onClick = policy::resetPressureToDefaults,
-            variant = DesktopButtonVariant.Secondary,
-            modifier = Modifier.fillMaxWidth(),
-            minHeight = 30.dp,
-            style = DesktopTheme.label,
-        )
-    }
-}
-
-/** One of the Pen block's two numbers: label + live readout above a full-width slider track. */
-@Composable
-private fun MenuSliderRow(
-    label: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    enabled: Boolean,
-    format: (Float) -> String,
-    onValue: (Float) -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                color = DesktopTheme.ink,
-                style = DesktopTheme.label,
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                format(value),
-                color = if (enabled) DesktopTheme.accent else DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-                maxLines = 1,
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        SettingsSliderTrack(
-            value = value,
-            range = range,
-            step = 0.01f,
-            snapToStep = false,
-            enabled = enabled,
-            onValue = onValue,
-        )
-    }
 }
 
 /**
@@ -487,9 +313,6 @@ private fun MenuDivider() {
 /** What the hamburger's own [DismissGuard] remembers: the one menu, so one key. */
 private val MENU_TRIGGER = Any()
 
-/** The Pen row's gear: a 22 dp command at the end of a 30 dp row. */
-private val PEN_GEAR_SIZE = 22.dp
-
 /**
  * The panel's numbers, in one place: the layout reads them and so does `DesktopMenuTest`, which clicks
  * the panel by the same arithmetic the panel was laid out with. A test that guesses a coordinate is a
@@ -511,10 +334,4 @@ internal object MenuMetrics {
     /** A group's rule: one 1 dp line with its air, which is the height a divider costs the column. */
     val dividerAir = 4.dp
     val dividerHeight = dividerAir * 2 + 1.dp
-
-    /** The Pen block's inset: under the row's glyph, so its answers line up with the names above. */
-    val penInset = rowInset + glyph + glyphGap
-
-    /** The Pen block's slider track: what is left of the 272 dp panel beside a label. */
-    val sliderWidth = 104.dp
 }
