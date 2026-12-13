@@ -2,7 +2,10 @@
 
 <img src="docs/assets/banner-lockup.png" alt="MobiXournal — Think in ink. Work on a living scientific page." width="760" />
 
+
+
 **Open-source, offline-first handwritten note-taking, PDF annotation, and STEM drafting app for Android tablets &amp; Windows 11 — with lossless Xournal++ (`.xopp`) compatibility.**
+---
 
 [![Latest Release](https://img.shields.io/github/v/release/amarzano2005/MobiXournal?display_name=tag&style=flat-square&color=1f6feb)](https://github.com/amarzano2005/MobiXournal/releases)
 [![Platforms](https://img.shields.io/badge/Platforms-Android%208%2B%20%7C%20Windows%2011-0f766e?style=flat-square)](#get-started-in-30-seconds)
