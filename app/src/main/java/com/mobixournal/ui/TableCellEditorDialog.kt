@@ -31,6 +31,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.glassControlBorder
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
@@ -368,7 +371,7 @@ private fun TableCompactCellField(
         else -> scheme.surfaceVariant.copy(alpha = 0.25f)
     }
     val borderWidth = if (isFocused) 1.5.dp else 1.dp
-    val borderColor = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.5f)
+    val borderColor = if (isFocused) scheme.primary else ModernTheme.hairlineBorder(chromeIsDark())
 
     BasicTextField(
         value = cell.text,
@@ -475,7 +478,7 @@ private fun TableCellContextToolbar(
                     .height(30.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .glassControlBorder(RoundedCornerShape(8.dp))
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -491,7 +494,7 @@ private fun TableCellContextToolbar(
                     .height(30.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .glassControlBorder(RoundedCornerShape(8.dp))
                     .padding(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -619,11 +622,7 @@ internal fun TableBoldButton(
             .size(30.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) scheme.primaryContainer else scheme.surfaceVariant.copy(alpha = 0.28f))
-            .border(
-                1.dp,
-                if (selected) scheme.primary.copy(alpha = 0.6f) else scheme.outlineVariant.copy(alpha = 0.45f),
-                RoundedCornerShape(8.dp),
-            )
+            .glassControlBorder(RoundedCornerShape(8.dp), selected = selected)
             .clickable(onClick = onClick)
             .semantics { role = Role.Checkbox },
         contentAlignment = Alignment.Center,

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.mobixournal.ui.theme.GlassFilterChip
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.LineStyle
@@ -232,7 +233,7 @@ internal fun FunctionPlotPreviewBox(
             .height(previewHeight),
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        border = rememberGlassControlBorder(),
     ) {
         Box(modifier = Modifier.padding(8.dp)) {
             Canvas(modifier = Modifier.matchParentSize()) {

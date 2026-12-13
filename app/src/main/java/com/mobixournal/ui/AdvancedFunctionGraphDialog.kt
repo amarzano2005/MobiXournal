@@ -37,6 +37,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.ui.theme.GlassFilterChip
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.glassControlBorder
+import com.mobixournal.ui.theme.rememberGlassControlBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -403,10 +407,7 @@ private fun ModeSelectorPill(modeTab: Int, onModeTabChange: (Int) -> Unit) {
         shape = RoundedCornerShape(50),
         color = rememberToolbarColor(),
         tonalElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        ),
+        border = rememberGlassControlBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -590,7 +591,7 @@ private fun ColorCircle(color: Int, onSelect: (Int) -> Unit) {
                 .size(28.dp)
                 .clip(CircleShape)
                 .background(Color(color))
-                .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(2.dp, ModernTheme.hairlineBorder(chromeIsDark()), CircleShape)
                 .clickable { expanded = !expanded },
         )
         if (expanded) {
@@ -602,11 +603,7 @@ private fun ColorCircle(color: Int, onSelect: (Int) -> Unit) {
                         rememberToolbarColor(),
                         RoundedCornerShape(14.dp),
                     )
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        RoundedCornerShape(14.dp),
-                    )
+                    .glassControlBorder(RoundedCornerShape(14.dp))
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -621,7 +618,7 @@ private fun ColorCircle(color: Int, onSelect: (Int) -> Unit) {
                                 if (isSelected) {
                                     Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                 } else {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                    Modifier.glassControlBorder(CircleShape)
                                 },
                             )
                             .clickable {

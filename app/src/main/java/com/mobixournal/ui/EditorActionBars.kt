@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ToolGlyph
 import com.mobixournal.ui.theme.FloatingSurface
+import com.mobixournal.ui.theme.glassControlBorder
 
 /**
  * The Select tool's contextual action bar: cut / copy / paste / duplicate / delete, recolour and
@@ -426,11 +427,7 @@ private fun GlassToggleChip(selected: Boolean, label: String, onClick: () -> Uni
             .height(28.dp)
             .clip(CircleShape)
             .background(if (selected) scheme.primaryContainer else Color.Transparent)
-            .border(
-                width = 1.dp,
-                color = if (selected) scheme.primary else scheme.outlineVariant.copy(alpha = 0.6f),
-                shape = CircleShape,
-            )
+            .glassControlBorder(CircleShape, selected = selected, accentAlpha = 1f)
             .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = PillTextInset),
         contentAlignment = Alignment.Center,

@@ -205,7 +205,7 @@ private fun TableDimensionStepper(
             .height(32.dp)
             .clip(shape)
             .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), shape)
+            .glassControlBorder(shape)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -369,7 +369,7 @@ private fun FormulaCellBadge(row: Int, col: Int) {
             .height(30.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+            .glassControlBorder(RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -421,7 +421,7 @@ private fun FormulaBarActionsRow(
                 .height(30.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(scheme.surfaceVariant.copy(alpha = 0.28f))
-                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                .glassControlBorder(RoundedCornerShape(8.dp))
                 .padding(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

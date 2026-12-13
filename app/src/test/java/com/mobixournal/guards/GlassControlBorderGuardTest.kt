@@ -150,4 +150,37 @@ class GlassControlBorderGuardTest {
             latexPalette.contains("rememberGlassControlBorder("),
         )
     }
+
+    @Test
+    fun `figures, tables, graphs, and inspector controls use hairlineBorder instead of dark outlineVariant`() {
+        val guardedFiles = listOf(
+            "app/src/main/java/com/mobixournal/ui/LivingInspectorKeyboard.kt",
+            "app/src/main/java/com/mobixournal/ui/TableCellEditorDialog.kt",
+            "app/src/main/java/com/mobixournal/ui/TableStyleTab.kt",
+            "app/src/main/java/com/mobixournal/ui/AdvancedFunctionGraphDialog.kt",
+            "app/src/main/java/com/mobixournal/ui/GraphDialogPreview.kt",
+            "app/src/main/java/com/mobixournal/ui/ToolbarSizePopup.kt",
+            "app/src/main/java/com/mobixournal/ui/EditorActionBars.kt",
+            "app/src/main/java/com/mobixournal/ui/ContentsFilterField.kt",
+        )
+        val offenders = mutableListOf<String>()
+        for (relPath in guardedFiles) {
+            val lines = read(relPath).lines()
+            lines.forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                if (trimmed.startsWith("//") || trimmed.startsWith("*")) return@forEachIndexed
+                if (line.contains("outlineVariant") &&
+                    (line.contains("border(") || line.contains("BorderStroke(") || line.contains("borderColor"))
+                ) {
+                    offenders += "$relPath:${idx + 1}: $trimmed"
+                }
+            }
+        }
+        assertTrue(
+            "Use ModernTheme.hairlineBorder(chromeIsDark()) or glassControlBorder instead of " +
+                "outlineVariant (which resolves to near-black #262626 in dark mode):\n" +
+                offenders.joinToString("\n"),
+            offenders.isEmpty(),
+        )
+    }
 }

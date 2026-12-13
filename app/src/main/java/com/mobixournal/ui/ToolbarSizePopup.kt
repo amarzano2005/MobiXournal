@@ -27,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.glassControlBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,11 +106,11 @@ internal fun WidthSlotBar(
                         if (selected) {
                             Modifier
                                 .background(MaterialTheme.colorScheme.primaryContainer)
-                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), shape)
+                                .glassControlBorder(shape, selected = true, accentAlpha = 0.5f)
                         } else {
                             Modifier
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), shape)
+                                .glassControlBorder(shape)
                         }
                     )
                     .combinedClickable(

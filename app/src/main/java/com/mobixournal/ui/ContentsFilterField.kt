@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 
 /** The chrome search treatment, sized to the neighbouring action rather than a floating form label. */
 @Composable
@@ -40,7 +42,7 @@ internal fun ContentsFilter(query: String, onQuery: (String) -> Unit, onClear: (
     val colors = MaterialTheme.colorScheme
     Row(modifier.heightIn(min = DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
         .background(if (hovered) colors.surfaceContainerHighest else colors.surfaceContainerHigh, shape)
-        .border(DesignTokens.RIM_WIDTH_DP.dp, if (focused) colors.primary else colors.outlineVariant.copy(alpha = .6f), shape)
+        .border(DesignTokens.RIM_WIDTH_DP.dp, if (focused) colors.primary else ModernTheme.hairlineBorder(chromeIsDark()), shape)
         .hoverable(interactions).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(ChromeGlyph.SEARCH.imageVector(), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
         BasicTextField(

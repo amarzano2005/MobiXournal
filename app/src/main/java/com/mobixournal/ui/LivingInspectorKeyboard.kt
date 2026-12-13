@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberGlassControlBorder
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -285,7 +287,7 @@ internal fun LivingDisplayField(
     val borderColor = when {
         isError -> scheme.error
         active -> scheme.primary
-        else -> scheme.outlineVariant
+        else -> ModernTheme.hairlineBorder(chromeIsDark())
     }
     val containerColor = if (active) {
         scheme.primaryContainer.copy(alpha = 0.18f)
@@ -406,7 +408,7 @@ private fun KeyboardActiveViewer(
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = scheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.6f)),
+        border = rememberGlassControlBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

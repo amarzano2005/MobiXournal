@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unify-hairline-border-over-outline-variant"
+title = "Replace dark outlineVariant borders with ModernTheme.hairlineBorder"
+description = "Replaced outlineVariant borders with ModernTheme.hairlineBorder/glassControlBorder across LivingInspectorKeyboard, TableCellEditorDialog, TableStyleTab, AdvancedFunctionGraphDialog, GraphDialogPreview, ToolbarSizePopup, EditorActionBars, and ContentsFilterField, and guarded them in GlassControlBorderGuardTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: unified hairline border on glass and inspector controls; tokens: ModernTheme.hairlineBorder replacing dark outlineVariant; tests: GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest green"
+
+[[task]]
 id = "glass-control-hairline-border"
 title = "Enforce 1 dp hairline border on Android glass pills and chips"
 description = "Standardized 1 dp hairline border via glassControlBorder/rememberGlassControlBorder/GlassFilterChip across Android glass pills, chips, keys, and page-management controls, documented the rule in docs/interface-contract.md, and added GlassControlBorderGuardTest."
