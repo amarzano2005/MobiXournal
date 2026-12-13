@@ -168,6 +168,16 @@ class DesktopTextBox {
         box = box?.resizedTo(widthPt)
     }
 
+    /** Resize the active draft from its left edge by [dxPt]. */
+    fun resizeFromLeft(dxPt: Double) {
+        box = box?.resizedFromLeft(dxPt)
+    }
+
+    /** Resize the active draft's minimum visual height in page points. */
+    fun resizeHeight(heightPt: Double) {
+        box = box?.resizedHeight(heightPt)
+    }
+
     /** Toggle bold on the selection, typing cursor, or pending default. */
     fun toggleBold() {
         val current = box

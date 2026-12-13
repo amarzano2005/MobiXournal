@@ -162,12 +162,20 @@ internal fun ClearFormattingGlyph(tint: Color = DesktopTheme.ink) {
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
-        val stroke = 1.4.dp.toPx()
-        // "T" bar + stem
-        drawLine(tint, Offset(w * 0.14f, h * 0.20f), Offset(w * 0.72f, h * 0.20f), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.43f, h * 0.20f), Offset(w * 0.32f, h * 0.82f), strokeWidth = stroke, cap = StrokeCap.Round)
-        // Small clear X
-        drawLine(tint, Offset(w * 0.64f, h * 0.58f), Offset(w * 0.90f, h * 0.84f), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.90f, h * 0.58f), Offset(w * 0.64f, h * 0.84f), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
+        val stroke = 1.35.dp.toPx()
+        // Crisp "A" on the left
+        drawLine(tint, Offset(w * 0.12f, h * 0.78f), Offset(w * 0.34f, h * 0.18f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.34f, h * 0.18f), Offset(w * 0.56f, h * 0.78f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.20f, h * 0.56f), Offset(w * 0.48f, h * 0.56f), strokeWidth = stroke, cap = StrokeCap.Round)
+        // Tilted eraser at bottom-right
+        val eraser = Path().apply {
+            moveTo(w * 0.56f, h * 0.68f)
+            lineTo(w * 0.76f, h * 0.46f)
+            lineTo(w * 0.92f, h * 0.62f)
+            lineTo(w * 0.72f, h * 0.84f)
+            close()
+        }
+        drawPath(eraser, tint, style = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(tint, Offset(w * 0.64f, h * 0.58f), Offset(w * 0.80f, h * 0.74f), strokeWidth = 1.1.dp.toPx(), cap = StrokeCap.Round)
     }
 }

@@ -161,6 +161,8 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
                 onChange = { text -> state.textBox.change(text) },
                 onMoveBy = { dx, dy -> state.textBox.moveBy(dx, dy) },
                 onResizeWidth = { w -> state.textBox.resizeWidth(w) },
+                onResizeFromLeft = { dx -> state.textBox.resizeFromLeft(dx) },
+                onResizeHeight = { h -> state.textBox.resizeHeight(h) },
                 onBold = { state.textBox.toggleBold() },
                 onItalic = { state.textBox.toggleItalic() },
                 onUnderline = { state.textBox.toggleUnderline() },

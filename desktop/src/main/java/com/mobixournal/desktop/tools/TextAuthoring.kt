@@ -137,6 +137,8 @@ data class TextBoxDraft(
     val editing: TextElement? = null,
     /** Explicit wrap width in points, or null for auto-width. */
     val widthPt: Double? = null,
+    /** Minimum visual box height in points during editing, or null for auto-height. */
+    val minHeightPt: Double? = null,
     /** Styled inline runs, or null for plain [typing.text]. */
     val runs: List<TextRun>? = null,
     /** Paragraph horizontal alignment. */
@@ -224,6 +226,20 @@ data class TextBoxDraft(
     /** Resize the box wrap width in page points (clamped to `[60.0, pageW - x]`). */
     fun resizedTo(newWidthPt: Double): TextBoxDraft = copy(
         widthPt = newWidthPt.coerceIn(60.0, (pageW - x).coerceAtLeast(60.0)),
+    )
+
+    /** Resize the box from its left edge, shifting [x] while keeping the right edge anchored. */
+    fun resizedFromLeft(dxPt: Double): TextBoxDraft {
+        val currentW = widthPt ?: width
+        val rightEdge = x + currentW
+        val newX = (x + dxPt).coerceIn(0.0, (rightEdge - 60.0).coerceAtLeast(0.0))
+        val newW = (rightEdge - newX).coerceIn(60.0, (pageW - newX).coerceAtLeast(60.0))
+        return copy(x = newX, widthPt = newW)
+    }
+
+    /** Set minimum visual height in page points during editing. */
+    fun resizedHeight(newHeightPt: Double): TextBoxDraft = copy(
+        minHeightPt = newHeightPt.coerceIn(lineHeight, (pageH - y).coerceAtLeast(lineHeight)),
     )
 
     /** Apply an inline style change to the active selection, or update [typingStyle] when collapsed. */
