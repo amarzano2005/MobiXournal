@@ -9,14 +9,22 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.TextBoxHost
 import com.mobixournal.desktop.tools.TextBoxUi
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import com.mobixournal.render.Bounds
 
 /**
@@ -46,6 +54,7 @@ internal fun SheetOverlays(
     /** Tapped existing PDF annotation editor, or null. */
     pdfAnnotationEdit: PdfAnnotationEditUi? = null,
 ) {
+    var activeDragCursor by remember { mutableStateOf<Int?>(null) }
     TextBoxHost(
         box = text.box,
         zoom = zoom,
@@ -54,7 +63,18 @@ internal fun SheetOverlays(
         offsetY = offsetY,
         onChange = text.onChange,
         textUi = text,
+        onDragCursor = { activeDragCursor = it },
     )
+    (if (text.box != null) activeDragCursor else null)?.let { cursorType ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerHoverIcon(
+                    PointerIcon(java.awt.Cursor.getPredefinedCursor(cursorType)),
+                    overrideDescendants = true,
+                ),
+        )
+    }
     // One canvas size for the selection's chrome: the handles and the capsule must agree about the pane they
     // are clamped to, so neither computes its own fallback while the sheet has not been measured yet.
     val surface = if (canvas == Size.Zero) Size(viewW * density, viewH * density) else canvas

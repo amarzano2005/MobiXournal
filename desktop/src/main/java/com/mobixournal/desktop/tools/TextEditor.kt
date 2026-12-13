@@ -111,6 +111,7 @@ internal fun TextBoxHost(
     onChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     textUi: TextBoxUi = TextBoxUi(),
+    onDragCursor: (Int?) -> Unit = {},
 ) {
     if (box == null) return
     val focus = remember { FocusRequester() }
@@ -180,7 +181,7 @@ internal fun TextBoxHost(
                     modifier = Modifier.focusRequester(focus).then(widthMod).then(minHMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
                 )
             }
-            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi)
+            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, onDragCursor)
         }
     }
 }
@@ -253,11 +254,13 @@ private fun BoxScope.TextBoxHandles(
     widthPt: Double,
     scalePx: Float,
     textUi: TextBoxUi,
+    onDragCursor: (Int?) -> Unit,
 ) {
     val latestOnMoveBy by rememberUpdatedState(textUi.onMoveBy)
     val latestOnResizeWidth by rememberUpdatedState(textUi.onResizeWidth)
     val latestOnResizeLeft by rememberUpdatedState(textUi.onResizeFromLeft)
     val latestOnResizeHeight by rememberUpdatedState(textUi.onResizeHeight)
+    val latestOnDragCursor by rememberUpdatedState(onDragCursor)
     val latestWidthPt by rememberUpdatedState(widthPt)
     val latestHeightPt by rememberUpdatedState(box.minHeightPt ?: (box.lines() * box.lineHeight))
     val latestScalePx by rememberUpdatedState(scalePx)
@@ -277,11 +280,16 @@ private fun BoxScope.TextBoxHandles(
             .background(DesktopTheme.accent)
             .border(1.dp, Color.White, DesktopTheme.controlShape)
             .onGloballyPositioned { moveCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor(Cursor.MOVE_CURSOR)))
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
             .pointerInput(box.tabKey, box.page) {
                 var lastPos = androidx.compose.ui.geometry.Offset.Zero
                 detectDragGestures(
-                    onDragStart = { start -> lastPos = moveCoords?.localToWindow(start) ?: start },
+                    onDragStart = { start ->
+                        latestOnDragCursor(Cursor.MOVE_CURSOR)
+                        lastPos = moveCoords?.localToWindow(start) ?: start
+                    },
+                    onDragEnd = { latestOnDragCursor(null) },
+                    onDragCancel = { latestOnDragCursor(null) },
                     onDrag = { change, _ ->
                         change.consume()
                         val cur = moveCoords?.localToWindow(change.position) ?: change.position
@@ -304,11 +312,16 @@ private fun BoxScope.TextBoxHandles(
             .background(Color.White)
             .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
             .onGloballyPositioned { leftCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor(Cursor.W_RESIZE_CURSOR)))
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR)))
             .pointerInput(box.tabKey, box.page) {
                 var lastX = 0f
                 detectDragGestures(
-                    onDragStart = { start -> lastX = leftCoords?.localToWindow(start)?.x ?: start.x },
+                    onDragStart = { start ->
+                        latestOnDragCursor(Cursor.W_RESIZE_CURSOR)
+                        lastX = leftCoords?.localToWindow(start)?.x ?: start.x
+                    },
+                    onDragEnd = { latestOnDragCursor(null) },
+                    onDragCancel = { latestOnDragCursor(null) },
                     onDrag = { change, _ ->
                         change.consume()
                         val curX = leftCoords?.localToWindow(change.position)?.x ?: change.position.x
@@ -328,6 +341,7 @@ private fun BoxScope.TextBoxHandles(
         latestMaxH = { latestMaxH },
         onResizeWidth = { latestOnResizeWidth(it) },
         onResizeHeight = { latestOnResizeHeight(it) },
+        onDragCursor = { latestOnDragCursor(it) },
     )
 }
 
@@ -341,6 +355,7 @@ private fun BoxScope.EdgeResizeHandles(
     latestMaxH: () -> Double,
     onResizeWidth: (Double) -> Unit,
     onResizeHeight: (Double) -> Unit,
+    onDragCursor: (Int?) -> Unit,
 ) {
     // Right-edge word-wrap resize pill
     Box(
@@ -352,11 +367,13 @@ private fun BoxScope.EdgeResizeHandles(
             .clip(DesktopTheme.controlShape)
             .background(Color.White)
             .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
-            .pointerHoverIcon(PointerIcon(Cursor(Cursor.E_RESIZE_CURSOR)))
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR)))
             .pointerInput(boxKey) {
                 var liveW = latestWidthPt()
                 detectDragGestures(
-                    onDragStart = { liveW = latestWidthPt() },
+                    onDragStart = { onDragCursor(Cursor.E_RESIZE_CURSOR); liveW = latestWidthPt() },
+                    onDragEnd = { onDragCursor(null) },
+                    onDragCancel = { onDragCursor(null) },
                     onDrag = { change, drag ->
                         change.consume()
                         liveW = (liveW + drag.x / latestScalePx()).coerceIn(60.0, latestMaxW())
@@ -376,11 +393,13 @@ private fun BoxScope.EdgeResizeHandles(
             .clip(DesktopTheme.controlShape)
             .background(Color.White)
             .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
-            .pointerHoverIcon(PointerIcon(Cursor(Cursor.S_RESIZE_CURSOR)))
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR)))
             .pointerInput(boxKey) {
                 var liveH = latestHeightPt()
                 detectDragGestures(
-                    onDragStart = { liveH = latestHeightPt() },
+                    onDragStart = { onDragCursor(Cursor.S_RESIZE_CURSOR); liveH = latestHeightPt() },
+                    onDragEnd = { onDragCursor(null) },
+                    onDragCancel = { onDragCursor(null) },
                     onDrag = { change, drag ->
                         change.consume()
                         liveH = (liveH + drag.y / latestScalePx()).coerceIn(20.0, latestMaxH())
@@ -399,12 +418,14 @@ private fun BoxScope.EdgeResizeHandles(
             .clip(CircleShape)
             .background(Color.White)
             .border(1.5.dp, DesktopTheme.accent, CircleShape)
-            .pointerHoverIcon(PointerIcon(Cursor(Cursor.SE_RESIZE_CURSOR)))
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR)))
             .pointerInput(boxKey) {
                 var liveW = latestWidthPt()
                 var liveH = latestHeightPt()
                 detectDragGestures(
-                    onDragStart = { liveW = latestWidthPt(); liveH = latestHeightPt() },
+                    onDragStart = { onDragCursor(Cursor.SE_RESIZE_CURSOR); liveW = latestWidthPt(); liveH = latestHeightPt() },
+                    onDragEnd = { onDragCursor(null) },
+                    onDragCancel = { onDragCursor(null) },
                     onDrag = { change, drag ->
                         change.consume()
                         val s = latestScalePx()
