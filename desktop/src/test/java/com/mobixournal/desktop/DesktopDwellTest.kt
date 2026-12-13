@@ -159,30 +159,25 @@ class DesktopDwellTest {
     }
 
     /**
-     * A hand that carries on drawing after the snap gets its **own ink** back: the figure was a preview
-     * of a stroke that no longer exists, so the samples come back and the lift writes the path the hand
-     * actually drew — no shape, no cleaned corners.
+     * Moving the pen after a dwell snap **adjusts** the previewed figure in place (`ShapeAdjuster`),
+     * keeping it a living shape that stretches with the tip and commits on lift.
      */
     @Test
     fun aStrokeThatGrowsAfterTheSnapGetsItsOwnInkBack() {
         val (tab, gesture, draft) = fixture()
         try {
             val time = drawSquare(gesture)
-            val drawn = draft.size
             gesture.dwellCheck(System.nanoTime() + ShapeDwell.MS_NANOS + 1_000_000L)
             assertEquals("the dwell snapped the preview", 5, draft.size)
+            val beforeLastY = draft.last().y
 
             gesture.move(pointer(150f, 320f, InkPointerPhase.MOVE, time + 8))
-            assertEquals("the drawn samples are back, plus the new one", drawn + 1, draft.size)
+            assertEquals("the snapped figure stays a 5-point preview", 5, draft.size)
+            assertTrue("dragging after snap adjusts the figure", draft.any { it.y != beforeLastY })
             gesture.up(pointer(150f, 320f, InkPointerPhase.UP, time + 16))
 
-            assertTrue(
-                "the lift wrote the hand's stroke, not the figure",
-                elements(tab).filterIsInstance<ParametricShapeElement>().isEmpty(),
-            )
-            val stroke = elements(tab).filterIsInstance<Stroke>().last()
-            assertTrue("the original path remains after simplification", stroke.points.size > 5)
-            assertEquals(320.0, stroke.points.last().y, 1e-5)
+            val shapes = elements(tab).filterIsInstance<ParametricShapeElement>()
+            assertEquals("the lift wrote the adjusted living shape", 1, shapes.size)
         } finally {
             tab.document.close()
         }

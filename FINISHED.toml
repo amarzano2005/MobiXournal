@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-github-ci-failures"
+title = "Fix GitHub CI build and desktop test failures"
+description = "Updated GUARD_CLASSES in scripts/verify.py, restored SettingsPill delegation to DesktopTextAction with vertical centering, added selected semantics to SidebarViewSwitch, enforced identity-first ElementEdits.findOn, kept TypeContractGuardTest/SourceStructureTest/PackageStructureTest/CrossShellParityGuardTest/ElementHitTesterTest compliant, and aligned stale desktop test assertions with shipped UI and figure-adjustment behavior."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "tokens: SettingsPill uses DesktopTextAction tokens; states: SidebarViewSwitch exposes Role.Tab selected semantics"
+
+[[task]]
 id = "polish-desktop-about-layout-inactive-tabs-preset-alignment-and-bookmark-delete-card"
 title = "Polish Desktop About layout, inactive tabs, preset alignment, and bookmark delete card"
 description = "Redesigned Desktop AboutBuildGroup (AboutSettings.kt) into two columns with right-aligned update/copy buttons and version status; added subtle surface and hairline border to inactive tabs (TabStrip.kt); vertically centered SettingsPill (SettingsRows.kt) and matched preset rename/delete icons to 28dp (SettingsPenPresets.kt); wrapped ContentsDeleteQuestion (ContentsEditing.kt) in a spaced tonal danger card. Verified :desktop:createDistributable."

@@ -50,18 +50,14 @@ internal fun PageSheet(
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     onPlaceLiving: (LivingSlot, Bounds, Double) -> Unit,
-    /** The shell's commit for a circuit drag; null places the family's default on this canvas alone. */
     onPlaceCircuit: ((ShapeKind, CircuitSpan, Double) -> Unit)?,
     text: TextBoxUi,
-    /** What a double-click on the selected living element means: open its editor. */
     onEditLiving: (() -> Unit)?,
     draft: SnapshotStateList<InkSample>,
     penDraft: SnapshotStateList<InkSample>,
-    /** The pen's own readings: who owns the stroke, the ring, the grab line and the traced region. */
     pen: PenContactStream?,
     pointer: PenPointer,
     sheetPicture: PagePicture,
-    /** The karaoke driver, while a clip sounds — the page is then drawn from its elements, per stroke. */
     karaoke: DesktopKaraoke? = null,
     paintProbe: ((List<List<InkSample>>, Long) -> Unit)?,
     measurer: TextMeasurer,
@@ -76,7 +72,6 @@ internal fun PageSheet(
     onFit: (FitMode) -> Unit,
     onEdited: (Int) -> Unit,
     packets: PenPacketSource?,
-    /** The pen-tip ring: up or not, what it holds, and that its press is never the page's. */
     hud: HudUi = HudUi(),
 ) {
     PenPaths(

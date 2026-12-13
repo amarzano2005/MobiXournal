@@ -48,11 +48,12 @@ class DesktopBookmarkNavigationTest {
         try {
             compose.onNodeWithText("Filter bookmarks").performTextInput("Row 39")
             compose.onNodeWithContentDescription("Row 39, page 1").assertExists()
-            compose.onNodeWithText("Add bookmark").performClick()
+            compose.onNodeWithContentDescription("Add bookmark").performClick()
             compose.onNodeWithContentDescription("Bookmark title").performTextInput("New item")
             compose.onNodeWithText("Add").performClick()
             compose.onNodeWithText("New item").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Rename New item").performClick()
+            compose.onNodeWithContentDescription("New item, page 1").performMouseInput { enter(); moveTo(center) }
+            compose.onNodeWithContentDescription("Rename New item", useUnmergedTree = true).performClick()
             compose.onNodeWithContentDescription("Bookmark title").performTextReplacement("Renamed item")
             compose.onNodeWithText("Save").performClick()
             compose.onNodeWithContentDescription("Rename Renamed item").assertIsDisplayed()
@@ -94,7 +95,8 @@ class DesktopBookmarkNavigationTest {
             val laterY = compose.onNodeWithText("Later").fetchSemanticsNode().boundsInRoot.top
             assertTrue("page 1 bookmark appears above page 3 bookmark", earlierY < laterY)
 
-            compose.onNodeWithContentDescription("Delete Earlier").performClick()
+            compose.onNodeWithContentDescription("Earlier, page 1").performMouseInput { enter(); moveTo(center) }
+            compose.onNodeWithContentDescription("Delete Earlier", useUnmergedTree = true).performClick()
             compose.onNodeWithText("Delete").performClick()
             compose.onNodeWithText("Earlier").assertDoesNotExist()
         } finally { state.tabs.closeAll() }

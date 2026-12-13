@@ -677,21 +677,11 @@ class DesktopShellState(
         return when (command) {
             // Answered above, before a tab is needed: Settings opens with nothing on screen.
             ShellCommand.OPEN_SETTINGS -> true
-            ShellCommand.CLOSE_TAB -> {
-                requestCloseActive(); true
-            }
-            ShellCommand.NEXT_TAB -> {
-                tabs.next(); true
-            }
-            ShellCommand.PREVIOUS_TAB -> {
-                tabs.previous(); true
-            }
-            ShellCommand.ZOOM_IN -> {
-                zoomBy(tab, prefs.navigation.zoomStepKeyboard); true
-            }
-            ShellCommand.ZOOM_OUT -> {
-                zoomBy(tab, 1f / prefs.navigation.zoomStepKeyboard); true
-            }
+            ShellCommand.CLOSE_TAB -> true.also { requestCloseActive() }
+            ShellCommand.NEXT_TAB -> true.also { tabs.next() }
+            ShellCommand.PREVIOUS_TAB -> true.also { tabs.previous() }
+            ShellCommand.ZOOM_IN -> true.also { zoomBy(tab, prefs.navigation.zoomStepKeyboard) }
+            ShellCommand.ZOOM_OUT -> true.also { zoomBy(tab, 1f / prefs.navigation.zoomStepKeyboard) }
             ShellCommand.FIT_PAGE -> {
                 tab.fit = FitMode.PAGE
                 tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = 0f)
@@ -702,15 +692,9 @@ class DesktopShellState(
                 tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = 0f)
                 true
             }
-            ShellCommand.NEXT_PAGE -> {
-                selectPage(tab, (tab.page + 1).coerceAtMost(tab.pageCount - 1)); true
-            }
-            ShellCommand.PREVIOUS_PAGE -> {
-                selectPage(tab, (tab.page - 1).coerceAtLeast(0)); true
-            }
-            ShellCommand.START_PAN -> {
-                panMode = true; true
-            }
+            ShellCommand.NEXT_PAGE -> true.also { selectPage(tab, (tab.page + 1).coerceAtMost(tab.pageCount - 1)) }
+            ShellCommand.PREVIOUS_PAGE -> true.also { selectPage(tab, (tab.page - 1).coerceAtLeast(0)) }
+            ShellCommand.START_PAN -> true.also { panMode = true }
             // Undo and redo are the tab's own history, so they are **unavailable** — not merely no-ops —
             // while it is empty, which is the state a header control greys the command out on.
             ShellCommand.UNDO -> stepHistory(tab, redo = false)

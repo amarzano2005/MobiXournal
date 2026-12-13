@@ -360,7 +360,6 @@ private fun BoxScope.EdgeResizeHandles(
 ) {
     var rightCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var bottomCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var cornerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     // Right-edge word-wrap resize pill
     Box(
@@ -430,6 +429,32 @@ private fun BoxScope.EdgeResizeHandles(
             },
     )
 
+    CornerResizeHandle(
+        boxKey = boxKey,
+        latestWidthPt = latestWidthPt,
+        latestHeightPt = latestHeightPt,
+        latestScalePx = latestScalePx,
+        latestMaxW = latestMaxW,
+        latestMaxH = latestMaxH,
+        onResizeWidth = onResizeWidth,
+        onResizeHeight = onResizeHeight,
+        onDragCursor = onDragCursor,
+    )
+}
+
+@Composable
+private fun BoxScope.CornerResizeHandle(
+    boxKey: Pair<String, Int>,
+    latestWidthPt: () -> Double,
+    latestHeightPt: () -> Double,
+    latestScalePx: () -> Float,
+    latestMaxW: () -> Double,
+    latestMaxH: () -> Double,
+    onResizeWidth: (Double) -> Unit,
+    onResizeHeight: (Double) -> Unit,
+    onDragCursor: (Int?) -> Unit,
+) {
+    var cornerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Bottom-right corner resize handle (width + height together)
     Box(
         Modifier

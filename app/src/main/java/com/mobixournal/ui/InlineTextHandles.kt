@@ -232,7 +232,7 @@ private fun MoveBoxHandle(
             text = "Move",
             color = onAccent,
             fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
         )
     }

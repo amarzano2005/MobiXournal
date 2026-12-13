@@ -48,13 +48,11 @@ class SidebarTextFeedbackTest {
         compose.setContent {
             DesktopTheme.Apply {
                 Column(Modifier.width(240.dp).background(DesktopTheme.desk)) {
-                    SidebarViewSwitch(DesktopSidebarView.CONTENTS) {}
-                    ContentsHeaderAction("Add bookmark") {}
+                    ContentsRowAction("Rename", "Chapter") {}
                 }
             }
         }
-        assertNoFill(compose.onNodeWithText("Pages"))
-        assertNoFill(compose.onNodeWithText("Add bookmark"))
+        assertNoFill(compose.onNodeWithText("Rename"))
     }
     @Test fun overflowLightsItsWholeRowAndTheMenuHighlightsTheWholeRoundedEntry() {
         compose.setContent {
@@ -65,13 +63,15 @@ class SidebarTextFeedbackTest {
                 }
             }
         }
-        // The row is the control the pointer answers, overflow glyph included (`hoverFill` on the row): the
-        // glyph's own square is not a second, differently shaped state layer inside it.
-        val action = compose.onNodeWithContentDescription("Rename Chapter", useUnmergedTree = true)
-        val row = compose.onRoot()
-        val middle = action.fetchSemanticsNode().boundsInRoot.center.y.toInt()
+        // The row is the control the pointer answers, overflow glyph included (`hoverFill` on the row):
+        // hovering the row reveals its inline actions and lights the whole row with the rounded corner.
+        val rowNode = compose.onNodeWithContentDescription("Chapter, page 1234")
+        val row = compose.onAllNodes(isRoot()).onFirst()
+        val middle = rowNode.fetchSemanticsNode().boundsInRoot.center.y.toInt()
         val resting = row.captureToImage().toPixelMap()
-        action.performMouseInput { enter(); moveTo(center) }
+        rowNode.performMouseInput { enter(); moveTo(center) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Rename Chapter", useUnmergedTree = true).assertExists()
         val hovered = row.captureToImage().toPixelMap()
         assertNotEquals(
             "the row's air lights with the row, not just the glyph",

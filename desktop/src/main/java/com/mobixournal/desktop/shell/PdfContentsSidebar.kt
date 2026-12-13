@@ -76,6 +76,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -134,7 +135,10 @@ internal fun SidebarViewSwitch(
                         .background(if (picked) DesktopTheme.accent.copy(alpha = 0.18f) else Color.Transparent)
                         .then(if (picked) Modifier else Modifier.hoverFill(androidx.compose.ui.graphics.RectangleShape))
                         .clickable(role = Role.Tab) { onView(option) }
-                        .semantics { contentDescription = label },
+                        .semantics {
+                            contentDescription = label
+                            selected = picked
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

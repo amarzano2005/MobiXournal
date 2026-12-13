@@ -36,7 +36,7 @@ in this table.
 | `…desktop.glyphs` | the window's **pictures**: the `ChromeGlyph`/`SettingsGlyph`/`ToolGlyph` adapters that draw the shared catalogues, the SVG path reader behind the chrome set, and the app icon |
 | `…desktop.tools` | the **controls** the hand works with: tool strips and groups, the pickers for figures and circuits, colour flyouts, inspector, panel buttons, the glass material, text and math authoring |
 | `…desktop.navigation` | page and bookmark list drag gestures, measured drop targeting and edge scrolling |
-| `…desktop.shell` | the **window around the sheet**: shell state/views, tabs and title bar, menu, workspace, status, and the page/bookmarks sidebar with its panels |
+| `…desktop.shell` | the **window around the sheet**: shell state/views, tabs and title bar, menu, workspace (including selection-bar wiring and sidebar visibility rules), status, and the page/bookmarks sidebar with its panels |
 | `…desktop.shell.search` | **finding words in the document**: the search commands and their model, the results section, and the highlight the page draws over a match |
 
 **The root package is closed.** `Main.kt` and `DesktopApp.kt` are the only files it may hold (a recorded list,

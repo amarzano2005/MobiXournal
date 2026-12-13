@@ -143,22 +143,14 @@ internal fun TextFloatingBar(
         openPopup = null
     }
 
-    CustomColorEditor(
-        visible = editingCustomInk,
+    FloatingBarColorEditors(
+        editingInk = editingCustomInk,
+        editingHighlight = editingCustomHighlight,
         palette = palette,
-        onDismiss = { editingCustomInk = false },
-        onRedefine = { c ->
-            palette.redefineCustom(c)
-            state.setInkColor(c)
-        },
-    )
-    CustomColorEditor(
-        visible = editingCustomHighlight,
-        palette = palette,
-        onDismiss = { editingCustomHighlight = false },
-        onRedefine = { c ->
-            palette.redefineCustom(c)
-            val hl = (c and 0x00FFFFFF) or 0x55000000
+        onDismissInk = { editingCustomInk = false },
+        onDismissHighlight = { editingCustomHighlight = false },
+        onInk = { state.setInkColor(it) },
+        onHighlight = { hl ->
             lastHighlightArgb = hl
             state.setHighlightColor(hl)
         },
@@ -216,17 +208,7 @@ internal fun TextFloatingBar(
                 onEditCustom = { openPopup = null; editingCustomHighlight = true },
             )
             BarDivider()
-            BulletListChip(
-                active = state.listKind == TextListKind.BULLET,
-                accent = accent,
-                onSurface = onSurface,
-                onClick = { state.toggleBulletedList() },
-            )
-            AlignCycleChip(
-                align = state.align,
-                onSurface = onSurface,
-                onClick = { state.cycleAlign() },
-            )
+            FloatingBarListAndAlign(state = state, accent = accent, onSurface = onSurface)
             BarDivider()
             DonePillButton(accent = accent, onClick = onDone)
         }
@@ -654,6 +636,21 @@ private fun AlignCycleChip(align: TextAlign, onSurface: Color, onClick: () -> Un
 }
 
 @Composable
+private fun FloatingBarListAndAlign(state: InlineTextBoxState, accent: Color, onSurface: Color) {
+    BulletListChip(
+        active = state.listKind == TextListKind.BULLET,
+        accent = accent,
+        onSurface = onSurface,
+        onClick = { state.toggleBulletedList() },
+    )
+    AlignCycleChip(
+        align = state.align,
+        onSurface = onSurface,
+        onClick = { state.cycleAlign() },
+    )
+}
+
+@Composable
 private fun DonePillButton(accent: Color, onClick: () -> Unit) {
     Row(
         modifier = Modifier
@@ -669,4 +666,30 @@ private fun DonePillButton(accent: Color, onClick: () -> Unit) {
         Icon(ChromeGlyph.CHECK.imageVector(), null, tint = accent, modifier = Modifier.size(14.dp))
         Text(text = "Done", style = BAR_LABEL_STYLE, color = accent)
     }
+}
+
+@Composable
+private fun FloatingBarColorEditors(
+    editingInk: Boolean, editingHighlight: Boolean, palette: ColorPaletteState,
+    onDismissInk: () -> Unit, onDismissHighlight: () -> Unit,
+    onInk: (Int) -> Unit, onHighlight: (Int) -> Unit,
+) {
+    CustomColorEditor(
+        visible = editingInk,
+        palette = palette,
+        onDismiss = onDismissInk,
+        onRedefine = { c ->
+            palette.redefineCustom(c)
+            onInk(c)
+        },
+    )
+    CustomColorEditor(
+        visible = editingHighlight,
+        palette = palette,
+        onDismiss = onDismissHighlight,
+        onRedefine = { c ->
+            palette.redefineCustom(c)
+            onHighlight((c and 0x00FFFFFF) or 0x55000000)
+        },
+    )
 }

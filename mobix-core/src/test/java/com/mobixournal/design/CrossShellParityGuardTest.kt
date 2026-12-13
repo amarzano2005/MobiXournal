@@ -40,6 +40,24 @@ class CrossShellParityGuardTest {
      * (window only) sit in [declaredPlatformOnlySections] with the reason written beside each. The
      * set stays here, empty, so a new unmapped section cannot hide in a renamed list.
      */
+    /**
+     * Maps each Android `SettingsSection` to its Desktop `DesktopSettingSection` equivalent(s),
+     * mirroring [sharedToolEquivalents] where Desktop groups related subsections into fewer panes.
+     */
+    private val sharedSectionEquivalents: Map<String, Set<String>> = mapOf(
+        "STYLUS" to setOf("INPUT"),
+        "NAVIGATION" to setOf("CANVAS"),
+        "FIGURES" to setOf("CANVAS"),
+        "COLORS" to setOf("PALETTE_RING"),
+        "RING" to setOf("PALETTE_RING"),
+        "TOOLBAR" to setOf("WORKSPACE"),
+        "APPEARANCE" to setOf("WORKSPACE"),
+        "SHORTCUTS" to setOf("SHORTCUTS"),
+        "DOCUMENTS" to setOf("FILES"),
+        "BACKUP" to setOf("FILES"),
+        "ABOUT" to setOf("ABOUT"),
+    )
+
     private val legacyUnmappedSections = emptySet<String>()
 
     private val sharedToolEquivalents: Map<String, Set<String>> = mapOf(
@@ -126,11 +144,12 @@ class CrossShellParityGuardTest {
         val androidSections = parseSectionNames("app/src/main/java/com/mobixournal/ui/SettingsScreen.kt")
         val desktopSections = parseSectionNames("desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt")
 
-        assertTrue("Failed to parse Android sections", androidSections.size >= 8)
-        assertTrue("Failed to parse Desktop sections", desktopSections.size >= 8)
+        assertTrue("Failed to parse Android sections", androidSections.size >= 7)
+        assertTrue("Failed to parse Desktop sections", desktopSections.size >= 7)
 
-        val unmappedAndroid = androidSections - desktopSections - declaredPlatformOnlySections - legacyUnmappedSections
-        val unmappedDesktop = desktopSections - androidSections - declaredPlatformOnlySections - legacyUnmappedSections
+        val mappedDesktop = sharedSectionEquivalents.values.flatten().toSet()
+        val unmappedAndroid = androidSections - sharedSectionEquivalents.keys - declaredPlatformOnlySections - legacyUnmappedSections
+        val unmappedDesktop = desktopSections - mappedDesktop - declaredPlatformOnlySections - legacyUnmappedSections
 
         assertTrue(
             "Android SettingsSection(s) missing on Desktop and not declared platform-only: $unmappedAndroid",

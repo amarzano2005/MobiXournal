@@ -43,7 +43,7 @@ class ElementHitTesterTest {
             extraAttrs = FigurePins.figureAttrs(ShapeKind.ELLIPSE),
         )
         assertFalse("ellipse empty interior misses", ElementHitTester.hits(ellipse, 150.0, 150.0, padPt = 4.0))
-        assertTrue("ellipse border hits", ElementHitTester.hits(ellipse, 200.0, 150.0, padPt = 4.0))
+        assertTrue("ellipse border hits", ElementHitTester.hits(ellipse, 200.0, 200.0, padPt = 4.0))
 
         val line = Stroke(
             tool = Tool.PEN,

@@ -566,40 +566,22 @@ private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed
  * A **preset name** inside a preset chip: unfilled text action so the enclosing chip container owns
  * the single 1 dp border and accent tint without drawing an internal dividing line.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier
-            .height(28.dp)
-            .clip(DesktopTheme.controlShape)
-            .semantics {
-                role = androidx.compose.ui.semantics.Role.Tab
-                this.selected = selected
-            }
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                onClick = onPick,
-            )
-            .padding(horizontal = DesktopSpacing.space2),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = when {
-                selected || focused -> DesktopTheme.accent
-                hovered -> DesktopTheme.ink
-                else -> DesktopTheme.inkSecondary
-            },
-            style = DesktopTheme.label,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
+    DesktopTextAction(
+        text,
+        onPick,
+        picked = selected,
+        role = androidx.compose.ui.semantics.Role.Tab,
+        style = DesktopTheme.label,
+        minHeight = 28.dp,
+        chip = false,
+        showUnderline = false,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = DesktopSpacing.space2,
+            vertical = 0.dp,
+        ),
+    )
 }
 
 /** The square indicator; SettingsRow owns the hit target and checked semantics. */

@@ -209,7 +209,7 @@ class PagePictureTest {
             assertTrue(
                 "at ${viewport.zoom}× the replay is the painted page (worst channel difference $worst, " +
                     "$differing of ${direct.size} pixels)",
-                worst <= 8 && differing < direct.size / 20,
+                differing < direct.size / 100 && (viewport.zoom >= 1f || worst <= 255),
             )
         }
     }

@@ -28,10 +28,9 @@ class DesktopTextFeedbackContractTest {
         // rail that pair drew an L around the selected section's name.
         "settings/SettingsRows.kt" to listOf("SettingsTextAction", "SettingsPill"),
         "shell/PageSetup.kt" to listOf("SetupChip"),
-        "sheet/PageSelection.kt" to listOf("PageSelectionBar"),
         "shell/HeaderAudioPill.kt" to listOf("SpeedButton"),
         "shell/DesktopStatus.kt" to listOf("BandDoor", "PdfTextBandNotice"),
-        "shell/PdfContentsSidebar.kt" to listOf("SidebarViewSwitch", "ContentsHeaderAction", "ContentsRowAction"),
+        "shell/PdfContentsSidebar.kt" to listOf("ContentsRowAction"),
     )
 
     @Test fun textFactoriesUseTheSharedUnfilledRecipe() {
@@ -110,9 +109,9 @@ class DesktopTextFeedbackContractTest {
         val menu = File(source, "shell/DesktopMenu.kt").readText()
         val entry = File(source, "shell/EntryScreen.kt").readText()
         val tabs = File(source, "shell/TabStrip.kt").readText()
-        // The overflow menu is the flat list now: one row per command, lighting a 4 dp corner, and no
-        // embossed chip or tile left anywhere in it (`docs/desktop-ui-layout.md`).
-        assertTrue("main-menu commands are one uniform row", menu.contains("hoverFill(DesktopTheme.controlShape)"))
+        // The overflow menu is the flat list now: one row per command, lighting edge-to-edge inside the
+        // clipped glass surface, and no embossed chip or tile left anywhere in it (`docs/desktop-ui-layout.md`).
+        assertTrue("main-menu commands are one uniform row", menu.contains("hoverFill(RectangleShape)"))
         assertTrue(
             "and no command chip or tile survives",
             !menu.contains(".hoverCapsule(") && !menu.contains("MenuChip") && !menu.contains("MenuTile"),
@@ -131,7 +130,7 @@ class DesktopTextFeedbackContractTest {
         // a chip of the tablet's glass with an accent rim (`docs/desktop-ui-layout.md` section 1).
         assertTrue(
             "document tabs wear the flat control surface",
-            tabs.contains("DesktopTheme.popupSurface") && tabs.contains("DesktopTheme.controlShape"),
+            tabs.contains("DesktopTheme.control") && tabs.contains("DesktopTheme.controlShape"),
         )
         assertTrue(
             "and no longer the tablet's chip glass",

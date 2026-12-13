@@ -974,12 +974,8 @@ fun sanitizeFavorites(colors: List<Int>, fallback: List<Int>): List<Int> {
 }
 
 /**
- * Parse what [encodePenColors] wrote, falling back to [fallback] when nothing usable is stored — a
- * blanked or corrupt pref must not leave the colour pickers with no swatches at all.
- * The user's own colours are kept, not just the named desktop ones: a swatch added under
- * **Settings → Colors** has to come back on the next launch, and it has to survive a JSON backup,
- * which carries the palette verbatim. Only duplicates and the over-[AppSettings.MAX_PEN_COLORS]
- * tail are dropped; entries are normalised to opaque ARGB rather than judged against a name table.
+ * Parse what [encodePenColors] wrote, falling back to [fallback] when nothing usable is stored.
+ * User swatches are kept verbatim (normalised to opaque ARGB, capped at [AppSettings.MAX_PEN_COLORS]).
  */
 fun decodePenColors(raw: String?, fallback: List<Int>): List<Int> =
     raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
@@ -989,10 +985,7 @@ fun decodePenColors(raw: String?, fallback: List<Int>): List<Int> =
         ?.takeIf { it.isNotEmpty() }
         ?: fallback
 
-/**
- * Encode per-colour shortcut keys for `SharedPreferences`: `argb:key` pairs, comma-separated. Only
- * non-empty keys are written, mirroring [encodeToolShortcuts].
- */
+/** Encode per-colour shortcut keys for `SharedPreferences`: `argb:key` pairs, comma-separated. */
 fun encodeColorShortcuts(keys: Map<Int, String>): String =
     keys.entries.filter { it.value.isNotEmpty() }
         .joinToString(",") { "${it.key}:${it.value}" }

@@ -113,44 +113,56 @@ private fun AboutBuildGroup() {
                     )
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-                    verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-                ) {
-                    DesktopButton(
-                        label = "Check for updates",
-                        variant = DesktopButtonVariant.Secondary,
-                        style = DesktopTheme.label,
-                        minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                        onClick = { DesktopUpdates.offerOrCheck() },
-                        modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
-                    )
-                    DesktopButton(
-                        label = "Copy app details",
-                        variant = DesktopButtonVariant.Ghost,
-                        style = DesktopTheme.label,
-                        minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                        onClick = { copied = copyAppDetailsToClipboard() },
-                        modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
-                    )
-                }
-                AnimatedVisibility(
-                    visible = statusText != null,
-                    enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-                    exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-                ) {
-                    statusText?.let {
-                        Text(
-                            text = it,
-                            color = DesktopTheme.inkMuted,
-                            style = DesktopTheme.label,
-                        )
-                    }
-                }
+            AboutBuildActions(
+                statusText = statusText,
+                onCopyDetails = { copied = copyAppDetailsToClipboard() },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AboutBuildActions(
+    statusText: String?,
+    onCopyDetails: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+            verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+        ) {
+            DesktopButton(
+                label = "Check for updates",
+                variant = DesktopButtonVariant.Secondary,
+                style = DesktopTheme.label,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                onClick = { DesktopUpdates.offerOrCheck() },
+                modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
+            )
+            DesktopButton(
+                label = "Copy app details",
+                variant = DesktopButtonVariant.Ghost,
+                style = DesktopTheme.label,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                onClick = onCopyDetails,
+                modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
+            )
+        }
+        AnimatedVisibility(
+            visible = statusText != null,
+            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
+            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
+        ) {
+            statusText?.let {
+                Text(
+                    text = it,
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                )
             }
         }
     }

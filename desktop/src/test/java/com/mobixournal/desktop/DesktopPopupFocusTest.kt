@@ -67,8 +67,8 @@ class DesktopPopupFocusTest {
             offenders.isEmpty(),
         )
         assertEquals(
-            "only the hamburger menu takes the keyboard, and only for its name field",
-            listOf("DesktopMenu.kt"),
+            "only the hamburger menu and font picker take the keyboard, for their text fields",
+            listOf("DesktopMenu.kt", "TextFormattingFlyouts.kt"),
             keyboardTakers.distinct(),
         )
     }

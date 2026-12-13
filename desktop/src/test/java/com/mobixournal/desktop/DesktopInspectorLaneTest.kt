@@ -367,13 +367,12 @@ class DesktopInspectorLaneTest {
     }
 
     /**
-     * A **text box** is one of the elements the lane edits: its face, its size and its ink.
-     *
-     * The pixel is the proof that the section builds at all — a card of chips, switches, a number and a
-     * palette — and that a selection alone still opens nothing, exactly as it does for a plot.
+     * Text boxes are formatted inline via `TextFormattingRibbon`, never in the inspector lane.
+     * Editing a text box or typing in the in-place field keeps the canvas full-width while
+     * `commitLiving` still persists font updates on the element.
      */
     @Test
-    fun `a text box opens the lane, and its face is set there`() {
+    fun `a text box does not open the inspector lane`() {
         val state = shell()
         try {
             val tab = state.tabs.active!!
@@ -384,91 +383,13 @@ class DesktopInspectorLaneTest {
             assertNotLane("a selection alone opens no column", render(state))
 
             state.runSelection(SelectionAction.EDIT)
-            assertNearLane("the box's family, size and ink are the lane's to set", render(state))
-
-            state.commitLiving(textBox(tab).withItalic(true))
-
-            assertEquals(
-                "the italic the lane wrote is the file's own font description",
-                "Sans Bold Italic",
-                textBox(tab).font,
-            )
-        } finally {
-            state.tabs.closeAll()
-        }
-    }
-
-    /**
-     * The panel follows the **text box**: opening the field opens it, committing closes both.
-     *
-     * The style of a box has to be settable while it is being written — that is the moment the user is
-     * looking at it — so the lane comes up with the in-place field and goes with it, one gesture each way
-     * and no hunting for the box afterwards. The pixels are the lane's own glass, as in every test here.
-     */
-    @Test
-    fun `the lane opens with the text box and closes with it`() {
-        val state = shell()
-        try {
-            val tab = state.tabs.active!!
-            assertNotLane("nothing being typed: no column", render(state))
+            assertNotLane("editing a text box keeps the inspector lane closed", render(state))
 
             state.textBox.begin(tab, 120.0, 200.0, 595.0, 842.0, state.ink) { _, _ -> }
             state.textBox.change(TextFieldValue("typing", TextRange(6)))
-            assertNearLane("the box's face and size are the lane's while typing", render(state))
-
+            assertNotLane("typing in the in-place field keeps the inspector lane closed", render(state))
             state.textBox.commit(tab) { _, _ -> }
-            assertNotLane("the commit closes the box and the column with it", render(state))
         } finally {
-            state.tabs.closeAll()
-        }
-    }
-
-    /**
-     * The lane's controls are built **on the element as it is now**, not on the one the lane opened with.
-     *
-     * This is the bug the scene is needed for: a page read is not snapshot state, so the cards kept the
-     * element they were first composed with. Every control then wrote a copy of *that* one — so Bold
-     * pressed twice stayed bold, the Italic after it dropped the bold, and the swatch last in the card
-     * restored the original face. Each click here is a real pointer press at the control's own row, and
-     * the button's answer is read back out of the page.
-     */
-    @Test
-    fun `the lane's controls compose with each other`() {
-        val state = shell()
-        // The lane is opened **before** the scene exists: it enters with a 140 ms fade, and a scene built on
-        // a closed lane paints an invisible one whose rows no picture can be read from.
-        val tab = state.tabs.active!!
-        placeLivingElement(
-            tab,
-            TextElement("Sans", 18.0, 120.0, 200.0, 0xFF112233.toInt(), "words here", id = "txt_controls"),
-        )
-        state.runSelection(SelectionAction.EDIT)
-        Snapshot.sendApplyNotifications()
-        val scene = ImageComposeScene(1000, 700, Density(1f)) {
-            DesktopShell(state = state, onOpenPicker = {})
-        }
-        try {
-            scene.render()
-            val preview = File("build/desktop-render/inspector-text.png").also { it.parentFile.mkdirs() }
-            preview.writeBytes(scene.render().encodeToData()!!.bytes)
-
-            // Bold and Italic share a 2-column grid row (Bold left at x ~700, Italic right at x ~855, y ~190).
-            click(scene, 700, 190)
-            assertEquals("Bold is set", "Sans Bold", textBox(tab).font)
-            click(scene, 700, 190)
-            assertEquals("and the same switch takes it away again", "Sans", textBox(tab).font)
-
-            click(scene, 700, 190)
-            click(scene, 855, 190)
-            assertEquals("the italic switch adds to the bold, not over it", "Sans Bold Italic", textBox(tab).font)
-
-            // Red swatch in the Ink section (x ~722, y ~398).
-            click(scene, 722, 398)
-            assertEquals("the ink keeps the face", "Sans Bold Italic", textBox(tab).font)
-            assertEquals("and is the swatch that was clicked", 0xFFFF0000.toInt(), textBox(tab).color)
-            assertEquals("the size was never touched", 18.0, textBox(tab).size, 1e-9)
-        } finally {
-            scene.close()
             state.tabs.closeAll()
         }
     }

@@ -77,21 +77,10 @@ internal fun SheetOverlays(
         textUi = text,
         onDragCursor = { activeDragCursor = it },
         onEdgeScroll = { winX, winY, dtMs ->
-            if (dtMs <= 0f) {
-                edgeScroll.reset()
-                return@TextBoxHost 0.0 to 0.0
-            }
-            val coords = overlayCoords ?: return@TextBoxHost 0.0 to 0.0
-            val vp = currentViewport ?: return@TextBoxHost 0.0 to 0.0
-            val local = coords.windowToLocal(Offset(winX, winY))
-            val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW * density, viewH * density)
-            if (dxPx == 0f && dyPx == 0f) return@TextBoxHost 0.0 to 0.0
-            val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH)
-            val actualDxDp = next.offsetX - vp.offsetX
-            val actualDyDp = next.offsetY - vp.offsetY
-            if (actualDxDp == 0f && actualDyDp == 0f) return@TextBoxHost 0.0 to 0.0
-            onViewport(next)
-            (-actualDxDp / zoom).toDouble() to (-actualDyDp / zoom).toDouble()
+            stepTextEdgeScroll(
+                edgeScroll, overlayCoords, currentViewport, winX, winY, dtMs,
+                viewW, viewH, pageW, pageH, density, zoom, onViewport,
+            )
         },
     )
     (if (text.box != null) activeDragCursor else null)?.let { cursorType ->
@@ -162,4 +151,35 @@ internal fun BoxScope.PageReadFailure(reason: String?) {
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.align(Alignment.Center),
     )
+}
+
+private fun stepTextEdgeScroll(
+    edgeScroll: EdgeScroll,
+    coords: LayoutCoordinates?,
+    vp: Viewport?,
+    winX: Float,
+    winY: Float,
+    dtMs: Float,
+    viewW: Float,
+    viewH: Float,
+    pageW: Float,
+    pageH: Float,
+    density: Float,
+    zoom: Float,
+    onViewport: (Viewport) -> Unit,
+): Pair<Double, Double> {
+    if (dtMs <= 0f) {
+        edgeScroll.reset()
+        return 0.0 to 0.0
+    }
+    if (coords == null || vp == null) return 0.0 to 0.0
+    val local = coords.windowToLocal(Offset(winX, winY))
+    val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW * density, viewH * density)
+    if (dxPx == 0f && dyPx == 0f) return 0.0 to 0.0
+    val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH)
+    val actualDxDp = next.offsetX - vp.offsetX
+    val actualDyDp = next.offsetY - vp.offsetY
+    if (actualDxDp == 0f && actualDyDp == 0f) return 0.0 to 0.0
+    onViewport(next)
+    return (-actualDxDp / zoom).toDouble() to (-actualDyDp / zoom).toDouble()
 }

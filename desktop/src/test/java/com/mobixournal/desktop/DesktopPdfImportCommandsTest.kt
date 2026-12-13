@@ -390,16 +390,21 @@ class DesktopPdfImportCommandsTest {
             val file = pdf(4)
 
             state.open(file)
+            assertNull("Open on a PDF imports directly without a page-range prompt", state.importRequest)
+            assertEquals("opened in a second tab", 2, state.tabs.size)
+            assertSame(firstTab, state.tabs.all[0])
+            assertEquals("all pages were imported", 4, state.tabs.active!!.document.pageCount)
+
+            state.askImportPdf(file, chooseMode = false)
             val request = state.importRequest
-            assertNotNull("Open on a PDF raises the page-range question", request)
+            assertNotNull("askImportPdf raises the page-range question", request)
             assertEquals("mode is fixed to a new tab", ImportPdfMode.REPLACE, request!!.mode)
             assertTrue("no append/replace choice is needed", !request.chooseMode)
 
             state.editImportPdf { it.copy(pages = "2-3") }
             state.confirmImportPdf()
 
-            assertEquals("opened in a second tab", 2, state.tabs.size)
-            assertSame(firstTab, state.tabs.all[0])
+            assertEquals("opened in a third tab", 3, state.tabs.size)
             assertEquals("only the requested pages were imported", 2, state.tabs.active!!.document.pageCount)
         } finally {
             state.tabs.closeAll()

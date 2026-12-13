@@ -87,6 +87,10 @@ internal object ElementEdits {
      */
     fun findOn(page: Page, element: Element): ElementRef? {
         for ((layerIndex, layer) in page.layers.withIndex()) {
+            val byIdentity = layer.elements.indexOfFirst { it === element }
+            if (byIdentity >= 0) return ElementRef(layerIndex, byIdentity)
+        }
+        for ((layerIndex, layer) in page.layers.withIndex()) {
             val elementIndex = layer.elements.indexOfFirst { sameElement(it, element) }
             if (elementIndex >= 0) return ElementRef(layerIndex, elementIndex)
         }

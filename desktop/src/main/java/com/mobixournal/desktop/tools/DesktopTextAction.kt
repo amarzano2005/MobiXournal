@@ -9,8 +9,10 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.Modifier
@@ -118,7 +120,8 @@ internal fun DesktopTextAction(
             .clickable(interactionSource = interactions, indication = null, enabled = enabled,
                 role = role, onClick = onClick)
             .heightIn(min = minHeight)
-            .padding(contentPadding),
+            .padding(contentPadding)
+            .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 

@@ -10,9 +10,12 @@ import com.mobixournal.render.PdfOutlineSeeding
 import com.mobixournal.desktop.settings.InspectorPolicy
 import com.mobixournal.desktop.settings.LocalNavigationState
 import com.mobixournal.desktop.settings.RailSide
+import com.mobixournal.desktop.settings.SidebarPolicy
 import com.mobixournal.desktop.sheet.HudUi
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.SelectionAction
+import com.mobixournal.desktop.sheet.SelectionBarUi
+import com.mobixournal.desktop.sheet.restyleSelection
 import com.mobixournal.desktop.sheet.selectionBarUi
 import com.mobixournal.desktop.tools.DesktopTextBox
 import com.mobixournal.desktop.tools.DesktopTool
@@ -44,6 +47,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.desktop.shell.search.showSearchHit
@@ -291,3 +297,40 @@ private fun DesktopShellState.inkActions(
     onEditCustom = { editColour(ColourEditorTarget.CUSTOM) },
     onAddColour = { editColour(ColourEditorTarget.NEW) },
 )
+
+private val SELECTION_TOOLS = setOf(DesktopTool.MARQUEE, DesktopTool.LASSO)
+
+internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): SelectionBarUi =
+    selectionBarUi(
+        tab = tab,
+        clipboard = state.clipboard,
+        selectTool = state.tools.current in SELECTION_TOOLS,
+        palette = state.palette,
+        onPickColour = { colour ->
+            restyleSelection(tab, colour = colour) { index -> state.edited(tab, index) }
+        },
+        onPickWidth = { width ->
+            restyleSelection(tab, widthPt = width.toDouble()) { index -> state.edited(tab, index) }
+        },
+        onAction = { action -> state.runSelection(action) },
+    )
+
+internal class DesktopSidebar {
+    private var choice by mutableStateOf<Choice?>(null)
+
+    fun shows(tab: DesktopTab?, policy: SidebarPolicy = SidebarPolicy.DEFAULT): Boolean {
+        if (policy == SidebarPolicy.NEVER) return false
+        val chosen = choice
+        if (tab != null && chosen?.key == tab.key) return chosen.visible
+        return if (policy == SidebarPolicy.ALWAYS) true else pageListWorthShowing(tab?.pageCount)
+    }
+
+    fun toggle(tab: DesktopTab?, policy: SidebarPolicy = SidebarPolicy.DEFAULT) {
+        val visible = !shows(tab, policy)
+        choice = if (tab == null) null else Choice(tab.key, visible)
+    }
+
+    private data class Choice(val key: String, val visible: Boolean)
+}
+
+internal fun pageListWorthShowing(pageCount: Int?): Boolean = (pageCount ?: 0) > 1
