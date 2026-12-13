@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-import-pdf-studio-and-bookmark-align"
+title = "Align desktop bookmark indent and redesign mobile Import PDF dialog"
+description = "desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt, app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt, app/src/main/java/com/mobixournal/ui/PdfImportPagesGrid.kt, docs/pdf.md"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: Material3 primaryContainer/surfaceVariant option cards + FloatingDialog 820dp; glyph: ChromeGlyph.PDF/ADD/SWAP_VERT/PAGE_RANGE/SAVE/BOOKMARK; states: selected/unselected/error/two-column-tablet/compact-phone; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + TypeContractGuardTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "bookmarks-chevron-hover-height-fix"
 title = "Fix desktop bookmark chevron focus underline and hover height jump"
 description = "desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt"

@@ -59,6 +59,7 @@ internal fun ImportPagesGrid(
     prompt: PdfImportPrompt,
     onPages: (String) -> Unit,
     modifier: Modifier = Modifier,
+    gridModifier: Modifier = Modifier.height(GRID_HEIGHT),
 ) {
     val cache = remember(prompt.file) { PdfThumbnailCache(prompt.file, THUMBNAIL_WIDTH_PX) }
     DisposableEffect(cache) { onDispose { cache.close() } }
@@ -78,7 +79,7 @@ internal fun ImportPagesGrid(
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 68.dp),
-            modifier = Modifier.fillMaxWidth().height(GRID_HEIGHT),
+            modifier = Modifier.fillMaxWidth().then(gridModifier),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

@@ -84,9 +84,9 @@ internal fun OutlineRowView(
     val rowHovered by interactions.collectIsHoveredAsState()
     val rowFocused by interactions.collectIsFocusedAsState()
     val startIndent = if (heading) {
-        6f
+        0f
     } else {
-        minOf(26f + ((row.depth - 1).coerceAtLeast(0) * 14f), (rowWidthDp - 96f).coerceAtLeast(16f))
+        minOf(20f + ((row.depth - 1).coerceAtLeast(0) * 14f), (rowWidthDp - 96f).coerceAtLeast(16f))
     }
     val showActions = (rowHovered || rowFocused) && (onRename != null || onDelete != null)
     Row(

@@ -1,57 +1,60 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ImportCardLayout
 import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.PageRangePlan
 import com.mobixournal.ui.theme.FloatingDialog
+import java.io.File
 
 /**
- * "Import PDF", asked **after** the file has been read: which of its pages, and where do they go.
+ * "Import PDF", asked **after** the file has been read: which of its pages, and where they go.
  *
- * This is the window's card in the tablet's grammar (`ImportPdfPrompt`). The old flow asked the mode
- * before the picker and then brought the whole file — so bringing one chapter of a long scan was not a
- * thing the tablet could do. Reading the page count first makes the range a real question, and the card
- * can say how many pages there are before the button is pressed.
- *
- * [ImportPdfMode.APPEND] is the default because it keeps the work; a document already backed by a PDF
- * joins the two files on the way in (see [ImportPdfMode] and `PdfMerger`), which the subtitle says
- * rather than hides.
- *
- * The card is read top-down as one story: **which file**, then **which pages**, then **where they go**,
- * and the button under it names the answer that is picked (`Add pages`, `Replace pages`). Each answer's
- * title says what its command does to *this* document, so the window's card can title the same
- * [ImportPdfMode.REPLACE] with the tab it opens instead.
- *
- * **It adapts to the room it is given** ([ImportCardLayout]): a split-screen pane, the on-screen keyboard
- * and a 200 % text scale all shrink the dialog window, so the body scrolls inside whatever height it has
- * — name, count, range, error and both answers stay reachable — while the confirm and cancel buttons,
- * which `AlertDialog` keeps outside this slot, never scroll away. Under a narrow card or a large text
- * scale the two page fields stack, each under its own name.
+ * Adapts between a wide two-column studio on tablets (`screenWidthDp >= 600`) — where the thumbnail grid
+ * stretches to match the controls column — and a single-column scrollable layout on phones.
  */
 @Composable
 fun ImportPdfDialog(
@@ -61,62 +64,121 @@ fun ImportPdfDialog(
     onConfirm: (ImportPdfMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // The answer lives in the request, not in this composable: the card can be re-laid out (a rotation, a
-    // keyboard, a narrower pane) without forgetting what was picked, and the same field is what the window's
-    // card edits — one place, two shells.
     val mode = request.mode
     val usable = request.chosen != null
     val scroll = rememberScrollState()
-    // The buttons are as cramped as the card: at 150 % text and a split-screen pane, Material's own button
-    // flow puts them on two right-aligned lines with no air between them. The card decides instead — a row
-    // when it fits, each answer full width otherwise — from the same rule and the same room as the fields.
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val twoColumn = screenWidth >= 600
     val compact = ImportCardLayout.stacked(
-        ImportCardLayout.cardWidth(LocalConfiguration.current.screenWidthDp.toFloat()),
+        ImportCardLayout.cardWidth(screenWidth.toFloat()),
         LocalDensity.current.fontScale,
     )
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import PDF") },
+        properties = if (twoColumn) DialogProperties(usePlatformDefaultWidth = false) else DialogProperties(),
+        modifier = if (twoColumn) Modifier.fillMaxWidth(0.92f).widthIn(max = 820.dp) else Modifier,
+        title = { ImportPdfHeading(request) },
         text = {
             BoxWithConstraints {
-                ImportQuestions(
+                ImportDialogBody(
                     request = request,
                     merging = merging,
+                    twoColumn = twoColumn,
                     onEdit = onEdit,
                     modifier = Modifier.heightIn(max = maxHeight).verticalScroll(scroll),
                 )
             }
         },
         confirmButton = {
-            if (compact) {
-                StackedActions(
-                    mode = mode,
-                    usable = usable,
-                    onConfirm = { onConfirm(mode) },
-                    onCancel = onDismiss,
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    TextButton(onClick = { onConfirm(mode) }, enabled = usable) {
-                        Text(confirmLabel(mode))
-                    }
-                }
-            }
+            ImportFooterActions(
+                mode = mode,
+                count = request.count,
+                usable = usable,
+                compact = compact,
+                onConfirm = { onConfirm(mode) },
+                onDismiss = onDismiss,
+            )
         },
-        // Cancel is drawn with the answer above, so both layouts are the card's own and neither is Material's
-        // wrap.
         dismissButton = null,
     )
 }
 
-/**
- * The scrolling half of the card: the file and its page count, the question, the range with the reader's
- * refusal under it, and the two answers as one group. It is the dialog's scrollable slot, so whatever height
- * is left goes here and the buttons keep theirs.
- */
 @Composable
-private fun ImportQuestions(
+private fun ImportPdfHeading(request: PdfImportPrompt) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(scheme.error.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = ChromeGlyph.PDF.imageVector(),
+                contentDescription = null,
+                tint = scheme.error,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text("Import PDF", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "${request.name} · ${pagesLabel(request.pageCount)} · ${fileSizeLabel(request.file)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportDialogBody(
+    request: PdfImportPrompt,
+    merging: Boolean,
+    twoColumn: Boolean,
+    onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (twoColumn) {
+        Row(
+            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            ImportControlsColumn(
+                request = request,
+                merging = merging,
+                onEdit = onEdit,
+                modifier = Modifier.width(320.dp),
+            )
+            ImportGridPanel(
+                request = request,
+                onEdit = onEdit,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                gridModifier = Modifier.weight(1f).heightIn(min = 240.dp),
+            )
+        }
+    } else {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ImportControlsColumn(request = request, merging = merging, onEdit = onEdit)
+            ImportGridPanel(
+                request = request,
+                onEdit = onEdit,
+                modifier = Modifier.fillMaxWidth(),
+                gridModifier = Modifier.height(190.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportControlsColumn(
     request: PdfImportPrompt,
     merging: Boolean,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
@@ -124,112 +186,125 @@ private fun ImportQuestions(
 ) {
     val mode = request.mode
     val invalid = (request.range as? PageRangePlan.Invalid)?.message
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // The file, as one block above the questions: its name is the longest thing here and a scan can be
-        // called anything, so it gets a line of its own to wrap in.
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                request.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                pagesLabel(request.pageCount),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            "Which of its pages, and where should they go?",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        PagesField(request = request, error = invalid, onEdit = onEdit)
-        if (invalid != null) {
-            Text(
-                invalid,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        BookmarkField(request = request, onEdit = onEdit)
-        // One group, so a screen reader counts the answers ("1 of 2") instead of reading two unrelated
-        // radios that happen to sit together.
-        Column(Modifier.selectableGroup()) {
-            FormatOption(
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel("Destination")
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImportOptionCard(
                 selected = mode == ImportPdfMode.APPEND,
+                glyph = ChromeGlyph.ADD,
                 title = "Add to this document",
-                subtitle = if (merging)
-                    "Continues after the pages already open, merging the two PDFs into this document's one background."
-                else "Continues after the pages already open, as one step you can undo.",
+                subtitle = if (merging) "Continues after current pages, merging PDFs."
+                else "Inserts after the current page (undoable).",
+                isRadio = true,
                 onClick = { onEdit { it.copy(mode = ImportPdfMode.APPEND) } },
             )
-            FormatOption(
+            ImportOptionCard(
                 selected = mode == ImportPdfMode.REPLACE,
-                title = "Replace this document's pages",
-                subtitle = "The PDF's pages become this document, replacing the pages it has now.",
+                glyph = ChromeGlyph.SWAP_VERT,
+                title = "Replace this document",
+                subtitle = "Creates a fresh notebook from the picked pages.",
+                isRadio = true,
                 onClick = { onEdit { it.copy(mode = ImportPdfMode.REPLACE) } },
             )
         }
-        // The previews come after the answers so a keyboard reaches *where the pages go* before a hundred
-        // page cells: the destination is one decision, the grid is a place to browse.
-        EmbedPdfRow(request = request, onEdit = onEdit)
-        ImportPagesGrid(
-            prompt = request,
-            onPages = { pages -> onEdit { it.copy(pages = pages) } },
+        SectionLabel("Page range", Modifier.padding(top = 4.dp))
+        PagesField(request = request, error = invalid, onEdit = onEdit)
+        if (invalid != null) {
+            Text(invalid, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        SectionLabel("Options", Modifier.padding(top = 4.dp))
+        ImportOptionCard(
+            selected = request.embedPdf,
+            glyph = ChromeGlyph.SAVE,
+            title = "Embed PDF in document",
+            subtitle = "Stores ${fileSizeLabel(request.file)} inside the notebook.",
+            isRadio = false,
+            onClick = { onEdit { it.copy(embedPdf = !it.embedPdf) } },
         )
+        BookmarkField(request = request, onEdit = onEdit)
     }
 }
 
 @Composable
-private fun EmbedPdfRow(
-    request: PdfImportPrompt,
-    onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ImportOptionCard(
+    selected: Boolean,
+    glyph: ChromeGlyph,
+    title: String,
+    subtitle: String,
+    isRadio: Boolean,
+    onClick: () -> Unit,
 ) {
-    val sizeMb = request.file.length() / (1024.0 * 1024.0)
-    val sizeLabel = if (sizeMb >= 1.0) "%.1f MB".format(sizeMb) else "${(request.file.length() / 1024L).coerceAtLeast(1L)} KB"
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer.copy(alpha = 0.42f) else scheme.surfaceVariant.copy(alpha = 0.35f))
+            .border(1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
+            .clickable(role = if (isRadio) Role.RadioButton else Role.Checkbox, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Switch(
-            checked = request.embedPdf,
-            onCheckedChange = { on -> onEdit { it.copy(embedPdf = on) } },
-        )
-        Spacer(Modifier.width(8.dp))
-        Column {
-            Text("Embed PDF in document", style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Keeps a copy inside this file ($sizeLabel)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = glyph.imageVector(),
+                contentDescription = null,
+                tint = if (selected) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
             )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = if (selected) scheme.primary else scheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        if (isRadio) {
+            RadioButton(selected = selected, onClick = null)
+        } else {
+            Checkbox(checked = selected, onCheckedChange = null)
         }
     }
 }
 
-/**
- * **The index row the import offers**, and its title: on by default, named after the file, editable.
- *
- * The title starts as the file's own name with only its `.pdf` dropped, so the common answer needs no typing;
- * turning the switch off leaves the PDF's own chapters joining the index at the top level, which is what an
- * import did before this row existed. The field is disabled — not hidden — while the switch is off, so the
- * card does not change height under a finger reaching for it.
- */
 @Composable
 private fun BookmarkField(
     request: PdfImportPrompt,
     onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(
-                checked = request.bookmark,
-                onCheckedChange = { on -> onEdit { it.copy(bookmark = on) } },
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("Add a bookmark for this file", style = MaterialTheme.typography.bodyMedium)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ImportOptionCard(
+            selected = request.bookmark,
+            glyph = ChromeGlyph.BOOKMARK,
+            title = "Create bookmark",
+            subtitle = "Jumps to the first imported page.",
+            isRadio = false,
+            onClick = { onEdit { it.copy(bookmark = !it.bookmark) } },
+        )
         OutlinedTextField(
             value = request.bookmarkTitle,
             onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
@@ -241,40 +316,31 @@ private fun BookmarkField(
     }
 }
 
-/**
- * The card's footer when a row would not fit: the answer that commits on its own line, Cancel a plain word
- * under it. Both full width, so a long answer label (*Replace this document's pages*'s button) is never
- * squeezed and neither button is clipped by the window's edge.
- */
 @Composable
-private fun StackedActions(
-    mode: ImportPdfMode,
-    usable: Boolean,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
+private fun ImportGridPanel(
+    request: PdfImportPrompt,
+    onEdit: ((PdfImportPrompt) -> PdfImportPrompt) -> Unit,
+    modifier: Modifier = Modifier,
+    gridModifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        TextButton(onClick = onConfirm, enabled = usable, modifier = Modifier.fillMaxWidth()) {
-            Text(confirmLabel(mode))
-        }
-        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(scheme.surfaceVariant.copy(alpha = 0.25f))
+            .border(1.dp, scheme.outlineVariant, shape)
+            .padding(12.dp),
+    ) {
+        ImportPagesGrid(
+            prompt = request,
+            onPages = { pages -> onEdit { it.copy(pages = pages) } },
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+            gridModifier = gridModifier,
+        )
     }
 }
 
-/**
- * **Which pages to bring**, in the reader's own grammar: `2,4-6,9`, and `3` or `3-5` as the one-run case.
- *
- * It used to be two fields, *First page* and *Last page*, which could only ever name one continuous
- * stretch — a chapter that is pages 2, 4–6 and 9 had to be imported as 2–9 and the unwanted pages deleted
- * afterwards. One field says what an import actually is, a set of source pages, and the line under it
- * answers back: how many pages the selection is, out of how many the file has. The field takes digits, a
- * comma, a hyphen and spaces, so the refusal that the selection reader writes is about a page number and
- * never about a character the keyboard could not even type.
- *
- * A refused selection carries its `error` both as the field's own error state — so a screen reader says
- * "error" and reads the sentence with the field it belongs to — and as the one visible message under it,
- * never twice.
- */
 @Composable
 private fun PagesField(
     request: PdfImportPrompt,
@@ -286,6 +352,9 @@ private fun PagesField(
         onValueChange = { typed ->
             onEdit { it.copy(pages = typed.filter { c -> c.isDigit() || c == ',' || c == '-' || c == ' ' }.take(60)) }
         },
+        leadingIcon = {
+            Icon(ChromeGlyph.PAGE_RANGE.imageVector(), contentDescription = null, modifier = Modifier.size(18.dp))
+        },
         label = { Text("Pages") },
         singleLine = true,
         isError = error != null,
@@ -296,11 +365,30 @@ private fun PagesField(
     )
 }
 
-/**
- * The line under the field: the count the selection comes to, or — while it is still empty — the shape of
- * an answer. "4 of 108 pages" is the number the reader is deciding on; the file's own count is already
- * above, and saying it here is what makes the field's grammar teachable.
- */
+@Composable
+private fun ImportFooterActions(
+    mode: ImportPdfMode,
+    count: Int,
+    usable: Boolean,
+    compact: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (compact) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = onConfirm, enabled = usable, modifier = Modifier.fillMaxWidth()) {
+                Text(confirmLabel(mode, count))
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+            Button(onClick = onConfirm, enabled = usable) { Text(confirmLabel(mode, count)) }
+        }
+    }
+}
+
 private fun selectionReadout(request: PdfImportPrompt): String {
     val chosen = request.count
     if (chosen == 0) return "Type pages or runs, like 2,4-6,9"
@@ -308,15 +396,15 @@ private fun selectionReadout(request: PdfImportPrompt): String {
     return "$pages of ${request.pageCount}"
 }
 
-/**
- * The button that commits the card, named after what it will do rather than a generic *Import*: the two
- * answers land differently here (the pages continue this document, or replace it), and the reader should
- * not have to remember which was picked to know what the button does.
- */
-private fun confirmLabel(mode: ImportPdfMode): String = when (mode) {
-    ImportPdfMode.APPEND -> "Add pages"
-    ImportPdfMode.REPLACE -> "Replace pages"
+private fun confirmLabel(mode: ImportPdfMode, count: Int): String = when (mode) {
+    ImportPdfMode.APPEND -> if (count > 0) "Add $count ${if (count == 1) "page" else "pages"}" else "Add pages"
+    ImportPdfMode.REPLACE -> if (count > 0) "Replace with $count ${if (count == 1) "page" else "pages"}" else "Replace pages"
 }
 
-/** "3 pages" / "1 page" — a card that says "1 pages" reads as a machine talking. */
 private fun pagesLabel(count: Int): String = if (count == 1) "1 page" else "$count pages"
+
+private fun fileSizeLabel(file: File): String {
+    val bytes = file.length()
+    val sizeMb = bytes / (1024.0 * 1024.0)
+    return if (sizeMb >= 1.0) "%.1f MB".format(sizeMb) else "${(bytes / 1024L).coerceAtLeast(1L)} KB"
+}

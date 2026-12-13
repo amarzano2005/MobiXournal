@@ -134,6 +134,8 @@ the **active layer** in **one** undo step: Highlight writes `MagneticHighlighter
 
 - **Row actions & sorting:** `OutlineResolution.rows` sorts siblings automatically by resolved page order (no manual drag handles or **Move up**/**Move down**). Notebook-owned rows expose **Rename** and **Delete** in place of the right-hand page number on hover/focus on Desktop (plus double-clicking to rename, with zero title reflow) and via a single `⋯` overflow menu on Android, while **Add bookmark** captures the current page (`Enter`/check saves, cross/`Esc`/Back abandons mid-word edits first) with `140 ms` vertical expand/fade motion. Tested by `DesktopBookmarkNavigationTest` and `NavigationPanelTest`.
 
+- **Import PDF (`ImportPdfDialog`, `ImportPagesGrid`):** Android mirrors the desktop studio (`820 dp` two-column layout on tablets with the thumbnail grid stretching to match the controls column; single-column scrollable layout on phones), with `ChromeGlyph` cards for **Destination**, **Page range**, **Options** (**Embed PDF in document**, **Create bookmark**), and dynamic page-count confirmation.
+
 ## Joined PDFs: lifetime, publishing and refusing a blank sheet
 
 A document holds **one** PDF reference, so a second import is *joined* into the first
