@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -178,8 +179,8 @@ internal fun MenuPanel(
         Modifier
             .glassSurface()
             .width(MenuMetrics.width)
-            // The popup's own inset: the rows' light lands inside this air, never on the rim.
-            .padding(DesktopTheme.popupInset),
+            // Vertical air only: row hover fills span edge-to-edge across the menu panel.
+            .padding(vertical = DesktopTheme.popupInset),
     ) {
         MenuFileRows(canSave, onNew, onOpen, onSave, onSaveAs)
         MenuDivider()
@@ -277,7 +278,7 @@ private fun MenuRow(
         Modifier
             .fillMaxWidth()
             .height(MenuMetrics.rowHeight)
-            .hoverFill(DesktopTheme.controlShape)
+            .hoverFill(RectangleShape)
             .pointerInput(label, enabled) { if (enabled) detectTapGestures { onClick() } }
             .padding(horizontal = MenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -322,9 +323,9 @@ internal object MenuMetrics {
     /** The panel's own width: a menu, not a page — one command per line reads at 272. */
     val width = 272.dp
 
-    /** The popup's inset, and the air a row's light keeps from the panel's edge. */
+    /** The popup's vertical inset, and the inner horizontal padding keeping icons/labels off the rim. */
     val inset = DesktopTheme.popupInset
-    val rowInset = 8.dp
+    val rowInset = 12.dp
 
     /** One command's line, its glyph slot and the gap between the two. */
     val rowHeight = 30.dp
