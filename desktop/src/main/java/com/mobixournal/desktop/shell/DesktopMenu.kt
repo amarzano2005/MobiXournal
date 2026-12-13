@@ -178,9 +178,7 @@ internal fun MenuPanel(
     Column(
         Modifier
             .glassSurface()
-            .width(MenuMetrics.width)
-            // Vertical air only: row hover fills span edge-to-edge across the menu panel.
-            .padding(vertical = DesktopTheme.popupInset),
+            .width(MenuMetrics.width),
     ) {
         MenuFileRows(canSave, onNew, onOpen, onSave, onSaveAs)
         MenuDivider()
@@ -303,12 +301,10 @@ private fun MenuRow(
     }
 }
 
-/** The rule between two groups, with the same 4 dp of air above and below it. */
+/** The rule between two groups: a 1 dp hairline flush with the adjacent rows so hover fills meet it cleanly. */
 @Composable
 private fun MenuDivider() {
-    Spacer(Modifier.height(MenuMetrics.dividerAir))
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-    Spacer(Modifier.height(MenuMetrics.dividerAir))
 }
 
 /** What the hamburger's own [DismissGuard] remembers: the one menu, so one key. */
@@ -323,16 +319,16 @@ internal object MenuMetrics {
     /** The panel's own width: a menu, not a page — one command per line reads at 272. */
     val width = 272.dp
 
-    /** The popup's vertical inset, and the inner horizontal padding keeping icons/labels off the rim. */
-    val inset = DesktopTheme.popupInset
+    /** No outer inset: rows sit flush inside the clipped surface so top/bottom/divider edges have no gap. */
+    val inset = 0.dp
     val rowInset = 12.dp
 
     /** One command's line, its glyph slot and the gap between the two. */
-    val rowHeight = 30.dp
+    val rowHeight = 32.dp
     val glyph = 16.dp
     val glyphGap = 8.dp
 
-    /** A group's rule: one 1 dp line with its air, which is the height a divider costs the column. */
-    val dividerAir = 4.dp
-    val dividerHeight = dividerAir * 2 + 1.dp
+    /** A group's rule: a 1 dp hairline with zero extra vertical gap. */
+    val dividerAir = 0.dp
+    val dividerHeight = 1.dp
 }
