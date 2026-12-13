@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-bookmark-scroll-add-rename-fix"
+title = "Fix mobile bookmark scroll jump on Rename and reveal on Add"
+description = "app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: FloatingDialog modal; glyph: ChromeGlyph.ADD/MORE_HORIZ; states: modal-add-reveal/modal-rename-keep-scroll; tests: NavigationPanelTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "mobile-import-crash-pc-open-and-bookmark-dialog"
 title = "Fix mobile Import PDF crash, align PC Open PDF, and add modal bookmark dialog"
 description = "app/src/main/java/com/mobixournal/ui/PdfImportDialog.kt, desktop/src/main/java/com/mobixournal/desktop/shell/DesktopShell.kt, app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt, docs/pdf.md"

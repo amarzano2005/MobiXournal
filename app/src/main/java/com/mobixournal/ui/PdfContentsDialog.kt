@@ -91,7 +91,7 @@ internal fun PdfContentsPanel(
         PdfOutlineView.visible(rows, navigation.collapsed, query, currentPage)
     }
     val adding = editing.draft is ContentsEdit.Adding
-    ContentsScrollAnchor(session, shown, adding, (editing.draft as? ContentsEdit.Renaming)?.row?.id)
+    ContentsScrollAnchor(session, shown)
     Column(modifier.fillMaxWidth()) {
         // A delete question sits above the list, not in place of it: the rows the reader was reading
         // stay behind the answer, so cancelling costs them nothing.
@@ -169,29 +169,27 @@ internal fun PdfContentsPanel(
 
 /** Collect offsets off the composition path, restoring only after a filter/fold/edit changes the list. */
 @Composable
-private fun ContentsScrollAnchor(session: ContentsSession, shown: List<OutlineRow>, adding: Boolean, renaming: String?) {
+private fun ContentsScrollAnchor(session: ContentsSession, shown: List<OutlineRow>) {
     // Restore only when the visible tree changes. Scroll itself never projects the tree or drives composition.
-    LaunchedEffect(shown, adding, renaming) {
+    LaunchedEffect(shown) {
         val at = shown.indexOfFirst { it.id == session.scrollAnchorId }
         val fallback = shown.indexOfFirst { it.row >= session.scrollAnchorRow }.coerceAtLeast(0)
         val reveal = shown.indexOfFirst { it.id == session.revealId }
-        if (adding) session.list.scrollToItem(0)
-        else if (renaming != null) {
+        if (reveal >= 0) {
             androidx.compose.runtime.withFrameNanos { }
-            val draft = shown.indexOfFirst { it.id == renaming }
-            if (draft >= 0) session.list.scrollToItem(draft)
-        } else if (reveal >= 0) {
             session.list.scrollToItem(reveal)
+            session.scrollAnchorId = shown[reveal].id
+            session.scrollAnchorRow = shown[reveal].row
+            session.scrollAnchorOffset = 0
             session.revealId = null
         } else if (session.skipNextAnchorRestore) {
             session.skipNextAnchorRestore = false
         } else if (shown.isNotEmpty()) {
-            session.list.scrollToItem((if (at >= 0) at else fallback) + if (adding) 1 else 0,
-                if (at >= 0) session.scrollAnchorOffset else 0)
+            session.list.scrollToItem(if (at >= 0) at else fallback, if (at >= 0) session.scrollAnchorOffset else 0)
         }
         snapshotFlow { session.list.firstVisibleItemIndex to session.list.firstVisibleItemScrollOffset }
             .collect { (index, offset) ->
-                shown.getOrNull(index - if (adding) 1 else 0)?.let { row ->
+                shown.getOrNull(index)?.let { row ->
                     session.scrollAnchorId = row.id
                     session.scrollAnchorRow = row.row
                     session.scrollAnchorOffset = offset
@@ -411,6 +409,7 @@ private fun BookmarkEditDialogHost(
                 }
                 editing.submit(result)
             } else if (draft is ContentsEdit.Renaming) {
+                session.skipNextAnchorRestore = true
                 editing.submit(onRename(draft.row.id, editing.title))
             }
         },
