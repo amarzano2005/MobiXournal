@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "bookmarks-chevron-hover-height-fix"
+title = "Fix desktop bookmark chevron focus underline and hover height jump"
+description = "desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: hoverFill(DesktopTheme.controlShape); glyph: ChromeGlyph.CHEVRON_DOWN/CHEVRON_RIGHT/CLOSE + ToolGlyph.PEN; states: rest/hover/focus with fixed 18dp action slot; tests: DesktopContentsMeasurementTest + DesktopPdfContentsRowTest + SourceStructureTest + DocsGuardTest"
+
+[[task]]
 id = "bookmarks-preview-pattern-fix"
 title = "Refine bookmarks to PDF Expert single-line layout and fix chevron scroll jump"
 description = "desktop/src/main/java/com/mobixournal/desktop/shell/PageSidebar.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsSidebar.kt, desktop/src/main/java/com/mobixournal/desktop/shell/PdfContentsRow.kt, app/src/main/java/com/mobixournal/ui/PdfContentsDialog.kt, docs/pdf.md"

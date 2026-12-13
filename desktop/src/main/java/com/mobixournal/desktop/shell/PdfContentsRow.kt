@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.TooltipPlacement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -121,7 +122,7 @@ internal fun OutlineRowView(
         }
         OutlineRowTitle(row = row, heading = heading, target = target)
         Box(
-            modifier = Modifier.width(38.dp),
+            modifier = Modifier.width(38.dp).height(18.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
             if (showActions) {
@@ -182,8 +183,14 @@ private fun ContentsGlyphAction(
     }
     Box(
         Modifier
-            .size(width = 18.dp, height = 22.dp)
-            .quietSidebarClick(interactions = interactions, onClick = onClick)
+            .size(18.dp)
+            .hoverFill(DesktopTheme.controlShape, focused = focused)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
@@ -237,11 +244,19 @@ private fun ContentsChevron(row: OutlineRow, onToggle: (() -> Unit)?) {
         Spacer(Modifier.width(20.dp))
         return
     }
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Box(
         Modifier
             .padding(end = 4.dp)
             .size(16.dp)
-            .quietSidebarClick(onClick = onToggle)
+            .hoverFill(DesktopTheme.controlShape, focused = focused)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onToggle,
+            )
             .semantics {
                 contentDescription = if (row.expanded) "Collapse ${row.title}" else "Expand ${row.title}"
             },
