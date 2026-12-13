@@ -59,7 +59,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.ui.theme.DialogPresence
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.smoothContainerSize
 import com.mobixournal.ui.theme.floatingRim
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberChromeInk
@@ -257,7 +257,7 @@ private fun ToolbarMenuWindow(
                 .clip(RoundedCornerShape(TOP_BAR_DOCK_CORNER))
                 .background(panelFill)
                 .floatingRim()
-                .then(if (animateSize) Modifier.liquidGlassContentSize() else Modifier),
+                .then(if (animateSize) Modifier.smoothContainerSize() else Modifier),
         ) {
             Column(
                 modifier = Modifier

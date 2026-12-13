@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,15 +52,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.PageTemplates
 import com.mobixournal.render.Stationery
 import com.mobixournal.ui.theme.DialogPresence
-import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.InWindowFloatingDialog
 import com.mobixournal.ui.theme.LocalChromeLayoutPolicy
 import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
 import kotlin.math.abs
 import kotlin.math.max
@@ -115,26 +114,31 @@ internal fun PageSetupDialog(
         )
 
         val wideHorizontal = !LocalChromeLayoutPolicy.current.isCompact
-        FloatingDialog(
+        val widthMod = if (wideHorizontal) {
+            Modifier.fillMaxWidth(0.84f).widthIn(min = 660.dp, max = 780.dp)
+        } else {
+            Modifier.widthIn(max = 420.dp).fillMaxWidth()
+        }
+        InWindowFloatingDialog(
             onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = !wideHorizontal),
-            modifier = if (wideHorizontal) Modifier.fillMaxWidth(0.84f).widthIn(min = 660.dp, max = 780.dp) else Modifier,
-            title = {
-                PageSetupDialogTitle(
-                    isDefault = isDefault,
-                    onUseDefaults = {
-                        widthPt = defaultWidthPt; heightPt = defaultHeightPt; selectedTemplate = null
-                        customMode = PAGE_PRESETS.none { matchesPageSize(defaultWidthPt, defaultHeightPt, it.widthPt, it.heightPt) }
-                        if (backgroundStyle != null) {
-                            style = defaultStyle; rulingMm = defaultRulingMm; rulingTouched = true; colorArgb = defaultColor
-                        }
-                    },
-                    onSaveAsDefault = {
-                        onSaveAsDefault(widthPt, heightPt, if (backgroundStyle != null) style else null, rulingMm, colorArgb)
-                    },
-                )
-            },
-            text = {
+            widthModifier = widthMod,
+            scrollable = false,
+        ) {
+            PageSetupDialogTitle(
+                isDefault = isDefault,
+                onUseDefaults = {
+                    widthPt = defaultWidthPt; heightPt = defaultHeightPt; selectedTemplate = null
+                    customMode = PAGE_PRESETS.none { matchesPageSize(defaultWidthPt, defaultHeightPt, it.widthPt, it.heightPt) }
+                    if (backgroundStyle != null) {
+                        style = defaultStyle; rulingMm = defaultRulingMm; rulingTouched = true; colorArgb = defaultColor
+                    }
+                },
+                onSaveAsDefault = {
+                    onSaveAsDefault(widthPt, heightPt, if (backgroundStyle != null) style else null, rulingMm, colorArgb)
+                },
+            )
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.weight(1f, fill = false)) {
                 PageSetupDialogBody(
                     widthPt = widthPt, heightPt = heightPt, unit = activeUnit,
                     isSolid = backgroundStyle != null, style = style, rulingMm = rulingMm,
@@ -151,15 +155,17 @@ internal fun PageSetupDialog(
                         else onStationery(kind)
                     },
                 )
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-            confirmButton = {
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                Spacer(Modifier.width(8.dp))
                 Button(onClick = {
                     val nextConfig = resolvePageSetupBackgroundConfig(backgroundStyle, backgroundConfig, style, rulingMm, rulingTouched)
                     onApply(widthPt, heightPt, if (backgroundStyle != null) style else null, nextConfig, colorArgb)
                 }) { Text("Apply") }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -396,7 +402,7 @@ private fun FormatSection(
             }
             StudioPill(label = "Custom…", selected = customMode, dashed = true) { onSizeChange(widthPt, heightPt, true) }
         }
-        AnimatedVisibility(visible = customMode, enter = smoothReveal(), exit = smoothHide()) {
+        SmoothExpandVisibility(visible = customMode) {
             Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 Spacer(Modifier.height(12.dp))
@@ -427,7 +433,7 @@ private fun SetupPaperAndTemplatesColumn(
             } else {
                 Spacer(Modifier.height(6.dp))
                 PaperPatternRow(selectedStyle = style, tint = pageTintForColor(colorArgb), enabled = true, tabletColumns = 6, onSelect = onStyleChange)
-                AnimatedVisibility(visible = style != "plain", enter = smoothReveal(), exit = smoothHide()) {
+                SmoothExpandVisibility(visible = style != "plain") {
                     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         Spacer(Modifier.height(10.dp))

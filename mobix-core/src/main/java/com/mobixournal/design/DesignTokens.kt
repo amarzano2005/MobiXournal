@@ -300,11 +300,16 @@ object DesignTokens {
     /** The auto-dim / crossfade duration, in ms. */
     const val FADE_TRANSITION_MS: Int = 150
 
-    /** Shared timings for inline section switches and vertically expanding blocks across shells. */
+    /** Shared timings and curve for inline section switches and vertically expanding blocks across shells. */
     object SectionMotion {
         const val SIZE_MS: Int = 260
+        const val COLLAPSE_MS: Int = 220
         const val FADE_IN_MS: Int = 220
         const val FADE_OUT_MS: Int = 180
+        const val EASING_X1: Float = 0.2f
+        const val EASING_Y1: Float = 0f
+        const val EASING_X2: Float = 0f
+        const val EASING_Y2: Float = 1f
     }
 
     /**

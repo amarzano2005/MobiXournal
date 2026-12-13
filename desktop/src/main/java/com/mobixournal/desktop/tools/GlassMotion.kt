@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -195,18 +196,25 @@ fun Modifier.glassSpring(
     }
 }
 
+private val SectionEasing = CubicBezierEasing(
+    DesignTokens.SectionMotion.EASING_X1,
+    DesignTokens.SectionMotion.EASING_Y1,
+    DesignTokens.SectionMotion.EASING_X2,
+    DesignTokens.SectionMotion.EASING_Y2,
+)
+
 /** Balanced crossfade (with optional animated height) for inline section/label transitions. */
 internal fun <S> AnimatedContentTransitionScope<S>.smoothSectionTransform(
     animateSize: Boolean = true,
 ): ContentTransform {
     val crossfade = fadeIn(
-        tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing),
+        tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing),
     ) togetherWith fadeOut(
-        tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing),
+        tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SectionEasing),
     )
     return if (animateSize) {
         crossfade using SizeTransform(clip = false) { _, _ ->
-            tween<IntSize>(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing)
+            tween<IntSize>(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing)
         }
     } else {
         crossfade using null
@@ -221,14 +229,14 @@ internal fun SmoothExpandVisibility(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing)) +
+        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing)) +
             expandVertically(
-                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                tween(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing),
                 expandFrom = Alignment.Top,
             ),
-        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing)) +
+        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SectionEasing)) +
             shrinkVertically(
-                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                tween(DesignTokens.SectionMotion.COLLAPSE_MS, easing = SectionEasing),
                 shrinkTowards = Alignment.Top,
             ),
     ) {

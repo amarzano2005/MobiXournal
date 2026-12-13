@@ -1,10 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -15,11 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.BarrelAction
 import com.mobixournal.render.EraserMode
 import com.mobixournal.render.QuickAction
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 
 @Composable
 internal fun QuickGestureControls(
@@ -87,12 +82,8 @@ private fun GestureVariantControl(
     val visibleFamily = family.takeIf { it == QuickAction.TOGGLE_ERASER || it == QuickAction.TOGGLE_SELECT }
     var lastVisible by remember { mutableStateOf(visibleFamily) }
     SideEffect { if (visibleFamily != null) lastVisible = visibleFamily }
-    AnimatedVisibility(
-        visible = visibleFamily != null,
-        enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-    ) {
-        val shown = visibleFamily ?: lastVisible ?: return@AnimatedVisibility
+    SmoothExpandVisibility(visible = visibleFamily != null) {
+        val shown = visibleFamily ?: lastVisible ?: return@SmoothExpandVisibility
         val eraser = shown == QuickAction.TOGGLE_ERASER
         val labels = if (eraser) "Partial" to "Whole stroke" else "Marquee" to "Lasso"
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

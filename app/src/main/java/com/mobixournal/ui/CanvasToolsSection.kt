@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mobixournal.render.MomentumCurve
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import kotlin.math.pow
 
 /**
@@ -34,7 +33,7 @@ fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     }
     FiguresSection(settings, onChange)
     SettingsGroup("Navigation & momentum") {
-        Column(Modifier.liquidGlassContentSize()) {
+        Column {
             PanSensitivitySlider(
                 value = settings.panSensitivity,
                 onChange = { onChange(settings.copy(panSensitivity = it)) },
@@ -44,7 +43,7 @@ fun CanvasToolsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 value = settings.momentum,
                 onChange = { onChange(settings.copy(momentum = it)) },
             )
-            AnimatedVisibility(visible = settings.momentum > 0f) {
+            SmoothExpandVisibility(visible = settings.momentum > 0f) {
                 Column(modifier = Modifier.padding(top = 8.dp, bottom = 6.dp)) {
                     ControlHeader(
                         title = "Momentum curve",

@@ -66,7 +66,7 @@ import com.mobixournal.render.deleteActivePdfAnnotation
 import com.mobixournal.render.recolorActivePdfAnnotation
 import com.mobixournal.ui.theme.FloatingSurface
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.smoothContainerSize
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberClosingArgument
@@ -105,7 +105,7 @@ fun TextSelectionBar(
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier
-                .liquidGlassContentSize()
+                .smoothContainerSize()
                 .horizontalScroll(rememberScrollState())
                 .semantics {
                     customActions = listOf(CustomAccessibilityAction(DESELECT_ACTION) { onDeselect(); true })
@@ -240,7 +240,7 @@ internal fun PdfAnnotationEditBar(
     FloatingSurface(modifier = modifier.blockCanvasPointers()) {
         Row(
             modifier = Modifier
-                .liquidGlassContentSize()
+                .smoothContainerSize()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 2.dp, vertical = 0.dp),
             verticalAlignment = Alignment.CenterVertically,

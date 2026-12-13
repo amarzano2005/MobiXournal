@@ -1,10 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.mobixournal.ui.theme.smoothSectionTransform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -202,7 +199,7 @@ private fun TableInspectorPanel(
 
         AnimatedContent(
             targetState = tab,
-            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) },
+            transitionSpec = { smoothSectionTransform(animateSize = true) },
             label = "tableInspectorTab",
             modifier = Modifier
                 .weight(1f, fill = false)

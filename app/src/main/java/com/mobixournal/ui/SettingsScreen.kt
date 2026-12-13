@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.liquidGlassFadeTransform
+import com.mobixournal.ui.theme.smoothSectionTransform
 
 /**
  * A macro-area of the settings: the four things the app's preferences are *about*, each owning the
@@ -434,7 +434,7 @@ private fun TwoPaneDetailPane(
                 } else {
                     AnimatedContent(
                         targetState = activeDestination,
-                        transitionSpec = { liquidGlassFadeTransform() },
+                        transitionSpec = { smoothSectionTransform(animateSize = false) },
                         label = "TwoPaneSettingsContent",
                     ) { dest ->
                         Column(Modifier.fillMaxWidth()) {
@@ -510,7 +510,7 @@ private fun StackedSettings(
             CompositionLocalProvider(LocalSettingsScrollViewport provides viewport) {
                 AnimatedContent(
                     targetState = destination,
-                    transitionSpec = { liquidGlassFadeTransform() },
+                    transitionSpec = { smoothSectionTransform(animateSize = false) },
                     label = "StackedSettingsPane",
                 ) { openDest ->
                     if (openDest != null) {

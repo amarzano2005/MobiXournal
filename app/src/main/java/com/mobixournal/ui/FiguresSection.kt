@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +54,7 @@ import com.mobixournal.render.ShapeRecognizer
 import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
 import com.mobixournal.ui.theme.DialogPresence
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -347,7 +346,7 @@ private fun TriangleGeometry(settings: AppSettings, onChange: (AppSettings) -> U
         )
     }
     val kinds = TriangleKind.values().toList()
-    Column(Modifier.liquidGlassContentSize()) {
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -377,7 +376,7 @@ private fun TriangleGeometry(settings: AppSettings, onChange: (AppSettings) -> U
                 }
             }
         }
-        AnimatedVisibility(visible = settings.triangleKind == TriangleKind.SCALENE) {
+        SmoothExpandVisibility(visible = settings.triangleKind == TriangleKind.SCALENE) {
             CustomAnglesRow(
                 listOf(
                     "A" to "${settings.scaleneAngleA.roundToInt()}°",
@@ -411,7 +410,7 @@ private fun TrapezoidGeometry(settings: AppSettings, onChange: (AppSettings) -> 
         )
     }
     val kinds = TrapezoidKind.values().toList()
-    Column(Modifier.liquidGlassContentSize()) {
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -441,7 +440,7 @@ private fun TrapezoidGeometry(settings: AppSettings, onChange: (AppSettings) -> 
                 }
             }
         }
-        AnimatedVisibility(visible = settings.trapezoidKind == TrapezoidKind.SCALENE) {
+        SmoothExpandVisibility(visible = settings.trapezoidKind == TrapezoidKind.SCALENE) {
             CustomAnglesRow(
                 listOf(
                     "Left" to "${settings.trapezoidAngleA.roundToInt()}°",

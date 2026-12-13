@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,7 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.render.EraserMode
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 
 private data class ToggleBindingItem(
     val id: String,
@@ -307,7 +306,7 @@ private fun CollapsibleCircuitsGroup(
     val boundInFamily = tools.count { !settings.toolShortcutKeys[it].isNullOrBlank() }
     SettingsGroup("Circuits & logic") {
         val reach = LocalSettingsCardInset.current
-        Column(Modifier.fullBleedRow(reach).fillMaxWidth().liquidGlassContentSize()) {
+        Column(Modifier.fullBleedRow(reach).fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -326,7 +325,7 @@ private fun CollapsibleCircuitsGroup(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AnimatedVisibility(visible = expanded) {
+            SmoothExpandVisibility(visible = expanded) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
                     tools.forEach { tool ->
                         SettingsDivider()

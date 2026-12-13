@@ -59,9 +59,8 @@ import com.mobixournal.format.model.PlotInfoSide
 import com.mobixournal.format.model.PlotKind
 import com.mobixournal.format.model.PlotShading
 import com.mobixournal.render.CriticalPoint
-import com.mobixournal.ui.theme.liquidGlassContentSize
-import com.mobixournal.ui.theme.liquidGlassFadeTransform
 import com.mobixournal.ui.theme.rememberToolbarColor
+import com.mobixournal.ui.theme.smoothSectionTransform
 import com.mobixournal.render.FunctionAnalysis
 import com.mobixournal.render.FunctionPlot
 import com.mobixournal.render.PlotCurve
@@ -280,7 +279,6 @@ internal fun DialogBodyContent(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassContentSize()
             .heightIn(max = maxBodyHeight),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -346,14 +344,14 @@ internal fun DialogInputsColumn(
     shade: PlotShadeState,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).liquidGlassContentSize(),
+        modifier = modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ModeSelectorPill(modeTab = modeTab, onModeTabChange = onModeTabChange)
 
         AnimatedContent(
             targetState = modeTab,
-            transitionSpec = { liquidGlassFadeTransform() },
+            transitionSpec = { smoothSectionTransform(animateSize = true) },
             label = "PlotMode",
         ) { tab ->
             if (tab == 0) {

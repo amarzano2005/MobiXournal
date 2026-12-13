@@ -55,7 +55,7 @@ import com.mobixournal.format.SaveFormat
 import com.mobixournal.ui.theme.LocalChromeLayoutPolicy
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.floatingRim
-import com.mobixournal.ui.theme.liquidGlassFadeTransform
+import com.mobixournal.ui.theme.smoothSectionTransform
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 import com.mobixournal.ui.theme.rememberPopupPanelColor
@@ -464,7 +464,7 @@ private fun OverflowSheetContent(
     // fighting it or snapping the switcher out on frame zero.
     AnimatedContent(
         targetState = subView,
-        transitionSpec = { liquidGlassFadeTransform() },
+        transitionSpec = { smoothSectionTransform(animateSize = true) },
         label = "OverflowSheetView",
     ) { targetSubView ->
         when (targetSubView) {
@@ -535,7 +535,7 @@ private fun OverflowSheetRootView(
         SheetModeSwitcher(activeTab = activeTab, onSelectTab = onSelectTab)
         AnimatedContent(
             targetState = activeTab,
-            transitionSpec = { liquidGlassFadeTransform() },
+            transitionSpec = { smoothSectionTransform(animateSize = true) },
             label = "OverflowSheetTab",
         ) { tab ->
             when (tab) {

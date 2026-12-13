@@ -320,6 +320,43 @@ fun BoxScope.EditorOverlays(
         )
     }
     PageRangeHost(ui, surface, pane.pageCount, pane.currentPage)
+    PageSetupDialog(
+        open = ui.showPageSetupDialog,
+        initialWidthPt = pane.pageSize?.first ?: settings.defaultPageWidthPt,
+        initialHeightPt = pane.pageSize?.second ?: settings.defaultPageHeightPt,
+        defaultWidthPt = settings.defaultPageWidthPt,
+        defaultHeightPt = settings.defaultPageHeightPt,
+        defaultStyle = settings.defaultPageStyle,
+        defaultRulingMm = settings.defaultPageRulingMm,
+        defaultColor = settings.defaultPageColor,
+        unit = settings.pageSizeUnit,
+        backgroundStyle = pane.backgroundStyle,
+        backgroundConfig = pane.backgroundConfig,
+        backgroundColor = pane.backgroundColor,
+        onUnit = { unit -> onSettingsChange(settings.copy(pageSizeUnit = unit)) },
+        onApply = { w, h, style, config, color ->
+            ui.showPageSetupDialog = false
+            if (pane.pageSize != null) surface?.setPageSize(w, h)
+            if (style != null) {
+                surface?.setPageBackgroundStyle(style)
+                surface?.setPageBackgroundConfig(config)
+                surface?.setPageBackgroundColor(color)
+            }
+        },
+        onSaveAsDefault = { w, h, style, rulingMm, color ->
+            onSettingsChange(
+                settings.copy(
+                    defaultPageWidthPt = w,
+                    defaultPageHeightPt = h,
+                    defaultPageStyle = style ?: settings.defaultPageStyle,
+                    defaultPageRulingMm = if (style != null) rulingMm else settings.defaultPageRulingMm,
+                    defaultPageColor = if (style != null) color else settings.defaultPageColor,
+                ),
+            )
+        },
+        onStationery = { kind -> surface?.applyStationery(kind) },
+        onDismiss = { ui.showPageSetupDialog = false },
+    )
 }
 
 /**

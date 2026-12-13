@@ -31,7 +31,7 @@ Every surface is one of three objects. Pick the class from what the element *doe
 - A picker, menu or dialog that comes and goes **may** lie over the page; a band **may not**.
 - **The window asks every question one way**: `DesktopDialogFrame` — a scrim that dims and blocks, the opaque popup surface at the 8 dp corner, the commit at the end of the footer; `DesktopDialogContractTest` holds it.
 - **Living-element editors follow one rule per shell.** On **desktop**, every living element (`Plot`, `Table`, `ParametricShape`, `Circuit`, `MathBlock` and any future family) opens in `InspectorLane` beside the sheet. On **Android**, pick the container by interaction rather than taste:
-  - **Anchored floating inspector (`LivingInspectorAnchor`)** for contextual visual editing (`Plot`, `Circuit`, `ParametricShape` with docked in-app keyboards; `Table` in `TableEditorHost` with `Cells` / `Layout & Style` tabs and IME-adaptive formula bar). Aspect-lock toggles show only when `SelectionResizeMath.supportsAspectLockToggle` holds (dragging anywhere inside the selection box/polygon interior pans near chrome edges). `LivingInspectorAnchor` picks the minimum-overlap side clamped inside `safeInsets` above `WindowInsets.ime` / docked `SHEET`, animates via `DialogPresence` + `liquidGlassSpringAnimation`, supports manual header dragging, and shares `InspectorTabBar`, `AnimatedContent` + `liquidGlassContentSize()`, and `InspectorChip`.
+  - **Anchored floating inspector (`LivingInspectorAnchor`)** for contextual visual editing (`Plot`, `Circuit`, `ParametricShape` with docked in-app keyboards; `Table` in `TableEditorHost` with `Cells` / `Layout & Style` tabs and IME-adaptive formula bar). Aspect-lock toggles show only when `SelectionResizeMath.supportsAspectLockToggle` holds (dragging anywhere inside the selection box/polygon interior pans near chrome edges). `LivingInspectorAnchor` picks the minimum-overlap side clamped inside `safeInsets` above `WindowInsets.ime` / docked `SHEET`, animates via `DialogPresence` + `liquidGlassSpringAnimation`, supports manual header dragging, and shares `InspectorTabBar`, `AnimatedContent` + `smoothSectionTransform(animateSize = true)`, and `InspectorChip`.
   - **Fixed centred dialog (`DialogPresence` + `FloatingDialog` / `FloatingSurface`)** when editing is **text-heavy multiline source** with the system IME (`MathBlock`) so edge-to-edge IME resizing never covers or shifts fields under the stylus. Dialog bodies must scroll vertically (`verticalScroll`).
 - **The pen-tip ring is a floating surface that happens to be round** ([`ui-modernization.md`](ui-modernization.md)): the floating fill and the rim at its own radius instead of the 20 dp panel corner, the picked slot on the steel with the accent ring around it — a menu's tokens, arranged round because the choice is made with a flick.
 - **A list inside Settings is a floating surface on the settings panel's fill**: every other menu keeps the floating glass, but a select's list lands over a settings card, where that glass let the row behind it read through the answers it was showing. It takes the near-solid panel the cards themselves wear, and keeps the rim, the panel corner and the spring; the window's own select opens on that fill for the same reason ([`desktop-settings.md`](desktop-settings.md)).
@@ -185,7 +185,7 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
   window's native pop-up through `GlassPopup`, which preserves visibility and input policy without that spring.
   `GlassPopupGuardTest` fails the build on a raw `Popup(`. A closing popup keeps its controls in place
   for the whole exit. The Android layer grips stop accepting drag input while their slots and glyphs
-  continue to animate with the surface. The Android Layers popup uses `liquidGlassContentSize` so its
+  continue to animate with the surface. The Android Layers popup uses `smoothContainerSize` so its
   fill and rim resize with the list when rows or selection actions change.
 - **The spring goes outside the fill**: the animation modifier comes *before* the `background` /
   `glassSurface()` / `glassPanel()` in a surface's chain. Written after it, the layer owns only the
@@ -197,16 +197,19 @@ Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fa
 - **A hover tooltip is not a surface that arrives**: it is the pointer's readout, so it lands with the
   pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
 - **Section switches, conditional blocks, and state tints anywhere in the UI animate smoothly by default**:
-  timing constants live in `DesignTokens.SectionMotion` (`SIZE_MS = 260`, `FADE_IN_MS = 220`,
-  `FADE_OUT_MS = 180`), exposed on both shells through `SmoothExpandVisibility` (top-anchored vertical
-  expand/shrink with `Spacer` inside the block, never `Arrangement.spacedBy` across an animated child
-  or a competing parent `animateContentSize`) and `smoothSectionTransform(animateSize)` (`using null`
-  for constant-height labels/tabs, `SizeTransform(clip = false)` for wrapping text, or
-  `ExitTransition.None using null` with `FADE_IN_MS` for heavy outgoing lists). On Android,
-  dynamically resizing modals render in the root overlay (`EditorOverlays`) inside an in-window dialog
-  glass surface (`ModernTheme.glassSurface` at 0.90 alpha + `floatingRim` + `ModalScrim` via
-  `DialogPresence` + `liquidGlassSpringAnimation`) rather than an OS `AlertDialog` window, and strip
-  previews stay strictly single-line (`Row` + horizontal scroll, never `FlowRow`).
+  timing constants and curve live in `DesignTokens.SectionMotion` (`SIZE_MS = 260`, `COLLAPSE_MS = 220`,
+  `FADE_IN_MS = 220`, `FADE_OUT_MS = 180`, `CubicBezierEasing(0.2f, 0f, 0f, 1f)`), exposed on both shells
+  through `SmoothExpandVisibility` (top-anchored vertical expand/shrink with `Spacer` inside the block,
+  never `Arrangement.spacedBy` across an animated child or a competing parent `animateContentSize`) and
+  `smoothSectionTransform(animateSize)` (`using null` for constant-height labels/tabs and full-pane
+  Settings/Navigation switches, `SizeTransform(clip = false)` for inline tabs/content, or
+  `ExitTransition.None using null` with `FADE_IN_MS` for heavy outgoing lists), plus `smoothContainerSize()`
+  on Android leaf containers without animated children (`MotionContractGuardTest`). On Android,
+  dynamically resizing modals (`PageRangeDialog`, `ExportPdfDialog`, `PageSetupDialog`, `ImportPdfDialog`,
+  `PlotGraphDialog`) render in the root overlay (`EditorOverlays` / `MainActivity`) inside `InWindowFloatingDialog`
+  (`ModernTheme.glassSurface` at 0.90 alpha + `floatingRim` + `ModalScrim` via `DialogPresence` +
+  `liquidGlassSpringAnimation`) rather than an OS `AlertDialog` window, and strip previews stay strictly
+  single-line (`Row` + horizontal scroll, never `FlowRow`).
 - **Drag-to-reorder uses `ReorderTokens` spring physics across both shells**: neighbor gap-opening and
   carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
   `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and

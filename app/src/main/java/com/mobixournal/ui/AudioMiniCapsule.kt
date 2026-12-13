@@ -1,6 +1,6 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.animateContentSize
+import com.mobixournal.ui.theme.smoothContainerSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -87,8 +87,6 @@ fun AudioMiniCapsule(
 ) {
     val isDark = chromeIsDark()
     val glassColor = rememberGlassSurfaceColor()
-    val spec = DesignTokens.GlassMotion.spec(DesignTokens.GlassMotion.SurfaceRole.POPOVER)
-
     val buttons = @Composable {
         when {
             audio.recording -> {
@@ -107,7 +105,7 @@ fun AudioMiniCapsule(
     }
 
     val body = @Composable {
-        val sizeAnim = Modifier.animateContentSize(spring<IntSize>(spec.openDamping, spec.openStiffness))
+        val sizeAnim = Modifier.smoothContainerSize()
         if (vertical) {
             Column(
                 modifier = sizeAnim.padding(horizontal = 3.dp, vertical = 3.dp),

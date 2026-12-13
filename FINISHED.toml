@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unify-mobile-resize-animations"
+title = "Unify mobile resize/expand animations and eliminate jitter"
+description = "Unified Android and shared SectionMotion resize/expand animations (260ms expand, 220ms collapse, CubicBezierEasing(0.2,0,0,1)) across SmoothExpandVisibility, smoothSectionTransform, and smoothContainerSize(); migrated dynamic resizing dialogs (PageRangeDialog, ExportPdfDialog, PageSetupDialog, ImportPdfDialog, PlotGraphDialog) to InWindowFloatingDialog; removed competing nested animateContentSize calls in Settings, Plot, and LivingInspectorAnchor; added MotionContractGuardTest and updated docs."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-13
+completed = 2026-12-13
+tags = []
+design = "material: InWindowFloatingDialog uses glassSurface(0.90f) and floatingRim(); tokens: DesignTokens.SectionMotion (260/220/180, CubicBezier 0.2,0,0,1); parity: Android FloatingGlass.kt and Desktop GlassMotion.kt share SectionMotion; docs: interface-contract.md, ui-modernization.md, chrome.md updated; tests: MotionContractGuardTest, SourceStructureTest, DocsGuardTest, SettingsRowFullBleedTest, SettingsPresenceTest, ToolbarMenuGuardTest pass"
+
+[[task]]
 id = "unify-hairline-border-over-outline-variant"
 title = "Replace dark outlineVariant borders with ModernTheme.hairlineBorder"
 description = "Replaced outlineVariant borders with ModernTheme.hairlineBorder/glassControlBorder across LivingInspectorKeyboard, TableCellEditorDialog, TableStyleTab, AdvancedFunctionGraphDialog, GraphDialogPreview, ToolbarSizePopup, EditorActionBars, and ContentsFilterField, and guarded them in GlassControlBorderGuardTest."

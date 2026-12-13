@@ -1,6 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,8 +38,8 @@ import com.mobixournal.MobiXournalApp
 import com.mobixournal.ui.theme.DeskDark
 import com.mobixournal.ui.theme.DeskLight
 import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.liquidGlassContentSize
 
 /**
  * Unified **Workspace** section (`Appearance` + `Toolbar`) with visual 3-card theme picker,
@@ -84,7 +83,7 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         .count { !isDividerId(it.id) }
     SettingsGroup("Toolbars") {
         val reach = LocalSettingsCardInset.current
-        Column(Modifier.fullBleedRow(reach).fillMaxWidth().liquidGlassContentSize()) {
+        Column(Modifier.fullBleedRow(reach).fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
                 ControlHeader(
                     title = "Main rail side",
@@ -129,7 +128,7 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AnimatedVisibility(visible = buttonsExpanded) {
+            SmoothExpandVisibility(visible = buttonsExpanded) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = reach)) {
                     ToolbarButtonSettings(settings, onChange)
                 }

@@ -1,52 +1,39 @@
 package com.mobixournal.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,20 +41,15 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.PageManageMode
 import com.mobixournal.render.PageManageOutcome
 import com.mobixournal.render.PageManagePlans
 import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
-import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
-import com.mobixournal.ui.theme.ModalScrim
-import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.InWindowFloatingDialog
 import com.mobixournal.ui.theme.SmoothExpandVisibility
-import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.floatingRim
-import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.TabularFiguresStyle
 import com.mobixournal.ui.theme.smoothSectionTransform
 
 /**
@@ -90,58 +72,18 @@ internal fun PageRangeDialog(
 ) {
     val outcome = remember(request, pageCount) { PageManagePlans.evaluate(request, pageCount) }
     val isMove = request.mode == PageManageMode.MOVE
-    val closing = LocalFloatingSurfaceClosing.current
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (closing) 0f else ModalScrim.alpha,
-        animationSpec = tween(
-            if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
-        ),
-    )
-    val scheme = MaterialTheme.colorScheme
-    val dialogGlass = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
-    val cardShape = AlertDialogDefaults.shape
-    BackHandler(onBack = onDismiss)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(ModalScrim.copy(alpha = scrimAlpha))
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
-            .imePadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        MaterialTheme(colorScheme = scheme.copy(surface = dialogGlass, surfaceTint = dialogGlass)) {
-            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
-                Column(
-                    Modifier
-                        .padding(horizontal = 24.dp, vertical = 16.dp)
-                        .widthIn(max = 420.dp)
-                        .fillMaxWidth()
-                        .liquidGlassSpringAnimation(
-                            expanded = !closing,
-                            origin = TransformOrigin(0.5f, 0.5f),
-                            role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
-                        )
-                        .clip(cardShape)
-                        .background(dialogGlass, cardShape)
-                        .floatingRim()
-                        .pointerInput(Unit) { detectTapGestures { } }
-                        .padding(24.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    PageRangeModalBody(
-                        request = request,
-                        outcome = outcome,
-                        isMove = isMove,
-                        pageCount = pageCount,
-                        currentPage = currentPage,
-                        onEdit = onEdit,
-                        onMove = onMove,
-                        onDelete = onDelete,
-                        onDismiss = onDismiss,
-                    )
-                }
-            }
-        }
+    InWindowFloatingDialog(onDismissRequest = onDismiss) {
+        PageRangeModalBody(
+            request = request,
+            outcome = outcome,
+            isMove = isMove,
+            pageCount = pageCount,
+            currentPage = currentPage,
+            onEdit = onEdit,
+            onMove = onMove,
+            onDelete = onDelete,
+            onDismiss = onDismiss,
+        )
     }
 }
 

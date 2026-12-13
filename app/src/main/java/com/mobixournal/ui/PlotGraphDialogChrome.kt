@@ -1,7 +1,13 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,11 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.format.model.PlotInfoSide
 import com.mobixournal.format.model.PlotShading
 import com.mobixournal.render.PlotCurve
-import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.InWindowFloatingDialog
 
 /** A screen narrower than this is a phone, where the dialog takes nearly the whole width. */
 private const val NARROW_DIALOG_WIDTH_DP = 600
@@ -91,12 +96,14 @@ internal fun PlotGraphDialog(
     // nearly the whole width and a taller body, so the four sides are on screen at once; a window
     // shorter than that budget still clamps it, and the panes keep their own scroll.
     val (widthFraction, bodyHeight) = plotDialogMetrics(LocalConfiguration.current.screenWidthDp)
-    FloatingDialog(
+    InWindowFloatingDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.fillMaxWidth(widthFraction).widthIn(max = 1000.dp).padding(horizontal = 16.dp),
-        title = { Text("Graph & Function Study", style = MaterialTheme.typography.titleMedium) },
-        text = {
+        widthModifier = Modifier.fillMaxWidth(widthFraction).widthIn(max = 1000.dp),
+        scrollable = false,
+    ) {
+        Text("Graph & Function Study", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(14.dp))
+        Box(modifier = Modifier.weight(1f, fill = false)) {
             DialogBodyContent(
                 strokeWidthPt = strokeWidthPt,
                 modeTab = modeTab,
@@ -125,25 +132,38 @@ internal fun PlotGraphDialog(
                 xMax = xMax,
                 maxBodyHeight = bodyHeight,
             )
-        },
-        confirmButton = {
-            PlotConfirmButton(
-                enabled = canConfirmPlot(rangeOk, shade, activeCurves),
-                label = if (isEditing) "Apply" else "Insert",
-                onClick = {
-                    val minX = xMin
-                    val maxX = xMax
-                    if (minX != null && maxX != null) {
-                        onConfirm(
-                            activeCurves, minX, maxX, showCriticalPoints,
-                            includeDerivative, includeSummary, infoSide, shade.value,
-                        )
-                    }
-                },
-            )
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+        Spacer(Modifier.height(16.dp))
+        PlotDialogFooter(
+            enabled = canConfirmPlot(rangeOk, shade, activeCurves),
+            label = if (isEditing) "Apply" else "Insert",
+            onDismiss = onDismiss,
+            onConfirm = {
+                val minX = xMin
+                val maxX = xMax
+                if (minX != null && maxX != null) {
+                    onConfirm(
+                        activeCurves, minX, maxX, showCriticalPoints,
+                        includeDerivative, includeSummary, infoSide, shade.value,
+                    )
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PlotDialogFooter(
+    enabled: Boolean,
+    label: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onDismiss) { Text("Cancel") }
+        Spacer(Modifier.width(8.dp))
+        PlotConfirmButton(enabled = enabled, label = label, onClick = onConfirm)
+    }
 }
 
 /** The dialog's one committing command; its label says whether it inserts a plot or rewrites one. */

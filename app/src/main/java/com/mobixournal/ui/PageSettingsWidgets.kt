@@ -1,14 +1,7 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -77,15 +70,12 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.render.PageSizeStep
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-
-internal fun smoothReveal(): EnterTransition = expandVertically(tween(200)) + fadeIn(tween(180))
-
-internal fun smoothHide(): ExitTransition = shrinkVertically(tween(180)) + fadeOut(tween(140))
 
 /**
  * Open, borderless Sheet Studio: a floating live sheet preview alongside direct format,
@@ -319,7 +309,7 @@ private fun FormatControl(
                 customMode = true
             }
         }
-        AnimatedVisibility(visible = customMode, enter = smoothReveal(), exit = smoothHide()) {
+        SmoothExpandVisibility(visible = customMode) {
             CustomFormatInputs(settings, onChange, Modifier.padding(top = 12.dp))
         }
     }
@@ -455,7 +445,7 @@ private fun PaperPatternControl(
         PaperPatternRow(selectedStyle = settings.defaultPageStyle, tint = activeTint, enabled = true) { style ->
             onChange(settings.copy(defaultPageStyle = style))
         }
-        AnimatedVisibility(visible = settings.defaultPageStyle != "plain", enter = smoothReveal(), exit = smoothHide()) {
+        SmoothExpandVisibility(visible = settings.defaultPageStyle != "plain") {
             RuleSpacingSlider(settings.defaultPageRulingMm, Modifier.padding(top = 14.dp)) { mm ->
                 onChange(settings.copy(defaultPageRulingMm = mm))
             }
@@ -541,7 +531,7 @@ private fun QuickResizeControl(
                 }
             }
         }
-        AnimatedVisibility(visible = customStepMode, enter = smoothReveal(), exit = smoothHide()) {
+        SmoothExpandVisibility(visible = customStepMode) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 horizontalArrangement = Arrangement.End,

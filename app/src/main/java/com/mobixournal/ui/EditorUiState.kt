@@ -76,6 +76,7 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     var showTrapezoidAnglesDialog by mutableStateOf(false)
     /** Whether the quick Pen Parameters floating dialog is showing. */
     var showPenParametersDialog by mutableStateOf(false)
+    var showPageSetupDialog by mutableStateOf(false)
     /**
      * The **Plot** slot's reserved box while the graph dialog asks its questions (see `FunctionPlot`), or null.
      *

@@ -1,11 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -35,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
@@ -96,11 +91,7 @@ internal fun PdfContentsPanel(
         // A delete question sits above the list, not in place of it: the rows the reader was reading
         // stay behind the answer, so cancelling costs them nothing.
         val deleting = editing.deleting
-        AnimatedVisibility(
-            visible = deleting != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
-        ) {
+        SmoothExpandVisibility(visible = deleting != null) {
             deleting?.let { target ->
                 DeleteQuestion(
                     title = target.row.title,

@@ -1,12 +1,15 @@
 package com.mobixournal.ui.theme
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -18,15 +21,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalContentColor
@@ -40,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +66,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -67,26 +79,34 @@ import com.mobixournal.design.DesignTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Smoothly resizes a container when switching inline views or expanding options. */
-internal fun Modifier.liquidGlassContentSize(): Modifier =
-    animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f))
+private val SectionEasing = CubicBezierEasing(
+    DesignTokens.SectionMotion.EASING_X1,
+    DesignTokens.SectionMotion.EASING_Y1,
+    DesignTokens.SectionMotion.EASING_X2,
+    DesignTokens.SectionMotion.EASING_Y2,
+)
 
-/** Shared crossfade transition for inline view switches inside panels, sheets, and dialogs. */
-internal fun <S> AnimatedContentTransitionScope<S>.liquidGlassFadeTransform(): ContentTransform =
-    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+/**
+ * Smoothly resizes a leaf container (such as a dynamic list or pill) when its children change
+ * without a competing child [SmoothExpandVisibility] or [AnimatedContent] `SizeTransform`.
+ */
+internal fun Modifier.smoothContainerSize(): Modifier =
+    animateContentSize(
+        animationSpec = tween(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing),
+    )
 
 /** Balanced crossfade (with optional animated height) for inline section/label transitions. */
 internal fun <S> AnimatedContentTransitionScope<S>.smoothSectionTransform(
     animateSize: Boolean = true,
 ): ContentTransform {
     val crossfade = fadeIn(
-        tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing),
+        tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing),
     ) togetherWith fadeOut(
-        tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing),
+        tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SectionEasing),
     )
     return if (animateSize) {
         crossfade using SizeTransform(clip = false) { _, _ ->
-            tween<IntSize>(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing)
+            tween<IntSize>(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing)
         }
     } else {
         crossfade using null
@@ -97,18 +117,20 @@ internal fun <S> AnimatedContentTransitionScope<S>.smoothSectionTransform(
 @Composable
 internal fun SmoothExpandVisibility(
     visible: Boolean,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = FastOutSlowInEasing)) +
+        modifier = modifier,
+        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing)) +
             expandVertically(
-                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                tween(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing),
                 expandFrom = Alignment.Top,
             ),
-        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = FastOutSlowInEasing)) +
+        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SectionEasing)) +
             shrinkVertically(
-                tween(DesignTokens.SectionMotion.SIZE_MS, easing = FastOutSlowInEasing),
+                tween(DesignTokens.SectionMotion.COLLAPSE_MS, easing = SectionEasing),
                 shrinkTowards = Alignment.Top,
             ),
     ) {
@@ -240,6 +262,11 @@ fun Modifier.liquidGlassSpringAnimation(
         if (expanded) {
             progress.snapTo(0f)
             alpha.snapTo(0f)
+            if (role == DesignTokens.GlassMotion.SurfaceRole.DIALOG) {
+                // Let the first composition frame settle before starting the spring so heavy
+                // overlays (e.g. Settings) do not drop their opening frames.
+                withFrameNanos { }
+            }
             launch {
                 progress.animateTo(
                     targetValue = 1f,
@@ -400,6 +427,61 @@ fun FloatingDialog(
             confirmButton = confirmButton,
             dismissButton = dismissButton,
         )
+    }
+}
+
+/**
+ * In-window modal glass dialog rendered inside the root overlay (`EditorOverlays` / `MainActivity`)
+ * instead of an OS `AlertDialog` window, so dynamic internal expansions animate without
+ * `WindowManager` resize jitter.
+ */
+@Composable
+fun InWindowFloatingDialog(
+    onDismissRequest: () -> Unit,
+    widthModifier: Modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+    scrollable: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val closing = LocalFloatingSurfaceClosing.current
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (closing) 0f else ModalScrim.alpha,
+        animationSpec = tween(
+            if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
+        ),
+    )
+    val scheme = MaterialTheme.colorScheme
+    val dialogGlass = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
+    val cardShape = AlertDialogDefaults.shape
+    BackHandler(onBack = onDismissRequest)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(ModalScrim.copy(alpha = scrimAlpha))
+            .pointerInput(Unit) { detectTapGestures { onDismissRequest() } }
+            .imePadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        MaterialTheme(colorScheme = scheme.copy(surface = dialogGlass, surfaceTint = dialogGlass)) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+                Column(
+                    Modifier
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .then(widthModifier)
+                        .liquidGlassSpringAnimation(
+                            expanded = !closing,
+                            origin = TransformOrigin(0.5f, 0.5f),
+                            role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
+                        )
+                        .clip(cardShape)
+                        .background(dialogGlass, cardShape)
+                        .floatingRim()
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .padding(24.dp)
+                        .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    content = content,
+                )
+            }
+        }
     }
 }
 

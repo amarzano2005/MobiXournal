@@ -1,11 +1,5 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,12 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ImportCardLayout
 import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.PageRangePlan
-import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.InWindowFloatingDialog
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import java.io.File
 
 /**
@@ -81,23 +76,29 @@ fun ImportPdfDialog(
         ImportCardLayout.cardWidth(screenWidth.toFloat()),
         LocalDensity.current.fontScale,
     )
-    FloatingDialog(
+    val widthMod = if (twoColumn) {
+        Modifier.fillMaxWidth(0.92f).widthIn(max = 820.dp)
+    } else {
+        Modifier.widthIn(max = 420.dp).fillMaxWidth()
+    }
+    InWindowFloatingDialog(
         onDismissRequest = onDismiss,
-        properties = if (twoColumn) DialogProperties(usePlatformDefaultWidth = false) else DialogProperties(),
-        modifier = if (twoColumn) Modifier.fillMaxWidth(0.92f).widthIn(max = 820.dp) else Modifier,
-        title = { ImportPdfHeading(request) },
-        text = {
-            BoxWithConstraints {
-                ImportDialogBody(
-                    request = request,
-                    merging = merging,
-                    twoColumn = twoColumn,
-                    onEdit = onEdit,
-                    modifier = Modifier.heightIn(max = maxHeight).verticalScroll(scroll),
-                )
-            }
-        },
-        confirmButton = {
+        widthModifier = widthMod,
+        scrollable = false,
+    ) {
+        ImportPdfHeading(request)
+        Spacer(Modifier.height(16.dp))
+        BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
+            ImportDialogBody(
+                request = request,
+                merging = merging,
+                twoColumn = twoColumn,
+                onEdit = onEdit,
+                modifier = Modifier.heightIn(max = maxHeight).verticalScroll(scroll),
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             ImportFooterActions(
                 mode = mode,
                 count = request.count,
@@ -106,9 +107,8 @@ fun ImportPdfDialog(
                 onConfirm = { onConfirm(mode) },
                 onDismiss = onDismiss,
             )
-        },
-        dismissButton = null,
-    )
+        }
+    }
 }
 
 @Composable
@@ -329,7 +329,7 @@ private fun BookmarkField(
             bringIntoView.bringIntoView()
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         ImportOptionCard(
             selected = request.bookmark,
             glyph = ChromeGlyph.BOOKMARK,
@@ -338,18 +338,17 @@ private fun BookmarkField(
             isRadio = false,
             onClick = { onEdit { it.copy(bookmark = !it.bookmark) } },
         )
-        AnimatedVisibility(
-            visible = request.bookmark,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
-        ) {
-            OutlinedTextField(
-                value = request.bookmarkTitle,
-                onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
-                label = { Text("Bookmark title") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
-            )
+        SmoothExpandVisibility(visible = request.bookmark) {
+            Column(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = request.bookmarkTitle,
+                    onValueChange = { title -> onEdit { it.copy(bookmarkTitle = title.take(80)) } },
+                    label = { Text("Bookmark title") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
+                )
+            }
         }
     }
 }

@@ -74,6 +74,8 @@ data class ToolbarPagesCallbacks(
     val onSaveBackgroundAsDefault: (String, Double, Int) -> Unit = { _, _, _ -> },
     /** Lay a finished template (Cornell, music stave, …) over the page. */
     val onStationery: (Stationery) -> Unit = {},
+    /** Open the Page setup dialog in the root overlay. */
+    val onOpenPageSetup: () -> Unit = {},
 )
 
 /**

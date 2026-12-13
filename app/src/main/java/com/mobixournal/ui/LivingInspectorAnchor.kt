@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.ui.theme.FloatingSurface
 import com.mobixournal.ui.theme.LocalFloatingSurfaceClosing
-import com.mobixournal.ui.theme.liquidGlassContentSize
 import com.mobixournal.ui.theme.liquidGlassSpringAnimation
 import kotlin.math.roundToInt
 
@@ -229,7 +228,7 @@ internal fun LivingInspectorAnchor(
             .heightIn(max = maxH)
             .padding(4.dp),
     ) {
-        Box(modifier = Modifier.liquidGlassContentSize()) {
+        Box {
             content(dragModifier)
         }
     }

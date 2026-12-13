@@ -60,7 +60,6 @@ import kotlin.math.abs
  */
 @Composable
 internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
-    var setupOpen by remember { mutableStateOf(false) }
     ToolbarPopupButton(
         icon = ChromeGlyph.DESCRIPTION.imageVector(),
         contentDescription = "Pages",
@@ -79,7 +78,8 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
                 )
             }
             PageSetupHeroRow(callbacks) {
-                setupOpen = true
+                dismiss()
+                callbacks.onOpenPageSetup()
             }
             HorizontalDivider(
                 modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
@@ -89,38 +89,6 @@ internal fun PagesPopupButton(callbacks: ToolbarPagesCallbacks) {
             QuickSizeFooterStrip(callbacks)
         }
     }
-    PageSetupDialog(
-        open = setupOpen,
-        initialWidthPt = callbacks.pageSize?.first ?: callbacks.defaultPageSize.first,
-        initialHeightPt = callbacks.pageSize?.second ?: callbacks.defaultPageSize.second,
-        defaultWidthPt = callbacks.defaultPageSize.first,
-        defaultHeightPt = callbacks.defaultPageSize.second,
-        defaultStyle = callbacks.defaultBackgroundStyle,
-        defaultRulingMm = callbacks.defaultBackgroundRulingMm,
-        defaultColor = callbacks.defaultBackgroundColor,
-        unit = callbacks.sizeUnit,
-        backgroundStyle = callbacks.backgroundStyle,
-        backgroundConfig = callbacks.backgroundConfig,
-        backgroundColor = callbacks.backgroundColor,
-        onUnit = callbacks.onPageSizeUnit,
-        onApply = { w, h, style, config, color ->
-            setupOpen = false
-            if (callbacks.pageSize != null) callbacks.onPageSize(w, h)
-            if (style != null) {
-                callbacks.onBackgroundStyle(style)
-                callbacks.onBackgroundConfig(config)
-                callbacks.onBackgroundColor(color)
-            }
-        },
-        onSaveAsDefault = { w, h, style, rulingMm, color ->
-            callbacks.onSaveAsDefault(w, h)
-            if (style != null) callbacks.onSaveBackgroundAsDefault(style, rulingMm, color)
-        },
-        onStationery = { kind ->
-            callbacks.onStationery(kind)
-        },
-        onDismiss = { setupOpen = false },
-    )
 }
 
 @Composable

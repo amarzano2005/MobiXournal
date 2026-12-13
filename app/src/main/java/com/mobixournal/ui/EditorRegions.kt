@@ -955,6 +955,7 @@ internal fun toolbarPagesCallbacks(
             onSettingsChange(liveSettings)
         },
         onStationery = { surface?.applyStationery(it) },
+        onOpenPageSetup = { ui.showPageSetupDialog = true },
     )
 }
 

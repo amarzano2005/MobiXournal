@@ -69,7 +69,7 @@ import com.mobixournal.render.PdfOutlineSeeding
 import com.mobixournal.ui.theme.PanelEdgeAir
 import com.mobixournal.ui.theme.rememberChromeColor
 import com.mobixournal.ui.theme.rememberChromeInk
-import com.mobixournal.ui.theme.liquidGlassFadeTransform
+import com.mobixournal.ui.theme.smoothSectionTransform
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 
 internal enum class NavigationTab(val label: String) { PAGES("Pages"), BOOKMARKS("Bookmarks") }
@@ -316,7 +316,7 @@ private fun DocumentNavigationLane(
             }
             AnimatedContent(
                 targetState = ui.navigationTab,
-                transitionSpec = { liquidGlassFadeTransform() },
+                transitionSpec = { smoothSectionTransform(animateSize = false) },
                 modifier = Modifier.weight(1f),
                 label = "NavigationTab",
             ) { tab ->

@@ -1,10 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.mobixournal.ui.theme.smoothSectionTransform
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -162,7 +159,7 @@ private fun ShapeInspectorPanel(
 
         AnimatedContent(
             targetState = tab,
-            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) },
+            transitionSpec = { smoothSectionTransform(animateSize = true) },
             label = "shapeInspectorTab",
             modifier = Modifier
                 .weight(1f, fill = false)

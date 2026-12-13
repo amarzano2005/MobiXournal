@@ -2,10 +2,7 @@ package com.mobixournal.ui
 
 import android.graphics.RectF
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.mobixournal.ui.theme.smoothSectionTransform
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -343,7 +340,7 @@ private fun PlotInspectorBody(
 ) {
     AnimatedContent(
         targetState = tab,
-        transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(110)) },
+        transitionSpec = { smoothSectionTransform(animateSize = true) },
         label = "plotInspectorTab",
         modifier = modifier
             .fillMaxWidth()

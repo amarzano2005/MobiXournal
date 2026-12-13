@@ -1,14 +1,6 @@
 package com.mobixournal.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,7 +37,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -57,8 +48,9 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.StrokePrecision
 import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.liquidGlassContentSize
+import com.mobixournal.ui.theme.smoothSectionTransform
 import kotlin.math.max
 
 /**
@@ -143,25 +135,7 @@ private fun InkPrecisionGroup(
                     // 6.dp spacedBy gap doesn't snap away when the exit animation completes.
                     Column(modifier = Modifier.fillMaxWidth()) {
                         StrokePrecisionGlyph(precision = precision, selected = selected)
-                        AnimatedVisibility(
-                            visible = selected,
-                            enter = expandVertically(
-                                animationSpec = tween<IntSize>(durationMillis = 200, easing = LinearEasing),
-                                expandFrom = Alignment.Top,
-                            ) + scaleIn(
-                                animationSpec = tween(durationMillis = 200, easing = LinearEasing),
-                                initialScale = 0.94f,
-                                transformOrigin = TransformOrigin(0.5f, 0f),
-                            ) + fadeIn(animationSpec = tween(durationMillis = 200, easing = LinearEasing)),
-                            exit = shrinkVertically(
-                                animationSpec = tween<IntSize>(durationMillis = 200, easing = LinearEasing),
-                                shrinkTowards = Alignment.Top,
-                            ) + scaleOut(
-                                animationSpec = tween(durationMillis = 200, easing = LinearEasing),
-                                targetScale = 0.94f,
-                                transformOrigin = TransformOrigin(0.5f, 0f),
-                            ) + fadeOut(animationSpec = tween(durationMillis = 200, easing = LinearEasing)),
-                        ) {
+                        SmoothExpandVisibility(visible = selected) {
                             StrokePrecisionMetrics(precision = precision)
                         }
                     }
@@ -407,7 +381,7 @@ private fun DoubleTapZonesDiagram() {
 @Composable
 private fun PenSideButtonGroup(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Pen side button") {
-        Column(Modifier.liquidGlassContentSize()) {
+        Column {
             PenSideButtonIllustration(Modifier.padding(top = 6.dp, bottom = 14.dp))
             SettingsAdaptiveGrid(
                 itemCount = 2,
@@ -433,19 +407,25 @@ private fun PenSideButtonGroup(settings: AppSettings, onChange: (AppSettings) ->
 @Composable
 private fun PressureGroup(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     SettingsGroup("Pressure") {
-        Column(Modifier.liquidGlassContentSize()) {
+        Column {
             SwitchRow(
                 title = "Pressure sensitivity",
                 subtitle = "Vary stroke width based on pen pressure; off draws uniform strokes.",
                 checked = settings.pressureEnabled,
                 onCheckedChange = { onChange(settings.copy(pressureEnabled = it)) },
             )
-            if (!settings.pressureEnabled) {
-                SettingsDivider()
-                SettingsNote("Uniform fixed stroke width active — pressure curve controls hidden.")
-            }
-            AnimatedVisibility(visible = settings.pressureEnabled) {
-                SettingsAccentBlock {
+            AnimatedContent(
+                targetState = settings.pressureEnabled,
+                transitionSpec = { smoothSectionTransform(animateSize = true) },
+                label = "PressureControls",
+            ) { enabled ->
+                if (!enabled) {
+                    Column(Modifier.fillMaxWidth()) {
+                        SettingsDivider()
+                        SettingsNote("Uniform fixed stroke width active — pressure curve controls hidden.")
+                    }
+                } else {
+                    SettingsAccentBlock {
                     PressureCurvePreview(
                         minPressure = settings.minimumPressure,
                         multiplier = settings.pressureMultiplier,
@@ -512,6 +492,7 @@ private fun PressureGroup(settings: AppSettings, onChange: (AppSettings) -> Unit
                         enabled = defaults != settings,
                         onReset = { onChange(defaults) },
                     )
+                }
                 }
             }
         }
