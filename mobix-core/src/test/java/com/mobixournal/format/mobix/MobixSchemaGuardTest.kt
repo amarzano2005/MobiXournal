@@ -245,7 +245,10 @@ class MobixSchemaGuardTest {
         """,
         "text" to """
             {"type":"text","id":"txt_1","font":"Sans 12","size":12.0,"x":10.0,"y":20.0,
-             "color":"#000000ff","content":"hello","attrs":{"a":"b"}}
+             "color":"#000000ff","content":"hello","widthPt":220.0,
+             "runs":[{"text":"hello","bold":true,"italic":true,"underline":true,"strikethrough":true,
+                      "color":"#112233ff","highlightColor":"#fef08aff","font":"Serif","size":14.0}],
+             "align":"CENTER","lineSpacing":1.4,"listKind":"BULLET","attrs":{"a":"b"}}
         """,
         "image" to """
             {"type":"image","id":"img_1","bounds":{"left":1.0,"top":2.0,"right":3.0,"bottom":4.0},

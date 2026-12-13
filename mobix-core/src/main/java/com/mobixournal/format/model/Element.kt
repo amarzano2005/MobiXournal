@@ -100,10 +100,44 @@ data class Stroke(
     val unknown: Map<String, JsonNode> = emptyMap(),
 ) : Element
 
+/** Horizontal paragraph alignment inside a wrapped [TextElement]. */
+enum class TextAlign {
+    LEFT,
+    CENTER,
+    RIGHT,
+    JUSTIFY,
+}
+
+/** Paragraph list style for a [TextElement]. */
+enum class TextListKind {
+    NONE,
+    BULLET,
+    NUMBERED,
+}
+
+/**
+ * A styled inline span inside a [TextElement]. Null styling properties inherit from the parent
+ * [TextElement]'s `font`, `size`, and `color`.
+ */
+data class TextRun(
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    val strikethrough: Boolean = false,
+    val color: Int? = null,
+    val highlightColor: Int? = null,
+    val font: String? = null,
+    val size: Double? = null,
+)
+
 /**
  * A `<text>` box: content anchored at (x, y) top-left, in the given font/size (pt)/colour.
  * [extraAttrs] preserves attributes we don't interpret — desktop text boxes can carry the same
  * audio `fn`/`ts` pair strokes do, so dropping them would lose an audio link on save.
+ *
+ * Rich formatting and word-wrap fields ([widthPt], [runs], [align], [lineSpacing], [listKind])
+ * default to null / plain values so legacy `.xopp` and v1 `.mobix` text boxes remain unchanged.
  */
 data class TextElement(
     val font: String,
@@ -117,7 +151,33 @@ data class TextElement(
     val id: String? = null,
     /** JSON keys a newer writer put on this text box and this build did not read. */
     val unknown: Map<String, JsonNode> = emptyMap(),
-) : Element
+    /** Optional wrap width in points; null means auto-width (no word wrap). */
+    val widthPt: Double? = null,
+    /** Optional rich-text spans; null means plain [content]. */
+    val runs: List<TextRun>? = null,
+    /** Paragraph horizontal alignment (meaningful when [widthPt] is set or multi-line). */
+    val align: TextAlign = TextAlign.LEFT,
+    /** Line-height multiplier relative to the default line height. */
+    val lineSpacing: Double = 1.0,
+    /** Paragraph list decoration. */
+    val listKind: TextListKind = TextListKind.NONE,
+) : Element {
+    /** True when this box uses any rich formatting, wrap width, alignment, spacing, or list style. */
+    val isRichOrWrapped: Boolean
+        get() = widthPt != null ||
+            runs != null ||
+            align != TextAlign.LEFT ||
+            lineSpacing != 1.0 ||
+            listKind != TextListKind.NONE
+
+    /** Plain text content, derived from [runs] when present or [content] otherwise. */
+    val plainText: String
+        get() = runs?.joinToString(separator = "") { it.text } ?: content
+}
+
+/** True when [this] requires a `mobix:meta` claim to round-trip losslessly through `.xopp`. */
+val Element.isBridgeClaimable: Boolean
+    get() = isLivingEntity || (this is TextElement && isRichOrWrapped)
 
 /**
  * A layer child we don't model — a vendor or future element in a desktop-written file, or a living

@@ -213,6 +213,10 @@ object ElementBounds {
     }
 
     private fun textBounds(t: TextElement): Bounds {
+        if (t.isRichOrWrapped) {
+            val layout = RichTextLayout.layout(t)
+            return Bounds(t.x, t.y, t.x + layout.boxWidthPt, t.y + layout.boxHeightPt)
+        }
         val lines = t.content.split("\n")
         val h = lines.size * t.size * TEXT_LINE_H
         val w = TextAdvance.pt(lines.maxOfOrNull { it } ?: " ", t.size)

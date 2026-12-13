@@ -18,7 +18,10 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TexImageElement
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.format.model.Tool
 import com.mobixournal.format.model.audioRef
 
@@ -96,7 +99,10 @@ object MobixElementCodec {
         TYPE, ID, "tool", "color", "lineStyle", "lineWidth", "capStyle", "fill", "audioRef",
         BOUNDS, "points", ATTRS,
     )
-    private val TEXT_KEYS = setOf(TYPE, ID, "font", "size", "x", "y", "color", "content", ATTRS)
+    private val TEXT_KEYS = setOf(
+        TYPE, ID, "font", "size", "x", "y", "color", "content",
+        "widthPt", "runs", "align", "lineSpacing", "listKind", ATTRS,
+    )
     private val IMAGE_KEYS = setOf(TYPE, ID, BOUNDS, "asset", ATTRS)
     private val TEX_IMAGE_KEYS = setOf(
         TYPE, ID, BOUNDS, "latex", "color", "asset", "latexInAttribute", ATTRS,
@@ -193,9 +199,26 @@ object MobixElementCodec {
         out["x"] = JsonNode.of(t.x)
         out["y"] = JsonNode.of(t.y)
         out["color"] = JsonNode.of(XoppColor.format(t.color))
-        out["content"] = JsonNode.of(t.content)
+        out["content"] = JsonNode.of(if (t.runs != null && t.content.isEmpty()) t.plainText else t.content)
+        t.widthPt?.let { out["widthPt"] = JsonNode.of(it) }
+        t.runs?.let { out["runs"] = JsonNode.arr(it.map(::encodeTextRun)) }
+        if (t.align != TextAlign.LEFT) out["align"] = JsonNode.of(t.align.name)
+        if (t.lineSpacing != 1.0) out["lineSpacing"] = JsonNode.of(t.lineSpacing)
+        if (t.listKind != TextListKind.NONE) out["listKind"] = JsonNode.of(t.listKind.name)
         if (t.extraAttrs.isNotEmpty()) out[ATTRS] = MobixJson.attrsNode(t.extraAttrs)
         MobixJson.putUnknown(out, t.unknown)
+    }
+
+    private fun encodeTextRun(r: TextRun): JsonNode = MobixJson.obj { out ->
+        out["text"] = JsonNode.of(r.text)
+        if (r.bold) out["bold"] = JsonNode.of(true)
+        if (r.italic) out["italic"] = JsonNode.of(true)
+        if (r.underline) out["underline"] = JsonNode.of(true)
+        if (r.strikethrough) out["strikethrough"] = JsonNode.of(true)
+        r.color?.let { out["color"] = JsonNode.of(XoppColor.format(it)) }
+        r.highlightColor?.let { out["highlightColor"] = JsonNode.of(XoppColor.format(it)) }
+        r.font?.let { out["font"] = JsonNode.of(it) }
+        r.size?.let { out["size"] = JsonNode.of(it) }
     }
 
     private fun encodeImage(image: ImageElement, assets: MobixAssetSink): JsonNode.Obj =
@@ -270,7 +293,7 @@ object MobixElementCodec {
             // A stroke whose vocabulary this build cannot read is kept whole rather than refused: the
             // page it sits on is still the user's page.
             STROKE -> decodeStroke(node, mint, caps) ?: preserve(type, node)
-            TEXT -> decodeText(node, mint)
+            TEXT -> decodeText(node, mint) ?: preserve(type, node)
             IMAGE -> decodeImage(node, assets, mint)
             TEX_IMAGE -> decodeTexImage(node, assets, mint)
             // A known living family is modelled; one this build cannot read *whole* falls through to the
@@ -368,17 +391,50 @@ object MobixElementCodec {
         )
     }
 
-    private fun decodeText(node: JsonNode.Obj, mint: (String) -> String): TextElement = TextElement(
-        font = node.getStr("font", ""),
-        size = node.getDouble("size", 0.0),
-        x = node.getDouble("x", 0.0),
-        y = node.getDouble("y", 0.0),
-        color = XoppColor.parse(node.getStrOrNull("color")),
-        content = node.getStr("content", ""),
-        extraAttrs = MobixJson.readAttrs(node),
-        id = node.getStrOrNull(ID) ?: mint(ElementId.TEXT),
-        unknown = MobixJson.unknownFields(node, TEXT_KEYS),
-    )
+    private fun decodeText(node: JsonNode.Obj, mint: (String) -> String): TextElement? {
+        val alignName = node.getStr("align", TextAlign.LEFT.name)
+        val align = TextAlign.entries.firstOrNull { it.name == alignName } ?: return null
+        val listName = node.getStr("listKind", TextListKind.NONE.name)
+        val listKind = TextListKind.entries.firstOrNull { it.name == listName } ?: return null
+        val runs = if (node.has("runs")) {
+            val arr = node.getArr("runs") ?: return null
+            arr.list.map { decodeTextRun(it) ?: return null }
+        } else {
+            null
+        }
+        return TextElement(
+            font = node.getStr("font", ""),
+            size = node.getDouble("size", 0.0),
+            x = node.getDouble("x", 0.0),
+            y = node.getDouble("y", 0.0),
+            color = XoppColor.parse(node.getStrOrNull("color")),
+            content = node.getStr("content", ""),
+            extraAttrs = MobixJson.readAttrs(node),
+            id = node.getStrOrNull(ID) ?: mint(ElementId.TEXT),
+            unknown = MobixJson.unknownFields(node, TEXT_KEYS),
+            widthPt = node.getDoubleOrNull("widthPt"),
+            runs = runs,
+            align = align,
+            lineSpacing = node.getDouble("lineSpacing", 1.0),
+            listKind = listKind,
+        )
+    }
+
+    private fun decodeTextRun(node: JsonNode): TextRun? {
+        val obj = node as? JsonNode.Obj ?: return null
+        val text = obj.getStrOrNull("text") ?: return null
+        return TextRun(
+            text = text,
+            bold = obj.getBool("bold", false),
+            italic = obj.getBool("italic", false),
+            underline = obj.getBool("underline", false),
+            strikethrough = obj.getBool("strikethrough", false),
+            color = obj.getStrOrNull("color")?.let(XoppColor::parse),
+            highlightColor = obj.getStrOrNull("highlightColor")?.let(XoppColor::parse),
+            font = obj.getStrOrNull("font"),
+            size = obj.getDoubleOrNull("size"),
+        )
+    }
 
     private fun decodeImage(node: JsonNode.Obj, assets: MobixAssetSource, mint: (String) -> String): ImageElement {
         val box = node.getObj(BOUNDS) ?: throw MobixContainer.MalformedMobixException("an image element has no bounds")

@@ -19,6 +19,7 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.isBridgeClaimable
 import com.mobixournal.format.model.isLivingEntity
 
 /**
@@ -109,7 +110,7 @@ object XoppSynthesis {
             val at = out.size
             val ink = inkOf(element, gaps)
             out += ink
-            if (element.isLivingEntity && ink.isNotEmpty()) {
+            if (element.isBridgeClaimable && ink.isNotEmpty()) {
                 claims += MobixMetaClaim(
                     page = pageIndex,
                     layer = layerIndex,
@@ -157,7 +158,8 @@ object XoppSynthesis {
      * entry — when this build cannot draw it.
      */
     private fun inkOf(element: Element, gaps: MutableList<Uncompilable>): List<Element> = when (element) {
-        is Stroke, is TextElement, is ImageElement, is TexImageElement -> listOf(element)
+        is Stroke, is ImageElement, is TexImageElement -> listOf(element)
+        is TextElement -> RichTextInk.of(element)
         // A living formula compiles to the one math element a `.xopp` has ([MathBlockInk]).
         is MathBlockElement -> listOf(MathBlockInk.texImage(element))
         is PlotElement, is TableElement, is ParametricShapeElement, is CircuitElement, is SplineElement -> {

@@ -14,6 +14,28 @@
     "y": { "type": "number", "default": 0.0 },
     "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$", "default": "#000000ff" },
     "content": { "type": "string", "default": "" },
+    "widthPt": { "type": "number" },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "bold": { "type": "boolean" },
+          "italic": { "type": "boolean" },
+          "underline": { "type": "boolean" },
+          "strikethrough": { "type": "boolean" },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$" },
+          "highlightColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$" },
+          "font": { "type": "string" },
+          "size": { "type": "number" }
+        }
+      }
+    },
+    "align": { "type": "string", "enum": ["LEFT", "CENTER", "RIGHT", "JUSTIFY"], "default": "LEFT" },
+    "lineSpacing": { "type": "number", "default": 1.0 },
+    "listKind": { "type": "string", "enum": ["NONE", "BULLET", "NUMBERED"], "default": "NONE" },
     "attrs": { "type": "object", "additionalProperties": { "type": "string" } }
   },
   "additionalProperties": true

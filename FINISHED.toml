@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-core-rich-text-model"
+title = "Extend TextElement for rich runs, word-wrap, layout, and .xopp bridge"
+description = "Extended TextElement with rich runs, word-wrap, alignment, spacing, and listKind; updated MobixElementCodec, text.schema.json, RichTextLayout, ElementBounds, RichTextInk, XoppSynthesis, and MobixMeta."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-13
+tags = ["text", "mobix-core"]
+design = "none: mobix-core data model, codec, layout, and .xopp synthesis only"
+
+[[task]]
 id = "unify-mobile-resize-animations"
 title = "Unify mobile resize/expand animations and eliminate jitter"
 description = "Unified Android and shared SectionMotion resize/expand animations (260ms expand, 220ms collapse, CubicBezierEasing(0.2,0,0,1)) across SmoothExpandVisibility, smoothSectionTransform, and smoothContainerSize(); migrated dynamic resizing dialogs (PageRangeDialog, ExportPdfDialog, PageSetupDialog, ImportPdfDialog, PlotGraphDialog) to InWindowFloatingDialog; removed competing nested animateContentSize calls in Settings, Plot, and LivingInspectorAnchor; added MotionContractGuardTest and updated docs."

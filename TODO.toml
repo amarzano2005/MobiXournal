@@ -516,3 +516,68 @@ depends_on = ["scope-cloud-sync-webdav"]
 reviewed = 2026-12-02
 rebuild = false
 emulator_debug = false
+
+[[task]]
+id = "mobix-word-text-redesign"
+title = "Epic: Word-like rich text authoring, formatting & word-wrap across core, desktop, and Android"
+description = "Goal: Redesign text insertion, inline editing, rich-text formatting (runs, font, size, color, highlight, alignment, lists, line spacing), and resizable word-wrap across mobix-core, Windows desktop, and Android tablet/mobile. Completion criteria: All 4 child tasks shipped with lossless .mobix v1 compatibility, .xopp synthesis/revival, PDF/SVG export, search indexing, and updated architecture docs."
+status = "active"
+level = "epic"
+category = "feature"
+urgency = "high"
+order = 2160
+created = 2026-12-13
+tags = ["text", "ui"]
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "desktop-word-text-ribbon-and-box"
+title = "Windows desktop Word-style contextual text ribbon, color/font flyouts & resize handles"
+description = "Upgrade TextEditor.kt, DesktopTextBox.kt, TextAuthoring.kt, and ToolStrips.kt in desktop/ to support: (1) drag-border move and right-edge resize handle for live word-wrap (widthPt); (2) Word-style contextual Text Ribbon (Font searchable flyout, Size flyout + steppers, B/I/U/S, Split Ink Color flyout with 8x5 matrix + Recent + expandable HSV ColourPickerPanel, Split Highlight flyout, Paragraph alignment/lists/line-spacing, Clear formatting); (3) floating mini-toolbar on text selection and Ctrl+B/I/U/L/E/R shortcuts. Follow docs/interface-contract.md flat workstation tokens. Verify with :desktop:test, DesktopThemeTest, DesktopTextPaintTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 2180
+created = 2026-12-13
+tags = ["text", "desktop"]
+epic = "mobix-word-text-redesign"
+depends_on = ["mobix-core-rich-text-model"]
+targets = ["desktop/src/main/java/com/mobixournal/desktop/tools/TextEditor.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopTextBox.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/TextAuthoring.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/ToolStrips.kt"]
+rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "android-inline-text-and-floating-bar"
+title = "Android inline on-canvas text editing and direct floating formatting bar above IME"
+description = "Replace modal TextBoxDialog editing with inline on-canvas rich-text editing in app/, keeping the active cursor/selection auto-panned above WindowInsets.ime, supporting double-tap edit from Select (LivingEditTargets.kt), and fixing TextEditController.kt to preserve target x/y, id, extraAttrs, and unknown fields. Dock a single frosted-glass floating formatting bar directly above the IME with direct inline controls (no submenus): font cycle pill, -/size/+ steppers, B/I/U/S, quick ink color dots, highlight toggle, list, alignment cycle, and Done, plus touch-friendly move/wrap handles. Verify with :app:testDebugUnitTest, ColorContractGuardTest, GlassControlBorderGuardTest, DocsGuardTest, SourceStructureTest, scripts/release-apk.sh, and emulator verification."
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 2190
+created = 2026-12-13
+tags = ["text", "android"]
+epic = "mobix-word-text-redesign"
+depends_on = ["mobix-core-rich-text-model"]
+targets = ["app/src/main/java/com/mobixournal/ui/EditorDialogs.kt", "app/src/main/java/com/mobixournal/render/TextEditController.kt", "app/src/main/java/com/mobixournal/render/LivingEditTargets.kt"]
+rebuild = true
+emulator_debug = true
+
+[[task]]
+id = "text-search-pdf-svg-and-docs"
+title = "Update PDF/SVG export, search index, and architecture docs for rich text"
+description = "Update PageTextIndex.kt, DocumentSearch.kt, PdfPagePlan.kt, and PageSvgWriter.kt in mobix-core to render and index wrapped rich-text runs accurately. Add fixtures/tests in XoppExportCoverageTest and MobixV1FixturesTest. Update docs/element-authoring.md, docs/mobix-elements.md, and docs/guide-limitations.md in the same commit. Verify with :mobix-core:test, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "active"
+level = "task"
+category = "feature"
+urgency = "normal"
+order = 2200
+created = 2026-12-13
+tags = ["text", "docs"]
+epic = "mobix-word-text-redesign"
+depends_on = ["desktop-word-text-ribbon-and-box", "android-inline-text-and-floating-bar"]
+targets = ["mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt", "mobix-core/src/main/java/com/mobixournal/render/PdfPagePlan.kt", "mobix-core/src/main/java/com/mobixournal/render/PageSvgWriter.kt", "docs/element-authoring.md"]
+rebuild = false
+emulator_debug = false

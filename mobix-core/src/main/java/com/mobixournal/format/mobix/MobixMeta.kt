@@ -4,7 +4,7 @@ import com.mobixournal.format.json.JsonNode
 import com.mobixournal.format.json.JsonParser
 import com.mobixournal.format.json.JsonWriter
 import com.mobixournal.format.model.Element
-import com.mobixournal.format.model.isLivingEntity
+import com.mobixournal.format.model.isBridgeClaimable
 
 /**
  * One **claim** the bridge block makes about an exported `.xopp`: the living entity [element] was
@@ -119,7 +119,7 @@ data class MobixMetaBlock(
             val element = runCatching {
                 MobixElementCodec.decode(elementNode, MobixAssetSource { null }, mint = { id -> id })
             }.getOrNull() ?: return null
-            if (!element.isLivingEntity) return null
+            if (!element.isBridgeClaimable) return null
             return MobixMetaClaim(
                 page = node.getInt("page", 0),
                 layer = node.getInt("layer", 0),
