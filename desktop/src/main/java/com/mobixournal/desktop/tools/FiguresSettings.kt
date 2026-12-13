@@ -20,7 +20,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun FiguresSettings(policy: DesktopSettingsState) {
     FigureRecognitionSettings(policy)
-    FigureLockSettings(policy)
     SettingsGroup("Placement") {
         val shape = policy.figures.shape
         SettingsRow(
@@ -30,6 +29,7 @@ internal fun FiguresSettings(policy: DesktopSettingsState) {
             onClick = { policy.figures.chooseShape(shape.copy(snapToGrid = !shape.snapToGrid)) },
         ) { SettingsSwitch(shape.snapToGrid) }
     }
+    FigureLockSettings(policy)
     TriangleSettings(policy, onCustomize = { policy.figures.openDialog(DesktopTool.TRIANGLE) })
     TrapezoidSettings(policy, onCustomize = { policy.figures.openDialog(DesktopTool.TRAPEZOID) })
 }
