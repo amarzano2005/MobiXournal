@@ -77,7 +77,7 @@ internal fun PenParametersModal(
                 DesktopButton(
                     label = "Restore defaults",
                     onClick = policy::resetPressureToDefaults,
-                    variant = DesktopButtonVariant.Secondary,
+                    variant = DesktopButtonVariant.DestructiveOutline,
                     enabled = canReset,
                 )
                 DesktopButton(

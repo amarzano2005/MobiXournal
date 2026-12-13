@@ -162,9 +162,10 @@ reads — because the hand decides how hard it presses while the device decides 
   difference nobody can see between the phone's widths and the window's. With sensitivity **off** every
   stroke is drawn at its
   set width and the sliders show their stored values. The surface's hamburger menu offers **Pen parameters…**,
-  opening the floating `PenParametersModal` with those same drawing rows and presets (`DesktopDialogFrame`)
-  so they can be tuned mid-drawing without opening full Settings — the stream itself remains on the
-  Settings page only, since which driver is open is not a fact about the stroke being made.
+  opening the floating `PenParametersModal` with those same drawing rows, presets (`DesktopDialogFrame`),
+  and a `DestructiveOutline` **Restore defaults** action so they can be tuned mid-drawing without opening
+  full Settings — the stream itself remains on the Settings page only, since which driver is open is not
+  a fact about the stroke being made.
 - **Pressure → Presets** — named pairs as single-bordered `28 dp` chips on the `4 dp` corner (`borderStrong` at rest, accent border with `14%` wash when active; [§6](interface-contract.md#6-states-five-all-of-them-drawn)). One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`), the inline pencil icon renames that preset in place, a **red ×** removes it when more than one exists, and `+ New` opens the name field (`DesktopTextField`). Moving a slider edits the active preset's values.
 - **Stroke precision** uses the [same four levels as Android](gestures.md#stroke-smoothing). **Restore to defaults** in **Pressure curve** restores the floor and multiplier (0.05 and 1.00×).
 - **Active area → Mapped surface** (`tablet.activeArea`): *Full* is the driver's own **system context**, the
