@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,7 +86,7 @@ internal fun BoxScope.PageSetupHost(state: DesktopShellState) {
     val open = state.pageSetup
     GlassPresence(visible = open != null) {
         val tab = state.active ?: return@GlassPresence
-        val page = state.activePage() ?: return@GlassPresence
+        val page = remember(tab, tab.page, tab.document.edits) { state.activePage() } ?: return@GlassPresence
         Box(
             Modifier
                 .fillMaxSize()
@@ -277,12 +278,14 @@ private fun PaperSection(page: Page, onStyle: (String) -> Unit, onSpacing: (Doub
                     onClick = { onSpacing(mm) },
                 )
             }
-            Text(
-                String.format(Locale.US, "%.1f mm", currentMm),
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-                modifier = Modifier.padding(start = 6.dp),
-            )
+            if (PageSetup.SPACING_MM.none { abs(currentMm - it) < 0.05 }) {
+                Text(
+                    String.format(Locale.US, "%.1f mm", currentMm),
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.numeric,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
         }
     }
 }
