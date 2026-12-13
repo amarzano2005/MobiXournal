@@ -157,7 +157,7 @@ class DesktopTextAuthoringTest {
     }
 
     @Test
-    fun `a second press commits the first box before opening the next`() {
+    fun `a second press commits the first box and closes, and the next press opens a new box`() {
         val state = DesktopShellState()
         val tab = state.tabs.open(DocumentLoader.load(notebook()))
         state.textBox.begin(tab, 100.0, 100.0, 595.0, 842.0, state.ink) { _, _ -> }
@@ -165,7 +165,10 @@ class DesktopTextAuthoringTest {
         state.textBox.begin(tab, 300.0, 400.0, 595.0, 842.0, state.ink) { _, _ -> }
 
         assertEquals("the first box was written", listOf("first"), texts(tab))
-        assertEquals("and the second is open", 300.0, state.textBox.box!!.x, 1e-9)
+        assertNull("clicking empty paper closes the active box instead of spawning a phantom cursor", state.textBox.box)
+
+        state.textBox.begin(tab, 300.0, 400.0, 595.0, 842.0, state.ink) { _, _ -> }
+        assertEquals("and the next press opens a new box", 300.0, state.textBox.box!!.x, 1e-9)
         assertEquals("", state.textBox.box!!.text)
     }
 

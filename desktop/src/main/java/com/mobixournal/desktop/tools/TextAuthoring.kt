@@ -145,6 +145,8 @@ data class TextBoxDraft(
     val lineSpacing: Double = 1.0,
     /** Paragraph list style. */
     val listKind: TextListKind = TextListKind.NONE,
+    /** Pending inline style applied to newly typed characters when selection is collapsed. */
+    val typingStyle: TextRun? = null,
 ) {
 
     /** The typing, as the element and the painter read it. */
@@ -196,8 +198,21 @@ data class TextBoxDraft(
 
     /** The same box with the field's own answer — text **and** caret — taken over. */
     fun withField(value: TextFieldValue): TextBoxDraft {
-        val nextRuns = runs?.let { DesktopRichText.syncRunsWithTextChange(it, typing.text, value.text) }
-        return copy(typing = value, runs = nextRuns)
+        val textChanged = value.text != typing.text
+        val baseRuns = if (textChanged && runs == null && typingStyle != null) {
+            listOf(TextRun(text = typing.text))
+        } else {
+            runs
+        }
+        val nextRuns = baseRuns?.let {
+            DesktopRichText.syncRunsWithTextChange(it, typing.text, value.text, typingStyle)
+        }
+        val clearTypingStyle = !value.selection.collapsed || value.selection.start != typing.selection.start && !textChanged
+        return copy(
+            typing = value,
+            runs = nextRuns,
+            typingStyle = if (clearTypingStyle) null else typingStyle,
+        )
     }
 
     /** Move the box anchor by ([dxPt], [dyPt]) clamped to the page. */
@@ -211,9 +226,14 @@ data class TextBoxDraft(
         widthPt = newWidthPt.coerceIn(60.0, (pageW - x).coerceAtLeast(60.0)),
     )
 
-    /** Apply an inline style change to the active selection (or whole box when collapsed). */
-    fun withRunStyle(transform: (TextRun) -> TextRun): TextBoxDraft =
-        copy(runs = DesktopRichText.applyStyle(runs, text, typing.selection, transform))
+    /** Apply an inline style change to the active selection, or update [typingStyle] when collapsed. */
+    fun withRunStyle(transform: (TextRun) -> TextRun): TextBoxDraft {
+        if (typing.selection.collapsed && text.isNotEmpty()) {
+            val base = typingStyle ?: DesktopRichText.activeRunStyle(this)
+            return copy(typingStyle = transform(base))
+        }
+        return copy(runs = DesktopRichText.applyStyle(runs, text, typing.selection, transform))
+    }
 
     /** Clear inline formatting on the active selection (or whole box when collapsed). */
     fun withoutFormatting(): TextBoxDraft {

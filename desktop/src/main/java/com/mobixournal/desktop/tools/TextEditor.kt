@@ -129,7 +129,20 @@ internal fun TextBoxHost(
     val visual = rememberRichVisualTransformation(box, zoom)
     val scalePx = (zoom * density).coerceAtLeast(0.1f)
     val widthMod = if (box.widthPt != null) Modifier.width((box.widthPt.toFloat() * zoom).dp) else Modifier.wrapContentWidth(unbounded = true)
-    val frameBorderMod = if (box.widthPt != null) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = 0.7f), DesktopTheme.controlShape) else Modifier
+    val frameBorderMod = if (box.widthPt != null) {
+        Modifier
+            .border(1.dp, DesktopTheme.accent.copy(alpha = 0.7f), DesktopTheme.controlShape)
+            .pointerHoverIcon(PointerIcon(Cursor(Cursor.MOVE_CURSOR)))
+            .pointerInput(box.tabKey, box.page) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    textUi.onMoveBy((drag.x / scalePx).toDouble(), (drag.y / scalePx).toDouble())
+                }
+            }
+            .padding(horizontal = 5.dp, vertical = 3.dp)
+    } else {
+        Modifier
+    }
 
     Box(modifier.offset { IntOffset(leftPx, topPx) }) {
         Box(frameBorderMod) {
@@ -225,6 +238,7 @@ private fun handleTextShortcut(ev: androidx.compose.ui.input.key.KeyEvent, textU
         Key.L -> { textUi.onAlign(TextAlign.LEFT); true }
         Key.E -> { textUi.onAlign(TextAlign.CENTER); true }
         Key.R -> { textUi.onAlign(TextAlign.RIGHT); true }
+        Key.J -> { textUi.onAlign(TextAlign.JUSTIFY); true }
         else -> false
     }
 }

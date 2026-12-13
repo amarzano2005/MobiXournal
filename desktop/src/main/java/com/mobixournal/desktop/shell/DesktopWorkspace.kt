@@ -101,6 +101,7 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
                         textBox = state.textBox,
                         fallbackInk = state.ink.colour,
                         fallbackSizePt = textSizeFor(state.ink.width),
+                        onDone = { state.textBox.commit(tab, state::edited) },
                     )
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {

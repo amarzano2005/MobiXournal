@@ -11,9 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.input.TextFieldValue
+import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
 import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.rectRegion
@@ -44,9 +46,32 @@ class DesktopTextBox {
     var box: TextBoxDraft? by mutableStateOf(null)
         private set
 
+    var defaultFont: String by mutableStateOf(TEXT_FONT)
+        private set
+    var defaultSizePt: Double? by mutableStateOf(null)
+        private set
+    var defaultColour: Int? by mutableStateOf(null)
+        private set
+    var defaultBold: Boolean by mutableStateOf(false)
+        private set
+    var defaultItalic: Boolean by mutableStateOf(false)
+        private set
+    var defaultUnderline: Boolean by mutableStateOf(false)
+        private set
+    var defaultStrikethrough: Boolean by mutableStateOf(false)
+        private set
+    var defaultHighlight: Int? by mutableStateOf(null)
+        private set
+    var defaultAlign: TextAlign by mutableStateOf(TextAlign.LEFT)
+        private set
+    var defaultLineSpacing: Double by mutableStateOf(1.0)
+        private set
+    var defaultListKind: TextListKind by mutableStateOf(TextListKind.NONE)
+        private set
+
     /**
-     * Open a box at ([x], [y]) on [tab]'s page — committing any box that was already up first, because a
-     * press somewhere else is the previous box's `Esc`.
+     * Open a box at ([x], [y]) on [tab]'s page, or commit and close the open box when clicking empty
+     * paper outside it (avoiding a phantom cursor on deselect).
      */
     fun begin(
         tab: DesktopTab,
@@ -57,8 +82,45 @@ class DesktopTextBox {
         ink: DesktopInk,
         onEdited: (DesktopTab, Int) -> Unit,
     ) {
+        val wasOpen = box != null
+        val prevEditing = box?.editing
         commit(tab, onEdited)
-        box = textBoxAt(tab, x, y, pageW, pageH, ink)
+        val page = runCatching { tab.document.page(tab.page) }.getOrNull()
+        val hit = page?.let { textBoxHit(it, x, y) }
+        if (wasOpen && (hit == null || hit === prevEditing)) return
+
+        val opened = textBoxAt(tab, x, y, pageW, pageH, ink)
+        box = if (hit != null) {
+            opened
+        } else {
+            val chosenFont = FontDescription.parse(defaultFont).copy(bold = defaultBold, italic = defaultItalic).compose()
+            val chosenSize = defaultSizePt ?: opened.size
+            val chosenColour = defaultColour ?: opened.colour
+            val initialTypingStyle = if (defaultUnderline || defaultStrikethrough || defaultHighlight != null) {
+                TextRun(
+                    text = "",
+                    bold = defaultBold,
+                    italic = defaultItalic,
+                    underline = defaultUnderline,
+                    strikethrough = defaultStrikethrough,
+                    color = chosenColour,
+                    highlightColor = defaultHighlight,
+                    font = defaultFont,
+                    size = chosenSize,
+                )
+            } else {
+                null
+            }
+            opened.copy(
+                font = chosenFont,
+                size = chosenSize,
+                colour = chosenColour,
+                align = defaultAlign,
+                lineSpacing = defaultLineSpacing,
+                listKind = defaultListKind,
+                typingStyle = initialTypingStyle,
+            )
+        }
     }
 
     /**
@@ -88,98 +150,139 @@ class DesktopTextBox {
         box = box?.resizedTo(widthPt)
     }
 
-    /** Toggle bold on the selection (or whole box if collapsed). */
+    /** Toggle bold on the selection, typing cursor, or pending default. */
     fun toggleBold() {
-        val current = box ?: return
+        val current = box
+        if (current == null) {
+            defaultBold = !defaultBold
+            return
+        }
         val next = !DesktopRichText.activeRunStyle(current).bold
-        box = if (current.typing.selection.collapsed && current.runs == null) {
+        defaultBold = next
+        box = if (current.typing.selection.collapsed && current.text.isEmpty()) {
             current.withStyle(current.element().withBold(next))
         } else {
             current.withRunStyle { it.copy(bold = next) }
         }
     }
 
-    /** Toggle italic on the selection (or whole box if collapsed). */
+    /** Toggle italic on the selection, typing cursor, or pending default. */
     fun toggleItalic() {
-        val current = box ?: return
+        val current = box
+        if (current == null) {
+            defaultItalic = !defaultItalic
+            return
+        }
         val next = !DesktopRichText.activeRunStyle(current).italic
-        box = if (current.typing.selection.collapsed && current.runs == null) {
+        defaultItalic = next
+        box = if (current.typing.selection.collapsed && current.text.isEmpty()) {
             current.withStyle(current.element().withItalic(next))
         } else {
             current.withRunStyle { it.copy(italic = next) }
         }
     }
 
-    /** Toggle underline on the selection (or whole box if collapsed). */
+    /** Toggle underline on the selection, typing cursor, or pending default. */
     fun toggleUnderline() {
-        val current = box ?: return
+        val current = box
+        if (current == null) {
+            defaultUnderline = !defaultUnderline
+            return
+        }
         val next = !DesktopRichText.activeRunStyle(current).underline
+        defaultUnderline = next
         box = current.withRunStyle { it.copy(underline = next) }
     }
 
-    /** Toggle strikethrough on the selection (or whole box if collapsed). */
+    /** Toggle strikethrough on the selection, typing cursor, or pending default. */
     fun toggleStrikethrough() {
-        val current = box ?: return
+        val current = box
+        if (current == null) {
+            defaultStrikethrough = !defaultStrikethrough
+            return
+        }
         val next = !DesktopRichText.activeRunStyle(current).strikethrough
+        defaultStrikethrough = next
         box = current.withRunStyle { it.copy(strikethrough = next) }
     }
 
-    /** Set font family on the selection or whole box. */
+    /** Set font family on the selection, typing cursor, or pending default. */
     fun setFontFamily(family: String) {
+        defaultFont = family
         val current = box ?: return
-        box = if (current.typing.selection.collapsed && current.runs == null) {
+        box = if (current.typing.selection.collapsed && current.text.isEmpty()) {
             current.withStyle(current.element().withFamily(family))
         } else {
             current.withRunStyle { it.copy(font = family) }
         }
     }
 
-    /** Set font size (pt) on the selection or whole box. */
+    /** Set font size (pt) on the selection, typing cursor, or pending default. */
     fun setFontSize(sizePt: Double) {
-        val current = box ?: return
         val clamped = sizePt.coerceIn(TEXT_MIN_SIZE_PT, 72.0)
-        box = if (current.typing.selection.collapsed && current.runs == null) {
+        defaultSizePt = clamped
+        val current = box ?: return
+        box = if (current.typing.selection.collapsed && current.text.isEmpty()) {
             current.copy(size = clamped)
         } else {
             current.withRunStyle { it.copy(size = clamped) }
         }
     }
 
-    /** Set ink color on the selection or whole box. */
+    /** Set ink color on the selection, typing cursor, or pending default. */
     fun setInkColor(argb: Int) {
+        defaultColour = argb
         val current = box ?: return
-        box = if (current.typing.selection.collapsed && current.runs == null) {
+        box = if (current.typing.selection.collapsed && current.text.isEmpty()) {
             current.copy(colour = argb)
         } else {
             current.withRunStyle { it.copy(color = argb) }
         }
     }
 
-    /** Set or clear highlight color (`null` removes highlight) on the selection or whole box. */
+    /** Set or clear highlight color (`null` removes highlight) on the selection, typing cursor, or pending default. */
     fun setHighlightColor(argb: Int?) {
+        defaultHighlight = argb
         val current = box ?: return
         box = current.withRunStyle { it.copy(highlightColor = argb) }
     }
 
-    /** Set paragraph alignment on the active box. */
+    /** Set paragraph alignment on the active box or pending default. */
     fun setAlign(align: TextAlign) {
+        defaultAlign = align
         box = box?.copy(align = align)
     }
 
-    /** Set line spacing multiplier on the active box. */
+    /** Set line spacing multiplier on the active box or pending default. */
     fun setLineSpacing(spacing: Double) {
+        defaultLineSpacing = spacing
         box = box?.copy(lineSpacing = spacing)
     }
 
     /** Toggle list kind ([TextListKind.BULLET] or [TextListKind.NUMBERED]). */
     fun toggleList(kind: TextListKind) {
-        val current = box ?: return
-        box = current.copy(listKind = if (current.listKind == kind) TextListKind.NONE else kind)
+        val current = box
+        if (current == null) {
+            defaultListKind = if (defaultListKind == kind) TextListKind.NONE else kind
+            return
+        }
+        val next = if (current.listKind == kind) TextListKind.NONE else kind
+        defaultListKind = next
+        box = current.copy(listKind = next)
     }
 
-    /** Clear inline formatting on the selection or whole box. */
+    /** Clear inline formatting on the selection or pending defaults. */
     fun clearFormatting() {
-        box = box?.withoutFormatting()
+        val current = box
+        if (current == null) {
+            defaultBold = false
+            defaultItalic = false
+            defaultUnderline = false
+            defaultStrikethrough = false
+            defaultHighlight = null
+            return
+        }
+        box = current.withoutFormatting()
     }
 
     /**

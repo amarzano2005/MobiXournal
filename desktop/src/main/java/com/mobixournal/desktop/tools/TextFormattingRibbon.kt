@@ -51,14 +51,15 @@ internal fun TextFormattingRibbon(
     textBox: DesktopTextBox,
     fallbackInk: Int,
     fallbackSizePt: Double,
+    onDone: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val draft = textBox.box
     val activeStyle = remember(draft) { draft?.let { DesktopRichText.activeRunStyle(it) } }
     var openFlyout by remember { mutableStateOf(TextFlyout.NONE) }
     var lastDismissed by remember { mutableStateOf(TextFlyout.NONE to 0L) }
-    var activeInk by remember { mutableStateOf(fallbackInk) }
-    var activeHighlight by remember { mutableStateOf(0xFFFEF08A.toInt()) }
+    var activeInk by remember { mutableStateOf(textBox.defaultColour ?: fallbackInk) }
+    var activeHighlight by remember { mutableStateOf(textBox.defaultHighlight ?: 0xFFFEF08A.toInt()) }
     var showCustomHsv by remember { mutableStateOf(false) }
     val recentInks = remember {
         mutableStateListOf(0xFF2563EB.toInt(), 0xFFDC2626.toInt(), 0xFF15803D.toInt(), 0xFF7C3AED.toInt(), 0xFF18181B.toInt())
@@ -75,9 +76,16 @@ internal fun TextFormattingRibbon(
         if (openFlyout == target) openFlyout = TextFlyout.NONE
     }
 
-    val currentFont = activeStyle?.font ?: draft?.font ?: TEXT_FONT
-    val currentSize = (activeStyle?.size ?: draft?.size ?: fallbackSizePt).roundToInt()
-    val currentInk = activeStyle?.color ?: draft?.colour ?: activeInk
+    val currentFont = activeStyle?.font ?: draft?.font ?: textBox.defaultFont
+    val currentSize = (activeStyle?.size ?: draft?.size ?: textBox.defaultSizePt ?: fallbackSizePt).roundToInt()
+    val currentInk = activeStyle?.color ?: draft?.colour ?: textBox.defaultColour ?: fallbackInk
+    val isBold = activeStyle?.bold ?: textBox.defaultBold
+    val isItalic = activeStyle?.italic ?: textBox.defaultItalic
+    val isUnderline = activeStyle?.underline ?: textBox.defaultUnderline
+    val isStrike = activeStyle?.strikethrough ?: textBox.defaultStrikethrough
+    val currentAlign = draft?.align ?: textBox.defaultAlign
+    val currentList = draft?.listKind ?: textBox.defaultListKind
+    val currentSpacing = draft?.lineSpacing ?: textBox.defaultLineSpacing
 
     Box(
         modifier.fillMaxWidth().height(ToolStripMetrics.ribbonHeight).bandSurface().bandDivider(BandEdge.BOTTOM),
@@ -90,7 +98,7 @@ internal fun TextFormattingRibbon(
         ) {
             FontAndSizeGroup(currentFont, currentSize, openFlyout, toggleFlyout, dismissFlyout, textBox)
             RibbonDivider()
-            InlineStyleGroup(activeStyle, textBox)
+            InlineStyleGroup(isBold, isItalic, isUnderline, isStrike, textBox)
             ColorAndHighlightControls(
                 currentInk, activeInk, activeHighlight, openFlyout, recentInks, showCustomHsv,
                 toggleFlyout, dismissFlyout, { showCustomHsv = !showCustomHsv },
@@ -110,9 +118,9 @@ internal fun TextFormattingRibbon(
             )
             RibbonDivider()
             ParagraphControls(
-                draft?.align ?: TextAlign.LEFT,
-                draft?.listKind ?: TextListKind.NONE,
-                draft?.lineSpacing ?: 1.0,
+                currentAlign,
+                currentList,
+                currentSpacing,
                 openFlyout == TextFlyout.SPACING,
                 textBox,
                 onToggleSpacing = { toggleFlyout(TextFlyout.SPACING) },
@@ -121,6 +129,9 @@ internal fun TextFormattingRibbon(
             RibbonDivider()
             RibbonTooltipBox("Clear formatting") {
                 RibbonIconButton("Clear formatting", onClick = { textBox.clearFormatting() }) { ClearFormattingGlyph() }
+            }
+            if (draft != null) {
+                RibbonDoneButton(onDone)
             }
         }
     }
@@ -161,7 +172,7 @@ private fun FontAndSizeGroup(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(currentSize.toString(), color = DesktopTheme.ink, fontSize = 12.sp)
+                        Text(currentSize.toString(), color = DesktopTheme.ink, fontSize = 12.sp, lineHeight = 12.sp)
                         RibbonChevron()
                     }
                 }
@@ -190,7 +201,13 @@ private fun FontAndSizeGroup(
 private fun openFlyoutClose(onDismiss: (TextFlyout) -> Unit, kind: TextFlyout) = onDismiss(kind)
 
 @Composable
-private fun InlineStyleGroup(activeStyle: com.mobixournal.format.model.TextRun?, textBox: DesktopTextBox) {
+private fun InlineStyleGroup(
+    bold: Boolean,
+    italic: Boolean,
+    underline: Boolean,
+    strikethrough: Boolean,
+    textBox: DesktopTextBox,
+) {
     Row(
         Modifier
             .height(28.dp)
@@ -202,16 +219,16 @@ private fun InlineStyleGroup(activeStyle: com.mobixournal.format.model.TextRun?,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RibbonTooltipBox("Bold", "Ctrl+B") {
-            RibbonStyleToggle("B", activeStyle?.bold == true, FontWeight.Bold, FontStyle.Normal, TextDecoration.None) { textBox.toggleBold() }
+            RibbonStyleToggle("B", bold, FontWeight.Bold, FontStyle.Normal, TextDecoration.None) { textBox.toggleBold() }
         }
         RibbonTooltipBox("Italic", "Ctrl+I") {
-            RibbonStyleToggle("I", activeStyle?.italic == true, FontWeight.Normal, FontStyle.Italic, TextDecoration.None) { textBox.toggleItalic() }
+            RibbonStyleToggle("I", italic, FontWeight.Normal, FontStyle.Italic, TextDecoration.None) { textBox.toggleItalic() }
         }
         RibbonTooltipBox("Underline", "Ctrl+U") {
-            RibbonStyleToggle("U", activeStyle?.underline == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.Underline) { textBox.toggleUnderline() }
+            RibbonStyleToggle("U", underline, FontWeight.Normal, FontStyle.Normal, TextDecoration.Underline) { textBox.toggleUnderline() }
         }
         RibbonTooltipBox("Strikethrough") {
-            RibbonStyleToggle("S", activeStyle?.strikethrough == true, FontWeight.Normal, FontStyle.Normal, TextDecoration.LineThrough) { textBox.toggleStrikethrough() }
+            RibbonStyleToggle("S", strikethrough, FontWeight.Normal, FontStyle.Normal, TextDecoration.LineThrough) { textBox.toggleStrikethrough() }
         }
     }
 }
@@ -331,7 +348,7 @@ private fun RibbonDropdownButton(label: String, width: androidx.compose.ui.unit.
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = DesktopTheme.ink, fontSize = 12.sp, maxLines = 1)
+        Text(label, color = DesktopTheme.ink, fontSize = 12.sp, lineHeight = 12.sp, maxLines = 1)
         RibbonChevron()
     }
 }
@@ -399,13 +416,35 @@ private fun RibbonSplitColorButton(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 glyph()
-                Box(Modifier.width(14.dp).height(3.dp).clip(DesktopTheme.controlShape).background(barColor))
+                Box(
+                    Modifier
+                        .width(14.dp)
+                        .height(3.5.dp)
+                        .clip(DesktopTheme.controlShape)
+                        .background(barColor)
+                        .border(0.75.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                )
             }
         }
         Box(Modifier.width(1.dp).height(20.dp).background(DesktopTheme.hairline))
         Box(Modifier.height(28.dp).clickable(onClick = onExpand).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
             RibbonChevron()
         }
+    }
+}
+
+@Composable
+private fun RibbonDoneButton(onDone: () -> Unit) {
+    Box(
+        Modifier
+            .height(26.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.accent)
+            .clickable(onClick = onDone)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("Done", color = DesktopTheme.onAccent, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

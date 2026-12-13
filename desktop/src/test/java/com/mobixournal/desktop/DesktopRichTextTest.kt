@@ -74,4 +74,27 @@ class DesktopRichTextTest {
         assertEquals(0xFFFEF08A.toInt(), el.runs?.first()?.highlightColor)
         assertNull(el.runs?.last()?.highlightColor)
     }
+
+    @Test
+    fun collapsedCursorTypingStyleAppliesOnlyToNewlyTypedCharacters() {
+        val initial = TextBoxDraft(
+            tabKey = "note.mobix",
+            page = 0,
+            pageW = 595.0,
+            pageH = 842.0,
+            x = 40.0,
+            y = 50.0,
+            size = 14.0,
+            colour = 0xFF18181B.toInt(),
+            typing = TextFieldValue("Hello", TextRange(5)),
+        )
+        val withBoldCursor = initial.withRunStyle { it.copy(bold = true) }
+        val typed = withBoldCursor.withField(TextFieldValue("Hello World", TextRange(11)))
+        val runs = typed.runs!!
+        assertEquals(2, runs.size)
+        assertEquals("Hello", runs[0].text)
+        assertFalse(runs[0].bold)
+        assertEquals(" World", runs[1].text)
+        assertTrue(runs[1].bold)
+    }
 }

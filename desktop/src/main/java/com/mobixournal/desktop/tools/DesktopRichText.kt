@@ -114,12 +114,17 @@ internal object DesktopRichText {
 
     /**
      * Update [runs] when [oldText] changes to [newText] via typing, backspace, or paste, preserving
-     * surrounding formatting.
+     * surrounding formatting and applying [typingStyle] to newly inserted characters.
      */
-    fun syncRunsWithTextChange(runs: List<TextRun>, oldText: String, newText: String): List<TextRun> {
+    fun syncRunsWithTextChange(
+        runs: List<TextRun>,
+        oldText: String,
+        newText: String,
+        typingStyle: TextRun? = null,
+    ): List<TextRun> {
         if (oldText == newText) return runs
-        if (newText.isEmpty()) return listOf(TextRun(text = ""))
-        if (runs.isEmpty()) return listOf(TextRun(text = newText))
+        if (newText.isEmpty()) return listOf((typingStyle ?: TextRun(text = "")).copy(text = ""))
+        if (runs.isEmpty()) return listOf((typingStyle ?: TextRun(text = "")).copy(text = newText))
 
         var prefix = 0
         val minLen = min(oldText.length, newText.length)
@@ -145,14 +150,14 @@ internal object DesktopRichText {
             if (rEnd <= prefix) {
                 out += run
                 if (!insertedDone && rEnd == prefix && inserted.isNotEmpty() && prefix == oldText.length) {
-                    out += run.copy(text = inserted)
+                    out += (typingStyle ?: run).copy(text = inserted)
                     insertedDone = true
                 }
                 continue
             }
             if (rStart >= oldSuffix) {
                 if (!insertedDone && inserted.isNotEmpty()) {
-                    val prev = out.lastOrNull() ?: run
+                    val prev = typingStyle ?: out.lastOrNull() ?: run
                     out += prev.copy(text = inserted)
                     insertedDone = true
                 }
@@ -162,26 +167,25 @@ internal object DesktopRichText {
 
             val keepLeft = if (prefix > rStart) run.text.substring(0, prefix - rStart) else ""
             val keepRight = if (oldSuffix < rEnd) run.text.substring(oldSuffix - rStart) else ""
-            val mid = if (!insertedDone) {
+            if (keepLeft.isNotEmpty()) out += run.copy(text = keepLeft)
+            if (!insertedDone && inserted.isNotEmpty()) {
+                out += (typingStyle ?: run).copy(text = inserted)
                 insertedDone = true
-                inserted
-            } else {
-                ""
             }
-            val combined = keepLeft + mid + keepRight
-            if (combined.isNotEmpty()) {
-                out += run.copy(text = combined)
-            }
+            if (keepRight.isNotEmpty()) out += run.copy(text = keepRight)
         }
         if (!insertedDone && inserted.isNotEmpty()) {
-            val styleTemplate = out.lastOrNull() ?: runs.lastOrNull() ?: TextRun(text = "")
+            val styleTemplate = typingStyle ?: out.lastOrNull() ?: runs.lastOrNull() ?: TextRun(text = "")
             out += styleTemplate.copy(text = inserted)
         }
-        return mergeAdjacent(out.ifEmpty { listOf(TextRun(text = newText)) })
+        return mergeAdjacent(out.ifEmpty { listOf((typingStyle ?: TextRun(text = "")).copy(text = newText)) })
     }
 
-    /** Inspect the style at [selection] (or box defaults) so toolbar buttons reflect active state. */
+    /** Inspect the style at [selection] (or [TextBoxDraft.typingStyle] / box defaults). */
     fun activeRunStyle(draft: TextBoxDraft): TextRun {
+        if (draft.typing.selection.collapsed && draft.typingStyle != null) {
+            return draft.typingStyle
+        }
         val runs = draft.runs
         val baseDesc = FontDescription.parse(draft.font)
         if (runs.isNullOrEmpty()) {

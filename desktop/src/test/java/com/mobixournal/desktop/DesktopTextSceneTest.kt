@@ -114,11 +114,13 @@ class DesktopTextSceneTest {
                 (0..3).any { step -> !frameAt(fixture.scene, 1_200L + step * 500L).contentEquals(before) },
             )
 
-            // A drag with the Text slot types nothing and inks nothing: it is a click, not a stroke.
+            // A drag on empty paper leaves no ink and closes the active empty box; a fresh tap opens there.
             val strokes = strokes(fixture.tab)
             drag(fixture.scene, 300f, 320f, 380f, 360f)
             assertEquals("a Text drag leaves no ink", strokes, strokes(fixture.tab))
-            assertEquals("it moves the caret instead", 300.0, fixture.state.textBox.box!!.x, 1.0)
+            assertNull("clicking outside closes the open box", fixture.state.textBox.box)
+            tap(fixture.scene, 300f, 320f)
+            assertEquals("and the next tap opens at the new spot", 300.0, fixture.state.textBox.box!!.x, 1.0)
         } finally {
             fixture.scene.close()
             fixture.tab.document.close()
@@ -157,7 +159,7 @@ class DesktopTextSceneTest {
     }
 
     @Test
-    fun `a second press commits the first box and opens the next`() {
+    fun `a second press commits the first box and closes, and the next opens a new box`() {
         val fixture = fixture()
         try {
             tap(fixture.scene, 140f, 180f)
@@ -165,11 +167,14 @@ class DesktopTextSceneTest {
             tap(fixture.scene, 320f, 420f)
 
             assertEquals("the first box was written", listOf("first"), texts(fixture.tab))
+            assertNull("clicking empty paper closes the active box", fixture.state.textBox.box)
+            assertTrue("and it is an undo step of its own", fixture.tab.canUndo)
+
+            tap(fixture.scene, 320f, 420f)
             val second = fixture.state.textBox.box
-            assertNotNull("the second box is open", second)
+            assertNotNull("the next press opens a new box", second)
             assertEquals(320.0, second!!.x, 1.0)
             assertEquals("", second.text)
-            assertTrue("and it is a second step of its own", fixture.tab.canUndo)
         } finally {
             fixture.scene.close()
             fixture.tab.document.close()
