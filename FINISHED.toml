@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-rich-text-pdf-export-and-overlay-alignment"
+title = "Fix rich-text PDF export correlation and inline text overlay alignment"
+description = "Updated PdfPagePlan.kt to compile rich/wrapped TextElements via RichTextLayout (word-wrap, alignment, list prefixes, lineSpacing, highlight fills, underline/strikethrough rules, and per-run fonts/sizes/colors). Fixed InlineTextBoxOverlay in InlineTextEditor.kt to use separate remember() keys for scrollX/scrollY/zoom/selectionLiveTick and natural lineHeight when lineSpacing == 1.0. Matched plain TextBoxHost lineHeight (1.3x) in Desktop PageView.kt. Added PdfPagePlanTest coverage, updated docs/pdf.md, refreshed :desktop:createDistributable, built signed MobiXournal-2.7.0.apk, and uploaded it to Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "states: verified inline text overlay scroll/zoom transform tracking and natural lineHeight parity with canvas on Android and Desktop; parity: both shells consume updated PdfPagePlan rich-text ops and align editing overlay with committed canvas rendering."
+
+[[task]]
 id = "make-android-fontlistpopupcontent-selection-highlight-edge-to-edge"
 title = "Make Android FontListPopupContent selection highlight edge-to-edge"
 description = "Removed Column padding/spacing and per-row clip/glassControlBorder in FontListPopupContent and matched AnchoredBarPopup floatingRim cornerRadius to 14dp in TextFloatingBar.kt. Verified full scripts/verify.cmd --ui-guards --build-apk (all green, MobiXournal-2.6.0.apk signed)."

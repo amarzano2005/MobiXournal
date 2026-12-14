@@ -17,9 +17,9 @@ The bundled family is **DejaVu Sans** (regular, **bold**, oblique, and bold-obli
 - **Fallback:** Codepoints even DejaVu lacks are never fatal. `GlyphSanitizer` (pure, unit-tested in `mobix-core`) maps unencodable codepoints to U+FFFD (or `?` / space), iterating by codepoint so astral characters become one substitute rather than two surrogate halves.
 - **Measurement:** `PdfFonts.Embedded.measurer` feeds `TextPaginator`, while `MarkdownPdfWriter` resolves every `RunStyle` to an `Embedded` face up front so layout wrapping and draw-time glyphs share one width table.
 
-### Unicode in exported text
+### Unicode and rich formatting in exported text
 
-A `<text>` element leaves through `PdfPagePlan`, which decides the **face of each run** and preserves the characters:
+A `<text>` element leaves through `PdfPagePlan`, which compiles rich/wrapped boxes (`widthPt`, `runs`, `align`, `lineSpacing`, `listKind`) via `RichTextLayout` (emitting `PdfFill` highlights, `PdfPath` underline/strikethrough rules, and per-run `PdfText` ops), decides the **face of each run**, and preserves the characters:
 
 - **WinAnsi runs** (Latin-1 printable range plus the 27 CP1252 characters above U+00FF, such as `…`, `–`, `€`, `™`, `Š`, `ž`, `ƒ`, `‹`, `›`, `†`, `‡`, `•`, `‰`) keep their base-14 family at zero file-size cost.
 - **All other runs** (`α`, `Ж`, `H₂`, `e` + U+0301, emoji, C1 controls) request `PdfFontRef.Bundled`. Each shell embeds and subsets the matching DejaVu face (`PDType0Font.load(doc, stream, subset = true)`), writing a `ToUnicode` map so text is drawn, selectable, and extractable.

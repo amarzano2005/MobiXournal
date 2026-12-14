@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.ElementId
@@ -357,9 +358,14 @@ internal fun BoxScope.InlineTextBoxOverlay(
         }
     }
 
-    // Recompute page transform whenever scroll/zoom/layout updates.
-    val tick = pane.scrollY + pane.scrollX + pane.zoom + pane.selectionLiveTick
-    val transform: PageTransform = remember(session.id, tick) {
+    // Recompute page transform whenever scroll/zoom/layout updates (separate keys avoid sum cancellation).
+    val transform: PageTransform = remember(
+        session.id,
+        pane.scrollY,
+        pane.scrollX,
+        pane.zoom,
+        pane.selectionLiveTick,
+    ) {
         surface.pageTransform(session.pageIndex)
     } ?: return
 
@@ -446,7 +452,7 @@ private fun InlineTextBoxFrame(
                         color = Color(state.baseColor),
                         fontFamily = AndroidRichText.fontFamilyOf(FontDescription.parse(state.baseFont).family),
                         fontSize = AndroidRichText.scaledSp(state.baseSize, transform.scale, density),
-                        lineHeight = AndroidRichText.scaledSp(state.baseSize * state.lineSpacing, transform.scale, density),
+                        lineHeight = if (state.lineSpacing == 1.0) TextUnit.Unspecified else AndroidRichText.scaledSp(state.baseSize * 1.17 * state.lineSpacing, transform.scale, density),
                         textAlign = AndroidRichText.composeAlign(state.align),
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                     ),

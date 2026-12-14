@@ -13,7 +13,10 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableCell
 import com.mobixournal.format.model.TableElement
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -249,5 +252,69 @@ class PdfPagePlanTest {
 
         assertEquals("one op: the sheet", 1, paper.size)
         assertTrue(paper.single() is PdfFill)
+    }
+
+    @Test
+    fun wrappedRichTextWrapsLinesAndPreservesRunStyles() {
+        val rich = TextElement(
+            font = "Sans",
+            size = 12.0,
+            x = 72.0,
+            y = 100.0,
+            color = black,
+            content = "Alpha Beta Gamma",
+            widthPt = 60.0,
+            runs = listOf(
+                TextRun(text = "Alpha ", bold = true, color = red),
+                TextRun(text = "Beta ", italic = true, underline = true, highlightColor = 0x80FFFF00.toInt()),
+                TextRun(text = "Gamma", strikethrough = true),
+            ),
+        )
+        val plan = PdfPagePlan.of(page(rich), transform)
+
+        val texts = plan.filterIsInstance<PdfText>()
+        assertTrue("wrapped text produces multiple PdfText ops", texts.size >= 3)
+        // Distinct y values prove word wrapping placed segments on multiple lines.
+        assertTrue("wrapped text spans more than one baseline", texts.map { it.y }.distinct().size >= 2)
+        val alphaOp = texts.first { it.lines.single().contains("Alpha") }
+        assertEquals(red, alphaOp.colour)
+        assertEquals(PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = true, italic = false)), alphaOp.font)
+        val betaOp = texts.first { it.lines.single().contains("Beta") }
+        assertEquals(PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = true)), betaOp.font)
+        // Highlight fill + underline path + strikethrough path.
+        val fills = plan.filterIsInstance<PdfFill>()
+        assertEquals(1, fills.size)
+        assertEquals(0x80FFFF00.toInt(), fills.single().colour)
+        val paths = plan.filterIsInstance<PdfPath>()
+        assertEquals(2, paths.size)
+    }
+
+    @Test
+    fun alignedAndListRichTextEmitsPrefixesAndShiftedX() {
+        val centered = TextElement(
+            font = "Sans",
+            size = 12.0,
+            x = 50.0,
+            y = 100.0,
+            color = black,
+            content = "Hi",
+            widthPt = 200.0,
+            align = TextAlign.CENTER,
+        )
+        val centeredOp = PdfPagePlan.of(page(centered), transform).filterIsInstance<PdfText>().single()
+        assertTrue("centered text is shifted right from box left", centeredOp.x > 100f)
+
+        val numbered = TextElement(
+            font = "Sans",
+            size = 12.0,
+            x = 50.0,
+            y = 150.0,
+            color = black,
+            content = "First\nSecond",
+            listKind = TextListKind.NUMBERED,
+        )
+        val listTexts = PdfPagePlan.of(page(numbered), transform).filterIsInstance<PdfText>()
+        assertTrue(listTexts.any { it.lines.single() == "1. " })
+        assertTrue(listTexts.any { it.lines.single() == "2. " })
     }
 }

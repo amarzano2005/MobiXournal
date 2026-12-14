@@ -300,7 +300,7 @@ object PdfPagePlan {
     private fun plan(element: Element, t: PdfPageTransform, ops: MutableList<PdfOp>) {
         when (element) {
             is Stroke -> stroke(element, t, ops)
-            is TextElement -> ops += text(element, t)
+            is TextElement -> text(element, t, ops)
             is ImageElement -> ops += image(element, t)
             is TexImageElement -> tex(element, t)?.let { ops += it }
             // A living formula is typeset glyph by glyph from its source, inside the box the user
@@ -345,17 +345,98 @@ object PdfPagePlan {
             (s.points[i - 1].width + s.points[i].width) / 2.0
         }
 
-    private fun text(tx: TextElement, t: PdfPageTransform): PdfText {
-        val lines = TextBlock.lines(tx.content)
-        return PdfText(
-            lines = lines,
-            font = PdfFontRef.forRun(lines, PdfFontFace.of(tx.font)),
-            size = tx.size,
-            colour = tx.color,
-            x = t.x(tx.x),
-            y = t.y(tx.y + tx.size * ASCENT_RATIO),
-            lineHeight = tx.size * LINE_HEIGHT_RATIO,
-        )
+    private fun text(tx: TextElement, t: PdfPageTransform, ops: MutableList<PdfOp>) {
+        if (!tx.isRichOrWrapped) {
+            val lines = TextBlock.lines(tx.content)
+            ops += PdfText(
+                lines = lines,
+                font = PdfFontRef.forRun(lines, PdfFontFace.of(tx.font)),
+                size = tx.size,
+                colour = tx.color,
+                x = t.x(tx.x),
+                y = t.y(tx.y + tx.size * ASCENT_RATIO),
+                lineHeight = tx.size * LINE_HEIGHT_RATIO,
+            )
+            return
+        }
+        val layout = RichTextLayout.layout(tx)
+        for (line in layout.lines) {
+            val lineTopY = tx.y + line.topOffsetPt
+            val baselineY = lineTopY + line.maxFontSizePt * ASCENT_RATIO
+            if (line.prefix != null) {
+                val prefixLines = listOf(line.prefix)
+                ops += PdfText(
+                    lines = prefixLines,
+                    font = PdfFontRef.forRun(prefixLines, PdfFontFace.of(tx.font)),
+                    size = tx.size,
+                    colour = tx.color,
+                    x = t.x(tx.x),
+                    y = t.y(lineTopY + tx.size * ASCENT_RATIO),
+                    lineHeight = line.lineHeightPt,
+                )
+            }
+            for (seg in line.segments) {
+                if (seg.text.isEmpty()) continue
+                val segX = tx.x + line.lineXOffsetPt + seg.xOffsetPt
+                if (seg.highlightColor != null && seg.text.isNotBlank()) {
+                    val hlTop = lineTopY + (line.maxFontSizePt - seg.size) * ASCENT_RATIO
+                    val hlBottom = hlTop + seg.size * 1.1
+                    ops += PdfFill(
+                        points = listOf(
+                            PdfPoint(t.x(segX), t.y(hlTop)),
+                            PdfPoint(t.x(segX + seg.widthPt), t.y(hlTop)),
+                            PdfPoint(t.x(segX + seg.widthPt), t.y(hlBottom)),
+                            PdfPoint(t.x(segX), t.y(hlBottom)),
+                        ),
+                        colour = seg.highlightColor,
+                        alpha = ((seg.highlightColor ushr 24) and 0xFF) / 255f,
+                        multiply = false,
+                    )
+                }
+                val segLines = listOf(seg.text)
+                val segFace = PdfFontFace.of(
+                    FontDescription.parse(seg.font).copy(bold = seg.bold, italic = seg.italic).compose(),
+                )
+                ops += PdfText(
+                    lines = segLines,
+                    font = PdfFontRef.forRun(segLines, segFace),
+                    size = seg.size,
+                    colour = seg.color,
+                    x = t.x(segX),
+                    y = t.y(baselineY),
+                    lineHeight = line.lineHeightPt,
+                )
+                if (seg.text.isNotBlank()) {
+                    val ruleWidth = maxOf(0.5, seg.size * 0.06)
+                    if (seg.underline) {
+                        val uY = baselineY + seg.size * 0.14
+                        ops += PdfPath(
+                            points = listOf(
+                                PdfPoint(t.x(segX), t.y(uY)),
+                                PdfPoint(t.x(segX + seg.widthPt), t.y(uY)),
+                            ),
+                            colour = seg.color,
+                            alpha = 1f,
+                            multiply = false,
+                            width = ruleWidth,
+                        )
+                    }
+                    if (seg.strikethrough) {
+                        val sY = baselineY - seg.size * 0.28
+                        ops += PdfPath(
+                            points = listOf(
+                                PdfPoint(t.x(segX), t.y(sY)),
+                                PdfPoint(t.x(segX + seg.widthPt), t.y(sY)),
+                            ),
+                            colour = seg.color,
+                            alpha = 1f,
+                            multiply = false,
+                            width = ruleWidth,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun image(img: ImageElement, t: PdfPageTransform) = PdfImage(

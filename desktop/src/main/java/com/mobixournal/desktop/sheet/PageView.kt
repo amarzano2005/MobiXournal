@@ -516,6 +516,7 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
                 fontFamily = face.family,
                 fontWeight = face.weight,
                 fontStyle = face.style,
+                lineHeight = (box.size * scale * 1.3).toFloat().toSp(),
             ),
         )
         drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
