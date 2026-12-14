@@ -145,22 +145,15 @@ class SettingsSanitizeTest {
         )
     }
 
-    @Test fun highlighterPaletteMigratesCustomPenColorsWhenUnset() {
-        val customPen = PEN_COLORS + 0xFF123456.toInt()
-        assertEquals(
-            customPen,
-            decodeHighlighterColors(null, customPen, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS),
-        )
+    @Test fun highlighterPaletteDefaultsToPresetWhenUnset() {
         assertEquals(
             AppSettings.HIGHLIGHTER_COLORS,
-            decodeHighlighterColors(null, PEN_COLORS, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS),
+            decodePenColors(null, AppSettings.HIGHLIGHTER_COLORS),
         )
         val explicit = listOf(0xFFFFFF00.toInt(), 0xFF00E5FF.toInt())
         assertEquals(
             explicit,
-            decodeHighlighterColors(
-                encodePenColors(explicit), customPen, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS,
-            ),
+            decodePenColors(encodePenColors(explicit), AppSettings.HIGHLIGHTER_COLORS),
         )
     }
 

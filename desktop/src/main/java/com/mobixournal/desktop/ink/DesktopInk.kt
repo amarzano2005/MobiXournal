@@ -118,12 +118,6 @@ internal object PaletteCodec {
         return if (parsed.isNullOrEmpty()) fallback else PenPalette.sanitised(parsed, fallback)
     }
 
-    fun decodeHighlighter(raw: String?, penRaw: String?, penColours: List<Int>): List<Int> = when {
-        raw != null -> decode(raw, PenPalette.HIGHLIGHTER_COLORS)
-        penRaw != null && penColours != PenPalette.COLORS -> penColours
-        else -> PenPalette.HIGHLIGHTER_COLORS
-    }
-
     /**
      * The three favourite colours: opaque, de-duplicated, and always exactly [FAVOURITES] long — a
      * missing or short entry is padded from [factory], so keys 1–3 always have a colour. The factory set

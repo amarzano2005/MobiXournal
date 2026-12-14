@@ -359,10 +359,7 @@ object AppSettingsBackup {
             embedPdfBackgrounds = root.getBool("embedPdfBackgrounds", fallback.embedPdfBackgrounds),
             autoSave = root.getBool("autoSave", fallback.autoSave),
             penColors = root.getIntList("penColors") ?: fallback.penColors,
-            highlighterColors = root.getIntList("highlighterColors") ?: run {
-                val importedPen = root.getIntList("penColors")
-                if (importedPen != null && importedPen != PEN_COLORS) importedPen else fallback.highlighterColors
-            },
+            highlighterColors = root.getIntList("highlighterColors") ?: fallback.highlighterColors,
             penFavorites = root.getIntList("penFavorites") ?: fallback.penFavorites,
             highlighterFavorites = root.getIntList("highlighterFavorites") ?: fallback.highlighterFavorites,
             lastColor = root.getInt("lastColor", fallback.lastColor),

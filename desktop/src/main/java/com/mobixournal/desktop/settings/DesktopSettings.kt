@@ -404,10 +404,9 @@ class DesktopSettings(val file: File = defaultFile()) {
         get() = PaletteCodec.decode(properties.getProperty(KEY_PALETTE_COLORS))
         set(value) { properties.setProperty(KEY_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value))); save() }
     var highlighterPaletteColours: List<Int>
-        get() = PaletteCodec.decodeHighlighter(
+        get() = PaletteCodec.decode(
             properties.getProperty(KEY_HIGHLIGHTER_PALETTE_COLORS),
-            properties.getProperty(KEY_PALETTE_COLORS),
-            paletteColours,
+            PenPalette.HIGHLIGHTER_COLORS,
         )
         set(value) { properties.setProperty(KEY_HIGHLIGHTER_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value, PenPalette.HIGHLIGHTER_COLORS))); save() }
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "highlighter-palette-default-fallback"
+title = "Use HIGHLIGHTER_COLORS directly on upgrade and backup import"
+description = "Unset highlighter_colors, palette.highlighterColours, and imported backups without highlighterColors now default directly to PenPalette.HIGHLIGHTER_COLORS"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "parity: Android SharedPreferences, Android JSON backup, and Desktop properties all fall back identically to HIGHLIGHTER_COLORS; tests: SettingsSanitizeTest, AppSettingsBackupTest, PaletteSettingsTest, and verify.cmd --build-apk --ui-guards passed"
+
+[[task]]
 id = "hide-navigation-bar-toggle"
 title = "Hide Android navigation bar toggle in Pen & View"
 description = "Persisted hideNavigationBar toggle in Pen & View and FocusModeEffect navigationBars hiding"

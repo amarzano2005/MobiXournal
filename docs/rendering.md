@@ -98,8 +98,8 @@ slots, so changing pen widths never distorts the highlighter (`DesktopInkSplitTe
 `SettingsSanitizeTest`). `InkGeometry.highlighterWidthFor` (`× 6` snapped to `HIGHLIGHTER_SIZES_PT`)
 remains in `mobix-core` for migrating legacy pen-slot highlighter settings and for scaling mixed
 pen+highlighter selections in `SelectionOps.restyle`. The highlighter also owns its own swatch
-palette (`PenPalette.HIGHLIGHTER_COLORS`, editable separately in both shells' Settings → Colors with
-backwards-compatible migration from customized pen palettes).
+palette (`PenPalette.HIGHLIGHTER_COLORS`, editable separately in both shells' Settings → Colors;
+missing or legacy settings without a dedicated highlighter palette fall back to `HIGHLIGHTER_COLORS`).
 
 **One plan, two emitters.** The PDF half of a page is not a painter's opinion: `PdfPagePlan` in
 `mobix-core` compiles a page into an ordered list of ops (a filled outline, a stroked polyline with the

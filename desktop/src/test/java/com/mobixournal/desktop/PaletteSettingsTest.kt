@@ -52,11 +52,11 @@ class PaletteSettingsTest {
     }
 
     @Test
-    fun `highlighter palette migrates custom pen colours when unset and edits independently`() {
+    fun `highlighter palette defaults to preset when unset and edits independently`() {
         val customPen = PenPalette.COLORS + 0xFF123456.toInt()
         val settings = store()
         settings.paletteColours = customPen
-        assertEquals(customPen, store().highlighterPaletteColours)
+        assertEquals(PenPalette.HIGHLIGHTER_COLORS, store().highlighterPaletteColours)
 
         val state = ink(settings, DesktopTool.HIGHLIGHTER)
         state.addPaletteColour(0xFFAA5500.toInt(), isHighlighter = true)

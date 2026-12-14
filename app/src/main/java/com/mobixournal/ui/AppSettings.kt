@@ -586,11 +586,8 @@ class SettingsStore(context: Context) {
             stemSatelliteOffsetX = prefs.getFloat(KEY_STEM_SATELLITE_OFFSET_X, d.stemSatelliteOffsetX),
             stemSatelliteOffsetY = prefs.getFloat(KEY_STEM_SATELLITE_OFFSET_Y, d.stemSatelliteOffsetY),
             penColors = decodePenColors(prefs.getString(KEY_PEN_COLORS, null), d.penColors),
-            highlighterColors = decodeHighlighterColors(
-                prefs.getString(KEY_HIGHLIGHTER_COLORS, null),
-                decodePenColors(prefs.getString(KEY_PEN_COLORS, null), d.penColors),
-                d.penColors,
-                d.highlighterColors,
+            highlighterColors = decodePenColors(
+                prefs.getString(KEY_HIGHLIGHTER_COLORS, null), d.highlighterColors,
             ),
             penFavorites = decodeFavorites(prefs.getString(KEY_PEN_FAVORITES, null), d.penFavorites),
             highlighterFavorites = decodeFavorites(
@@ -974,18 +971,6 @@ fun sanitizeFavorites(colors: List<Int>, fallback: List<Int>): List<Int> {
 fun decodePenColors(raw: String?, fallback: List<Int>): List<Int> =
     raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.map { it or 0xFF000000.toInt() }
         ?.distinct()?.take(AppSettings.MAX_PEN_COLORS)?.takeIf { it.isNotEmpty() } ?: fallback
-
-/** Decode `highlighter_colors`, migrating custom [penColors] when no dedicated key was saved yet. */
-fun decodeHighlighterColors(
-    raw: String?,
-    penColors: List<Int>,
-    defaultPen: List<Int>,
-    fallback: List<Int>,
-): List<Int> = when {
-    raw != null -> decodePenColors(raw, fallback)
-    penColors != defaultPen -> penColors
-    else -> fallback
-}
 
 /** Encode per-colour shortcut keys for `SharedPreferences`: `argb:key` pairs, comma-separated. */
 fun encodeColorShortcuts(keys: Map<Int, String>): String =

@@ -21,6 +21,14 @@ class AppSettingsBackupTest {
     }
 
     @Test
+    fun `missing highlighterColors in imported backup falls back to default preset`() {
+        val legacyJson = """{"penColors": [-16777216, -65536]}"""
+        val restored = AppSettingsBackup.fromJson(legacyJson)
+        assertEquals(listOf(0xFF000000.toInt(), 0xFFFF0000.toInt()), restored.penColors)
+        assertEquals(AppSettings.HIGHLIGHTER_COLORS, restored.highlighterColors)
+    }
+
+    @Test
     fun `round-trips customized settings`() {
         val original = AppSettings(
             fingerDraws = true,
