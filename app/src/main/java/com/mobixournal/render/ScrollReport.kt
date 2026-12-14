@@ -20,6 +20,7 @@ internal data class ScrollReport(
 internal class ViewportReportThrottle(private val intervalMs: Long = GESTURE_REPORT_INTERVAL_MS) {
 
     var lastReportedPage = -1
+    var suppressThrottle = false
     private var lastScroll = ScrollReport(-1f, -1f, -1f, -1f)
     private var lastScrollMs = Long.MIN_VALUE
     private var lastZoom = Float.NaN
@@ -49,7 +50,7 @@ internal class ViewportReportThrottle(private val intervalMs: Long = GESTURE_REP
 /** Emit [DrawingSurfaceView.onScrollChanged] if changed, throttled during active pan/pinch/fling unless [force]d. */
 internal fun DrawingSurfaceView.reportScroll(force: Boolean = false) {
     val t = ScrollReport(scrollY, layout.totalHeightPx, height.toFloat(), scrollX)
-    val gesturing = !force && (scroll.active || momentum.isFlinging)
+    val gesturing = !force && !viewportReporter.suppressThrottle && (scroll.active || momentum.isFlinging)
     if (viewportReporter.shouldEmitScroll(t, System.nanoTime() / 1_000_000L, gesturing)) {
         onScrollChanged?.invoke(t.scrollY, t.totalPx, t.viewportPx, t.scrollX)
     }
@@ -57,7 +58,7 @@ internal fun DrawingSurfaceView.reportScroll(force: Boolean = false) {
 
 /** Emit [DrawingSurfaceView.onZoomChanged] if changed, throttled during active pan/pinch/fling unless [force]d. */
 internal fun DrawingSurfaceView.reportZoom(force: Boolean = false) {
-    val gesturing = !force && (scroll.active || momentum.isFlinging)
+    val gesturing = !force && !viewportReporter.suppressThrottle && (scroll.active || momentum.isFlinging)
     if (viewportReporter.shouldEmitZoom(zoom, System.nanoTime() / 1_000_000L, gesturing)) {
         onZoomChanged?.invoke(zoom)
     }

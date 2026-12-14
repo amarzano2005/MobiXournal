@@ -60,6 +60,7 @@ import com.mobixournal.render.commitInlineText
 import com.mobixournal.render.pageTransform
 import com.mobixournal.render.panForTextBox
 import com.mobixournal.render.setHiddenTextElement
+import com.mobixournal.render.setInlineTextOverlayActive
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -336,7 +337,9 @@ internal fun BoxScope.InlineTextBoxOverlay(
 
     DisposableEffect(session.id, surface) {
         surface.setHiddenTextElement(session.existing)
+        surface.setInlineTextOverlayActive(true)
         onDispose {
+            surface.setInlineTextOverlayActive(false)
             surface.setHiddenTextElement(null)
             if (ui.activeInlineTextState === state) ui.activeInlineTextState = null
         }

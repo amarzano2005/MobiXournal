@@ -12,10 +12,10 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.AbsoluteSizeSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.MetricAffectingSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.UnderlineSpan
 import android.util.Log
@@ -208,12 +208,6 @@ class ElementRenderer(
             val pStart = sb.length
             sb.append(prefix)
             sb.setSpan(ForegroundColorSpan(t.color), pStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(
-                AbsoluteSizeSpan((t.size * scale).roundToInt().coerceAtLeast(1), false),
-                pStart,
-                sb.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
             sb.setSpan(TypefaceSpanCompat(typefaceFor(t.font)), pStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             atLineStart = false
         }
@@ -232,9 +226,10 @@ class ElementRenderer(
                     sb.append(part)
                     val end = sb.length
                     val rFont = FontDescription(run.font ?: fd.family, run.bold, run.italic).compose()
-                    val rSizePx = ((run.size ?: t.size) * scale).roundToInt().coerceAtLeast(1)
                     sb.setSpan(TypefaceSpanCompat(typefaceFor(rFont)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(AbsoluteSizeSpan(rSizePx, false), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (run.size != null && run.size != t.size && t.size > 0.0) {
+                        sb.setSpan(RelativeSizeSpan((run.size!! / t.size).toFloat()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                     sb.setSpan(ForegroundColorSpan(run.color ?: t.color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (run.highlightColor != null) {
                         sb.setSpan(BackgroundColorSpan(run.highlightColor!!), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

@@ -58,6 +58,12 @@ fun DrawingSurfaceView.setHiddenTextElement(element: TextElement?) {
     render()
 }
 
+/** Keep viewport scroll/zoom notifications unthrottled while an inline text overlay is tracking the page. */
+fun DrawingSurfaceView.setInlineTextOverlayActive(active: Boolean) {
+    viewportReporter.suppressThrottle = active
+    if (active) flushViewportReports()
+}
+
 /**
  * Scroll the viewport so a text box at `[yPt, yPt + boxHeightPt]` on [pageIndex] sits above
  * [visibleBottomPx] (the top of the floating bar + IME).
