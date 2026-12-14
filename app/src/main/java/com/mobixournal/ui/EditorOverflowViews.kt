@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewList
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -245,6 +246,7 @@ internal fun StudioTabView(
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
+    onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
 ) {
     val ink = rememberChromeInk()
@@ -278,17 +280,26 @@ internal fun StudioTabView(
             SheetSwitchRow(
                 icon = SettingsGlyph.FOCUS_MODE.imageVector(),
                 label = "Focus mode",
-                subtitle = "Hide toolbars, or double-tap centre with a finger",
                 checked = fullPage,
                 ink = ink,
                 accent = accent,
                 onClick = onToggleFullPage,
                 iconSize = 20.dp,
             )
+            if (settings != null) {
+                SheetSwitchRow(
+                    icon = Icons.Outlined.VisibilityOff,
+                    label = "Hide navigation bar",
+                    checked = settings.hideNavigationBar,
+                    ink = ink,
+                    accent = accent,
+                    onClick = onToggleHideNavigationBar,
+                    iconSize = 20.dp,
+                )
+            }
             SheetSwitchRow(
                 icon = Icons.Outlined.LightMode,
                 label = "Keep screen on",
-                subtitle = "The display stays awake while you write",
                 checked = keepScreenOn,
                 ink = ink,
                 accent = accent,

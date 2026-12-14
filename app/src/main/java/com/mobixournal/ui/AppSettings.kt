@@ -121,6 +121,8 @@ data class AppSettings(
     val autoSave: Boolean = SharedSettings.bool("documents.autoSave"),
     /** When false, fingers only pan/zoom — never draw (palm-safe for stylus users). */
     val fingerDraws: Boolean = false,
+    /** Hide Android's system navigation bar (and tablet taskbar) while the editor is open. */
+    val hideNavigationBar: Boolean = false,
     val barrelAction: BarrelAction = BarrelAction.ERASE,
     val barrelEraserMode: EraserMode = EraserMode.WHOLE_STROKE, val barrelDoubleAction: QuickAction = QuickAction.UNDO,
     /** Show a preview ring where a hovering stylus will land. */
@@ -546,6 +548,7 @@ class SettingsStore(context: Context) {
             newDocumentFormat = enumOr(prefs.getString(KEY_NEW_DOCUMENT_FORMAT, null), d.newDocumentFormat),
             embedPdfBackgrounds = prefs.getBoolean(KEY_EMBED_PDF_BACKGROUNDS, d.embedPdfBackgrounds), autoSave = prefs.getBoolean(KEY_AUTO_SAVE, d.autoSave),
             fingerDraws = prefs.getBoolean(KEY_FINGER_DRAWS, d.fingerDraws),
+            hideNavigationBar = prefs.getBoolean(KEY_HIDE_NAVIGATION_BAR, d.hideNavigationBar),
             barrelAction = enumOr(prefs.getString(KEY_BARREL, null), d.barrelAction),
             barrelDoubleAction = enumOr(prefs.getString(KEY_BARREL_DOUBLE, null), d.barrelDoubleAction),
             showHover = prefs.getBoolean(KEY_HOVER, d.showHover),
@@ -697,6 +700,7 @@ class SettingsStore(context: Context) {
         e.remove(KEY_NEW_DOCUMENT_CANVAS)
             .putToggleShortcuts(s)
             .putBoolean(KEY_FINGER_DRAWS, s.fingerDraws)
+            .putBoolean(KEY_HIDE_NAVIGATION_BAR, s.hideNavigationBar)
             .putBoolean(KEY_EMBED_PDF_BACKGROUNDS, s.embedPdfBackgrounds)
             .putBoolean(KEY_AUTO_SAVE, s.autoSave)
             .putString(KEY_BARREL, s.barrelAction.name)
@@ -811,6 +815,7 @@ class SettingsStore(context: Context) {
         const val KEY_DEFAULT_PAGE_HEIGHT = "default_page_height_pt"
         const val KEY_PAGE_SIZE_STEP = "page_size_step_px"
         const val KEY_FINGER_DRAWS = "finger_draws"
+        const val KEY_HIDE_NAVIGATION_BAR = "hide_navigation_bar"
 
         /** Auto save: off unless asked, so an untouched install never writes a file by itself. */
         const val KEY_AUTO_SAVE = "auto_save"

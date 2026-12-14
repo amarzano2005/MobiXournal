@@ -24,6 +24,7 @@ class AppSettingsBackupTest {
     fun `round-trips customized settings`() {
         val original = AppSettings(
             fingerDraws = true,
+            hideNavigationBar = true,
             barrelAction = BarrelAction.SELECT,
             barrelDoubleAction = QuickAction.REDO,
             showHover = false,

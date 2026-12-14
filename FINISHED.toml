@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "hide-navigation-bar-toggle"
+title = "Hide Android navigation bar toggle in Pen & View"
+description = "Persisted hideNavigationBar toggle in Pen & View and FocusModeEffect navigationBars hiding"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "material: SheetSwitchRow on rememberSheetSurfaceColor() in Pen & View command sheet; copy: English labels without subtitles for uniform single-line toggles; parity: Android-only system bar setting declared in SharedSettings; tests: verify.cmd --build-apk --ui-guards and AppSettingsBackupTest passed"
+
+[[task]]
 id = "highlighter-independent-color-palette"
 title = "Separate highlighter colour palette across mobix-core, Android and Windows"
 description = "Separated highlighter palette (PenPalette.HIGHLIGHTER_COLORS) across mobix-core, Android and Windows with backwards-compatible migration and Settings -> Colors editors."

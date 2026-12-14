@@ -48,6 +48,7 @@ object AppSettingsBackup {
         b.append("  \"defaultPageRulingMm\": ").append(settings.defaultPageRulingMm).append(",\n")
         b.append("  \"defaultPageColor\": ").append(settings.defaultPageColor).append(",\n")
         b.append("  \"fingerDraws\": ").append(settings.fingerDraws).append(",\n")
+        b.append("  \"hideNavigationBar\": ").append(settings.hideNavigationBar).append(",\n")
         b.append("  \"barrelAction\": \"").append(settings.barrelAction.name).append("\",\n")
         b.append("  \"barrelEraserMode\": \"").append(settings.barrelEraserMode.name).append("\",\n")
         b.append("  \"toggleEraserMode\": \"").append(settings.toggleEraserMode.name).append("\",\n")
@@ -290,6 +291,7 @@ object AppSettingsBackup {
             defaultPageRulingMm = sanitizeDefaultPageRulingMm(root.getDouble("defaultPageRulingMm", fallback.defaultPageRulingMm)),
             defaultPageColor = root.getInt("defaultPageColor", fallback.defaultPageColor),
             fingerDraws = root.getBool("fingerDraws", fallback.fingerDraws),
+            hideNavigationBar = root.getBool("hideNavigationBar", fallback.hideNavigationBar),
             barrelAction = readEnum("barrelAction", BarrelAction.values(), fallback.barrelAction),
             barrelEraserMode = readEnum("barrelEraserMode", EraserMode.values(), fallback.barrelEraserMode),
             toggleEraserMode = readEnum("toggleEraserMode", EraserMode.values(), fallback.toggleEraserMode),

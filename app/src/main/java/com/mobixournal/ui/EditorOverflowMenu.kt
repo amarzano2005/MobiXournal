@@ -185,6 +185,11 @@ internal fun EditorOverflowMenu(
         onOpenNavigation = { tab -> ui.toggleNavigation(tab) },
         onExportAs = { ui.exportAsOpen = true },
         onToggleFullPage = { ui.fullPage = !ui.fullPage },
+        onToggleHideNavigationBar = {
+            if (settings != null && onSettingsChange != null) {
+                onSettingsChange(settings.copy(hideNavigationBar = !settings.hideNavigationBar))
+            }
+        },
         onToggleKeepScreenOn = { ui.keepScreenOn = !ui.keepScreenOn },
         onToggleFingerDraws = {
             if (settings != null && onSettingsChange != null) {
@@ -242,7 +247,9 @@ internal fun OverflowMenu(
     onSetEmbedPdf: (Boolean) -> Unit = {},
     onOpenSearch: () -> Unit = {}, onOpenNavigation: (NavigationTab) -> Unit = {},
     onExportAs: () -> Unit = {},
-    onToggleFullPage: () -> Unit = {}, onToggleKeepScreenOn: () -> Unit = {},
+    onToggleFullPage: () -> Unit = {},
+    onToggleHideNavigationBar: () -> Unit = {},
+    onToggleKeepScreenOn: () -> Unit = {},
     onToggleFingerDraws: () -> Unit = {},
     onToggleToolbarPosition: () -> Unit = {},
     onSettings: () -> Unit,
@@ -304,7 +311,9 @@ internal fun OverflowMenu(
                 onShare = onShare,
                 onSelectPenPreset = onSelectPenPreset,
                 onToggleFingerDraws = onToggleFingerDraws,
-                onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
+                onToggleFullPage = onToggleFullPage,
+                onToggleHideNavigationBar = onToggleHideNavigationBar,
+                onToggleKeepScreenOn = onToggleKeepScreenOn,
                 onToggleToolbarPosition = onToggleToolbarPosition,
                 onOpenPenParameters = onOpenPenParameters,
                 onSettings = onSettings,
@@ -361,6 +370,7 @@ private fun OverflowSheetBody(
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
+    onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
     onOpenPenParameters: () -> Unit,
     onSettings: () -> Unit,
@@ -418,7 +428,9 @@ private fun OverflowSheetBody(
             onShare = onShare,
             onSelectPenPreset = onSelectPenPreset,
             onToggleFingerDraws = onToggleFingerDraws,
-            onToggleFullPage = onToggleFullPage, onToggleKeepScreenOn = onToggleKeepScreenOn,
+            onToggleFullPage = onToggleFullPage,
+            onToggleHideNavigationBar = onToggleHideNavigationBar,
+            onToggleKeepScreenOn = onToggleKeepScreenOn,
             onToggleToolbarPosition = onToggleToolbarPosition,
         )
         SheetFooterRow(
@@ -457,6 +469,7 @@ private fun OverflowSheetContent(
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
+    onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
 ) {
     // Keep the mode switcher inside the root branch so entering a drilldown (Share / Save As /
@@ -485,6 +498,7 @@ private fun OverflowSheetContent(
                 onSelectPenPreset = onSelectPenPreset,
                 onToggleFingerDraws = onToggleFingerDraws,
                 onToggleFullPage = onToggleFullPage,
+                onToggleHideNavigationBar = onToggleHideNavigationBar,
                 onToggleToolbarPosition = onToggleToolbarPosition,
             )
             SheetView.EXPORT -> ExportDrilldownView(
@@ -529,6 +543,7 @@ private fun OverflowSheetRootView(
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
+    onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -562,6 +577,7 @@ private fun OverflowSheetRootView(
                         onToggleFullPage()
                         onDismiss()
                     },
+                    onToggleHideNavigationBar = onToggleHideNavigationBar,
                     onToggleToolbarPosition = onToggleToolbarPosition,
                 )
             }

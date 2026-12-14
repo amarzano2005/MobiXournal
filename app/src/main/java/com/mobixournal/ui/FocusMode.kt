@@ -63,19 +63,28 @@ import com.mobixournal.ui.theme.rememberGlassSurfaceColor
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
+internal fun FocusModeEffect(
+    active: Boolean,
+    hideNavigationBar: Boolean = false,
+    onRepaint: () -> Unit = {},
+) {
     val view = LocalView.current
     val context = LocalContext.current
 
-    DisposableEffect(active, view) {
+    val systemBars = WindowInsetsCompat.Type.systemBars()
+    val barsToHide = (if (active) systemBars else 0) or
+        (if (hideNavigationBar) WindowInsetsCompat.Type.navigationBars() else 0)
+    val barsToShow = systemBars and barsToHide.inv()
+    val hideActive = barsToHide != 0
+
+    DisposableEffect(active, hideNavigationBar, view) {
         val window = context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         if (window == null || controller == null) return@DisposableEffect onDispose {}
 
         val handler = Handler(Looper.getMainLooper())
         val decor = window.decorView
-        val systemBars = WindowInsetsCompat.Type.systemBars()
-        val hideBars = { controller.hide(systemBars) }
+        val hideBars = { controller.hide(barsToHide) }
 
         // One reveal runs at most REHIDE_ATTEMPTS hides; the running flag keeps a second reveal,
         // or the insets dispatch that follows each hide, from stacking a second retry loop.
@@ -83,14 +92,14 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
         var attempts = 0
         val rehide = object : Runnable {
             override fun run() {
-                if (!active) {
+                if (!hideActive) {
                     retrying = false
                     return
                 }
                 attempts++
                 hideBars()
                 val stillShowing = decor.rootWindowInsets?.let {
-                    WindowInsetsCompat.toWindowInsetsCompat(it).isVisible(systemBars)
+                    WindowInsetsCompat.toWindowInsetsCompat(it).isVisible(barsToHide)
                 } == true
                 if (stillShowing && attempts < REHIDE_ATTEMPTS) {
                     handler.postDelayed(this, REHIDE_INTERVAL_MS)
@@ -100,13 +109,14 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
             }
         }
 
-        if (active) {
+        if (hideActive) {
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hideBars()
+            if (barsToShow != 0) controller.show(barsToShow)
             decor.setOnApplyWindowInsetsListener { _, insets ->
                 val barsVisible = WindowInsetsCompat.toWindowInsetsCompat(insets)
-                    .isVisible(systemBars)
+                    .isVisible(barsToHide)
                 if (barsVisible && !retrying) {
                     retrying = true
                     attempts = 0
@@ -117,14 +127,15 @@ internal fun FocusModeEffect(active: Boolean, onRepaint: () -> Unit = {}) {
                 insets
             }
         } else {
+            decor.setOnApplyWindowInsetsListener(null)
             controller.show(systemBars)
         }
         onDispose {
             handler.removeCallbacksAndMessages(null)
             retrying = false
-            if (active) {
+            if (hideActive) {
                 decor.setOnApplyWindowInsetsListener(null)
-                controller.show(systemBars)
+                controller.show(barsToHide)
             }
         }
     }
@@ -159,10 +170,11 @@ internal fun KeepScreenOnEffect(enabled: Boolean) {
 @Composable
 internal fun EditorWindowEffect(
     active: Boolean,
+    hideNavigationBar: Boolean = false,
     keepScreenOn: Boolean = false,
     onRepaint: () -> Unit = {},
 ) {
-    FocusModeEffect(active = active, onRepaint = onRepaint)
+    FocusModeEffect(active = active, hideNavigationBar = hideNavigationBar, onRepaint = onRepaint)
     KeepScreenOnEffect(enabled = keepScreenOn)
 }
 

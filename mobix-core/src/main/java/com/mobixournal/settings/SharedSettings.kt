@@ -205,6 +205,14 @@ object SharedSettings {
             note = "The tablet's rail docks to an edge of a phone; the window's strips are its own layout.",
         ),
         SettingDeclaration(
+            id = "interface.hideNavigationBar",
+            type = SettingType.BOOLEAN,
+            scope = SettingScope.ANDROID_ONLY,
+            androidKey = "hide_navigation_bar",
+            defaultText = "false",
+            note = "Android phones and tablets can auto-hide the system navigation bar/taskbar in the editor.",
+        ),
+        SettingDeclaration(
             id = "audio.folder",
             type = SettingType.TEXT,
             scope = SettingScope.ANDROID_ONLY,
