@@ -12,10 +12,12 @@ import com.mobixournal.R
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Bundled DejaVu Sans / DejaVu Sans Mono / Inter faces for on-screen text rendering on Android.
+ * Bundled TrueType faces (`DejaVu Sans`, `DejaVu Sans Mono`, `Inter`, and `Liberation Sans / Serif / Mono`)
+ * for on-screen text rendering on Android.
  *
- * Keeps `"Sans"` (Xournal++'s default Pango alias), `"DejaVu Sans"`, `"Monospace"`, and `"Inter"`
- * visually aligned with desktop MobiXournal and PDF exports instead of falling back to Roboto.
+ * Uses [BundledFontCatalog] so UI families like `Arial`, `Georgia`, `Times New Roman`, `Cambria`,
+ * `Serif`, `Courier New`, `Segoe UI`, and `Sans` render with the exact same TTFs embedded into
+ * exported PDFs instead of falling back to OEM Roboto / Noto faces.
  * Falls back to `null` when [init] has not been called (e.g. headless unit tests).
  */
 internal object BundledTextFonts {
@@ -26,14 +28,9 @@ internal object BundledTextFonts {
     @Volatile
     private var appContext: Context? = null
 
-    private val typefaces = ConcurrentHashMap<PdfBundledFace, Typeface>()
+    private val typefaces = ConcurrentHashMap<String, Typeface>()
     private val interTypefaces = ConcurrentHashMap<Boolean, Typeface>()
-
-    @Volatile
-    private var sansFamily: FontFamily? = null
-
-    @Volatile
-    private var monoFamily: FontFamily? = null
+    private val fontFamilies = ConcurrentHashMap<BundledFontGroup, FontFamily>()
 
     /** Register the application's [AssetManager] (and optional [Context] for font resources) once at startup. */
     fun init(assetManager: AssetManager, context: Context? = null) {
@@ -41,7 +38,7 @@ internal object BundledTextFonts {
         if (context != null) appContext = context.applicationContext
     }
 
-    /** Bundled [Typeface] for [family] (`Sans`, `DejaVu Sans`, `Monospace`, `Inter`) and [bold]/[italic], or null. */
+    /** Bundled [Typeface] for [family] and [bold]/[italic], or null (`Inter`, `Helvetica`, etc. when uninitialized). */
     fun typefaceFor(family: String, bold: Boolean, italic: Boolean): Typeface? {
         val key = family.trim().lowercase()
         if (key == "inter") {
@@ -53,21 +50,12 @@ internal object BundledTextFonts {
             return if (italic) Typeface.create(base, Typeface.ITALIC) else base
         }
         val mgr = assets ?: return null
-        val face = when {
-            key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> when {
-                bold && italic -> PdfBundledFace.PROPORTIONAL_BOLD_ITALIC
-                bold -> PdfBundledFace.PROPORTIONAL_BOLD
-                italic -> PdfBundledFace.PROPORTIONAL_ITALIC
-                else -> PdfBundledFace.PROPORTIONAL
-            }
-            key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" ->
-                PdfBundledFace.MONOSPACE
-            else -> return null
-        }
-        val base = typefaces[face] ?: runCatching {
-            Typeface.createFromAsset(mgr, face.assetPath)
-        }.getOrNull()?.also { typefaces.putIfAbsent(face, it) } ?: return null
-        if (face == PdfBundledFace.MONOSPACE && (bold || italic)) {
+        val group = BundledFontCatalog.groupFor(family, allowFallback = true) ?: return null
+        val path = BundledFontCatalog.assetPath(group, bold, italic)
+        val base = typefaces[path] ?: runCatching {
+            Typeface.createFromAsset(mgr, path)
+        }.getOrNull()?.also { typefaces.putIfAbsent(path, it) } ?: return null
+        if (group == BundledFontGroup.DEJAVU_MONO && (bold || italic)) {
             val style = when {
                 bold && italic -> Typeface.BOLD_ITALIC
                 bold -> Typeface.BOLD
@@ -78,27 +66,23 @@ internal object BundledTextFonts {
         return base
     }
 
-    /** Bundled Compose [FontFamily] for [family] (`Sans`, `DejaVu Sans`, `Monospace`), or null. */
+    /** Bundled Compose [FontFamily] for [family], or null (`Inter`, `Helvetica`, or uninitialized tests). */
     fun fontFamilyFor(family: String): FontFamily? {
         val mgr = assets ?: return null
-        val key = family.trim().lowercase()
-        return when {
-            key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" ->
-                sansFamily ?: runCatching {
-                    FontFamily(
-                        Font(PdfBundledFace.PROPORTIONAL.assetPath, mgr, FontWeight.Normal, FontStyle.Normal),
-                        Font(PdfBundledFace.PROPORTIONAL_BOLD.assetPath, mgr, FontWeight.Bold, FontStyle.Normal),
-                        Font(PdfBundledFace.PROPORTIONAL_ITALIC.assetPath, mgr, FontWeight.Normal, FontStyle.Italic),
-                        Font(PdfBundledFace.PROPORTIONAL_BOLD_ITALIC.assetPath, mgr, FontWeight.Bold, FontStyle.Italic),
-                    )
-                }.getOrNull()?.also { sansFamily = it }
-            key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" ->
-                monoFamily ?: runCatching {
-                    FontFamily(
-                        Font(PdfBundledFace.MONOSPACE.assetPath, mgr, FontWeight.Normal, FontStyle.Normal),
-                    )
-                }.getOrNull()?.also { monoFamily = it }
-            else -> null
-        }
+        val group = BundledFontCatalog.groupFor(family, allowFallback = true) ?: return null
+        return fontFamilies[group] ?: runCatching {
+            if (group == BundledFontGroup.DEJAVU_MONO) {
+                FontFamily(
+                    Font(BundledFontCatalog.assetPath(group, bold = false, italic = false), mgr, FontWeight.Normal, FontStyle.Normal),
+                )
+            } else {
+                FontFamily(
+                    Font(BundledFontCatalog.assetPath(group, bold = false, italic = false), mgr, FontWeight.Normal, FontStyle.Normal),
+                    Font(BundledFontCatalog.assetPath(group, bold = true, italic = false), mgr, FontWeight.Bold, FontStyle.Normal),
+                    Font(BundledFontCatalog.assetPath(group, bold = false, italic = true), mgr, FontWeight.Normal, FontStyle.Italic),
+                    Font(BundledFontCatalog.assetPath(group, bold = true, italic = true), mgr, FontWeight.Bold, FontStyle.Italic),
+                )
+            }
+        }.getOrNull()?.also { fontFamilies.putIfAbsent(group, it) }
     }
 }

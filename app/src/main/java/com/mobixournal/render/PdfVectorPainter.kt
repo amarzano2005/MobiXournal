@@ -161,7 +161,8 @@ class PdfVectorPainter {
             val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
             val desc = pdFont.fontDescriptor
             if (pdFont is PDType0Font && desc != null) {
-                val ratio = maxOf((desc.ascent - desc.descent) / 1000.0, RichTextLayout.naturalLineHeightRatio(font))
+                val metricsRatio = (desc.ascent - desc.descent + maxOf(0f, desc.leading)) / 1000.0
+                val ratio = maxOf(metricsRatio, RichTextLayout.naturalLineHeightRatio(font))
                     .coerceIn(1.0, 1.5)
                 return ratio * sizePt
             }

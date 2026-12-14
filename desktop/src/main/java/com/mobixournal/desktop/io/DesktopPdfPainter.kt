@@ -18,6 +18,7 @@ import com.mobixournal.render.RichTextLayout
 import com.mobixournal.render.RichTextMeasurer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.io.Closeable
 import javax.imageio.ImageIO
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -49,7 +50,9 @@ import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
  * The base-14 constants ([PDType1Font.HELVETICA] and its family) still exist in 2.0.31; a future move to
  * PDFBox 3 replaces them with `Standard14Fonts`, and [fontFor] is the single place to change.
  */
-internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdfFonts()) {
+internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdfFonts()) : Closeable {
+
+    override fun close() = fonts.close()
 
     fun paint(doc: PDDocument, cs: PDPageContentStream, page: Page, t: PdfPageTransform) =
         paint(doc, cs, PdfPagePlan.of(page, t, textMeasurer(doc)))
@@ -187,7 +190,8 @@ internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdf
             val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
             val desc = pdFont.fontDescriptor
             if (pdFont is PDType0Font && desc != null) {
-                val ratio = maxOf((desc.ascent - desc.descent) / 1000.0, RichTextLayout.naturalLineHeightRatio(font))
+                val metricsRatio = (desc.ascent - desc.descent + maxOf(0f, desc.leading)) / 1000.0
+                val ratio = maxOf(metricsRatio, RichTextLayout.naturalLineHeightRatio(font))
                     .coerceIn(1.0, 1.5)
                 return ratio * sizePt
             }

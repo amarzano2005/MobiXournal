@@ -76,7 +76,11 @@ object RichTextLayout {
             "inter" -> 1.210
             "sans", "sans-serif", "dejavu sans", "dejavusans",
             "monospace", "mono", "dejavu sans mono", "dejavusansmono" -> 1.164
-            "arial" -> 1.150
+            "arial", "liberation sans", "liberationsans", "segoe ui", "calibri" -> 1.150
+            "serif", "times", "times new roman", "georgia", "cambria",
+            "liberation serif", "liberationserif" -> 1.150
+            "courier new", "courier", "jetbrains mono", "consolas",
+            "liberation mono", "liberationmono" -> 1.133
             else -> DEFAULT_LINE_HEIGHT_RATIO
         }
     }
@@ -283,6 +287,32 @@ object RichTextLayout {
         return out
     }
 
+    private sealed interface WrapToken {
+        data class Space(val piece: StyledPiece) : WrapToken
+        data class Word(val pieces: List<StyledPiece>, val widthPt: Double) : WrapToken
+    }
+
+    private fun groupClusters(pieces: List<StyledPiece>): List<WrapToken> {
+        val tokens = mutableListOf<WrapToken>()
+        var word = mutableListOf<StyledPiece>()
+        var wordW = 0.0
+        for (p in pieces) {
+            if (p.isWhitespace) {
+                if (word.isNotEmpty()) {
+                    tokens += WrapToken.Word(word, wordW)
+                    word = mutableListOf()
+                    wordW = 0.0
+                }
+                tokens += WrapToken.Space(p)
+            } else {
+                word += p
+                wordW += p.widthPt
+            }
+        }
+        if (word.isNotEmpty()) tokens += WrapToken.Word(word, wordW)
+        return tokens
+    }
+
     private fun wrapParagraph(
         pieces: List<StyledPiece>,
         widthPt: Double?,
@@ -298,42 +328,50 @@ object RichTextLayout {
         var current = mutableListOf<StyledPiece>()
         var currentW = 0.0
 
-        for (piece in pieces) {
-            if (current.isNotEmpty() && currentW + piece.widthPt > maxLineW) {
-                if (piece.isWhitespace) {
-                    lines += current
-                    current = mutableListOf()
-                    currentW = 0.0
-                    maxLineW = fullLineW
-                    continue
-                }
-                lines += trimTrailingWhitespace(current)
-                current = mutableListOf()
-                currentW = 0.0
-                maxLineW = fullLineW
-            }
-
-            if (piece.widthPt > maxLineW && !piece.isWhitespace && piece.text.length > 1) {
-                for (ch in piece.text) {
-                    val chStr = ch.toString()
-                    val chW = measurer.widthPt(chStr, piece.font, piece.bold, piece.italic, piece.size)
-                    if (current.isNotEmpty() && currentW + chW > maxLineW) {
+        for (token in groupClusters(pieces)) {
+            when (token) {
+                is WrapToken.Space -> {
+                    val ws = token.piece
+                    if (current.isNotEmpty() && currentW + ws.widthPt > maxLineW) {
                         lines += current
                         current = mutableListOf()
                         currentW = 0.0
                         maxLineW = fullLineW
+                    } else {
+                        current += ws
+                        currentW += ws.widthPt
                     }
-                    current += piece.copy(text = chStr, widthPt = chW)
-                    currentW += chW
                 }
-            } else {
-                current += piece
-                currentW += piece.widthPt
+                is WrapToken.Word -> {
+                    if (current.isNotEmpty() && currentW + token.widthPt > maxLineW) {
+                        lines += trimTrailingWhitespace(current)
+                        current = mutableListOf()
+                        currentW = 0.0
+                        maxLineW = fullLineW
+                    }
+                    if (token.widthPt > maxLineW) {
+                        for (piece in token.pieces) {
+                            for (ch in piece.text) {
+                                val chStr = ch.toString()
+                                val chW = measurer.widthPt(chStr, piece.font, piece.bold, piece.italic, piece.size)
+                                if (current.isNotEmpty() && currentW + chW > maxLineW) {
+                                    lines += current
+                                    current = mutableListOf()
+                                    currentW = 0.0
+                                    maxLineW = fullLineW
+                                }
+                                current += piece.copy(text = chStr, widthPt = chW)
+                                currentW += chW
+                            }
+                        }
+                    } else {
+                        current.addAll(token.pieces)
+                        currentW += token.widthPt
+                    }
+                }
             }
         }
-        if (current.isNotEmpty() || lines.isEmpty()) {
-            lines += current
-        }
+        if (current.isNotEmpty() || lines.isEmpty()) lines += current
         return lines
     }
 

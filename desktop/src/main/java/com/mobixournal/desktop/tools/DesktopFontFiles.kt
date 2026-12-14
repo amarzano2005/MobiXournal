@@ -1,12 +1,36 @@
 package com.mobixournal.desktop.tools
 
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font as PlatformFont
+import com.mobixournal.render.BundledFontCatalog
+import com.mobixournal.render.BundledFontGroup
 import java.io.File
 
 /**
- * Discovers system TrueType/OpenType font files on Desktop so Compose text rendering and
+ * Discovers system TrueType/OpenType font files on Desktop and exposes matching bundled Liberation
+ * Compose [FontFamily] fallbacks so Compose text rendering and
  * [com.mobixournal.desktop.io.DesktopPdfFonts] embed the same faces.
  */
 internal object DesktopFontFiles {
+
+    val liberationSans: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_SANS) }
+    val liberationSerif: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_SERIF) }
+    val liberationMono: FontFamily by lazy { bundledFamily(BundledFontGroup.LIBERATION_MONO) }
+
+    fun bundledFallbackFamily(family: String): FontFamily = when (BundledFontCatalog.groupFor(family, allowFallback = true)) {
+        BundledFontGroup.LIBERATION_SERIF -> liberationSerif
+        BundledFontGroup.LIBERATION_MONO -> liberationMono
+        else -> liberationSans
+    }
+
+    private fun bundledFamily(group: BundledFontGroup): FontFamily = FontFamily(
+        PlatformFont(BundledFontCatalog.assetPath(group, bold = false, italic = false), FontWeight.Normal, FontStyle.Normal),
+        PlatformFont(BundledFontCatalog.assetPath(group, bold = true, italic = false), FontWeight.Bold, FontStyle.Normal),
+        PlatformFont(BundledFontCatalog.assetPath(group, bold = false, italic = true), FontWeight.Normal, FontStyle.Italic),
+        PlatformFont(BundledFontCatalog.assetPath(group, bold = true, italic = true), FontWeight.Bold, FontStyle.Italic),
+    )
 
     val installedByFamily: Map<String, List<File>> by lazy {
         val dirs = buildList {

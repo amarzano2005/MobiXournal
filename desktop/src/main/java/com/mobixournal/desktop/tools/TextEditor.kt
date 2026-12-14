@@ -616,22 +616,22 @@ private val loadedSystemFonts = ConcurrentHashMap<String, FontFamily>()
 internal fun textFontFamily(family: String): FontFamily = loadedSystemFonts.getOrPut(family.lowercase()) {
     val key = family.trim().lowercase()
     when {
-        key == "arial" -> systemFontFamily("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf") ?: dejaVuSans
+        key == "arial" -> systemFontFamily("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf") ?: DesktopFontFiles.liberationSans
+        key == "liberation sans" || key == "liberationsans" -> DesktopFontFiles.liberationSans
         key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> dejaVuSans
         key == "monospace" || key == "mono" || key == "dejavu sans mono" || key == "dejavusansmono" -> dejaVuSansMono
         key == "inter" -> DesktopTheme.inter
-        key == "georgia" -> systemFontFamily("georgia.ttf", "georgiab.ttf", "georgiai.ttf", "georgiaz.ttf") ?: FontFamily.Serif
-        key == "times new roman" -> systemFontFamily("times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf") ?: FontFamily.Serif
-        key == "cambria" -> systemFontFamily("cambria.ttc", "cambriab.ttf", "cambriai.ttf", "cambriaz.ttf") ?: FontFamily.Serif
-        key == "segoe ui" -> systemFontFamily("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf") ?: FontFamily.SansSerif
+        key == "serif" || key == "liberation serif" || key == "liberationserif" -> DesktopFontFiles.liberationSerif
+        key == "georgia" -> systemFontFamily("georgia.ttf", "georgiab.ttf", "georgiai.ttf", "georgiaz.ttf") ?: DesktopFontFiles.liberationSerif
+        key == "times new roman" || key == "times" -> systemFontFamily("times.ttf", "timesbd.ttf", "timesi.ttf", "timesbi.ttf") ?: DesktopFontFiles.liberationSerif
+        key == "cambria" -> systemFontFamily("cambria.ttc", "cambriab.ttf", "cambriai.ttf", "cambriaz.ttf") ?: DesktopFontFiles.liberationSerif
+        key == "segoe ui" || key == "calibri" -> systemFontFamily("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf") ?: DesktopFontFiles.liberationSans
+        key == "courier new" || key == "courier" -> systemFontFamily("cour.ttf", "courbd.ttf", "couri.ttf", "courbi.ttf") ?: DesktopFontFiles.liberationMono
+        key == "liberation mono" || key == "liberationmono" -> DesktopFontFiles.liberationMono
         key == "jetbrains mono" -> systemFontFamily("JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf", null, null)
             ?: systemFontFamily("consola.ttf", "consolab.ttf", "consolai.ttf", "consolaz.ttf")
-            ?: FontFamily.Monospace
-        else -> installedSystemFontFamily(key) ?: when {
-            key.contains("mono") -> FontFamily.Monospace
-            key.contains("serif") && !key.contains("sans") -> FontFamily.Serif
-            else -> FontFamily.SansSerif
-        }
+            ?: DesktopFontFiles.liberationMono
+        else -> installedSystemFontFamily(key) ?: DesktopFontFiles.bundledFallbackFamily(key)
     }
 }
 

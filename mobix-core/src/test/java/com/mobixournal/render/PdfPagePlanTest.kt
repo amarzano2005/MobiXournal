@@ -405,4 +405,39 @@ class PdfPagePlanTest {
         assertEquals(2, underlines.size)
         assertEquals(40f, underlines[0].points[1].x - underlines[0].points[0].x, 1e-4f)
     }
+
+    @Test
+    fun serifAndMonoFamilyAliasesKeepCorrectBase14Fallback() {
+        assertEquals(PdfFamily.SERIF, PdfFontFace.of("Georgia").family)
+        assertEquals(PdfFamily.SERIF, PdfFontFace.of("Cambria Italic").family)
+        assertEquals(PdfFamily.SERIF, PdfFontFace.of("Times New Roman Bold").family)
+        assertEquals(PdfFamily.MONO, PdfFontFace.of("JetBrains Mono").family)
+        assertEquals(PdfFamily.MONO, PdfFontFace.of("Courier New").family)
+    }
+
+    @Test
+    fun mixedStyleWordAndAdjacentPunctuationStayTogetherAcrossWrap() {
+        val fixed = object : RichTextMeasurer {
+            override fun widthPt(text: String, font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double =
+                text.length * 10.0
+        }
+        val rich = TextElement(
+            font = "Georgia",
+            size = 12.0,
+            x = 20.0,
+            y = 20.0,
+            color = black,
+            content = "in prestito,",
+            widthPt = 100.0,
+            runs = listOf(
+                TextRun(text = "in "),
+                TextRun(text = "prestito", bold = true),
+                TextRun(text = ","),
+            ),
+        )
+        val result = RichTextLayout.layout(rich, fixed)
+        assertEquals(2, result.lines.size)
+        assertEquals("in", result.lines[0].segments.joinToString("") { it.text }.trim())
+        assertEquals("prestito,", result.lines[1].segments.joinToString("") { it.text })
+    }
 }

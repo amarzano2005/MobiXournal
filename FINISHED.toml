@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pdf-font-catalog-and-eager-init"
+title = "Bundle Liberation TTFs, fix Serif/Arial PDF mapping, and eagerly init Android fonts"
+description = "Bundled Liberation Sans/Serif/Mono TTFs and SIL OFL 1.1 license on both Android (app/src/main/assets/fonts/) and Desktop (desktop/src/main/resources/fonts/), unified font resolution across canvas and PDF export via mobix-core BundledFontCatalog, expanded PdfFontFace.of for Georgia/Cambria/JetBrains Mono/Liberation families, updated RichTextLayout naturalLineHeightRatio and indivisible cluster wrapping, moved BundledTextFonts.init and useExportFonts(PdfFonts) from lazy DocumentIo initialization to MainActivity.onCreate (keeping MainActivity.kt at 698 lines), switched font caches to WeakHashMap, added Windows .ttc TrueTypeCollection support with Closeable cleanup in DesktopPdfFonts/DesktopPdfPainter/DesktopPdfExport, updated docs/pdf.md, and verified with :mobix-core:test, DesktopPdfTextParityTest (4/4 within 3 pt including Georgia/Times New Roman/Cambria/Arial/Courier New), Android PDF + guard tests (64/64), :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "parity: screen canvases (Android ElementRenderer/InlineTextEditor and Desktop PageView/TextEditor) and PDF exporters (PdfVectorPainter and DesktopPdfPainter) share BundledFontCatalog TTFs and PDFont metrics for DejaVu, Inter, Liberation Sans/Serif/Mono, and Windows TTF/TTC faces; states: eager initialization in MainActivity.onCreate ensures restored documents render and export with bundled faces immediately; docs: updated docs/pdf.md (243 lines); tests: :mobix-core:test, DesktopPdfTextParityTest (4/4 <= 3 pt), DesktopPdfUnicodeTest (6/6), PdfVectorPainterTest (6/6), DocsGuardTest (35/35), and SourceStructureTest (5/5) all passed"
+
+[[task]]
 id = "pdf-text-export-parity-1to1"
 title = "Fix 1:1 PDF text export parity across Android and Desktop"
 description = "Implemented PDFont-backed RichTextMeasurer in RichTextLayout/PdfRichTextOps/PdfPagePlan and both shell painters (PdfVectorPainter and DesktopPdfPainter); emitted PdfFontRef.Named for both plain and rich/wrapped text boxes to subset-embed DejaVu Sans/Mono, Inter (res/font on Android, resources/fonts on Desktop), and Windows system TTFs (DesktopFontFiles) with Base14/Bundled fallback; merged non-justified same-style tokens continuously and kept highlights/underlines/strikethroughs across styled spaces; wired bundled Inter in BundledTextFonts and PdfFonts; aligned natural line-height ratios, Top LineHeightStyle, bold/italic base font styles in InlineTextEditor, and Constraints.fixedWidth for aligned boxes in Desktop PageView; updated docs/pdf.md and verified with :mobix-core:test, DesktopPdfTextParityTest (3/3 within 3 pt), DesktopPdfExportTest, DesktopPdfUnicodeTest, DesktopTextPaintTest, PdfVectorPainterTest, PdfExportTest, PdfUnicodeExportTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."

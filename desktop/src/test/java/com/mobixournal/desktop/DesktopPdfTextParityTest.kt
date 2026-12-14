@@ -192,4 +192,31 @@ class DesktopPdfTextParityTest {
         )
         assertBoxParity("plain Sans + Inter", page, "plain-sans-inter")
     }
+
+    @Test
+    fun `italian multi-line paragraph matches screen within 3 pt across Georgia, Times New Roman, Cambria, Arial, and Courier New`() {
+        val sample = "Per ogni persona che abbia preso in prestito almeno 20 libri nell'anno 2023, " +
+            "restituire il libro più famoso tra i libri che questa persona abbia preso in prestito " +
+            "quell'anno e la sala in cui è conservato. Un libro è più famoso di un altro se è stato " +
+            "preso in prestito da più persone distinte all'interno della biblioteca, indipendentemente dall'anno."
+        for (family in listOf("Georgia", "Times New Roman", "Cambria", "Arial", "Courier New")) {
+            val box = TextElement(
+                font = family,
+                size = 12.0,
+                x = 30.0,
+                y = 40.0,
+                color = 0xFF000000.toInt(),
+                content = sample,
+                widthPt = 520.0,
+            )
+            val page = Page(
+                width = 595.0,
+                height = 240.0,
+                background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
+                layers = listOf(Layer(listOf(box))),
+            )
+            val slug = family.lowercase().replace(' ', '-')
+            assertBoxParity("italian paragraph [$family]", page, "italian-$slug")
+        }
+    }
 }

@@ -99,8 +99,8 @@ internal object DesktopPdfExport {
         // until the file has been written, and each one is opened once however many pages name it.
         val sources = ArrayList<PDDocument>()
         val opened = HashMap<String, PDDocument?>()
+        val painter = DesktopPdfPainter()
         try {
-            val painter = DesktopPdfPainter()
             val missing = ArrayList<Int>()
             PDDocument().use { doc ->
                 for (index in pages) {
@@ -139,6 +139,7 @@ internal object DesktopPdfExport {
             throw failure
         } finally {
             // After the save, never before it: the pages just written point into these documents.
+            runCatching { painter.close() }
             sources.forEach { runCatching { it.close() } }
         }
     }

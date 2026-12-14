@@ -49,9 +49,14 @@ data class PdfFontFace(val family: PdfFamily, val bold: Boolean, val italic: Boo
          */
         fun of(font: String): PdfFontFace {
             val fd = FontDescription.parse(font)
-            val family = when (fd.family.lowercase()) {
-                "serif", "times", "times new roman" -> PdfFamily.SERIF
-                "monospace", "mono", "courier", "courier new" -> PdfFamily.MONO
+            val key = fd.family.trim().lowercase()
+            val family = when {
+                key == "serif" || key == "times" || key == "times new roman" ||
+                    key == "georgia" || key == "cambria" || key == "liberation serif" ||
+                    ("serif" in key && "sans" !in key) -> PdfFamily.SERIF
+                key == "monospace" || key == "mono" || key == "courier" || key == "courier new" ||
+                    key == "jetbrains mono" || key == "consolas" || key == "liberation mono" ||
+                    "mono" in key -> PdfFamily.MONO
                 else -> PdfFamily.SANS
             }
             return PdfFontFace(family, fd.bold, fd.italic)

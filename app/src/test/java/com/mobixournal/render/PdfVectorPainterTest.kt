@@ -149,23 +149,29 @@ class PdfVectorPainterTest {
     @Test
     fun wrappedRichTextWithNamedFontsHighlightUnderlineAndListRoundTrips() {
         val baseLoader = AssetFonts.loader()
-        val namedCache = HashMap<Triple<Int, String, Pair<Boolean, Boolean>>, PdfFonts.Embedded?>()
+        val namedCache = HashMap<Pair<Int, String>, PdfFonts.Embedded?>()
         exportFonts = baseLoader
         exportNamedFonts = { doc, family, bold, italic ->
             val key = family.trim().lowercase()
-            val cacheKey = Triple(System.identityHashCode(doc), key, bold to italic)
-            namedCache.getOrPut(cacheKey) {
-                when (key) {
-                    "sans", "sans-serif", "dejavu sans", "dejavusans" ->
-                        baseLoader(doc, PdfBundledFace.of(PdfFontFace(PdfFamily.SANS, bold, italic)))
-                    "monospace", "mono", "dejavu sans mono", "dejavusansmono" ->
-                        baseLoader(doc, PdfBundledFace.MONOSPACE)
-                    "inter" -> {
-                        val file = File(if (bold) "src/main/res/font/inter_bold.ttf" else "src/main/res/font/inter_regular.ttf")
-                        val f = file.inputStream().use { PDType0Font.load(doc, it, true) }
-                        PdfFonts.Embedded(f, GlyphSanitizer { s -> runCatching { f.getStringWidth(s) }.isSuccess })
+            val group = BundledFontCatalog.groupFor(family, allowFallback = true)
+            when (group) {
+                BundledFontGroup.DEJAVU_SANS ->
+                    baseLoader(doc, PdfBundledFace.of(PdfFontFace(PdfFamily.SANS, bold, italic)))
+                BundledFontGroup.DEJAVU_MONO ->
+                    baseLoader(doc, PdfBundledFace.MONOSPACE)
+                else -> {
+                    val path = if (key == "inter") {
+                        if (bold) "src/main/res/font/inter_bold.ttf" else "src/main/res/font/inter_regular.ttf"
+                    } else {
+                        BundledFontCatalog.assetPath(family, bold, italic, allowFallback = true)
+                            ?.let { "src/main/assets/$it" }
                     }
-                    else -> null
+                    path?.let { assetPath ->
+                        namedCache.getOrPut(System.identityHashCode(doc) to assetPath) {
+                            val f = File(assetPath).inputStream().use { PDType0Font.load(doc, it, true) }
+                            PdfFonts.Embedded(f, GlyphSanitizer { s -> runCatching { f.getStringWidth(s) }.isSuccess })
+                        }
+                    }
                 }
             }
         }
@@ -193,11 +199,20 @@ class PdfVectorPainterTest {
                 color = black,
                 content = "Plain Sans note",
             )
+            val georgiaItalian = TextElement(
+                font = "Georgia",
+                size = 12.0,
+                x = 30.0,
+                y = 280.0,
+                color = black,
+                content = "Per ogni persona che abbia preso in prestito almeno 20 libri nell'anno 2023",
+                widthPt = 280.0,
+            )
             val bytes = ByteArrayOutputStream().also { out ->
                 val built = PDDocument()
                 built.addPage(PDPage(PDRectangle(0f, 0f, width, height)))
                 val cs = PDPageContentStream(built, built.getPage(0), PDPageContentStream.AppendMode.APPEND, false)
-                PdfVectorPainter().paint(built, cs, modelPage(rich, plainSans), PdfPageTransform(0f, 0f, height))
+                PdfVectorPainter().paint(built, cs, modelPage(rich, plainSans, georgiaItalian), PdfPageTransform(0f, 0f, height))
                 cs.close()
                 built.save(out)
                 built.close()
@@ -208,8 +223,28 @@ class PdfVectorPainterTest {
                 assertTrue("bullet text survives: $extracted", extracted.contains("•"))
                 assertTrue("rich text survives: $extracted", extracted.contains("Bullet item") && extracted.contains("underline"))
                 assertTrue("plain Sans text survives: $extracted", extracted.contains("Plain Sans note"))
+                val normalized = extracted.replace(Regex("\\s+"), " ")
+                assertTrue("Georgia text survives: $extracted", normalized.contains("almeno 20 libri"))
                 val fonts = saved.getPage(0).resources.fontNames.map { saved.getPage(0).resources.getFont(it) }
-                assertTrue("named TrueType faces are embedded", fonts.isNotEmpty() && fonts.all { it is PDType0Font })
+                assertTrue("all named TrueType faces are embedded Type0 fonts", fonts.isNotEmpty() && fonts.all { it is PDType0Font })
+            }
+
+            for (family in listOf("Cambria", "Times New Roman", "Arial", "Courier New")) {
+                val outBytes = ByteArrayOutputStream().also { out ->
+                    val built = PDDocument()
+                    built.addPage(PDPage(PDRectangle(0f, 0f, width, height)))
+                    val cs = PDPageContentStream(built, built.getPage(0), PDPageContentStream.AppendMode.APPEND, false)
+                    val box = TextElement(font = family, size = 12.0, x = 40.0, y = 80.0, color = black, content = "Campione $family 2023", widthPt = 240.0)
+                    PdfVectorPainter().paint(built, cs, modelPage(box), PdfPageTransform(0f, 0f, height))
+                    cs.close()
+                    built.save(out)
+                    built.close()
+                }.toByteArray()
+                PDDocument.load(ByteArrayInputStream(outBytes)).use { doc ->
+                    val fonts = doc.getPage(0).resources.fontNames.map { doc.getPage(0).resources.getFont(it) }
+                    assertTrue("$family must embed PDType0Font (not Helvetica), got $fonts", fonts.isNotEmpty() && fonts.all { it is PDType0Font })
+                    assertTrue(PDFTextStripper().getText(doc).contains("Campione $family"))
+                }
             }
         } finally {
             exportFonts = null

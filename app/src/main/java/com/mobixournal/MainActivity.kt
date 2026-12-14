@@ -232,24 +232,20 @@ class MainActivity : ComponentActivity() {
     /** Pending consent to open a .mobix document that requires a newer app version than this build. */
     internal val pendingNewerAppConsent = mutableStateOf<PendingConsent?>(null)
 
+    private lateinit var pdfFonts: PdfFonts
+
     /**
      * All document I/O policy — staging, the background-PDF stores, and the read/encode/merge steps
      * (see [DocumentIo]). The activity keeps only the intent plumbing and the canvas wiring.
      */
     internal val io: DocumentIo by lazy {
-        // One loader for both halves of the text story: the import's generated pages and the export,
-        // whose plan now names a face per run ([useExportFonts]). Two instances would embed one face
-        // into one document twice.
-        val fonts = PdfFonts(assets, resources)
-        useExportFonts(fonts)
-        com.mobixournal.render.BundledTextFonts.init(assets, this)
         DocumentIo(
             resolver = contentResolver,
             cacheDir = cacheDir,
             filesDir = filesDir,
             // The build's own version is what a `.mobix` records as `minAppVersion`.
             appVersion = BuildConfig.VERSION_NAME,
-            textPdf = TextPdfGenerator(fonts::load),
+            textPdf = TextPdfGenerator(pdfFonts::load),
             // A `.mobix` open adopts its bundled recordings into the same store the recorder writes
             // to, under the name the stroke carries ([BundledAudio]).
             audio = audio,
@@ -455,6 +451,8 @@ class MainActivity : ComponentActivity() {
         setupThemeAndWindow(initialSettings)
 
         super.onCreate(savedInstanceState)
+        com.mobixournal.render.BundledTextFonts.init(assets, this)
+        pdfFonts = PdfFonts(assets, resources).also(::useExportFonts)
         restoreSplitWorkspace(savedInstanceState)
         // A launch **offers** the last run's tabs back; a window being recreated (a config change, or a
         // process-death resume) puts them straight back, because nobody asked it to start over.
