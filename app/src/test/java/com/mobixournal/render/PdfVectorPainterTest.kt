@@ -10,12 +10,18 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableCell
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.format.model.Tool
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -138,5 +144,76 @@ class PdfVectorPainterTest {
         val plan = PdfPagePlan.of(modelPage(stroke(), text(), table()), PdfPageTransform(0f, 0f, height))
         assertTrue("a stroke, the table's ink and the words", plan.size > 3)
         assertTrue(plan.filterIsInstance<PdfPath>().size > 1)
+    }
+
+    @Test
+    fun wrappedRichTextWithNamedFontsHighlightUnderlineAndListRoundTrips() {
+        val baseLoader = AssetFonts.loader()
+        val namedCache = HashMap<Triple<Int, String, Pair<Boolean, Boolean>>, PdfFonts.Embedded?>()
+        exportFonts = baseLoader
+        exportNamedFonts = { doc, family, bold, italic ->
+            val key = family.trim().lowercase()
+            val cacheKey = Triple(System.identityHashCode(doc), key, bold to italic)
+            namedCache.getOrPut(cacheKey) {
+                when (key) {
+                    "sans", "sans-serif", "dejavu sans", "dejavusans" ->
+                        baseLoader(doc, PdfBundledFace.of(PdfFontFace(PdfFamily.SANS, bold, italic)))
+                    "monospace", "mono", "dejavu sans mono", "dejavusansmono" ->
+                        baseLoader(doc, PdfBundledFace.MONOSPACE)
+                    "inter" -> {
+                        val file = File(if (bold) "src/main/res/font/inter_bold.ttf" else "src/main/res/font/inter_regular.ttf")
+                        val f = file.inputStream().use { PDType0Font.load(doc, it, true) }
+                        PdfFonts.Embedded(f, GlyphSanitizer { s -> runCatching { f.getStringWidth(s) }.isSuccess })
+                    }
+                    else -> null
+                }
+            }
+        }
+        try {
+            val rich = TextElement(
+                font = "Inter",
+                size = 14.0,
+                x = 60.0,
+                y = 90.0,
+                color = black,
+                content = "Bullet item bold underline",
+                widthPt = 130.0,
+                listKind = TextListKind.BULLET,
+                runs = listOf(
+                    TextRun(text = "Bullet item ", highlightColor = 0x80FFFF00.toInt()),
+                    TextRun(text = "bold ", bold = true),
+                    TextRun(text = "underline", underline = true),
+                ),
+            )
+            val plainSans = TextElement(
+                font = "Sans",
+                size = 12.0,
+                x = 60.0,
+                y = 220.0,
+                color = black,
+                content = "Plain Sans note",
+            )
+            val bytes = ByteArrayOutputStream().also { out ->
+                val built = PDDocument()
+                built.addPage(PDPage(PDRectangle(0f, 0f, width, height)))
+                val cs = PDPageContentStream(built, built.getPage(0), PDPageContentStream.AppendMode.APPEND, false)
+                PdfVectorPainter().paint(built, cs, modelPage(rich, plainSans), PdfPageTransform(0f, 0f, height))
+                cs.close()
+                built.save(out)
+                built.close()
+            }.toByteArray()
+
+            PDDocument.load(ByteArrayInputStream(bytes)).use { saved ->
+                val extracted = PDFTextStripper().getText(saved)
+                assertTrue("bullet text survives: $extracted", extracted.contains("•"))
+                assertTrue("rich text survives: $extracted", extracted.contains("Bullet item") && extracted.contains("underline"))
+                assertTrue("plain Sans text survives: $extracted", extracted.contains("Plain Sans note"))
+                val fonts = saved.getPage(0).resources.fontNames.map { saved.getPage(0).resources.getFont(it) }
+                assertTrue("named TrueType faces are embedded", fonts.isNotEmpty() && fonts.all { it is PDType0Font })
+            }
+        } finally {
+            exportFonts = null
+            exportNamedFonts = null
+        }
     }
 }

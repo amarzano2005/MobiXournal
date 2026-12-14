@@ -1,18 +1,21 @@
 package com.mobixournal.render
 
+import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.res.ResourcesCompat
+import com.mobixournal.R
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Bundled DejaVu Sans / DejaVu Sans Mono faces for on-screen text rendering on Android.
+ * Bundled DejaVu Sans / DejaVu Sans Mono / Inter faces for on-screen text rendering on Android.
  *
- * Keeps `"Sans"` (Xournal++'s default Pango alias), `"DejaVu Sans"`, and `"Monospace"` visually
- * aligned with desktop MobiXournal and desktop Xournal++ instead of falling back to Roboto.
+ * Keeps `"Sans"` (Xournal++'s default Pango alias), `"DejaVu Sans"`, `"Monospace"`, and `"Inter"`
+ * visually aligned with desktop MobiXournal and PDF exports instead of falling back to Roboto.
  * Falls back to `null` when [init] has not been called (e.g. headless unit tests).
  */
 internal object BundledTextFonts {
@@ -20,7 +23,11 @@ internal object BundledTextFonts {
     @Volatile
     private var assets: AssetManager? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
     private val typefaces = ConcurrentHashMap<PdfBundledFace, Typeface>()
+    private val interTypefaces = ConcurrentHashMap<Boolean, Typeface>()
 
     @Volatile
     private var sansFamily: FontFamily? = null
@@ -28,15 +35,24 @@ internal object BundledTextFonts {
     @Volatile
     private var monoFamily: FontFamily? = null
 
-    /** Register the application's [AssetManager] once at startup. */
-    fun init(assetManager: AssetManager) {
+    /** Register the application's [AssetManager] (and optional [Context] for font resources) once at startup. */
+    fun init(assetManager: AssetManager, context: Context? = null) {
         assets = assetManager
+        if (context != null) appContext = context.applicationContext
     }
 
-    /** Bundled [Typeface] for [family] (`Sans`, `DejaVu Sans`, `Monospace`) and [bold]/[italic], or null. */
+    /** Bundled [Typeface] for [family] (`Sans`, `DejaVu Sans`, `Monospace`, `Inter`) and [bold]/[italic], or null. */
     fun typefaceFor(family: String, bold: Boolean, italic: Boolean): Typeface? {
-        val mgr = assets ?: return null
         val key = family.trim().lowercase()
+        if (key == "inter") {
+            val ctx = appContext ?: return null
+            val resId = if (bold) R.font.inter_bold else R.font.inter_regular
+            val base = interTypefaces[bold] ?: runCatching {
+                ResourcesCompat.getFont(ctx, resId)
+            }.getOrNull()?.also { interTypefaces.putIfAbsent(bold, it) } ?: return null
+            return if (italic) Typeface.create(base, Typeface.ITALIC) else base
+        }
+        val mgr = assets ?: return null
         val face = when {
             key == "sans" || key == "sans-serif" || key == "dejavu sans" || key == "dejavusans" -> when {
                 bold && italic -> PdfBundledFace.PROPORTIONAL_BOLD_ITALIC

@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.io
 import com.mobixournal.desktop.ink.of
 
+import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.PdfFamily
 import com.mobixournal.render.PdfFill
@@ -13,12 +14,15 @@ import com.mobixournal.render.PdfPath
 import com.mobixournal.render.PdfPoint
 import com.mobixournal.render.PdfFontRef
 import com.mobixournal.render.PdfText
+import com.mobixournal.render.RichTextLayout
+import com.mobixournal.render.RichTextMeasurer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPageContentStream
 import org.apache.pdfbox.pdmodel.font.PDFont
+import org.apache.pdfbox.pdmodel.font.PDType0Font
 import org.apache.pdfbox.pdmodel.font.PDType1Font
 import org.apache.pdfbox.pdmodel.graphics.blend.BlendMode
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory
@@ -48,7 +52,7 @@ import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdfFonts()) {
 
     fun paint(doc: PDDocument, cs: PDPageContentStream, page: Page, t: PdfPageTransform) =
-        paint(doc, cs, PdfPagePlan.of(page, t))
+        paint(doc, cs, PdfPagePlan.of(page, t, textMeasurer(doc)))
 
     /**
      * Replay [ops] — the sheet ([PdfPagePlan.paper]) or the page's ink, in the order given. The window
@@ -112,18 +116,7 @@ internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdf
      */
     private fun text(doc: PDDocument, cs: PDPageContentStream, op: PdfText) {
         if (op.lines.isEmpty()) return
-        val sanitize: ((String) -> String)?
-        val font = when (val ref = op.font) {
-            is PdfFontRef.Base14 -> {
-                sanitize = null
-                fontFor(ref.face)
-            }
-            is PdfFontRef.Bundled -> {
-                val embedded = fonts.load(doc, ref.face)
-                sanitize = embedded::sanitize
-                embedded.font
-            }
-        }
+        val (font, sanitize) = resolveFont(doc, op.font, op.lines)
         cs.beginText()
         cs.setNonStrokingColor(op.colour.red, op.colour.green, op.colour.blue)
         cs.setFont(font, op.size.toFloat())
@@ -133,6 +126,73 @@ internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdf
             if (i < op.lines.lastIndex) cs.newLineAtOffset(0f, -op.lineHeight.toFloat())
         }
         cs.endText()
+    }
+
+    private fun resolveFont(
+        doc: PDDocument,
+        ref: PdfFontRef,
+        lines: List<String>,
+    ): Pair<PDFont, ((String) -> String)?> = when (ref) {
+        is PdfFontRef.Base14 -> fontFor(ref.face) to null
+        is PdfFontRef.Bundled -> {
+            val embedded = fonts.load(doc, ref.face)
+            embedded.font to embedded::sanitize
+        }
+        is PdfFontRef.Named -> {
+            val named = fonts.loadNamed(doc, ref.family, ref.bold, ref.italic)
+            if (named != null && lines.all { named.canEncode(it) }) {
+                named.font to named::sanitize
+            } else {
+                resolveFont(doc, ref.fallback, lines)
+            }
+        }
+    }
+
+    private fun textMeasurer(doc: PDDocument): RichTextMeasurer = object : RichTextMeasurer {
+        private fun fontForMetrics(
+            fontName: String,
+            bold: Boolean,
+            italic: Boolean,
+            sample: String,
+        ): Pair<PDFont, ((String) -> String)?> {
+            val fd = FontDescription.parse(fontName)
+            val fallbackFace = PdfFontFace.of(fd.copy(bold = bold, italic = italic).compose())
+            val ref = PdfFontRef.Named(
+                family = fd.family,
+                bold = bold,
+                italic = italic,
+                fallback = PdfFontRef.forRun(listOf(sample), fallbackFace),
+            )
+            return resolveFont(doc, ref, listOf(sample))
+        }
+
+        override fun widthPt(text: String, font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            if (text.isEmpty()) return 0.0
+            val (pdFont, sanitize) = fontForMetrics(font, bold, italic, text)
+            val safe = sanitize?.invoke(text) ?: text
+            return runCatching { pdFont.getStringWidth(safe) / 1000.0 * sizePt }
+                .getOrElse { RichTextLayout.DEFAULT_MEASURER.widthPt(text, font, bold, italic, sizePt) }
+        }
+
+        override fun ascentPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
+            val desc = pdFont.fontDescriptor
+            if (pdFont is PDType0Font && desc != null) {
+                return (desc.ascent / 1000.0).coerceIn(0.75, 1.15) * sizePt
+            }
+            return sizePt * PdfPagePlan.ASCENT_RATIO
+        }
+
+        override fun naturalLineHeightPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
+            val desc = pdFont.fontDescriptor
+            if (pdFont is PDType0Font && desc != null) {
+                val ratio = maxOf((desc.ascent - desc.descent) / 1000.0, RichTextLayout.naturalLineHeightRatio(font))
+                    .coerceIn(1.0, 1.5)
+                return ratio * sizePt
+            }
+            return sizePt * RichTextLayout.naturalLineHeightRatio(font)
+        }
     }
 
     /**

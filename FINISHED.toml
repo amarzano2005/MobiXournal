@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "pdf-text-export-parity-1to1"
+title = "Fix 1:1 PDF text export parity across Android and Desktop"
+description = "Implemented PDFont-backed RichTextMeasurer in RichTextLayout/PdfRichTextOps/PdfPagePlan and both shell painters (PdfVectorPainter and DesktopPdfPainter); emitted PdfFontRef.Named for both plain and rich/wrapped text boxes to subset-embed DejaVu Sans/Mono, Inter (res/font on Android, resources/fonts on Desktop), and Windows system TTFs (DesktopFontFiles) with Base14/Bundled fallback; merged non-justified same-style tokens continuously and kept highlights/underlines/strikethroughs across styled spaces; wired bundled Inter in BundledTextFonts and PdfFonts; aligned natural line-height ratios, Top LineHeightStyle, bold/italic base font styles in InlineTextEditor, and Constraints.fixedWidth for aligned boxes in Desktop PageView; updated docs/pdf.md and verified with :mobix-core:test, DesktopPdfTextParityTest (3/3 within 3 pt), DesktopPdfExportTest, DesktopPdfUnicodeTest, DesktopTextPaintTest, PdfVectorPainterTest, PdfExportTest, PdfUnicodeExportTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "states: InlineTextEditor, Desktop TextEditor, and Desktop PageView preserve bold/italic weights, natural top-aligned LineHeightStyle, and fixedWidth box alignment for CENTER/RIGHT boxes; parity: Android PdfVectorPainter and Desktop DesktopPdfPainter replay PdfPagePlan with PDFont-backed RichTextMeasurer and subsetted Named TrueType faces for 1:1 screen-vs-PDF parity; docs: updated docs/pdf.md (243 lines <= 300); tests: :mobix-core:test, DesktopPdfTextParityTest, DesktopPdfUnicodeTest, PdfVectorPainterTest, DocsGuardTest, SourceStructureTest all passed"
+
+[[task]]
 id = "fix-android-text-zoom-wobble"
 title = "Fix text wobble during pinch-zoom on Android"
 description = "Moved ElementRenderer plain and rich text layout to a zoom-invariant canonical scale (TEXT_LAYOUT_SCALE = 4f) with SUBPIXEL_TEXT_FLAG | LINEAR_TEXT_FLAG | HINTING_OFF, identity-cached StaticLayouts with dedicated TextPaint instances, and float canvas.scale drawing; updated LatexRenderer with linear/subpixel unhinted text flags; removed floor/ceil snapping on whole-page PDF/pixmap backdrops in BackgroundRenderer; updated docs/rendering.md. Verified with DocsGuardTest, SourceStructureTest, PdfExportTest, :desktop:createDistributable, signed MobiXournal-2.7.0.apk, and updated Google Drive."

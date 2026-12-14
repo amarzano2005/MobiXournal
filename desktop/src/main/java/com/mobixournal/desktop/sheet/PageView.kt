@@ -26,12 +26,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.mobixournal.format.model.Element
@@ -47,6 +49,7 @@ import com.mobixournal.render.InkGeometry
 import com.mobixournal.render.InkTokens
 import com.mobixournal.render.KaraokeStrokeAnimator
 import com.mobixournal.render.LivingInk
+import com.mobixournal.render.RichTextLayout
 import com.mobixournal.render.TextWidth
 
 /**
@@ -516,7 +519,7 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
                 fontFamily = face.family,
                 fontWeight = face.weight,
                 fontStyle = face.style,
-                lineHeight = (box.size * scale * 1.3).toFloat().toSp(),
+                lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top, trim = LineHeightStyle.Trim.None),
             ),
         )
         drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
@@ -550,7 +553,14 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
         com.mobixournal.format.model.TextAlign.RIGHT -> TextAlign.End
         com.mobixournal.format.model.TextAlign.JUSTIFY -> TextAlign.Justify
     }
-    val maxWidthPx = box.widthPt?.let { (it * scale).roundToInt().coerceAtLeast(1) } ?: Constraints.Infinity
+    val textConstraints = box.widthPt?.let {
+        Constraints.fixedWidth((it * scale).roundToInt().coerceAtLeast(1))
+    } ?: Constraints()
+    val richLineHeight = if (box.lineSpacing == 1.0) {
+        TextUnit.Unspecified
+    } else {
+        (box.size * scale * RichTextLayout.naturalLineHeightRatio(box.font) * box.lineSpacing).toFloat().toSp()
+    }
     val layout = textMeasurer.measure(
         text = annotated,
         style = TextStyle(
@@ -560,9 +570,10 @@ private fun DrawScope.drawTextBox(box: TextElement, scale: Float, textMeasurer: 
             fontWeight = face.weight,
             fontStyle = face.style,
             textAlign = composeAlign,
-            lineHeight = (box.size * scale * 1.3 * box.lineSpacing).toFloat().toSp(),
+            lineHeight = richLineHeight,
+            lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top, trim = LineHeightStyle.Trim.None),
         ),
-        constraints = Constraints(maxWidth = maxWidthPx),
+        constraints = textConstraints,
     )
     drawText(layout, topLeft = Offset((box.x * scale).toFloat(), (box.y * scale).toFloat()))
 }

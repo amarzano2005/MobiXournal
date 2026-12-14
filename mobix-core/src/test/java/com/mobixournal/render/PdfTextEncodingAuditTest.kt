@@ -51,7 +51,15 @@ class PdfTextEncodingAuditTest {
     fun `latin-1 survives, accents and vulgar fractions included`() {
         val op = run("café ñ ½ ²")
         assertEquals("the characters reach the emitter as written", listOf("café ñ ½ ²"), op.lines)
-        assertEquals(PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = false)), op.font)
+        assertEquals(
+            PdfFontRef.Named(
+                family = "Sans",
+                bold = false,
+                italic = false,
+                fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = false)),
+            ),
+            op.font,
+        )
     }
 
     @Test
@@ -61,22 +69,25 @@ class PdfTextEncodingAuditTest {
             "\u2039\u203A\u2020\u2021\u2022\u2030"
         val op = run(cp1252)
         assertEquals("none of them becomes a question mark", listOf(cp1252), op.lines)
-        assertTrue("and none of them needed the bundled face", op.font is PdfFontRef.Base14)
+        val named = op.font as PdfFontRef.Named
+        assertTrue("and none of them needed the bundled face", named.fallback is PdfFontRef.Base14)
     }
 
     @Test
     fun `a script outside latin-1 asks for the bundled face instead of a substitute`() {
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run("α").font)
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run("Ж").font)
+        val bundledSans = PdfFontRef.Named("Sans", false, false, PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL))
+        assertEquals(bundledSans, run("α").font)
+        assertEquals(bundledSans, run("Ж").font)
         assertEquals("and the character itself is still there", listOf("α"), run("α").lines)
     }
 
     @Test
     fun `a subscript, a combining mark and an astral character all ask for the bundled face`() {
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run("H₂").font)
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run("e\u0301").font)
+        val bundledSans = PdfFontRef.Named("Sans", false, false, PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL))
+        assertEquals(bundledSans, run("H₂").font)
+        assertEquals(bundledSans, run("e\u0301").font)
         val emoji = run("😀")
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), emoji.font)
+        assertEquals(bundledSans, emoji.font)
         assertEquals("the pair is not split into two substitutes here", listOf("😀"), emoji.lines)
     }
 
@@ -84,13 +95,16 @@ class PdfTextEncodingAuditTest {
     fun `a control character is not WinAnsi, so it never prints as a currency sign`() {
         assertFalse(WinAnsi.encodes('\u0080'))
         assertFalse(WinAnsi.encodes('\u007F'))
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run("\u0080").font)
+        assertEquals(
+            PdfFontRef.Named("Sans", false, false, PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL)),
+            run("\u0080").font,
+        )
     }
 
     @Test
     fun `a monospace run keeps its bundle's mono face`() {
         assertEquals(
-            PdfFontRef.Bundled(PdfBundledFace.MONOSPACE),
+            PdfFontRef.Named("Courier", false, false, PdfFontRef.Bundled(PdfBundledFace.MONOSPACE)),
             run("α", font = "Courier").font,
         )
     }
@@ -111,19 +125,23 @@ class PdfTextEncodingAuditTest {
             ),
         )
         val runs = PdfPagePlan.of(page, transform).filterIsInstance<PdfText>()
-        assertTrue("the Latin line stays base-14", runs[0].font is PdfFontRef.Base14)
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), runs[1].font)
+        assertTrue("the Latin line stays base-14 on fallback", (runs[0].font as PdfFontRef.Named).fallback is PdfFontRef.Base14)
+        assertEquals(PdfFontRef.Named("Sans", false, false, PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL)), runs[1].font)
     }
 
     @Test
     fun `a pure-winansi run plans exactly what it planned before the change`() {
-        // The pin: same lines, same baseline, same size — and a base-14 face, so the produced PDF carries
-        // no font file for it and is the file it always was.
+        // The pin: same lines, same baseline, same size — and a named face with base-14 fallback for unbundled faces.
         val op = run("Hello")
         assertEquals(
             PdfText(
                 lines = listOf("Hello"),
-                font = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = false)),
+                font = PdfFontRef.Named(
+                    family = "Sans",
+                    bold = false,
+                    italic = false,
+                    fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = false)),
+                ),
                 size = 12.0,
                 colour = black,
                 x = 72f,

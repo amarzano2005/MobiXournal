@@ -65,17 +65,19 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.platform.Font as PlatformFont
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign as ComposeTextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextListKind
+import com.mobixournal.render.RichTextLayout
 import java.awt.Cursor
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
@@ -132,7 +134,13 @@ internal fun TextBoxHost(
     }
     val densityObj = LocalDensity.current
     val fontSizeSp = with(densityObj) { (box.size.toFloat() * zoom * density).toSp() }
-    val lineHeightSp = with(densityObj) { (box.size.toFloat() * zoom * density * 1.3f * box.lineSpacing.toFloat()).toSp() }
+    val lineHeightSp = if (box.lineSpacing == 1.0) {
+        TextUnit.Unspecified
+    } else {
+        with(densityObj) {
+            (box.size.toFloat() * zoom * density * RichTextLayout.naturalLineHeightRatio(box.font).toFloat() * box.lineSpacing.toFloat()).toSp()
+        }
+    }
     val style = TextStyle(
         color = Color(box.colour),
         fontSize = fontSizeSp,
@@ -141,6 +149,7 @@ internal fun TextBoxHost(
         fontStyle = face.style,
         textAlign = composeAlign,
         lineHeight = lineHeightSp,
+        lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top, trim = LineHeightStyle.Trim.None),
     )
 
     LaunchedEffect(box.tabKey, box.page, box.editing, box.pressX, box.pressY) {
@@ -626,30 +635,8 @@ internal fun textFontFamily(family: String): FontFamily = loadedSystemFonts.getO
     }
 }
 
-private val installedFontFilesByFamily: Map<String, List<File>> by lazy {
-    val dirs = buildList {
-        val winDir = System.getenv("WINDIR") ?: "C:\\Windows"
-        add(File(winDir, "Fonts"))
-        System.getenv("LOCALAPPDATA")?.let { add(File(it, "Microsoft\\Windows\\Fonts")) }
-    }
-    val map = HashMap<String, MutableList<File>>()
-    for (dir in dirs) {
-        if (!dir.isDirectory) continue
-        val files = dir.listFiles { f ->
-            f.isFile && (f.extension.equals("ttf", true) || f.extension.equals("otf", true))
-        } ?: continue
-        for (file in files) {
-            val fam = runCatching {
-                java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, file).family
-            }.getOrNull()?.trim()?.lowercase() ?: continue
-            if (fam.isNotEmpty()) map.getOrPut(fam) { ArrayList(4) }.add(file)
-        }
-    }
-    map
-}
-
 private fun installedSystemFontFamily(familyLower: String): FontFamily? {
-    val files = installedFontFilesByFamily[familyLower] ?: return null
+    val files = DesktopFontFiles.installedByFamily[familyLower] ?: return null
     val fonts = files.mapNotNull { file ->
         val name = file.nameWithoutExtension.lowercase()
         val bold = name.endsWith("bd") || name.endsWith("b") || "bold" in name
@@ -662,12 +649,10 @@ private fun installedSystemFontFamily(familyLower: String): FontFamily? {
 }
 
 private fun systemFontFamily(regular: String, bold: String?, italic: String?, boldItalic: String?): FontFamily? {
-    val winDir = System.getenv("WINDIR") ?: "C:\\Windows"
-    val fontDir = File(winDir, "Fonts")
-    val regFile = File(fontDir, regular).takeIf { it.isFile } ?: return null
+    val regFile = DesktopFontFiles.systemFontFile(regular) ?: return null
     val fonts = mutableListOf(PlatformFont(regFile, FontWeight.Normal, FontStyle.Normal))
-    bold?.let { File(fontDir, it).takeIf(File::isFile) }?.let { fonts += PlatformFont(it, FontWeight.Bold, FontStyle.Normal) }
-    italic?.let { File(fontDir, it).takeIf(File::isFile) }?.let { fonts += PlatformFont(it, FontWeight.Normal, FontStyle.Italic) }
-    boldItalic?.let { File(fontDir, it).takeIf(File::isFile) }?.let { fonts += PlatformFont(it, FontWeight.Bold, FontStyle.Italic) }
+    bold?.let(DesktopFontFiles::systemFontFile)?.let { fonts += PlatformFont(it, FontWeight.Bold, FontStyle.Normal) }
+    italic?.let(DesktopFontFiles::systemFontFile)?.let { fonts += PlatformFont(it, FontWeight.Normal, FontStyle.Italic) }
+    boldItalic?.let(DesktopFontFiles::systemFontFile)?.let { fonts += PlatformFont(it, FontWeight.Bold, FontStyle.Italic) }
     return FontFamily(fonts)
 }

@@ -38,23 +38,23 @@ class DesktopPdfUnicodeTest {
     private val height = 841.8898f
     private val black = 0xFF000000.toInt()
 
-    private fun page(content: String) = Page(
+    private fun page(content: String, font: String = "Sans") = Page(
         width = width.toDouble(),
         height = height.toDouble(),
         background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
         layers = listOf(
             Layer(
-                listOf(TextElement(font = "Sans", size = 12.0, x = 72.0, y = 96.0, color = black, content = content)),
+                listOf(TextElement(font = font, size = 12.0, x = 72.0, y = 96.0, color = black, content = content)),
             ),
         ),
     )
 
     /** Paint [content], then save and reload: the file a reader opens, with every font written. */
-    private fun painted(content: String): PDDocument {
+    private fun painted(content: String, font: String = "Sans"): PDDocument {
         val built = PDDocument()
         built.addPage(PDPage(PDRectangle(0f, 0f, width, height)))
         val cs = PDPageContentStream(built, built.getPage(0), PDPageContentStream.AppendMode.APPEND, false)
-        DesktopPdfPainter().paint(built, cs, page(content), PdfPageTransform(0f, 0f, height))
+        DesktopPdfPainter().paint(built, cs, page(content, font), PdfPageTransform(0f, 0f, height))
         cs.close()
         val bytes = ByteArrayOutputStream().also { built.save(it) }.toByteArray()
         built.close()
@@ -122,11 +122,38 @@ class DesktopPdfUnicodeTest {
 
     @Test
     fun `a pure-winansi run still keeps the base-14 face`() {
-        painted(PdfUnicodeFixture.WIN_ANSI).use { doc ->
+        painted(PdfUnicodeFixture.WIN_ANSI, font = "Helvetica").use { doc ->
             val used = fonts(doc)
             assertTrue("the page names a font", used.isNotEmpty())
             for (font in used) {
-                if (font !is PDType1Font) fail("a WinAnsi run must stay base-14, got $font")
+                if (font !is PDType1Font) fail("an unbundled WinAnsi run must fall back to base-14, got $font")
+            }
+            assertEquals(PdfUnicodeFixture.WIN_ANSI, extracted(doc))
+        }
+    }
+
+    @Test
+    fun `a plain Sans WinAnsi box embeds subsetted DejaVu Sans to match the screen 1-to-1`() {
+        val built = PDDocument()
+        built.addPage(PDPage(PDRectangle(0f, 0f, width, height)))
+        val cs = PDPageContentStream(built, built.getPage(0), PDPageContentStream.AppendMode.APPEND, false)
+        DesktopPdfPainter().paint(
+            built,
+            cs,
+            page(PdfUnicodeFixture.WIN_ANSI, font = "Sans"),
+            PdfPageTransform(0f, 0f, height),
+        )
+        cs.close()
+        val bytes = ByteArrayOutputStream().also { built.save(it) }.toByteArray()
+        built.close()
+        assertTrue("subsetted Sans PDF is ${bytes.size} bytes (< 200 KB)", bytes.size < 200_000)
+
+        PDDocument.load(ByteArrayInputStream(bytes)).use { doc ->
+            val used = fonts(doc)
+            assertTrue("the page names a font", used.isNotEmpty())
+            for (font in used) {
+                if (font !is PDType0Font) fail("plain Sans box must embed DejaVu Type0 font, got $font")
+                assertTrue(font.cosObject.containsKey(COSName.TO_UNICODE))
             }
             assertEquals(PdfUnicodeFixture.WIN_ANSI, extracted(doc))
         }

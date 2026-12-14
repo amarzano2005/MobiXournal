@@ -41,6 +41,8 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
@@ -451,14 +453,7 @@ private fun InlineTextBoxFrame(
                 BasicTextField(
                     value = state.textFieldValue,
                     onValueChange = { state.onValueChange(it) },
-                    textStyle = TextStyle(
-                        color = Color(state.baseColor),
-                        fontFamily = AndroidRichText.fontFamilyOf(FontDescription.parse(state.baseFont).family),
-                        fontSize = AndroidRichText.scaledSp(state.baseSize, transform.scale, density),
-                        lineHeight = if (state.lineSpacing == 1.0) TextUnit.Unspecified else AndroidRichText.scaledSp(state.baseSize * 1.17 * state.lineSpacing, transform.scale, density),
-                        textAlign = AndroidRichText.composeAlign(state.align),
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    ),
+                    textStyle = inlineBoxTextStyle(state, transform.scale, density),
                     cursorBrush = SolidColor(accent),
                     visualTransformation = visualTransformation,
                     onTextLayout = { textLayoutResult = it },
@@ -496,6 +491,34 @@ private fun InlineTextBoxFrame(
             accent = accent,
         )
     }
+}
+
+private fun inlineBoxTextStyle(
+    state: InlineTextBoxState,
+    scale: Float,
+    density: androidx.compose.ui.unit.Density,
+): TextStyle {
+    val fd = FontDescription.parse(state.baseFont)
+    val ratio = com.mobixournal.render.RichTextLayout.naturalLineHeightRatio(state.baseFont)
+    val lineH = if (state.lineSpacing == 1.0) {
+        TextUnit.Unspecified
+    } else {
+        AndroidRichText.scaledSp(state.baseSize * ratio * state.lineSpacing, scale, density)
+    }
+    return TextStyle(
+        color = Color(state.baseColor),
+        fontFamily = AndroidRichText.fontFamilyOf(fd.family),
+        fontWeight = if (fd.bold) FontWeight.Bold else FontWeight.Normal,
+        fontStyle = if (fd.italic) FontStyle.Italic else FontStyle.Normal,
+        fontSize = AndroidRichText.scaledSp(state.baseSize, scale, density),
+        lineHeight = lineH,
+        textAlign = AndroidRichText.composeAlign(state.align),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Top,
+            trim = LineHeightStyle.Trim.None,
+        ),
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
 }
 
 @Composable

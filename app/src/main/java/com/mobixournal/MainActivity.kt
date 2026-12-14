@@ -240,9 +240,9 @@ class MainActivity : ComponentActivity() {
         // One loader for both halves of the text story: the import's generated pages and the export,
         // whose plan now names a face per run ([useExportFonts]). Two instances would embed one face
         // into one document twice.
-        val fonts = PdfFonts(assets)
+        val fonts = PdfFonts(assets, resources)
         useExportFonts(fonts)
-        com.mobixournal.render.BundledTextFonts.init(assets)
+        com.mobixournal.render.BundledTextFonts.init(assets, this)
         DocumentIo(
             resolver = contentResolver,
             cacheDir = cacheDir,

@@ -1,10 +1,12 @@
 package com.mobixournal.render
 
 import android.graphics.BitmapFactory
+import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Page
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
@@ -20,13 +22,13 @@ import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
  * instead of keeping a second painter with its own opinion of a pressure taper or a highlighter band.
  *
  * What stays shell-side is what only this platform can do: mapping a [PdfFontFace] to a base-14
- * `PDType1Font`, decoding an image's bytes with `BitmapFactory`, and the graphics-state calls. An op
- * that throws is skipped rather than aborting the export, as before.
+ * `PDType1Font`, resolving bundled/named TTFs, decoding an image's bytes with `BitmapFactory`, and the
+ * graphics-state calls. An op that throws is skipped rather than aborting the export, as before.
  */
 class PdfVectorPainter {
 
     fun paint(doc: PDDocument, cs: PDPageContentStream, page: Page, t: PdfPageTransform) =
-        paint(doc, cs, PdfPagePlan.of(page, t))
+        paint(doc, cs, PdfPagePlan.of(page, t, textMeasurer(doc)))
 
     /**
      * Replay [ops] — a page's ink, the paper under it, or a paper-then-ink pair, in the order given.
@@ -83,28 +85,12 @@ class PdfVectorPainter {
     }
 
     /**
-     * Typeset [op] in the face its plan chose: a base-14 family as-is, or a **bundled** face embedded for
-     * this document and subsets into it, so Greek, Cyrillic, a subscript or an emoji is drawn instead of
-     * being dropped. A codepoint even DejaVu lacks goes through [GlyphSanitizer] to a visible U+FFFD — the
-     * last resort, never a `?`.
-     *
-     * No bundled face available (a JVM caller that registered none) leaves the run undrawn: half a page
-     * is a worse answer than a missing line the caller can see is missing.
+     * Typeset [op] in the face its plan chose: a base-14 family as-is, a **named** TrueType face, or a
+     * **bundled** face embedded for this document and subsetted into it.
      */
     private fun text(doc: PDDocument, cs: PDPageContentStream, op: PdfText) {
         if (op.lines.isEmpty()) return
-        val sanitize: ((String) -> String)?
-        val face = when (val ref = op.font) {
-            is PdfFontRef.Base14 -> {
-                sanitize = null
-                fontFor(ref.face)
-            }
-            is PdfFontRef.Bundled -> {
-                val embedded = exportFonts?.invoke(doc, ref.face) ?: return
-                sanitize = embedded::sanitize
-                embedded.font
-            }
-        }
+        val (face, sanitize) = resolveFont(doc, op.font, op.lines) ?: return
         cs.beginText()
         cs.setNonStrokingArgb(op.colour)
         cs.setFont(face, op.size.toFloat())
@@ -114,6 +100,73 @@ class PdfVectorPainter {
             if (i < op.lines.lastIndex) cs.newLineAtOffset(0f, -op.lineHeight.toFloat())
         }
         cs.endText()
+    }
+
+    private fun resolveFont(
+        doc: PDDocument,
+        ref: PdfFontRef,
+        lines: List<String>,
+    ): Pair<PDFont, ((String) -> String)?>? = when (ref) {
+        is PdfFontRef.Base14 -> fontFor(ref.face) to null
+        is PdfFontRef.Bundled -> {
+            val embedded = exportFonts?.invoke(doc, ref.face) ?: return null
+            embedded.font to embedded::sanitize
+        }
+        is PdfFontRef.Named -> {
+            val named = exportNamedFonts?.invoke(doc, ref.family, ref.bold, ref.italic)
+            if (named != null && lines.all { named.canEncode(it) }) {
+                named.font to named::sanitize
+            } else {
+                resolveFont(doc, ref.fallback, lines)
+            }
+        }
+    }
+
+    private fun textMeasurer(doc: PDDocument): RichTextMeasurer = object : RichTextMeasurer {
+        private fun fontForMetrics(
+            fontName: String,
+            bold: Boolean,
+            italic: Boolean,
+            sample: String,
+        ): Pair<PDFont, ((String) -> String)?> {
+            val fd = FontDescription.parse(fontName)
+            val fallbackFace = PdfFontFace.of(fd.copy(bold = bold, italic = italic).compose())
+            val ref = PdfFontRef.Named(
+                family = fd.family,
+                bold = bold,
+                italic = italic,
+                fallback = PdfFontRef.forRun(listOf(sample), fallbackFace),
+            )
+            return resolveFont(doc, ref, listOf(sample)) ?: (fontFor(fallbackFace) to null)
+        }
+
+        override fun widthPt(text: String, font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            if (text.isEmpty()) return 0.0
+            val (pdFont, sanitize) = fontForMetrics(font, bold, italic, text)
+            val safe = sanitize?.invoke(text) ?: text
+            return runCatching { pdFont.getStringWidth(safe) / 1000.0 * sizePt }
+                .getOrElse { RichTextLayout.DEFAULT_MEASURER.widthPt(text, font, bold, italic, sizePt) }
+        }
+
+        override fun ascentPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
+            val desc = pdFont.fontDescriptor
+            if (pdFont is PDType0Font && desc != null) {
+                return (desc.ascent / 1000.0).coerceIn(0.75, 1.15) * sizePt
+            }
+            return sizePt * PdfPagePlan.ASCENT_RATIO
+        }
+
+        override fun naturalLineHeightPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double {
+            val (pdFont, _) = fontForMetrics(font, bold, italic, "Ag")
+            val desc = pdFont.fontDescriptor
+            if (pdFont is PDType0Font && desc != null) {
+                val ratio = maxOf((desc.ascent - desc.descent) / 1000.0, RichTextLayout.naturalLineHeightRatio(font))
+                    .coerceIn(1.0, 1.5)
+                return ratio * sizePt
+            }
+            return sizePt * RichTextLayout.naturalLineHeightRatio(font)
+        }
     }
 
     private fun image(doc: PDDocument, cs: PDPageContentStream, op: PdfImage) {

@@ -19,19 +19,20 @@ The bundled family is **DejaVu Sans** (regular, **bold**, oblique, and bold-obli
 
 ### Unicode and rich formatting in exported text
 
-A `<text>` element leaves through `PdfPagePlan`, which compiles rich/wrapped boxes (`widthPt`, `runs`, `align`, `lineSpacing`, `listKind`) via `RichTextLayout` (emitting `PdfFill` highlights, `PdfPath` underline/strikethrough rules, and per-run `PdfText` ops), decides the **face of each run**, and preserves the characters:
+All `<text>` elements leave through `PdfPagePlan`: rich/wrapped boxes (`widthPt`, `runs`, `align`, `lineSpacing`, `listKind`) compile via `RichTextLayout` (emitting `PdfFill` highlights, continuous merged `PdfText` runs on non-justified lines, and `PdfPath` underline/strikethrough rules), and both plain and rich `<text>` elements emit `PdfFontRef.Named`. Both shells (`PdfVectorPainter` and `DesktopPdfPainter`) pass a `PDFont`-backed `RichTextMeasurer` so wrap boundaries, glyph advances, baselines (`ascent`), and line spacing match screen rendering 1:1, and resolve `PdfFontRef.Named` to embed and subset the matching TrueType face (`DejaVu Sans`, `DejaVu Sans Mono`, `Inter`, plus installed Windows TTFs on Desktop) before falling back:
 
-- **WinAnsi runs** (Latin-1 printable range plus the 27 CP1252 characters above U+00FF, such as `…`, `–`, `€`, `™`, `Š`, `ž`, `ƒ`, `‹`, `›`, `†`, `‡`, `•`, `‰`) keep their base-14 family at zero file-size cost.
-- **All other runs** (`α`, `Ж`, `H₂`, `e` + U+0301, emoji, C1 controls) request `PdfFontRef.Bundled`. Each shell embeds and subsets the matching DejaVu face (`PDType0Font.load(doc, stream, subset = true)`), writing a `ToUnicode` map so text is drawn, selectable, and extractable.
+- **WinAnsi fallback** (Latin-1 printable range plus the 27 CP1252 characters above U+00FF, such as `…`, `–`, `€`, `™`, `Š`, `ž`, `ƒ`, `‹`, `›`, `†`, `‡`, `•`, `‰`) keeps `PdfFontRef.Base14` at zero file-size cost when the named face has no TrueType font file on that shell (or when no named-font loader is registered).
+- **Bundled Unicode fallback** (`α`, `Ж`, `H₂`, `e` + U+0301, emoji, C1 controls) falls back to `PdfFontRef.Bundled` when the named face is absent or cannot encode a glyph. Each shell embeds and subsets the matching DejaVu face (`PDType0Font.load(doc, stream, subset = true)`), writing a `ToUnicode` map so text is drawn, selectable, and extractable.
 - **Asset paths:** `PdfBundledFace` in `mobix-core` names the font paths (`fonts/DejaVuSans.ttf`, bold/oblique variants, and `fonts/DejaVuSansMono.ttf`), keeping the plan platform-free while `PdfFonts` embeds the stream (`app/src/main/assets/fonts/LICENSE.txt`).
 
 Nothing is sanitised at plan time any more. The emitter, the only layer that knows which face it can draw, keeps `GlyphSanitizer` as the **last resort**: a codepoint even DejaVu lacks becomes the visible U+FFFD, never `?`.
 
-The guard this replaced was a code **range** (`0x20..0xFF`) applied to the text, and a range is wrong in both directions — it threw away all 27 of those CP1252 characters, and it let DEL and the C1 controls through, where WinAnsi decodes `0x80` as `€`. Both halves are measured: `PdfTextEncodingAuditTest` pins the decision (which face each fixture run asks for, and that a pure-WinAnsi run plans exactly what it planned before), and `PdfUnicodeExportTest` pins the round trip — paint, **save**, reload, extract with PDFBox's stripper.
+The guard this replaced was a code **range** (`0x20..0xFF`) applied to the text, and a range is wrong in both directions — it threw away all 27 of those CP1252 characters, and it let DEL and the C1 controls through, where WinAnsi decodes `0x80` as `€`. Both halves are measured: `PdfTextEncodingAuditTest` pins the decision (which named face and fallback each fixture run asks for), and `PdfUnicodeExportTest` / `DesktopPdfUnicodeTest` pin the round trip — paint, **save**, reload, extract with PDFBox's stripper — while `DesktopPdfTextParityTest` measures screen-vs-PDF ink bounds within 3 pt.
 
 | Input | Face | What the produced PDF does |
 |---|---|---|
-| `café ñ ½ ²`, and the 18 CP1252 punctuation characters | base-14 | unchanged text, and no font file added |
+| `café ñ ½ ²`, and the 18 CP1252 punctuation characters (unbundled family fallback) | base-14 | unchanged text, and no font file added |
+| `Sans`, `DejaVu Sans`, `Monospace`, `Inter` (plain or rich) | subsetted TrueType (`PDType0Font`) | 1:1 metrics and layout match screen rendering |
 | `α`, `Ж`, `H₂`, `e` + U+0301, `😀` | bundled DejaVu Sans | drawn, and extracted back character for character |
 | `\u0080` (a C1 control) | bundled DejaVu Sans | a substitute glyph, not `€` |
 

@@ -136,7 +136,10 @@ class PdfPagePlanTest {
         // Nothing is sanitised at plan time any more: an emitter knows which face it can draw, and a run
         // holding an emoji asks for the bundled one instead of travelling as `café ??`.
         assertEquals("one line, as written", listOf("café 😀"), run.lines)
-        assertEquals(PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL), run.font)
+        assertEquals(
+            PdfFontRef.Named("Sans", false, false, PdfFontRef.Bundled(PdfBundledFace.PROPORTIONAL)),
+            run.font,
+        )
         // The baseline sits an ascent below the box's top edge, flipped into PDF space.
         assertEquals(842f - (96.0 + 12.0 * PdfPagePlan.ASCENT_RATIO).toFloat(), run.y, 1e-4f)
         assertEquals(12.0 * PdfPagePlan.LINE_HEIGHT_RATIO, run.lineHeight, 1e-6)
@@ -145,11 +148,21 @@ class PdfPagePlanTest {
     @Test
     fun aSerifAndAMonoFontAskForTheirOwnBaseFourteenFace() {
         assertEquals(
-            PdfFontRef.Base14(PdfFontFace(PdfFamily.SERIF, bold = true, italic = false)),
+            PdfFontRef.Named(
+                "Times",
+                bold = true,
+                italic = false,
+                fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.SERIF, bold = true, italic = false)),
+            ),
             PdfPagePlan.of(page(text(font = "Times Bold")), transform).filterIsInstance<PdfText>().single().font,
         )
         assertEquals(
-            PdfFontRef.Base14(PdfFontFace(PdfFamily.MONO, bold = false, italic = true)),
+            PdfFontRef.Named(
+                "Courier",
+                bold = false,
+                italic = true,
+                fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.MONO, bold = false, italic = true)),
+            ),
             PdfPagePlan.of(page(text(font = "Courier Italic")), transform).filterIsInstance<PdfText>().single().font,
         )
     }
@@ -278,9 +291,25 @@ class PdfPagePlanTest {
         assertTrue("wrapped text spans more than one baseline", texts.map { it.y }.distinct().size >= 2)
         val alphaOp = texts.first { it.lines.single().contains("Alpha") }
         assertEquals(red, alphaOp.colour)
-        assertEquals(PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = true, italic = false)), alphaOp.font)
+        assertEquals(
+            PdfFontRef.Named(
+                family = "Sans",
+                bold = true,
+                italic = false,
+                fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = true, italic = false)),
+            ),
+            alphaOp.font,
+        )
         val betaOp = texts.first { it.lines.single().contains("Beta") }
-        assertEquals(PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = true)), betaOp.font)
+        assertEquals(
+            PdfFontRef.Named(
+                family = "Sans",
+                bold = false,
+                italic = true,
+                fallback = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, bold = false, italic = true)),
+            ),
+            betaOp.font,
+        )
         // Highlight fill + underline path + strikethrough path.
         val fills = plan.filterIsInstance<PdfFill>()
         assertEquals(1, fills.size)
@@ -316,5 +345,64 @@ class PdfPagePlanTest {
         val listTexts = PdfPagePlan.of(page(numbered), transform).filterIsInstance<PdfText>()
         assertTrue(listTexts.any { it.lines.single() == "1. " })
         assertTrue(listTexts.any { it.lines.single() == "2. " })
+    }
+
+    @Test
+    fun sameStyleWordsMergeIntoOneTextOpPerLineOnNonJustifiedRichText() {
+        val wrapped = TextElement(
+            font = "Sans Bold",
+            size = 12.0,
+            x = 40.0,
+            y = 80.0,
+            color = black,
+            content = "One two three four",
+            widthPt = 300.0,
+        )
+        val texts = PdfPagePlan.of(page(wrapped), transform).filterIsInstance<PdfText>()
+        assertEquals(1, texts.size)
+        assertEquals(listOf("One two three four"), texts.single().lines)
+        val font = texts.single().font as PdfFontRef.Named
+        assertTrue("base bold on TextElement.font survives when runs is null", font.bold)
+    }
+
+    @Test
+    fun customMeasurerDrivesExactWrapBaselineSpacingHighlightAndUnderline() {
+        val fixed = object : RichTextMeasurer {
+            override fun widthPt(text: String, font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double =
+                text.length * 10.0
+
+            override fun ascentPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double = 15.0
+
+            override fun naturalLineHeightPt(font: String, bold: Boolean, italic: Boolean, sizePt: Double): Double = 20.0
+        }
+        val rich = TextElement(
+            font = "Inter",
+            size = 14.0,
+            x = 50.0,
+            y = 100.0,
+            color = black,
+            content = "AAAA BBBB",
+            widthPt = 60.0,
+            lineSpacing = 1.5,
+            runs = listOf(
+                TextRun(text = "AAAA BBBB", underline = true, highlightColor = 0x80FFFF00.toInt()),
+            ),
+        )
+        val plan = PdfPagePlan.of(page(rich), transform, textMeasurer = fixed)
+        val texts = plan.filterIsInstance<PdfText>()
+        assertEquals(2, texts.size)
+        assertEquals(listOf("AAAA"), texts[0].lines)
+        assertEquals(listOf("BBBB"), texts[1].lines)
+        // Line 0 baseline = 100 + 15 = 115 -> PDF y = 842 - 115 = 727
+        assertEquals(842f - 115f, texts[0].y, 1e-4f)
+        // Line 1 baseline = 100 + (20 * 1.5) + 15 = 145 -> PDF y = 842 - 145 = 697
+        assertEquals(842f - 145f, texts[1].y, 1e-4f)
+
+        val fills = plan.filterIsInstance<PdfFill>()
+        assertEquals(2, fills.size)
+        assertEquals(40f, fills[0].points[1].x - fills[0].points[0].x, 1e-4f)
+        val underlines = plan.filterIsInstance<PdfPath>()
+        assertEquals(2, underlines.size)
+        assertEquals(40f, underlines[0].points[1].x - underlines[0].points[0].x, 1e-4f)
     }
 }
