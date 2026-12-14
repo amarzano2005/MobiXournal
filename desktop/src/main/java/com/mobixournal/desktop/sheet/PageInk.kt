@@ -48,11 +48,38 @@ internal object PageInk {
         }
     }
 
-    /** The pressure taper, filled as one polygon: [InkGeometry.taperOutline] converted to a [Path]. */
+    /** The pressure taper, filled as one path of convex discs and bitangent quads: [InkGeometry.taperShapes]. */
     fun taperPath(pts: List<StrokePoint>, scale: Float, smooth: Boolean = true): Path {
         val points = if (smooth && pts.size >= 3) smoothPointsForTaper(pts) else pts
-        val outline = InkGeometry.taperOutline(points, scale, offsetX = 0f, offsetY = 0f)
-        return outlinePath(outline)
+        return taperShapesPath(InkGeometry.taperShapes(points, scale, offsetX = 0f, offsetY = 0f))
+    }
+
+    fun taperShapesPath(shapes: InkGeometry.TaperShapes): Path {
+        val discs = shapes.discs
+        val quads = shapes.quads
+        if (discs.isEmpty() && quads.isEmpty()) return Path()
+        return Path().apply {
+            var i = 0
+            while (i < discs.size) {
+                val cx = discs[i]
+                val cy = discs[i + 1]
+                val r = discs[i + 2]
+                addOval(
+                    androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r),
+                    Path.Direction.CounterClockwise,
+                )
+                i += 3
+            }
+            var j = 0
+            while (j < quads.size) {
+                moveTo(quads[j], quads[j + 1])
+                lineTo(quads[j + 2], quads[j + 3])
+                lineTo(quads[j + 4], quads[j + 5])
+                lineTo(quads[j + 6], quads[j + 7])
+                close()
+                j += 8
+            }
+        }
     }
 
     fun outlinePath(outline: FloatArray): Path {

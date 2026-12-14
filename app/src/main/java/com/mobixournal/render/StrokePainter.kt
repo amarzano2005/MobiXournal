@@ -145,22 +145,31 @@ class StrokePainter {
         canvas.drawPath(path, outlinePaint)
     }
 
-    /** Build [path] from the pure [pressureOutlinePoints] geometry, ready for a single fill. */
+    /** Build [path] from [InkGeometry.taperShapes] (convex discs + bitangent quads), ready for a single fill. */
     private fun buildPressureOutline(
         pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
     ) {
-        val outline = if (appendMode) draftTaper.outline(pts, scale, offsetX, offsetY, draftCount).also {
+        val shapes = if (appendMode) draftTaper.shapes(pts, scale, offsetX, offsetY, draftCount).also {
             draftCount = pts.size
-        } else InkGeometry.taperOutline(pts, scale, offsetX, offsetY)
-        if (outline.size < 6) return
+        } else InkGeometry.taperShapes(pts, scale, offsetX, offsetY)
+        val discs = shapes.discs
+        val quads = shapes.quads
+        if (discs.isEmpty() && quads.isEmpty()) return
         path.rewind()
-        path.moveTo(outline[0], outline[1])
-        var i = 2
-        while (i < outline.size) {
-            path.lineTo(outline[i], outline[i + 1])
-            i += 2
+        var i = 0
+        while (i < discs.size) {
+            path.addCircle(discs[i], discs[i + 1], discs[i + 2], Path.Direction.CCW)
+            i += 3
         }
-        path.close()
+        var j = 0
+        while (j < quads.size) {
+            path.moveTo(quads[j], quads[j + 1])
+            path.lineTo(quads[j + 2], quads[j + 3])
+            path.lineTo(quads[j + 4], quads[j + 5])
+            path.lineTo(quads[j + 6], quads[j + 7])
+            path.close()
+            j += 8
+        }
     }
 
     /**

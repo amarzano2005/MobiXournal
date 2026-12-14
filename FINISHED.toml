@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pressure-taper-self-intersection"
+title = "Fix broken pressure strokes at high pressure multiplier (issue #19)"
+description = "Added InkGeometry.taperShapes and IncrementalTaper.shapes emitting convex vertex discs and bitangent quads with consistent CCW winding so FillType.WINDING sums overlaps instead of cancelling self-intersections at high pressureMultiplier. Updated StrokePainter (Android), PageInk and StrokePathCache (Desktop), docs/rendering.md, and added tests in PressureOutlineTest and IncrementalTaperTest. Verified :mobix-core:test (including DocsGuardTest and SourceStructureTest), :app:testDebugUnitTest (StrokePainterTest, PenPressureTest), :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "none: stroke geometry and path-filling fix in mobix-core and canvas painters with no UI surface changes"
+
+[[task]]
 id = "pdf-font-catalog-and-eager-init"
 title = "Bundle Liberation TTFs, fix Serif/Arial PDF mapping, and eagerly init Android fonts"
 description = "Bundled Liberation Sans/Serif/Mono TTFs and SIL OFL 1.1 license on both Android (app/src/main/assets/fonts/) and Desktop (desktop/src/main/resources/fonts/), unified font resolution across canvas and PDF export via mobix-core BundledFontCatalog, expanded PdfFontFace.of for Georgia/Cambria/JetBrains Mono/Liberation families, updated RichTextLayout naturalLineHeightRatio and indivisible cluster wrapping, moved BundledTextFonts.init and useExportFonts(PdfFonts) from lazy DocumentIo initialization to MainActivity.onCreate (keeping MainActivity.kt at 698 lines), switched font caches to WeakHashMap, added Windows .ttc TrueTypeCollection support with Closeable cleanup in DesktopPdfFonts/DesktopPdfPainter/DesktopPdfExport, updated docs/pdf.md, and verified with :mobix-core:test, DesktopPdfTextParityTest (4/4 within 3 pt including Georgia/Times New Roman/Cambria/Arial/Courier New), Android PDF + guard tests (64/64), :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."

@@ -196,4 +196,87 @@ object InkGeometry {
         }
         return k
     }
+
+    /**
+     * Variable-width stroke geometry in **screen px**, decomposed into non-self-intersecting
+     * convex primitives with identical winding (CCW in `+y`-down screen space):
+     *  - [discs]: flat `[cx, cy, r, ...]` for every vertex circle (3 floats per disc).
+     *  - [quads]: flat `[x0, y0, x1, y1, x2, y2, x3, y3, ...]` for every bitangent trapezoid
+     *    connecting consecutive vertex circles where `d > |r1 - r0|` (8 floats per quad).
+     *
+     * Because every disc and every quad is convex and wound in the same direction, `FillType.WINDING`
+     * sums overlapping regions (`>= 1`) instead of cancelling self-intersections to `0` — tight
+     * curves, sharp turns, and high `pressureMultiplier` values can never open hollow gaps.
+     */
+    class TaperShapes(val discs: FloatArray, val quads: FloatArray) {
+        companion object {
+            val EMPTY = TaperShapes(FloatArray(0), FloatArray(0))
+        }
+    }
+
+    /**
+     * Build convex discs and bitangent quads for a variable-width stroke in **screen px**.
+     * Returns [TaperShapes.EMPTY] for fewer than two points.
+     */
+    fun taperShapes(
+        pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
+    ): TaperShapes {
+        val n = pts.size
+        if (n < 2) return TaperShapes.EMPTY
+        val discs = FloatArray(n * 3)
+        for (i in 0 until n) {
+            val k = i * 3
+            discs[k] = offsetX + (pts[i].x * scale).toFloat()
+            discs[k + 1] = offsetY + (pts[i].y * scale).toFloat()
+            discs[k + 2] = ((pts[i].width * scale) / 2.0).toFloat().coerceAtLeast(0.25f)
+        }
+        val quads = FloatArray((n - 1) * 8)
+        var qk = 0
+        for (i in 0 until n - 1) {
+            val k0 = i * 3
+            val k1 = (i + 1) * 3
+            qk = writeBitangentQuad(
+                quads, qk,
+                discs[k0], discs[k0 + 1], discs[k0 + 2],
+                discs[k1], discs[k1 + 1], discs[k1 + 2],
+            )
+        }
+        return TaperShapes(discs, if (qk == quads.size) quads else quads.copyOf(qk))
+    }
+
+    /**
+     * Write the 4-vertex external bitangent trapezoid between `(x0, y0, r0)` and `(x1, y1, r1)`
+     * into [out] at [k0] in CCW screen-space order (`+y` down), returning the next write offset.
+     * Writes nothing when one circle is contained inside the other (`d <= |r1 - r0|`).
+     */
+    internal fun writeBitangentQuad(
+        out: FloatArray, k0: Int,
+        x0: Float, y0: Float, r0: Float,
+        x1: Float, y1: Float, r1: Float,
+    ): Int {
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val d = hypot(dx, dy)
+        if (d <= kotlin.math.abs(r1 - r0)) return k0
+        val ux = dx / d
+        val uy = dy / d
+        val nx = -uy
+        val ny = ux
+        val sinA = (r0 - r1) / d
+        val cosA = kotlin.math.sqrt((1f - sinA * sinA).coerceAtLeast(0f))
+        val lx = ux * sinA + nx * cosA
+        val ly = uy * sinA + ny * cosA
+        val rx = ux * sinA - nx * cosA
+        val ry = uy * sinA - ny * cosA
+        var k = k0
+        out[k++] = x0 + r0 * lx
+        out[k++] = y0 + r0 * ly
+        out[k++] = x1 + r1 * lx
+        out[k++] = y1 + r1 * ly
+        out[k++] = x1 + r1 * rx
+        out[k++] = y1 + r1 * ry
+        out[k++] = x0 + r0 * rx
+        out[k++] = y0 + r0 * ry
+        return k
+    }
 }

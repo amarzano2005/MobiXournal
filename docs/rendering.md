@@ -233,16 +233,15 @@ same entry at once may both build it; they agree on the answer, which is cheaper
 
 ## Append-only draft work
 
-Freehand Android pressure previews reuse projected points and normals through `IncrementalTaper`.
+Freehand Android pressure previews reuse projected points and bitangent quads through `IncrementalTaper.shapes`.
 Desktop draft conversion shares immutable point roots, and `IncrementalSmoothing` recomputes only the
 two terminal control groups. Its **contour is not incremental**: a desktop draft fans
-`InkGeometry.taperOutline` over those points on every frame — the very builder the lift uses — because
+`InkGeometry.taperShapes` over those points on every frame — the very builder the lift uses — because
 the retained taper tail was measured against a full rebuild on live strokes (the window's `--diagnose`
 probe) and answered a contour off by **69.54 px at its worst vertex on every frame**, while the points
 agreed to the thousandth of a point. That is a stroke drawn in a shape the hand did not make, so the
 desktop keeps the shared builder and pays an outline over a few hundred points per frame instead.
-Figures and replaced/shrunk drafts reset the smoothing. The resulting contour is still one closed fill,
-preserving winding, self-overlap, caps and highlighter alpha. Numeric draft caches have their own bounded
+Figures and replaced/shrunk drafts reset the smoothing. The resulting geometry is still one filled path of convex vertex discs and bitangent quads with consistent CCW winding, so sharp turns and high pressure multipliers never self-intersect or cancel out, while preserving caps and highlighter alpha. Numeric draft caches have their own bounded
 retention.
 Backend path assembly/submission and the desktop bounds walk remain linear in stroke length; this is
 incremental geometry computation, not a claim of constant-time rendering for arbitrarily long ink.

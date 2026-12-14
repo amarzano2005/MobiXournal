@@ -54,4 +54,69 @@ class IncrementalTaper {
         InkGeometry.addCap(out, k, xs[0], ys[0], tx[0], ty[0], half[0], -piHalf, -3f * piHalf)
         return out
     }
+
+    private var quadValid = BooleanArray(0)
+    private var quadBuf = FloatArray(0)
+    private var shapesCount = 0
+    private var shapesProjection: List<Float> = emptyList()
+
+    /**
+     * Incrementally compute [InkGeometry.TaperShapes] for [points], reusing previously projected
+     * vertex discs and segment bitangent quads for `0 until stablePrefix`.
+     */
+    fun shapes(
+        points: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
+        stablePrefix: Int,
+    ): InkGeometry.TaperShapes {
+        val n = points.size
+        var from = stablePrefix.coerceIn(0, minOf(shapesCount, n))
+        val nextProjection = listOf(scale, offsetX, offsetY)
+        if (shapesProjection != nextProjection || n < shapesCount) from = 0
+        shapesProjection = nextProjection
+        if (n > xs.size) {
+            val capacity = maxOf(n, maxOf(32, xs.size * 2))
+            xs = xs.copyOf(capacity); ys = ys.copyOf(capacity); half = half.copyOf(capacity)
+            tx = tx.copyOf(capacity); ty = ty.copyOf(capacity)
+        }
+        if (n > quadValid.size) {
+            val qCap = maxOf(n, maxOf(32, quadValid.size * 2))
+            quadValid = quadValid.copyOf(qCap)
+            quadBuf = quadBuf.copyOf(qCap * 8)
+        }
+        for (i in from until n) {
+            xs[i] = offsetX + (points[i].x * scale).toFloat()
+            ys[i] = offsetY + (points[i].y * scale).toFloat()
+            half[i] = ((points[i].width * scale) / 2.0).toFloat().coerceAtLeast(0.25f)
+            processedPoints++
+        }
+        val segFrom = maxOf(0, from - 1)
+        for (i in segFrom until maxOf(0, n - 1)) {
+            val nextK = InkGeometry.writeBitangentQuad(
+                quadBuf, i * 8,
+                xs[i], ys[i], half[i],
+                xs[i + 1], ys[i + 1], half[i + 1],
+            )
+            quadValid[i] = nextK > i * 8
+        }
+        shapesCount = n
+        if (n < 2) return InkGeometry.TaperShapes.EMPTY
+        val discs = FloatArray(n * 3)
+        for (i in 0 until n) {
+            val k = i * 3
+            discs[k] = xs[i]
+            discs[k + 1] = ys[i]
+            discs[k + 2] = half[i]
+        }
+        var validCount = 0
+        for (i in 0 until n - 1) if (quadValid[i]) validCount++
+        val quads = FloatArray(validCount * 8)
+        var qk = 0
+        for (i in 0 until n - 1) {
+            if (quadValid[i]) {
+                System.arraycopy(quadBuf, i * 8, quads, qk, 8)
+                qk += 8
+            }
+        }
+        return InkGeometry.TaperShapes(discs, quads)
+    }
 }

@@ -241,9 +241,9 @@ internal object StrokePathCache {
                 // contour off by **69.54 px at the worst vertex, on every frame of a stroke** — the line
                 // drawn in a shape the hand never made. An outline over a few hundred points is a few
                 // hundred microseconds; a stroke that is wrong is not a budget question.
-                val outline = InkGeometry.taperOutline(sampled.points, scale, 0f, 0f)
+                val shapes = InkGeometry.taperShapes(sampled.points, scale, 0f, 0f)
                 if (DesktopDiagnostics.enabled) auditDraft(points, sampled)
-                PageInk.outlinePath(outline)
+                PageInk.taperShapesPath(shapes)
             } else PageInk.taperPath(points, scale, smooth = smooth)
         } else {
             null
