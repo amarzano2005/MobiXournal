@@ -51,15 +51,39 @@ import com.mobixournal.design.PenPalette
  * every picker, the pen-tip ring and the colour-shortcut rows follow the arrangement at once.
  */
 @Composable
-internal fun ColorsSettings(palette: PaletteActions) {
+internal fun ColorsSettings(
+    palette: PaletteActions,
+    highlighterPalette: PaletteActions = PaletteActions(palette = { PenPalette.HIGHLIGHTER_COLORS }),
+) {
+    PaletteSettingsGroup(
+        title = "Pen palette",
+        summary = "Drag a row's handle to move it; a click picks the swatch, Edit redefines it in place.",
+        factoryDefault = PenPalette.COLORS,
+        palette = palette,
+    )
+    PaletteSettingsGroup(
+        title = "Highlighter palette",
+        summary = "Marker swatches for the highlighter tool. Drag to reorder, or click Edit to customize.",
+        factoryDefault = PenPalette.HIGHLIGHTER_COLORS,
+        palette = highlighterPalette,
+    )
+    SettingsNote(
+        "Pen swatches feed the pen, text, shapes and pen-tip ring; highlighter swatches feed the highlighter.",
+    )
+}
+
+@Composable
+private fun PaletteSettingsGroup(
+    title: String,
+    summary: String,
+    factoryDefault: List<Int>,
+    palette: PaletteActions,
+) {
     val colours = palette.palette()
     // Which entry the picker is editing: an index, or `colours.size` for a colour not yet in the list.
     var editing by remember { mutableStateOf<Int?>(null) }
     val drag = remember { ReorderState() }
-    SettingsGroup(
-        "Pen palette",
-        summary = "Drag a row's handle to move it; a click picks the swatch, Edit redefines it in place.",
-    ) {
+    SettingsGroup(title, summary = summary) {
         colours.forEachIndexed { index, colour ->
             ReorderRow(drag, index, colours.size) {
                 PaletteRow(
@@ -77,32 +101,26 @@ internal fun ColorsSettings(palette: PaletteActions) {
                     },
                 )
             }
-            // The panel opens **under the row it edits**. Appended to the foot of the group it opened
-            // below every other swatch, so a reader who clicked Edit on Black went looking for it past
-            // White — and on a short page its Set button was under the panel's own edge.
             if (editing == index) {
                 InlinePicker(palette, colours, index) { editing = null }
             }
         }
         SettingsCommand(
             label = "Add color",
-            note = "One more swatch in every picker, up to ${PenPalette.MAX_COLORS}.",
+            note = "One more swatch in this picker, up to ${PenPalette.MAX_COLORS}.",
             onClick = { editing = colours.size },
         )
         if (editing == colours.size) {
             InlinePicker(palette, colours, colours.size) { editing = null }
         }
         SettingsResetFooter(
-            enabled = colours != PenPalette.COLORS,
+            enabled = colours != factoryDefault,
             onReset = {
                 palette.restore()
                 editing = null
             },
         )
     }
-    SettingsNote(
-        "Every picker draws this list: the stroke panel's swatches, the pen-tip ring and the text dialog.",
-    )
 }
 
 /**

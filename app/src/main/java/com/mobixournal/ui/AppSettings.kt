@@ -78,9 +78,9 @@ typealias ThemeMode = com.mobixournal.design.ThemeMode
  * @property threeFingerTapAction What a still three-finger tap runs — redo by default.
  * @property toolbarPosition Which vertical edge of the editor the tool rail is docked to.
  * @property penColors The pen palette every colour picker draws from, in display order — seeded with
- *   [PEN_COLORS] (desktop Xournal++) and editable under **Settings → Colors**. Sanitised to a
- *   non-empty, de-duplicated list of opaque colours, so a corrupt pref degrades instead of blanking
- *   the palette.
+ *   [PEN_COLORS] (desktop Xournal++) and editable under **Settings → Colors**.
+ * @property highlighterColors The highlighter palette, seeded with [HIGHLIGHTER_COLORS] and editable
+ *   under **Settings → Colors**.
  * @property penFavorites The three pen colours behind the three dots of the rail's **Colour & size**
  *   slot, in slot order, editable under **Settings → Colors**. Always exactly [FAVORITE_COUNT] opaque,
  *   distinct colours: a short or corrupt pref is padded from [DEFAULT_PEN_FAVORITES] rather than
@@ -194,6 +194,8 @@ data class AppSettings(
      * factory palette rather than leaving the app with no swatches at all.
      */
     val penColors: List<Int> = PEN_COLORS,
+    /** The highlighter palette, seeded with [HIGHLIGHTER_COLORS] and edited under **Settings → Colors**. */
+    val highlighterColors: List<Int> = HIGHLIGHTER_COLORS,
     /** The three pen colours behind the colour slot's three dots, in slot order. */
     val penFavorites: List<Int> = DEFAULT_PEN_FAVORITES,
     /** The three highlighter colours behind the same rail slot, in slot order. */
@@ -348,6 +350,7 @@ data class AppSettings(
             // used to delete a user's own swatches on the next launch, and out of their JSON backups
             // with them. Opaque ARGB stays the palette's invariant, so a colour is normalised, not judged.
             penColors = PenPalette.sanitised(penColors),
+            highlighterColors = PenPalette.sanitised(highlighterColors, HIGHLIGHTER_COLORS),
             penFavorites = sanitizeFavorites(penFavorites, DEFAULT_PEN_FAVORITES),
             highlighterFavorites = sanitizeFavorites(highlighterFavorites, DEFAULT_HIGHLIGHTER_FAVORITES),
             penWidths = penWidths.map(PenPalette::clampWidth),
@@ -443,13 +446,11 @@ data class AppSettings(
         /** Factory default highlighter colour — the palette's yellow, as on desktop Xournal++. */
         val DEFAULT_HIGHLIGHTER_COLOR: Int = XOPP_YELLOW
 
-        /**
-         * How many colours the rail's Colour & size slot holds as dots — one set per tool, stacked
-         * down the slot beside the chevron onto the full pop-up.
-         * Fixed rather than configurable: the dots' whole point is three colours you can reach
-         * without opening anything, and a growing strip would cost the rail the buttons it shows.
-         */
+        /** How many colours the rail's Colour & size slot holds as dots per tool. */
         const val FAVORITE_COUNT: Int = 3
+
+        /** Factory highlighter palette — 8 marker-friendly swatches without black or white. */
+        val HIGHLIGHTER_COLORS: List<Int> = PenPalette.HIGHLIGHTER_COLORS
 
         /** Factory pen favourites — black, red, green: the three colours handwriting actually uses. */
         val DEFAULT_PEN_FAVORITES: List<Int> = PenPalette.PEN_FAVOURITES
@@ -460,14 +461,7 @@ data class AppSettings(
         /** Factory default highlighter width — the middle (M) 3 mm tip (8.50 pt). */
         const val DEFAULT_HIGHLIGHTER_WIDTH: Float = PenPalette.DEFAULT_HIGHLIGHTER_WIDTH
 
-        /**
-         * Factory default line/shape width — the **middle** pen-width slot.
-         *
-         * This was the thickest slot until the pen, too, was moved to the middle: a shape is drawn
-         * at its width with no pressure, so at the top slot it opened noticeably fatter than the
-         * average pen stroke and had to be walked back by hand in Settings → Figures. Starting both
-         * at M is what makes a fresh shape and fresh handwriting the same weight.
-         */
+        /** Factory default line/shape width — the middle pen-width slot. */
         val DEFAULT_SHAPE_WIDTH: Float = DEFAULT_PEN_WIDTHS[1]
 
         /** Factory default figure size slot — the middle, matching [DEFAULT_SHAPE_WIDTH]. */
@@ -589,6 +583,12 @@ class SettingsStore(context: Context) {
             stemSatelliteOffsetX = prefs.getFloat(KEY_STEM_SATELLITE_OFFSET_X, d.stemSatelliteOffsetX),
             stemSatelliteOffsetY = prefs.getFloat(KEY_STEM_SATELLITE_OFFSET_Y, d.stemSatelliteOffsetY),
             penColors = decodePenColors(prefs.getString(KEY_PEN_COLORS, null), d.penColors),
+            highlighterColors = decodeHighlighterColors(
+                prefs.getString(KEY_HIGHLIGHTER_COLORS, null),
+                decodePenColors(prefs.getString(KEY_PEN_COLORS, null), d.penColors),
+                d.penColors,
+                d.highlighterColors,
+            ),
             penFavorites = decodeFavorites(prefs.getString(KEY_PEN_FAVORITES, null), d.penFavorites),
             highlighterFavorites = decodeFavorites(
                 prefs.getString(KEY_HIGHLIGHTER_FAVORITES, null), d.highlighterFavorites,
@@ -722,6 +722,7 @@ class SettingsStore(context: Context) {
             .putFloat(KEY_STEM_SATELLITE_OFFSET_X, s.stemSatelliteOffsetX)
             .putFloat(KEY_STEM_SATELLITE_OFFSET_Y, s.stemSatelliteOffsetY)
         e.putString(KEY_PEN_COLORS, encodePenColors(s.penColors))
+            .putString(KEY_HIGHLIGHTER_COLORS, encodePenColors(s.highlighterColors))
             .putString(KEY_PEN_FAVORITES, encodeFavorites(s.penFavorites))
             .putString(KEY_HIGHLIGHTER_FAVORITES, encodeFavorites(s.highlighterFavorites))
             .putInt(KEY_LAST_COLOR, s.lastColor).putFloat(KEY_LAST_WIDTH, s.lastWidth)
@@ -849,6 +850,7 @@ class SettingsStore(context: Context) {
         const val KEY_EMBED_PDF_BACKGROUNDS = "embed_pdf_backgrounds"
         const val KEY_NEW_DOCUMENT_CANVAS = "new_document_canvas"
         const val KEY_PEN_COLORS = "pen_colors"
+        const val KEY_HIGHLIGHTER_COLORS = "highlighter_colors"
         const val KEY_PEN_FAVORITES = "pen_favorites"
         const val KEY_HIGHLIGHTER_FAVORITES = "highlighter_favorites"
         const val KEY_LAST_COLOR = "last_color"
@@ -948,21 +950,11 @@ fun encodePenColors(colors: Collection<Int>): String = colors.joinToString(",") 
  */
 fun encodeFavorites(colors: Collection<Int>): String = colors.joinToString(",") { it.toString() }
 
-/**
- * Parse what [encodeFavorites] wrote, falling back to [fallback] when nothing usable is stored.
- * Whatever it returns goes through [sanitizeFavorites] on load, so a short, long or corrupt value
- * still ends up as exactly the three colours the rail can draw.
- */
+/** Parse [encodeFavorites], falling back to [fallback]. */
 fun decodeFavorites(raw: String?, fallback: List<Int>): List<Int> =
-    raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
-        ?.takeIf { it.isNotEmpty() }
-        ?: fallback
+    raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.takeIf { it.isNotEmpty() } ?: fallback
 
-/**
- * Exactly [AppSettings.FAVORITE_COUNT] opaque, distinct colours: whatever usable entries [colors]
- * holds, padded from [fallback] so a pref that lost entries still fills every dot in the slot. The
- * rail draws a fixed row, so "three" is a shape the slot depends on, not a preference.
- */
+/** Exactly [AppSettings.FAVORITE_COUNT] opaque, distinct colours padded from [fallback]. */
 fun sanitizeFavorites(colors: List<Int>, fallback: List<Int>): List<Int> {
     val out = ArrayList<Int>(AppSettings.FAVORITE_COUNT)
     for (candidate in colors + fallback) {
@@ -973,27 +965,28 @@ fun sanitizeFavorites(colors: List<Int>, fallback: List<Int>): List<Int> {
     return out
 }
 
-/**
- * Parse what [encodePenColors] wrote, falling back to [fallback] when nothing usable is stored.
- * User swatches are kept verbatim (normalised to opaque ARGB, capped at [AppSettings.MAX_PEN_COLORS]).
- */
+/** Parse [encodePenColors], normalised to opaque ARGB and capped at [AppSettings.MAX_PEN_COLORS]. */
 fun decodePenColors(raw: String?, fallback: List<Int>): List<Int> =
-    raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
-        ?.map { it or 0xFF000000.toInt() }
-        ?.distinct()
-        ?.take(AppSettings.MAX_PEN_COLORS)
-        ?.takeIf { it.isNotEmpty() }
-        ?: fallback
+    raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.map { it or 0xFF000000.toInt() }
+        ?.distinct()?.take(AppSettings.MAX_PEN_COLORS)?.takeIf { it.isNotEmpty() } ?: fallback
+
+/** Decode `highlighter_colors`, migrating custom [penColors] when no dedicated key was saved yet. */
+fun decodeHighlighterColors(
+    raw: String?,
+    penColors: List<Int>,
+    defaultPen: List<Int>,
+    fallback: List<Int>,
+): List<Int> = when {
+    raw != null -> decodePenColors(raw, fallback)
+    penColors != defaultPen -> penColors
+    else -> fallback
+}
 
 /** Encode per-colour shortcut keys for `SharedPreferences`: `argb:key` pairs, comma-separated. */
 fun encodeColorShortcuts(keys: Map<Int, String>): String =
-    keys.entries.filter { it.value.isNotEmpty() }
-        .joinToString(",") { "${it.key}:${it.value}" }
+    keys.entries.filter { it.value.isNotEmpty() }.joinToString(",") { "${it.key}:${it.value}" }
 
-/**
- * Parse what [encodeColorShortcuts] wrote, dropping unparsable colours and empty keys. The ARGB
- * value is kept verbatim (it may be negative as a signed Int), so a round-trip is lossless.
- */
+/** Parse [encodeColorShortcuts], dropping unparsable colours and empty keys. */
 fun decodeColorShortcuts(raw: String?): Map<Int, String> =
     raw?.split(',')?.mapNotNull { entry ->
         val (argb, key) = entry.split(':', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null

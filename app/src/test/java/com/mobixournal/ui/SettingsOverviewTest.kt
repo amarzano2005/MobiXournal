@@ -16,7 +16,10 @@ class SettingsOverviewTest {
         assertEquals(defaults.defaultTool.label, sectionLiveValue(SettingsSection.EDITOR, defaults))
         assertEquals("Left", sectionLiveValue(SettingsSection.TOOLBAR, defaults))
         assertEquals("On lift", sectionLiveValue(SettingsSection.FIGURES, defaults))
-        assertEquals("${defaults.penColors.size} colors", sectionLiveValue(SettingsSection.COLORS, defaults))
+        assertEquals(
+            "${defaults.penColors.size} pen · ${defaults.highlighterColors.size} highlighter",
+            sectionLiveValue(SettingsSection.COLORS, defaults),
+        )
         assertEquals("${ringFaces(defaults).size} faces", sectionLiveValue(SettingsSection.RING, defaults))
         assertEquals("4 bound", sectionLiveValue(SettingsSection.SHORTCUTS, defaults))
         assertEquals("Smooth", sectionLiveValue(SettingsSection.NAVIGATION, defaults))

@@ -44,6 +44,15 @@ object PenPalette {
     /** `#FFFFFF` (white). */
     val WHITE: Int = 0xFFFFFFFF.toInt()
 
+    /** `#00E5FF` (cyan) — factory highlighter accent swatch. */
+    val CYAN: Int = 0xFF00E5FF.toInt()
+
+    /** `#FF66B2` (pastel pink) — factory highlighter accent swatch. */
+    val PASTEL_PINK: Int = 0xFFFF66B2.toInt()
+
+    /** `#B388FF` (lavender) — factory highlighter accent swatch. */
+    val LAVENDER: Int = 0xFFB388FF.toInt()
+
     /**
      * The factory palette: **Black, Red, Green, Blue, Orange, Yellow, Magenta, White**, in that order,
      * each hex transcribed from upstream `palettes/xournal.gpl` so a colour picked on either shell writes
@@ -64,6 +73,13 @@ object PenPalette {
      * quick colours were black, red and green, which is a pen's set worn by the wrong tool.
      */
     val HIGHLIGHTER_FAVOURITES: List<Int> = listOf(YELLOW, GREEN, BLUE)
+
+    /**
+     * The factory **highlighter** palette: marker-friendly bright and pastel swatches without black or
+     * white, starting with [HIGHLIGHTER_FAVOURITES].
+     */
+    val HIGHLIGHTER_COLORS: List<Int> =
+        listOf(YELLOW, GREEN, BLUE, ORANGE, MAGENTA, CYAN, PASTEL_PINK, LAVENDER)
 
     /**
      * Quick annotation swatches shown inside the floating PDF text selection bar on both shells:
@@ -116,11 +132,11 @@ object PenPalette {
         (colors + opaque(color)).distinct().take(MAX_COLORS)
 
     /**
-     * The palette as it may be stored: opaque, de-duplicated, capped, and the factory list when nothing
+     * The palette as it may be stored: opaque, de-duplicated, capped, and [fallback] when nothing
      * is left — a picker with no swatch at all would be a picker that cannot pick.
      */
-    fun sanitised(colors: List<Int>): List<Int> =
-        colors.map(::opaque).distinct().take(MAX_COLORS).ifEmpty { COLORS }
+    fun sanitised(colors: List<Int>, fallback: List<Int> = COLORS): List<Int> =
+        colors.map(::opaque).distinct().take(MAX_COLORS).ifEmpty { fallback }
 
     /** [width] brought into [WIDTH_MIN]..[WIDTH_MAX]. */
     fun clampWidth(width: Float): Float = width.coerceIn(WIDTH_MIN, WIDTH_MAX)

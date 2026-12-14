@@ -79,9 +79,17 @@ internal class DesktopInkState(
     var editing by mutableStateOf<ColourEditorTarget?>(null)
         private set
 
-    /** The palette the colour flyout offers; the factory eight until the settings file says otherwise. */
+    /** The pen palette the colour flyout offers; the factory eight until the settings file says otherwise. */
     var palette by mutableStateOf(settings.paletteColours)
         private set
+
+    /** The highlighter palette; marker-friendly defaults until the settings file says otherwise. */
+    var highlighterPalette by mutableStateOf(settings.highlighterPaletteColours)
+        private set
+
+    /** The palette matching the picked tool. */
+    val activePalette: List<Int>
+        get() = if (currentTool() == DesktopTool.HIGHLIGHTER) highlighterPalette else palette
 
     /** The three favourites of each tool, restored from the settings file. */
     private var favs by mutableStateOf(
@@ -112,6 +120,7 @@ internal class DesktopInkState(
             ),
         )
         palette = settings.paletteColours
+        highlighterPalette = settings.highlighterPaletteColours
         paletteCustom = settings.paletteCustom
         favs = DesktopFavourites(
             pen = settings.colourFavourites,
@@ -124,8 +133,12 @@ internal class DesktopInkState(
      * Pick the ink colour **of the picked tool**, and remember it: the pen and the highlighter keep their
      * own, so switching to the highlighter never repaints the pencil.
      */
-    fun pickColour(colour: Int) {
-        val tool = currentTool()
+    fun pickColour(colour: Int) = pickColourFor(currentTool(), colour)
+
+    /** Pick [colour] for the highlighter specifically (e.g. from Settings → Colors). */
+    fun pickHighlighterColour(colour: Int) = pickColourFor(DesktopTool.HIGHLIGHTER, colour)
+
+    private fun pickColourFor(tool: DesktopTool, colour: Int) {
         inks = inks.withInk(tool, inks.forTool(tool).withColour(colour))
         persistInk(tool)
     }
@@ -217,8 +230,7 @@ internal class DesktopInkState(
                 pickColour(colour)
             }
             ColourEditorTarget.NEW -> {
-                palette = PenPalette.add(palette, colour)
-                settings.paletteColours = palette
+                addPaletteColour(colour, isHighlighter = currentTool() == DesktopTool.HIGHLIGHTER)
                 pickColour(colour)
             }
             null -> return
@@ -226,49 +238,58 @@ internal class DesktopInkState(
         editing = null
     }
 
+    private fun updatePalette(isHighlighter: Boolean, transform: (List<Int>) -> List<Int>) {
+        if (isHighlighter) {
+            highlighterPalette = transform(highlighterPalette)
+            settings.highlighterPaletteColours = highlighterPalette
+        } else {
+            palette = transform(palette)
+            settings.paletteColours = palette
+        }
+    }
+
     /**
      * Redefine palette entry [index]: the swatch keeps its **place**, the colour changes, the entry stays
      * opaque and the list stays distinct — the tablet's own rule for its Colors page ([PenPalette]).
      */
-    fun definePaletteColour(index: Int, colour: Int) {
-        if (index !in palette.indices) return
-        palette = palette.toMutableList().also { it[index] = PenPalette.opaque(colour) }.distinct()
-        settings.paletteColours = palette
+    fun definePaletteColour(index: Int, colour: Int, isHighlighter: Boolean = false) {
+        updatePalette(isHighlighter) { list ->
+            if (index !in list.indices) list
+            else list.toMutableList().also { it[index] = PenPalette.opaque(colour) }.distinct()
+        }
     }
 
     /** Append [colour] — opaque, de-duplicated and capped at [PenPalette.MAX_COLORS]. */
-    fun addPaletteColour(colour: Int) {
-        palette = PenPalette.add(palette, colour)
-        settings.paletteColours = palette
+    fun addPaletteColour(colour: Int, isHighlighter: Boolean = false) {
+        updatePalette(isHighlighter) { list -> PenPalette.add(list, colour) }
     }
 
     /**
      * Remove entry [index], refusing the **last** one: a picker with nothing in it cannot pick, which is
      * why the tablet dims its own delete button at a single swatch.
      */
-    fun removePaletteColour(index: Int) {
-        if (palette.size <= 1 || index !in palette.indices) return
-        palette = palette.filterIndexed { at, _ -> at != index }
-        settings.paletteColours = palette
+    fun removePaletteColour(index: Int, isHighlighter: Boolean = false) {
+        updatePalette(isHighlighter) { list ->
+            if (list.size <= 1 || index !in list.indices) list
+            else list.filterIndexed { at, _ -> at != index }
+        }
     }
 
     /**
      * Move palette entry [from] to [to] — the Colors page's **drag**, which lands several places away
      * in one gesture.
-     *
-     * One write, exactly as redefining a swatch in its place is: the whole list is stored, so every
-     * picker, the pen-tip ring and the strip's stroke panel redraw the order the reader just saw. An
-     * index past either end, or a drop back where it started, writes nothing.
      */
-    fun movePaletteColour(from: Int, to: Int) {
-        if (from !in palette.indices || to !in palette.indices || from == to) return
-        palette = palette.toMutableList().also { it.add(to, it.removeAt(from)) }
-        settings.paletteColours = palette
+    fun movePaletteColour(from: Int, to: Int, isHighlighter: Boolean = false) {
+        updatePalette(isHighlighter) { list ->
+            if (from !in list.indices || to !in list.indices || from == to) list
+            else list.toMutableList().also { it.add(to, it.removeAt(from)) }
+        }
     }
 
-    /** The factory eight back, in the tablet's published order ([PenPalette.COLORS]). */
-    fun resetPalette() {
-        palette = PenPalette.COLORS
-        settings.paletteColours = palette
+    /** Restore the factory palette for pen or highlighter. */
+    fun resetPalette(isHighlighter: Boolean = false) {
+        updatePalette(isHighlighter) {
+            if (isHighlighter) PenPalette.HIGHLIGHTER_COLORS else PenPalette.COLORS
+        }
     }
 }

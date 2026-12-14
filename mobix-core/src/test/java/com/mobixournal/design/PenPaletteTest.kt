@@ -34,6 +34,20 @@ class PenPaletteTest {
     }
 
     @Test
+    fun `the highlighter palette holds eight marker swatches without black or white`() {
+        assertEquals(8, PenPalette.HIGHLIGHTER_COLORS.size)
+        assertEquals(PenPalette.HIGHLIGHTER_FAVOURITES, PenPalette.HIGHLIGHTER_COLORS.take(3))
+        assertTrue(PenPalette.BLACK !in PenPalette.HIGHLIGHTER_COLORS)
+        assertTrue(PenPalette.WHITE !in PenPalette.HIGHLIGHTER_COLORS)
+        assertTrue(PenPalette.HIGHLIGHTER_COLORS.all { (it ushr 24) and 0xFF == 0xFF })
+        assertEquals(PenPalette.HIGHLIGHTER_COLORS.size, PenPalette.HIGHLIGHTER_COLORS.toSet().size)
+        assertEquals(
+            PenPalette.HIGHLIGHTER_COLORS,
+            PenPalette.sanitised(emptyList(), PenPalette.HIGHLIGHTER_COLORS),
+        )
+    }
+
+    @Test
     fun `the ceiling is 24 swatches`() {
         assertEquals(24, PenPalette.MAX_COLORS)
     }

@@ -185,6 +185,7 @@ enum class DesktopSettingSection(
 internal fun DesktopSettingPage(
     policy: DesktopSettingsState,
     palette: PaletteActions,
+    highlighterPalette: PaletteActions = PaletteActions(palette = { com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS }),
     section: DesktopSettingSection?,
 ) {
     if (section == null) {
@@ -201,7 +202,7 @@ internal fun DesktopSettingPage(
             NavigationSettings(policy)
         }
         DesktopSettingSection.PALETTE_RING -> {
-            ColorsSettings(palette)
+            ColorsSettings(palette, highlighterPalette)
             RingSettings(policy)
         }
         DesktopSettingSection.WORKSPACE -> {

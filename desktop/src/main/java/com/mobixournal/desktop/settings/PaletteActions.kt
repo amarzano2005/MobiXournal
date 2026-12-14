@@ -28,15 +28,26 @@ internal class PaletteActions(
 
     companion object {
 
-        /** The shell's own palette, read and written through [ink] — one palette, two surfaces. */
+        /** The shell's pen palette, read and written through [ink] — one palette, two surfaces. */
         fun of(ink: DesktopInkState): PaletteActions = PaletteActions(
             palette = { ink.palette },
             pick = ink::pickColour,
-            define = ink::definePaletteColour,
-            add = ink::addPaletteColour,
-            remove = ink::removePaletteColour,
-            move = ink::movePaletteColour,
-            restore = ink::resetPalette,
+            define = { index, colour -> ink.definePaletteColour(index, colour, isHighlighter = false) },
+            add = { colour -> ink.addPaletteColour(colour, isHighlighter = false) },
+            remove = { index -> ink.removePaletteColour(index, isHighlighter = false) },
+            move = { from, to -> ink.movePaletteColour(from, to, isHighlighter = false) },
+            restore = { ink.resetPalette(isHighlighter = false) },
+        )
+
+        /** The shell's highlighter palette, read and written through [ink]. */
+        fun ofHighlighter(ink: DesktopInkState): PaletteActions = PaletteActions(
+            palette = { ink.highlighterPalette },
+            pick = ink::pickHighlighterColour,
+            define = { index, colour -> ink.definePaletteColour(index, colour, isHighlighter = true) },
+            add = { colour -> ink.addPaletteColour(colour, isHighlighter = true) },
+            remove = { index -> ink.removePaletteColour(index, isHighlighter = true) },
+            move = { from, to -> ink.movePaletteColour(from, to, isHighlighter = true) },
+            restore = { ink.resetPalette(isHighlighter = true) },
         )
     }
 }

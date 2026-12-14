@@ -111,7 +111,10 @@ fun SelectionActionAnchor(
     val canPaste = com.mobixournal.ui.theme.rememberClosingArgument(
         canPasteOnCanvas(pane, ui).takeIf { isLiveSelection },
     ) ?: false
-    val palette = rememberColorPaletteState(settings, onSettingsChange)
+    val onlyHighlighters = com.mobixournal.ui.theme.rememberClosingArgument(
+        surface?.selectionIsHighlighterOnly().takeIf { isLiveSelection },
+    ) ?: false
+    val palette = rememberColorPaletteState(settings, onSettingsChange, isHighlighter = onlyHighlighters)
     val liveCaps = currentSelectionCapabilities(pane, surface)
     val caps = com.mobixournal.ui.theme.rememberClosingArgument(liveCaps) ?: SelectionBarCapabilities()
     val selectedShape = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedShape())
@@ -120,9 +123,6 @@ fun SelectionActionAnchor(
     val selectedTextPage = com.mobixournal.ui.theme.rememberClosingArgument(
         surface?.singleSelectedTextPage()?.takeIf { it >= 0 },
     )
-    val onlyHighlighters = com.mobixournal.ui.theme.rememberClosingArgument(
-        surface?.selectionIsHighlighterOnly().takeIf { isLiveSelection },
-    ) ?: false
     var aspectLocked by remember(surface, rect, selectedShape?.id, selectedShape?.aspectLocked, selectedStroke?.id, selectedStroke?.storedAspectLocked()) {
         mutableStateOf(surface?.isSelectionAspectLocked() ?: settings.defaultFigureAspectLock)
     }

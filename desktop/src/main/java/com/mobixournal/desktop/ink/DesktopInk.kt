@@ -113,9 +113,15 @@ internal object PaletteCodec {
 
     fun encode(colors: List<Int>): String = colors.joinToString(",") { hex(it) }
 
-    fun decode(raw: String?): List<Int> {
+    fun decode(raw: String?, fallback: List<Int> = PenPalette.COLORS): List<Int> {
         val parsed = raw?.split(',')?.mapNotNull { entry -> entry.trim().toLongOrNull(16)?.toInt() }
-        return if (parsed.isNullOrEmpty()) PenPalette.COLORS else PenPalette.sanitised(parsed)
+        return if (parsed.isNullOrEmpty()) fallback else PenPalette.sanitised(parsed, fallback)
+    }
+
+    fun decodeHighlighter(raw: String?, penRaw: String?, penColours: List<Int>): List<Int> = when {
+        raw != null -> decode(raw, PenPalette.HIGHLIGHTER_COLORS)
+        penRaw != null && penColours != PenPalette.COLORS -> penColours
+        else -> PenPalette.HIGHLIGHTER_COLORS
     }
 
     /**

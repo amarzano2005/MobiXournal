@@ -306,7 +306,7 @@ internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): Selecti
         tab = tab,
         clipboard = state.clipboard,
         selectTool = state.tools.current in SELECTION_TOOLS,
-        palette = state.palette,
+        palette = if (onlyHighlighters) state.highlighterPalette else state.penPalette,
         onPickColour = { colour ->
             restyleSelection(tab, colour = colour) { index -> state.edited(tab, index) }
         },

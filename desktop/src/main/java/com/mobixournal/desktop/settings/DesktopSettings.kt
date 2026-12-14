@@ -400,37 +400,25 @@ class DesktopSettings(val file: File = defaultFile()) {
             save()
         }
 
-    /** Active pen palette colors (palette.colours). */
     var paletteColours: List<Int>
         get() = PaletteCodec.decode(properties.getProperty(KEY_PALETTE_COLORS))
-        set(value) {
-            properties.setProperty(KEY_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value)))
-            save()
-        }
+        set(value) { properties.setProperty(KEY_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value))); save() }
+    var highlighterPaletteColours: List<Int>
+        get() = PaletteCodec.decodeHighlighter(
+            properties.getProperty(KEY_HIGHLIGHTER_PALETTE_COLORS),
+            properties.getProperty(KEY_PALETTE_COLORS),
+            paletteColours,
+        )
+        set(value) { properties.setProperty(KEY_HIGHLIGHTER_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value, PenPalette.HIGHLIGHTER_COLORS))); save() }
 
-    /** The colour the strips show; the factory palette's first swatch until one is picked. */
     var inkColour: Int
-        get() = PaletteCodec.parseHex(properties.getProperty(KEY_INK_COLOUR))
-            ?.let(PenPalette::opaque)
-            ?: DesktopInk().colour
-        set(value) {
-            properties.setProperty(KEY_INK_COLOUR, PaletteCodec.hex(value))
-            save()
-        }
+        get() = PaletteCodec.parseHex(properties.getProperty(KEY_INK_COLOUR))?.let(PenPalette::opaque) ?: DesktopInk().colour
+        set(value) { properties.setProperty(KEY_INK_COLOUR, PaletteCodec.hex(value)); save() }
 
-    /**
-     * The three favourite colours keys `1`–`3` pick, and `Alt`+digit redefines. Always exactly
-     * [PaletteCodec.FAVOURITES] long: a short or hand-edited entry is filled from the factory palette.
-     */
+    /** Three favourite pen colours keys `1`–`3` pick, padded from the factory palette. */
     var colourFavourites: List<Int>
         get() = PaletteCodec.decodeFavourites(properties.getProperty(KEY_COLOUR_FAVOURITES))
-        set(value) {
-            properties.setProperty(
-                KEY_COLOUR_FAVOURITES,
-                PaletteCodec.encode(value.map(PenPalette::opaque).take(PaletteCodec.FAVOURITES)),
-            )
-            save()
-        }
+        set(value) { properties.setProperty(KEY_COLOUR_FAVOURITES, PaletteCodec.encode(value.map(PenPalette::opaque).take(PaletteCodec.FAVOURITES))); save() }
 
     /**
      * The palette's editable custom slot: null while it is empty, and an absent key on disk so that
@@ -672,8 +660,8 @@ class DesktopSettings(val file: File = defaultFile()) {
         /** The percentages [TabletAreaMap] accepts — the ranges the two sliders offer. */
         val AREA_PERCENT_RANGE = TabletAreaMap.MIN_PERCENT..TabletAreaMap.MAX_PERCENT
 
-        /** The palette the colour flyout draws, as [PaletteCodec]'s comma-separated hex list. */
         const val KEY_PALETTE_COLORS = "palette.colours"
+        const val KEY_HIGHLIGHTER_PALETTE_COLORS = "palette.highlighterColours"
 
         /** The colour the strips show, as [PaletteCodec] hex. */
         const val KEY_INK_COLOUR = "ink.colour"

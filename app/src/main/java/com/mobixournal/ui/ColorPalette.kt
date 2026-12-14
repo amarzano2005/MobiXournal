@@ -33,24 +33,29 @@ import com.mobixournal.ui.theme.DialogPresence
 class ColorPaletteState(
     private val settings: AppSettings,
     private val onSettingsChange: (AppSettings) -> Unit,
+    private val isHighlighter: Boolean = false,
 ) {
     /** The user-defined colour behind the palette's editable slot, or null while it is still empty. */
     val custom: Int? get() = settings.customColor
 
-    /** The pen palette the swatches are drawn from — [AppSettings.penColors], user-editable. */
-    val colors: List<Int> get() = settings.penColors
+    /** The active tool's palette — [AppSettings.highlighterColors] or [AppSettings.penColors]. */
+    val colors: List<Int>
+        get() = if (isHighlighter) settings.highlighterColors else settings.penColors
 
     /** Persist a new colour for the editable custom slot (null clears the slot back to empty). */
     fun redefineCustom(color: Int?) = onSettingsChange(settings.copy(customColor = color))
 
     /**
-     * Append [color] to the pen palette — what the toolbar pop-up's **add colour** swatch does. The
-     * rules are [PenPalette]'s, shared with the desktop window: opaque, de-duplicated (re-adding a
-     * colour that is already there selects it rather than making a twin) and capped at
-     * [PenPalette.MAX_COLORS], the same ceiling Settings → Colors enforces.
+     * Append [color] to the active palette — what the toolbar pop-up's **add colour** swatch does.
+     * The rules are [PenPalette]'s, shared with the desktop window: opaque, de-duplicated and capped
+     * at [PenPalette.MAX_COLORS].
      */
     fun addColor(color: Int) = onSettingsChange(
-        settings.copy(penColors = PenPalette.add(settings.penColors, color)),
+        if (isHighlighter) {
+            settings.copy(highlighterColors = PenPalette.add(settings.highlighterColors, color))
+        } else {
+            settings.copy(penColors = PenPalette.add(settings.penColors, color))
+        },
     )
 }
 
@@ -58,8 +63,9 @@ class ColorPaletteState(
 fun rememberColorPaletteState(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
-): ColorPaletteState = remember(settings, onSettingsChange) {
-    ColorPaletteState(settings, onSettingsChange)
+    isHighlighter: Boolean = false,
+): ColorPaletteState = remember(settings, onSettingsChange, isHighlighter) {
+    ColorPaletteState(settings, onSettingsChange, isHighlighter)
 }
 
 /**

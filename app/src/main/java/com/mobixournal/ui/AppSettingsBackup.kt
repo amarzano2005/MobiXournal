@@ -93,6 +93,9 @@ object AppSettingsBackup {
         b.append("  \"penColors\": [")
             .append(settings.penColors.joinToString(", "))
             .append("],\n")
+        b.append("  \"highlighterColors\": [")
+            .append(settings.highlighterColors.joinToString(", "))
+            .append("],\n")
         b.append("  \"penFavorites\": [")
             .append(settings.penFavorites.joinToString(", "))
             .append("],\n")
@@ -354,6 +357,10 @@ object AppSettingsBackup {
             embedPdfBackgrounds = root.getBool("embedPdfBackgrounds", fallback.embedPdfBackgrounds),
             autoSave = root.getBool("autoSave", fallback.autoSave),
             penColors = root.getIntList("penColors") ?: fallback.penColors,
+            highlighterColors = root.getIntList("highlighterColors") ?: run {
+                val importedPen = root.getIntList("penColors")
+                if (importedPen != null && importedPen != PEN_COLORS) importedPen else fallback.highlighterColors
+            },
             penFavorites = root.getIntList("penFavorites") ?: fallback.penFavorites,
             highlighterFavorites = root.getIntList("highlighterFavorites") ?: fallback.highlighterFavorites,
             lastColor = root.getInt("lastColor", fallback.lastColor),

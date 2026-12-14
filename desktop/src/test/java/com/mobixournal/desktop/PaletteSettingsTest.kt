@@ -44,10 +44,25 @@ class PaletteSettingsTest {
     fun `a fresh window opens on the tablet's palette and its two ternas`() {
         val settings = store()
         assertEquals(PenPalette.COLORS, settings.paletteColours)
+        assertEquals(PenPalette.HIGHLIGHTER_COLORS, settings.highlighterPaletteColours)
         assertEquals(PenPalette.PEN_FAVOURITES, settings.colourFavourites)
         assertEquals(PenPalette.HIGHLIGHTER_FAVOURITES, settings.highlighterFavourites)
         assertEquals(PenPalette.HIGHLIGHTER_FAVOURITES, DesktopFavourites().highlighter)
         assertEquals(PenPalette.PEN_FAVOURITES, DesktopFavourites().pen)
+    }
+
+    @Test
+    fun `highlighter palette migrates custom pen colours when unset and edits independently`() {
+        val customPen = PenPalette.COLORS + 0xFF123456.toInt()
+        val settings = store()
+        settings.paletteColours = customPen
+        assertEquals(customPen, store().highlighterPaletteColours)
+
+        val state = ink(settings, DesktopTool.HIGHLIGHTER)
+        state.addPaletteColour(0xFFAA5500.toInt(), isHighlighter = true)
+        assertTrue(0xFFAA5500.toInt() in state.activePalette)
+        assertTrue(0xFFAA5500.toInt() !in state.palette)
+        assertEquals(customPen, store().paletteColours)
     }
 
     @Test

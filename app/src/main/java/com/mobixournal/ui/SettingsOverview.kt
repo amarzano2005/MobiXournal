@@ -33,7 +33,7 @@ internal fun sectionLiveValue(section: SettingsSection, settings: AppSettings): 
         ShapeRecognition.ON_HOLD -> "On hold"
         ShapeRecognition.OFF -> "Off"
     }
-    SettingsSection.COLORS -> "${settings.penColors.size} colors"
+    SettingsSection.COLORS -> "${settings.penColors.size} pen · ${settings.highlighterColors.size} highlighter"
     SettingsSection.RING -> "${ringFaces(settings).size} faces"
     SettingsSection.SHORTCUTS -> {
         val count = totalBoundShortcuts(settings)

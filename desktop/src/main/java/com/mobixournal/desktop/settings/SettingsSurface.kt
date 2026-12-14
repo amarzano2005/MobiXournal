@@ -62,6 +62,7 @@ import kotlin.math.roundToInt
 internal fun SettingsSurface(
     policy: DesktopSettingsState,
     palette: PaletteActions = PaletteActions(),
+    highlighterPalette: PaletteActions = PaletteActions(palette = { com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS }),
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(Unit) {
@@ -116,7 +117,7 @@ internal fun SettingsSurface(
                                 },
                             ) { section ->
                                 Column(Modifier.fillMaxWidth()) {
-                                    DesktopSettingPage(policy, palette, section)
+                                    DesktopSettingPage(policy, palette, highlighterPalette, section)
                                 }
                             }
                         }

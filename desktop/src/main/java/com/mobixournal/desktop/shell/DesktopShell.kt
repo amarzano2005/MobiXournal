@@ -389,11 +389,11 @@ class DesktopShellState(
     /** What the colour panel is editing, or null while it is closed. */
     val editing: ColourEditorTarget? get() = inkState.editing
 
-    /** The palette the colour flyout offers. */
-    val palette: List<Int> get() = inkState.palette
-
-    /** The Colors page's subject: that same palette, and the writes its rows make (`PaletteActions`). */
+    val palette: List<Int> get() = inkState.activePalette
+    val penPalette: List<Int> get() = inkState.palette
+    val highlighterPalette: List<Int> get() = inkState.highlighterPalette
     internal val paletteEditor: PaletteActions get() = PaletteActions.of(inkState)
+    internal val highlighterPaletteEditor: PaletteActions get() = PaletteActions.ofHighlighter(inkState)
 
     /** The terna the picked tool picks from — keys `1`–`3` and `Alt`+digit read this one. */
     val favourites: List<Int> get() = inkState.favourites

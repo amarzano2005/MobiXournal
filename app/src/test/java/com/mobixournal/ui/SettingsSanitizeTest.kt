@@ -139,6 +139,29 @@ class SettingsSanitizeTest {
             many.take(AppSettings.MAX_PEN_COLORS),
             AppSettings(penColors = many).sanitized().penColors,
         )
+        assertEquals(
+            AppSettings.HIGHLIGHTER_COLORS,
+            AppSettings(highlighterColors = emptyList()).sanitized().highlighterColors,
+        )
+    }
+
+    @Test fun highlighterPaletteMigratesCustomPenColorsWhenUnset() {
+        val customPen = PEN_COLORS + 0xFF123456.toInt()
+        assertEquals(
+            customPen,
+            decodeHighlighterColors(null, customPen, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS),
+        )
+        assertEquals(
+            AppSettings.HIGHLIGHTER_COLORS,
+            decodeHighlighterColors(null, PEN_COLORS, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS),
+        )
+        val explicit = listOf(0xFFFFFF00.toInt(), 0xFF00E5FF.toInt())
+        assertEquals(
+            explicit,
+            decodeHighlighterColors(
+                encodePenColors(explicit), customPen, PEN_COLORS, AppSettings.HIGHLIGHTER_COLORS,
+            ),
+        )
     }
 
     @Test fun favouriteColoursAreAlwaysThreeOpaqueAndDistinct() {

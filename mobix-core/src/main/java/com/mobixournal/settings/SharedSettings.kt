@@ -164,6 +164,14 @@ object SharedSettings {
             note = "The factory palette is a list, not a scalar: each shell seeds it from PenPalette.COLORS.",
         ),
         SettingDeclaration(
+            id = "palette.highlighterColours",
+            type = SettingType.TEXT,
+            scope = SettingScope.BOTH,
+            androidKey = "highlighter_colors",
+            desktopKey = "palette.highlighterColours",
+            note = "The factory highlighter palette is a list seeded from PenPalette.HIGHLIGHTER_COLORS.",
+        ),
+        SettingDeclaration(
             id = "ring.slots",
             type = SettingType.TEXT,
             scope = SettingScope.BOTH,

@@ -50,16 +50,18 @@ import com.mobixournal.design.ReorderTokens
 import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.rememberClosingArgument
 
+private enum class PaletteTarget { PEN, HIGHLIGHTER }
+
 /**
- * The pen palette and favourite colours:
- * - **Pen palette**: the swatches offered by every colour picker (Colour & size on the toolbar, text,
- *   recolour selection).
+ * The pen and highlighter palettes and favourite colours:
  * - **Favourite colours**: the three quick-pick colours shown in the rail's Colour & size slot for pen
  *   and highlighter.
+ * - **Pen palette**: the swatches offered for pen, text, shapes and mixed selections.
+ * - **Highlighter palette**: the swatches offered for the highlighter tool and highlighter-only selections.
  */
 @Composable
 fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    var editing by remember { mutableStateOf(-1) }
+    var editing by remember { mutableStateOf<Pair<PaletteTarget, Int>?>(null) }
     var favoriteEditing by remember { mutableStateOf<Pair<EditorTool, Int>?>(null) }
 
     SettingsGroup("Favourite colours") {
@@ -67,39 +69,42 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         FavoritesEditor(settings, onEdit = { tool, index -> favoriteEditing = tool to index })
     }
 
-    SettingsGroup("Pen palette") {
-        SettingsNote(
-            "Color swatches available across all color pickers. Drag the handle to reorder them; " +
-                "tap a swatch to edit or delete.",
-        )
-        PenPaletteRows(settings, onChange, onEdit = { editing = it })
+    PaletteSectionGroup(
+        title = "Pen palette",
+        note = "Color swatches for pen, text, shapes and shortcuts. Drag the handle to reorder; tap to edit or delete.",
+        colors = settings.penColors,
+        factoryDefault = PEN_COLORS,
+        onUpdate = { updated -> onChange(settings.copy(penColors = updated)) },
+        onEdit = { editing = PaletteTarget.PEN to it },
+        onDelete = { color -> deletePaletteColor(settings, PaletteTarget.PEN, color, onChange) },
+        onReset = {
+            editing = null
+            onChange(settings.copy(penColors = PEN_COLORS))
+        },
+    )
 
-        SettingsActionBar(top = 8.dp, bottom = 4.dp) {
-            OutlinedButton(
-                onClick = { editing = settings.penColors.size },
-                enabled = settings.penColors.size < AppSettings.MAX_PEN_COLORS,
-                shape = SettingsActionShape,
-                contentPadding = SettingsCommandPadding,
-            ) {
-                Text("Add colour")
-            }
-        }
-        SettingsResetFooter(
-            enabled = settings.penColors != PEN_COLORS,
-            onReset = {
-                editing = -1
-                onChange(settings.copy(penColors = PEN_COLORS))
-            },
-        )
-    }
+    PaletteSectionGroup(
+        title = "Highlighter palette",
+        note = "Color swatches for the highlighter tool. Drag the handle to reorder; tap to edit or delete.",
+        colors = settings.highlighterColors,
+        factoryDefault = AppSettings.HIGHLIGHTER_COLORS,
+        onUpdate = { updated -> onChange(settings.copy(highlighterColors = updated)) },
+        onEdit = { editing = PaletteTarget.HIGHLIGHTER to it },
+        onDelete = { color -> deletePaletteColor(settings, PaletteTarget.HIGHLIGHTER, color, onChange) },
+        onReset = {
+            editing = null
+            onChange(settings.copy(highlighterColors = AppSettings.HIGHLIGHTER_COLORS))
+        },
+    )
 
     DialogPresence(favoriteEditing != null) {
         // Held past the flag so the picker still knows which dot it is editing while it closes.
         val (tool, index) = rememberClosingArgument(favoriteEditing) ?: return@DialogPresence
         val terna = if (tool == EditorTool.HIGHLIGHTER) settings.highlighterFavorites else settings.penFavorites
+        val palette = if (tool == EditorTool.HIGHLIGHTER) settings.highlighterColors else settings.penColors
         CustomColorPickerDialog(
             initial = terna.getOrElse(index) { settings.customColor ?: AppSettings.DEFAULT_CUSTOM_COLOR },
-            palette = settings.penColors,
+            palette = palette,
             onConfirm = { newColor ->
                 onChange(assignFavorite(settings, tool, index, newColor))
                 favoriteEditing = null
@@ -108,38 +113,71 @@ fun ColorsSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         )
     }
 
-    DialogPresence(editing in 0..settings.penColors.size) {
-        // Held past the flag, like the favourites' subject: the picker is still composed for its
-        // exit after `editing` has gone back to -1, and reading that live indexed the palette at -1.
-        val index = rememberClosingArgument(editing.takeIf { it in 0..settings.penColors.size })
-            ?: return@DialogPresence
-        val isNew = index == settings.penColors.size
-        val initial = if (isNew) settings.customColor ?: AppSettings.DEFAULT_CUSTOM_COLOR
-        else settings.penColors[index]
+    DialogPresence(editing != null) {
+        val (target, index) = rememberClosingArgument(editing) ?: return@DialogPresence
+        val palette = if (target == PaletteTarget.HIGHLIGHTER) settings.highlighterColors else settings.penColors
+        val safeIndex = index.coerceIn(0, palette.size)
+        val isNew = safeIndex == palette.size
+        val initial = if (isNew) settings.customColor ?: AppSettings.DEFAULT_CUSTOM_COLOR else palette[safeIndex]
         CustomColorPickerDialog(
             initial = initial,
-            palette = settings.penColors,
+            palette = palette,
             onConfirm = { newColor ->
-                onChange(
-                    if (isNew) {
-                        settings.copy(penColors = (settings.penColors + newColor).distinct())
-                    } else {
-                        val replaced = settings.penColors.toMutableList()
-                        val previous = replaced[index]
-                        replaced[index] = newColor
-                        settings.copy(
-                            penColors = replaced.distinct(),
-                            // The row's shortcut belongs to the slot, not to the old colour: redefine
-                            // the swatch and its key follows, instead of pointing at a colour that is
-                            // no longer in the palette.
-                            colorShortcutKeys = rekeyColorShortcut(settings.colorShortcutKeys, previous, newColor),
-                        )
-                    },
-                )
-                editing = -1
+                onChange(commitPaletteEdit(settings, target, palette, safeIndex, isNew, newColor))
+                editing = null
             },
-            onDismiss = { editing = -1 },
+            onDismiss = { editing = null },
         )
+    }
+}
+
+@Composable
+private fun PaletteSectionGroup(
+    title: String,
+    note: String,
+    colors: List<Int>,
+    factoryDefault: List<Int>,
+    onUpdate: (List<Int>) -> Unit,
+    onEdit: (Int) -> Unit,
+    onDelete: (Int) -> Unit,
+    onReset: () -> Unit,
+) {
+    SettingsGroup(title) {
+        SettingsNote(note)
+        PaletteRows(colors = colors, onUpdate = onUpdate, onEdit = onEdit, onDelete = onDelete)
+        SettingsActionBar(top = 8.dp, bottom = 4.dp) {
+            OutlinedButton(
+                onClick = { onEdit(colors.size) },
+                enabled = colors.size < AppSettings.MAX_PEN_COLORS,
+                shape = SettingsActionShape,
+                contentPadding = SettingsCommandPadding,
+            ) {
+                Text("Add colour")
+            }
+        }
+        SettingsResetFooter(enabled = colors != factoryDefault, onReset = onReset)
+    }
+}
+
+private fun commitPaletteEdit(
+    settings: AppSettings,
+    target: PaletteTarget,
+    palette: List<Int>,
+    index: Int,
+    isNew: Boolean,
+    newColor: Int,
+): AppSettings {
+    val updated = if (isNew) {
+        (palette + newColor).distinct()
+    } else {
+        palette.toMutableList().also { it[index] = newColor }.distinct()
+    }
+    return if (target == PaletteTarget.HIGHLIGHTER) {
+        settings.copy(highlighterColors = updated)
+    } else {
+        val keys = if (isNew) settings.colorShortcutKeys
+        else rekeyColorShortcut(settings.colorShortcutKeys, palette[index], newColor)
+        settings.copy(penColors = updated, colorShortcutKeys = keys)
     }
 }
 
@@ -189,12 +227,12 @@ private fun FavoriteRow(label: String, colors: List<Int>, onEdit: (Int) -> Unit)
  * page leaving composition) must never leave a colour somewhere the finger never put it.
  */
 @Composable
-private fun PenPaletteRows(
-    settings: AppSettings,
-    onChange: (AppSettings) -> Unit,
+private fun PaletteRows(
+    colors: List<Int>,
+    onUpdate: (List<Int>) -> Unit,
     onEdit: (Int) -> Unit,
+    onDelete: (Int) -> Unit,
 ) {
-    val colors = settings.penColors
     val viewport = LocalSettingsScrollViewport.current
     val drag = remember { PaletteDragState() }
     val scrollPx = (viewport?.state?.value ?: 0).toFloat()
@@ -204,7 +242,7 @@ private fun PenPaletteRows(
     fun dropDrag() {
         val to = drag.landing((viewport?.state?.value ?: 0).toFloat(), colors.size)
         if (drag.from in colors.indices && to != drag.from) {
-            onChange(settings.copy(penColors = movePaletteColor(colors, drag.from, to)))
+            onUpdate(movePaletteColor(colors, drag.from, to))
         }
         drag.clear()
     }
@@ -234,7 +272,7 @@ private fun PenPaletteRows(
                 onDragEnd = { dropDrag() },
                 onDragCancel = { drag.clear() },
                 onEdit = { onEdit(index) },
-                onDelete = { deletePenColor(settings, color, onChange) },
+                onDelete = { onDelete(color) },
             )
         }
     }
@@ -371,11 +409,17 @@ private fun PaletteDragHandle(
     }
 }
 
-private fun deletePenColor(
+private fun deletePaletteColor(
     settings: AppSettings,
+    target: PaletteTarget,
     color: Int,
     onChange: (AppSettings) -> Unit,
 ) {
+    if (target == PaletteTarget.HIGHLIGHTER) {
+        if (settings.highlighterColors.size <= 1) return
+        onChange(settings.copy(highlighterColors = settings.highlighterColors - color))
+        return
+    }
     if (settings.penColors.size <= 1) return
     onChange(
         settings.copy(

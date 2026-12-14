@@ -370,9 +370,15 @@ fun rememberToolbarStyleCallbacks(
             ui, surface, settings, onSettingsChange,
         )
     },
-    palette = rememberColorPaletteState(settings, onSettingsChange),
+    palette = rememberColorPaletteState(
+        settings,
+        onSettingsChange,
+        isHighlighter = ui.tool == EditorTool.HIGHLIGHTER,
+    ),
     onRedefineCustom = { newColor -> redefineCustomColor(newColor, ui, surface, settings, onSettingsChange) },
-    onAddColor = { newColor -> addPenColor(newColor, settings, onSettingsChange) },
+    onAddColor = { newColor ->
+        addPaletteColor(newColor, ui.tool == EditorTool.HIGHLIGHTER, settings, onSettingsChange)
+    },
     width = ui.width,
     onWidth = { newWidth ->
         applyToolPreset(
@@ -850,16 +856,25 @@ private fun redefineCustomColor(
  * only *used*, not stored. Evicting a swatch the user made — or refusing the colour they just chose —
  * would both be worse than a one-off colour that simply isn't a swatch yet.
  */
-private fun addPenColor(
+private fun addPaletteColor(
     newColor: Int,
+    isHighlighter: Boolean,
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
     val opaque = newColor or 0xFF000000.toInt()
     onSettingsChange(
-        settings.copy(
-            penColors = (settings.penColors + opaque).distinct().take(AppSettings.MAX_PEN_COLORS),
-        ),
+        if (isHighlighter) {
+            settings.copy(
+                highlighterColors = (settings.highlighterColors + opaque)
+                    .distinct()
+                    .take(AppSettings.MAX_PEN_COLORS),
+            )
+        } else {
+            settings.copy(
+                penColors = (settings.penColors + opaque).distinct().take(AppSettings.MAX_PEN_COLORS),
+            )
+        },
     )
 }
 
