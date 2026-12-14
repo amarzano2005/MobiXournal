@@ -23,6 +23,7 @@ import com.mobixournal.render.duplicateSelection
 import com.mobixournal.render.isSelectionAspectLocked
 import com.mobixournal.render.pasteClipboard
 import com.mobixournal.render.restyleSelection
+import com.mobixournal.render.selectionIsHighlighterOnly
 import com.mobixournal.render.setSelectionAspectLocked
 import com.mobixournal.render.singleSelectedCircuit
 import com.mobixournal.render.singleSelectedPlot
@@ -119,6 +120,9 @@ fun SelectionActionAnchor(
     val selectedTextPage = com.mobixournal.ui.theme.rememberClosingArgument(
         surface?.singleSelectedTextPage()?.takeIf { it >= 0 },
     )
+    val onlyHighlighters = com.mobixournal.ui.theme.rememberClosingArgument(
+        surface?.selectionIsHighlighterOnly().takeIf { isLiveSelection },
+    ) ?: false
     var aspectLocked by remember(surface, rect, selectedShape?.id, selectedShape?.aspectLocked, selectedStroke?.id, selectedStroke?.storedAspectLocked()) {
         mutableStateOf(surface?.isSelectionAspectLocked() ?: settings.defaultFigureAspectLock)
     }
@@ -147,8 +151,8 @@ fun SelectionActionAnchor(
         onDelete = { surface?.deleteSelection() },
         onRecolor = { c -> surface?.restyleSelection(c, null) },
         palette = palette,
-        onReWidth = { w -> surface?.restyleSelection(null, w.toDouble()) },
-        widthSlots = settings.penWidths,
+        onReWidth = { w -> surface?.restyleSelection(null, w.toDouble(), scaleHighlighter = !onlyHighlighters) },
+        widthSlots = if (onlyHighlighters) settings.highlighterWidths else settings.penWidths,
         canEditShape = caps.canEditShape,
         onEditShape = { surface?.singleSelectedShape()?.let { ui.openShapeInspector(it) } },
         canEditPlot = caps.canEditPlot,

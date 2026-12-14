@@ -60,8 +60,10 @@ class SettingsSanitizeTest {
         assertEquals(middle, AppSettings().lastWidth)
         assertEquals(middle, AppSettings().shapeWidth)
         assertEquals(1, AppSettings().defaultShapeSlot)
-        // The highlighter is the one tool that keeps the wide slot: it lays a band, not a stroke.
-        assertEquals(AppSettings.DEFAULT_PEN_WIDTHS.last(), AppSettings().highlighterWidth)
+        // The highlighter defaults to the middle (M) 3 mm tip and carries its own independent slots.
+        assertEquals(AppSettings.DEFAULT_HIGHLIGHTER_WIDTH, AppSettings().highlighterWidth)
+        assertEquals(AppSettings.DEFAULT_HIGHLIGHTER_WIDTHS, AppSettings().highlighterWidths)
+        assertEquals(8.50f, AppSettings().highlighterWidth, 1e-4f)
     }
 
     @Test fun outOfRangePressureMultiplierIsClamped() {

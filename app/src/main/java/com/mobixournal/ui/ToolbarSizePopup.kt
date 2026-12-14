@@ -163,13 +163,16 @@ internal fun WidthSlotSliderDialog(
     initial: Float,
     onConfirm: (Float) -> Unit,
     onDismiss: () -> Unit,
+    widthRange: ClosedFloatingPointRange<Float> = PEN_WIDTH_MIN..PEN_WIDTH_MAX,
 ) {
-    var value by remember { mutableStateOf(initial.coerceIn(PEN_WIDTH_MIN, PEN_WIDTH_MAX)) }
+    val minPt = widthRange.start
+    val maxPt = widthRange.endInclusive
+    var value by remember { mutableStateOf(initial.coerceIn(minPt, maxPt)) }
     // The text field is edited freely as a string so mid-edit values ("", ".", "1.") don't fight the
     // user; a valid, in-range parse flows back into [value], and any programmatic change re-syncs it.
     var text by remember { mutableStateOf(ptLabel(value)) }
     fun setValue(pt: Float) {
-        value = pt.coerceIn(PEN_WIDTH_MIN, PEN_WIDTH_MAX)
+        value = pt.coerceIn(minPt, maxPt)
         text = ptLabel(value)
     }
     // Snap −/+ nudges to a clean [PEN_WIDTH_STEP] grid so repeated taps don't accumulate float drift.
@@ -190,7 +193,7 @@ internal fun WidthSlotSliderDialog(
                         value = text,
                         onValueChange = { entered ->
                             text = entered
-                            entered.toFloatOrNull()?.let { value = it.coerceIn(PEN_WIDTH_MIN, PEN_WIDTH_MAX) }
+                            entered.toFloatOrNull()?.let { value = it.coerceIn(minPt, maxPt) }
                         },
                         singleLine = true,
                         suffix = { Text("pt") },
@@ -204,7 +207,7 @@ internal fun WidthSlotSliderDialog(
                 Slider(
                     value = value,
                     onValueChange = { setValue(it) },
-                    valueRange = PEN_WIDTH_MIN..PEN_WIDTH_MAX,
+                    valueRange = minPt..maxPt,
                 )
             }
         },

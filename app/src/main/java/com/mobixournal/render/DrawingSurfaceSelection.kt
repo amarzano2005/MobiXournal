@@ -56,10 +56,10 @@ fun DrawingSurfaceView.clearSelection() {
 }
 
 /** Recolour and/or re-width the selected elements as one undoable edit (selection stays). */
-fun DrawingSurfaceView.restyleSelection(color: Int?, widthPt: Double?) {
+fun DrawingSurfaceView.restyleSelection(color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false) {
     val sel = selection ?: return
     val before = doc
-    val pages = SelectionOps.restyle(doc.pages, sel.pageIndex, sel.refs, color, widthPt)
+    val pages = SelectionOps.restyle(doc.pages, sel.pageIndex, sel.refs, color, widthPt, scaleHighlighter)
     if (pages === doc.pages) return
     doc = doc.copy(pages = pages)
     history.record(before)

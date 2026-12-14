@@ -98,6 +98,14 @@ class SelectionResizeMathTest {
         assertEquals(4.0, restyled.points[0].width, 1e-6)
         assertEquals(0.6f, restyled.points[0].pressure)
         assertEquals(0.3f, restyled.points[1].tilt)
+
+        val hl = stroke.copy(tool = Tool.HIGHLIGHTER, uniformWidth = true)
+        val hlDirect = SelectionOps.restyle(hl, color = null, widthPt = 8.5, scaleHighlighter = false) as Stroke
+        assertEquals(8.5, hlDirect.points[0].width, 1e-6)
+        val hlScaled = SelectionOps.restyle(hl, color = null, widthPt = 1.5, scaleHighlighter = true) as Stroke
+        assertEquals(InkGeometry.highlighterWidthFor(1.5f), hlScaled.points[0].width, 1e-6)
+        val penScaled = SelectionOps.restyle(stroke, color = null, widthPt = 1.5, scaleHighlighter = true) as Stroke
+        assertEquals(1.5, penScaled.points[0].width, 1e-6)
     }
 
     @Test

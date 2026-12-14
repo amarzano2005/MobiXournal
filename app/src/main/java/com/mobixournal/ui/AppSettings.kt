@@ -161,6 +161,8 @@ data class AppSettings(
     val guidePose: GuidePose? = null,
     /** The three user-configurable pen-tip widths (pt) behind the S/M/L size slots, in slot order. */
     val penWidths: List<Float> = DEFAULT_PEN_WIDTHS,
+    /** The three user-configurable highlighter-tip widths (pt) behind S/M/L, in slot order. */
+    val highlighterWidths: List<Float> = DEFAULT_HIGHLIGHTER_WIDTHS,
     /** The user-defined colour behind the palette's editable custom slot; null until the user sets one. */
     val customColor: Int? = null,
     /** The pen-tip ring's own faces, as one line (`RadialHud.encodeSlots`); null is the factory ring. */
@@ -349,7 +351,9 @@ data class AppSettings(
             penFavorites = sanitizeFavorites(penFavorites, DEFAULT_PEN_FAVORITES),
             highlighterFavorites = sanitizeFavorites(highlighterFavorites, DEFAULT_HIGHLIGHTER_FAVORITES),
             penWidths = penWidths.map(PenPalette::clampWidth),
+            highlighterWidths = highlighterWidths.map(PenPalette::clampHighlighterWidth),
             lastWidth = PenPalette.clampWidth(lastWidth),
+            highlighterWidth = PenPalette.clampHighlighterWidth(highlighterWidth),
             shapeWidth = PenPalette.clampWidth(shapeWidth),
             defaultShapeSlot = defaultShapeSlot.coerceIn(0, penWidths.lastIndex.coerceAtLeast(0)),
             scaleneAngleA = scaleneAngleA.coerceIn(1f, 178f),
@@ -418,6 +422,8 @@ data class AppSettings(
         /** The unit the page format and the quick size are read in ([pageSizeUnit]). */
         /** Factory defaults for the three width slots — [PenPalette]'s, shared with the desktop. */
         val DEFAULT_PEN_WIDTHS: List<Float> get() = PenPalette.DEFAULT_WIDTHS
+        /** Factory defaults for the three highlighter-tip slots (~1 / 3 / 7 mm). */
+        val DEFAULT_HIGHLIGHTER_WIDTHS: List<Float> get() = PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
 
         /**
          * The colour the custom picker **opens with** while the slot is still empty — a violet that is
@@ -451,8 +457,8 @@ data class AppSettings(
         /** Factory highlighter favourites — yellow first, then green and blue. */
         val DEFAULT_HIGHLIGHTER_FAVORITES: List<Int> = PenPalette.HIGHLIGHTER_FAVOURITES
 
-        /** Factory default highlighter width — the largest pen-width slot, the one width that stays bold. */
-        val DEFAULT_HIGHLIGHTER_WIDTH: Float = DEFAULT_PEN_WIDTHS[2]
+        /** Factory default highlighter width — the middle (M) 3 mm tip (8.50 pt). */
+        const val DEFAULT_HIGHLIGHTER_WIDTH: Float = PenPalette.DEFAULT_HIGHLIGHTER_WIDTH
 
         /**
          * Factory default line/shape width — the **middle** pen-width slot.
@@ -563,6 +569,7 @@ class SettingsStore(context: Context) {
             guideKind = enumOr(prefs.getString(KEY_GUIDE_KIND, null), d.guideKind),
             guidePose = GuidePoseCodec.fromJson(prefs.getString(KEY_GUIDE_POSE, null)) ?: d.guidePose,
             penWidths = d.penWidths.mapIndexed { i, w -> prefs.getFloat(keyPenWidth(i), w) },
+            highlighterWidths = d.highlighterWidths.mapIndexed { i, w -> prefs.getFloat(keyHighlighterWidth(i), w) },
             // Absent means "the slot is still empty"; the stored key is removed rather than zeroed when
             // the user clears it, so an empty slot and a stored black stay distinguishable.
             customColor = if (prefs.contains(KEY_CUSTOM_COLOR)) {
@@ -589,7 +596,9 @@ class SettingsStore(context: Context) {
             lastColor = prefs.getInt(KEY_LAST_COLOR, d.lastColor),
             lastWidth = prefs.getFloat(KEY_LAST_WIDTH, d.lastWidth),
             highlighterColor = prefs.getInt(KEY_HIGHLIGHTER_COLOR, d.highlighterColor),
-            highlighterWidth = prefs.getFloat(KEY_HIGHLIGHTER_WIDTH, d.highlighterWidth),
+            highlighterWidth = prefs.getFloat(KEY_HIGHLIGHTER_WIDTH, d.highlighterWidth).let { raw ->
+                if (!prefs.contains(keyHighlighterWidth(0))) com.mobixournal.render.InkGeometry.migrateLegacyHighlighterWidth(raw) else raw
+            },
             shapeWidth = prefs.getFloat(KEY_SHAPE_WIDTH, d.shapeWidth),
             defaultShapeSlot = prefs.getInt(KEY_DEFAULT_SHAPE_SLOT, d.defaultShapeSlot),
             tableRows = prefs.getInt(KEY_TABLE_ROWS, d.tableRows),
@@ -704,35 +713,25 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_SNAP_ROTATION, s.snapRotation)
             .putString(KEY_GUIDE_KIND, s.guideKind.name)
             .putString(KEY_GUIDE_POSE, GuidePoseCodec.toJson(s.guidePose))
-        s.penWidths.forEachIndexed { i, w -> e.putFloat(keyPenWidth(i), w) }
+        s.penWidths.forEachIndexed { i, w -> e.putFloat(keyPenWidth(i), w) }; s.highlighterWidths.forEachIndexed { i, w -> e.putFloat(keyHighlighterWidth(i), w) }
         if (s.customColor == null) e.remove(KEY_CUSTOM_COLOR) else e.putInt(KEY_CUSTOM_COLOR, s.customColor)
         if (s.ringSlots == null) e.remove(KEY_RING_SLOTS) else e.putString(KEY_RING_SLOTS, s.ringSlots)
-        e.putString(KEY_DEFAULT_TOOL, s.defaultTool.name)
-        e.putFloat(KEY_MOMENTUM, s.momentum)
-        e.putString(KEY_MOMENTUM_CURVE, s.momentumCurve.name)
-        e.putFloat(KEY_PAN_SENSITIVITY, s.panSensitivity)
-        e.putString(KEY_TOOLBAR_POSITION, s.toolbarPosition.name)
-        // The Compact layout is gone: drop the pref an older install wrote instead of leaving a
-        // setting behind that nothing reads.
-        e.remove(KEY_TOOLBAR_LAYOUT)
-        e.putFloat(KEY_STEM_SATELLITE_OFFSET_X, s.stemSatelliteOffsetX)
-        e.putFloat(KEY_STEM_SATELLITE_OFFSET_Y, s.stemSatelliteOffsetY)
+        e.putString(KEY_DEFAULT_TOOL, s.defaultTool.name).putFloat(KEY_MOMENTUM, s.momentum)
+            .putString(KEY_MOMENTUM_CURVE, s.momentumCurve.name).putFloat(KEY_PAN_SENSITIVITY, s.panSensitivity)
+            .putString(KEY_TOOLBAR_POSITION, s.toolbarPosition.name).remove(KEY_TOOLBAR_LAYOUT)
+            .putFloat(KEY_STEM_SATELLITE_OFFSET_X, s.stemSatelliteOffsetX)
+            .putFloat(KEY_STEM_SATELLITE_OFFSET_Y, s.stemSatelliteOffsetY)
         e.putString(KEY_PEN_COLORS, encodePenColors(s.penColors))
-        e.putString(KEY_PEN_FAVORITES, encodeFavorites(s.penFavorites))
-        e.putString(KEY_HIGHLIGHTER_FAVORITES, encodeFavorites(s.highlighterFavorites))
-        e.putInt(KEY_LAST_COLOR, s.lastColor).putFloat(KEY_LAST_WIDTH, s.lastWidth)
-        e.putInt(KEY_HIGHLIGHTER_COLOR, s.highlighterColor)
-        e.putFloat(KEY_HIGHLIGHTER_WIDTH, s.highlighterWidth)
-        e            .putFloat(KEY_SHAPE_WIDTH, s.shapeWidth)
-            .putInt(KEY_DEFAULT_SHAPE_SLOT, s.defaultShapeSlot)
-            .putInt(KEY_TABLE_ROWS, s.tableRows)
-            .putInt(KEY_TABLE_COLS, s.tableCols)
+            .putString(KEY_PEN_FAVORITES, encodeFavorites(s.penFavorites))
+            .putString(KEY_HIGHLIGHTER_FAVORITES, encodeFavorites(s.highlighterFavorites))
+            .putInt(KEY_LAST_COLOR, s.lastColor).putFloat(KEY_LAST_WIDTH, s.lastWidth)
+            .putInt(KEY_HIGHLIGHTER_COLOR, s.highlighterColor).putFloat(KEY_HIGHLIGHTER_WIDTH, s.highlighterWidth)
+            .putFloat(KEY_SHAPE_WIDTH, s.shapeWidth).putInt(KEY_DEFAULT_SHAPE_SLOT, s.defaultShapeSlot)
+            .putInt(KEY_TABLE_ROWS, s.tableRows).putInt(KEY_TABLE_COLS, s.tableCols)
             .putBoolean(KEY_TABLE_HEADER, s.tableHeader)
             .putString(KEY_TRIANGLE_KIND, s.triangleKind.name)
-            .putFloat(KEY_SCALENE_ANGLE_A, s.scaleneAngleA)
-            .putFloat(KEY_SCALENE_ANGLE_B, s.scaleneAngleB)
-            .putFloat(KEY_SCALENE_ANGLE_C, s.scaleneAngleC)
-            .putString(KEY_TRAPEZOID_KIND, s.trapezoidKind.name)
+            .putFloat(KEY_SCALENE_ANGLE_A, s.scaleneAngleA).putFloat(KEY_SCALENE_ANGLE_B, s.scaleneAngleB)
+            .putFloat(KEY_SCALENE_ANGLE_C, s.scaleneAngleC).putString(KEY_TRAPEZOID_KIND, s.trapezoidKind.name)
             .putFloat(KEY_TRAPEZOID_ANGLE_A, s.trapezoidAngleA)
             .putFloat(KEY_TRAPEZOID_ANGLE_B, s.trapezoidAngleB)
             .putInt(KEY_POLYGON_SIDES, s.polygonSides)
@@ -906,6 +905,7 @@ class SettingsStore(context: Context) {
 
         /** Per-slot SharedPreferences key for the [i]th configurable pen width. */
         fun keyPenWidth(i: Int): String = "pen_width_$i"
+        fun keyHighlighterWidth(i: Int): String = "highlighter_width_$i"
 
         /** Parse an enum by name, falling back to [default] for missing/unknown values. */
         inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =

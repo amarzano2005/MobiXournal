@@ -293,7 +293,7 @@ internal fun DrawingSurfaceView.commitPlace(
  * stroke is pinned by unit tests rather than by reading this call site.
  */
 internal fun DrawingSurfaceView.widthForPressure(pressure: Float): Double = if (tool == Tool.HIGHLIGHTER) {
-    DrawingSurfaceDefaults.highlighterWidthFor(baseWidthPt)
+    baseWidthPt.toDouble()
 } else {
     // Desktop Xournal++'s model, exactly: a point's width is the raw pressure — scaled by the
     // multiplier and floored at the minimum — times the tool's width. A zero reading is not treated

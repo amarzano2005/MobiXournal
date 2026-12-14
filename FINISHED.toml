@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "highlighter-independent-width-slots"
+title = "Independent highlighter width slots (default M = 8.50 pt) and selection restyle fix"
+description = "Separated highlighter tip widths (2.83/8.50/19.84 pt, default M = 8.50 pt) from pen slots across mobix-core (PenPalette, InkGeometry, SelectionOps), Android (AppSettings, AppSettingsBackup, DrawingSurfaceStrokes, DrawingSurfaceFigures, EditorRegions, ToolbarSizePopup, ToolbarParameterObjects, FocusBarSlots, ToolbarColorPopup, SelectionActionAnchor), and Desktop (DesktopInk, DesktopSettings, DesktopInkState, ColourFlyouts, StripItems, SelectionBar, DesktopSelectionCommands, DesktopWorkspace, DesktopShell). Fixed selection restyling for highlighter-only and mixed selections, updated docs/rendering.md and docs/stack.md, and verified full unit test suites, UI guards, :desktop:createDistributable, and signed release APK."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "parity: Android and Desktop width pickers, selection bars, and default M (8.50 pt) match across both shells; copy: width slot labels and editor dialogs remain English; tests: full JVM suites and UI guard tests pass."
+
+[[task]]
 id = "fix-pressure-taper-self-intersection"
 title = "Fix broken pressure strokes at high pressure multiplier (issue #19)"
 description = "Added InkGeometry.taperShapes and IncrementalTaper.shapes emitting convex vertex discs and bitangent quads with consistent CCW winding so FillType.WINDING sums overlaps instead of cancelling self-intersections at high pressureMultiplier. Updated StrokePainter (Android), PageInk and StrokePathCache (Desktop), docs/rendering.md, and added tests in PressureOutlineTest and IncrementalTaperTest. Verified :mobix-core:test (including DocsGuardTest and SourceStructureTest), :app:testDebugUnitTest (StrokePainterTest, PenPressureTest), :desktop:createDistributable, and signed release APK via scripts/release-apk.sh."

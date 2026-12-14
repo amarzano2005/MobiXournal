@@ -40,46 +40,47 @@ class DesktopInkSplitTest {
         assertEquals(PenPalette.BLACK, inks.forTool(DesktopTool.PEN).colour)
         assertEquals("the highlighter is yellow", PenPalette.YELLOW, inks.forTool(DesktopTool.HIGHLIGHTER).colour)
         assertEquals(
-            "the highlighter starts on the widest slot, as on the tablet",
-            PenPalette.DEFAULT_WIDTHS.last(),
+            "the highlighter starts on the middle (M) marker tip, as on the tablet",
+            PenPalette.DEFAULT_HIGHLIGHTER_WIDTH,
             inks.forTool(DesktopTool.HIGHLIGHTER).width,
             1e-4f,
         )
     }
 
     /**
-     * A marker writes a **band**, not a wide pen: the picked slot is read as a highlighter tip.
-     *
-     * The tablet does exactly this — `InkGeometry.highlighterWidthFor` scales the pen's S/M/L slot by six
-     * and snaps it to the 1 / 3 / 7 mm tips — so the same slot is a fine line with the pencil and a broad
-     * band with the marker. The window used to paint the marker at the pen's width, which is the one thing
-     * a highlighter must not be. The **stored** ink stays the slot, so the strip's dots and the settings
-     * file keep their meaning (`DesktopInkState.pageInk` is the page's ink only).
+     * A marker writes a **band**, not a wide pen: it carries its own 1 / 3 / 7 mm tip slots
+     * (`2.83 / 8.50 / 19.84 pt`, defaulting to M `8.50 pt`) independently of the pen's S/M/L slots.
      */
     @Test
-    fun `the highlighter's band is the pen's slot read as a marker tip`() {
+    fun `the highlighter's band uses its own marker tip slots`() {
         val state = DesktopShellState(settings = settings())
         try {
             state.selectTool(DesktopTool.HIGHLIGHTER)
-            for ((index, slot) in PenPalette.DEFAULT_WIDTHS.withIndex()) {
-                state.pickWidth(slot)
+            assertEquals(
+                "highlighter defaults to M (8.50 pt)",
+                PenPalette.DEFAULT_HIGHLIGHTER_WIDTH,
+                state.ink.width,
+                1e-6f,
+            )
+            for (tip in PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS) {
+                state.pickWidth(tip)
                 assertEquals(
-                    "the strip still holds slot $index",
-                    slot,
+                    "the strip holds the marker tip $tip",
+                    tip,
                     state.ink.width,
                     1e-6f,
                 )
                 assertEquals(
-                    "while the band is the marker's own tip",
-                    InkGeometry.highlighterWidthFor(slot),
-                    state.pageInk.width.toDouble(),
-                    1e-6,
+                    "and the page draws the same marker tip",
+                    tip,
+                    state.pageInk.width,
+                    1e-6f,
                 )
             }
             val band = state.pageInk.width
             state.selectTool(DesktopTool.PEN)
             assertTrue(
-                "and a marker is several times the pen at the same slot ($band pt)",
+                "and a marker is several times the pen ($band pt)",
                 band > PenPalette.DEFAULT_WIDTHS.last() * 2f,
             )
             assertEquals(
@@ -116,12 +117,12 @@ class DesktopInkSplitTest {
         state.pickColour(PenPalette.GREEN)
         state.selectTool(DesktopTool.HIGHLIGHTER)
         state.pickColour(PenPalette.ORANGE)
-        state.pickWidth(1.5f)
+        state.pickWidth(19.84f)
 
         val reloaded = DesktopSettings(file)
         assertEquals("the pen's colour", PenPalette.GREEN, reloaded.inkColour)
         assertEquals("the highlighter's colour", PenPalette.ORANGE, reloaded.highlighterColour)
-        assertEquals("the highlighter's width", 1.5f, reloaded.highlighterWidth, 1e-4f)
+        assertEquals("the highlighter's width", 19.84f, reloaded.highlighterWidth, 1e-4f)
 
         val restarted = DesktopShellState(reloaded)
         // The window reopens on the slot it was left on, so the pen's entry is read by picking the pen.

@@ -308,6 +308,7 @@ internal fun SelectionBar(
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WidthPickerStrip(widths: List<Float>, onPick: (Float) -> Unit) {
+    val maxWidth = widths.maxOrNull()?.takeIf { it > 0f } ?: 2.6f
     Row(
         Modifier.glassSurface().padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -316,6 +317,7 @@ private fun WidthPickerStrip(widths: List<Float>, onPick: (Float) -> Unit) {
         widths.forEachIndexed { index, width ->
             var hovered by remember { mutableStateOf(false) }
             val label = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" }
+            val barHeight = if (maxWidth > 6f) ((width / maxWidth) * 6f).coerceIn(1.5f, 6f).dp else width.coerceIn(1f, 6f).dp
             Row(
                 Modifier
                     .background(
@@ -332,7 +334,7 @@ private fun WidthPickerStrip(widths: List<Float>, onPick: (Float) -> Unit) {
                 Box(
                     Modifier
                         .width(14.dp)
-                        .height(width.coerceIn(1f, 6f).dp)
+                        .height(barHeight)
                         .background(DesktopTheme.chromeInk, DesktopTheme.controlShape),
                 )
                 Text(

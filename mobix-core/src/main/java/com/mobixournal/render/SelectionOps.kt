@@ -15,6 +15,7 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.Tool
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -355,29 +356,30 @@ object SelectionOps {
      * @param element Element to restyle.
      * @param color New ARGB color, or null to leave unchanged.
      * @param widthPt New stroke width in points, or null to leave unchanged.
+     * @param scaleHighlighter When true, [widthPt] is a pen-width slot mapped via [InkGeometry.highlighterWidthFor] for highlighters.
      * @return Restyled element, or unchanged if unmodelled.
      */
-    fun restyle(element: Element, color: Int?, widthPt: Double?): Element = when (element) {
+    fun restyle(element: Element, color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false): Element = when (element) {
         is Stroke -> {
             var e = if (color != null) element.copy(color = color) else element
-            if (widthPt != null) e = e.copy(points = e.points.map { it.copy(width = widthPt) }, uniformWidth = true)
+            if (widthPt != null) {
+                val w = if (scaleHighlighter && element.tool == Tool.HIGHLIGHTER) InkGeometry.highlighterWidthFor(widthPt.toFloat()) else widthPt
+                e = e.copy(points = e.points.map { it.copy(width = w) }, uniformWidth = true)
+            }
             e
         }
         is TextElement -> if (color != null) element.copy(color = color) else element
         is TexImageElement -> if (color != null) element.copy(color = color) else element
         is MathBlockElement -> if (color != null) element.copy(color = color) else element
         is ImageElement -> element
-        is CircuitElement -> {
-            var e = if (color != null) element.copy(strokeColor = color) else element
-            if (widthPt != null) e = e.copy(strokeWidth = widthPt)
-            e
-        }
-        // A shape carries exactly one outline style of its own, so it restyles like a component.
-        is ParametricShapeElement -> {
-            var e = if (color != null) element.copy(strokeColor = color) else element
-            if (widthPt != null) e = e.copy(strokeWidth = widthPt)
-            e
-        }
+        is CircuitElement -> element.copy(
+            strokeColor = color ?: element.strokeColor,
+            strokeWidth = widthPt ?: element.strokeWidth,
+        )
+        is ParametricShapeElement -> element.copy(
+            strokeColor = color ?: element.strokeColor,
+            strokeWidth = widthPt ?: element.strokeWidth,
+        )
         is SplineElement -> SplineInk.restyle(element, color, widthPt)
         is TableElement -> element.copy(
             borderColor = color ?: element.borderColor,
@@ -397,12 +399,10 @@ object SelectionOps {
      * @param widthPt New stroke width in points, or null to leave unchanged.
      * @return New page list with restyled elements, or [pages] if no change.
      */
-    fun restyle(
-        pages: List<Page>, pageIndex: Int, refs: Set<ElementRef>, color: Int?, widthPt: Double?,
-    ): List<Page> {
+    fun restyle(pages: List<Page>, pageIndex: Int, refs: Set<ElementRef>, color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false): List<Page> {
         if (refs.isEmpty() || (color == null && widthPt == null)) return pages
         return mapPage(pages, pageIndex) { li, ei, el ->
-            if (ElementRef(li, ei) in refs) restyle(el, color, widthPt) else el
+            if (ElementRef(li, ei) in refs) restyle(el, color, widthPt, scaleHighlighter) else el
         }
     }
 

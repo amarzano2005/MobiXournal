@@ -273,6 +273,7 @@ private fun FocusStrokeDialogs(
             initial = style.widthSlots[editingSlot],
             onConfirm = { newPt -> style.onRedefineSlot(editingSlot, newPt); onDismissSlot() },
             onDismiss = onDismissSlot,
+            widthRange = style.widthRange,
         )
     }
 }

@@ -12,9 +12,18 @@ package com.mobixournal.render
 import android.graphics.Canvas
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.CanvasChrome.Companion.HANDLE_DRAW_PX
+
+/** True when the current selection is non-empty and contains only [Tool.HIGHLIGHTER] strokes. */
+fun DrawingSurfaceView.selectionIsHighlighterOnly(): Boolean {
+    val sel = selection ?: return false
+    val page = pageAt(sel.pageIndex) ?: return false
+    val elements = SelectionOps.elementsAt(page, sel.refs)
+    return elements.isNotEmpty() && elements.all { it is Stroke && it.tool == Tool.HIGHLIGHTER }
+}
 
 /**
  * The figure the recogniser found for a freehand stroke, or null when it found nothing (or the

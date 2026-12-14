@@ -79,15 +79,21 @@ internal object InkSlotMetrics {
 }
 
 /**
- * The diameter a width is drawn at in the panel's **three choices**: 6 dp per point, so S, M and L are
- * read at a glance instead of measured. The dot lives in a 40 dp row, which is what the ceiling keeps it
- * inside. The strip's own slot does not use it: there the size is the letter's word.
+ * The diameter a width is drawn at in the panel's **three choices**: scaled against the row's widest
+ * slot so S, M and L are read at a glance for both pen (`0.85..2.6 pt`) and highlighter (`2.83..19.84 pt`).
  */
-internal fun dotSize(width: Float): Dp = (width * 6f).coerceIn(4f, 20f).dp
+internal fun dotSize(width: Float, widths: List<Float> = PenPalette.DEFAULT_WIDTHS): Dp {
+    val maxWidth = widths.maxOrNull()?.takeIf { it > 0f } ?: return (width * 6f).coerceIn(4f, 20f).dp
+    return ((width / maxWidth) * 16f).coerceIn(5f, 18f).dp
+}
 
 /** The letter a width goes by, in the slot and in the panel's three choices: `S`, `M` or `L`. */
-internal fun widthLetter(width: Float): String {
-    val slot = PenPalette.widthSlot(width)
+internal fun widthLetter(width: Float, widths: List<Float> = PenPalette.DEFAULT_WIDTHS): String {
+    val slot = if (widths == PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS) {
+        PenPalette.highlighterWidthSlot(width, widths)
+    } else {
+        PenPalette.widthSlot(width, widths)
+    }
     return PenPalette.WIDTH_LABELS.getOrElse(slot) { "${slot + 1}" }
 }
 
@@ -126,6 +132,7 @@ internal fun StrokeSlot(
     onEditCustom: () -> Unit = {},
     onAddColour: () -> Unit = {},
     side: StripSide,
+    widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
 ) {
     var open by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf(false) }
@@ -160,7 +167,7 @@ internal fun StrokeSlot(
                 )
                 Spacer(Modifier.height(1.dp))
                 Text(
-                    text = widthLetter(ink.width),
+                    text = widthLetter(ink.width, widthSlots),
                     color = DesktopTheme.inkSecondary,
                     style = DesktopTheme.numeric,
                 )
@@ -185,6 +192,7 @@ internal fun StrokeSlot(
                     onPick = onPick,
                     onWidth = onWidth,
                     onLineStyle = onLineStyle,
+                    widthSlots = widthSlots,
                     // The two panels a swatch opens are the window's own surfaces, so they dismiss this
                     // one: a second floating panel over the first would ask which one a key belongs to.
                     onEditCustom = {
@@ -212,6 +220,7 @@ internal fun StrokeFlyout(
     onLineStyle: (LineStyle) -> Unit,
     onEditCustom: () -> Unit,
     onAddColour: () -> Unit,
+    widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
 ) {
     Column(Modifier.glassSurface().padding(6.dp)) {
         SwatchRow(
@@ -223,7 +232,7 @@ internal fun StrokeFlyout(
             onAddColour = onAddColour,
         )
         LineStylePicker(lineStyle = ink.lineStyle, onPick = onLineStyle)
-        WidthRow(ink = ink, onPick = onWidth)
+        WidthRow(ink = ink, widths = widthSlots, onPick = onWidth)
     }
 }
 
@@ -444,14 +453,22 @@ private fun AddSwatch(onAdd: () -> Unit) {
 
 /** The three width slots, as the row the stroke panel prints under the patterns. */
 @Composable
-private fun WidthRow(ink: DesktopInk, onPick: (Float) -> Unit) {
-    val picked = PenPalette.widthSlot(ink.width)
+private fun WidthRow(
+    ink: DesktopInk,
+    widths: List<Float> = PenPalette.DEFAULT_WIDTHS,
+    onPick: (Float) -> Unit,
+) {
+    val picked = if (widths == PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS) {
+        PenPalette.highlighterWidthSlot(ink.width, widths)
+    } else {
+        PenPalette.widthSlot(ink.width, widths)
+    }
     Row(
         Modifier.padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(InkSlotMetrics.swatchGap),
     ) {
-        PenPalette.DEFAULT_WIDTHS.forEachIndexed { index, width ->
+        widths.forEachIndexed { index, width ->
             val active = index == picked
             Column(
                 Modifier
@@ -466,7 +483,7 @@ private fun WidthRow(ink: DesktopInk, onPick: (Float) -> Unit) {
             ) {
                 Box(
                     Modifier
-                        .size(dotSize(width))
+                        .size(dotSize(width, widths))
                         .background(Color(ink.colour), CircleShape)
                         .border(1.dp, DesktopTheme.inkMuted, CircleShape),
                 )

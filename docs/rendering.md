@@ -91,13 +91,13 @@ Android-facing names (`renderColor`, `bandWidth`, `dashIntervalsPt`, `uniformWid
 the desktop shell's painter converts the same geometry into Compose paths, so the tablet and the PC
 cannot disagree about how ink looks. Only the raster backend differs.
 
-**A marker is a band, not a wide pen** — and that is the same rule in both shells. The highlighter's
-width is `InkGeometry.highlighterWidthFor`: the pen's S/M/L slot scaled by `HIGHLIGHTER_WIDTH_FACTOR`
-(6, desktop Xournal++'s own ratio) and snapped to the three canonical tips `HIGHLIGHTER_SIZES_PT`
-(2.83 / 8.5 / 19.84 pt — the 1 / 3 / 7 mm markers). The tablet reads its stored slot through it, and
-the window does the same in `DesktopInkState.pageInk`: the strip's dots and the settings file keep the
-slot, while the stroke, the live preview and the ring take the tip, so a highlighter on the PC is the
-band it is on the phone (`DesktopInkSplitTest`, `DesktopColorParityTest`).
+**A marker is a band, not a wide pen** — and that is the same rule in both shells. The highlighter
+owns its own three canonical tip slots (`PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS` = `2.83 / 8.50 /
+19.84 pt` — the 1 / 3 / 7 mm markers, defaulting to **M** `8.50 pt`) independently of the pen's S/M/L
+slots, so changing pen widths never distorts the highlighter (`DesktopInkSplitTest`,
+`SettingsSanitizeTest`). `InkGeometry.highlighterWidthFor` (`× 6` snapped to `HIGHLIGHTER_SIZES_PT`)
+remains in `mobix-core` for migrating legacy pen-slot highlighter settings and for scaling mixed
+pen+highlighter selections in `SelectionOps.restyle`.
 
 **One plan, two emitters.** The PDF half of a page is not a painter's opinion: `PdfPagePlan` in
 `mobix-core` compiles a page into an ordered list of ops (a filled outline, a stroked polyline with the

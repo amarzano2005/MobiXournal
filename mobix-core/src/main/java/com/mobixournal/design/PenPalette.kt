@@ -80,6 +80,15 @@ object PenPalette {
     /** Factory defaults for the three width slots, in points — the old fixed S/M/L values. */
     val DEFAULT_WIDTHS: List<Float> = listOf(0.85f, 1.5f, 2.6f)
 
+    /**
+     * Factory defaults for the three **highlighter** tip slots (pt) — desktop Xournal++'s canonical
+     * fine / medium / thick markers (~1 / 3 / 7 mm).
+     */
+    val DEFAULT_HIGHLIGHTER_WIDTHS: List<Float> = listOf(2.83f, 8.50f, 19.84f)
+
+    /** Default highlighter width (pt) — the middle (M) 3 mm tip. */
+    const val DEFAULT_HIGHLIGHTER_WIDTH: Float = 8.50f
+
     /** The labels of the three width slots, smallest first. */
     val WIDTH_LABELS: List<String> = listOf("S", "M", "L")
 
@@ -88,6 +97,12 @@ object PenPalette {
 
     /** The thickest pen width a document may carry, in points. */
     const val WIDTH_MAX: Float = 15f
+
+    /** The thinnest highlighter tip width, in points. */
+    const val HIGHLIGHTER_WIDTH_MIN: Float = 2f
+
+    /** The thickest highlighter tip width, in points. */
+    const val HIGHLIGHTER_WIDTH_MAX: Float = 30f
 
     /** Every palette entry is opaque: this is the promotion the rules apply, exposed for a picker. */
     fun opaque(color: Int): Int = color or 0xFF000000.toInt()
@@ -110,15 +125,27 @@ object PenPalette {
     /** [width] brought into [WIDTH_MIN]..[WIDTH_MAX]. */
     fun clampWidth(width: Float): Float = width.coerceIn(WIDTH_MIN, WIDTH_MAX)
 
+    /** [width] brought into [HIGHLIGHTER_WIDTH_MIN]..[HIGHLIGHTER_WIDTH_MAX]. */
+    fun clampHighlighterWidth(width: Float): Float =
+        width.coerceIn(HIGHLIGHTER_WIDTH_MIN, HIGHLIGHTER_WIDTH_MAX)
+
     /**
      * The slot of [widths] that [width] belongs to: the nearest value, the lower slot on a tie.
      *
      * Used to light the S/M/L slot a width is on, and to step from a width that no longer equals any
      * slot exactly (a document written by another build, say).
      */
-    fun widthSlot(width: Float, widths: List<Float> = DEFAULT_WIDTHS): Int {
+    fun widthSlot(width: Float, widths: List<Float> = DEFAULT_WIDTHS): Int =
+        slotFor(clampWidth(width), widths)
+
+    /** The slot of [widths] that highlighter [width] belongs to: nearest value, lower slot on a tie. */
+    fun highlighterWidthSlot(
+        width: Float,
+        widths: List<Float> = DEFAULT_HIGHLIGHTER_WIDTHS,
+    ): Int = slotFor(clampHighlighterWidth(width), widths)
+
+    private fun slotFor(target: Float, widths: List<Float>): Int {
         if (widths.isEmpty()) return 0
-        val target = clampWidth(width)
         return widths.indices.minByOrNull { index ->
             val distance = kotlin.math.abs(widths[index] - target)
             // A tie must go to the lower slot, so the index is the tie-breaker rather than an accident

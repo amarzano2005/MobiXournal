@@ -300,8 +300,9 @@ private fun DesktopShellState.inkActions(
 
 private val SELECTION_TOOLS = setOf(DesktopTool.MARQUEE, DesktopTool.LASSO)
 
-internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): SelectionBarUi =
-    selectionBarUi(
+internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): SelectionBarUi {
+    val onlyHighlighters = com.mobixournal.desktop.sheet.selectionIsHighlighterOnly(tab)
+    return selectionBarUi(
         tab = tab,
         clipboard = state.clipboard,
         selectTool = state.tools.current in SELECTION_TOOLS,
@@ -309,11 +310,19 @@ internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): Selecti
         onPickColour = { colour ->
             restyleSelection(tab, colour = colour) { index -> state.edited(tab, index) }
         },
+        widthSlots = if (onlyHighlighters) {
+            com.mobixournal.design.PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+        } else {
+            com.mobixournal.design.PenPalette.DEFAULT_WIDTHS
+        },
         onPickWidth = { width ->
-            restyleSelection(tab, widthPt = width.toDouble()) { index -> state.edited(tab, index) }
+            restyleSelection(
+                tab, widthPt = width.toDouble(), scaleHighlighter = !onlyHighlighters,
+            ) { index -> state.edited(tab, index) }
         },
         onAction = { action -> state.runSelection(action) },
     )
+}
 
 internal class DesktopSidebar {
     private var choice by mutableStateOf<Choice?>(null)

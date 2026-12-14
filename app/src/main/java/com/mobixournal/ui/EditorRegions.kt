@@ -380,8 +380,13 @@ fun rememberToolbarStyleCallbacks(
             ui, surface, settings, onSettingsChange,
         )
     },
-    widthSlots = settings.penWidths,
+    widthSlots = if (ui.tool == EditorTool.HIGHLIGHTER) settings.highlighterWidths else settings.penWidths,
     onRedefineSlot = { i, newPt -> redefineWidthSlot(i, newPt, ui, surface, settings, onSettingsChange) },
+    widthRange = if (ui.tool == EditorTool.HIGHLIGHTER) {
+        com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MIN..com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MAX
+    } else {
+        PEN_WIDTH_MIN..PEN_WIDTH_MAX
+    },
     lineStyle = ui.lineStyle,
     onLineStyle = { ui.lineStyle = it; surface?.currentLineStyle = it },
 )
@@ -866,6 +871,24 @@ private fun redefineWidthSlot(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
+    if (ui.tool == EditorTool.HIGHLIGHTER) {
+        val old = settings.highlighterWidths[i]
+        val slots = settings.highlighterWidths.toMutableList().also { it[i] = newPt }
+        val active = ui.width == old
+        val newHighlighterWidth = if (active) newPt else settings.highlighterWidth
+        onSettingsChange(
+            settings.copy(
+                highlighterWidths = slots,
+                highlighterWidth = newHighlighterWidth,
+            ),
+        )
+        if (active) {
+            ui.highlighterWidth = newPt
+            ui.width = newPt
+            surface?.baseWidthPt = newPt
+        }
+        return
+    }
     val old = settings.penWidths[i]
     val slots = settings.penWidths.toMutableList().also { it[i] = newPt }
     val active = ui.width == old

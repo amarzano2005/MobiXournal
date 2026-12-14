@@ -207,6 +207,11 @@ internal fun StripCommand(
             onEditCustom = ink.onEditCustom,
             onAddColour = ink.onAddColour,
             side = side,
+            widthSlots = if (state.selection.current == DesktopTool.HIGHLIGHTER) {
+                com.mobixournal.design.PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+            } else {
+                com.mobixournal.design.PenPalette.DEFAULT_WIDTHS
+            },
         )
 
         StripItem.Image -> ImageSlot(state.onInsertImage, side)

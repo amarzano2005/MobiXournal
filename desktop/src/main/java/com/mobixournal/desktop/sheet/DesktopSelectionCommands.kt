@@ -302,13 +302,15 @@ internal fun restyleSelection(
     tab: DesktopTab,
     colour: Int? = null,
     widthPt: Double? = null,
+    scaleHighlighter: Boolean = false,
     onEdited: (Int) -> Unit = {},
 ): Boolean {
     val selection = tab.selection ?: return false
     if (selection.isEmpty) return false
     val index = tab.page
     val current = tab.document.page(index)
-    val restyled = SelectionOps.restyle(listOf(current), 0, selection.refs, colour, widthPt).firstOrNull()
+    val restyled = SelectionOps.restyle(listOf(current), 0, selection.refs, colour, widthPt, scaleHighlighter)
+        .firstOrNull()
         ?: return false
     if (restyled === current) return false
     val before = tab.document.snapshot()
@@ -377,11 +379,22 @@ internal fun livingTargetOf(tab: DesktopTab): ElementRef? {
  * duplicate button cannot mean two different things. `EDIT` is the shell's (it opens a panel), so this
  * answers false for it and the caller handles that one itself.
  */
+internal fun selectionIsHighlighterOnly(tab: DesktopTab): Boolean {
+    val selection = tab.selection ?: return false
+    if (selection.isEmpty) return false
+    val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
+    val elements = SelectionOps.elementsAt(page, selection.refs)
+    return elements.isNotEmpty() && elements.all {
+        it is com.mobixournal.format.model.Stroke && it.tool == com.mobixournal.format.model.Tool.HIGHLIGHTER
+    }
+}
+
 internal fun performSelection(
     tab: DesktopTab,
     action: SelectionAction,
     ink: DesktopInk,
     clipboard: DesktopClipboard,
+    scaleHighlighter: Boolean = true,
     onEdited: (Int) -> Unit = {},
 ): Boolean = when (action) {
     SelectionAction.COPY -> copySelection(tab, clipboard)
@@ -389,7 +402,9 @@ internal fun performSelection(
     SelectionAction.PASTE -> pasteClipboard(tab, clipboard, onEdited = onEdited)
     SelectionAction.DUPLICATE -> duplicateSelection(tab, onEdited)
     SelectionAction.RECOLOUR -> restyleSelection(tab, colour = ink.colour, onEdited = onEdited)
-    SelectionAction.WIDTH -> restyleSelection(tab, widthPt = ink.width.toDouble(), onEdited = onEdited)
+    SelectionAction.WIDTH -> restyleSelection(
+        tab, widthPt = ink.width.toDouble(), scaleHighlighter = scaleHighlighter, onEdited = onEdited,
+    )
     SelectionAction.DELETE -> deleteSelection(tab, onEdited)
     SelectionAction.ALIGN_LEFT -> alignSelection(tab, SelectionOps.SelectionAlign.LEFT, onEdited)
     SelectionAction.ALIGN_H_CENTRE -> alignSelection(tab, SelectionOps.SelectionAlign.H_CENTRE, onEdited)

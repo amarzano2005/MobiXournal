@@ -69,6 +69,9 @@ object AppSettingsBackup {
         b.append("  \"penWidths\": [")
             .append(settings.penWidths.joinToString(", "))
             .append("],\n")
+        b.append("  \"highlighterWidths\": [")
+            .append(settings.highlighterWidths.joinToString(", "))
+            .append("],\n")
         b.append("  \"customColor\": ").append(settings.customColor?.toString() ?: "null").append(",\n")
         b.append("  \"ringSlots\": ").append(settings.ringSlots?.let { "\"${escape(it)}\"" } ?: "null").append(",\n")
         b.append("  \"defaultTool\": \"").append(settings.defaultTool.name).append("\",\n")
@@ -314,6 +317,7 @@ object AppSettingsBackup {
                 fallback.guidePose
             },
             penWidths = root.getFloatList("penWidths") ?: fallback.penWidths,
+            highlighterWidths = root.getFloatList("highlighterWidths") ?: fallback.highlighterWidths,
             // Presence, not fallback: a backup that carries an explicit null is "the custom slot is
             // empty", which must clear the slot rather than leave the importing device's colour in it.
             customColor = if (root.map.containsKey("customColor")) {
@@ -355,7 +359,13 @@ object AppSettingsBackup {
             lastColor = root.getInt("lastColor", fallback.lastColor),
             lastWidth = root.getFloat("lastWidth", fallback.lastWidth),
             highlighterColor = root.getInt("highlighterColor", fallback.highlighterColor),
-            highlighterWidth = root.getFloat("highlighterWidth", fallback.highlighterWidth),
+            highlighterWidth = root.getFloat("highlighterWidth", fallback.highlighterWidth).let { raw ->
+                if (!root.map.containsKey("highlighterWidths") && raw < com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MIN) {
+                    com.mobixournal.render.InkGeometry.highlighterWidthFor(raw).toFloat()
+                } else {
+                    raw
+                }
+            },
             shapeWidth = root.getFloat("shapeWidth", fallback.shapeWidth),
             defaultShapeSlot = root.getInt("defaultShapeSlot", fallback.defaultShapeSlot),
             tableRows = root.getInt("tableRows", fallback.tableRows),

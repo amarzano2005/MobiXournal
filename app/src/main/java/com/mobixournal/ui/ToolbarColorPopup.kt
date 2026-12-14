@@ -154,6 +154,7 @@ internal fun ColorSizePopup(
             initial = callbacks.widthSlots[editingSlot],
             onConfirm = { newPt -> callbacks.onRedefineSlot(editingSlot, newPt); editingSlot = -1 },
             onDismiss = { editingSlot = -1 },
+            widthRange = callbacks.widthRange,
         )
     }
 }

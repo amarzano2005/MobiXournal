@@ -460,13 +460,19 @@ class DesktopSettings(val file: File = defaultFile()) {
             save()
         }
 
-    /** The highlighter's stroke width, in points, clamped to [PenPalette]'s range. */
+    /** The highlighter's stroke width, in points, clamped to [PenPalette]'s highlighter range. */
     var highlighterWidth: Float
         get() = properties.getProperty(KEY_HIGHLIGHTER_WIDTH)?.toFloatOrNull()
-            ?.let(PenPalette::clampWidth)
+            ?.let { raw ->
+                if (raw < PenPalette.HIGHLIGHTER_WIDTH_MIN) {
+                    com.mobixournal.render.InkGeometry.highlighterWidthFor(raw).toFloat()
+                } else {
+                    PenPalette.clampHighlighterWidth(raw)
+                }
+            }
             ?: DesktopInks().highlighter.width
         set(value) {
-            properties.setProperty(KEY_HIGHLIGHTER_WIDTH, PenPalette.clampWidth(value).toString())
+            properties.setProperty(KEY_HIGHLIGHTER_WIDTH, PenPalette.clampHighlighterWidth(value).toString())
             save()
         }
 

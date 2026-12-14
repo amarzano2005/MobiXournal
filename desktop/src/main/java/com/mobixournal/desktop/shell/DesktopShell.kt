@@ -256,7 +256,13 @@ class DesktopShellState(
             }
             return
         }
-        performSelection(tab, action, ink, clipboard) { index -> edited(tab, index) }
+        performSelection(
+            tab,
+            action,
+            ink,
+            clipboard,
+            scaleHighlighter = tools.current != DesktopTool.HIGHLIGHTER,
+        ) { index -> edited(tab, index) }
     }
 
     /** Close the living element's editor. */

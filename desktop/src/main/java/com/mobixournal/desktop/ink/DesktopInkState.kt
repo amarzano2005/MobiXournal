@@ -50,23 +50,10 @@ internal class DesktopInkState(
     val ink: DesktopInk get() = inks.forTool(currentTool())
 
     /**
-     * The ink the **page** is written with — the same ink, with the highlighter's band scaled.
-     *
-     * A marker is not a wide pen: the tablet reads the picked S/M/L slot as a highlighter **tip**
-     * (`InkGeometry.highlighterWidthFor`: about six times the pen, snapped to the 1 / 3 / 7 mm tips), so
-     * the same slot draws a 2 pt line with the pen and an 8.5 pt band with the highlighter. Without this
-     * the window's marker was exactly as thick as its pen, which is not what the tool is for. The stored
-     * ink stays the slot value, so the strip's dots, the `[`/`]` steps and the settings file are unchanged
-     * and both shells read the same rule.
+     * The ink the **page** is written with — for the highlighter, [ink] already holds the real tip width
+     * in points (`2.83 / 8.50 / 19.84 pt` by default).
      */
-    val pageInk: DesktopInk
-        get() = ink.let { picked ->
-            if (currentTool() == DesktopTool.HIGHLIGHTER) {
-                picked.copy(width = InkGeometry.highlighterWidthFor(picked.width).toFloat())
-            } else {
-                picked
-            }
-        }
+    val pageInk: DesktopInk get() = ink
 
     /**
      * The **pen's** ink, whatever tool is in hand — what a figure, a circuit or a placement writes with.
@@ -146,7 +133,12 @@ internal class DesktopInkState(
     /** Pick the picked tool's stroke width, and remember it. */
     fun pickWidth(width: Float) {
         val tool = currentTool()
-        inks = inks.withInk(tool, inks.forTool(tool).withWidth(width))
+        val updated = if (tool == DesktopTool.HIGHLIGHTER) {
+            inks.forTool(tool).withHighlighterWidth(width)
+        } else {
+            inks.forTool(tool).withWidth(width)
+        }
+        inks = inks.withInk(tool, updated)
         persistInk(tool)
     }
 
@@ -191,9 +183,15 @@ internal class DesktopInkState(
      * rather than wrapping: a thin pen must not jump to the thickest one.
      */
     fun stepWidth(direction: Int) {
-        val widths = PenPalette.DEFAULT_WIDTHS
-        val slot = PenPalette.widthSlot(ink.width) + direction
-        pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+        if (currentTool() == DesktopTool.HIGHLIGHTER) {
+            val widths = PenPalette.DEFAULT_HIGHLIGHTER_WIDTHS
+            val slot = PenPalette.highlighterWidthSlot(ink.width) + direction
+            pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+        } else {
+            val widths = PenPalette.DEFAULT_WIDTHS
+            val slot = PenPalette.widthSlot(ink.width) + direction
+            pickWidth(widths[slot.coerceIn(0, widths.lastIndex)])
+        }
     }
 
     /** Open the panel on the custom slot (`CUSTOM`) or on a colour to append (`NEW`). */

@@ -111,6 +111,7 @@ data class ToolbarStyleCallbacks(
     val onWidth: (Float) -> Unit,
     val widthSlots: List<Float>,
     val onRedefineSlot: (Int, Float) -> Unit,
+    val widthRange: ClosedFloatingPointRange<Float> = PEN_WIDTH_MIN..PEN_WIDTH_MAX,
     val lineStyle: LineStyle,
     val onLineStyle: (LineStyle) -> Unit,
 )

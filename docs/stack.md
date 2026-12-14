@@ -101,12 +101,10 @@ native for stylus latency and platform fit).
   `AppSettings.lastWidth` feeds the pen, `highlighterWidth` the highlighter, and `shapeWidth` the
   line/shape tools — the last kept separate (and defaulting to the same middle pen-width slot
   the pen starts at, so a fresh figure and fresh handwriting come out the same weight) so selecting
-  a shape neither inherits a hairline pen nor drags the pen thick. The highlighter is the only tool
-  left on the wide slot. The highlighter is the
-  one tool whose width is not the raw setting: `DrawingSurfaceDefaults.highlighterWidthFor` snaps it
-  to desktop Xournal++'s own highlighter tips (`HIGHLIGHTER_SIZES_PT` = 2.83 / 8.50 / 19.84 pt, its
-  1 mm / 3 mm / 7 mm slots from `ToolHandler::initTools`), so a highlighter band is the thickness
-  the desktop app would draw however the pen's S/M/L slots happen to be configured. Which *slot* a
+  a shape neither inherits a hairline pen nor drags the pen thick. The highlighter defaults to the middle **M** tip (`PenPalette.DEFAULT_HIGHLIGHTER_WIDTH` = `8.50 pt`)
+  and carries its own independent tip slots (`AppSettings.highlighterWidths` = `2.83 / 8.50 / 19.84 pt`,
+  desktop Xournal++'s 1 mm / 3 mm / 7 mm slots from `ToolHandler::initTools`) so a highlighter band
+  never changes when the pen's S/M/L slots are customised. Which *slot* a
   width is written to follows one rule too: `AppSettings.withWidthFor(tool, width)` sends every
   width change — toolbar slider, tool preset — into the live tool's own
   field, so thickening the highlighter or a figure can never become the pen's width. Restoring on a

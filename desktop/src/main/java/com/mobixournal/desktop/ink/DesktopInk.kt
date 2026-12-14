@@ -26,6 +26,10 @@ data class DesktopInk(
     /** The same ink at [width], clamped to the range a document may carry. */
     fun withWidth(width: Float): DesktopInk = copy(width = PenPalette.clampWidth(width))
 
+    /** The same highlighter ink at [width], clamped to the highlighter's range. */
+    fun withHighlighterWidth(width: Float): DesktopInk =
+        copy(width = PenPalette.clampHighlighterWidth(width))
+
     /** The same ink with a different stroke pattern — baked into every stroke it writes. */
     fun withLineStyle(style: LineStyle): DesktopInk = copy(lineStyle = style)
 }
@@ -44,12 +48,12 @@ data class DesktopInk(
 data class DesktopInks(
     val pen: DesktopInk = DesktopInk(),
     /**
-     * The highlighter's own ink: the tablet's factory colour and its widest slot
-     * (`AppSettings.DEFAULT_HIGHLIGHTER_COLOR` = yellow, `DEFAULT_HIGHLIGHTER_WIDTH` = `L`).
+     * The highlighter's own ink: the tablet's factory colour (yellow) and its middle (M) 3 mm tip
+     * (`PenPalette.DEFAULT_HIGHLIGHTER_WIDTH` = `8.50 pt`).
      */
     val highlighter: DesktopInk = DesktopInk(
         colour = PenPalette.YELLOW,
-        width = PenPalette.DEFAULT_WIDTHS.last(),
+        width = PenPalette.DEFAULT_HIGHLIGHTER_WIDTH,
     ),
 ) {
 

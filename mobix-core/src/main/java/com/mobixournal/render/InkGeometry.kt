@@ -64,6 +64,14 @@ object InkGeometry {
         return HIGHLIGHTER_SIZES_PT.minByOrNull { kotlin.math.abs(it - wanted) } ?: HIGHLIGHTER_SIZES_PT[0]
     }
 
+    /** Migrate a legacy pen-slot highlighter width (< 2 pt) to its canonical marker tip. */
+    fun migrateLegacyHighlighterWidth(raw: Float): Float =
+        if (raw < com.mobixournal.design.PenPalette.HIGHLIGHTER_WIDTH_MIN) {
+            highlighterWidthFor(raw).toFloat()
+        } else {
+            com.mobixournal.design.PenPalette.clampHighlighterWidth(raw)
+        }
+
     /** True when every point carries the same width, i.e. the stroke has no pressure taper. */
     fun uniformWidth(pts: List<StrokePoint>): Boolean {
         if (pts.isEmpty()) return true
