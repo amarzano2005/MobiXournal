@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-android-text-zoom-wobble"
+title = "Fix text wobble during pinch-zoom on Android"
+description = "Moved ElementRenderer plain and rich text layout to a zoom-invariant canonical scale (TEXT_LAYOUT_SCALE = 4f) with SUBPIXEL_TEXT_FLAG | LINEAR_TEXT_FLAG | HINTING_OFF, identity-cached StaticLayouts with dedicated TextPaint instances, and float canvas.scale drawing; updated LatexRenderer with linear/subpixel unhinted text flags; removed floor/ceil snapping on whole-page PDF/pixmap backdrops in BackgroundRenderer; updated docs/rendering.md. Verified with DocsGuardTest, SourceStructureTest, PdfExportTest, :desktop:createDistributable, signed MobiXournal-2.7.0.apk, and updated Google Drive."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-14
+completed = 2026-12-14
+tags = []
+design = "states: verified zoom-invariant text layout, glyph metrics, and float backdrop positioning across continuous pinch-zoom; parity: aligned ElementRenderer table measurements and canvas text scaling with unhinted subpixel rendering while updating docs/rendering.md."
+
+[[task]]
 id = "fix-zoom-viewport-throttle-and-rich-text-font-rounding"
 title = "Fix text drifting during zoom on Android"
 description = "Added suppressThrottle to ViewportReportThrottle (ScrollReport.kt) and setInlineTextOverlayActive() in InlineTextSurfaceBridge.kt, enabled by InlineTextBoxOverlay (InlineTextEditor.kt) so scroll/zoom updates are unthrottled while editing. Replaced integer-rounded AbsoluteSizeSpan with RelativeSizeSpan in ElementRenderer.kt so committed rich text scales continuously during zoom. Verified with DocsGuardTest, SourceStructureTest, :desktop:createDistributable, signed MobiXournal-2.7.0.apk, and updated Google Drive."

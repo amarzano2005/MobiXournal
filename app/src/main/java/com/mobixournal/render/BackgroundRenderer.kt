@@ -77,12 +77,7 @@ private class BackgroundPainter {
             // …unless the tiles already cover every visible pixel, in which case the blit would
             // rasterise the whole (possibly many-screens-wide) page only to be painted over.
             if (pageImage != null && !tilesCover(tiles, box, left, top, viewWidthPx, viewHeightPx)) {
-                dst.set(
-                    kotlin.math.floor(left),
-                    kotlin.math.floor(top),
-                    kotlin.math.ceil(left + box.widthPx),
-                    kotlin.math.ceil(top + box.heightPx),
-                )
+                dst.set(left, top, left + box.widthPx, top + box.heightPx)
                 canvas.drawBitmap(pageImage, null, dst, image)
             }
             for (t in tiles) {

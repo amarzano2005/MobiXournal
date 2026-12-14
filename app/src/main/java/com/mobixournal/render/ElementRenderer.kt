@@ -57,8 +57,7 @@ class ElementRenderer(
 
     /** Guards [bitmapCache]: [trim] can arrive from another cache's worker thread. */
     private val lock = Any()
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val richTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val textPaint = Paint(TEXT_PAINT_FLAGS).apply { hinting = Paint.HINTING_OFF }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     /** Text element currently open in the inline Compose editor; skipped here to avoid ghosting. */
     @Volatile
@@ -69,6 +68,7 @@ class ElementRenderer(
     private var imageWorker: ExecutorService? = null
     private val latexRenderer = LatexRenderer()
     private val texCache = IdentityHashMap<Any, LatexNode?>()
+    private val richLayoutCache = IdentityHashMap<TextElement, StaticLayout>()
 
     init {
         budget.register(this)
@@ -97,6 +97,7 @@ class ElementRenderer(
         }
         workerToStop?.shutdownNow()
         texCache.clear()
+        richLayoutCache.clear()
         budget.unregister(this)
         if (freed > 0) budget.credit(freed)
     }
@@ -137,6 +138,7 @@ class ElementRenderer(
     }
 
     private fun drawText(canvas: Canvas, t: TextElement, scale: Float, offsetX: Float, offsetY: Float) {
+        if (scale <= 0f) return
         if (t.isRichOrWrapped) {
             drawRichText(canvas, t, scale, offsetX, offsetY)
             return
@@ -144,29 +146,57 @@ class ElementRenderer(
         textPaint.isUnderlineText = false
         textPaint.isStrikeThruText = false
         textPaint.color = t.color
-        textPaint.textSize = (t.size * scale).toFloat()
+        textPaint.textSize = (t.size * TEXT_LAYOUT_SCALE).toFloat().coerceAtLeast(1f)
         textPaint.typeface = typefaceFor(t.font)
         val fm = textPaint.fontMetrics
-        val topPx = offsetY + (t.y * scale).toFloat()
-        val xPx = offsetX + (t.x * scale).toFloat()
         val lineHeight = fm.descent - fm.ascent
         val lines = TextBlock.lines(t.content)
-        val baselines = TextBlock.baselines(lines.size, topPx, fm.ascent, lineHeight)
-        for (i in lines.indices) canvas.drawText(lines[i], xPx, baselines[i], textPaint)
+        val baselines = TextBlock.baselines(lines.size, 0f, fm.ascent, lineHeight)
+        val originX = offsetX + (t.x * scale).toFloat()
+        val originY = offsetY + (t.y * scale).toFloat()
+        val drawScale = scale / TEXT_LAYOUT_SCALE
+        canvas.save()
+        canvas.translate(originX, originY)
+        canvas.scale(drawScale, drawScale)
+        for (i in lines.indices) canvas.drawText(lines[i], 0f, baselines[i], textPaint)
+        canvas.restore()
     }
 
     private fun drawRichText(canvas: Canvas, t: TextElement, scale: Float, offsetX: Float, offsetY: Float) {
-        val spannable = buildRichSpannable(t, scale)
-        richTextPaint.typeface = typefaceFor(t.font)
-        richTextPaint.textSize = (t.size * scale).toFloat().coerceAtLeast(1f)
-        richTextPaint.color = t.color
+        if (scale <= 0f) return
+        val staticLayout = richLayoutFor(t)
+        val originX = offsetX + (t.x * scale).toFloat()
+        val originY = offsetY + (t.y * scale).toFloat()
+        val drawScale = scale / TEXT_LAYOUT_SCALE
+        canvas.save()
+        canvas.translate(originX, originY)
+        canvas.scale(drawScale, drawScale)
+        staticLayout.draw(canvas)
+        canvas.restore()
+    }
+
+    private fun richLayoutFor(t: TextElement): StaticLayout {
+        richLayoutCache[t]?.let { return it }
+        val spannable = buildRichSpannable(t)
+        val paint = TextPaint(TEXT_PAINT_FLAGS).apply {
+            hinting = Paint.HINTING_OFF
+            typeface = typefaceFor(t.font)
+            textSize = (t.size * TEXT_LAYOUT_SCALE).toFloat().coerceAtLeast(1f)
+            color = t.color
+        }
         val widthPx = if (t.widthPt != null) {
-            (t.widthPt!! * scale).roundToInt().coerceAtLeast(1)
+            (t.widthPt!! * TEXT_LAYOUT_SCALE).roundToInt().coerceAtLeast(1)
         } else {
-            val maxLine = (0..spannable.length).let {
-                spannable.toString().split('\n').maxOfOrNull { line ->
-                    StaticLayout.getDesiredWidth(line, richTextPaint)
-                } ?: 0f
+            val str = spannable.toString()
+            var maxLine = 0f
+            var lineStart = 0
+            while (lineStart <= str.length) {
+                val nl = str.indexOf('\n', lineStart)
+                val lineEnd = if (nl >= 0) nl else str.length
+                val w = StaticLayout.getDesiredWidth(spannable, lineStart, lineEnd, paint)
+                if (w > maxLine) maxLine = w
+                if (nl < 0) break
+                lineStart = nl + 1
             }
             ceil(maxLine).toInt().coerceAtLeast(1)
         }
@@ -176,8 +206,8 @@ class ElementRenderer(
             TextAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
         }
         val spacingMult = t.lineSpacing.toFloat().coerceAtLeast(0.5f)
-        val staticLayout = StaticLayout.Builder
-            .obtain(spannable, 0, spannable.length, richTextPaint, widthPx)
+        val layout = StaticLayout.Builder
+            .obtain(spannable, 0, spannable.length, paint, widthPx)
             .setAlignment(layoutAlign)
             .setIncludePad(false)
             .setLineSpacing(0f, spacingMult)
@@ -187,15 +217,12 @@ class ElementRenderer(
                 }
             }
             .build()
-        val originX = offsetX + (t.x * scale).toFloat()
-        val originY = offsetY + (t.y * scale).toFloat()
-        canvas.save()
-        canvas.translate(originX, originY)
-        staticLayout.draw(canvas)
-        canvas.restore()
+        if (richLayoutCache.size >= MAX_RICH_LAYOUT_CACHE) richLayoutCache.clear()
+        richLayoutCache[t] = layout
+        return layout
     }
 
-    private fun buildRichSpannable(t: TextElement, scale: Float): SpannableStringBuilder {
+    private fun buildRichSpannable(t: TextElement): SpannableStringBuilder {
         val fd = FontDescription.parse(t.font)
         val runs = t.runs ?: listOf(TextRun(text = t.content, bold = fd.bold, italic = fd.italic))
         val sb = SpannableStringBuilder()
@@ -257,8 +284,8 @@ class ElementRenderer(
         textPaint.typeface = typefaceFor(
             FontDescription(InkTokens.FIGURE_LABEL_FONT, bold = bold, italic = false).compose(),
         )
-        textPaint.textSize = sizePt.toFloat()
-        return text.split('\n').maxOfOrNull { textPaint.measureText(it).toDouble() } ?: 0.0
+        textPaint.textSize = (sizePt * TEXT_LAYOUT_SCALE).toFloat().coerceAtLeast(1f)
+        return (text.split('\n').maxOfOrNull { textPaint.measureText(it).toDouble() } ?: 0.0) / TEXT_LAYOUT_SCALE
     }
 
     /**
@@ -269,9 +296,9 @@ class ElementRenderer(
         textPaint.typeface = typefaceFor(
             FontDescription(InkTokens.FIGURE_LABEL_FONT, bold = bold, italic = false).compose(),
         )
-        textPaint.textSize = sizePt.toFloat()
+        textPaint.textSize = (sizePt * TEXT_LAYOUT_SCALE).toFloat().coerceAtLeast(1f)
         val metrics = textPaint.fontMetrics
-        return (metrics.descent - metrics.ascent).toDouble()
+        return (metrics.descent - metrics.ascent).toDouble() / TEXT_LAYOUT_SCALE
     }
 
     /**
@@ -417,6 +444,9 @@ class ElementRenderer(
     private companion object {
         const val TAG = "ElementRenderer"
         const val MAX_IMAGE_SAMPLE_SIZE = 16
+        const val TEXT_PAINT_FLAGS = Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG
+        const val TEXT_LAYOUT_SCALE = 4f
+        const val MAX_RICH_LAYOUT_CACHE = 256
 
         /** Distinguishes "not cached" from a cached null (an image whose bytes won't decode). */
         val MISS = Any()

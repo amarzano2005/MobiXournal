@@ -22,7 +22,9 @@ import kotlin.math.min
  */
 class LatexRenderer {
 
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textPaint = Paint(
+        Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG,
+    ).apply { hinting = Paint.HINTING_OFF }
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     private companion object {

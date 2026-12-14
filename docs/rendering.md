@@ -246,4 +246,4 @@ preserving winding, self-overlap, caps and highlighter alpha. Numeric draft cach
 retention.
 Backend path assembly/submission and the desktop bounds walk remain linear in stroke length; this is
 incremental geometry computation, not a claim of constant-time rendering for arbitrarily long ink.
-On Android, `ElementRenderer` scales rich-text runs with `RelativeSizeSpan` (continuous float sizing rather than integer-rounded `AbsoluteSizeSpan`), and `InlineTextBoxOverlay` suppresses `ViewportReportThrottle` (`setInlineTextOverlayActive`) so pan/pinch updates stay locked to the page frame-by-frame.
+On Android, `ElementRenderer` lays out plain and rich text at a zoom-invariant canonical scale (`TEXT_LAYOUT_SCALE = 4f`) with `SUBPIXEL_TEXT_FLAG | LINEAR_TEXT_FLAG | HINTING_OFF`, `RelativeSizeSpan`, and identity-cached `StaticLayout`s drawn via `canvas.scale`, `BackgroundRenderer` draws whole-page PDF/pixmap backdrops at exact float bounds so text and ink never wobble during zoom, and `InlineTextBoxOverlay` suppresses `ViewportReportThrottle` (`setInlineTextOverlayActive`) so pan/pinch updates stay locked to the page frame-by-frame.
