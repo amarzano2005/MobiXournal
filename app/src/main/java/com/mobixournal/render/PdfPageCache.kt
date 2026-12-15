@@ -93,14 +93,21 @@ class PdfPageCache(
         if (closed || i >= pageCount) return null
         val (pw, ph) = pageSizePt(i)
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
+        val inTileMode = PdfTileGeometry.tileScale(pw, ph, budget, targetWidthPx) != null
         synchronized(lock) {
             latestPageWidth[i] = key.width
             cache[key]?.let {
                 pinWholePage(i, key)
                 return it
             }
+            val fallbackWidth = nearestWidth(i, key.width)
+            if (inTileMode && fallbackWidth != null) {
+                val fallbackKey = Key(i, fallbackWidth)
+                pinWholePage(i, fallbackKey)
+                return cache[fallbackKey]
+            }
             enqueue(key, priority = true)
-            val fallbackWidth = nearestWidth(i, key.width) ?: return null
+            if (fallbackWidth == null) return null
             val fallbackKey = Key(i, fallbackWidth)
             pinWholePage(i, fallbackKey)
             return cache[fallbackKey]
@@ -142,7 +149,9 @@ class PdfPageCache(
             if (queueMissing) latestTileGrid[i] = grid
             val memo = tileMemo[i]
             if (memo != null && memo.matches(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing)) {
-                pin(i, grid, null)
+                val cellCount = (grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1)
+                val complete = memo.tiles.size >= cellCount && memo.tiles.none { it.isStandIn }
+                pin(i, grid, null, keepWholePage = !complete)
                 return memo.tiles
             }
             val exact = ArrayList<PdfTile>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1))
@@ -165,7 +174,7 @@ class PdfPageCache(
                     PdfTileGeometry.visibleTileGrid(pw, ph, standInScale, visLeft, visTop, visRight, visBottom)
                 }
             } else null
-            pin(i, grid, standInGrid)
+            pin(i, grid, standInGrid, keepWholePage = missing > 0)
             val tiles = if (standInGrid != null) {
                 val combined = ArrayList<PdfTile>(
                     (standInGrid.c1 - standInGrid.c0 + 1) * (standInGrid.r1 - standInGrid.r0 + 1) + exact.size,
@@ -226,14 +235,16 @@ class PdfPageCache(
     }
 
     /**
-     * Caller holds [lock]. Record page [i]'s visible cell block (plus any stand-in cells and
-     * whole-page fallback) as pinned and refresh each cell's LRU recency, so the tiles being drawn
-     * this frame are the last things eviction considers.
+     * Caller holds [lock]. Record page [i]'s visible cell block (plus any stand-in cells and, while
+     * tiles are still missing, the whole-page fallback) as pinned and refresh each cell's LRU
+     * recency, so the tiles being drawn this frame are the last things eviction considers.
      */
-    private fun pin(i: Int, grid: TileGrid, standInGrid: TileGrid?) {
+    private fun pin(i: Int, grid: TileGrid, standInGrid: TileGrid?, keepWholePage: Boolean) {
         val keys = HashSet<Key>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1) + 4)
-        pinnedByPage[i]?.let { prev ->
-            for (k in prev) if (!k.tiled) keys += k
+        if (keepWholePage) {
+            pinnedByPage[i]?.let { prev ->
+                for (k in prev) if (!k.tiled) keys += k
+            }
         }
         for (r in grid.r0..grid.r1) for (c in grid.c0..grid.c1) {
             val key = Key(i, grid.scale, c, r)
@@ -274,7 +285,9 @@ class PdfPageCache(
         if (targetWidthPx <= 0 || i < 0) return
         rasterSource.checkSource { synchronized(lock) { discardAll() } }
         if (closed || i >= pageCount) return
+        if (budget.used() >= budget.totalBytes * PREFETCH_HEADROOM) return
         val (pw, ph) = pageSizePt(i)
+        if (PdfTileGeometry.tileScale(pw, ph, budget, targetWidthPx) != null) return
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
         synchronized(lock) {
             if (cache.containsKey(key)) return

@@ -107,8 +107,9 @@ internal fun DrawingSurfaceView.paint() {
         canvas.drawColor(chrome.backdropColor)
         val visible = layout.visible(scrollY, height.toFloat())
         for (box in visible) {
+            val tiles = pdfTilesFor(box)
             BackgroundRenderer.draw(
-                canvas, box, scrollX, scrollY, pageBitmapFor(box), pdfTilesFor(box),
+                canvas, box, scrollX, scrollY, pageBitmapFor(box, tiles), tiles,
                 width.toFloat(), height.toFloat(),
                 pdfUnavailable = isPdfUnavailableFor(box),
             )
@@ -194,11 +195,13 @@ internal fun DrawingSurfaceView.deferRaster(): Boolean = viewport.chromeAnimatin
 internal fun DrawingSurfaceView.hiddenLayersFor(box: PageBox): Set<Int> =
     if (hiddenLayers.isEmpty()) emptySet() else box.page.layers.indices.filterTo(HashSet()) { isLayerHidden(box.index, it) }
 
-internal fun DrawingSurfaceView.pageBitmapFor(box: PageBox): Bitmap? {
+internal fun DrawingSurfaceView.pageBitmapFor(box: PageBox, tiles: List<PdfTile> = emptyList()): Bitmap? {
     val width = box.widthPx.toInt()
     val defer = deferRaster()
     return when (val bg = box.page.background) {
-        is Background.Pdf -> pdfSourceFor(bg)?.let { if (defer) it.requestCachedOnly(bg.pageNo, width) else it.request(bg.pageNo, width) }
+        is Background.Pdf -> pdfSourceFor(bg)?.let {
+            if (defer || tiles.isNotEmpty()) it.requestCachedOnly(bg.pageNo, width) else it.request(bg.pageNo, width)
+        }
         is Background.Pixmap -> if (defer) imageSource.requestCachedOnly(bg.filename, width) else imageSource.request(bg.filename, width)
         else -> null
     }

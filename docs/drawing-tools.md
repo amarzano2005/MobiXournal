@@ -37,7 +37,8 @@ still draw sharp; and `nearest` finds a stand-in bitmap through a per-page sorte
 rather than scanning every entry, since a pinch calls it per visible page per frame while the cache
 holds hundreds of tiles. Tiles landing from the worker coalesce into a single redraw
 (`DrawingSurfaceView.requestRender`) instead of one full repaint each. Eviction **pins the visible
-cells** (along with any active stand-in tiles and the visible page's whole-page fallback bitmap).
+cells** (along with any active stand-in tiles, and the whole-page fallback only while visible tiles
+are still missing; tile mode also skips whole-page prefetch so two visible pages never thrash).
 `requestTiles` records the viewport's cell block per page (and refreshes its LRU recency) *before*
 the memo short-circuit, and `put` spares those keys on its first eviction pass; the ring is only
 warmed while the cache is under `PdfPageCache.PREFETCH_HEADROOM` of budget. Without this, a zoom
