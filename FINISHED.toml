@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "play-store-tests-and-assets"
+title = "Verify Play release on emulator and prepare Play Store assets"
+description = "2.7.0"
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "copy: English and Italian Play Store listing copy verified against app features; tests: playRelease R8 APK verified on Pixel_Tablet emulator plus unit and guard suites passing"
+
+[[task]]
 id = "play-store-r8-minification"
 title = "Enable R8 minification and resource shrinking for Android release builds"
 description = "Enabled isMinifyEnabled and isShrinkResources in app/build.gradle.kts release buildType and added -dontwarn rules for pdfbox-android's optional gemalto-jp2 classes in app/proguard-rules.pro. Verified bundlePlayRelease, assembleGithubRelease, unit tests, and desktop distributable."
