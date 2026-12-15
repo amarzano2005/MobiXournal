@@ -114,7 +114,8 @@ installer through a read grant. `REQUEST_INSTALL_PACKAGES` (declared only in
 `app/src/github/AndroidManifest.xml`) lets the app *ask*; Android still shows its own prompt the first
 time, and the reader answers it. Nothing is installed silently. The `play` flavor omits
 `REQUEST_INSTALL_PACKAGES`, hides **Check for updates** in `AboutSection`, and reports
-`Updates via Google Play`.
+`Updates via Google Play`; the License disclosure in `AboutSection` also links the public Privacy Policy
+(`site/privacy.html`).
 
 **Windows.** The MSI is streamed beside the system's temporary files and started with `msiexec`, the per-user
 package `docs/tools.md` builds. The package stays there until the next download, so **Install** starts that

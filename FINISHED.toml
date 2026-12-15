@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "play-store-privacy-policy"
+title = "Add public Privacy Policy page and in-app link"
+description = "Created site/privacy.html, linked it in site/index.html, site/sitemap.xml, and AboutSection.kt, documented in docs/updates.md, and verified 16 KB ELF alignment (0x4000) of libdigitalink.so in MobiXournal-play-2.7.0.aab."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "copy: AboutSection License disclosure adds 'Read the Privacy Policy' LinkRow in English matching 'Read the GPL v2 License'; tests: :app:testPlayDebugUnitTest, :app:testGithubDebugUnitTest, :mobix-core:test, and :desktop:createDistributable passed"
+
+[[task]]
 id = "fix-readme-md-subtitle-rendering-as-h2-heading"
 title = "Fix README.md subtitle rendering as H2 heading"
 description = "Added blank line before --- in README.md so the subtitle under banner-lockup.png renders as a regular paragraph instead of a Setext H2 heading. Verified with scripts/verify.sh (DocsGuardTest, SourceStructureTest, :desktop:createDistributable)."

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — MobiXournal</title>
+  <meta name="description" content="Privacy Policy for MobiXournal: offline-first note-taking with no accounts, no analytics, and no tracking." />
+  <link rel="canonical" href="https://amarzano2005.github.io/MobiXournal/privacy.html" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('mx-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (_) {}
+  </script>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --bg-alt: #F1F5F9;
+      --ink: #0F172A;
+      --muted: #475569;
+      --hairline: rgba(15, 23, 42, 0.1);
+      --accent: #2563EB;
+    }
+    html.dark {
+      --bg: #161618;
+      --bg-alt: #1E1E22;
+      --ink: #F4F4F5;
+      --muted: #94A3B8;
+      --hairline: rgba(255, 255, 255, 0.1);
+      --accent: #60A5FA;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 780px; margin: 0 auto; padding: 0 1.5rem; }
+    header {
+      border-bottom: 1px solid var(--hairline);
+      padding: 1.25rem 0;
+      margin-bottom: 3rem;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1.15; margin-bottom: 0.5rem; }
+    .updated { color: var(--muted); font-size: 0.92rem; margin-bottom: 2.25rem; }
+    h2 { font-size: 1.2rem; margin: 2rem 0 0.6rem; }
+    p, li { color: var(--muted); font-size: 1rem; }
+    p + p { margin-top: 0.8rem; }
+    ul { margin: 0.6rem 0 0.6rem 1.25rem; }
+    li + li { margin-top: 0.45rem; }
+    .summary-box {
+      background: var(--bg-alt);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 1.15rem 1.35rem;
+      margin-bottom: 2rem;
+    }
+    .summary-box p { color: var(--ink); font-weight: 600; font-size: 0.98rem; }
+    footer {
+      margin-top: 4rem;
+      padding: 2rem 0 3rem;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html">
+        <img src="assets/logo.png" alt="" />
+        <span>MobiXournal</span>
+      </a>
+      <a href="index.html">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 15, 2026</p>
+
+    <div class="summary-box">
+      <p>MobiXournal is an offline-first, open-source note-taking app. We do not collect, sell, or transmit your notes, handwriting, PDFs, audio recordings, or personal data.</p>
+    </div>
+
+    <h2>1. Data stored on your device</h2>
+    <p>
+      All notebooks (<code>.mobix</code>, <code>.xopp</code>), imported PDFs, images, audio sidecars, and app settings
+      are stored locally on your device in locations you choose (such as app storage or folders granted through
+      Android's Storage Access Framework). MobiXournal has no user accounts and no cloud sync servers.
+    </p>
+
+    <h2>2. Data we do not collect</h2>
+    <ul>
+      <li>No analytics, telemetry, crash-reporting SDKs, or advertising identifiers.</li>
+      <li>No personal information (name, email, contacts, or location).</li>
+      <li>No background tracking or server-side storage of your documents.</li>
+    </ul>
+
+    <h2>3. Permissions and third-party components</h2>
+    <ul>
+      <li>
+        <strong>Microphone (<code>RECORD_AUDIO</code>, <code>FOREGROUND_SERVICE_MICROPHONE</code>):</strong>
+        Requested only when you explicitly start an audio recording attached to a notebook. Audio is saved locally
+        as files alongside your notes and is never uploaded.
+      </li>
+      <li>
+        <strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong>
+        Used on Android 13+ to display the active audio-recording notification while recording in the foreground.
+      </li>
+      <li>
+        <strong>Network access (<code>INTERNET</code>) &amp; Google ML Kit Digital Ink Recognition:</strong>
+        When you use handwriting search on Android, MobiXournal uses Google ML Kit Digital Ink Recognition
+        (<code>com.google.mlkit:digital-ink-recognition</code>). On the first search for a language, ML Kit may
+        download that language's recognition model over the network; handwriting recognition itself runs on-device.
+        Google's handling of ML Kit model downloads is governed by the
+        <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google Privacy Policy</a>.
+      </li>
+      <li>
+        <strong>Update checks (GitHub distribution only):</strong>
+        The standalone APK distributed via GitHub Releases checks the public GitHub Releases page
+        (<code>api.github.com</code>) for newer versions without sending device or user identifiers. The Google Play
+        edition disables this check and receives updates exclusively through Google Play.
+      </li>
+    </ul>
+
+    <h2>4. Children's privacy</h2>
+    <p>
+      MobiXournal does not knowingly collect any personal information from anyone, including children under 13.
+    </p>
+
+    <h2>5. Changes and contact</h2>
+    <p>
+      Because MobiXournal is open-source software (GPL-2.0-or-later), you can inspect the source code or ask
+      questions via the
+      <a href="https://github.com/amarzano2005/MobiXournal/issues" rel="noopener noreferrer">GitHub repository</a>.
+      Any updates to this policy will be published on this page.
+    </p>
+  </main>
+
+  <footer class="container">
+    <span>MobiXournal — GPL-2.0-or-later</span>
+    <span><a href="index.html">Home</a> · <a href="https://github.com/amarzano2005/MobiXournal">GitHub</a></span>
+  </footer>
+</body>
+</html>

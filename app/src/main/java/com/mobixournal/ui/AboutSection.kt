@@ -68,6 +68,8 @@ object AboutLinks {
     const val CC_BY_SA_4 = "https://creativecommons.org/licenses/by-sa/4.0/"
     /** The Android `.xopp` editor this codebase continues. */
     const val NEXOPP = "https://github.com/bamonroe/NeXopp"
+    /** Public privacy policy for the app and Play Store listing. */
+    const val PRIVACY = "https://amarzano2005.github.io/MobiXournal/privacy.html"
 }
 
 /**
@@ -177,6 +179,7 @@ fun AboutSection() {
                     "Provided without warranty.",
             )
             LinkRow("Read the GPL v2 License") { open(AboutLinks.LICENSE) }
+            LinkRow("Read the Privacy Policy") { open(AboutLinks.PRIVACY) }
         }
     }
 }
