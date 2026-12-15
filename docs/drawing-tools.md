@@ -19,29 +19,33 @@ memory — asynchronously, so a zoom step shows the previous resolution stretche
 moment later rather than stalling the frame. A page with *nothing* cached is the one exception: it
 rasterises inline, since an empty background reads as a blank page. Past that whole-page ceiling
 the sharpness comes from **tiles**: `PdfPageCache.requestTiles` rasterises only the visible cells of
-a `PdfPageCache.TILE_PX` (512 px) grid built at the true on-screen page width, each rendered 1:1 via
-a `Matrix` on `PdfRenderer.Page.render`, and `BackgroundRenderer` draws them over the upscaled page
-bitmap. So PDF text stays sharp to the 1000 % zoom ceiling while cost stays proportional to the
-viewport, not the page; a tile that hasn't rasterised yet simply shows the coarse layer underneath.
-When the tiles on hand already cover every visible pixel of the page, `BackgroundRenderer` skips the
-coarse whole-page blit entirely, so those pixels aren't rasterised twice. Four things keep the tile
-path off the frame budget: `requestTiles` **memoises** its answer per page and rebuilds the list only
-when the visible cell block or the cache's contents change (a pan holds the same block for many
-frames); it queues the **ring of cells just outside** the viewport, so a pan meets rasterised tiles
-at its leading edge rather than the coarse under-layer; a viewport spanning more cells than
-`PdfPageCache.MAX_TILES_PER_FRAME` caps how many new cells are *queued* instead of dropping the whole
-request, so cells already rasterised still draw sharp; and `nearest` finds a stand-in bitmap through
-a per-page sorted width index rather than scanning every entry, since a pinch calls it per visible
-page per frame while the cache holds hundreds of tiles. Tiles landing from the worker coalesce into
-a single redraw (`DrawingSurfaceView.requestRender`) instead of one full repaint each.
-Eviction **pins the visible cells**. `requestTiles` records the viewport's cell block per page (and
-refreshes its LRU recency) *before* the memo short-circuit, and `put` spares those keys on its first
-eviction pass; the ring is only warmed while the cache is under `PdfPageCache.PREFETCH_HEADROOM` of
-budget. Without this, a zoom whose visible tiles plus ring outgrow the budget evicts the very tiles
-being drawn, the next frame falls back to the upscaled whole-page bitmap and re-queues them, and the
-page flickers between blurry and sharp indefinitely. `DrawingSurfaceView` calls `PdfPageCache.retain`
-each frame with the on-screen pages so pins don't accumulate behind a scroll, and a second eviction
-pass ignores pins entirely, so a viewport too large to cache still stays memory-bounded.
+a `PdfPageCache.TILE_PX` (512 px) grid stepped geometrically above the whole-page ceiling, each
+rendered 1:1 via a `Matrix` on `PdfRenderer.Page.render`, and `BackgroundRenderer` draws them over
+the upscaled page bitmap (plus nearest-scale stand-in tiles while a new scale finishes rasterising,
+or during an active pinch when new tile scheduling is deferred). So PDF text stays sharp to the
+1000 % zoom ceiling while cost stays proportional to the viewport, not the page; a tile that hasn't
+rasterised yet simply shows the stand-in tile or coarse layer underneath. When the full-res tiles on
+hand already cover every visible pixel of the page, `BackgroundRenderer` skips the coarse whole-page
+blit entirely, so those pixels aren't rasterised twice. Four things keep the tile path off the frame
+budget: `requestTiles` **memoises** its answer per page and rebuilds the list only when the visible
+cell block, queue state, or the cache's contents change (a pan holds the same block for many frames);
+it queues the **ring of cells just outside** the viewport, bounded by `PREFETCH_MAX_PER_FRAME` and
+remaining `BitmapBudget` headroom, so a pan meets rasterised tiles at its leading edge without
+evicting visible tiles; a viewport spanning more cells than `PdfPageCache.MAX_TILES_PER_FRAME` caps
+how many new cells are *queued* instead of dropping the whole request, so cells already rasterised
+still draw sharp; and `nearest` finds a stand-in bitmap through a per-page sorted width index
+rather than scanning every entry, since a pinch calls it per visible page per frame while the cache
+holds hundreds of tiles. Tiles landing from the worker coalesce into a single redraw
+(`DrawingSurfaceView.requestRender`) instead of one full repaint each. Eviction **pins the visible
+cells** (along with any active stand-in tiles and the visible page's whole-page fallback bitmap).
+`requestTiles` records the viewport's cell block per page (and refreshes its LRU recency) *before*
+the memo short-circuit, and `put` spares those keys on its first eviction pass; the ring is only
+warmed while the cache is under `PdfPageCache.PREFETCH_HEADROOM` of budget. Without this, a zoom
+whose visible tiles plus ring outgrow the budget evicts the very tiles being drawn, the next frame
+falls back to the upscaled whole-page bitmap and re-queues them, and the page flickers between
+blurry and sharp indefinitely. `DrawingSurfaceView` calls `PdfPageCache.retain` each frame with the
+on-screen pages so pins don't accumulate behind a scroll, and a second eviction pass ignores pins
+entirely, so a viewport too large to cache still stays memory-bounded.
 Ink is culled the same way: `DrawingSurfaceView` hands `PageRenderer.drawElements` the viewport in
 page-local pt, and any element whose `ElementBounds` box misses it is never submitted (boxes are
 memoised by element identity, so the cull doesn't rescan stroke points each frame). At high zoom a

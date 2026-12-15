@@ -57,8 +57,9 @@ bitmaps are plain textured blits — and those bitmaps are produced on `InkCache
 inside a frame, so neither a page entering the viewport during a fling nor a pinch crossing a zoom
 bucket makes the canvas wait for a page to be drawn (the same shape `PdfPageCache` uses for its tiles).
 `prefetchAround` warms both PDF backgrounds and adjacent `InkCache` pages (`first - 1`, `last + 1`),
-active pinch (`ScrollGesture.pinching`) defers new background ink/PDF rasters and PDF tile scheduling
-(`deferRaster()`) so cached stand-ins scale smoothly until lift, and `ViewportReportThrottle` rate-limits
+active pinch (`ScrollGesture.pinching`) defers new background ink/PDF rasters and new PDF tile
+scheduling (`deferRaster()`) while still returning already-cached tiles (or nearest-scale stand-in
+tiles) so cached stand-ins scale smoothly until lift, and `ViewportReportThrottle` rate-limits
 Compose scroll/zoom callbacks (~20 Hz) during active scroll, pinch, and fling before flushing exact
 settled values on release. The `DrawingSurfaceView` holds the whole [Document] and renders every
 page in a single vertical stack, each page scaled to fit the view width via `PageStacker` and

@@ -12,6 +12,7 @@ data class PdfTile(
     val top: Float,
     val right: Float,
     val bottom: Float,
+    val isStandIn: Boolean = false,
 )
 
 /**
@@ -25,11 +26,12 @@ internal class TileMemo(
     private val r0: Int,
     private val r1: Int,
     private val generation: Int,
+    private val queued: Boolean,
     val tiles: List<PdfTile>,
 ) {
-    fun matches(scale: Int, c0: Int, c1: Int, r0: Int, r1: Int, generation: Int) =
+    fun matches(scale: Int, c0: Int, c1: Int, r0: Int, r1: Int, generation: Int, queued: Boolean) =
         this.scale == scale && this.c0 == c0 && this.c1 == c1 &&
-            this.r0 == r0 && this.r1 == r1 && this.generation == generation
+            this.r0 == r0 && this.r1 == r1 && this.generation == generation && this.queued == queued
 }
 
 /**
@@ -56,13 +58,19 @@ internal object PdfTileGeometry {
 
     /**
      * The page-width the tile grid is built at, or null when tiles aren't wanted — i.e. when the
-     * whole-page bitmap already covers [targetWidthPx] at full resolution. Bucketed like whole-page
-     * widths so a small zoom nudge reuses the same grid instead of re-rasterising every cell.
+     * whole-page bitmap already covers [targetWidthPx] at full resolution. Stepped geometrically
+     * above the whole-page ceiling so small zoom changes reuse the same grid instead of throwing
+     * away all cached tiles every 64 px.
      */
     fun tileScale(pageWidthPt: Double, pageHeightPt: Double, budget: BitmapBudget, targetWidthPx: Int): Int? {
-        val want = BitmapLruCache.bucket(targetWidthPx.coerceAtMost(MAX_TILE_SCALE))
+        val clamped = targetWidthPx.coerceAtMost(MAX_TILE_SCALE)
         val wholePageWidth = rasterWidth(pageWidthPt, pageHeightPt, budget, targetWidthPx)
-        return if (want > wholePageWidth) want else null
+        if (BitmapLruCache.bucket(clamped) <= wholePageWidth) return null
+        var scale = wholePageWidth.toDouble().coerceAtLeast(TILE_PX.toDouble())
+        while (scale < clamped && scale < MAX_TILE_SCALE) {
+            scale *= TILE_BUCKET_RATIO
+        }
+        return BitmapLruCache.bucket(scale.toInt().coerceAtMost(MAX_TILE_SCALE))
     }
 
     /**
@@ -93,17 +101,24 @@ internal object PdfTileGeometry {
     /**
      * Build a [PdfTile] for the cell at (col, row) from a cached bitmap.
      */
-    fun makeTile(bmp: Bitmap, col: Int, row: Int, scale: Int, fullH: Int): PdfTile =
+    fun makeTile(bmp: Bitmap, col: Int, row: Int, scale: Int, fullH: Int, isStandIn: Boolean = false): PdfTile =
         PdfTile(
             bmp,
             (col * TILE_PX).toFloat() / scale,
             (row * TILE_PX).toFloat() / fullH,
             minOf((col + 1) * TILE_PX, scale).toFloat() / scale,
             minOf((row + 1) * TILE_PX, fullH).toFloat() / fullH,
+            isStandIn = isStandIn,
         )
 
     /** Edge of a tile bitmap in px: 1 MB at ARGB_8888, small enough that a miss is cheap. */
     const val TILE_PX = 512
+
+    /** Approximate byte size of one full tile bitmap (512 × 512 × 4). */
+    const val TILE_BYTES_APPROX = 512L * 512L * 4L
+
+    /** Geometric step between tile scales (~25%) so small zoom adjustments keep the same grid. */
+    const val TILE_BUCKET_RATIO = 1.25
 
     /**
      * Ceiling on the tile grid's page width. Tiles cost viewport-proportional memory, not
@@ -118,6 +133,9 @@ internal object PdfTileGeometry {
      * however many there are — this caps new work, not the answer.
      */
     const val MAX_TILES_PER_FRAME = 96
+
+    /** Cap on speculative ring-prefetch tiles queued per frame so prefetch cannot evict visible tiles. */
+    const val PREFETCH_MAX_PER_FRAME = 16
 
     /** Fraction of [budget] below which the prefetch ring is warmed at all. */
     const val PREFETCH_HEADROOM = 0.75

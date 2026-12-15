@@ -184,11 +184,12 @@ private class BackgroundPainter {
         var ur = -Float.MAX_VALUE; var ub = -Float.MAX_VALUE
         var area = 0f
         for (t in tiles) {
+            if (t.isStandIn) continue
             ul = minOf(ul, t.left); ut = minOf(ut, t.top)
             ur = maxOf(ur, t.right); ub = maxOf(ub, t.bottom)
             area += (t.right - t.left) * (t.bottom - t.top)
         }
-        if (ul > vl || ut > vt || ur < vr || ub < vb) return false
+        if (area <= 0f || ul > vl || ut > vt || ur < vr || ub < vb) return false
         val unionArea = (ur - ul) * (ub - ut)
         return area >= unionArea - 1e-4f
     }

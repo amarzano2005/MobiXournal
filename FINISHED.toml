@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-zoom-flicker"
+title = "Eliminate mobile PDF zoom flickering in tile mode"
+description = "Updated PdfTileGeometry, PdfPageCache, DrawingSurfacePaint, and BackgroundRenderer so cached PDF tiles and nearest-scale stand-ins remain visible during active pinch and scale transitions, tileScale steps geometrically (1.25x), visible whole-page fallback bitmaps stay pinned, and prefetchRing is bounded by BitmapBudget headroom. Added PdfTileGeometryTest and updated docs/rendering.md and docs/drawing-tools.md. Gradle build/unit-test execution was blocked in this sandboxed VM because plugin/dependency resolution has no network cache; verify with :app:testDebugUnitTest and release APK build on host."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: internal PDF tile caching and canvas compositing fix with no UI chrome or control surface changes"
+
+[[task]]
 id = "highlighter-palette-default-fallback"
 title = "Use HIGHLIGHTER_COLORS directly on upgrade and backup import"
 description = "Unset highlighter_colors, palette.highlighterColours, and imported backups without highlighterColors now default directly to PenPalette.HIGHLIGHTER_COLORS"

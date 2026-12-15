@@ -41,6 +41,8 @@ class PdfPageCache(
      * and the cache holds hundreds of tiles at high zoom.
      */
     private val pageWidths = HashMap<Int, java.util.TreeSet<Int>>()
+    private val tileScaleCounts = HashMap<Int, HashMap<Int, Int>>()
+    private val tileScales = HashMap<Int, java.util.TreeSet<Int>>()
 
     /**
      * Bumped whenever the cache's contents change, so [requestTiles] can tell a repeat of the same
@@ -93,9 +95,15 @@ class PdfPageCache(
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
         synchronized(lock) {
             latestPageWidth[i] = key.width
-            cache[key]?.let { return it }
+            cache[key]?.let {
+                pinWholePage(i, key)
+                return it
+            }
             enqueue(key, priority = true)
-            return nearest(i, key.width)
+            val fallbackWidth = nearestWidth(i, key.width) ?: return null
+            val fallbackKey = Key(i, fallbackWidth)
+            pinWholePage(i, fallbackKey)
+            return cache[fallbackKey]
         }
     }
 
@@ -121,6 +129,7 @@ class PdfPageCache(
         visTop: Float,
         visRight: Float,
         visBottom: Float,
+        queueMissing: Boolean = true,
     ): List<PdfTile> {
         if (targetWidthPx <= 0 || i < 0) return emptyList()
         rasterSource.checkSource { synchronized(lock) { discardAll() } }
@@ -130,42 +139,66 @@ class PdfPageCache(
         val grid = PdfTileGeometry.visibleTileGrid(pw, ph, scale, visLeft, visTop, visRight, visBottom)
             ?: return emptyList()
         synchronized(lock) {
-            latestTileGrid[i] = grid
-            pin(i, grid)
+            if (queueMissing) latestTileGrid[i] = grid
             val memo = tileMemo[i]
-            if (memo != null && memo.matches(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation)) {
+            if (memo != null && memo.matches(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing)) {
+                pin(i, grid, null)
                 return memo.tiles
             }
-        }
-        val tiles = ArrayList<PdfTile>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1))
-        var queued = 0
-        synchronized(lock) {
+            val exact = ArrayList<PdfTile>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1))
+            var queued = 0
+            var missing = 0
             for (r in grid.r0..grid.r1) for (c in grid.c0..grid.c1) {
                 val bmp = cache[Key(i, grid.scale, c, r)]
                 if (bmp == null) {
-                    if (queued < MAX_TILES_PER_FRAME) {
+                    missing++
+                    if (queueMissing && queued < MAX_TILES_PER_FRAME) {
                         enqueue(Key(i, grid.scale, c, r), priority = true)
                         queued++
                     }
                     continue
                 }
-                tiles += PdfTileGeometry.makeTile(bmp, c, r, grid.scale, grid.fullH)
+                exact += PdfTileGeometry.makeTile(bmp, c, r, grid.scale, grid.fullH)
             }
-            if (budget.used() < budget.totalBytes * PdfTileGeometry.PREFETCH_HEADROOM) {
+            val standInGrid = if (missing > 0) {
+                nearestTileScale(i, grid.scale)?.let { standInScale ->
+                    PdfTileGeometry.visibleTileGrid(pw, ph, standInScale, visLeft, visTop, visRight, visBottom)
+                }
+            } else null
+            pin(i, grid, standInGrid)
+            val tiles = if (standInGrid != null) {
+                val combined = ArrayList<PdfTile>(
+                    (standInGrid.c1 - standInGrid.c0 + 1) * (standInGrid.r1 - standInGrid.r0 + 1) + exact.size,
+                )
+                for (r in standInGrid.r0..standInGrid.r1) for (c in standInGrid.c0..standInGrid.c1) {
+                    val bmp = cache[Key(i, standInGrid.scale, c, r)] ?: continue
+                    combined += PdfTileGeometry.makeTile(bmp, c, r, standInGrid.scale, standInGrid.fullH, isStandIn = true)
+                }
+                combined.addAll(exact)
+                combined
+            } else {
+                exact
+            }
+            if (queueMissing && budget.used() < budget.totalBytes * PREFETCH_HEADROOM) {
                 queued += prefetchRing(i, grid, queued)
             }
-            tileMemo[i] = TileMemo(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, tiles)
+            tileMemo[i] = TileMemo(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing, tiles)
+            return tiles
         }
-        return tiles
     }
 
     /**
      * Queue the ring of cells just outside the visible block, so a pan meets rasterised tiles at its
      * leading edge instead of the blurry under-layer. Caller holds [lock]; returns how many were
-     * queued, never more than the remaining budget.
+     * queued, never more than the remaining budget or [PdfTileGeometry.PREFETCH_MAX_PER_FRAME].
      */
     private fun prefetchRing(i: Int, grid: TileGrid, queued: Int): Int {
-        val budgetCells = PdfTileGeometry.MAX_TILES_PER_FRAME - queued
+        val headroomTiles = (budget.headroom() / PdfTileGeometry.TILE_BYTES_APPROX).toInt().coerceAtLeast(0)
+        val budgetCells = minOf(
+            PdfTileGeometry.MAX_TILES_PER_FRAME - queued,
+            PdfTileGeometry.PREFETCH_MAX_PER_FRAME,
+            headroomTiles,
+        )
         if (budgetCells <= 0) return 0
         var count = 0
         for (r in (grid.r0 - 1)..(grid.r1 + 1)) for (c in (grid.c0 - 1)..(grid.c1 + 1)) {
@@ -179,16 +212,40 @@ class PdfPageCache(
         return count
     }
 
+    /** Caller holds [lock]. Keep page [i]'s whole-page fallback bitmap pinned against eviction. */
+    private fun pinWholePage(i: Int, wholeKey: Key) {
+        val existing = pinnedByPage[i]
+        if (existing != null && wholeKey in existing) return
+        val keys = HashSet<Key>(existing?.size?.plus(1) ?: 2)
+        if (existing != null) {
+            for (k in existing) if (k.tiled) keys += k
+        }
+        keys += wholeKey
+        pinnedByPage[i] = keys
+        rebuildPinned()
+    }
+
     /**
-     * Caller holds [lock]. Record page [i]'s visible cell block as pinned and refresh each cell's
-     * LRU recency, so the tiles being drawn this frame are the last things eviction considers.
+     * Caller holds [lock]. Record page [i]'s visible cell block (plus any stand-in cells and
+     * whole-page fallback) as pinned and refresh each cell's LRU recency, so the tiles being drawn
+     * this frame are the last things eviction considers.
      */
-    private fun pin(i: Int, grid: TileGrid) {
-        val keys = HashSet<Key>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1))
+    private fun pin(i: Int, grid: TileGrid, standInGrid: TileGrid?) {
+        val keys = HashSet<Key>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1) + 4)
+        pinnedByPage[i]?.let { prev ->
+            for (k in prev) if (!k.tiled) keys += k
+        }
         for (r in grid.r0..grid.r1) for (c in grid.c0..grid.c1) {
             val key = Key(i, grid.scale, c, r)
             keys += key
             cache[key]
+        }
+        if (standInGrid != null) {
+            for (r in standInGrid.r0..standInGrid.r1) for (c in standInGrid.c0..standInGrid.c1) {
+                val key = Key(i, standInGrid.scale, c, r)
+                keys += key
+                cache[key]
+            }
         }
         if (pinnedByPage[i] == keys) return
         pinnedByPage[i] = keys
@@ -239,6 +296,8 @@ class PdfPageCache(
     /** Caller holds [lock]. Drop everything derived from the bytes we were rendering. */
     override fun onDiscard() {
         pageWidths.clear()
+        tileScaleCounts.clear()
+        tileScales.clear()
         tileMemo.clear()
         pinnedByPage.clear()
         pinnedKeys.clear()
@@ -293,18 +352,65 @@ class PdfPageCache(
      */
     private fun nearest(i: Int, w: Int): Bitmap? = nearest(pageWidths[i], w) { Key(i, it) }
 
-    /** Caller holds [lock]. Track a whole-page entry's width for [nearest]. */
-    override fun index(key: Key) {
-        if (key.tiled) return
-        pageWidths.getOrPut(key.page) { java.util.TreeSet() }.add(key.width)
+    /** Caller holds [lock]. The cached whole-page width closest to [w], if any. */
+    private fun nearestWidth(i: Int, w: Int): Int? = closestIn(pageWidths[i], w)
+
+    /** Caller holds [lock]. The nearest cached tile scale for page [i] other than [excludeScale]. */
+    private fun nearestTileScale(i: Int, excludeScale: Int): Int? {
+        val scales = tileScales[i] ?: return null
+        val below = scales.lower(excludeScale)
+        val above = scales.higher(excludeScale)
+        return when {
+            below == null -> above
+            above == null -> below
+            excludeScale - below <= above - excludeScale -> below
+            else -> above
+        }
     }
 
-    /** Caller holds [lock]. Forget an evicted whole-page entry's width. */
+    private fun closestIn(set: java.util.TreeSet<Int>?, target: Int): Int? {
+        if (set == null) return null
+        val below = set.floor(target)
+        val above = set.ceiling(target)
+        return when {
+            below == null -> above
+            above == null -> below
+            target - below <= above - target -> below
+            else -> above
+        }
+    }
+
+    /** Caller holds [lock]. Track a whole-page entry's width or a tile entry's scale. */
+    override fun index(key: Key) {
+        if (!key.tiled) {
+            pageWidths.getOrPut(key.page) { java.util.TreeSet() }.add(key.width)
+            return
+        }
+        val counts = tileScaleCounts.getOrPut(key.page) { HashMap() }
+        val prev = counts[key.width] ?: 0
+        counts[key.width] = prev + 1
+        if (prev == 0) tileScales.getOrPut(key.page) { java.util.TreeSet() }.add(key.width)
+    }
+
+    /** Caller holds [lock]. Forget an evicted whole-page width or tile scale when its last cell leaves. */
     override fun unindex(key: Key) {
-        if (key.tiled) return
-        val widths = pageWidths[key.page] ?: return
-        widths.remove(key.width)
-        if (widths.isEmpty()) pageWidths.remove(key.page)
+        if (!key.tiled) {
+            val widths = pageWidths[key.page] ?: return
+            widths.remove(key.width)
+            if (widths.isEmpty()) pageWidths.remove(key.page)
+            return
+        }
+        val counts = tileScaleCounts[key.page] ?: return
+        val next = (counts[key.width] ?: 0) - 1
+        if (next <= 0) {
+            counts.remove(key.width)
+            if (counts.isEmpty()) tileScaleCounts.remove(key.page)
+            val scales = tileScales[key.page] ?: return
+            scales.remove(key.width)
+            if (scales.isEmpty()) tileScales.remove(key.page)
+        } else {
+            counts[key.width] = next
+        }
     }
 
     /**

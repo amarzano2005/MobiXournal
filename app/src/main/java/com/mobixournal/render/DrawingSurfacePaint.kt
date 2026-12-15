@@ -249,7 +249,6 @@ internal fun DrawingSurfaceView.openBackgroundImage(reference: String): java.io.
  * that isn't cached yet is queued and arrives on a later frame.
  */
 internal fun DrawingSurfaceView.pdfTilesFor(box: PageBox): List<PdfTile> {
-    if (deferRaster()) return emptyList()
     val bg = box.page.background as? Background.Pdf ?: return emptyList()
     val src = pdfSourceFor(bg) ?: return emptyList()
     if (box.widthPx <= 0f || box.heightPx <= 0f) return emptyList()
@@ -261,6 +260,7 @@ internal fun DrawingSurfaceView.pdfTilesFor(box: PageBox): List<PdfTile> {
         (y / box.heightPx).coerceIn(0f, 1f),
         ((x + width) / box.widthPx).coerceIn(0f, 1f),
         ((y + height) / box.heightPx).coerceIn(0f, 1f),
+        queueMissing = !deferRaster(),
     )
 }
 
