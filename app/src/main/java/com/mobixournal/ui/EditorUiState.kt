@@ -50,8 +50,8 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     var width by mutableStateOf(width)
     /** Current line style (plain/dashed/dash-dot/dotted). */
     var lineStyle by mutableStateOf(LineStyle.PLAIN)
-    /** Where the Image tool takes the next picture from (gallery by default, or camera). */
-    var imageSource by mutableStateOf(DEFAULT_IMAGE_INSERT_SOURCE)
+    /** Starts the Image source picked in a slot menu; the screen host owns the pickers. */
+    var onStartImageInsert: (ImageInsertSource) -> Unit = {}
     /** Highlighter colour (opaque ARGB) — independent from pen colour. */
     var highlighterColor by mutableStateOf(highlighterColorInit)
     /** Highlighter width in points — independent from pen width. */

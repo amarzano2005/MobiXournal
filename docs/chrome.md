@@ -156,10 +156,13 @@ Every button is a radio item and the slot's live member is tinted in the primary
 (`BoxScope.MenuChevron`, `ToolbarPopup.kt`, drawn by `ToolGroupButton`), so a slot can be re-faced or
 choose a picture source at a glance; the panel pop-ups (`ToolbarPopupButton`) do **not** wear it —
 they each open a panel, not a menu of alternatives. The **insert** group carries one member —
-**Image** — whose menu offers **Take photo** and **Choose from gallery**: the first tap activates
-placement, and the next tap on the page opens the chosen source at that point (camera permission is
-requested only when Take photo is picked). Text authoring lives in its own sibling **text** group. A pick writes
-`AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
+**Image** — whose menu is a two-cell icon grid in the same `ToolbarMenu` popup as the Select and Text
+pickers (opening below the slot): **Gallery** first and **Camera** second, built from the shared
+`PickerGridCell` with the shared `ChromeGlyph.GALLERY` and `ChromeGlyph.CAMERA` glyphs. The first tap
+activates placement; the second tap while active or a long-press opens the menu, and tapping either
+cell opens that source at once (camera permission is requested only when Camera is tapped). The
+returned image is normalised off the UI thread and held for the next page tap, which places it there;
+a page tap with nothing held still opens the gallery directly at the tap point. Text authoring lives in its own sibling **text** group. A pick writes`AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
 one pref, so slots survive a restart) and activates the tool in the same gesture. `selected()` and
 `decodeToolGroupSelections()` both drop non-member entries, so a stale pref degrades to the group's
 first tool rather than facing a slot at a tool that has since moved. `startingTool()` resolves the

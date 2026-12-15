@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import com.mobixournal.design.ChromeGlyph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,14 +9,16 @@ import org.junit.Test
 class ImageInsertSourceTest {
 
     @Test
-    fun `gallery is the default and the menu offers camera then gallery`() {
+    fun `gallery is the default and the menu offers gallery then camera`() {
         assertEquals(ImageInsertSource.GALLERY, DEFAULT_IMAGE_INSERT_SOURCE)
         assertEquals(
-            listOf(ImageInsertSource.CAMERA, ImageInsertSource.GALLERY),
+            listOf(ImageInsertSource.GALLERY, ImageInsertSource.CAMERA),
             ImageInsertSource.entries.toList(),
         )
-        assertEquals("Take photo", ImageInsertSource.CAMERA.label)
-        assertEquals("Choose from gallery", ImageInsertSource.GALLERY.label)
+        assertEquals("Gallery", ImageInsertSource.GALLERY.label)
+        assertEquals("Camera", ImageInsertSource.CAMERA.label)
+        assertEquals(ChromeGlyph.GALLERY, ImageInsertSource.GALLERY.glyph)
+        assertEquals(ChromeGlyph.CAMERA, ImageInsertSource.CAMERA.glyph)
     }
 
     @Test

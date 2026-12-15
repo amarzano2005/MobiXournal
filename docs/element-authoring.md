@@ -15,10 +15,12 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 surface is in a *placement* mode (`placeKind`): a one-finger tap (not a drag) raises `onPlace` with
 the page-local point, which `EditorOverlays` turns into a keyboard dialog (text/LaTeX) or, for images,
 an `onPickImage` callback up to `MainActivity`'s image insert path. On Android the **Image** slot's
-menu chooses **Take photo** or **Choose from gallery** (second tap when active, or long-press); the
-first tap still activates placement, and the chosen source opens on the page tap so the picture lands
-at that point. Camera permission is requested only when **Take photo** is tapped; the capture writes
-a temporary JPEG under `cache/camera/`, reads and normalises it off the UI thread, and deletes it.
+menu is a two-cell icon grid choosing **Gallery** (first) or **Camera** (second): the first tap still
+activates placement, the second tap when active or a long-press opens the menu, and tapping a choice
+opens that source immediately. The returned picture is normalised off the UI thread and held for the
+next page tap, which places it at that point; a page tap with nothing held opens the gallery directly.
+Camera permission is requested only when **Camera** is tapped; the capture writes a temporary JPEG
+under `cache/camera/`, reads and normalises it off the UI thread, and deletes it.
 The chosen content is inserted via
 `insertText` / `insertTex` / `insertImage` — each a single undoable edit appended to the page's top
 layer. Tapping an existing text box reopens it for editing (clearing the content deletes it);

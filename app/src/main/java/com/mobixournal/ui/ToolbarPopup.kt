@@ -377,10 +377,31 @@ internal fun ToolGroupPicker(
  */
 @Composable
 private fun ToolPickerCell(tool: EditorTool, selected: Boolean, width: Dp, onClick: () -> Unit) {
-    val tint = if (selected) {
+    PickerGridCell(tool.icon, tool.label, selected, width, onClick)
+}
+
+/**
+ * One cell of a picker grid: a glyph over its label, shared by the tool pickers and the Image
+ * source menu so both open below their slot with the same shape and states. A null [selected]
+ * marks an action cell that launches at once; a boolean is a radio choice with its live tint.
+ */
+@Composable
+internal fun PickerGridCell(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean?,
+    width: Dp,
+    onClick: () -> Unit,
+) {
+    val tint = if (selected == true) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val interaction = if (selected == null) {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
     }
     Column(
         modifier = Modifier
@@ -388,15 +409,15 @@ private fun ToolPickerCell(tool: EditorTool, selected: Boolean, width: Dp, onCli
             .padding(2.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                if (selected == true) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
             )
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .then(interaction)
             .padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(tool.icon, contentDescription = null, tint = tint)
+        Icon(icon, contentDescription = null, tint = tint)
         Text(
-            text = tool.label,
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             color = tint,
             textAlign = TextAlign.Center,

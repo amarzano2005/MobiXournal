@@ -509,7 +509,8 @@ class MainActivity : ComponentActivity() {
                     onSavePortableCopy = { portableCopyLauncher.launch(suggestedPortableCopyName()) },
                     onShare = ::shareDocument,
                     onExportPageSvg = { exportPageSvgLauncher.launch(suggestedPageImageName("svg")) },
-                    onPickImage = { placement, source -> imageInsert.pick(placement, source) },
+                    onPickImage = { placement -> imageInsert.pickAt(placement) },
+                    onStartImageSource = { source -> imageInsert.start(source) },
                     onSurfaceCreated = { index, view ->
                         val p = panes[index]
                         p.surface = view

@@ -5,30 +5,32 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.mobixournal.design.ChromeGlyph
 
 /**
- * Where the Image tool takes the picture from. The gallery is the session default, so an existing
- * reader still reaches the system picker without opening the menu; the camera is entered only
- * through "Take photo", which is also the one place the runtime camera permission is requested.
+ * Where the Image tool takes the picture from. Gallery is listed first and is the page-tap
+ * default; Camera is listed second and is the only choice that requests the camera permission,
+ * doing so when it is tapped from the menu.
  */
-enum class ImageInsertSource(val label: String, val needsCameraPermission: Boolean) {
-    CAMERA("Take photo", true),
-    GALLERY("Choose from gallery", false),
+enum class ImageInsertSource(val label: String, val glyph: ChromeGlyph, val needsCameraPermission: Boolean) {
+    GALLERY("Gallery", ChromeGlyph.GALLERY, false),
+    CAMERA("Camera", ChromeGlyph.CAMERA, true),
 }
 
 val DEFAULT_IMAGE_INSERT_SOURCE = ImageInsertSource.GALLERY
 
 /**
- * Returns the source-selection action shared by the rail and the focus bar: gallery starts at once,
- * camera asks for the camera permission only now (when "Take photo" is tapped), then arms the camera
- * so the next placement tap on the page opens it.
+ * Returns the source-selection action shared by the rail and the focus bar: gallery opens the
+ * system picker at once; camera asks for the camera permission only now, when Camera is tapped,
+ * and opens the camera as soon as permission is granted.
  */
 @Composable
 internal fun rememberImageSourcePicker(onSource: (ImageInsertSource) -> Unit): (ImageInsertSource) -> Unit {
@@ -57,13 +59,21 @@ internal fun rememberImageSourcePicker(onSource: (ImageInsertSource) -> Unit): (
     }
 }
 
-/** The Image slot's source menu: the chosen row is tinted and checked, like every other picker. */
+/** The Image slot's source menu: the same two-cell picker grid as the Select and Text pickers. */
 @Composable
-internal fun ImageSourceMenu(source: ImageInsertSource, onSource: (ImageInsertSource) -> Unit) {
-    Column(modifier = Modifier.width(236.dp)) {
-        MenuHeading("Image", horizontalInset = 16.dp)
-        for (option in ImageInsertSource.entries) {
-            OptionMenuItem(option.label, icon = null, chosen = option == source) { onSource(option) }
+internal fun ImageSourceMenu(onSource: (ImageInsertSource) -> Unit) {
+    MenuHeading("Image")
+    Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)) {
+        Row {
+            for (option in ImageInsertSource.entries) {
+                PickerGridCell(
+                    icon = option.glyph.imageVector(),
+                    label = option.label,
+                    selected = null,
+                    width = 104.dp,
+                    onClick = { onSource(option) },
+                )
+            }
         }
     }
 }

@@ -70,9 +70,7 @@ fun SideToolbar(
     favoritesCallbacks: ToolbarFavoritesCallbacks,
     layerCallbacks: ToolbarLayerCallbacks,
     pageCallbacks: ToolbarPagesCallbacks,
-    /** Which source the Image slot arms for the next page placement. */
-    imageSource: ImageInsertSource = DEFAULT_IMAGE_INSERT_SOURCE,
-    /** Runs the camera/gallery source choice; camera permission is requested only for Take photo. */
+    /** Opens the camera/gallery source choice at once; camera permission is requested only for Camera. */
     onImageSourcePick: (ImageInsertSource) -> Unit = {},
     railOrder: List<String> = emptyList(),
     railHidden: Set<String> = emptySet(),
@@ -106,7 +104,6 @@ fun SideToolbar(
                             // composition snapshot, and the second write would drop the first — the slot's
                             // face would revert and the picked member's tick would never appear.
                             onPick = { picked -> onToolGroupPick(group, picked) },
-                            imageSource = imageSource,
                             onImageSourcePick = onImageSourcePick,
                         )
                     } else when (item.id) {
@@ -286,7 +283,6 @@ private fun ToolGroupButton(
     active: Boolean,
     onTool: (EditorTool) -> Unit,
     onPick: (EditorTool) -> Unit,
-    imageSource: ImageInsertSource,
     onImageSourcePick: (ImageInsertSource) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -322,7 +318,7 @@ private fun ToolGroupButton(
         if (hasMenu) MenuChevron()
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
             if (isImageSlot) {
-                ImageSourceMenu(imageSource) { source -> onImageSourcePick(source); open = false }
+                ImageSourceMenu { source -> onImageSourcePick(source); open = false }
             } else {
                 ToolGroupPicker(group, members, selected) { picked -> onPick(picked); open = false }
             }

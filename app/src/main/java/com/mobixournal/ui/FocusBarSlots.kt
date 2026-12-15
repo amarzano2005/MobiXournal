@@ -338,7 +338,8 @@ private fun FocusToolGroupSlot(
 
 /**
  * Image slot: first tap activates placement; second tap while active or long-press opens the
- * camera/gallery source menu. Camera permission is requested only when Take photo is picked.
+ * camera/gallery source grid. Picking a source opens it immediately; camera permission is requested
+ * only when Camera is picked.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -351,8 +352,8 @@ private fun FocusImageToolSlot(
 ) {
     var open by remember { mutableStateOf(false) }
     val pickSource = rememberImageSourcePicker { source ->
-        ui.imageSource = source
         surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
+        ui.onStartImageInsert(source)
     }
     val slotSize = LocalRailSlotSize.current
     val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
@@ -376,7 +377,7 @@ private fun FocusImageToolSlot(
         }
         MenuChevron()
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
-            ImageSourceMenu(ui.imageSource) { source -> pickSource(source); open = false }
+            ImageSourceMenu { source -> pickSource(source); open = false }
         }
     }
 }

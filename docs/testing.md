@@ -40,7 +40,7 @@ gridlines, page ops, eraser hit-testing, text layout, LaTeX geometry and undo/re
 the `audio/` tests cover fn/ts mapping and WAV framing. `ImageNormalizationTest` pins the shared
 2048 px insertion ceiling and magic-byte format table; `ExifOrientationTest` pins EXIF parsing for
 JPEG APP1, WebP EXIF and PNG eXIf, every orientation's corner map and portrait upright sizing;
-`ImageInsertSourceTest` pins the gallery default and that only Take photo needs camera permission. The app
+`ImageInsertSourceTest` pins the gallery default, the Gallery-then-Camera order with their shared glyphs, and that only Camera needs camera permission. The app
 suite's `ImageElementCacheKeyTest` and `EditAdmissionTest` pin the Android cache key, read-only gate
 and background image-drop completion (tab change cancellation and the read-only re-check), while the
 desktop suite's `DesktopDragAndDropIngestTest`, `DesktopImagePlacementTest`, `DesktopImageRenderTest`

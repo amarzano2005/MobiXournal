@@ -58,6 +58,12 @@ enum class ChromeGlyph {
     /** The framed picture: the image and page-raster pictures. */
     PICTURE,
 
+    /** The photo library: the Image menu's first choice, picking an existing picture. */
+    GALLERY,
+
+    /** The camera: the Image menu's second choice, taking a new photo. */
+    CAMERA,
+
     /**
      * The sheet's proportions: the **Page format** row, which sets how big a page is.
      *
@@ -291,6 +297,13 @@ object ChromeGlyphCatalogue {
         ChromeGlyph.PICTURE ->
             "M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 " +
                 "8.86-3 3.87L9 13.14 6 17h12l-3.86-5.14z"
+        ChromeGlyph.GALLERY ->
+            "M20 4v12H8V4h12m0-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 " +
+                "9.67l1.69 2.26 2.48-3.1L19 15H9l2.5-3.33zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"
+        ChromeGlyph.CAMERA ->
+            "M14.12 4l1.83 2H20v12H4V6h4.05l1.83-2h4.24M15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 " +
+                "2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2zm-3 7c1.65 0 3 1.35 3 3s-1.35 " +
+                "3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5z"
         ChromeGlyph.PAGE_FORMAT ->
             "M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 " +
                 "2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z"
