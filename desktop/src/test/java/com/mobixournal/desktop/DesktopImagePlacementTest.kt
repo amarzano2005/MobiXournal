@@ -17,6 +17,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import com.mobixournal.render.ExifOrientation
+import java.awt.Color
+import java.io.ByteArrayInputStream
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
@@ -136,6 +139,56 @@ class DesktopImagePlacementTest {
         } finally {
             decoded.close()
         }
+    }
+
+    private fun jpegWithOrientation(orientation: Int, width: Int = 4, height: Int = 2): ByteArray {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        graphics.color = Color.RED
+        graphics.fillRect(0, 0, width / 2, height)
+        graphics.color = Color.BLUE
+        graphics.fillRect(width / 2, 0, width - width / 2, height)
+        graphics.dispose()
+        val jpegOut = ByteArrayOutputStream()
+        assertTrue(ImageIO.write(image, "jpg", jpegOut))
+        val tiff = ByteArray(26)
+        tiff[0] = 'I'.code.toByte()
+        tiff[1] = 'I'.code.toByte()
+        tiff[2] = 42
+        tiff[4] = 8
+        tiff[8] = 1
+        tiff[10] = 0x12
+        tiff[11] = 0x01
+        tiff[12] = 3
+        tiff[14] = 1
+        tiff[18] = orientation.toByte()
+        val payload = "Exif".toByteArray() + byteArrayOf(0, 0) + tiff
+        val length = payload.size + 2
+        val app1 = byteArrayOf(
+            0xFF.toByte(), 0xE1.toByte(),
+            (length shr 8).toByte(), length.toByte(),
+        ) + payload
+        val jpeg = jpegOut.toByteArray()
+        return jpeg.copyOfRange(0, 2) + app1 + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    @Test
+    fun insertBytesAppliesExifOrientationBeforeKeepingSmallPhoto() {
+        val (state, tab) = newTab()
+        val rotated = jpegWithOrientation(orientation = 6)
+        assertEquals(ExifOrientation.ROTATE_90_CW, ExifOrientation.read(rotated))
+        assertTrue(DesktopImagePlacement.insertBytes(state, tab, rotated))
+
+        val image = tab.document.page(0).layers[0].elements.single() as ImageElement
+        assertEquals("the stale EXIF tag is gone after re-encoding", ExifOrientation.NORMAL, ExifOrientation.read(image.data))
+        val upright = ImageIO.read(ByteArrayInputStream(image.data))
+        assertEquals("stored 4x2 rotates to upright 2x4", 2, upright.width)
+        assertEquals(4, upright.height)
+        val top = upright.getRGB(0, 0)
+        val bottom = upright.getRGB(0, 3)
+        assertTrue("top of the portrait photo comes from the stored left (red)", (top shr 16 and 0xFF) > 150 && (top and 0xFF) < 100)
+        assertTrue("bottom comes from the stored right (blue)", (bottom and 0xFF) > 150 && (bottom shr 16 and 0xFF) < 100)
+        assertEquals("placement box uses the upright portrait ratio", 0.5, (image.right - image.left) / (image.bottom - image.top), 0.01)
     }
 
     @Test

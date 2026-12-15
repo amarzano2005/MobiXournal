@@ -70,10 +70,15 @@ attached background's `filename` says — so a package reopens self-contained.
 
 **Inserted pictures (`render/ImageNormalization.kt`).** On both shells an inserted picture larger than
 2048 px on its longest edge is scaled down (same aspect ratio) and re-encoded in its own format (GIF
-flattens to PNG); smaller pictures keep their exact bytes. Android normalises with
-BitmapFactory/Bitmap.compress (`render/ImageNormalize.kt`) on a background worker for both the picker
-and the drop path; desktop with Skia (`io/DesktopImageNormalizer.kt`). The pure sizing and magic-byte table live in
-`mobix-core` (`ImageNormalization`, tested by `ImageNormalizationTest`). `DesktopImageCache` keeps
+flattens to PNG); smaller pictures with normal EXIF orientation keep their exact bytes. Android
+normalises with BitmapFactory/Bitmap.compress (`render/ImageNormalize.kt`) on a background worker for
+both the picker and the drop path; desktop with Skia (`io/DesktopImageNormalizer.kt`). The pure sizing,
+magic-byte table and EXIF orientation parser/transform live in `mobix-core` (`ImageNormalization`,
+`ExifOrientation`, tested by `ImageNormalizationTest` and `ExifOrientationTest`). A photo with a
+non-normal EXIF orientation (JPEG APP1, WebP EXIF, PNG eXIf) is rotated or flipped upright before
+resizing and is re-encoded even when it already fits, so a portrait phone photo keeps upright pixels
+and no stale orientation tag. Android applies the pure affine transform with `Matrix`; Skia's
+decoder already applies the EXIF origin on desktop. `DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte
 reference + 128 px size bucket), draws the nearest cached bitmap while a new size decodes, and never

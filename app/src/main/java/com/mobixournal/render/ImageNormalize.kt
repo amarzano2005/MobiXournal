@@ -2,14 +2,20 @@ package com.mobixournal.render
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.util.Log
 import java.io.ByteArrayOutputStream
 
 /**
- * Android side of [ImageNormalization]: scales an inserted picture down to the shared longest-edge
- * ceiling and re-encodes it in its own format (JPEG stays JPEG, WebP stays WebP, PNG/GIF become PNG).
- * Bytes that already fit, fail to decode or hit an out-of-memory error are returned unchanged so
- * insertion still proceeds with the original.
+ * Android side of [ImageNormalization]: applies the EXIF orientation, scales an inserted picture
+ * down to the shared longest-edge ceiling and re-encodes it in its own format (JPEG stays JPEG,
+ * WebP stays WebP, PNG/GIF become PNG).
+ *
+ * A picture with a non-normal orientation is re-encoded even when it already fits, so the upright
+ * pixels replace the stale EXIF tag. Bytes that are already normal and fit, fail to decode or hit an
+ * out-of-memory error are returned unchanged so insertion still proceeds with the original.
  */
 internal object ImageNormalize {
     private const val TAG = "ImageNormalize"
@@ -17,15 +23,22 @@ internal object ImageNormalize {
     fun normalize(data: ByteArray): ByteArray {
         if (data.isEmpty()) return data
         return try {
+            val orientation = ExifOrientation.read(data)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-            val target = ImageNormalization.scaledSize(bounds.outWidth, bounds.outHeight) ?: return data
+            val transform = ExifTransform.of(orientation, bounds.outWidth, bounds.outHeight)
+            if (transform.width <= 0 || transform.height <= 0) return data
+            val scaled = ImageNormalization.scaledSize(transform.width, transform.height)
+            if (orientation == ExifOrientation.NORMAL && scaled == null) return data
+            val targetWidth = scaled?.first ?: transform.width
+            val targetHeight = scaled?.second ?: transform.height
+            val storedWidthTarget = if (orientation.swapsDimensions) targetHeight else targetWidth
             val options = BitmapFactory.Options().apply {
-                inSampleSize = ImageBackgroundCache.sampleSize(bounds.outWidth, target.first)
+                inSampleSize = ImageBackgroundCache.sampleSize(bounds.outWidth, storedWidthTarget)
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
             val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: return data
-            val scaled = scale(decoded, target.first, target.second) ?: return data
+            val normalized = transformAndScale(decoded, transform, targetWidth, targetHeight) ?: return data
             try {
                 val out = ByteArrayOutputStream()
                 val encoding = ImageNormalization.encodingFor(data)
@@ -42,9 +55,9 @@ internal object ImageNormalize {
                     ImageNormalization.Encoding.WEBP -> ImageNormalization.WEBP_QUALITY
                     ImageNormalization.Encoding.PNG -> 100
                 }
-                if (scaled.compress(format, quality, out)) out.toByteArray() else data
+                if (normalized.compress(format, quality, out)) out.toByteArray() else data
             } finally {
-                scaled.recycle()
+                normalized.recycle()
             }
         } catch (e: OutOfMemoryError) {
             Log.w(TAG, "out of memory normalising a ${data.size}-byte image", e)
@@ -55,18 +68,47 @@ internal object ImageNormalize {
         }
     }
 
-    /** Returns a bitmap of exactly [width] × [height], recycling [decoded] when a new one is made. */
-    private fun scale(decoded: Bitmap, width: Int, height: Int): Bitmap? = try {
-        if (decoded.width == width && decoded.height == height) {
-            decoded
-        } else {
-            Bitmap.createScaledBitmap(decoded, width, height, true).also {
-                if (it !== decoded) decoded.recycle()
+    /**
+     * Draws [decoded] through the pure EXIF transform plus the target scale into a new bitmap of
+     * exactly [width] × [height], always recycling [decoded].
+     */
+    private fun transformAndScale(
+        decoded: Bitmap,
+        transform: ExifTransform,
+        width: Int,
+        height: Int,
+    ): Bitmap? {
+        try {
+            val out = try {
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            } catch (e: OutOfMemoryError) {
+                Log.w(TAG, "out of memory creating normalised bitmap", e)
+                return null
             }
+            try {
+                val sx = width.toFloat() / transform.width
+                val sy = height.toFloat() / transform.height
+                val matrix = Matrix().apply {
+                    setValues(
+                        floatArrayOf(
+                            transform.a * sx, transform.b * sx, transform.tx * sx,
+                            transform.c * sy, transform.d * sy, transform.ty * sy,
+                            0f, 0f, 1f,
+                        ),
+                    )
+                }
+                Canvas(out).drawBitmap(decoded, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+                return out
+            } catch (e: OutOfMemoryError) {
+                out.recycle()
+                Log.w(TAG, "out of memory applying image orientation", e)
+                return null
+            } catch (e: Throwable) {
+                out.recycle()
+                throw e
+            }
+        } finally {
+            decoded.recycle()
         }
-    } catch (e: OutOfMemoryError) {
-        Log.w(TAG, "out of memory scaling image", e)
-        decoded.recycle()
-        null
     }
 }

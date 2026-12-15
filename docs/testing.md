@@ -38,12 +38,14 @@ its refusals (a page the manifest names but the archive lacks, a newer `formatVe
 `canvas.json` disagreeing with the manifest, a chunked document). The `render/` tests cover the pure geometry — page layout,
 gridlines, page ops, eraser hit-testing, text layout, LaTeX geometry and undo/redo history — and
 the `audio/` tests cover fn/ts mapping and WAV framing. `ImageNormalizationTest` pins the shared
-2048 px insertion ceiling and magic-byte format table; the app suite's `ImageElementCacheKeyTest`
-and `EditAdmissionTest` pin the Android cache key, read-only gate and background image-drop completion
-(tab change cancellation and the read-only re-check), while the desktop suite's
-`DesktopDragAndDropIngestTest`, `DesktopImagePlacementTest`, `DesktopImageRenderTest` and
-`DesktopPdfPainterTest` cover drop-coordinate mapping, large-photo downscaling, cache byte eviction
-and WebP/GIF PDF images. All of it runs on the JVM with no device attached.
+2048 px insertion ceiling and magic-byte format table; `ExifOrientationTest` pins EXIF parsing for
+JPEG APP1, WebP EXIF and PNG eXIf, every orientation's corner map and portrait upright sizing. The app
+suite's `ImageElementCacheKeyTest` and `EditAdmissionTest` pin the Android cache key, read-only gate
+and background image-drop completion (tab change cancellation and the read-only re-check), while the
+desktop suite's `DesktopDragAndDropIngestTest`, `DesktopImagePlacementTest`, `DesktopImageRenderTest`
+and `DesktopPdfPainterTest` cover drop-coordinate mapping, large-photo downscaling, EXIF upright
+re-encoding, cache byte eviction and WebP/GIF PDF images. All of it runs on the JVM with no device
+attached.
 
 **The v1 compatibility corpus.** `MobixV1FixturesTest` drives the nineteen committed files under
 `mobix-core/src/test/resources/fixtures/mobix-v1/` through the container, the paged reader, the document

@@ -197,8 +197,11 @@ Images are living document elements (ImageElement) on the active layer:
     centre. Dropping a PDF or notebook routes to document open or PDF append workflows.
 - **Placement geometry**: Initial placement preserves the image's native aspect ratio, sized to fit
   comfortably within the visible page bounds and recorded as a single undo step. An inserted picture
-  larger than 2048 px on its longest edge is scaled down and re-encoded in its own format on both
-  shells (`ImageNormalization`; desktop via `DesktopImageNormalizer`); smaller pictures keep their bytes.
+  with a non-normal EXIF orientation is turned upright before scaling and re-encoded even when it
+  already fits, so portrait photos do not land sideways. An inserted picture larger than 2048 px on
+  its longest edge is scaled down and re-encoded in its own format on both shells
+  (`ImageNormalization`, `ExifOrientation`; desktop via `DesktopImageNormalizer`); normal smaller
+  pictures keep their bytes.
 - **Exports**: SVG data URIs label PNG/JPEG/GIF/WebP from magic bytes, and desktop PDF export falls
   back to Skia for WebP photos `ImageIO` cannot read.
 - **Selection and aspect-ratio handles**:

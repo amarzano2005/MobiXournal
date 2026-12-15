@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "exif-orientation-before-normalise"
+title = "Apply EXIF orientation before normalising inserted photos"
+description = "Inserted photos apply EXIF orientation before resizing and re-encoding: shared mobix-core ExifOrientation parses orientation from JPEG APP1, WebP EXIF and PNG eXIf and ExifTransform defines the upright affine map; Android ImageNormalize rotates or flips encoded pixels with Matrix and re-encodes even when the picture already fits; desktop DesktopImageNormalizer uses Skia decoded EXIF origin and re-encodes rotated fitting photos to strip the stale tag. ExifOrientationTest pins the parser, all eight orientation corner maps and portrait upright sizing; DesktopImagePlacementTest verifies a JPEG with EXIF 6 becomes upright 2x4 with red at the top and blue at the bottom and no EXIF tag. Docs updated in docs/images.md, docs/desktop-editing.md and docs/testing.md. Verified with ExifOrientationTest, ImageNormalizationTest, DesktopImagePlacementTest, app unit tests, DocsGuardTest, SourceStructureTest, :desktop:createDistributable and scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: internal EXIF orientation fix with no interface changes"
+
+[[task]]
 id = "android-drop-image-background"
 title = "Normalise dropped Android images off the UI thread"
 description = "On Android an image dropped on the page is no longer read or normalised on the UI thread: SelectionTransfer.dropUri hands the URI and Placement to the host through DrawingSurfaceView.onExternalImage; MainActivity wires the pane-specific insertDroppedImage, which shares MainActivity.insertImageFromUri with the picker (MainActivity.inBackground, ImageNormalize.normalize). The early drop guard stays in dropExternal and EditAdmission.finishImageDrop re-checks the source tab and read-only state when the bytes come back (cancels on tab change, notifies read-only instead of inserting). EditAdmissionTest covers the completion policy; SourceStructureTest raises the DrawingSurfaceView ceiling by two lines for the callback. Docs updated in docs/images.md, docs/selection-actions.md and docs/testing.md. Verified with the targeted app tests, DocsGuardTest, SourceStructureTest, :desktop:createDistributable and scripts/release-apk.sh."

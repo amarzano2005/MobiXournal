@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.io
 
+import com.mobixournal.render.ExifOrientation
 import com.mobixournal.render.ImageNormalization
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Rect
@@ -12,8 +13,12 @@ internal data class DesktopNormalizedImage(val bytes: ByteArray, val width: Int,
 
 /**
  * Desktop side of [ImageNormalization]: decodes with Skia (PNG, JPEG, WebP, GIF), scales down to the
- * shared longest-edge ceiling and re-encodes in the source's own format. Small, transparent-safe and
- * already-fits pictures keep their original bytes untouched; unreadable bytes return null.
+ * shared longest-edge ceiling and re-encodes in the source's own format.
+ *
+ * Skia's `makeFromEncoded` already applies the EXIF origin, so the decoded image and its width and
+ * height are upright. [ExifOrientation] is still read so a rotated picture that already fits is
+ * re-encoded too, replacing the stale EXIF tag with upright pixels for exporters that ignore EXIF.
+ * Normal already-fits pictures keep their original bytes untouched; unreadable bytes return null.
  */
 internal object DesktopImageNormalizer {
 
@@ -23,16 +28,23 @@ internal object DesktopImageNormalizer {
             val width = image.width
             val height = image.height
             if (width <= 0 || height <= 0) return null
-            val target = ImageNormalization.scaledSize(width, height)
-                ?: return DesktopNormalizedImage(bytes, width, height)
-            val resized = runCatching { resize(image, width, height, target.first, target.second, bytes) }.getOrNull()
+            val orientation = ExifOrientation.read(bytes)
+            val scaled = ImageNormalization.scaledSize(width, height)
+            if (orientation == ExifOrientation.NORMAL && scaled == null) {
+                return DesktopNormalizedImage(bytes, width, height)
+            }
+            val targetWidth = scaled?.first ?: width
+            val targetHeight = scaled?.second ?: height
+            val resized = runCatching {
+                render(image, width, height, targetWidth, targetHeight, bytes)
+            }.getOrNull()
             return resized ?: DesktopNormalizedImage(bytes, width, height)
         } finally {
             image.close()
         }
     }
 
-    private fun resize(
+    private fun render(
         image: SkiaImage,
         sourceWidth: Int,
         sourceHeight: Int,
