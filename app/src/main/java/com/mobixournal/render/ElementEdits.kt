@@ -152,6 +152,16 @@ internal object ElementEdits {
         return w * s to h * s
     }
 
+    /** Top-left point (pt) that centres a [boxWidth] × [boxHeight] image on a [pageWidth] × [pageHeight] page. */
+    fun centeredImageOrigin(
+        pageWidth: Double,
+        pageHeight: Double,
+        boxWidth: Double,
+        boxHeight: Double,
+    ): Pair<Double, Double> =
+        ((pageWidth - boxWidth) / 2.0).coerceAtLeast(0.0) to
+            ((pageHeight - boxHeight) / 2.0).coerceAtLeast(0.0)
+
     /** Default extent (pt) of a placed LaTeX image; it is resizable once on the page. */
     const val TEX_W_PT = 120.0
     const val TEX_H_PT = 40.0

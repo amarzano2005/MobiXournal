@@ -7,31 +7,33 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.mobixournal.panes.EditorPane
+import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.render.EditAdmission
 import com.mobixournal.render.ImageNormalize
 import com.mobixournal.render.Placement
+import com.mobixournal.render.insertImageCentered
 import com.mobixournal.ui.DEFAULT_IMAGE_INSERT_SOURCE
 import com.mobixournal.ui.ImageInsertSource
 import java.io.File
 
+private const val CANCELLED_TOAST = "Image insert cancelled: the original tab is no longer selected"
+
 /**
- * Image insertion for one pane: the slot menu opens the gallery or camera immediately and holds
- * the normalized result for the next page tap, while a page tap with nothing held opens the
- * default gallery at that point. The camera writes one temporary JPEG under `cache/camera/`,
- * handed out through the app's FileProvider and deleted after the read or cancel.
+ * Image insertion for one pane: the slot menu opens the gallery or camera immediately, while a
+ * page tap with the Image tool opens the default gallery on that page. The normalized result is
+ * inserted centred on the target page and selected with the Select tool. The camera writes one
+ * temporary JPEG under `cache/camera/`, handed out through the app's FileProvider and deleted
+ * after the read or cancel.
  */
 internal class ImageInsertController(private val activity: MainActivity) {
     private data class ActiveRequest(
         val owner: EditorPane,
         val tabId: String?,
-        val placement: Placement?,
+        val pageIndex: Int?,
     )
 
     private var activeRequest: ActiveRequest? = null
     private var pendingCameraFile: File? = null
-    private var heldImage: ByteArray? = null
-    private var heldOwner: EditorPane? = null
-    private var heldTabId: String? = null
 
     private val galleryLauncher = activity.registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -41,38 +43,23 @@ internal class ImageInsertController(private val activity: MainActivity) {
         ActivityResultContracts.TakePicture(),
     ) { success -> finishCamera(success) }
 
-    /** A source was picked in the Image slot menu: open it now; its result waits for a page tap. */
+    /** A source was picked in the Image slot menu: open it now and insert its result centred. */
     fun start(source: ImageInsertSource) {
-        clearHeld()
-        begin(source, placement = null)
+        begin(source, pageIndex = null)
     }
 
-    /** A page was tapped with the Image tool: place a held image, or open the gallery at the tap. */
+    /** A page was tapped with the Image tool: open the gallery, then insert centred on that page. */
     fun pickAt(placement: Placement) {
-        val held = heldImage
-        if (held != null) {
-            val owner = heldOwner ?: activity.pane
-            val tabId = heldTabId
-            clearHeld()
-            activity.insertImageIfAdmitted(owner, tabId, placement, held)
-            return
-        }
-        begin(DEFAULT_IMAGE_INSERT_SOURCE, placement)
+        begin(DEFAULT_IMAGE_INSERT_SOURCE, placement.pageIndex)
     }
 
-    private fun begin(source: ImageInsertSource, placement: Placement?) {
+    private fun begin(source: ImageInsertSource, pageIndex: Int?) {
         val owner = activity.pane
-        activeRequest = ActiveRequest(owner, owner.tabs.active?.id, placement)
+        activeRequest = ActiveRequest(owner, owner.tabs.active?.id, pageIndex)
         when (source) {
             ImageInsertSource.GALLERY -> galleryLauncher.launch(arrayOf("image/*"))
             ImageInsertSource.CAMERA -> launchCamera()
         }
-    }
-
-    private fun clearHeld() {
-        heldImage = null
-        heldOwner = null
-        heldTabId = null
     }
 
     private fun launchCamera() {
@@ -126,27 +113,13 @@ internal class ImageInsertController(private val activity: MainActivity) {
     }
 
     private fun deliver(request: ActiveRequest, bytes: ByteArray) {
-        val placement = request.placement
-        if (placement != null) {
-            activity.insertImageIfAdmitted(request.owner, request.tabId, placement, bytes)
-            return
-        }
-        val surface = request.owner.surface
-        when (EditAdmission.finishImageDrop(request.tabId, request.owner.tabs.active?.id, surface?.isReadOnly == true)) {
-            EditAdmission.ImageDropCompletion.CANCELLED -> activity.toast(CANCELLED_TOAST)
-            EditAdmission.ImageDropCompletion.READ_ONLY -> surface?.notifyReadOnlyBlocked()
-            EditAdmission.ImageDropCompletion.INSERT -> {
-                heldImage = bytes
-                heldOwner = request.owner
-                heldTabId = request.tabId
-                activity.toast("Tap the page to place the image")
-            }
+        activity.admitImage(request.owner, request.tabId) { surface ->
+            surface.insertImageCentered(bytes, request.pageIndex)
         }
     }
 
     private companion object {
         const val CAMERA_DIR = "camera"
-        const val CANCELLED_TOAST = "Image insert cancelled: the original tab is no longer selected"
     }
 }
 
@@ -154,7 +127,20 @@ internal class ImageInsertController(private val activity: MainActivity) {
 internal fun MainActivity.insertDroppedImage(owner: EditorPane, placement: Placement, uri: Uri) {
     val tabId = owner.tabs.active?.id
     readImageInBackground({ staging.readBytes(uri) }) { bytes ->
-        insertImageIfAdmitted(owner, tabId, placement, bytes)
+        admitImage(owner, tabId) { surface -> surface.insertImage(placement, bytes) }
+    }
+}
+
+private inline fun MainActivity.admitImage(
+    owner: EditorPane,
+    tabId: String?,
+    insert: (DrawingSurfaceView) -> Unit,
+) {
+    val surface = owner.surface
+    when (EditAdmission.finishImageDrop(tabId, owner.tabs.active?.id, surface?.isReadOnly == true)) {
+        EditAdmission.ImageDropCompletion.CANCELLED -> toast(CANCELLED_TOAST)
+        EditAdmission.ImageDropCompletion.READ_ONLY -> surface?.notifyReadOnlyBlocked()
+        EditAdmission.ImageDropCompletion.INSERT -> surface?.let(insert)
     }
 }
 
@@ -171,20 +157,5 @@ private fun MainActivity.readImageInBackground(
         }
     }) { result ->
         result.onFailure { toast("Image insert failed: ${it.message}") }.onSuccess(onReady)
-    }
-}
-
-private fun MainActivity.insertImageIfAdmitted(
-    owner: EditorPane,
-    tabId: String?,
-    placement: Placement,
-    bytes: ByteArray,
-) {
-    val surface = owner.surface
-    when (EditAdmission.finishImageDrop(tabId, owner.tabs.active?.id, surface?.isReadOnly == true)) {
-        EditAdmission.ImageDropCompletion.CANCELLED ->
-            toast("Image insert cancelled: the original tab is no longer selected")
-        EditAdmission.ImageDropCompletion.READ_ONLY -> surface?.notifyReadOnlyBlocked()
-        EditAdmission.ImageDropCompletion.INSERT -> surface?.insertImage(placement, bytes)
     }
 }

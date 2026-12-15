@@ -12,7 +12,8 @@ import com.mobixournal.format.model.TextElement
  * Owns placing and editing the non-stroke elements — text boxes, images and LaTeX images — that a
  * placement tap creates. This is the whole authoring round trip: a tap either hits an existing text
  * box (remembered as the edit target, so the editor opens prefilled) or lands on empty page, and the
- * editor's answer comes back through [insertText] / [insertTex] / [insertImage] as one undoable edit.
+ * editor's answer comes back through [insertText] / [insertTex] / [insertImage] / [insertImageCentered]
+ * as one undoable edit.
  *
  * The controller holds only the pending edit target; the document edits themselves are the pure
  * functions in [ElementEdits]. [commit] hands the new document back to the view, which is what
@@ -35,6 +36,9 @@ internal class TextEditController(
 
     /** Invoked when a double-tap in selection mode lands on a [TextElement]. */
     var onTextDoubleTap: ((pageIndex: Int, element: TextElement) -> Unit)? = null
+
+    /** Invoked after a centred image insertion commits, before the new image is selected. */
+    var onImageInserted: ((pageIndex: Int) -> Unit)? = null
 
     /**
      * The text box at ([xPt], [yPt]) on [pageIndex], remembered as the pending edit target so the
@@ -135,6 +139,14 @@ internal class TextEditController(
     fun insertImage(p: Placement, data: ByteArray) {
         val (wPt, hPt) = ElementEdits.imageBoxPt(data)
         add(p.pageIndex, ImageElement(p.xPt, p.yPt, p.xPt + wPt, p.yPt + hPt, data))
+    }
+
+    /** Place an encoded image centred on [pageIndex], scaled to fit its default extent. */
+    fun insertImageCentered(pageIndex: Int, data: ByteArray) {
+        val page = document().pages.getOrNull(pageIndex) ?: return
+        val (wPt, hPt) = ElementEdits.imageBoxPt(data)
+        val (xPt, yPt) = ElementEdits.centeredImageOrigin(page.width, page.height, wPt, hPt)
+        add(pageIndex, ImageElement(xPt, yPt, xPt + wPt, yPt + hPt, data))
     }
 
     /** Discard a pending text-edit target (the editor's dialog was dismissed without saving). */

@@ -117,6 +117,7 @@ import com.mobixournal.render.replaceShapeElement
 import com.mobixournal.render.repaintAfterResize
 import com.mobixournal.render.repaintForExtent
 import com.mobixournal.render.setChromeInsets
+import com.mobixournal.render.setOnImageInserted
 import com.mobixournal.render.resetZoom
 import com.mobixournal.render.zoomIn
 import com.mobixournal.render.zoomOut
@@ -1103,6 +1104,14 @@ private fun DrawingSurfaceView.bindEditorActions(
     onSettingsChange: (AppSettings) -> Unit,
 ) {
     onToggleFullPage = { ui.fullPage = !ui.fullPage }
+    setOnImageInserted {
+        val settings = getSettings()
+        val group = groupOf(EditorTool.SELECT)
+        val base = if (group != null) {
+            settings.copy(toolGroupSelections = group.withSelection(settings.toolGroupSelections, EditorTool.SELECT))
+        } else settings
+        activateTool(EditorTool.SELECT, ui, base, onSettingsChange)
+    }
     gestureFeedback.onQuickAction = { action ->
         when (action) {
             QuickAction.TOGGLE_ERASER, QuickAction.TOGGLE_SELECT,

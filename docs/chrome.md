@@ -160,9 +160,9 @@ they each open a panel, not a menu of alternatives. The **insert** group carries
 pickers (opening below the slot): **Gallery** first and **Camera** second, built from the shared
 `PickerGridCell` with the shared `ChromeGlyph.GALLERY` and `ChromeGlyph.CAMERA` glyphs. The first tap
 activates placement; the second tap while active or a long-press opens the menu, and tapping either
-cell opens that source at once (camera permission is requested only when Camera is tapped). The
-returned image is normalised off the UI thread and held for the next page tap, which places it there;
-a page tap with nothing held still opens the gallery directly at the tap point. Text authoring lives in its own sibling **text** group. A pick writes`AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
+cell opens that source at once (camera permission only when Camera is tapped). The returned image is
+normalised off the UI thread, inserted centred on the page and preselected with the Select tool for
+immediate resizing or moving; a page tap with the Image tool opens the gallery there. Text authoring lives in its own sibling **text** group. A pick writes `AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
 one pref, so slots survive a restart) and activates the tool in the same gesture. `selected()` and
 `decodeToolGroupSelections()` both drop non-member entries, so a stale pref degrades to the group's
 first tool rather than facing a slot at a tool that has since moved. `startingTool()` resolves the

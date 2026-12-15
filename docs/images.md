@@ -80,9 +80,10 @@ resizing and is re-encoded even when it already fits, so a portrait phone photo 
 and no stale orientation tag. Android applies the pure affine transform with `Matrix`; Skia's
 decoder already applies the EXIF origin on desktop. Camera captures on Android join this path: the
 Image slot menu opens **Camera** at once (asking camera permission only on that tap), its result is
-held for the next page tap to place, and the temporary JPEG under `cache/camera/` is read, oriented
-and deleted. **Gallery** opens the picker immediately from the same two-cell grid and follows the
-same hold-then-page-tap placement.
+normalised and inserted centred on the page, then the canvas switches to Select with the new image
+preselected so its handles resize and move it at once (the hand-off desktop `DesktopImagePlacement`
+uses); the temporary JPEG under `cache/camera/` is read, oriented and deleted. **Gallery** opens the
+picker immediately from the same two-cell grid and follows the same centred, preselected insertion.
 `DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte

@@ -17,12 +17,13 @@ the page-local point, which `EditorOverlays` turns into a keyboard dialog (text/
 an `onPickImage` callback up to `MainActivity`'s image insert path. On Android the **Image** slot's
 menu is a two-cell icon grid choosing **Gallery** (first) or **Camera** (second): the first tap still
 activates placement, the second tap when active or a long-press opens the menu, and tapping a choice
-opens that source immediately. The returned picture is normalised off the UI thread and held for the
-next page tap, which places it at that point; a page tap with nothing held opens the gallery directly.
-Camera permission is requested only when **Camera** is tapped; the capture writes a temporary JPEG
-under `cache/camera/`, reads and normalises it off the UI thread, and deletes it.
+opens that source immediately. The returned picture is normalised off the UI thread, inserted centred
+on the page as one undoable edit, then selected after switching the canvas to **Select** so it can be
+moved and resized at once; a page tap with the Image tool opens the gallery on that page. Camera
+permission is requested only when **Camera** is tapped; the capture writes a temporary JPEG under
+`cache/camera/`, reads and normalises it off the UI thread, and deletes it.
 The chosen content is inserted via
-`insertText` / `insertTex` / `insertImage` — each a single undoable edit appended to the page's top
+`insertText` / `insertTex` / `insertImage` / `insertImageCentered` — each a single undoable edit appended to the page's top
 layer. Tapping an existing text box reopens it for editing (clearing the content deletes it);
 matched by element identity. The view keeps the loaded document intact and only appends/edits, so
 every page, layer, and element round-trips through save.

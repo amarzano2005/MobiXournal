@@ -128,4 +128,13 @@ class ElementEditsTest {
         assertFalse(ElementEdits.hitsText(one, 1.0, 30.0))
         assertTrue(ElementEdits.hitsText(three, 1.0, 30.0))
     }
+
+    @Test fun centeredImageOriginStraddlesThePageCentre() {
+        assertEquals(306.0 to 396.0, ElementEdits.centeredImageOrigin(612.0, 792.0, 0.0, 0.0))
+        assertEquals(186.0 to 276.0, ElementEdits.centeredImageOrigin(612.0, 792.0, 240.0, 240.0))
+    }
+
+    @Test fun centeredImageOriginKeepsAnOversizedImageOnThePage() {
+        assertEquals(0.0 to 0.0, ElementEdits.centeredImageOrigin(100.0, 100.0, 240.0, 240.0))
+    }
 }
