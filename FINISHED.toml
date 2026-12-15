@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "add-grid-to-android-new-documents-brand-mark-drawables"
+title = "Add grid to Android New documents brand mark drawables"
+description = "Added clipped Marcata (#41414D, 4px) and Discreta (#CBD5E1, 3px) grids to app/src/main/res/drawable/ic_brand_mark_dark.xml and ic_brand_mark_light.xml for DocumentFormatMark (New documents, Onboarding, Export). Verified with scripts/verify.sh --build-apk, signed APK MobiXournal-2.7.0.apk, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "glyph: clipped engineering grid added to ic_brand_mark_dark/light matching launcher icon contrast; parity: Android New documents .mobix card now matches Desktop DocumentsSettings icon.png; tests: scripts/verify.sh --build-apk passed"
+
+[[task]]
 id = "increase-grid-visibility-on-dark-and-light-app-icons"
 title = "Increase grid visibility on dark and light app icons"
 description = "Updated app/src/main/res/drawable/ic_launcher_background_dark.xml (#41414D, strokeWidth 4) and ic_launcher_background_light.xml (#CBD5E1, strokeWidth 3); regenerated all 20 Android mipmap PNGs (mdpi-xxxhdpi), desktop/src/main/resources/icon.png, desktop/icon/mobixournal.png, desktop/icon/mobixournal.ico, and docs/assets/{logo,logo-light,banner-lockup,og-image}.png. Verified with :app:testDebugUnitTest guards (DocsGuardTest, SourceStructureTest, etc.), signed release APK (MobiXournal-2.7.0.apk), and :desktop:createDistributable."

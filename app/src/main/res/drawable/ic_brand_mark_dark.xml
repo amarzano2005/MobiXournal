@@ -4,9 +4,16 @@
     android:height="96dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <path
-        android:fillColor="#161618"
-        android:pathData="M96,0h320a96,96 0 0,1 96,96v320a96,96 0 0,1 -96,96h-320a96,96 0 0,1 -96,-96v-320a96,96 0 0,1 96,-96z" />
+    <group>
+        <clip-path android:pathData="M96,0h320a96,96 0 0,1 96,96v320a96,96 0 0,1 -96,96h-320a96,96 0 0,1 -96,-96v-320a96,96 0 0,1 96,-96z" />
+        <path
+            android:fillColor="#161618"
+            android:pathData="M0,0h512v512h-512z" />
+        <path
+            android:strokeColor="#41414D"
+            android:strokeWidth="4"
+            android:pathData="M64,0v512 M128,0v512 M192,0v512 M256,0v512 M320,0v512 M384,0v512 M448,0v512 M0,64h512 M0,128h512 M0,192h512 M0,256h512 M0,320h512 M0,384h512 M0,448h512" />
+    </group>
     <group
         android:pivotX="256"
         android:pivotY="256"
