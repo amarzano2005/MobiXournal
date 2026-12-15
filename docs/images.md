@@ -78,7 +78,10 @@ magic-byte table and EXIF orientation parser/transform live in `mobix-core` (`Im
 non-normal EXIF orientation (JPEG APP1, WebP EXIF, PNG eXIf) is rotated or flipped upright before
 resizing and is re-encoded even when it already fits, so a portrait phone photo keeps upright pixels
 and no stale orientation tag. Android applies the pure affine transform with `Matrix`; Skia's
-decoder already applies the EXIF origin on desktop. `DesktopImageCache` keeps
+decoder already applies the EXIF origin on desktop. Camera captures on Android join this path: the
+Image slot menu arms **Take photo** (asking camera permission only on that tap), the page tap opens
+the camera, and the temporary JPEG under `cache/camera/` is read, oriented and deleted.
+`DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte
 reference + 128 px size bucket), draws the nearest cached bitmap while a new size decodes, and never
@@ -88,8 +91,8 @@ blacklists a decode failure forever.
 read-only document refuses a drop with the read-only notice instead of reading the file. An image drop
 is handed to the host through `DrawingSurfaceView.onExternalImage`; its bytes are read and normalised
 off the UI thread (`MainActivity.inBackground`), then `EditAdmission.finishImageDrop` re-checks the
-source tab and read-only state before inserting at the drop point. Desktop drops
-map the AWT window point through the canvas window origin, density and `Viewport.toPage`
+source tab and read-only state before inserting at the drop point.
+Desktop drops map the AWT window point through the canvas window origin, density and `Viewport.toPage`
 (`DesktopDropTarget.pageCenterForDrop`), falling back to the visible page centre outside the canvas.
 SVG data URIs label PNG/JPEG/GIF/WebP from magic bytes (`PageSvgWriter.mimeOf`), and desktop PDF export
 decodes WebP via Skia when `ImageIO` cannot read the bytes.

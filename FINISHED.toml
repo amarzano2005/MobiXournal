@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobile-image-camera-gallery-menu"
+title = "Add camera and gallery menu to mobile Image slot"
+description = "The Android Image slot on the main rail and focus bar now carries a camera/gallery menu: first tap activates placement, second tap or long-press opens the source menu with Take photo and Choose from gallery, and choosing a source activates Image so the next page tap opens that source at the tap point. Camera permission is declared in the manifest and requested at runtime only when Take photo is tapped; denial shows the in-app toast and keeps the previous source. Camera capture uses a temporary JPEG in cache/camera via FileProvider, reads and normalises it off the UI thread through the shared EXIF path, inserts it through the existing tab/read-only admission check, and deletes the temp file after read or cancel. Gallery and dropped images share the background insert path. New pure ImageInsertSourceTest pins the gallery default and camera-only permission flag. Docs updated: docs/chrome.md, docs/element-authoring.md, docs/images.md, docs/testing.md. Verified with ImageInsertSourceTest, DocClaimsTest, DocsGuardTest, SourceStructureTest, ManifestIntentFilterTest, the app UI test package, EditAdmissionTest, ImageElementCacheKeyTest, ImageBackgroundCacheTest, :desktop:createDistributable and scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "material: text-only source rows inside the existing ToolbarMenu floating glass popup; tokens: existing rail slot, MenuChevron and OptionMenuItem spacing and colour tokens with no new tokens; glyph: existing ToolGlyph.IMAGE face and MenuChevron indicator with no new glyph; states: menu rows keep clickable ripple and the chosen source shows primary ink with a check while camera denial gives the in-app toast; copy: Take photo and Choose from gallery in sentence case plus the camera permission toast; keyboard: existing tap-again and long-press menu gestures and no new shortcut; parity: Android-only Image slot on the rail and focus bar with desktop insertion unchanged; docs: docs/chrome.md docs/element-authoring.md docs/images.md and docs/testing.md updated; tests: ImageInsertSourceTest and the existing app guard and UI suites"
+
+[[task]]
 id = "exif-orientation-before-normalise"
 title = "Apply EXIF orientation before normalising inserted photos"
 description = "Inserted photos apply EXIF orientation before resizing and re-encoding: shared mobix-core ExifOrientation parses orientation from JPEG APP1, WebP EXIF and PNG eXIf and ExifTransform defines the upright affine map; Android ImageNormalize rotates or flips encoded pixels with Matrix and re-encodes even when the picture already fits; desktop DesktopImageNormalizer uses Skia decoded EXIF origin and re-encodes rotated fitting photos to strip the stale tag. ExifOrientationTest pins the parser, all eight orientation corner maps and portrait upright sizing; DesktopImagePlacementTest verifies a JPEG with EXIF 6 becomes upright 2x4 with red at the top and blue at the bottom and no EXIF tag. Docs updated in docs/images.md, docs/desktop-editing.md and docs/testing.md. Verified with ExifOrientationTest, ImageNormalizationTest, DesktopImagePlacementTest, app unit tests, DocsGuardTest, SourceStructureTest, :desktop:createDistributable and scripts/release-apk.sh."

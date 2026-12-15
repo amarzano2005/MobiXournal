@@ -70,6 +70,10 @@ fun SideToolbar(
     favoritesCallbacks: ToolbarFavoritesCallbacks,
     layerCallbacks: ToolbarLayerCallbacks,
     pageCallbacks: ToolbarPagesCallbacks,
+    /** Which source the Image slot arms for the next page placement. */
+    imageSource: ImageInsertSource = DEFAULT_IMAGE_INSERT_SOURCE,
+    /** Runs the camera/gallery source choice; camera permission is requested only for Take photo. */
+    onImageSourcePick: (ImageInsertSource) -> Unit = {},
     railOrder: List<String> = emptyList(),
     railHidden: Set<String> = emptySet(),
     modifier: Modifier = Modifier,
@@ -102,6 +106,8 @@ fun SideToolbar(
                             // composition snapshot, and the second write would drop the first — the slot's
                             // face would revert and the picked member's tick would never appear.
                             onPick = { picked -> onToolGroupPick(group, picked) },
+                            imageSource = imageSource,
+                            onImageSourcePick = onImageSourcePick,
                         )
                     } else when (item.id) {
                         // One slot, both errands: the three favourite colours for the tool in play, and the
@@ -280,8 +286,12 @@ private fun ToolGroupButton(
     active: Boolean,
     onTool: (EditorTool) -> Unit,
     onPick: (EditorTool) -> Unit,
+    imageSource: ImageInsertSource,
+    onImageSourcePick: (ImageInsertSource) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val isImageSlot = group.id == "insert"
+    val hasMenu = members.size > 1 || isImageSlot
     val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
     val shape = ModernTheme.railSlotShape
     val buttonSize = LocalRailSlotSize.current
@@ -293,9 +303,9 @@ private fun ToolGroupButton(
                 .then(if (active) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
                 .combinedClickable(
                     // First tap activates the shown tool; once this slot is the live one, the next
-                    // tap opens the picker instead. An open menu's own dismiss handles closing it.
-                    onClick = { if (active && members.size > 1) open = true else onTool(selected) },
-                    onLongClick = { if (members.size > 1) open = true },
+                    // tap opens its menu instead. An open menu's own dismiss handles closing it.
+                    onClick = { if (active && hasMenu) open = true else onTool(selected) },
+                    onLongClick = { if (hasMenu) open = true },
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -308,11 +318,14 @@ private fun ToolGroupButton(
                 modifier = Modifier.size(buttonSize / 2),
             )
         }
-        // Only a group with something to choose wears the chevron; a single-member slot is a plain
-        // button and must not look like it opens a menu.
-        if (members.size > 1) MenuChevron()
+        // A slot with a menu wears the chevron; a plain single-member button does not.
+        if (hasMenu) MenuChevron()
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
-            ToolGroupPicker(group, members, selected) { picked -> onPick(picked); open = false }
+            if (isImageSlot) {
+                ImageSourceMenu(imageSource) { source -> onImageSourcePick(source); open = false }
+            } else {
+                ToolGroupPicker(group, members, selected) { picked -> onPick(picked); open = false }
+            }
         }
     }
 }

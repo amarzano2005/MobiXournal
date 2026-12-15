@@ -43,7 +43,6 @@ import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.KaraokeFrameDriver
 import com.mobixournal.render.PdfFonts
 import com.mobixournal.render.useExportFonts
-import com.mobixournal.render.Placement
 import com.mobixournal.render.TextPdfGenerator
 import com.mobixournal.render.onStylusButtonKey
 import com.mobixournal.tabs.TabSessions
@@ -104,8 +103,8 @@ class MainActivity : ComponentActivity() {
 
     internal val surface: DrawingSurfaceView? get() = pane.surface
 
-    /** Where a pending image-insert tap landed, kept until the SAF picker returns the image bytes. */
-    internal var pendingImagePlacement: Placement? = null
+    /** Gallery/camera insertion for a page-placement tap, with one pending placement at a time. */
+    internal val imageInsert = ImageInsertController(this)
 
     /**
      * The PDF the picker handed back, read and waiting for the reader to say which pages and where
@@ -266,11 +265,6 @@ class MainActivity : ComponentActivity() {
 
     /** Existing audio clip name on the active page/tab prompting for overwrite consent. */
     internal val pendingAudioOverwriteClip = mutableStateOf<String?>(null)
-
-    private val pickImageLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let { insertPickedImage(it) }
-        }
 
     private val openLauncher =
         registerForActivityResult(OpenDocumentForEditing()) { uri ->
@@ -515,10 +509,7 @@ class MainActivity : ComponentActivity() {
                     onSavePortableCopy = { portableCopyLauncher.launch(suggestedPortableCopyName()) },
                     onShare = ::shareDocument,
                     onExportPageSvg = { exportPageSvgLauncher.launch(suggestedPageImageName("svg")) },
-                    onPickImage = { placement ->
-                        pendingImagePlacement = placement
-                        pickImageLauncher.launch(arrayOf("image/*"))
-                    },
+                    onPickImage = { placement, source -> imageInsert.pick(placement, source) },
                     onSurfaceCreated = { index, view ->
                         val p = panes[index]
                         p.surface = view

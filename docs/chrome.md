@@ -152,13 +152,13 @@ whose secondary-toolbar buttons carry a variant submenu — get the same row tre
 two to a row: the live kind is tinted, and the kind that has a dialog behind it (the scalene, whose
 angles are configurable) keeps its pencil so picking it and opening that dialog stays one gesture.
 Every button is a radio item and the slot's live member is tinted in the primary container colour — the same
-"this one is on" language as the rail — so the picker reads as one setting with several choices. A tool slot whose group has **more than one member** wears a small **chevron in its bottom-right
-corner** (`BoxScope.MenuChevron`, `ToolbarPopup.kt`, drawn by `ToolGroupButton`), so a slot that can
-be re-faced reads at a glance differently from one that just activates a single tool; the panel
-pop-ups (`ToolbarPopupButton`) deliberately do **not** wear it — they each open a panel, not a
-submenu of alternatives. The **insert** group carries one member — **Image**, the file/gallery
-picker — while text authoring lives in its own sibling **text** group (Text, LaTeX), so the rail
-keeps pictures and typed content in separate slots. A pick writes
+"this one is on" language as the rail — so the picker reads as one setting with several choices. A tool slot with a menu wears a small **chevron in its bottom-right corner**
+(`BoxScope.MenuChevron`, `ToolbarPopup.kt`, drawn by `ToolGroupButton`), so a slot can be re-faced or
+choose a picture source at a glance; the panel pop-ups (`ToolbarPopupButton`) do **not** wear it —
+they each open a panel, not a menu of alternatives. The **insert** group carries one member —
+**Image** — whose menu offers **Take photo** and **Choose from gallery**: the first tap activates
+placement, and the next tap on the page opens the chosen source at that point (camera permission is
+requested only when Take photo is picked). Text authoring lives in its own sibling **text** group. A pick writes
 `AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
 one pref, so slots survive a restart) and activates the tool in the same gesture. `selected()` and
 `decodeToolGroupSelections()` both drop non-member entries, so a stale pref degrades to the group's

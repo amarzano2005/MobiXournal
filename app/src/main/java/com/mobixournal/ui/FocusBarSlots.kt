@@ -58,6 +58,16 @@ internal fun FocusBarSlotItem(
 ) {
     val surface = pane.surface
     val displayedTool = pane.heldBarrelTool ?: ui.tool
+    if (kind == FocusBarSlotKind.IMAGE) {
+        FocusImageToolSlot(
+            active = displayedTool == EditorTool.IMAGE,
+            ui = ui,
+            surface = surface,
+            settings = settings,
+            onSettingsChange = onSettingsChange,
+        )
+        return
+    }
     val singleTool = kind.singleEditorTool()
     if (singleTool != null) {
         FocusSingleToolSlot(
@@ -134,7 +144,6 @@ internal fun FocusBarSlotItem(
 
 private fun FocusBarSlotKind.singleEditorTool(): EditorTool? = when (this) {
     FocusBarSlotKind.HAND -> EditorTool.HAND
-    FocusBarSlotKind.IMAGE -> EditorTool.IMAGE
     FocusBarSlotKind.VSPACE -> EditorTool.VERTICAL_SPACE
     FocusBarSlotKind.LINE -> EditorTool.LINE
     FocusBarSlotKind.RECTANGLE -> EditorTool.RECTANGLE
@@ -323,6 +332,51 @@ private fun FocusToolGroupSlot(
                 surface?.activateTool(picked, ui, base, onSettingsChange)
                 open = false
             }
+        }
+    }
+}
+
+/**
+ * Image slot: first tap activates placement; second tap while active or long-press opens the
+ * camera/gallery source menu. Camera permission is requested only when Take photo is picked.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FocusImageToolSlot(
+    active: Boolean,
+    ui: EditorUiState,
+    surface: DrawingSurfaceView?,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val pickSource = rememberImageSourcePicker { source ->
+        ui.imageSource = source
+        surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
+    }
+    val slotSize = LocalRailSlotSize.current
+    val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
+    Box {
+        Box(
+            modifier = Modifier
+                .size(slotSize)
+                .clip(ModernTheme.railSlotShape)
+                .then(if (active) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
+                .combinedClickable(
+                    onClick = {
+                        if (active) open = true
+                        else surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
+                    },
+                    onLongClick = { open = true },
+                )
+                .semantics { contentDescription = "Tool: ${EditorTool.IMAGE.label}" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(EditorTool.IMAGE.icon, contentDescription = null, tint = tint, modifier = Modifier.size(slotSize / 2))
+        }
+        MenuChevron()
+        ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
+            ImageSourceMenu(ui.imageSource) { source -> pickSource(source); open = false }
         }
     }
 }

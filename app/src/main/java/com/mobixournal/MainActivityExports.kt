@@ -3,11 +3,7 @@ package com.mobixournal
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
-import com.mobixournal.panes.EditorPane
 import com.mobixournal.render.DocumentExportSnapshot
-import com.mobixournal.render.EditAdmission
-import com.mobixournal.render.ImageNormalize
-import com.mobixournal.render.Placement
 import com.mobixournal.ui.ShareFormat
 import java.io.File
 import java.io.OutputStream
@@ -106,29 +102,3 @@ private fun MainActivity.exportSnapshot(
 internal fun MainActivity.suggestedPageImageName(extension: String): String =
     suggestedPdfName().removeSuffix(".pdf") + "." + extension
 
-/** Reading an image can involve a remote provider; only placement touches the View. */
-internal fun MainActivity.insertPickedImage(uri: Uri) {
-    val placement = pendingImagePlacement ?: return
-    pendingImagePlacement = null
-    insertImageFromUri(pane, placement, uri)
-}
-
-/** A dropped image follows the picker's background read/normalise path before landing at its drop point. */
-internal fun MainActivity.insertDroppedImage(owner: EditorPane, placement: Placement, uri: Uri) {
-    insertImageFromUri(owner, placement, uri)
-}
-
-private fun MainActivity.insertImageFromUri(owner: EditorPane, placement: Placement, uri: Uri) {
-    val tabId = owner.tabs.active?.id
-    inBackground("Reading image.", { ImageNormalize.normalize(staging.readBytes(uri)) }) { result ->
-        result.onFailure { toast("Image insert failed: ${it.message}") }.onSuccess { bytes ->
-            val surface = owner.surface
-            when (EditAdmission.finishImageDrop(tabId, owner.tabs.active?.id, surface?.isReadOnly == true)) {
-                EditAdmission.ImageDropCompletion.CANCELLED ->
-                    toast("Image insert cancelled: the original tab is no longer selected")
-                EditAdmission.ImageDropCompletion.READ_ONLY -> surface?.notifyReadOnlyBlocked()
-                EditAdmission.ImageDropCompletion.INSERT -> surface?.insertImage(placement, bytes)
-            }
-        }
-    }
-}

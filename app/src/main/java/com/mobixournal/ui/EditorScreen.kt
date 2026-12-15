@@ -309,8 +309,8 @@ fun EditorScreen(
     /** In-app frosted glass toast notification message, or null. */
     glassToast: String? = null,
     onDismissToast: () -> Unit = {},
-    /** An image-placement tap: open the file/gallery picker and insert what it returns. */
-    onPickImage: (Placement) -> Unit,
+    /** An image-placement tap: open the chosen source (gallery or camera) and insert at that point. */
+    onPickImage: (Placement, ImageInsertSource) -> Unit,
     /** A pane's canvas has just been built: its index, then the view. */
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
     settings: AppSettings,
@@ -595,7 +595,7 @@ private fun EditorBody(
     splitView: Boolean,
     onActivePane: (Int) -> Unit,
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
-    onPickImage: (Placement) -> Unit,
+    onPickImage: (Placement, ImageInsertSource) -> Unit,
     /** How many documents each pane holds, so a pane with none can offer the entry inside its half. */
     tabCounts: List<Int>,
     /** The entry screen a pane with no document draws in its own half. */

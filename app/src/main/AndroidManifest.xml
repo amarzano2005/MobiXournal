@@ -8,7 +8,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Photos via the Image slot: requested at runtime only when the user taps Take photo, never at launch. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:name=".MobiXournalApp"
@@ -18,8 +21,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MobiXournal">
-        <!-- The selection clipboard's PNG flavour is a real content:// URI, so another app can take
-             the picture. The provider exposes only cache/clipboard/, never the document store. -->
+        <!-- The selection clipboard's PNG flavour and the camera capture are real content:// URIs, so
+             another app can take or write one file. The provider exposes only the named cache subfolders,
+             never the document store. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

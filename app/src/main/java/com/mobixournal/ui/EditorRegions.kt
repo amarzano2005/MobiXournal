@@ -313,6 +313,10 @@ fun EditorToolbar(
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
+    val pickImageSource = rememberImageSourcePicker { source ->
+        ui.imageSource = source
+        surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
+    }
     SideToolbar(
         modifier = modifier,
         tool = pane.heldBarrelTool ?: ui.tool,
@@ -335,6 +339,8 @@ fun EditorToolbar(
             )
             surface?.activateTool(picked, ui, base, onSettingsChange)
         },
+        imageSource = ui.imageSource,
+        onImageSourcePick = pickImageSource,
         styleCallbacks = rememberToolbarStyleCallbacks(ui, surface, settings, onSettingsChange),
         favoritesCallbacks = ToolbarFavoritesCallbacks(
             penFavorites = settings.penFavorites,
@@ -1093,7 +1099,7 @@ private fun DrawingSurfaceView.bindEditorActions(
     ui: EditorUiState,
     index: Int,
     onActivePane: (Int) -> Unit,
-    onPickImage: (Placement) -> Unit,
+    onPickImage: (Placement, ImageInsertSource) -> Unit,
     getSettings: () -> AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
@@ -1147,7 +1153,7 @@ private fun DrawingSurfaceView.bindEditorActions(
             // stays in hand after it places, so the tap that means "this one" opens that formula's editor
             // instead of asking for the source a second time.
             PlaceKind.TEX -> if (!ui.openPlacedTex(placement)) ui.texPlacement = placement
-            PlaceKind.IMAGE -> onPickImage(placement)
+            PlaceKind.IMAGE -> onPickImage(placement, ui.imageSource)
             // The **Plot** slot's press on paper: the box the graph dialog fills. A press on a plot it made
             // never reaches here — that press is the pick, which selects the plot on the way down
             // (`beginPlacementPress`).
@@ -1202,7 +1208,7 @@ fun EditorPaneView(
     onSettingsChange: (AppSettings) -> Unit,
     onActivePane: (Int) -> Unit,
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
-    onPickImage: (Placement) -> Unit,
+    onPickImage: (Placement, ImageInsertSource) -> Unit,
     /**
      * What the pane draws when it holds no document: the entry screen, **in that half**, so the notebooks
      * closed out of a split can be reopened straight back into it. Null while the pane has a tab, and the
