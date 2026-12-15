@@ -109,6 +109,18 @@ tags = []
 design = "none: internal PDF tile caching and canvas compositing fix with no UI chrome or control surface changes"
 
 [[task]]
+id = "play-store-release-prep"
+title = "Prepare Play Store flavor, targetSdk 35, and signed AAB pipeline"
+description = "Added github and play distribution flavors, moved REQUEST_INSTALL_PACKAGES to app/src/github/AndroidManifest.xml, gated AppUpdates and AboutSection on BuildConfig.ENABLE_IN_APP_UPDATER, bumped compileSdk/targetSdk to 35, and added scripts/release-aab.sh plus CI Play AAB artifact signed with the GitHub release keystore. Verified via :app:testPlayDebugUnitTest, :app:testGithubDebugUnitTest, :mobix-core:test, and scripts/release-aab.sh."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "copy: AboutSection shows 'Updates via Google Play' and hides 'Check for updates' on play flavor; states: github flavor retains Check for updates button and checking state; tests: :app:testPlayDebugUnitTest, :app:testGithubDebugUnitTest, and scripts/release-aab.sh pass"
+
+[[task]]
 id = "highlighter-palette-default-fallback"
 title = "Use HIGHLIGHTER_COLORS directly on upgrade and backup import"
 description = "Unset highlighter_colors, palette.highlighterColours, and imported backups without highlighterColors now default directly to PenPalette.HIGHLIGHTER_COLORS"

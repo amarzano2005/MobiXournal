@@ -255,9 +255,9 @@ export JAVA_HOME ANDROID_HOME ANDROID_SDK_ROOT
 # With no args, finish with the signed release APK via scripts/release-apk.sh (never assembleDebug).
 if [ "$#" -eq 0 ]; then
     if [ -x "$REPO/gradlew" ]; then
-        "$REPO/gradlew" :app:testDebugUnitTest :mobix-core:test :app:compileDebugAndroidTestKotlin
+        "$REPO/gradlew" :app:testGithubDebugUnitTest :mobix-core:test :app:compileGithubDebugAndroidTestKotlin
     else
-        sh "$REPO/gradlew" :app:testDebugUnitTest :mobix-core:test :app:compileDebugAndroidTestKotlin
+        sh "$REPO/gradlew" :app:testGithubDebugUnitTest :mobix-core:test :app:compileGithubDebugAndroidTestKotlin
     fi
     exec sh "$REPO/scripts/release-apk.sh"
 fi

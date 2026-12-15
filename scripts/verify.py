@@ -411,14 +411,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.full:
         for task in (
             ":mobix-core:test",
-            ":app:testDebugUnitTest",
-            ":app:compileDebugAndroidTestKotlin",
+            ":app:testGithubDebugUnitTest",
+            ":app:compileGithubDebugAndroidTestKotlin",
             ":desktop:test",
         ):
             _run_gradle(repo, [task], env)
     else:
         app_guards = GUARD_CLASSES + (ANDROID_UI_EXTRA_CLASSES if args.ui_guards else ())
-        _run_gradle(repo, [":app:testDebugUnitTest", *_tests_args(app_guards)], env)
+        _run_gradle(repo, [":app:testGithubDebugUnitTest", *_tests_args(app_guards)], env)
     if args.ui_guards and not args.full:
         _run_gradle(repo, [":desktop:test", *_tests_args(DESKTOP_UI_GUARD_CLASSES)], env)
     if args.build_apk:

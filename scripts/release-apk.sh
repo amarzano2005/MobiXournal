@@ -51,17 +51,18 @@ VERSION="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)
 
 # --- 1. the unsigned release APK, through the front door ------------------------------------------
 if [ -x "${ANDROID_TOOLCHAIN:-/data/android}/build.sh" ]; then
-    sh scripts/build.sh :app:assembleRelease
+    sh scripts/build.sh :app:assembleGithubRelease
 else
-    sh scripts/host-build.sh :app:assembleRelease
+    sh scripts/host-build.sh :app:assembleGithubRelease
 fi
 
-UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+UNSIGNED="app/build/outputs/apk/github/release/app-github-release-unsigned.apk"
 # The published name, not Gradle's: a download and a release page should both say MobiXournal, and the
 # update check only needs the `.apk` suffix (the tablet's version comes from the tag, not this name).
 SIGNED="app/build/outputs/apk/release/MobiXournal-$VERSION.apk"
 ALIGNED="app/build/outputs/apk/release/app-release-aligned.apk"
-[ -f "$UNSIGNED" ] || die "no unsigned release APK at $UNSIGNED — did :app:assembleRelease run?"
+mkdir -p app/build/outputs/apk/release
+[ -f "$UNSIGNED" ] || die "no unsigned release APK at $UNSIGNED — did :app:assembleGithubRelease run?"
 
 # --- 2. the SDK's build-tools, where zipalign and apksigner live ----------------------------------
 SDK=""

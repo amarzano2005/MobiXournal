@@ -108,9 +108,13 @@ records the offer without raising the card. The standing answers of an offer are
 
 ## What Update now installs
 
-**Android.** The APK is streamed into `cacheDir/updates/`, which only the app's `FileProvider` exposes, and
-handed to the system installer through a read grant. `REQUEST_INSTALL_PACKAGES` lets the app *ask*; Android
-still shows its own prompt the first time, and the reader answers it. Nothing is installed silently.
+**Android.** On the `github` distribution flavor (`BuildConfig.ENABLE_IN_APP_UPDATER = true`), the APK is
+streamed into `cacheDir/updates/`, which only the app's `FileProvider` exposes, and handed to the system
+installer through a read grant. `REQUEST_INSTALL_PACKAGES` (declared only in
+`app/src/github/AndroidManifest.xml`) lets the app *ask*; Android still shows its own prompt the first
+time, and the reader answers it. Nothing is installed silently. The `play` flavor omits
+`REQUEST_INSTALL_PACKAGES`, hides **Check for updates** in `AboutSection`, and reports
+`Updates via Google Play`.
 
 **Windows.** The MSI is streamed beside the system's temporary files and started with `msiexec`, the per-user
 package `docs/tools.md` builds. The package stays there until the next download, so **Install** starts that

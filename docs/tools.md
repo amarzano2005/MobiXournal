@@ -75,10 +75,12 @@ the app on the device, tabs and settings included. **Always generate a signed re
 never `assembleDebug` or bare `:app:assembleRelease` alone, whenever building an APK:**
 `assembleDebug` runs `debuggable` and keeps Compose's debug checks, so on an inked page it is slower;
 and an unsigned release APK cannot be installed on Android.
-`scripts/release-apk.sh` builds `:app:assembleRelease` and signs it with the debug keystore (so it
+`scripts/release-apk.sh` builds `:app:assembleGithubRelease` and signs it with the debug keystore (so it
 upgrades in place, and back), writing `app/build/outputs/apk/release/MobiXournal-<version>.apk` — the
 release asset's name too, with the version read out of `app/build.gradle.kts` rather than copied into
-the script, so a bump moves both.
+the script, so a bump moves both. `scripts/release-aab.sh` builds `:app:bundlePlayRelease` for Google
+Play (`app/build/outputs/bundle/playRelease/MobiXournal-play-<version>.aab`) without
+`REQUEST_INSTALL_PACKAGES`.
 
 Whenever an Antigravity agent builds a signed release APK via `scripts/release-apk.sh` and the
 `gdrive` plugin is available, automatically upload it to Google Drive without waiting for an

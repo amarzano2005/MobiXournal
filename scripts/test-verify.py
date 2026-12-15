@@ -49,8 +49,8 @@ class VerifyScriptTest(unittest.TestCase):
         self.assertEqual(
             [
                 [":mobix-core:test"],
-                [":app:testDebugUnitTest"],
-                [":app:compileDebugAndroidTestKotlin"],
+                [":app:testGithubDebugUnitTest"],
+                [":app:compileGithubDebugAndroidTestKotlin"],
                 [":desktop:test"],
             ],
             gradle_calls,
@@ -65,7 +65,7 @@ class VerifyScriptTest(unittest.TestCase):
             rc = verify.main(["--ui-guards", "--skip-distributable"])
         self.assertEqual(0, rc)
         self.assertEqual(2, len(gradle_calls))
-        self.assertEqual(":app:testDebugUnitTest", gradle_calls[0][0])
+        self.assertEqual(":app:testGithubDebugUnitTest", gradle_calls[0][0])
         for cls in (*verify.GUARD_CLASSES, *verify.ANDROID_UI_EXTRA_CLASSES):
             self.assertIn(cls, gradle_calls[0])
         self.assertEqual(":desktop:test", gradle_calls[1][0])

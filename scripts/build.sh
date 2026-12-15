@@ -21,7 +21,7 @@ fi
 # named here too, so an `androidTest` that stopped compiling fails this loop rather than the push.
 # With no args, finish with the signed release APK via scripts/release-apk.sh (never assembleDebug).
 if [ "$#" -eq 0 ]; then
-    "$TOOLCHAIN/build.sh" "$REPO" :app:testDebugUnitTest :mobix-core:test :app:compileDebugAndroidTestKotlin
+    "$TOOLCHAIN/build.sh" "$REPO" :app:testGithubDebugUnitTest :mobix-core:test :app:compileGithubDebugAndroidTestKotlin
     exec sh "$REPO/scripts/release-apk.sh"
 fi
 

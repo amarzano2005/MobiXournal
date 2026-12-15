@@ -79,9 +79,10 @@ class CiCoverageTest {
     @Test
     fun `the local front doors compile the instrumented tests`() {
         val doors = listOf("scripts/build.sh", "scripts/host-build.sh")
+        val compilePattern = Regex("""compile\w*DebugAndroidTestKotlin""")
         val problems = doors.filterNot { door ->
             File(repoRoot(), door).takeIf { it.isFile }?.readText()
-                ?.contains("compileDebugAndroidTestKotlin") == true
+                ?.let { compilePattern.containsMatchIn(it) } == true
         }
         assertTrue(
             "these front doors no longer compile the instrumented tests in their default tasks: " +

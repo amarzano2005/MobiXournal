@@ -319,14 +319,18 @@ private fun BuildIdentity(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Button(
-                            onClick = onCheck,
-                            enabled = !checking,
-                            shape = SettingsActionShape,
-                            modifier = Modifier.weight(1f).height(40.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                        ) {
-                            Text(if (checking) "Checking…" else "Check for updates")
+                        if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+                            Button(
+                                onClick = onCheck,
+                                enabled = !checking,
+                                shape = SettingsActionShape,
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                            ) {
+                                Text(if (checking) "Checking…" else "Check for updates")
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
                         }
                         GitHubIconButton(onOpenProject)
                     }
@@ -346,14 +350,16 @@ private fun BuildIdentityActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(
-            onClick = onCheck,
-            enabled = !checking,
-            shape = SettingsActionShape,
-            modifier = Modifier.height(40.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-        ) {
-            Text(if (checking) "Checking…" else "Check for updates")
+        if (BuildConfig.ENABLE_IN_APP_UPDATER) {
+            Button(
+                onClick = onCheck,
+                enabled = !checking,
+                shape = SettingsActionShape,
+                modifier = Modifier.height(40.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+            ) {
+                Text(if (checking) "Checking…" else "Check for updates")
+            }
         }
         GitHubIconButton(onOpenProject)
     }

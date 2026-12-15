@@ -101,17 +101,19 @@ object AppUpdates {
      * different version string, so it is offered again.
      */
     fun checkOnLaunch(context: Context) {
-        if (asked) return
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER || asked) return
         asked = true
         check(context, fromLaunch = true)
     }
 
     /** The About row's command — the same check, with the answer reported either way. */
     fun check(context: Context) {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         check(context, fromLaunch = false)
     }
 
     private fun check(context: Context, fromLaunch: Boolean) {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         if (phase == UpdatePhase.CHECKING || phase == UpdatePhase.DOWNLOADING) return
         phase = UpdatePhase.CHECKING
         failure = null
@@ -137,6 +139,7 @@ object AppUpdates {
 
     /** The dialog's **Update now**: download the APK, then hand it to Android's installer. */
     fun updateNow(context: Context) {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val current = release ?: return
         if (phase == UpdatePhase.DOWNLOADING) return
         phase = UpdatePhase.DOWNLOADING
@@ -185,6 +188,7 @@ object AppUpdates {
 
     /** The dialog's **Install**: ask Android's installer again for a download already in hand. */
     fun installNow(context: Context) {
+        if (!BuildConfig.ENABLE_IN_APP_UPDATER) return
         val file = downloadedFile ?: return
         install(context, file)
     }
@@ -217,15 +221,19 @@ object AppUpdates {
     }
 
     /** The one line About prints under its command — the same copy the card reads. */
-    fun statusLine(): String = updateStatusLine(
-        phase = phase,
-        version = release?.version,
-        current = BuildConfig.VERSION_NAME,
-        failure = failure,
-        progress = progress,
-        totalBytes = totalBytes,
-        platform = UpdatePlatform.ANDROID,
-    )
+    fun statusLine(): String = if (!BuildConfig.ENABLE_IN_APP_UPDATER) {
+        "Updates via Google Play"
+    } else {
+        updateStatusLine(
+            phase = phase,
+            version = release?.version,
+            current = BuildConfig.VERSION_NAME,
+            failure = failure,
+            progress = progress,
+            totalBytes = totalBytes,
+            platform = UpdatePlatform.ANDROID,
+        )
+    }
 
     /**
      * The newer release, or null when this build already is the latest.

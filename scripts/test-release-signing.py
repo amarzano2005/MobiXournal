@@ -24,7 +24,7 @@ class SigningTest(unittest.TestCase):
             if gradle:
                 (root / "app" / "build.gradle.kts").write_text(
                     'android {\n    defaultConfig {\n        versionName = "1.2.3"\n    }\n}\n')
-            (scripts / "host-build.sh").write_text("#!/bin/sh\nmkdir -p app/build/outputs/apk/release\n: > built\n: > app/build/outputs/apk/release/app-release-unsigned.apk\n")
+            (scripts / "host-build.sh").write_text("#!/bin/sh\nmkdir -p app/build/outputs/apk/github/release\n: > built\n: > app/build/outputs/apk/github/release/app-github-release-unsigned.apk\n")
             sdk = root / "sdk" / "build-tools" / "1.0"
             sdk.mkdir(parents=True)
             align = sdk / "zipalign"

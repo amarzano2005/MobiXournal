@@ -9,12 +9,12 @@ val pdfboxAar: Configuration by configurations.creating { isTransitive = false }
 
 android {
     namespace = "com.mobixournal"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.mobixournal"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         // The tablet app's own line, at 2.0.0. The Windows window numbers itself separately
         // (desktop/build.gradle.kts, from 1.0.0): no version is derived from the other, and
         // `scripts/todo.sh versions` reads both.
@@ -23,9 +23,35 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("MOBIX_ANDROID_KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("MOBIX_ANDROID_STORE_PASSWORD")
+                keyAlias = System.getenv("MOBIX_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("MOBIX_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "false")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (!System.getenv("MOBIX_ANDROID_KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
