@@ -28,6 +28,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font
 import org.apache.pdfbox.pdmodel.graphics.blend.BlendMode
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * One page's annotation layers written into a PDF page as **vector** content, by the **desktop's**
@@ -41,7 +42,7 @@ import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
  * built is a change in one place.
  *
  * What stays shell-side is what only this platform can do: mapping a [PdfFontFace] to a base-14
- * `PDType1Font`, decoding an image's bytes with `ImageIO`, and the graphics-state calls. An op that throws
+ * `PDType1Font`, decoding an image's bytes with `ImageIO` (falling back to Skia for WebP), and the graphics-state calls. An op that throws
  * is skipped rather than aborting the page, exactly as the app's emitter does.
  *
  * The library difference that costs the most care is colour: the Android port's
@@ -200,14 +201,27 @@ internal class DesktopPdfPainter(private val fonts: DesktopPdfFonts = DesktopPdf
     }
 
     /**
-     * An image op carries the document's own encoded bytes, because decoding is the one step with no
-     * platform-free implementation: the app decodes with `BitmapFactory`, the window with `ImageIO`. A
-     * picture that will not decode is skipped, leaving the rest of the page intact.
+     * An image op carries the document's own encoded bytes. `ImageIO` reads PNG/JPEG/GIF directly
+     * but has no WebP reader, so when it refuses the bytes Skia decodes them and re-encodes PNG for
+     * PDFBox. A picture that will not decode either way is skipped, leaving the rest of the page intact.
      */
     private fun image(doc: PDDocument, cs: PDPageContentStream, op: PdfImage) {
-        val decoded: BufferedImage = ImageIO.read(ByteArrayInputStream(op.data)) ?: return
+        val decoded: BufferedImage = decodeImage(op.data) ?: return
         val xobj = LosslessFactory.createFromImage(doc, decoded)
         cs.drawImage(xobj, op.left, op.bottom, op.width, op.height)
+    }
+
+    private fun decodeImage(bytes: ByteArray): BufferedImage? {
+        ImageIO.read(ByteArrayInputStream(bytes))?.let { return it }
+        val png = runCatching {
+            val image = SkiaImage.makeFromEncoded(bytes)
+            try {
+                image.encodeToData()?.bytes
+            } finally {
+                image.close()
+            }
+        }.getOrNull() ?: return null
+        return ImageIO.read(ByteArrayInputStream(png))
     }
 
     /** Build a polyline on [cs] from already-transformed points. Closes if [close] is true. */

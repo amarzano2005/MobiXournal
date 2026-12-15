@@ -2,6 +2,7 @@ package com.mobixournal.render
 
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.ImageElement
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.Stroke
@@ -97,6 +98,19 @@ class PageSvgWriterTest {
         assertEquals("each cell is written once", 1, count(with, ">Parametro<"))
         assertEquals("including the header's second cell", 1, count(with, ">Formula<"))
         assertEquals("and nothing of it leaks into a page without one", 0, count(without, "Parametro"))
+    }
+
+    @Test
+    fun imageDataUrisLabelGifAndWebpByMagicBytes() {
+        val gif = ImageElement(10.0, 10.0, 60.0, 60.0, "GIF89a".toByteArray() + ByteArray(4))
+        val webp = ImageElement(
+            10.0, 80.0, 60.0, 130.0,
+            "RIFF".toByteArray() + byteArrayOf(0, 0, 0, 0) + "WEBP".toByteArray(),
+        )
+        val svg = PageSvgWriter.write(page(gif, webp))
+
+        assertTrue("GIF bytes are labelled image/gif", svg.contains("data:image/gif;base64,"))
+        assertTrue("WebP bytes are labelled image/webp", svg.contains("data:image/webp;base64,"))
     }
 
     @Test

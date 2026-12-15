@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.mobixournal.render.DocumentExportSnapshot
+import com.mobixournal.render.ImageNormalize
 import com.mobixournal.ui.ShareFormat
 import java.io.File
 import java.io.OutputStream
@@ -108,7 +109,7 @@ internal fun MainActivity.insertPickedImage(uri: Uri) {
     pendingImagePlacement = null
     val owner = pane
     val tabId = owner.tabs.active?.id
-    inBackground("Reading image.", { staging.readBytes(uri) }) { result ->
+    inBackground("Reading image.", { ImageNormalize.normalize(staging.readBytes(uri)) }) { result ->
         result.onFailure { toast("Image insert failed: ${it.message}") }.onSuccess { bytes ->
             if (owner.tabs.active?.id == tabId) owner.surface?.insertImage(placement, bytes)
             else toast("Image insert cancelled: the original tab is no longer selected")

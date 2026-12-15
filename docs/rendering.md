@@ -109,9 +109,9 @@ pressure's per-segment widths, a text run at its baseline, an image at its box) 
 that list with one arm per op and `runCatching` around each, so one unencodable op is skipped instead of
 losing the page. `PdfVectorPainter` is the app's replay through `pdfbox-android`; `DesktopPdfPainter` is
 the window's through `org.apache.pdfbox` — arms in the same order, the same graphics state, and the only
-differences the ones the platforms force (images decode with `ImageIO` rather than `BitmapFactory`, and
-Apache PDFBox has no `setStrokingArgb`, so the colour is split into three channels while the alpha stays
-in the state). `DesktopPdfPainterTest` reads the produced content stream, so the claim that the PC prints
+differences the ones the platforms force (images decode with `ImageIO`, falling back to Skia for WebP,
+rather than `BitmapFactory`, and Apache PDFBox has no `setStrokingArgb`, so the colour is split into
+three channels while the alpha stays in the state). `DesktopPdfPainterTest` reads the produced content stream, so the claim that the PC prints
 the tablet's page is checked against the plan's own colours rather than against a guess.
 
 **A page is its paper and its ink, and both come from the plan.** `PdfPagePlan.paper` compiles the sheet

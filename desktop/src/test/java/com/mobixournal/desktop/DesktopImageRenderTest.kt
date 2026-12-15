@@ -71,6 +71,24 @@ class DesktopImageRenderTest {
     }
 
     @Test
+    fun cacheEvictsWhenDecodedBytesExceedTheBudget() {
+        try {
+            DesktopImageCache.resetForTest(budgetBytes = 1500)
+            val first = ImageElement(0.0, 0.0, 10.0, 10.0, samplePng(16, 16, 0xFFFF0000.toInt()))
+            val second = ImageElement(0.0, 0.0, 10.0, 10.0, samplePng(16, 16, 0xFF00FF00.toInt()))
+            assertNotNull(DesktopImageCache.get(first))
+            assertNotNull(DesktopImageCache.get(second))
+            assertTrue(
+                "decoded cache stays under its byte budget",
+                DesktopImageCache.cachedBytesForTest() <= 1500,
+            )
+            assertEquals("the least-recently-used decode is evicted", 1, DesktopImageCache.entryCountForTest())
+        } finally {
+            DesktopImageCache.resetForTest()
+        }
+    }
+
+    @Test
     fun renderPageBitmapPaintsImageElementAtBounds() {
         val png = samplePng(10, 10, 0xFFFF0000.toInt())
         val element = ImageElement(20.0, 20.0, 40.0, 40.0, png)

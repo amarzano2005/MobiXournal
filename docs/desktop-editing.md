@@ -192,9 +192,15 @@ Images are living document elements (ImageElement) on the active layer:
     own rule ([selection.md](selection.md)) — rather than back at the spot they were copied from, which a pan
     or a zoom may have left off screen.
   - **Drag-and-drop**: Dropping an image file onto the window displays a hover overlay and places the
-    element on the page. Dropping a PDF or notebook routes to document open or PDF append workflows.
+    element on the page. The window point is mapped through the canvas origin, density and viewport
+    (`DesktopDropTarget.pageCenterForDrop`); a drop outside the canvas falls back to the visible page
+    centre. Dropping a PDF or notebook routes to document open or PDF append workflows.
 - **Placement geometry**: Initial placement preserves the image's native aspect ratio, sized to fit
-  comfortably within the visible page bounds and recorded as a single undo step.
+  comfortably within the visible page bounds and recorded as a single undo step. An inserted picture
+  larger than 2048 px on its longest edge is scaled down and re-encoded in its own format on both
+  shells (`ImageNormalization`; desktop via `DesktopImageNormalizer`); smaller pictures keep their bytes.
+- **Exports**: SVG data URIs label PNG/JPEG/GIF/WebP from magic bytes, and desktop PDF export falls
+  back to Skia for WebP photos `ImageIO` cannot read.
 - **Selection and aspect-ratio handles**:
   - Every selection — an image, ink, a living figure — wears the selection's eight handles: the four corner
     squares and the four edge-midpoint ones, but for a line or an arrow, which carries its two length squares

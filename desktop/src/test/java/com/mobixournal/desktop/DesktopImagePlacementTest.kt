@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * Headless test for image placement arithmetic, file insertion, undo/redo, and selection hand-over.
@@ -120,6 +121,21 @@ class DesktopImagePlacementTest {
         assertTrue(tab.canRedo)
         assertTrue(tab.redo())
         assertEquals(1, tab.document.page(0).layers[0].elements.size)
+    }
+
+    @Test
+    fun insertBytesDownscalesLargePhotoToSharedCeiling() {
+        val (state, tab) = newTab()
+        assertTrue(DesktopImagePlacement.insertBytes(state, tab, samplePng(3000, 1500)))
+
+        val image = tab.document.page(0).layers[0].elements.single() as ImageElement
+        val decoded = SkiaImage.makeFromEncoded(image.data)
+        try {
+            assertEquals("longest edge is clamped to 2048", 2048, decoded.width)
+            assertEquals("aspect ratio is preserved", 1024, decoded.height)
+        } finally {
+            decoded.close()
+        }
     }
 
     @Test

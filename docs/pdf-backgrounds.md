@@ -29,9 +29,10 @@ from `ActivityManager.memoryClass`), so a PDF-backed document has a single memor
 `charge`s each bitmap it rasterises; over the total, the budget asks its clients to `trim` — the
 *other* clients first, the one that just allocated last, so this frame's pixels survive. `InkCache.trim` gives back off-screen pages first,
 `PdfPageCache.trim` its least-recently-used entries (pinned tiles last), and
-`ElementRenderer.trim` its least-recently-drawn embedded images (keyed by element *identity*, since
-an `ImageElement`'s `equals` compares whole byte arrays; `ElementRenderer.close` recycles them and
-leaves the budget when the surface is torn down). Trimmed bitmaps are dropped but never recycled:
+`ElementRenderer.trim` its least-recently-drawn embedded images (keyed by byte-array reference and a
+128 px draw-size bucket, so a moved or resized copy reuses the decode; while a new bucket decodes the
+nearest cached bitmap is drawn as a stand-in, failed decodes retry after a short back-off, and
+`ElementRenderer.close` recycles them and leaves the budget when the surface is torn down). Trimmed bitmaps are dropped but never recycled:
 another thread's trim can hit a bitmap the drawing thread holds for this frame. **No lock is held across a charge, in either direction**: `BitmapBudget` never calls a client
 back while holding its lock, and `BitmapLruCache.put` releases the *cache* lock before charging —
 because a charge reaches into every other client's `trim`, which takes that client's lock. Holding

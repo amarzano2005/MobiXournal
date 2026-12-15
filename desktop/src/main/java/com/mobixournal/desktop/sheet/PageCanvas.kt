@@ -164,7 +164,7 @@ internal fun PageCanvas(
 ) {
     // The page, its drafts and the two readings the gesture scope shares: one call (`PageCanvasMemory`).
     val state = rememberPageCanvasMemory(tab, ink, circuitKind, onPlaceLiving, onEdited)
-    BoxWithConstraints(modifier.nibReporting(state.canvas.memory, state.density, hud)) {
+    BoxWithConstraints(modifier.nibReporting(state.canvas.memory, state.density, hud, tab)) {
         CanvasBox(
             tab = tab,
             page = state.page,

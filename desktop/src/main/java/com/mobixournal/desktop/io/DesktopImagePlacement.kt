@@ -14,7 +14,6 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.imageio.ImageIO
-import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * Image element placement arithmetic and commands for Desktop.
@@ -111,10 +110,9 @@ internal object DesktopImagePlacement {
         bytes: ByteArray,
         targetCenter: Pair<Double, Double>? = null,
     ): Boolean {
-        val skia = runCatching { SkiaImage.makeFromEncoded(bytes) }.getOrNull() ?: return false
-        val width = skia.width.toDouble()
-        val height = skia.height.toDouble()
-        skia.close()
+        val normalized = DesktopImageNormalizer.normalize(bytes) ?: return false
+        val width = normalized.width.toDouble()
+        val height = normalized.height.toDouble()
 
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
         val center = targetCenter ?: tab.visiblePageCenter(page)
@@ -135,7 +133,7 @@ internal object DesktopImagePlacement {
             top = bounds.top,
             right = bounds.right,
             bottom = bounds.bottom,
-            data = bytes,
+            data = normalized.bytes,
         )
 
         val placed = placeLivingElement(tab, element) { index -> state.edited(tab, index) }
@@ -183,6 +181,7 @@ internal object DesktopImagePlacement {
         }.getOrNull() ?: return false
 
         val pngBytes = imageToPngBytes(awtImage) ?: return false
+        val normalized = DesktopImageNormalizer.normalize(pngBytes) ?: return false
 
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
         val center = targetCenter ?: tab.visiblePageCenter(page)
@@ -190,8 +189,8 @@ internal object DesktopImagePlacement {
         val centerY = center.second
 
         val bounds = calculateBounds(
-            imageWidthPx = awtImage.getWidth(null).toDouble(),
-            imageHeightPx = awtImage.getHeight(null).toDouble(),
+            imageWidthPx = normalized.width.toDouble(),
+            imageHeightPx = normalized.height.toDouble(),
             pageWidthPt = page.width,
             pageHeightPt = page.height,
             centerX = centerX,
@@ -203,7 +202,7 @@ internal object DesktopImagePlacement {
             top = bounds.top,
             right = bounds.right,
             bottom = bounds.bottom,
-            data = pngBytes,
+            data = normalized.bytes,
         )
 
         return placeLivingElement(tab, element, onEdited)

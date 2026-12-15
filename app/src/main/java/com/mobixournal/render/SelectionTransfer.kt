@@ -145,6 +145,10 @@ private fun DrawingSurfaceView.selectionPage(elements: List<Element>): Page? {
  * host for a PDF), false when the clip carried nothing this canvas can consume.
  */
 internal fun DrawingSurfaceView.dropExternal(event: DragEvent): Boolean {
+    if (!EditAdmission.allowsDrop(isReadOnly)) {
+        notifyReadOnlyBlocked()
+        return false
+    }
     val clip = event.clipData ?: return false
     val box = layout.pageAt(event.x + scrollX, event.y + scrollY) ?: return false
     val x = box.toPtX(event.x, scrollX)
@@ -181,7 +185,7 @@ private fun DrawingSurfaceView.dropUri(uri: Uri, pageIndex: Int, xPt: Double, yP
         type.startsWith("image/") -> {
             val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
             if (bytes == null) false else {
-                textEdits.insertImage(Placement(pageIndex, xPt, yPt), bytes)
+                textEdits.insertImage(Placement(pageIndex, xPt, yPt), ImageNormalize.normalize(bytes))
                 true
             }
         }

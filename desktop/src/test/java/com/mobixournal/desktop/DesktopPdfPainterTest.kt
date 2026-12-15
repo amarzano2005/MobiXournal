@@ -24,9 +24,11 @@ import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
 import org.apache.pdfbox.pdmodel.common.PDRectangle
 import org.apache.pdfbox.text.PDFTextStripper
+import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * The window's PDF emitter, checked in a **real** PDF document rather than against a mock: it replays
@@ -98,6 +100,27 @@ class DesktopPdfPainterTest {
     }
 
     private fun image() = ImageElement(left = 72.0, top = 72.0, right = 172.0, bottom = 172.0, data = png())
+
+    /** The same opaque pixels encoded as WebP, which ImageIO cannot read on this host. */
+    private fun webp(): ByteArray {
+        val image = SkiaImage.makeFromEncoded(png())
+        try {
+            return requireNotNull(image.encodeToData(EncodedImageFormat.WEBP, 90)).bytes
+        } finally {
+            image.close()
+        }
+    }
+
+    private fun gif(): ByteArray {
+        val image = BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        graphics.color = Color(0x11, 0x22, 0x33)
+        graphics.fillRect(0, 0, 4, 4)
+        graphics.dispose()
+        val out = ByteArrayOutputStream()
+        assertTrue(ImageIO.write(image, "gif", out))
+        return out.toByteArray()
+    }
 
     /** Paint [page] into a fresh PDF page and hand back the document, still open. */
     private fun painted(page: Page): PDDocument {
@@ -188,6 +211,22 @@ class DesktopPdfPainterTest {
                 "and it is a resource of the page rather than a flattened fill",
                 doc.getPage(0).resources.xObjectNames.toList().isNotEmpty(),
             )
+        }
+    }
+
+    @Test
+    fun webpAndGifPicturesAreDecodedAndDrawnAsXObjects() {
+        val page = modelPage(
+            ImageElement(left = 72.0, top = 72.0, right = 172.0, bottom = 172.0, data = webp()),
+            ImageElement(left = 200.0, top = 72.0, right = 300.0, bottom = 172.0, data = gif()),
+        )
+        painted(page).use { doc ->
+            assertEquals(
+                "both the WebP and the GIF become image XObjects",
+                2,
+                doc.getPage(0).resources.xObjectNames.toList().size,
+            )
+            assertTrue("both are invoked on the page", Regex("\\bDo\\b").findAll(operators(doc)).count() >= 2)
         }
     }
 

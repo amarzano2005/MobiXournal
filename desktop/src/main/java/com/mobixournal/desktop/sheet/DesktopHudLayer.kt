@@ -13,6 +13,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.drawToolCursor
 
 /**
@@ -86,11 +87,16 @@ internal suspend fun AwaitPointerEventScope.ringTakesThePress(
  * runs the moment the canvas has a size), where a `LaunchedEffect` would arrive a frame late and leave the
  * ring anchored at 0, 0 for the first summon.
  */
-internal fun Modifier.nibReporting(memory: CanvasMemory, density: Float, hud: HudUi): Modifier =
+internal fun Modifier.nibReporting(memory: CanvasMemory, density: Float, hud: HudUi, tab: DesktopTab): Modifier =
     background(DesktopTheme.desk)
         .clipToBounds()
         .onGloballyPositioned { coordinates ->
             memory.track(coordinates)
+            // Drops arrive in window pixels; the canvas publishes its window origin and density so
+            // `DesktopDropTarget` can map them into the same canvas-dp viewport ink uses.
+            tab.canvasOriginX = memory.origin.x
+            tab.canvasOriginY = memory.origin.y
+            tab.canvasDensity = density
             // The canvas's own rectangle, so the ring can be kept inside it (`DesktopRing.summon`).
             hud.onBounds(Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
             val at = memory.pointer.hover.value

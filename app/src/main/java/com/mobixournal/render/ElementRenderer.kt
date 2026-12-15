@@ -39,7 +39,8 @@ import kotlin.math.roundToInt
  * All element geometry is page-local pt; the caller passes the page [scale] (px per pt) and the
  * page's top-left offset (`offsetX`, `offsetY`, px) so elements land in the same space as the strokes.
  *
- * Decoded image bitmaps are cached by element identity so a large PNG isn't re-decoded every frame.
+ * Decoded image bitmaps are cached by byte-array reference and a 128 px draw-size bucket, so a large
+ * PNG isn't re-decoded every frame and a copy moved or resized by a drag reuses the same decode.
  * Those bitmaps are charged to the shared [BitmapBudget] and handed back least-recently-used first
  * ([trim]), so a document with many embedded pictures can't grow the heap without bound — the same
  * arrangement [InkCache] and [ImageBackgroundCache] live under. Call [close] when the renderer is
@@ -63,8 +64,12 @@ class ElementRenderer(
     @Volatile
     var hiddenTextElement: TextElement? = null
     /** Access order, so the iterator hands [trim] the least recently drawn image first. */
-    private val bitmapCache = LinkedHashMap<IdentityKey, Bitmap?>(16, 0.75f, true)
-    private val pendingImages = HashSet<IdentityKey>()
+    private val bitmapCache = LinkedHashMap<ImageElementCacheKey, Bitmap>(16, 0.75f, true)
+    private val pendingImages = HashSet<ImageElementCacheKey>()
+    /** Failed decodes wait before retrying; a transient OOM must not blank the picture forever. */
+    private val failedImages = HashMap<ImageElementCacheKey, Long>()
+    @Volatile
+    private var closed = false
     private var imageWorker: ExecutorService? = null
     private val latexRenderer = LatexRenderer()
     private val texCache = IdentityHashMap<Any, LatexNode?>()
@@ -74,24 +79,16 @@ class ElementRenderer(
         budget.register(this)
     }
 
-    /**
-     * A cache key that is the *element itself* by reference: [ImageElement.equals] compares whole
-     * byte arrays, so hashing by content would cost megabytes of work per image per frame.
-     */
-    private class IdentityKey(val element: ImageElement) {
-        override fun hashCode(): Int = System.identityHashCode(element)
-        override fun equals(other: Any?): Boolean =
-            other is IdentityKey && other.element === element
-    }
-
     /** Recycle every decoded bitmap and leave the shared budget. The renderer is unusable after. */
     fun close() {
         var freed = 0L
         var workerToStop: ExecutorService? = null
         synchronized(lock) {
-            for (bmp in bitmapCache.values) bmp?.let { freed += it.byteCount.toLong(); it.recycle() }
+            closed = true
+            for (bmp in bitmapCache.values) { freed += bmp.byteCount.toLong(); bmp.recycle() }
             bitmapCache.clear()
             pendingImages.clear()
+            failedImages.clear()
             workerToStop = imageWorker
             imageWorker = null
         }
@@ -112,7 +109,7 @@ class ElementRenderer(
         synchronized(lock) {
             val it = bitmapCache.entries.iterator()
             while (freed < bytes && it.hasNext()) {
-                freed += it.next().value?.byteCount?.toLong() ?: 0L
+                freed += it.next().value.byteCount.toLong()
                 it.remove()
             }
         }
@@ -331,36 +328,75 @@ class ElementRenderer(
         val dst = rect(img.left, img.top, img.right, img.bottom, scale, offsetX, offsetY)
         val reqW = dst.width().toInt().coerceAtLeast(1)
         val reqH = dst.height().toInt().coerceAtLeast(1)
-        val key = IdentityKey(img)
-        val cached = synchronized(lock) { if (bitmapCache.containsKey(key)) bitmapCache[key] else MISS }
-        val bmp: Bitmap = if (cached !== MISS) {
-            (cached as Bitmap?) ?: return
+        val key = ImageElementCacheKey.of(img.data, reqW, reqH)
+        val cached = synchronized(lock) { bitmapCache[key] }
+        val bmp: Bitmap? = if (cached != null) {
+            cached
         } else if (onImageReady != null) {
-            enqueueImageDecode(key, img, reqW, reqH)
-            return
+            val standIn = synchronized(lock) { nearestCachedLocked(key) }
+            if (shouldRetryLocked(key)) enqueueImageDecode(key, img.data, reqW, reqH)
+            standIn
         } else {
+            val standIn = synchronized(lock) { nearestCachedLocked(key) }
+            if (!shouldRetryLocked(key)) return standIn?.let { canvas.drawBitmap(it, null, dst, bitmapPaint) } ?: Unit
             val fresh = decodeSampledBitmap(img.data, reqW, reqH)
-            synchronized(lock) { bitmapCache[key] = fresh }
-            fresh?.let { budget.charge(this, it.byteCount.toLong()) }
-            fresh ?: return
+            if (fresh == null) {
+                synchronized(lock) { recordFailureLocked(key) }
+                standIn
+            } else {
+                synchronized(lock) { bitmapCache[key] = fresh; failedImages.remove(key) }
+                budget.charge(this, fresh.byteCount.toLong())
+                fresh
+            }
         }
-        canvas.drawBitmap(bmp, null, dst, bitmapPaint)
+        if (bmp != null) canvas.drawBitmap(bmp, null, dst, bitmapPaint)
     }
 
-    private fun enqueueImageDecode(key: IdentityKey, img: ImageElement, reqW: Int, reqH: Int) {
+    /** Caller holds [lock]. Closest already-decoded bucket for [key]'s bytes, if any. */
+    private fun nearestCachedLocked(key: ImageElementCacheKey): Bitmap? {
+        val nearest = ImageElementCacheKey.nearest(key, bitmapCache.keys) ?: return null
+        return bitmapCache[nearest]
+    }
+
+    /** Caller holds [lock]. A failed decode is retried after a short back-off, never banned forever. */
+    private fun shouldRetryLocked(key: ImageElementCacheKey): Boolean {
+        val failedAt = failedImages[key] ?: return true
+        if (System.nanoTime() - failedAt >= FAILED_IMAGE_RETRY_NANOS) {
+            failedImages.remove(key)
+            return true
+        }
+        return false
+    }
+
+    /** Caller holds [lock]. Keep the failure table bounded so it cannot grow with the document. */
+    private fun recordFailureLocked(key: ImageElementCacheKey) {
+        if (failedImages.size >= MAX_FAILED_IMAGES) failedImages.clear()
+        failedImages[key] = System.nanoTime()
+    }
+
+    private fun enqueueImageDecode(key: ImageElementCacheKey, data: ByteArray, reqW: Int, reqH: Int) {
         val worker = synchronized(lock) {
-            if (bitmapCache.containsKey(key) || !pendingImages.add(key)) return
+            if (closed || bitmapCache.containsKey(key) || !pendingImages.add(key)) return
             imageWorker ?: Executors.newSingleThreadExecutor { r ->
                 Thread(r, "image-element-decode").apply { isDaemon = true }
             }.also { imageWorker = it }
         }
         worker.execute {
-            val fresh = decodeSampledBitmap(img.data, reqW, reqH)
+            val fresh = decodeSampledBitmap(data, reqW, reqH)
+            var added: Bitmap? = null
             synchronized(lock) {
                 pendingImages.remove(key)
-                if (!bitmapCache.containsKey(key)) bitmapCache[key] = fresh
+                if (fresh == null) {
+                    recordFailureLocked(key)
+                } else if (closed) {
+                    fresh.recycle()
+                } else if (!bitmapCache.containsKey(key)) {
+                    bitmapCache[key] = fresh
+                    failedImages.remove(key)
+                    added = fresh
+                }
             }
-            fresh?.let { budget.charge(this, it.byteCount.toLong()) }
+            added?.let { budget.charge(this, it.byteCount.toLong()) }
             onImageReady?.invoke()
         }
     }
@@ -445,10 +481,9 @@ class ElementRenderer(
         const val TAG = "ElementRenderer"
         const val MAX_IMAGE_SAMPLE_SIZE = 16
         const val TEXT_PAINT_FLAGS = Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG
-        const val TEXT_LAYOUT_SCALE = 4f
         const val MAX_RICH_LAYOUT_CACHE = 256
-
-        /** Distinguishes "not cached" from a cached null (an image whose bytes won't decode). */
-        val MISS = Any()
+        const val TEXT_LAYOUT_SCALE = 4f
+        const val MAX_FAILED_IMAGES = 64
+        const val FAILED_IMAGE_RETRY_NANOS = 1_500_000_000L
     }
 }

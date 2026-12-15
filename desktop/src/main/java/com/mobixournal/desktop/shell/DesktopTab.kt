@@ -97,6 +97,11 @@ class DesktopTab(
 
     var viewWidth: Float by mutableStateOf(0f)
     var viewHeight: Float by mutableStateOf(0f)
+    /** Top-left of the canvas in window coordinates (px), published by the canvas layout. */
+    var canvasOriginX: Float by mutableStateOf(0f)
+    var canvasOriginY: Float by mutableStateOf(0f)
+    /** Display density of the canvas, for mapping window-pixel drops to canvas dp. */
+    var canvasDensity: Float by mutableStateOf(1f)
     var selectedSplineNodeIndex: Int by mutableStateOf(0)
 
     /**

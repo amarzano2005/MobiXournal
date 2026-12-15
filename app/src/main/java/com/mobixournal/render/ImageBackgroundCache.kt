@@ -90,15 +90,29 @@ class ImageBackgroundCache(
      */
     override fun produce(key: Key): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { open(key.reference)?.use { BitmapFactory.decodeStream(it, null, bounds) } }
+        try {
+            open(key.reference)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        } catch (e: OutOfMemoryError) {
+            // A passing memory squeeze is not a bad reference: leave the page blank for now and
+            // let a later frame retry instead of adding it to the permanent missing set.
+            android.util.Log.w("ImageBackgroundCache", "out of memory reading bounds for ${key.reference}", e)
+            return null
+        } catch (e: Throwable) {
+            return give(key.reference)
+        }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return give(key.reference)
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSize(bounds.outWidth, key.width)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val decoded = runCatching {
+        val decoded = try {
             open(key.reference)?.use { BitmapFactory.decodeStream(it, null, options) }
-        }.getOrNull() ?: return give(key.reference)
+        } catch (e: OutOfMemoryError) {
+            android.util.Log.w("ImageBackgroundCache", "out of memory decoding ${key.reference}", e)
+            return null
+        } catch (e: Throwable) {
+            return give(key.reference)
+        } ?: return give(key.reference)
         val scaled = try {
             if (decoded.width == key.width) {
                 decoded
@@ -114,7 +128,10 @@ class ImageBackgroundCache(
             decoded.recycle()
             return null
         }
-        if (closed) return null
+        if (closed) {
+            scaled.recycle()
+            return null
+        }
         put(key, scaled) // takes the cache lock itself; must not be called holding it
         return scaled
     }

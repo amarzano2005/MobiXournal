@@ -225,11 +225,8 @@ object PageSvgWriter {
             .append("\" xlink:href=\"data:").append(mime).append(";base64,").append(b64).append("\"/>\n")
     }
 
-    /** PNG or JPEG, from the byte signature; defaults to PNG (the format the editor writes). */
-    private fun mimeOf(data: ByteArray): String = when {
-        data.size >= 3 && data[0] == 0xFF.toByte() && data[1] == 0xD8.toByte() -> "image/jpeg"
-        else -> "image/png"
-    }
+    /** PNG, JPEG, GIF or WebP from the byte signature; unknown bytes default to PNG. */
+    private fun mimeOf(data: ByteArray): String = ImageNormalization.mimeOf(data)
 
     private fun opaque(rgb: Int): Int = 0xFF000000.toInt() or rgb
 

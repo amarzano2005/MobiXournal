@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "image-pipeline-risks"
+title = "Close image pipeline risks on Android and desktop"
+description = "Inserted pictures on both shells are normalised to a 2048 px longest edge: shared ImageNormalization policy plus Android ImageNormalize and desktop DesktopImageNormalizer keep the source format (GIF becomes PNG) and preserve bytes that already fit. Android ElementRenderer caches decoded pictures by byte-array reference and 128 px draw-size bucket, draws the nearest cached bitmap while a new bucket decodes, retries failed decodes after a back-off and recycles on close; ImageBackgroundCache treats a transient OOM as retryable and recycles decodes finishing after close. Desktop drops map AWT window points through the canvas origin, density and Viewport.toPage with a visible-centre fallback; DesktopImageCache bounds decoded bytes and retries failures; DesktopPdfPainter decodes WebP via Skia when ImageIO cannot read it; PageSvgWriter labels PNG/JPEG/GIF/WebP from magic bytes. Android drops and element commits refuse read-only documents through EditAdmission and the read-only notice. Docs updated in docs/images.md, docs/desktop-editing.md, docs/pdf-backgrounds.md, docs/rendering.md, docs/testing.md. Tests: ImageNormalizationTest, PageSvgWriterTest, ImageElementCacheKeyTest, EditAdmissionTest, ImageBackgroundCacheTest, DesktopDragAndDropIngestTest, DesktopImagePlacementTest, DesktopImageRenderTest, DesktopPdfPainterTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: internal image pipeline, cache and export fixes with no new layout, control or navigation surface"
+
+[[task]]
 id = "play-store-tests-and-assets"
 title = "Verify Play release on emulator and prepare Play Store assets"
 description = "2.7.0"

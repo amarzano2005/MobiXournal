@@ -1121,8 +1121,14 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Place a LaTeX image at the placement, sized to a default box (resizable later). */
     fun insertTex(p: Placement, latex: String, colorArgb: Int) = textEdits.insertTex(p, latex, colorArgb)
 
-    /** Place an encoded image (PNG/JPEG bytes) at the placement, scaled to fit a default extent. */
-    fun insertImage(p: Placement, data: ByteArray) = textEdits.insertImage(p, data)
+    /** Place an encoded image (PNG/JPEG/WebP bytes) at the placement, scaled to fit a default extent. */
+    fun insertImage(p: Placement, data: ByteArray) {
+        if (!EditAdmission.allowsElementEdit(isReadOnly)) {
+            notifyReadOnlyBlocked()
+            return
+        }
+        textEdits.insertImage(p, data)
+    }
 
     /** Discard a pending text-edit target (the editor's dialog was dismissed without saving). */
     fun cancelTextEdit() = textEdits.cancel()
@@ -1133,6 +1139,10 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * private because the insertion helpers live beside this class (`DrawingSurfaceStrokes`).
      */
     internal fun commitElementEdit(next: Document) {
+        if (!EditAdmission.allowsElementEdit(isReadOnly)) {
+            notifyReadOnlyBlocked()
+            return
+        }
         val before = doc
         doc = next
         history.record(before)
