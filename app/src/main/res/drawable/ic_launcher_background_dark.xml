@@ -8,7 +8,7 @@
         android:fillColor="#161618"
         android:pathData="M0,0h512v512h-512z" />
     <path
-        android:strokeColor="#242428"
-        android:strokeWidth="1.5"
+        android:strokeColor="#41414D"
+        android:strokeWidth="4"
         android:pathData="M64,0v512 M128,0v512 M192,0v512 M256,0v512 M320,0v512 M384,0v512 M448,0v512 M0,64h512 M0,128h512 M0,192h512 M0,256h512 M0,320h512 M0,384h512 M0,448h512" />
 </vector>
