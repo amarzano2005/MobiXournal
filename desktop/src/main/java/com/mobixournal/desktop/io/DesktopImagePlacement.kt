@@ -1,11 +1,13 @@
 package com.mobixournal.desktop.io
 import com.mobixournal.desktop.shell.handToSelection
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.sheet.Viewport
 import com.mobixournal.desktop.sheet.placeLivingElement
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 
 import com.mobixournal.format.model.ImageElement
+import com.mobixournal.format.model.Page
 import com.mobixournal.render.Bounds
 import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
@@ -139,8 +141,24 @@ internal object DesktopImagePlacement {
         val placed = placeLivingElement(tab, element) { index -> state.edited(tab, index) }
         if (placed) {
             state.handToSelection()
+            revealOnCanvas(tab, page, bounds)
         }
         return placed
+    }
+
+    /** Keep the placed image and its selection in view through the shared [Viewport.showing] reveal. */
+    private fun revealOnCanvas(tab: DesktopTab, page: Page, bounds: Bounds) {
+        if (tab.viewWidth <= 0f || tab.viewHeight <= 0f) return
+        tab.viewport = tab.viewport.showing(
+            left = bounds.left.toFloat(),
+            top = bounds.top.toFloat(),
+            right = bounds.right.toFloat(),
+            bottom = bounds.bottom.toFloat(),
+            pageW = page.width.toFloat(),
+            pageH = page.height.toFloat(),
+            viewW = tab.viewWidth,
+            viewH = tab.viewHeight,
+        )
     }
 
     /**
@@ -205,6 +223,8 @@ internal object DesktopImagePlacement {
             data = normalized.bytes,
         )
 
-        return placeLivingElement(tab, element, onEdited)
+        val placed = placeLivingElement(tab, element, onEdited)
+        if (placed) revealOnCanvas(tab, page, bounds)
+        return placed
     }
 }

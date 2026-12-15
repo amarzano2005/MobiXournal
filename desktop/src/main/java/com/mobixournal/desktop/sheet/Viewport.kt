@@ -3,6 +3,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.shell.PageIndexScroll
 import com.mobixournal.desktop.shell.zoomBy
+import com.mobixournal.render.ViewportReveal
 
 import kotlin.math.roundToInt
 
@@ -96,28 +97,18 @@ data class Viewport(
         viewW: Float,
         viewH: Float,
         margin: Float = REVEAL_MARGIN_DP,
-    ): Viewport = copy(
-        offsetX = reveal(offsetX, left, right, viewW, pageW * zoom, margin),
-        offsetY = reveal(offsetY, top, bottom, viewH, pageH * zoom, margin),
-    ).clamped(pageW, pageH, viewW, viewH)
-
-    /**
-     * One axis of [showing]: the offset that brings a band into the window, or the one already there.
-     *
-     * The test is whether the band is **wholly visible**, not whether it clears the margin: two matches
-     * on one line must not nudge the sheet back and forth as the reader steps through them, and the
-     * margin is then where a band that *does* leave the window is placed.
-     */
-    private fun reveal(offset: Float, start: Float, end: Float, view: Float, content: Float, margin: Float): Float {
-        if (content <= view) return offset
-        val near = start * zoom + offset
-        val far = end * zoom + offset
-        return when {
-            far - near > view -> margin - start * zoom
-            near >= 0f && far <= view -> offset
-            far > view -> (view - margin) - end * zoom
-            else -> margin - start * zoom
-        }
+    ): Viewport {
+        val visibleLeft = -offsetX / zoom
+        val visibleRight = (viewW - offsetX) / zoom
+        val visibleTop = -offsetY / zoom
+        val visibleBottom = (viewH - offsetY) / zoom
+        val marginPt = margin / zoom
+        val shiftX = ViewportReveal.revealAxis(left, right, visibleLeft, visibleRight, marginPt)
+        val shiftY = ViewportReveal.revealAxis(top, bottom, visibleTop, visibleBottom, marginPt)
+        return copy(
+            offsetX = offsetX - shiftX * zoom,
+            offsetY = offsetY - shiftY * zoom,
+        ).clamped(pageW, pageH, viewW, viewH)
     }
 
     /** The page-space point ([pageX], [pageY]) in dp on the canvas. */
@@ -272,11 +263,11 @@ const val STRIP_PAGE_RATIO = 1.8
 const val PAGE_MARGIN_DP = 32f
 
 /**
- * How much room a revealed match keeps from the window's edge, in dp — the search's own margin
- * ([Viewport.showing]): enough that the word is not flush against the band, small enough that a page of
- * short lines still moves.
+ * How much room a revealed box keeps from the window's edge, in dp — the shared reveal margin
+ * ([Viewport.showing] and the tablet's centred-image reveal): enough that the box is not flush against
+ * the edge, small enough that a page of short lines still moves.
  */
-const val REVEAL_MARGIN_DP = 28f
+const val REVEAL_MARGIN_DP = ViewportReveal.MARGIN_DP
 
 /** Zooms a percentage label wants, e.g. `150%`. */
 internal fun Float.asPercent(): Int = (this * 100f).roundToInt()

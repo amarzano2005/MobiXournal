@@ -84,6 +84,11 @@ normalised and inserted centred on the page, then the canvas switches to Select 
 preselected so its handles resize and move it at once (the hand-off desktop `DesktopImagePlacement`
 uses); the temporary JPEG under `cache/camera/` is read, oriented and deleted. **Gallery** opens the
 picker immediately from the same two-cell grid and follows the same centred, preselected insertion.
+A centred insertion can land off-screen when the page is zoomed or panned: both shells then call the
+shared `ViewportReveal.revealAxis` arithmetic (`mobix-core`), which moves the viewport only enough to
+show the image with the 28 dp margin while leaving it selected. Android reveals the selected image after
+the Select hand-off; desktop reaches the same helper through `Viewport.showing` after
+`DesktopImagePlacement` places the image.
 `DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte

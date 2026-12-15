@@ -19,7 +19,8 @@ menu is a two-cell icon grid choosing **Gallery** (first) or **Camera** (second)
 activates placement, the second tap when active or a long-press opens the menu, and tapping a choice
 opens that source immediately. The returned picture is normalised off the UI thread, inserted centred
 on the page as one undoable edit, then selected after switching the canvas to **Select** so it can be
-moved and resized at once; a page tap with the Image tool opens the gallery on that page. Camera
+moved and resized at once; the viewport reveals it through the shared `ViewportReveal` arithmetic when
+zoom or scroll would leave it off-screen. A page tap with the Image tool opens the gallery on that page. Camera
 permission is requested only when **Camera** is tapped; the capture writes a temporary JPEG under
 `cache/camera/`, reads and normalises it off the UI thread, and deletes it.
 The chosen content is inserted via

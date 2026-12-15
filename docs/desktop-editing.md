@@ -196,7 +196,9 @@ Images are living document elements (ImageElement) on the active layer:
     (`DesktopDropTarget.pageCenterForDrop`); a drop outside the canvas falls back to the visible page
     centre. Dropping a PDF or notebook routes to document open or PDF append workflows.
 - **Placement geometry**: Initial placement preserves the image's native aspect ratio, sized to fit
-  comfortably within the visible page bounds and recorded as a single undo step. An inserted picture
+  comfortably within the visible page bounds and recorded as a single undo step. After placement, the
+  shared `Viewport.showing`/`ViewportReveal` arithmetic brings the selected image into view when zoom or
+  scroll would otherwise leave it off-screen. An inserted picture
   with a non-normal EXIF orientation is turned upright before scaling and re-encoded even when it
   already fits, so portrait photos do not land sideways. An inserted picture larger than 2048 px on
   its longest edge is scaled down and re-encoded in its own format on both shells

@@ -1,6 +1,7 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.io.DesktopImagePlacement
+import com.mobixournal.desktop.sheet.Viewport
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
@@ -189,6 +190,31 @@ class DesktopImagePlacementTest {
         assertTrue("top of the portrait photo comes from the stored left (red)", (top shr 16 and 0xFF) > 150 && (top and 0xFF) < 100)
         assertTrue("bottom comes from the stored right (blue)", (bottom and 0xFF) > 150 && (bottom shr 16 and 0xFF) < 100)
         assertEquals("placement box uses the upright portrait ratio", 0.5, (image.right - image.left) / (image.bottom - image.top), 0.01)
+    }
+
+    @Test
+    fun insertBytesRevealsACentredImageThatWasOutsideTheScrolledViewport() {
+        val (state, tab) = newTab()
+        val page = tab.document.page(0)
+        tab.viewWidth = 1000f
+        tab.viewHeight = 700f
+        tab.viewport = Viewport(zoom = 2f, offsetX = 0f, offsetY = 0f)
+
+        assertTrue(
+            DesktopImagePlacement.insertBytes(
+                state,
+                tab,
+                samplePng(200, 100),
+                targetCenter = page.width / 2.0 to page.height / 2.0,
+            ),
+        )
+
+        val image = tab.document.page(0).layers[0].elements.single() as ImageElement
+        val top = image.top.toFloat() * tab.viewport.zoom + tab.viewport.offsetY
+        val bottom = image.bottom.toFloat() * tab.viewport.zoom + tab.viewport.offsetY
+        assertTrue("the image is brought into view", top >= 0f && bottom <= tab.viewHeight)
+        assertEquals("the image stays selected", 1, tab.selection?.refs?.size)
+        assertEquals(DesktopTool.MARQUEE, state.tools.current)
     }
 
     @Test
