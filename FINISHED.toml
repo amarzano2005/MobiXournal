@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-readme-md-subtitle-rendering-as-h2-heading"
+title = "Fix README.md subtitle rendering as H2 heading"
+description = "Added blank line before --- in README.md so the subtitle under banner-lockup.png renders as a regular paragraph instead of a Setext H2 heading. Verified with scripts/verify.sh (DocsGuardTest, SourceStructureTest, :desktop:createDistributable)."
+status = "finished"
+level = "task"
+category = "docs"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: README.md Markdown Setext heading fix, no app UI change"
+
+[[task]]
 id = "match-new-documents-brand-mark-symbol-scale-to-launcher"
 title = "Match New documents brand mark symbol scale to launcher"
 description = "Updated scaleX/scaleY from 0.82 to 1.02 in app/src/main/res/drawable/ic_brand_mark_dark.xml and ic_brand_mark_light.xml. Verified with scripts/verify.sh --build-apk, signed APK MobiXournal-2.7.0.apk, and :desktop:createDistributable."
