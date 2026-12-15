@@ -52,7 +52,9 @@ class InkCache(
 
     /** Max pixels in one cached page raster, from this device's share of the shared budget. */
     private val budgetPx: Int =
-        (budget.perEntryBytes(BitmapLruCache.PAGE_SHARE) / BYTES_PER_PX).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        (budget.perEntryBytes(INK_PAGE_SHARE) / BYTES_PER_PX).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    override val reclaimPriority: Int get() = -1
 
     /** One cached raster: the bitmap, the page identity it was drawn from, and the hidden-layer set. */
     private class Entry(
@@ -70,9 +72,10 @@ class InkCache(
         val widthPx: Int,
         val heightPx: Int,
         val generation: Int = 0,
+        val prefetch: Boolean = false,
     )
 
-    /** Guards [entries], [retained], [jobs] and [closed]. */
+    /** Guards [entries], [retained], [visiblePages], [protectedPage], [jobs] and [closed]. */
     private val lock = Any()
     private val entries = HashMap<Int, Entry>()
 
@@ -81,6 +84,8 @@ class InkCache(
      * [trim] gives back last, and therefore what survives a scroll-back without a re-raster.
      */
     private var retained: Set<Int> = emptySet()
+    private var visiblePages: Set<Int> = emptySet()
+    private var protectedPage: Int = -1
 
     /** The newest raster wanted per page index; a newer request replaces the queued one. */
     private val jobs = HashMap<Int, Raster>()
@@ -132,6 +137,10 @@ class InkCache(
     ): Boolean {
         if (box.widthPx <= 0f || box.heightPx <= 0f) return false
         val page = box.page
+        if (!hasVisibleElements(page, hidden)) {
+            dropEntry(box.index)
+            return true
+        }
         val bucketW = bucketWidth(box.widthPx)
         val bucketH = if (bucketW != null) ((box.heightPx / box.widthPx) * bucketW).toInt().coerceAtLeast(1) else 0
         val overBudget = bucketW == null || bucketW.toLong() * bucketH > budgetPx
@@ -167,24 +176,40 @@ class InkCache(
         return true
     }
 
-    /** Warm a nearby page's ink raster in the background if not already cached at its target bucket. */
+    /** Remove any cached raster or pending job for an empty page without recycling in-flight bitmaps. */
+    private fun dropEntry(index: Int) {
+        var freed = 0L
+        synchronized(lock) {
+            jobs.remove(index)
+            if (index != protectedPage) {
+                entries.remove(index)?.bitmap?.let { freed = it.byteCount.toLong() }
+            }
+        }
+        if (freed > 0) budget.credit(freed)
+    }
+
+    /** Warm a nearby page's ink raster in the background if non-empty, uncached, and within headroom. */
     internal fun prefetch(box: PageBox, hidden: Set<Int>) {
         if (box.widthPx <= 0f || box.heightPx <= 0f) return
+        if (!hasVisibleElements(box.page, hidden)) return
         val targetW = bucketWidth(box.widthPx) ?: return
         val targetH = ((box.heightPx / box.widthPx) * targetW).toInt().coerceAtLeast(1)
+        val estBytes = targetW.toLong() * targetH * BYTES_PER_PX
         if (targetW.toLong() * targetH > budgetPx) return
+        if (budget.used() + estBytes > (budget.totalBytes * PREFETCH_HEADROOM).toLong()) return
         val cached = synchronized(lock) {
             val entry = entries[box.index]
             entry != null && entry.page === box.page && entry.hidden == hidden && entry.widthPx == targetW
         }
-        if (!cached) request(box.index, box.page, hidden, targetW, targetH)
+        if (!cached) request(box.index, box.page, hidden, targetW, targetH, prefetch = true)
     }
 
     /** Drop every cached page not in [keep] — off-screen pages are the bulk of the memory. */
-    fun retain(keep: Set<Int>) {
+    fun retain(keep: Set<Int>, visible: Set<Int> = keep) {
         var freed = 0L
         synchronized(lock) {
             retained = HashSet(keep)
+            visiblePages = HashSet(visible)
             val gone = entries.keys.filter { it !in keep }
             for (i in gone) entries.remove(i)?.bitmap?.let { freed += it.byteCount.toLong(); it.recycle() }
         }
@@ -220,19 +245,27 @@ class InkCache(
         worker.shutdown()
     }
 
+    /** Phase 1 reclaim: drop unretained and off-screen margin pages first, sparing [visiblePages]. */
+    override fun trimUnpinned(bytes: Long): Long = trimLocked(bytes, allowVisible = false)
+
     /**
      * Give [bytes] back to the shared budget, off-screen pages first. Bitmaps handed back here are
      * **not** recycled: unlike [retain] this can run on another cache's worker thread while the
      * drawing thread still holds the bitmap for the current frame.
      */
-    override fun trim(bytes: Long): Long {
+    override fun trim(bytes: Long): Long = trimLocked(bytes, allowVisible = true)
+
+    private fun trimLocked(bytes: Long, allowVisible: Boolean): Long {
         var freed = 0L
+        val maxPass = if (allowVisible) 2 else 1
         synchronized(lock) {
-            for (pass in 0..1) {
+            for (pass in 0..maxPass) {
                 val it = entries.entries.iterator()
                 while (freed < bytes && it.hasNext()) {
                     val e = it.next()
+                    if (e.key == protectedPage) continue
                     if (pass == 0 && e.key in retained) continue
+                    if (pass == 1 && e.key in visiblePages) continue
                     freed += e.value.bitmap.byteCount.toLong()
                     it.remove()
                 }
@@ -249,13 +282,20 @@ class InkCache(
      * wins, and one already queued — or being produced — is not queued twice: the frame asks again
      * every frame until the raster lands, which during a pinch is many frames in a row.
      */
-    private fun request(index: Int, page: Page, hidden: Set<Int>, widthPx: Int, heightPx: Int) {
+    private fun request(
+        index: Int,
+        page: Page,
+        hidden: Set<Int>,
+        widthPx: Int,
+        heightPx: Int,
+        prefetch: Boolean = false,
+    ) {
         synchronized(lock) {
             if (closed) return
             val wanted = jobs[index] ?: inFlight[index]
-            if (wanted != null && wanted.page === page && wanted.widthPx == widthPx) return
+            if (wanted != null && wanted.page === page && wanted.widthPx == widthPx && (!wanted.prefetch || prefetch)) return
             val gen = hiddenGeneration
-            jobs[index] = Raster(index, page, HashSet(hidden), widthPx, heightPx, gen)
+            jobs[index] = Raster(index, page, HashSet(hidden), widthPx, heightPx, gen, prefetch)
             if (working) return
             working = true
         }
@@ -290,6 +330,13 @@ class InkCache(
                 inFlight[next.index] = next
                 next
             }
+            val estBytes = job.widthPx.toLong() * job.heightPx * BYTES_PER_PX
+            val skipSpeculative = job.prefetch && synchronized(lock) { job.index !in visiblePages } &&
+                budget.used() + estBytes > (budget.totalBytes * PREFETCH_HEADROOM).toLong()
+            if (skipSpeculative) {
+                synchronized(lock) { inFlight.remove(job.index) }
+                continue
+            }
             val fresh = rasterise(job)
             if (fresh == null) {
                 synchronized(lock) { inFlight.remove(job.index) }
@@ -317,18 +364,24 @@ class InkCache(
      */
     private fun publish(job: Raster, entry: Entry) {
         var replaced = 0L
+        val byteCount = entry.bitmap.byteCount.toLong()
         synchronized(lock) {
             inFlight.remove(job.index)
             if (closed || job.generation != hiddenGeneration) return
             val newer = jobs[job.index]
             if (newer != null && newer.widthPx != job.widthPx) return
             replaced = entries.put(job.index, entry)?.bitmap?.byteCount?.toLong() ?: 0L
+            protectedPage = job.index
         }
-        // Outside the lock: a charge reaches into every other client's trim (see the class note).
-        if (replaced > 0) budget.credit(replaced)
-        budget.charge(this, entry.bitmap.byteCount.toLong())
-        produced.incrementAndGet()
-        onReady?.invoke()
+        try {
+            // Outside the lock: a charge reaches into every other client's trim (see the class note).
+            if (replaced > 0) budget.credit(replaced)
+            budget.charge(this, byteCount)
+            produced.incrementAndGet()
+            onReady?.invoke()
+        } finally {
+            synchronized(lock) { protectedPage = -1 }
+        }
     }
 
     /** Draw one page into a fresh bitmap. Called on the worker, never holding [lock]. */
@@ -361,6 +414,8 @@ class InkCache(
     private companion object {
         const val THREAD_NAME = "ink-raster"
         const val BYTES_PER_PX = 4
+        const val INK_PAGE_SHARE = 0.18
+        const val PREFETCH_HEADROOM = 0.75
 
         /** Narrowest bucket; below this a page is a thumbnail and the raster is nearly free. */
         const val BUCKET_BASE = 256
@@ -368,6 +423,14 @@ class InkCache(
         /** Geometric step between buckets: ≤19% upscale between rasterisations. */
         const val BUCKET_RATIO = 1.19f
     }
+}
+
+/** True when [page] has at least one element on a non-hidden layer that needs ink rendering. */
+internal fun hasVisibleElements(page: Page, hidden: Set<Int>): Boolean {
+    for (i in page.layers.indices) {
+        if (i !in hidden && page.layers[i].elements.isNotEmpty()) return true
+    }
+    return false
 }
 
 /**

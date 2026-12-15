@@ -28,6 +28,17 @@ class BitmapBudget(val totalBytes: Long) {
          * less than asked is fine — the budget moves on to the next client.
          */
         fun trim(bytes: Long): Long
+
+        /**
+         * Phase 1 reclaim: release only unpinned/off-screen entries, sparing on-screen pinned ones.
+         * Defaults to [trim] for simple caches without pinned state.
+         */
+        fun trimUnpinned(bytes: Long): Long = trim(bytes)
+
+        /**
+         * Emergency Phase 2 reclaim priority when pinned entries compete: lower values yield first.
+         */
+        val reclaimPriority: Int get() = 0
     }
 
     private val lock = Any()
@@ -56,20 +67,31 @@ class BitmapBudget(val totalBytes: Long) {
     fun perEntryBytes(share: Double): Long = (totalBytes * share).toLong().coerceAtLeast(1L shl 20)
 
     /**
-     * Account [bytes] just allocated by [client] and, if that puts the total over [totalBytes], ask
-     * the clients to give the overage back — the other clients first, [client] itself last, since
-     * the bytes it just charged are the ones it actually wants to draw with.
+     * Account [bytes] just allocated by [client] and, if that puts the total over [totalBytes],
+     * reclaim the overage in two phases:
+     * 1. Unpinned/off-screen entries across all clients (other clients first).
+     * 2. Pinned entries in [Client.reclaimPriority] order (lowest priority first) if still over.
      * @param client The cache that allocated the bytes.
      * @param bytes Bytes just allocated.
      */
     fun charge(client: Client, bytes: Long) {
-        val (overage, order) = synchronized(lock) {
+        val (overage, phase1, phase2) = synchronized(lock) {
             used += bytes
             if (used <= totalBytes) return
-            Pair(used - totalBytes, clients.sortedBy { it === client })
+            Triple(
+                used - totalBytes,
+                clients.sortedBy { it === client },
+                clients.sortedWith(compareBy<Client> { it.reclaimPriority }.thenBy { it === client }),
+            )
         }
         var want = overage
-        for (c in order) {
+        for (c in phase1) {
+            if (want <= 0) break
+            val freed = c.trimUnpinned(want).coerceAtLeast(0)
+            want -= freed
+            synchronized(lock) { used -= freed }
+        }
+        for (c in phase2) {
             if (want <= 0) break
             val freed = c.trim(want).coerceAtLeast(0)
             want -= freed

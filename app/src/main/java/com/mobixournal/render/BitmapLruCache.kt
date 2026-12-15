@@ -76,6 +76,12 @@ abstract class BitmapLruCache<K : Any>(
     /** Caller holds [lock]. True while [key] should survive eviction's first pass. */
     protected open fun spared(key: K): Boolean = false
 
+    /** Caller holds [lock]. True for stand-ins/fallbacks evicted after unpinned entries but before [spared]. */
+    protected open fun softSpared(key: K): Boolean = false
+
+    /** Caller holds [lock]. True when a low-priority prefetch [key] should be skipped on dequeue. */
+    protected open fun skipLowPriority(key: K): Boolean = false
+
     /** Caller holds [lock]. The cache's contents changed — invalidate anything memoised from them. */
     protected open fun onCacheChanged() {}
 
@@ -101,13 +107,14 @@ abstract class BitmapLruCache<K : Any>(
     private fun drainWorker() {
         while (true) {
             val next = synchronized(lock) {
-                val key = highQueue.removeFirstOrNull() ?: lowQueue.removeFirstOrNull()
+                val high = highQueue.removeFirstOrNull()
+                val key = high ?: lowQueue.removeFirstOrNull()
                 if (key == null) {
                     draining = false
                     return
                 }
                 pending.remove(key)
-                if (stale(key)) null else key
+                if (stale(key) || (high == null && skipLowPriority(key))) null else key
             } ?: continue
             if (produce(next) != null) announce()
         }
@@ -131,7 +138,7 @@ abstract class BitmapLruCache<K : Any>(
         val replaced = synchronized(lock) {
             val old = cache.put(key, bmp)?.byteCount?.toLong() ?: 0L
             cachedBytes += bmp.byteCount.toLong() - old
-            index(key)
+            if (old == 0L) index(key)
             onCacheChanged()
             protectedKey = key
             old
@@ -144,27 +151,43 @@ abstract class BitmapLruCache<K : Any>(
         }
     }
 
+    /** Phase 1 reclaim: drop unpinned entries first, then [softSpared] stand-ins, sparing [spared]. */
+    override fun trimUnpinned(bytes: Long): Long = trimInternal(bytes, allowPinned = false)
+
     /**
-     * Give [bytes] back to the shared budget, least-recently-used first. The first pass spares the
-     * entries [spared] protects (PdfPageCache's on-screen tiles); if that alone can't free enough, a
-     * second pass takes them too, so a viewport too large to cache still stays memory-bounded.
+     * Give [bytes] back to the shared budget, least-recently-used first. Unpinned entries go first,
+     * then [softSpared] stand-ins, and if still over budget when [allowPinned] is true, [spared]
+     * entries too so a viewport too large to cache still stays memory-bounded.
      *
      * Evicted bitmaps are not recycled: the drawing thread may still hold one for the current frame.
      */
-    override fun trim(bytes: Long): Long {
+    override fun trim(bytes: Long): Long = trimInternal(bytes, allowPinned = true)
+
+    private fun trimInternal(bytes: Long, allowPinned: Boolean): Long {
         var freed = 0L
         synchronized(lock) {
-            for (sparePinned in listOf(true, false)) {
+            for (pass in 0..1) {
                 val it = cache.entries.iterator()
-                while (freed < bytes && cache.size > 1 && it.hasNext()) {
+                while (freed < bytes && it.hasNext()) {
                     val eldest = it.next()
                     if (eldest.key == protectedKey) continue
-                    if (sparePinned && spared(eldest.key)) continue
+                    if (spared(eldest.key)) continue
+                    if (pass == 0 && softSpared(eldest.key)) continue
                     freed += eldest.value.byteCount.toLong()
                     it.remove()
                     unindex(eldest.key)
                 }
                 if (freed >= bytes) break
+            }
+            if (allowPinned && freed < bytes) {
+                val it = cache.entries.iterator()
+                while (freed < bytes && cache.size > 1 && it.hasNext()) {
+                    val eldest = it.next()
+                    if (eldest.key == protectedKey) continue
+                    freed += eldest.value.byteCount.toLong()
+                    it.remove()
+                    unindex(eldest.key)
+                }
             }
             cachedBytes -= freed
             if (freed > 0) onCacheChanged()

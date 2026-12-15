@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-cross-cache-pdf-flicker"
+title = "Eliminate cross-cache PDF vs InkCache eviction flicker across pages"
+description = "Fixed cross-cache BitmapBudget eviction ping-pong and tile-mode LRU/pinning inversions: added two-phase trimUnpinned + reclaimPriority eviction in BitmapBudget; skipped empty/hidden-only pages, capped share to 0.18, and headroom-gated prefetch in InkCache; added softSpared, skipLowPriority, and replacement-safe indexing in BitmapLruCache; enforced strict byteCap, nearest-step geometric tileScale, and fitTileGridToBudget in PdfTileGeometry; separated hard vs soft pins and stopped whole-page enqueuing in tile mode in PdfPageCache; retained PDF pins before visible drawing and passed visible page indices to inkCache.retain in DrawingSurfacePaint. Updated unit tests (BitmapBudgetTest, InkRetentionTest, PdfTileGeometryTest) and docs (drawing-tools.md, rendering.md)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: internal bitmap budget, cache pinning, and tile sizing fix with no UI chrome or control surface changes"
+
+[[task]]
 id = "fix-pdf-two-page-flicker"
 title = "Stop whole-page vs tile budget thrashing when straddling two PDF pages"
 description = "Updated DrawingSurfacePaint.paint/pageBitmapFor and PdfPageCache.request/requestTiles/pin/prefetch so tile mode uses cached whole-page stand-ins without re-queuing 16 MB whole-page rasters, releases whole-page pins once visible tiles are complete, and skips whole-page prefetch in tile mode or low headroom, preventing two-page BitmapBudget thrashing."

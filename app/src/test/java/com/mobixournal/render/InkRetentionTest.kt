@@ -3,6 +3,9 @@ package com.mobixournal.render
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -82,5 +85,17 @@ class InkRetentionTest {
     @Test
     fun `an unbounded raster never stands in`() {
         assertFalse("a zero or negative width is a broken entry, not a small one", inkStandInUsable(0, 256))
+    }
+
+    @Test
+    fun `hasVisibleElements skips empty pages and hidden-only layers`() {
+        val emptyPage = pages(1).first()
+        assertFalse(hasVisibleElements(emptyPage, emptySet()))
+
+        val stroke = Stroke(Tool.PEN, 0xFF000000.toInt(), null, listOf(StrokePoint(0.0, 0.0, 1.0)), false)
+        val inkedPage = emptyPage.copy(layers = listOf(Layer(emptyList()), Layer(listOf(stroke))))
+        assertTrue(hasVisibleElements(inkedPage, emptySet()))
+        assertTrue(hasVisibleElements(inkedPage, setOf(0)))
+        assertFalse(hasVisibleElements(inkedPage, setOf(1)))
     }
 }

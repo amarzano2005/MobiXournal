@@ -19,62 +19,62 @@ memory — asynchronously, so a zoom step shows the previous resolution stretche
 moment later rather than stalling the frame. A page with *nothing* cached is the one exception: it
 rasterises inline, since an empty background reads as a blank page. Past that whole-page ceiling
 the sharpness comes from **tiles**: `PdfPageCache.requestTiles` rasterises only the visible cells of
-a `PdfPageCache.TILE_PX` (512 px) grid stepped geometrically above the whole-page ceiling, each
-rendered 1:1 via a `Matrix` on `PdfRenderer.Page.render`, and `BackgroundRenderer` draws them over
-the upscaled page bitmap (plus nearest-scale stand-in tiles while a new scale finishes rasterising,
-or during an active pinch when new tile scheduling is deferred). So PDF text stays sharp to the
-1000 % zoom ceiling while cost stays proportional to the viewport, not the page; a tile that hasn't
-rasterised yet simply shows the stand-in tile or coarse layer underneath. When the full-res tiles on
-hand already cover every visible pixel of the page, `BackgroundRenderer` skips the coarse whole-page
-blit entirely, so those pixels aren't rasterised twice. Four things keep the tile path off the frame
-budget: `requestTiles` **memoises** its answer per page and rebuilds the list only when the visible
-cell block, queue state, or the cache's contents change (a pan holds the same block for many frames);
-it queues the **ring of cells just outside** the viewport, bounded by `PREFETCH_MAX_PER_FRAME` and
-remaining `BitmapBudget` headroom, so a pan meets rasterised tiles at its leading edge without
-evicting visible tiles; a viewport spanning more cells than `PdfPageCache.MAX_TILES_PER_FRAME` caps
-how many new cells are *queued* instead of dropping the whole request, so cells already rasterised
-still draw sharp; and `nearest` finds a stand-in bitmap through a per-page sorted width index
-rather than scanning every entry, since a pinch calls it per visible page per frame while the cache
-holds hundreds of tiles. Tiles landing from the worker coalesce into a single redraw
-(`DrawingSurfaceView.requestRender`) instead of one full repaint each. Eviction **pins the visible
-cells** (along with any active stand-in tiles, and the whole-page fallback only while visible tiles
-are still missing; tile mode also skips whole-page prefetch so two visible pages never thrash).
-`requestTiles` records the viewport's cell block per page (and refreshes its LRU recency) *before*
-the memo short-circuit, and `put` spares those keys on its first eviction pass; the ring is only
-warmed while the cache is under `PdfPageCache.PREFETCH_HEADROOM` of budget. Without this, a zoom
-whose visible tiles plus ring outgrow the budget evicts the very tiles being drawn, the next frame
-falls back to the upscaled whole-page bitmap and re-queues them, and the page flickers between
-blurry and sharp indefinitely. `DrawingSurfaceView` calls `PdfPageCache.retain` each frame with the
-on-screen pages so pins don't accumulate behind a scroll, and a second eviction pass ignores pins
-entirely, so a viewport too large to cache still stays memory-bounded.
+a `PdfPageCache.TILE_PX` (512 px) grid snapped to the nearest geometric step above the whole-page
+ceiling (and stepped down via `PdfTileGeometry.fitTileGridToBudget` if needed to fit within
+`VISIBLE_TILE_SHARE`), each rendered 1:1 via a `Matrix` on `PdfRenderer.Page.render`, and
+`BackgroundRenderer` draws them over the upscaled page bitmap (plus nearest-scale stand-in tiles
+while a new scale finishes rasterising, or during an active pinch when new tile scheduling is
+deferred). So PDF text stays sharp to the 1000 % zoom ceiling while cost stays proportional to the
+viewport, not the page; a tile that hasn't rasterised yet simply shows the stand-in tile or coarse
+layer underneath. When the full-res tiles on hand already cover every visible pixel of the page,
+`BackgroundRenderer` skips the coarse whole-page blit entirely, so those pixels aren't rasterised
+twice. Four things keep the tile path off the frame budget: `requestTiles` **memoises** its answer
+per page and rebuilds the list only when the visible cell block, queue state, or the cache's
+contents change (a pan holds the same block for many frames); it queues the **ring of cells just
+outside** the viewport, bounded by `PREFETCH_MAX_PER_FRAME` and remaining `BitmapBudget` headroom
+(and gated again by `BitmapLruCache.skipLowPriority` on worker dequeue), so a pan meets rasterised
+tiles at its leading edge without evicting visible tiles; a viewport spanning more cells than
+`PdfPageCache.MAX_TILES_PER_FRAME` caps how many new cells are *queued* instead of dropping the whole
+request, so cells already rasterised still draw sharp; and `nearest` finds a stand-in bitmap through
+a per-page sorted width index rather than scanning every entry, since a pinch calls it per visible
+page per frame while the cache holds hundreds of tiles. Tiles landing from the worker coalesce into
+a single redraw (`DrawingSurfaceView.requestRender`) instead of one full repaint each. Eviction uses
+**two-tier pinning**: `requestTiles` hard-pins the exact visible tile block (`spared`) and soft-pins
+any active stand-in tiles or whole-page fallback (`softSpared`) in LRU order, and
+`DrawingSurfaceView` calls `PdfPageCache.retain` before drawing visible pages so pins never lag a
+scroll. `BitmapBudget.charge` reclaims in two phases: Phase 1 calls `trimUnpinned` across all clients
+(dropping off-screen entries and `softSpared` stand-ins before touching any pinned entry), and Phase
+2 only runs if still over budget — ordered by `Client.reclaimPriority` so `InkCache` yields before
+pinned PDF pages. Without this, a two-page viewport or ring would evict visible PDF pages and flicker
+indefinitely.
 Ink is culled the same way: `DrawingSurfaceView` hands `PageRenderer.drawElements` the viewport in
 page-local pt, and any element whose `ElementBounds` box misses it is never submitted (boxes are
 memoised by element identity, so the cull doesn't rescan stroke points each frame). At high zoom a
 page spans many screens, where almost every stroke would otherwise cost thousands of canvas calls
 Skia only clips away. `PdfExporter` passes no viewport and so draws everything. Above that cull sits
-`InkCache`: each visible page's ink is rasterised once into an off-screen bitmap, so a pan or fling
-frame is a **blit** rather than a re-submission of every stroke. The raster is keyed by a **zoom
-bucket** (widths step by `InkCache.BUCKET_RATIO`, 1.19×). An entry is invalidated by page identity
-(any edit rebuilds the `Page`), by its hidden-layer set, or by leaving the kept window
-(`InkCache.retain`, which keeps the visible pages **plus one either side** — a flick back re-blits
-rather than re-drawing the page it just left). The raster is produced on **one worker thread, never
-inside the frame**: a miss queues it and answers "not cached" for that frame, so the caller draws the
-page's elements directly (exact, just not a blit), and `InkCache.onReady` asks the view for one more
-frame when the bitmap lands. A pinch therefore never stops to rasterise: while the worker catches up
-it keeps blitting the nearest raster it already holds, as long as that is within
+`InkCache`: each visible non-empty page's ink is rasterised once into an off-screen bitmap, so a pan
+or fling frame is a **blit** rather than a re-submission of every stroke (empty/hidden-only pages
+short-circuit without allocating bitmaps, and `prefetch` is headroom-gated). The raster is keyed by
+a **zoom bucket** (widths step by `InkCache.BUCKET_RATIO`, 1.19×). An entry is invalidated by page
+identity (any edit rebuilds the `Page`), by its hidden-layer set, or by leaving the kept window
+(`InkCache.retain`, which tracks visible pages separately from the `±1` margin so Phase 1 eviction
+drops off-screen pages first). The raster is produced on **one worker thread, never inside the
+frame**: a miss queues it and answers "not cached" for that frame, so the caller draws the page's
+elements directly (exact, just not a blit), and `InkCache.onReady` asks the view for one more frame
+when the bitmap lands. A pinch therefore never stops to rasterise: while the worker catches up it
+keeps blitting the nearest raster it already holds, as long as that is within
 `InkCache.INK_STAND_IN_MAX` (1.45×) of a stretch, and the worker follows with the bucket the fingers
-came to rest on. The cache **declines** two
-cases and the direct element path takes over: a page whose bucket would exceed its per-entry ceiling
-(`BitmapLruCache.PAGE_SHARE` of the shared budget — at deep zoom a page spans many screens and its full
-raster would dwarf the screen it feeds, and the viewport cull is the better tool there), and any
-gesture that rewrites the page every frame — drag, resize, rotate, erase — where caching would only thrash.
-`PdfPageCache` and `ImageBackgroundCache` share their LRU core: both extend **`BitmapLruCache<K>`**,
-which owns the access-ordered map, the short-held cache lock, the single background worker, the
-insert-and-charge path, and eviction. A subclass supplies only what differs — `produce` (rasterise or
-decode, called *without* the cache lock), `index`/`unindex` (its width index behind `nearest`),
-`spared` (PdfPageCache's on-screen pinned tiles), and the `onCacheChanged`/`onDiscard` hooks.
-`BitmapLruCache.MAX_RASTER_WIDTH` (4096 px), `PAGE_SHARE` (a quarter of the budget per raster) and
-`bucket` (64 px width buckets) live there once for all three caches.
+came to rest on. The cache **declines** two cases and the direct element path takes over: a page
+whose bucket would exceed its per-entry ceiling (0.18 of the shared budget — at deep zoom a page spans
+many screens and its full raster would dwarf the screen it feeds, and the viewport cull is the better
+tool there), and any gesture that rewrites the page every frame — drag, resize, rotate, erase — where
+caching would only thrash. `PdfPageCache` and `ImageBackgroundCache` share their LRU core: both
+extend **`BitmapLruCache<K>`**, which owns the access-ordered map, the short-held cache lock, the
+single background worker, the insert-and-charge path, and eviction. A subclass supplies only what
+differs — `produce` (rasterise or decode, called *without* the cache lock), `index`/`unindex` (its
+width index behind `nearest`), `spared`/`softSpared`, `skipLowPriority`, and the
+`onCacheChanged`/`onDiscard` hooks. `BitmapLruCache.MAX_RASTER_WIDTH` (4096 px), `PAGE_SHARE` (a
+quarter of the budget per raster) and `bucket` (64 px width buckets) live there once for all caches.
 
 ## Hold-to-snap (`CanvasHoldSnap.kt`)
 

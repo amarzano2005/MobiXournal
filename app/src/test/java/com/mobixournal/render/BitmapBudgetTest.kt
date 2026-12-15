@@ -91,4 +91,79 @@ class BitmapBudgetTest {
         val budget = BitmapBudget(64L shl 20)
         assertEquals(16L shl 20, budget.perEntryBytes(0.25))
     }
+
+    @Test
+    fun `unpinned entries are reclaimed across all clients before any pinned entry`() {
+        val budget = BitmapBudget(1000)
+        val pdf = object : BitmapBudget.Client {
+            var unpinned = 200L
+            var pinned = 500L
+            override fun trimUnpinned(bytes: Long): Long {
+                val freed = minOf(unpinned, bytes)
+                unpinned -= freed
+                return freed
+            }
+            override fun trim(bytes: Long): Long {
+                val u = trimUnpinned(bytes)
+                val p = minOf(pinned, bytes - u)
+                pinned -= p
+                return u + p
+            }
+        }
+        val ink = object : BitmapBudget.Client {
+            var unpinned = 300L
+            var pinned = 0L
+            override val reclaimPriority: Int get() = -1
+            override fun trimUnpinned(bytes: Long): Long {
+                val freed = minOf(unpinned, bytes)
+                unpinned -= freed
+                return freed
+            }
+            override fun trim(bytes: Long): Long = trimUnpinned(bytes)
+        }
+        budget.register(pdf)
+        budget.register(ink)
+        budget.charge(pdf, 700)
+        budget.charge(ink, 300)
+        // Charging 250 more requires freeing 250; Phase 1 frees all of pdf's 200 unpinned + 50 of ink's unpinned.
+        budget.charge(ink, 250)
+
+        assertEquals(1000L, budget.used())
+        assertEquals(500L, pdf.pinned)
+        assertEquals(0L, pdf.unpinned)
+    }
+
+    @Test
+    fun `phase 2 reclaims lower reclaimPriority client before higher priority pinned entries`() {
+        val budget = BitmapBudget(1000)
+        val pdf = object : BitmapBudget.Client {
+            var pinned = 600L
+            override fun trimUnpinned(bytes: Long) = 0L
+            override fun trim(bytes: Long): Long {
+                val freed = minOf(pinned, bytes)
+                pinned -= freed
+                return freed
+            }
+        }
+        val ink = object : BitmapBudget.Client {
+            var pinned = 400L
+            override val reclaimPriority: Int get() = -1
+            override fun trimUnpinned(bytes: Long) = 0L
+            override fun trim(bytes: Long): Long {
+                val freed = minOf(pinned, bytes)
+                pinned -= freed
+                return freed
+            }
+        }
+        budget.register(pdf)
+        budget.register(ink)
+        budget.charge(pdf, 600)
+        budget.charge(ink, 400)
+        // Charging 300 into pdf overflows by 300; Phase 1 yields 0, Phase 2 takes from ink (priority -1) first.
+        budget.charge(pdf, 300)
+
+        assertEquals(1000L, budget.used())
+        assertEquals(100L, ink.pinned)
+        assertEquals(900L, pdf.pinned + 300L)
+    }
 }

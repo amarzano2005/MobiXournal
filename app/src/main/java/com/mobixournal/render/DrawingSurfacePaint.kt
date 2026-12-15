@@ -106,6 +106,7 @@ internal fun DrawingSurfaceView.paint() {
     try {
         canvas.drawColor(chrome.backdropColor)
         val visible = layout.visible(scrollY, height.toFloat())
+        if (!deferRaster()) retainPdfPins(visible)
         for (box in visible) {
             val tiles = pdfTilesFor(box)
             BackgroundRenderer.draw(
@@ -118,7 +119,8 @@ internal fun DrawingSurfaceView.paint() {
             drawBookmarkFlag(canvas, box)
         }
         if (!deferRaster()) {
-            inkCache.retain(retainedAround(visible, layout.boxes.size)); retainPdfPins(visible); prefetchAround(visible)
+            inkCache.retain(retainedAround(visible, layout.boxes.size), visible.mapTo(HashSet()) { it.index })
+            prefetchAround(visible)
         }
         drawSearchHighlights(canvas)
         drawCurrent(canvas); drawSplineDraft(canvas)

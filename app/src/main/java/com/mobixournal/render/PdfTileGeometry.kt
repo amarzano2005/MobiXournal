@@ -28,6 +28,7 @@ internal class TileMemo(
     private val generation: Int,
     private val queued: Boolean,
     val tiles: List<PdfTile>,
+    val standInGrid: TileGrid? = null,
 ) {
     fun matches(scale: Int, c0: Int, c1: Int, r0: Int, r1: Int, generation: Int, queued: Boolean) =
         this.scale == scale && this.c0 == c0 && this.c1 == c1 &&
@@ -52,25 +53,56 @@ internal object PdfTileGeometry {
         // bytes = w * (w * aspect) * 4  ≤  the budget's per-entry ceiling
         val byteCap =
             kotlin.math.sqrt(budget.perEntryBytes(PAGE_SHARE) / (4.0 * aspect)).toInt()
-        val w = targetWidthPx.coerceAtMost(minOf(BitmapLruCache.MAX_RASTER_WIDTH, byteCap.coerceAtLeast(64)))
-        return BitmapLruCache.bucket(w)
+        val cap = minOf(BitmapLruCache.MAX_RASTER_WIDTH, ((byteCap / 64) * 64).coerceAtLeast(64))
+        val w = targetWidthPx.coerceAtMost(cap)
+        return BitmapLruCache.bucket(w).coerceAtMost(cap)
     }
 
     /**
      * The page-width the tile grid is built at, or null when tiles aren't wanted — i.e. when the
-     * whole-page bitmap already covers [targetWidthPx] at full resolution. Stepped geometrically
-     * above the whole-page ceiling so small zoom changes reuse the same grid instead of throwing
-     * away all cached tiles every 64 px.
+     * whole-page bitmap already covers [targetWidthPx] at full resolution. Snaps to the nearest
+     * geometric step above the whole-page ceiling so small zoom nudges reuse the same grid without
+     * excessive tile overshooting.
      */
     fun tileScale(pageWidthPt: Double, pageHeightPt: Double, budget: BitmapBudget, targetWidthPx: Int): Int? {
         val clamped = targetWidthPx.coerceAtMost(MAX_TILE_SCALE)
         val wholePageWidth = rasterWidth(pageWidthPt, pageHeightPt, budget, targetWidthPx)
         if (BitmapLruCache.bucket(clamped) <= wholePageWidth) return null
-        var scale = wholePageWidth.toDouble().coerceAtLeast(TILE_PX.toDouble())
+        var prev = wholePageWidth.toDouble().coerceAtLeast(TILE_PX.toDouble())
+        var scale = prev * TILE_BUCKET_RATIO
         while (scale < clamped && scale < MAX_TILE_SCALE) {
+            prev = scale
             scale *= TILE_BUCKET_RATIO
         }
-        return BitmapLruCache.bucket(scale.toInt().coerceAtMost(MAX_TILE_SCALE))
+        val chosen = if (prev > wholePageWidth && clamped / prev <= scale / clamped) prev else scale
+        return BitmapLruCache.bucket(chosen.toInt().coerceAtMost(MAX_TILE_SCALE))
+    }
+
+    /**
+     * Step [initialScale] down geometrically if the visible tile block would exceed [maxBytes],
+     * stopping no lower than [minScale], so visible tiles can coexist inside the budget.
+     */
+    fun fitTileGridToBudget(
+        pageWidthPt: Double,
+        pageHeightPt: Double,
+        initialScale: Int,
+        minScale: Int,
+        visLeft: Float,
+        visTop: Float,
+        visRight: Float,
+        visBottom: Float,
+        maxBytes: Long,
+    ): TileGrid? {
+        var scale = initialScale
+        while (true) {
+            val grid = visibleTileGrid(pageWidthPt, pageHeightPt, scale, visLeft, visTop, visRight, visBottom)
+                ?: return null
+            val cells = (grid.c1 - grid.c0 + 1).toLong() * (grid.r1 - grid.r0 + 1).toLong()
+            if (cells * TILE_BYTES_APPROX <= maxBytes || scale <= minScale) return grid
+            val next = BitmapLruCache.bucket((scale / TILE_BUCKET_RATIO).toInt().coerceAtLeast(minScale))
+            if (next >= scale) return grid
+            scale = next
+        }
     }
 
     /**
@@ -139,6 +171,9 @@ internal object PdfTileGeometry {
 
     /** Fraction of [budget] below which the prefetch ring is warmed at all. */
     const val PREFETCH_HEADROOM = 0.75
+
+    /** Maximum share of [budget] allowed for one page's visible tile block. */
+    const val VISIBLE_TILE_SHARE = 0.50
 
     /**
      * The largest share of the shared budget a single cached page raster may take, so several
