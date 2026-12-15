@@ -112,11 +112,9 @@ FUNZIONALITÀ PRINCIPALI
 |---|---|---|---|
 | App icon | `icon-512x512.png` | `512 × 512` px PNG | 512×512 PNG, max 1 MB |
 | Feature graphic | `feature-graphic-1024x500.png` | `1024 × 500` px PNG | 1024×500 PNG/JPG, max 15 MB |
-| Tablet screenshot 1 | `screenshots/tablet/01-xopp-notes.png` | `2560 × 1600` px PNG | Handwritten math & `.xopp` compatibility |
-| Tablet screenshot 2 | `screenshots/tablet/02-pdf-annotation.png` | `2560 × 1600` px PNG | PDF import & annotation |
-| Tablet screenshot 3 | `screenshots/tablet/03-stylus-settings.png` | `2560 × 1600` px PNG | Stylus pressure curve & input tuning |
-| Tablet screenshot 4 | `screenshots/tablet/04-pdf-navigator.png` | `2560 × 1600` px PNG | Multi-page PDF navigator & bookmarks |
-| Tablet screenshot 5 | `screenshots/tablet/05-stem-plots.jpg` | `1024 × 618` px JPG | Interactive STEM function plots |
+| Tablet screenshot 1 | `screenshots/tablet/01-stem-circuit-plot.jpg` | `1024 × 615` px JPG | Function plot & RC circuit on canvas (`docs/assets/preview.jpg`) |
+| Tablet screenshot 2 | `screenshots/tablet/02-stem-plots.jpg` | `1024 × 618` px JPG | Interactive STEM function plots (`docs/assets/preview-plot.jpg`) |
+| Tablet screenshot 3 | `screenshots/tablet/03-pdf-bookmarks.jpg` | `1024 × 618` px JPG | PDF annotation & bookmarks (`docs/assets/preview-pdf.jpg`) |
 
 ---
 
