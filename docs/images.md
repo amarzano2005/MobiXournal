@@ -71,8 +71,8 @@ attached background's `filename` says — so a package reopens self-contained.
 **Inserted pictures (`render/ImageNormalization.kt`).** On both shells an inserted picture larger than
 2048 px on its longest edge is scaled down (same aspect ratio) and re-encoded in its own format (GIF
 flattens to PNG); smaller pictures keep their exact bytes. Android normalises with
-BitmapFactory/Bitmap.compress (`render/ImageNormalize.kt`) on the picker background worker and the drop
-path; desktop with Skia (`io/DesktopImageNormalizer.kt`). The pure sizing and magic-byte table live in
+BitmapFactory/Bitmap.compress (`render/ImageNormalize.kt`) on a background worker for both the picker
+and the drop path; desktop with Skia (`io/DesktopImageNormalizer.kt`). The pure sizing and magic-byte table live in
 `mobix-core` (`ImageNormalization`, tested by `ImageNormalizationTest`). `DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte
@@ -80,7 +80,10 @@ reference + 128 px size bucket), draws the nearest cached bitmap while a new siz
 blacklists a decode failure forever.
 
 **Drops, read-only and exports.** Android drops and element commits check `EditAdmission` first, so a
-read-only document refuses a drop with the read-only notice instead of reading the file. Desktop drops
+read-only document refuses a drop with the read-only notice instead of reading the file. An image drop
+is handed to the host through `DrawingSurfaceView.onExternalImage`; its bytes are read and normalised
+off the UI thread (`MainActivity.inBackground`), then `EditAdmission.finishImageDrop` re-checks the
+source tab and read-only state before inserting at the drop point. Desktop drops
 map the AWT window point through the canvas window origin, density and `Viewport.toPage`
 (`DesktopDropTarget.pageCenterForDrop`), falling back to the visible page centre outside the canvas.
 SVG data URIs label PNG/JPEG/GIF/WebP from magic bytes (`PageSvgWriter.mimeOf`), and desktop PDF export

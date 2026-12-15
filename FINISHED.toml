@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-drop-image-background"
+title = "Normalise dropped Android images off the UI thread"
+description = "On Android an image dropped on the page is no longer read or normalised on the UI thread: SelectionTransfer.dropUri hands the URI and Placement to the host through DrawingSurfaceView.onExternalImage; MainActivity wires the pane-specific insertDroppedImage, which shares MainActivity.insertImageFromUri with the picker (MainActivity.inBackground, ImageNormalize.normalize). The early drop guard stays in dropExternal and EditAdmission.finishImageDrop re-checks the source tab and read-only state when the bytes come back (cancels on tab change, notifies read-only instead of inserting). EditAdmissionTest covers the completion policy; SourceStructureTest raises the DrawingSurfaceView ceiling by two lines for the callback. Docs updated in docs/images.md, docs/selection-actions.md and docs/testing.md. Verified with the targeted app tests, DocsGuardTest, SourceStructureTest, :desktop:createDistributable and scripts/release-apk.sh."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "none: internal Android drop threading change using existing busy note and read-only notice"
+
+[[task]]
 id = "image-pipeline-risks"
 title = "Close image pipeline risks on Android and desktop"
 description = "Inserted pictures on both shells are normalised to a 2048 px longest edge: shared ImageNormalization policy plus Android ImageNormalize and desktop DesktopImageNormalizer keep the source format (GIF becomes PNG) and preserve bytes that already fit. Android ElementRenderer caches decoded pictures by byte-array reference and 128 px draw-size bucket, draws the nearest cached bitmap while a new bucket decodes, retries failed decodes after a back-off and recycles on close; ImageBackgroundCache treats a transient OOM as retryable and recycles decodes finishing after close. Desktop drops map AWT window points through the canvas origin, density and Viewport.toPage with a visible-centre fallback; DesktopImageCache bounds decoded bytes and retries failures; DesktopPdfPainter decodes WebP via Skia when ImageIO cannot read it; PageSvgWriter labels PNG/JPEG/GIF/WebP from magic bytes. Android drops and element commits refuse read-only documents through EditAdmission and the read-only notice. Docs updated in docs/images.md, docs/desktop-editing.md, docs/pdf-backgrounds.md, docs/rendering.md, docs/testing.md. Tests: ImageNormalizationTest, PageSvgWriterTest, ImageElementCacheKeyTest, EditAdmissionTest, ImageBackgroundCacheTest, DesktopDragAndDropIngestTest, DesktopImagePlacementTest, DesktopImageRenderTest, DesktopPdfPainterTest."

@@ -339,6 +339,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * replaces the document or appends after the pages already open (`ImportPdfMode`).
      */
     var onExternalPdf: ((android.net.Uri) -> Unit)? = null
+    /** An image dropped on the page; the host reads and normalises it off the UI thread. */
+    var onExternalImage: ((android.net.Uri, Placement) -> Unit)? = null
     /** Notified with the current zoom factor whenever it changes, so the chrome can show the level. */
     var onZoomChanged: ((Float) -> Unit)? = null
     /** Notified with the page count whenever it changes (load, add, remove). */

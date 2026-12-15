@@ -528,6 +528,7 @@ class MainActivity : ComponentActivity() {
                         // A PDF dropped on the page joins the open document (the drop's own gesture is
                         // "put this here", not "replace everything I have").
                         view.onExternalPdf = { uri -> importPdf(uri, ImportPdfMode.APPEND) }
+                        view.onExternalImage = { uri, placement -> insertDroppedImage(p, placement, uri) }
                         attachPdfCallbacks(view)
                         attachAudio(view, p)
                         restoreTabs(p) {

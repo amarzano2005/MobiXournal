@@ -27,7 +27,9 @@ one — a stylus is drawing.
 point as one undoable edit and are selected; text is classified by `render/ExternalIngest.kt` — a
 CSV/TSV grid becomes a living table whose columns divide the requested width, a short LaTeX line a math
 block, prose a text box; an image becomes an `ImageElement`; a PDF is handed to the editor, which appends
-its pages. Nothing is imported silently: the drop point is the element's placement.
+its pages. Nothing is imported silently: the drop point is the element's placement. On Android an
+image drop fixes that placement, then reads and normalises the bytes off the UI thread before checking
+the tab and read-only state again and inserting.
 
 ## Align & distribute (`SelectionOps.align` / `distribute`)
 

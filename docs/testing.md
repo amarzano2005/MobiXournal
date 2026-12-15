@@ -39,7 +39,8 @@ its refusals (a page the manifest names but the archive lacks, a newer `formatVe
 gridlines, page ops, eraser hit-testing, text layout, LaTeX geometry and undo/redo history — and
 the `audio/` tests cover fn/ts mapping and WAV framing. `ImageNormalizationTest` pins the shared
 2048 px insertion ceiling and magic-byte format table; the app suite's `ImageElementCacheKeyTest`
-and `EditAdmissionTest` pin the Android cache key and read-only gate, while the desktop suite's
+and `EditAdmissionTest` pin the Android cache key, read-only gate and background image-drop completion
+(tab change cancellation and the read-only re-check), while the desktop suite's
 `DesktopDragAndDropIngestTest`, `DesktopImagePlacementTest`, `DesktopImageRenderTest` and
 `DesktopPdfPainterTest` cover drop-coordinate mapping, large-photo downscaling, cache byte eviction
 and WebP/GIF PDF images. All of it runs on the JVM with no device attached.

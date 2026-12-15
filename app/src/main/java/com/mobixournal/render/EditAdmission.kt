@@ -7,4 +7,21 @@ internal object EditAdmission {
 
     /** Element commits (image placement, text edits) obey the same read-only barrier. */
     fun allowsElementEdit(isReadOnly: Boolean): Boolean = !isReadOnly
+
+    /** Outcome of a dropped image whose bytes were read and normalised off the UI thread. */
+    enum class ImageDropCompletion { INSERT, READ_ONLY, CANCELLED }
+
+    /**
+     * Decides what a background-read image drop may do when its normalised bytes come back:
+     * cancel if the source tab is gone or changed, refuse if the target turned read-only, else insert.
+     */
+    fun finishImageDrop(
+        sourceTabId: String?,
+        currentTabId: String?,
+        isReadOnly: Boolean,
+    ): ImageDropCompletion = when {
+        sourceTabId == null || currentTabId != sourceTabId -> ImageDropCompletion.CANCELLED
+        isReadOnly -> ImageDropCompletion.READ_ONLY
+        else -> ImageDropCompletion.INSERT
+    }
 }

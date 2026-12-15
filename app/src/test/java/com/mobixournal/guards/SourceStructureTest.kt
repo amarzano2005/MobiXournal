@@ -63,7 +63,9 @@ class SourceStructureTest {
         // -277: the infinite-canvas half of the view retired with the canvas itself.
         // +9 deliberate: the read-only admission check on element commits and picker image insertion,
         // the same barrier external drops already apply through `EditAdmission`.
-        "render/DrawingSurfaceView.kt" to 1364,
+        // +2 deliberate: the host callback for an image dropped on the page, so reading and
+        // normalisation run off the UI thread like the picker path.
+        "render/DrawingSurfaceView.kt" to 1366,
         "render/CircuitShapes.kt" to 1180,
         // -1: the generic polygon's side count is one field, one clamp and one saved key.
         // +8 deliberate: the ring's own faces — one field, one stored line, the load and the save beside

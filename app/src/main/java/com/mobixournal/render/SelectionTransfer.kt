@@ -183,11 +183,9 @@ private fun DrawingSurfaceView.dropUri(uri: Uri, pageIndex: Int, xPt: Double, yP
     val type = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty()
     return when {
         type.startsWith("image/") -> {
-            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            if (bytes == null) false else {
-                textEdits.insertImage(Placement(pageIndex, xPt, yPt), ImageNormalize.normalize(bytes))
-                true
-            }
+            val handler = onExternalImage ?: return false
+            handler(uri, Placement(pageIndex, xPt, yPt))
+            true
         }
         type == "application/pdf" -> {
             val handler = onExternalPdf ?: return false
