@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "match-new-documents-brand-mark-symbol-scale-to-launcher"
+title = "Match New documents brand mark symbol scale to launcher"
+description = "Updated scaleX/scaleY from 0.82 to 1.02 in app/src/main/res/drawable/ic_brand_mark_dark.xml and ic_brand_mark_light.xml. Verified with scripts/verify.sh --build-apk, signed APK MobiXournal-2.7.0.apk, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-15
+completed = 2026-12-15
+tags = []
+design = "glyph: scaled brand mark symbol to 1.02 matching launcher/desktop proportions; parity: Android DocumentFormatMark matches Desktop icon.png; tests: scripts/verify.sh --build-apk passed"
+
+[[task]]
 id = "add-grid-to-android-new-documents-brand-mark-drawables"
 title = "Add grid to Android New documents brand mark drawables"
 description = "Added clipped Marcata (#41414D, 4px) and Discreta (#CBD5E1, 3px) grids to app/src/main/res/drawable/ic_brand_mark_dark.xml and ic_brand_mark_light.xml for DocumentFormatMark (New documents, Onboarding, Export). Verified with scripts/verify.sh --build-apk, signed APK MobiXournal-2.7.0.apk, and :desktop:createDistributable."
