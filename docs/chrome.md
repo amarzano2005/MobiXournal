@@ -153,16 +153,17 @@ two to a row: the live kind is tinted, and the kind that has a dialog behind it 
 angles are configurable) keeps its pencil so picking it and opening that dialog stays one gesture.
 Every button is a radio item and the slot's live member is tinted in the primary container colour — the same
 "this one is on" language as the rail — so the picker reads as one setting with several choices. A tool slot with a menu wears a small **chevron in its bottom-right corner**
-(`BoxScope.MenuChevron`, `ToolbarPopup.kt`, drawn by `ToolGroupButton`), so a slot can be re-faced or
-choose a picture source at a glance; the panel pop-ups (`ToolbarPopupButton`) do **not** wear it —
-they each open a panel, not a menu of alternatives. The **insert** group carries one member —
-**Image** — whose menu is a two-cell icon grid in the same `ToolbarMenu` popup as the Select and Text
-pickers (opening below the slot): **Gallery** first and **Camera** second, built from the shared
-`PickerGridCell` with the shared `ChromeGlyph.GALLERY` and `ChromeGlyph.CAMERA` glyphs. The first tap
-activates placement; the second tap while active or a long-press opens the menu, and tapping either
-cell opens that source at once (camera permission only when Camera is tapped). The returned image is
-normalised off the UI thread, inserted centred on the page and preselected with the Select tool for
-immediate resizing or moving; a page tap with the Image tool opens the gallery there. Text authoring lives in its own sibling **text** group. A pick writes `AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
+(`BoxScope.MenuChevron`, `ToolbarPopup.kt`, drawn by `ToolGroupButton`), so a slot can be re-faced at a glance; the panel
+pop-ups (`ToolbarPopupButton`) do **not** wear it — they each open a panel, not a menu of
+alternatives. The **Image** slot is one of those panel-style buttons: a tap opens its menu at once and
+selects no tool. Its menu is a two-cell icon grid in the same `ToolbarMenu` popup as the Select and
+Text pickers (opening below the slot): **Gallery** first and **Camera** second, built from the shared
+`PickerGridCell` with the shared `ChromeGlyph.GALLERY` and `ChromeGlyph.CAMERA` glyphs. Tapping
+either cell opens that source at once (camera permission only when Camera is tapped). The returned
+image is normalised off the UI thread, inserted centred on the page and preselected with the Select
+tool for immediate resizing or moving. The **insert** group keeps its id for the rail order, though
+the slot only disambiguates the photo source; a page tap with the Image placement tool active still
+opens the gallery there. Text authoring lives in its own sibling **text** group. A pick writes `AppSettings.toolGroupSelections` (a `groupId → EditorTool` map, encoded as `group:TOOL` pairs in
 one pref, so slots survive a restart) and activates the tool in the same gesture. `selected()` and
 `decodeToolGroupSelections()` both drop non-member entries, so a stale pref degrades to the group's
 first tool rather than facing a slot at a tool that has since moved. `startingTool()` resolves the

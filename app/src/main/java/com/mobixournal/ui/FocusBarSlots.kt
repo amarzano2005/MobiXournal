@@ -59,13 +59,8 @@ internal fun FocusBarSlotItem(
     val surface = pane.surface
     val displayedTool = pane.heldBarrelTool ?: ui.tool
     if (kind == FocusBarSlotKind.IMAGE) {
-        FocusImageToolSlot(
-            active = displayedTool == EditorTool.IMAGE,
-            ui = ui,
-            surface = surface,
-            settings = settings,
-            onSettingsChange = onSettingsChange,
-        )
+        // The Image button is a source disambiguation pop-up like Layers and Pages, not a tool.
+        ImagePopupButton(onSource = { source -> ui.onStartImageInsert(source) })
         return
     }
     val singleTool = kind.singleEditorTool()
@@ -332,52 +327,6 @@ private fun FocusToolGroupSlot(
                 surface?.activateTool(picked, ui, base, onSettingsChange)
                 open = false
             }
-        }
-    }
-}
-
-/**
- * Image slot: first tap activates placement; second tap while active or long-press opens the
- * camera/gallery source grid. Picking a source opens it immediately; camera permission is requested
- * only when Camera is picked.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun FocusImageToolSlot(
-    active: Boolean,
-    ui: EditorUiState,
-    surface: DrawingSurfaceView?,
-    settings: AppSettings,
-    onSettingsChange: (AppSettings) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val pickSource = rememberImageSourcePicker { source ->
-        surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
-        ui.onStartImageInsert(source)
-    }
-    val slotSize = LocalRailSlotSize.current
-    val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
-    Box {
-        Box(
-            modifier = Modifier
-                .size(slotSize)
-                .clip(ModernTheme.railSlotShape)
-                .then(if (active) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
-                .combinedClickable(
-                    onClick = {
-                        if (active) open = true
-                        else surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
-                    },
-                    onLongClick = { open = true },
-                )
-                .semantics { contentDescription = "Tool: ${EditorTool.IMAGE.label}" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(EditorTool.IMAGE.icon, contentDescription = null, tint = tint, modifier = Modifier.size(slotSize / 2))
-        }
-        MenuChevron()
-        ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
-            ImageSourceMenu { source -> pickSource(source); open = false }
         }
     }
 }

@@ -314,10 +314,6 @@ fun EditorToolbar(
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
-    val pickImageSource = rememberImageSourcePicker { source ->
-        surface?.activateTool(EditorTool.IMAGE, ui, settings, onSettingsChange)
-        ui.onStartImageInsert(source)
-    }
     SideToolbar(
         modifier = modifier,
         tool = pane.heldBarrelTool ?: ui.tool,
@@ -340,7 +336,9 @@ fun EditorToolbar(
             )
             surface?.activateTool(picked, ui, base, onSettingsChange)
         },
-        onImageSourcePick = pickImageSource,
+        // The Image button only disambiguates the source: choosing Gallery or Camera starts the
+        // insert without selecting a tool; the result lands centred and selected in Select.
+        onImageSourcePick = { source -> ui.onStartImageInsert(source) },
         styleCallbacks = rememberToolbarStyleCallbacks(ui, surface, settings, onSettingsChange),
         favoritesCallbacks = ToolbarFavoritesCallbacks(
             penFavorites = settings.penFavorites,

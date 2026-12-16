@@ -93,7 +93,11 @@ fun SideToolbar(
                 }
                 key(item.id) {
                     val group = toolGroupForRailItem(item.id)
-                    if (group != null) {
+                    if (item.id == "insert") {
+                        // Image is only a source disambiguation button, like Layers and Pages: a tap
+                        // opens the gallery/camera menu and no tool is selected.
+                        ImagePopupButton(onImageSourcePick)
+                    } else if (group != null) {
                         ToolGroupButton(
                             group = group,
                             selected = tool.takeIf { it in group.tools } ?: group.selected(toolGroupSelections),
@@ -104,7 +108,6 @@ fun SideToolbar(
                             // composition snapshot, and the second write would drop the first — the slot's
                             // face would revert and the picked member's tick would never appear.
                             onPick = { picked -> onToolGroupPick(group, picked) },
-                            onImageSourcePick = onImageSourcePick,
                         )
                     } else when (item.id) {
                         // One slot, both errands: the three favourite colours for the tool in play, and the
@@ -283,11 +286,9 @@ private fun ToolGroupButton(
     active: Boolean,
     onTool: (EditorTool) -> Unit,
     onPick: (EditorTool) -> Unit,
-    onImageSourcePick: (ImageInsertSource) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val isImageSlot = group.id == "insert"
-    val hasMenu = members.size > 1 || isImageSlot
+    val hasMenu = members.size > 1
     val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
     val shape = ModernTheme.railSlotShape
     val buttonSize = LocalRailSlotSize.current
@@ -317,11 +318,7 @@ private fun ToolGroupButton(
         // A slot with a menu wears the chevron; a plain single-member button does not.
         if (hasMenu) MenuChevron()
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = rememberPopupPanelColor()) {
-            if (isImageSlot) {
-                ImageSourceMenu { source -> onImageSourcePick(source); open = false }
-            } else {
-                ToolGroupPicker(group, members, selected) { picked -> onPick(picked); open = false }
-            }
+            ToolGroupPicker(group, members, selected) { picked -> onPick(picked); open = false }
         }
     }
 }

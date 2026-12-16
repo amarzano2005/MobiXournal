@@ -79,7 +79,8 @@ non-normal EXIF orientation (JPEG APP1, WebP EXIF, PNG eXIf) is rotated or flipp
 resizing and is re-encoded even when it already fits, so a portrait phone photo keeps upright pixels
 and no stale orientation tag. Android applies the pure affine transform with `Matrix`; Skia's
 decoder already applies the EXIF origin on desktop. Camera captures on Android join this path: the
-Image slot menu opens **Camera** at once (asking camera permission only on that tap), its result is
+Image slot pop-up opens **Camera** at once from the Image button (asking camera permission only on
+that tap), its result is
 normalised and inserted centred on the page, then the canvas switches to Select with the new image
 preselected so its handles resize and move it at once (the hand-off desktop `DesktopImagePlacement`
 uses); the temporary JPEG under `cache/camera/` is read, oriented and deleted. **Gallery** opens the

@@ -59,6 +59,22 @@ internal fun rememberImageSourcePicker(onSource: (ImageInsertSource) -> Unit): (
     }
 }
 
+/**
+ * The Image slot: a panel-style pop-up button like Layers and Pages, not a tool. A tap opens the
+ * source menu at once — no tool is selected — and picking Gallery or Camera opens that source
+ * immediately; the return path inserts the centred image and hands the canvas to Select.
+ */
+@Composable
+internal fun ImagePopupButton(onSource: (ImageInsertSource) -> Unit) {
+    val pickSource = rememberImageSourcePicker(onSource)
+    ToolbarPopupButton(
+        icon = EditorTool.IMAGE.icon,
+        contentDescription = EditorTool.IMAGE.label,
+    ) { dismiss ->
+        ImageSourceMenu { source -> pickSource(source); dismiss() }
+    }
+}
+
 /** The Image slot's source menu: the same two-cell picker grid as the Select and Text pickers. */
 @Composable
 internal fun ImageSourceMenu(onSource: (ImageInsertSource) -> Unit) {
