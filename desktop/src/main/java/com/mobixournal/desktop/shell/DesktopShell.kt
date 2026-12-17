@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.DesktopInkState
 import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopRecovery
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.ImportPdfRequest

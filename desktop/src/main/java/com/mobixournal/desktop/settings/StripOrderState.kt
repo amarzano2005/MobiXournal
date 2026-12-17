@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 /**
  * The strips' **own arrangement**, as state: the order of the slots and the one command that follows one.
  *
- * It is a subject of its own for the reason [com.mobixournal.desktop.io.DesktopAudioSettings] is: the order is a
+ * It is a subject of its own for the reason [com.mobixournal.desktop.audio.DesktopAudioSettings] is: the order is a
  * topic with its own rules — a move that does not wrap, an anchor that is a name rather than an index, a reset
  * that writes nothing because the factory order *is* the absence of a stored one — and the window's settings
  * state is already the place every topic is glued together (`SourceStructureTest` holds it to its budget).

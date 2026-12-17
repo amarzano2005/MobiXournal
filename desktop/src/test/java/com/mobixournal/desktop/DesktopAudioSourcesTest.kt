@@ -1,8 +1,8 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.AudioRefused
-import com.mobixournal.desktop.io.DesktopAudioSources
+import com.mobixournal.desktop.audio.AudioRefused
+import com.mobixournal.desktop.audio.DesktopAudioSources
 
 import com.mobixournal.audio.OggOpus
 import com.mobixournal.audio.WavWriter

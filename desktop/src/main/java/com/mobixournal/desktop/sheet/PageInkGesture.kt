@@ -14,7 +14,7 @@ import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.shapeStroke
 import com.mobixournal.desktop.ink.strokeOf
 import com.mobixournal.desktop.ink.warmInk
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopPdfTextSelect
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool

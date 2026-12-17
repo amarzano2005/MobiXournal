@@ -6,7 +6,7 @@ import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph

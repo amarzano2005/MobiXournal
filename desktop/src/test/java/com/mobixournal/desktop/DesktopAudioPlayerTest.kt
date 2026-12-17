@@ -1,10 +1,10 @@
 package com.mobixournal.desktop
 
-import com.mobixournal.desktop.io.PcmLines
+import com.mobixournal.desktop.audio.PcmLines
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioPlayer
-import com.mobixournal.desktop.io.DesktopAudioStore
-import com.mobixournal.desktop.io.PcmLine
+import com.mobixournal.desktop.audio.DesktopAudioPlayer
+import com.mobixournal.desktop.audio.DesktopAudioStore
+import com.mobixournal.desktop.audio.PcmLine
 import com.mobixournal.desktop.sheet.number
 
 import com.mobixournal.audio.WavWriter

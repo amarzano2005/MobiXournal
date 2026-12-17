@@ -3,7 +3,7 @@ import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.ink.InkSample
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.StrokePathCache
-import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
 

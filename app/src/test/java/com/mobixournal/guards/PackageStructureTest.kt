@@ -38,7 +38,7 @@ class PackageStructureTest {
 
     /** The window's packages, exactly as [docs/code-structure.md] states them. */
     private val windowPackages = setOf(
-        "desktop", "desktop.sheet", "desktop.ink", "desktop.io", "desktop.settings", "desktop.glyphs",
+        "desktop", "desktop.sheet", "desktop.ink", "desktop.io", "desktop.audio", "desktop.settings", "desktop.glyphs",
         "desktop.tools", "desktop.shell", "desktop.shell.search", "desktop.previews", "desktop.navigation",
     )
 

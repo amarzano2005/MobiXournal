@@ -1,7 +1,7 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.sheet.drawPageContent
 
 import androidx.compose.foundation.Canvas

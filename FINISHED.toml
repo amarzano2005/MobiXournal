@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "split-desktop-audio-into-its-own-package"
+title = "Split desktop audio into its own package to pass the package-size guard"
+description = "PackageStructureTest, hidden behind the compile OOM and the desktop shape failure, failed because desktop.io held 52 Kotlin files against its 51-file cap. Moved the eight audio files (DesktopAudio*.kt and DesktopKaraoke.kt) to com.mobixournal.desktop.audio, updated their package declarations and every import and qualified reference, added explicit io imports where same-package use became cross-package, added the desktop.audio row to docs/code-structure.md and the package list in docs/repo-layout.md, and added desktop.audio to PackageStructureTest.windowPackages; desktop.io is back to 44 files. Verified with :desktop:compileKotlin, the desktop audio/karaoke/recovery/save/shape tests, PackageStructureTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-17
+completed = 2026-12-17
+tags = []
+design = "none: package-only move of existing audio classes with no interface change"
+
+[[task]]
 id = "fix-ci-kotlin-daemon-oom-and-desktop-corner-shape"
 title = "Fix CI Kotlin daemon OOM and literal corner shape in desktop text handles"
 description = "Fixed the recurring Android & desktop CI failure. (1) desktop/.../tools/TextEditor.kt CornerMark read a literal RoundedCornerShape(2.5.dp), which DesktopShapeContractTest refuses outside DesktopTheme.kt/GlassEdge.kt; it now uses DesktopTheme.controlShape (4 dp) and the unused import is gone, so the desktop job's only failing test passes. (2) gradle.properties adds kotlin.daemon.jvmargs=-Xmx4g because :app:compilePlayDebugKotlin and :app:compileGithubDebugKotlin died with java.lang.OutOfMemoryError: GC overhead limit exceeded in the Kotlin daemon on the ubuntu-latest runner, where the previous heap could not compile the app module's Compose sources; the Kotlin daemon now starts with -Xmx4g. docs/host-profiles.md RAM protection rule mentions the Kotlin daemon heap. Verified locally: :desktop:test DesktopShapeContractTest passes, SourceStructureTest and DocsGuardTest pass, :desktop:createDistributable refreshed; no Android source changed so no APK rebuild was requested."

@@ -12,7 +12,7 @@ import com.mobixournal.desktop.ink.inksByPackets
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.ink.pagePointOf
 import com.mobixournal.desktop.ink.shapeFromDrag
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopDocument
 import com.mobixournal.desktop.io.PdfIndexLoader
 import com.mobixournal.desktop.shell.DesktopDiagnostics

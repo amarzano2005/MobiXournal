@@ -4,7 +4,7 @@ import com.mobixournal.desktop.io.saveOrPick
 import com.mobixournal.desktop.tools.selectTool
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.DragHoverOverlay
 import com.mobixournal.desktop.io.ExportRequest

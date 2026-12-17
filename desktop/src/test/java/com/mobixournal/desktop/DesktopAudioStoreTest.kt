@@ -1,6 +1,6 @@
 package com.mobixournal.desktop
 
-import com.mobixournal.desktop.io.DesktopAudioStore
+import com.mobixournal.desktop.audio.DesktopAudioStore
 import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.io.save

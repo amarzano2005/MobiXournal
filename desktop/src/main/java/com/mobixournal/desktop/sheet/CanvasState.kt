@@ -2,9 +2,9 @@ package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.ink.InkSample
 import com.mobixournal.desktop.ink.PenPacketStroke
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSession
-import com.mobixournal.desktop.io.DesktopKaraoke
-import com.mobixournal.desktop.io.rememberKaraoke
+import com.mobixournal.desktop.audio.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopKaraoke
+import com.mobixournal.desktop.audio.rememberKaraoke
 import com.mobixournal.desktop.shell.DesktopTab
 
 import androidx.compose.runtime.Composable

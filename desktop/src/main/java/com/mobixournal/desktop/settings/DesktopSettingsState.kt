@@ -6,7 +6,7 @@ import com.mobixournal.desktop.ink.PressureFeel
 import com.mobixournal.desktop.ink.TabletArea
 import com.mobixournal.desktop.ink.TabletWindowArea
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSettings
+import com.mobixournal.desktop.audio.DesktopAudioSettings
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.shell.DesktopShellState

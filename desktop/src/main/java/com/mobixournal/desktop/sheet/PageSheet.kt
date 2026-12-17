@@ -7,7 +7,7 @@ import com.mobixournal.desktop.ink.PenPacketPan
 import com.mobixournal.desktop.ink.PenPacketSource
 import com.mobixournal.desktop.ink.PenPacketStrokes
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.io.DesktopPdfAnnotationEdit
 import com.mobixournal.desktop.io.pdfTextCopyUi
 import com.mobixournal.desktop.shell.DesktopDiagnostics

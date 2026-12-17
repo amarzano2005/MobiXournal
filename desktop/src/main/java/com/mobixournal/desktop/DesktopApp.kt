@@ -11,7 +11,7 @@ import com.mobixournal.desktop.io.askExportPdfPages
 import com.mobixournal.desktop.io.askImportPdf
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSettings
+import com.mobixournal.desktop.audio.DesktopAudioSettings
 import com.mobixournal.desktop.io.DesktopDropTarget
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.DesktopFilePicker

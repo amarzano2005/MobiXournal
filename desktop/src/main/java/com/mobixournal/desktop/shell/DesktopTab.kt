@@ -344,7 +344,7 @@ class DesktopTab(
         if (DesktopTabs.keyOf(target) == DesktopTabs.keyOf(document.file) && !unsaved) return
         val reloaded = DocumentLoader.load(target)
         val previous = document
-        com.mobixournal.desktop.io.DesktopAudioSession.rehome(key, DesktopTabs.keyOf(target))
+        com.mobixournal.desktop.audio.DesktopAudioSession.rehome(key, DesktopTabs.keyOf(target))
         reloaded.audioStore = previous.audioStore
         document = reloaded
         title = target.name
@@ -488,7 +488,7 @@ class DesktopTab(
         val oldKey = key
         document = reloaded
         if (!dirty) {
-            com.mobixournal.desktop.io.DesktopAudioSession.rehome(oldKey, key)
+            com.mobixournal.desktop.audio.DesktopAudioSession.rehome(oldKey, key)
             title = reloaded.file.name
             unsaved = false
         }

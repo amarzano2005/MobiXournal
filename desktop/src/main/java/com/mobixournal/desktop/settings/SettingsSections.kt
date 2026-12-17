@@ -7,8 +7,8 @@ import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.ink.FrameMeter
 import com.mobixournal.desktop.ink.TabletArea
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.AudioDevices
-import com.mobixournal.desktop.io.DesktopAudioSession
+import com.mobixournal.desktop.audio.AudioDevices
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.shell.TARGET_HZ
 import com.mobixournal.desktop.shell.displayRefreshHz

@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.io
 
+import com.mobixournal.desktop.audio.DesktopAudioStore
 import com.mobixournal.format.mobix.reviveFromBridge
 
 import com.mobixournal.format.mobix.MobixOpenOutcome

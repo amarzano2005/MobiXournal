@@ -2,8 +2,8 @@ package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioSession
-import com.mobixournal.desktop.io.DesktopTabAudio
+import com.mobixournal.desktop.audio.DesktopAudioSession
+import com.mobixournal.desktop.audio.DesktopTabAudio
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.glyph

@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.io
+import com.mobixournal.desktop.audio.DesktopAudioStore
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.DesktopTab

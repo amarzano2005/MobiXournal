@@ -60,6 +60,7 @@ it, so it no longer tries.
 ### `desktop/src/main` — the window
 
 - `desktop/src/main/java/com/mobixournal/desktop`
+- `desktop/src/main/java/com/mobixournal/desktop/audio`
 - `desktop/src/main/java/com/mobixournal/desktop/ink`
 - `desktop/src/main/java/com/mobixournal/desktop/io`
 - `desktop/src/main/java/com/mobixournal/desktop/previews`

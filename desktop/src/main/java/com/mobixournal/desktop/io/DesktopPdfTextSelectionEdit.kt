@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.io
 
+import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.audio.withAudio
 import com.mobixournal.desktop.ink.warmInk
 import com.mobixournal.desktop.ink.withElement

@@ -4,7 +4,7 @@ import com.mobixournal.desktop.ink.inkTool
 import com.mobixournal.desktop.ink.inksByPackets
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.scrubMs
+import com.mobixournal.desktop.audio.scrubMs
 import com.mobixournal.desktop.tools.DESKTOP_TOOLS_THAT_ACT
 import com.mobixournal.desktop.tools.DESKTOP_TOOLS_WITHOUT_A_SLOT
 import com.mobixournal.desktop.tools.DESKTOP_TOOL_GROUPS

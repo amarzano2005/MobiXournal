@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.io
 
+import com.mobixournal.desktop.audio.DesktopAudioStore
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.PickerType
 import com.mobixournal.format.mobix.MobixPayload

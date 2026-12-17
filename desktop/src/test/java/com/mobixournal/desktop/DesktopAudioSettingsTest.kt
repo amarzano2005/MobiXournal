@@ -1,11 +1,11 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.AudioDeviceChoice
-import com.mobixournal.desktop.io.AudioDevices
-import com.mobixournal.desktop.io.AudioRoute
-import com.mobixournal.desktop.io.DesktopAudioSettings
-import com.mobixournal.desktop.io.chooseDevice
+import com.mobixournal.desktop.audio.AudioDeviceChoice
+import com.mobixournal.desktop.audio.AudioDevices
+import com.mobixournal.desktop.audio.AudioRoute
+import com.mobixournal.desktop.audio.DesktopAudioSettings
+import com.mobixournal.desktop.audio.chooseDevice
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.settings.DesktopSettingsState
 

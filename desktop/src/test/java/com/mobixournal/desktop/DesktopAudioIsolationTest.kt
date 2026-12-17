@@ -3,6 +3,7 @@ package com.mobixournal.desktop
 import com.mobixournal.audio.AudioRef
 import com.mobixournal.audio.withAudio
 import com.mobixournal.desktop.io.*
+import com.mobixournal.desktop.audio.*
 import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.*

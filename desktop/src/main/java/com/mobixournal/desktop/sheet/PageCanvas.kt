@@ -10,7 +10,7 @@ import com.mobixournal.desktop.ink.PenPacketStroke
 import com.mobixournal.desktop.ink.TabletWheel
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopDocument
-import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.io.drawSelectedPdfText
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme

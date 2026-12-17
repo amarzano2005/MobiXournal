@@ -1,8 +1,8 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopAudioPlayer
-import com.mobixournal.desktop.io.resample
+import com.mobixournal.desktop.audio.DesktopAudioPlayer
+import com.mobixournal.desktop.audio.resample
 import com.mobixournal.desktop.shell.speedLabel
 
 import org.junit.Assert.assertEquals

@@ -1,4 +1,4 @@
-package com.mobixournal.desktop.io
+package com.mobixournal.desktop.audio
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.shell.DesktopTab
 

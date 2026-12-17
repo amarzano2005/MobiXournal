@@ -2,7 +2,7 @@ package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.ink.StrokePathCache
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopImageCache
-import com.mobixournal.desktop.io.DesktopKaraoke
+import com.mobixournal.desktop.audio.DesktopKaraoke
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopRichText
 import com.mobixournal.desktop.tools.drawTexImage

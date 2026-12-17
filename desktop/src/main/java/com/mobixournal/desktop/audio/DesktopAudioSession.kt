@@ -1,4 +1,6 @@
-package com.mobixournal.desktop.io
+package com.mobixournal.desktop.audio
+import com.mobixournal.desktop.io.DesktopContainer
+import com.mobixournal.desktop.io.DesktopDocument
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.search.find
