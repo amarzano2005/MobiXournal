@@ -31,6 +31,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.glassSurface
+import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.format.model.ElementId
 import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.SplineNode
@@ -309,8 +310,10 @@ internal fun DesktopSplineBar(
         }
     }
     if (!draft.active) return
+    val barrier = pointerBarrier()
     Row(
         modifier = modifier
+            .then(barrier)
             .padding(bottom = 12.dp)
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
             .padding(horizontal = 4.dp, vertical = 3.dp),

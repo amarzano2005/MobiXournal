@@ -4,6 +4,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.SheetLayout
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.WindowKeys
+import com.mobixournal.desktop.tools.pointerBarrier
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
@@ -207,10 +208,11 @@ private fun HandleDot(
     var focused by remember { mutableStateOf(false) }
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+    val barrier = pointerBarrier()
     val radiusPx = PdfTextHandles.drawnRadiusPx(density)
     val touchRadiusPx = PdfTextHandles.touchRadiusPx(density)
     Box(
-        modifier = modifier
+        modifier = modifier.then(barrier)
             .onFocusChanged { focused = it.isFocused; WindowKeys.focusNavigation(owner, it.isFocused) }
             .focusable()
             .onKeyEvent { event ->

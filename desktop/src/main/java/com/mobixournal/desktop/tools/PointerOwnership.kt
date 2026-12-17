@@ -1,6 +1,15 @@
 package com.mobixournal.desktop.tools
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * **Who owns the pointer**: a surface shown *over* the page reports in while it is up, and the canvas stands
@@ -20,10 +29,18 @@ import androidx.compose.runtime.mutableStateOf
  *
  * The count is a snapshot state, because the canvas's decision is made in composition: a plain `Int` would
  * silence the gesture and leave the surface's own presses unanswered, since nothing would recompose.
+ *
+ * The tablet's **packet stream** bypasses Compose hit testing altogether (`PenPacketStroke`), so the same
+ * ownership is checked there too: a full surface (`take`/`release` — dialogs, popups, Settings) stops packets
+ * everywhere, while a compact bar over the sheet registers its own window rectangle (`pointerBarrier`) and
+ * blocks only the packets that land on it.
  */
 internal object PointerOwnership {
 
     private val holders = mutableStateOf(0)
+
+    /** Compact surfaces over the sheet, keyed by owner, in window pixels. */
+    private val areas = ConcurrentHashMap<Any, Rect>()
 
     /** True while nothing is over the page: a press here is the reader's drawing, not a surface's. */
     val pageIsLive: Boolean get() = holders.value == 0
@@ -36,5 +53,45 @@ internal object PointerOwnership {
     /** The surface closed: the page takes the pointer back, unless another surface still holds it. */
     fun release() {
         holders.value = (holders.value - 1).coerceAtLeast(0)
+    }
+
+    /** One compact surface's current rectangle in window pixels. */
+    fun holdArea(id: Any, bounds: Rect) {
+        areas[id] = bounds
+    }
+
+    /** The surface left the composition: its rectangle must no longer block the page. */
+    fun dropArea(id: Any) {
+        areas.remove(id)
+    }
+
+    /**
+     * True while a surface owns this window point: a full surface is up, or [at] lies inside one of the
+     * compact surfaces over the sheet. The coordinates are window pixels, the same space as a Wintab
+     * packet and `boundsInWindow`.
+     */
+    fun blocksAt(at: Offset): Boolean {
+        if (!pageIsLive) return true
+        for (bounds in areas.values) {
+            if (at.x >= bounds.left && at.x <= bounds.right && at.y >= bounds.top && at.y <= bounds.bottom) {
+                return true
+            }
+        }
+        return false
+    }
+}
+
+/**
+ * Registers this composable's bounds as a compact surface over the sheet: a packet whose tip lands here
+ * belongs to the overlay and never starts a stroke or pan on the page underneath. The surface's own Compose
+ * pointer handling is unchanged.
+ */
+@Composable
+internal fun pointerBarrier(): Modifier {
+    val id = remember { Any() }
+    DisposableEffect(id) { onDispose { PointerOwnership.dropArea(id) } }
+    return Modifier.onGloballyPositioned { coordinates ->
+        if (coordinates.isAttached) PointerOwnership.holdArea(id, coordinates.boundsInWindow())
+        else PointerOwnership.dropArea(id)
     }
 }

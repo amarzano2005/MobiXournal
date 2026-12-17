@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.sheet
 import com.mobixournal.desktop.tools.glassCapsule
 import com.mobixournal.desktop.tools.glassSurface
+import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
@@ -235,7 +236,8 @@ internal fun SelectionBar(
     val widthGuard = remember { DismissGuard() }
     val closing = LocalGlassClosing.current
     if (!ui.hasSelection && !ui.hasClipboard) return
-    Box(modifier.offset { offset }) {
+    val barrier = pointerBarrier()
+    Box(modifier.offset { offset }.then(barrier)) {
         Row(
             Modifier
                 .glassSpring(origin = origin)

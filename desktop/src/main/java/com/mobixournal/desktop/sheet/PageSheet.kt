@@ -13,6 +13,7 @@ import com.mobixournal.desktop.io.pdfTextCopyUi
 import com.mobixournal.desktop.shell.DesktopDiagnostics
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.tools.DesktopTool
+import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.TextBoxUi
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -207,10 +208,13 @@ private fun PenPaths(
     /** The pen-tip ring: while it is up the packets answer it and never the page. */
     hud: HudUi = HudUi(),
 ) {
+    // A surface over the page owns the pointer: no packet may ink or pan behind a dialog, popup or
+    // Settings while it is up (PointerOwnership).
+    val live = PointerOwnership.pageIsLive
     // A held **Space** is the hand's pan with any slot picked, so it takes the packets away from the
     // stroke path: a pen that inked while Space was down would draw a line across the page it is
     // scrolling.
-    if (tool.inksByPackets() && !panMode) {
+    if (live && tool.inksByPackets() && !panMode) {
         PenPacketStrokes(
             tab = tab,
             tool = tool,
@@ -236,8 +240,8 @@ private fun PenPaths(
             packets = packets,
         )
     }
-    DesktopDiagnostics.panSource(packets != null)
-    if (packets != null && (tool == DesktopTool.HAND || panMode)) {
+    DesktopDiagnostics.panSource(packets != null && live)
+    if (live && packets != null && (tool == DesktopTool.HAND || panMode)) {
         PenPacketPan(
             // Read live at each batch, through the painter's own derivation, so a pan carries on from
             // where the sheet actually is (`SheetLayout.liveViewport`).

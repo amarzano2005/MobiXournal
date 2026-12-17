@@ -58,9 +58,11 @@ internal fun ColourPickerPanel(
     modifier: Modifier = Modifier,
 ) {
     var draft by remember(initial) { mutableStateOf(ColourDraft.fromColour(initial)) }
+    val barrier = pointerBarrier()
 
     Column(
         modifier
+            .then(barrier)
             .width(320.dp)
             // The family's arrival: it grows from 82 % on the shared spring and is held on the way out
             // by the shell's GlassPresence, so a picker that comes and goes moves like the tablet's.

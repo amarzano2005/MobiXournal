@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.io
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
+import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
@@ -170,8 +171,10 @@ internal fun PdfAnnotationEditBar(
     ) {
         var paletteExpanded by remember { mutableStateOf(false) }
         val activeRgb = ui.match.stroke.color and 0x00FFFFFF
+        val barrier = pointerBarrier()
         Row(
             modifier
+                .then(barrier)
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .blockPassThrough()
                 .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 420f))
@@ -281,8 +284,10 @@ private fun PdfTextCopyBarRow(
     var appliedColors by remember(ui.selectionKey) { mutableStateOf(ui.initialStyles) }
     val targetKind = focusedKind ?: activeKinds.lastOrNull() ?: ui.palette.active
     val activeColor = appliedColors[targetKind] ?: ui.palette.colorFor(targetKind)
+    val barrier = pointerBarrier()
     Row(
         modifier
+            .then(barrier)
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
             .blockPassThrough()
             .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 420f))

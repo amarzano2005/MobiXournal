@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -94,6 +95,12 @@ internal fun DesktopDialogFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closing = LocalGlassClosing.current
+    // The tablet's packet stream bypasses Compose hit testing: a modal over the page must also stop the
+    // packets, or a pen click on a dialog button would mark the sheet behind the scrim.
+    DisposableEffect(Unit) {
+        PointerOwnership.take()
+        onDispose { PointerOwnership.release() }
+    }
     val scrimAlpha by animateFloatAsState(
         targetValue = if (closing) 0f else 1f,
         animationSpec = tween(

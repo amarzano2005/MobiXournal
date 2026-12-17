@@ -17,6 +17,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -95,6 +96,12 @@ internal fun GlassPopup(
     // A native desktop menu covers its final rectangle on its first frame. Scaling/fading its
     // content inside that window exposes the controls underneath and makes the menu look clipped.
     if (visible) {
+        // A popup is a surface over the page: while it is up, the tablet's packets belong to it and never
+        // start a stroke or pan on the sheet underneath (PointerOwnership).
+        DisposableEffect(Unit) {
+            PointerOwnership.take()
+            onDispose { PointerOwnership.release() }
+        }
         Popup(offset = offset, onDismissRequest = onDismissRequest, properties = properties) {
             content()
         }

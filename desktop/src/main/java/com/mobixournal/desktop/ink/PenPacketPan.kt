@@ -11,6 +11,7 @@ import com.mobixournal.desktop.sheet.penScrollGain
 import com.mobixournal.desktop.sheet.panByDrag
 import com.mobixournal.desktop.sheet.rememberSmoothScroller
 import com.mobixournal.desktop.shell.DesktopDiagnostics
+import com.mobixournal.desktop.tools.PointerOwnership
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.channels.Channel
 
 /**
@@ -71,6 +73,9 @@ internal class PenPacketPan(
     /** True between the tip's first packet and its lift. Frame-thread only. */
     var dragging: Boolean = false
         private set
+
+    /** True while the current contact started on a surface over the sheet: it pans nothing until the lift. */
+    private var contactIgnored = false
 
     /** When the previous reading arrived, and the release speed it implies in dp/s. Frame-thread only. */
     private var lastNanos = 0L
@@ -124,6 +129,16 @@ internal class PenPacketPan(
      * drag and hands the contact back.
      */
     private fun apply(packet: PenPacket): Pair<Float, Float>? {
+        // A full surface over the page owns the pointer: end a pan already in flight and ignore this contact.
+        if (!PointerOwnership.pageIsLive) {
+            if (dragging) release()
+            contactIgnored = packet.tip
+            return null
+        }
+        if (contactIgnored) {
+            if (!packet.tip) contactIgnored = false
+            return null
+        }
         if (!packet.tip) {
             // The lift carries a position too, and the reach travelled just before it belongs to this
             // pan: dropping it would end every pan a few points short of where the hand stopped.
@@ -134,6 +149,11 @@ internal class PenPacketPan(
             return moved
         }
         if (!dragging) {
+            // A tip-down on a surface over the sheet belongs to that surface, not to the page underneath.
+            if (PointerOwnership.blocksAt(Offset(packet.x, packet.y))) {
+                contactIgnored = true
+                return null
+            }
             dragging = true
             onOwnership(true)
             lastX = packet.x

@@ -2,6 +2,7 @@ package com.mobixournal.desktop.io
 
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.pointerBarrier
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,8 +38,10 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun OpenFailureCard(failure: OpenFailure, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val barrier = pointerBarrier()
     Column(
         modifier
+            .then(barrier)
             .widthIn(max = 520.dp)
             .clip(DesktopTheme.surfaceShape)
             .background(DesktopTheme.popupSurface)

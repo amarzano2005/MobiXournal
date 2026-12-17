@@ -4,6 +4,7 @@ import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.PageInkGesture
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.DesktopDiagnostics
+import com.mobixournal.desktop.tools.PointerOwnership
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -87,6 +88,9 @@ internal class PenPacketStroke(
     var drawing: Boolean = false
         private set
 
+    /** True while the current contact started on a surface over the sheet: it inks nothing until the lift. */
+    private var contactIgnored = false
+
     private var lastPacketNanos = 0L
 
     /** The newest reading's position, tip or hover, and when it arrived — the ring's source. */
@@ -165,6 +169,26 @@ internal class PenPacketStroke(
     private fun ingest(packet: PenPacket) {
         val local = Offset(packet.x - origin().x, packet.y - origin().y)
         val inside = local.x >= 0f && local.y >= 0f && local.x <= size().width && local.y <= size().height
+        // A full surface over the page owns the pointer: finish a stroke already in flight where it stopped,
+        // then ignore the rest of this contact so a dialog or popup never marks the sheet underneath it.
+        if (!PointerOwnership.pageIsLive) {
+            if (drawing) {
+                drainPending()
+                finishStroke()
+            }
+            contactIgnored = packet.tip
+            newestAtNanos = packet.atNanos
+            newestAt = null
+            return
+        }
+        // A compact surface over the sheet (a bar, a field, a handle) owns only its own rectangle: the
+        // contact that started on it is ignored until the lift, while the rest of the page stays live.
+        if (contactIgnored) {
+            if (!packet.tip) contactIgnored = false
+            newestAtNanos = packet.atNanos
+            newestAt = null
+            return
+        }
         // Every reading moves the ring, tip or not: a hovering pen is exactly what a ring is for. The raw
         // position is used — a ring is tens of pixels wide, so the whole-pixel staircase is not visible
         // on it, and the stroke's own smoothing must not be disturbed by a pass of hovering.
@@ -209,6 +233,12 @@ internal class PenPacketStroke(
         }
         if (!drawing) {
             if (!inside) return
+            // A tip-down on a surface over the page belongs to that surface, not to the paper underneath:
+            // keep ignoring the contact until the pen lifts so dragging off the surface inks nothing either.
+            if (PointerOwnership.blocksAt(Offset(packet.x, packet.y))) {
+                contactIgnored = true
+                return
+            }
             drawing = true
             onOwnership(true)
             gesture.down(pointer(packet, local))

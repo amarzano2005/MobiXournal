@@ -131,6 +131,7 @@ internal fun TextBoxHost(
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double> = { _, _, _ -> 0.0 to 0.0 },
 ) {
     if (box == null) return
+    val barrier = pointerBarrier()
     val focus = remember { FocusRequester() }
     val leftPx = ((box.x.toFloat() * zoom + offsetX) * density).roundToInt()
     val topPx = ((box.y.toFloat() * zoom + offsetY) * density).roundToInt()
@@ -185,6 +186,7 @@ internal fun TextBoxHost(
 
     Box(
         modifier
+            .then(barrier)
             .wrapContentSize(align = Alignment.TopStart, unbounded = true)
             .offset { IntOffset(leftPx - padPx, topPx - padPx) },
     ) {
@@ -386,8 +388,10 @@ private fun ResizeGrip(
     val latestStart by rememberUpdatedState(onStart)
     val latestDelta by rememberUpdatedState(onDelta)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val barrier = pointerBarrier()
     Box(
         modifier
+            .then(barrier)
             .size(HANDLE_HIT)
             .onGloballyPositioned { coords = it }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor)))
@@ -453,6 +457,7 @@ private fun BoxScope.TopMovePillHandle(
     var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var pointerWin by remember { mutableStateOf(Offset.Zero) }
+    val barrier = pointerBarrier()
 
     LaunchedEffect(box.tabKey, box.page, dragging) {
         if (!dragging) return@LaunchedEffect
@@ -469,6 +474,7 @@ private fun BoxScope.TopMovePillHandle(
 
     Row(
         modifier = Modifier
+            .then(barrier)
             .align(Alignment.TopCenter)
             .offset(y = -MOVE_PILL_LIFT)
             .height(MOVE_PILL_HEIGHT)

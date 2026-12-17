@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-pen-overlay-ownership"
+title = "Desktop pen packets must not pass through overlays onto the sheet"
+description = "Desktop surfaces over the page now own the pen for the Wintab packet path too. PointerOwnership gained compact area registration (pointerBarrier) plus blocksAt; DesktopDialogFrame and GlassPopup take/release full ownership; SelectionBar, DesktopSplineBar, PDF copy/annotation bars, PDF handles, ColourPickerPanel, OpenFailureCard and TextBoxHost/its handles register their rectangles; PenPacketStrokes and PenPacketPan stop or ignore contacts that start on a surface and PenPaths drops packet subscriptions while a full surface is up. Added PenOverlayIsolationTest (modal dialog and compact barrier cases); updated docs/desktop-tablet.md. Did not change Android input paths."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-17
+completed = 2026-12-17
+tags = ["desktop"]
+design = "material: no visual surface changed; states: pointer ownership for dialogs, popups, Settings and floating bars over the sheet; parity: desktop packet path now matches the Compose pointer path; docs: desktop-tablet.md updated; tests: PenOverlayIsolationTest covers dialog and compact barrier."
+
+[[task]]
 id = "split-desktop-audio-into-its-own-package"
 title = "Split desktop audio into its own package to pass the package-size guard"
 description = "PackageStructureTest, hidden behind the compile OOM and the desktop shape failure, failed because desktop.io held 52 Kotlin files against its 51-file cap. Moved the eight audio files (DesktopAudio*.kt and DesktopKaraoke.kt) to com.mobixournal.desktop.audio, updated their package declarations and every import and qualified reference, added explicit io imports where same-package use became cross-package, added the desktop.audio row to docs/code-structure.md and the package list in docs/repo-layout.md, and added desktop.audio to PackageStructureTest.windowPackages; desktop.io is back to 44 files. Verified with :desktop:compileKotlin, the desktop audio/karaoke/recovery/save/shape tests, PackageStructureTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable."
