@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-pen-overlay-pan-test"
+title = "Cover tablet pan isolation over dialogs and compact bars"
+description = "Added four headless tests to PenOverlayIsolationTest that exercise PenPacketPan in the Hand slot and with panMode true (Space). Each mode is tested against DesktopDialogFrame and against a pointerBarrier compact surface: blocked contacts leave the viewport unchanged, and pan resumes after the dialog closes or outside the barrier. Targeted test and guard tests pass."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-17
+completed = 2026-12-17
+tags = ["desktop"]
+design = "material: no visual surface changed; states: no runtime behavior changed; parity: packet pan now covered like packet strokes for dialogs and compact bars; tests: four new headless cases in PenOverlayIsolationTest."
+
+[[task]]
 id = "desktop-pen-overlay-ownership"
 title = "Desktop pen packets must not pass through overlays onto the sheet"
 description = "Desktop surfaces over the page now own the pen for the Wintab packet path too. PointerOwnership gained compact area registration (pointerBarrier) plus blocksAt; DesktopDialogFrame and GlassPopup take/release full ownership; SelectionBar, DesktopSplineBar, PDF copy/annotation bars, PDF handles, ColourPickerPanel, OpenFailureCard and TextBoxHost/its handles register their rectangles; PenPacketStrokes and PenPacketPan stop or ignore contacts that start on a surface and PenPaths drops packet subscriptions while a full surface is up. Added PenOverlayIsolationTest (modal dialog and compact barrier cases); updated docs/desktop-tablet.md. Did not change Android input paths."

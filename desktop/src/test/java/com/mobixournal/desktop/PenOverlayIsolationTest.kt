@@ -5,10 +5,13 @@ import com.mobixournal.desktop.ink.PenPacket
 import com.mobixournal.desktop.ink.PenPacketSource
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.sheet.FitMode
+import com.mobixournal.desktop.sheet.PEN_GAIN
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.Viewport
+import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.DesktopTabs
 import com.mobixournal.desktop.tools.DesktopDialogFrame
+import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.format.mobix.SyntheticNotebook
@@ -25,6 +28,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -41,7 +45,8 @@ import org.junit.rules.TemporaryFolder
  * The tablet's Wintab packets reach the canvas without Compose hit testing, so this pins the two doors:
  * a full modal (`DesktopDialogFrame` → `PointerOwnership.take`) stops every packet, and a compact surface
  * (`pointerBarrier`) blocks only the contacts that start inside its rectangle. The contact that starts on
- * a surface is ignored until its lift, so dragging off the surface still inks nothing.
+ * a surface is ignored until its lift, so dragging off the surface still inks nothing. The tablet's pan
+ * (`PenPacketPan`) follows the same ownership in the Hand slot and while Space holds pan mode.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class PenOverlayIsolationTest {
@@ -56,7 +61,7 @@ class PenOverlayIsolationTest {
         SyntheticNotebook.write(file, SyntheticNotebook.pages(3))
     }
 
-    private fun strokes(tab: com.mobixournal.desktop.shell.DesktopTab) =
+    private fun strokes(tab: DesktopTab) =
         tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
 
     @Test
@@ -139,8 +144,8 @@ class PenOverlayIsolationTest {
             settle(scene)
             val before = strokes(tab).size
             assertEquals("the fixture's page holds one stroke", 1, before)
-            assertTrue("the barrier covers its own rectangle", PointerOwnership.blocksAt(androidx.compose.ui.geometry.Offset(150f, 120f)))
-            assertFalse("and not the sheet beside it", PointerOwnership.blocksAt(androidx.compose.ui.geometry.Offset(300f, 300f)))
+            assertTrue("the barrier covers its own rectangle", PointerOwnership.blocksAt(Offset(150f, 120f)))
+            assertFalse("and not the sheet beside it", PointerOwnership.blocksAt(Offset(300f, 300f)))
 
             // Tip-down on the surface: nothing is drawn, and dragging off it before the lift still draws nothing.
             packets.send(150f, 120f, pressure = 0.5f)
@@ -159,6 +164,128 @@ class PenOverlayIsolationTest {
             scene.close()
             tab.document.close()
         }
+    }
+
+    @Test
+    fun `the hand slot pan is blocked by a dialog over the sheet`() {
+        assertDialogBlocksPenPan(tool = DesktopTool.HAND, panMode = false)
+    }
+
+    @Test
+    fun `Space pan is blocked by a dialog over the sheet`() {
+        assertDialogBlocksPenPan(tool = DesktopTool.PEN, panMode = true)
+    }
+
+    @Test
+    fun `the hand slot pan is blocked by a compact surface`() {
+        assertBarrierBlocksPenPan(tool = DesktopTool.HAND, panMode = false)
+    }
+
+    @Test
+    fun `Space pan is blocked by a compact surface`() {
+        assertBarrierBlocksPenPan(tool = DesktopTool.PEN, panMode = true)
+    }
+
+    private fun assertDialogBlocksPenPan(tool: DesktopTool, panMode: Boolean) {
+        val tab = panTab("dialog-pan.mobix")
+        val packets = FakePackets()
+        var open by mutableStateOf(false)
+        val scene = panScene(tab, packets, tool, panMode, open = { open })
+        try {
+            settle(scene)
+            open = true
+            settle(scene)
+            assertFalse("the dialog owns the pointer", PointerOwnership.pageIsLive)
+
+            sendPan(packets, 300f, 400f, 300f, 350f)
+            settle(scene)
+            assertEquals("no pan travels behind the dialog", 0f, tab.viewport.offsetY, 0.5f)
+
+            open = false
+            settle(scene)
+            assertTrue("the page takes the pointer back", PointerOwnership.pageIsLive)
+            sendPan(packets, 300f, 400f, 300f, 350f)
+            settle(scene)
+            assertEquals(
+                "the pan works again after the dialog closes",
+                -50f * PEN_GAIN,
+                tab.viewport.offsetY,
+                0.5f,
+            )
+        } finally {
+            open = false
+            runCatching { settle(scene) }
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    private fun assertBarrierBlocksPenPan(tool: DesktopTool, panMode: Boolean) {
+        val tab = panTab("barrier-pan.mobix")
+        val packets = FakePackets()
+        val scene = panScene(tab, packets, tool, panMode, barrier = true)
+        try {
+            settle(scene)
+            assertTrue("the barrier covers its own rectangle", PointerOwnership.blocksAt(Offset(150f, 120f)))
+
+            // A contact that starts on the bar drags off it: the sheet must not move.
+            sendPan(packets, 150f, 120f, 320f, 320f)
+            settle(scene)
+            assertEquals("a pan starting on the surface moves nothing", 0f, tab.viewport.offsetY, 0.5f)
+
+            sendPan(packets, 300f, 400f, 300f, 350f)
+            settle(scene)
+            assertEquals(
+                "the sheet still pans outside the surface",
+                -50f * PEN_GAIN,
+                tab.viewport.offsetY,
+                0.5f,
+            )
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
+
+    private fun panTab(name: String): DesktopTab =
+        DesktopTabs().open(DocumentLoader.load(notebook(name))).also { tab ->
+            tab.fit = FitMode.NONE
+            tab.viewport = Viewport(zoom = 1f, offsetX = 0f, offsetY = 0f)
+        }
+
+    private fun panScene(
+        tab: DesktopTab,
+        packets: FakePackets,
+        tool: DesktopTool,
+        panMode: Boolean,
+        open: () -> Boolean = { false },
+        barrier: Boolean = false,
+    ): ImageComposeScene = ImageComposeScene(viewW, viewH, Density(1f)) {
+        Box(Modifier.fillMaxSize()) {
+            PageCanvas(
+                tab = tab,
+                panMode = panMode,
+                tool = tool,
+                onViewport = { tab.viewport = it },
+                onFit = {},
+                packets = packets,
+            )
+            if (barrier) {
+                Box(Modifier.fillMaxSize().padding(start = 100.dp, top = 100.dp)) {
+                    Box(Modifier.size(120.dp, 40.dp).then(pointerBarrier()))
+                }
+            }
+            if (open()) {
+                DesktopDialogFrame(title = "Overlay", onDismiss = {}, footer = {}) {}
+            }
+        }
+    }
+
+    /** One packet pan contact from ([fromX], [fromY]) to ([toX], [toY]) followed by its lift. */
+    private fun sendPan(packets: FakePackets, fromX: Float, fromY: Float, toX: Float, toY: Float) {
+        packets.send(fromX, fromY, pressure = null)
+        packets.send(toX, toY, pressure = null)
+        packets.send(toX, toY, pressure = 0f, tip = false)
     }
 
     private fun settle(scene: ImageComposeScene) {
