@@ -176,22 +176,15 @@ internal fun TextBoxHost(
     val visual = rememberRichVisualTransformation(box, zoom, density, densityObj.fontScale)
     val scalePx = (zoom * density).coerceAtLeast(0.1f)
     val hasFrame = box.widthPt != null
-    val padHPx = if (hasFrame) with(densityObj) { 5.dp.roundToPx() } else 0
-    val padVPx = if (hasFrame) with(densityObj) { 3.dp.roundToPx() } else 0
+    val padPx = if (hasFrame) with(densityObj) { TEXT_FRAME_PAD.roundToPx() } else 0
     val widthMod = if (box.widthPt != null) Modifier.requiredWidth((box.widthPt.toFloat() * zoom).dp) else Modifier.wrapContentWidth(unbounded = true)
-    val minHMod = box.minHeightPt?.let { Modifier.requiredHeightIn(min = (it.toFloat() * zoom).dp) } ?: Modifier
-    val frameBorderMod = if (hasFrame) {
-        Modifier
-            .border(1.dp, DesktopTheme.accent.copy(alpha = 0.7f), DesktopTheme.controlShape)
-            .padding(horizontal = 5.dp, vertical = 3.dp)
-    } else {
-        Modifier
-    }
+    val minHMod = Modifier.requiredHeightIn(min = textFrameMinHeight(box, zoom).dp)
+    val frameBorderMod = if (hasFrame) textFrameModifier() else Modifier
 
     Box(
         modifier
             .wrapContentSize(align = Alignment.TopStart, unbounded = true)
-            .offset { IntOffset(leftPx - padHPx, topPx - padVPx) },
+            .offset { IntOffset(leftPx - padPx, topPx - padPx) },
     ) {
         Box(frameBorderMod) {
             val selectionColors = remember(DesktopTheme.accent) {
@@ -210,6 +203,10 @@ internal fun TextBoxHost(
                     modifier = Modifier.focusRequester(focus).then(widthMod).then(minHMod).onPreviewKeyEvent { handleTextShortcut(it, textUi) },
                 )
             }
+        }
+        // The handles sit on the outer edge of the frame, as on mobile. The matched box keeps
+        // their measured size out of the frame's own layout, so the border stays its true width.
+        Box(Modifier.matchParentSize()) {
             TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, onDragCursor, onEdgeScroll)
         }
     }
@@ -291,6 +288,18 @@ private fun rememberRichVisualTransformation(
 
 private val HANDLE_HIT = 18.dp
 private val HANDLE_BORDER = Color.White.copy(alpha = 0.9f)
+private val TEXT_FRAME_PAD = 8.dp
+private val TEXT_FRAME_MIN_HEIGHT = 28.dp
+private val MOVE_PILL_HEIGHT = 22.dp
+private val MOVE_PILL_LIFT = 30.dp
+
+private fun textFrameModifier(): Modifier = Modifier
+    .border(1.dp, DesktopTheme.accent.copy(alpha = 0.78f), DesktopTheme.controlShape)
+    .background(Color.White.copy(alpha = 0.03f), DesktopTheme.controlShape)
+    .padding(TEXT_FRAME_PAD)
+
+private fun textFrameMinHeight(box: TextBoxDraft, zoom: Float): Float =
+    maxOf(TEXT_FRAME_MIN_HEIGHT.value, ((box.minHeightPt ?: 0.0) * zoom).toFloat())
 
 @Composable
 private fun BoxScope.TextBoxHandles(
@@ -455,8 +464,8 @@ private fun BoxScope.TopMovePillHandle(
     Row(
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .offset(y = (-20).dp)
-            .height(22.dp)
+            .offset(y = -MOVE_PILL_LIFT)
+            .height(MOVE_PILL_HEIGHT)
             .clip(CircleShape)
             .background(DesktopTheme.accent, CircleShape)
             .border(1.dp, HANDLE_BORDER, CircleShape)

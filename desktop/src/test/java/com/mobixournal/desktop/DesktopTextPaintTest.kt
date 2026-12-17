@@ -1,6 +1,7 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.PagePicture
 import com.mobixournal.desktop.sheet.PageView
 import com.mobixournal.desktop.sheet.Viewport
@@ -20,6 +21,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -28,9 +30,12 @@ import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.TextElement
+import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.io.File
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -201,6 +206,92 @@ class DesktopTextPaintTest {
     private fun isPaper(argb: Int): Boolean {
         if (argb ushr 24 and 0xFF != 0xFF) return false
         return (argb shr 16 and 0xFF) >= 250 && (argb shr 8 and 0xFF) >= 250 && (argb and 0xFF) >= 250
+    }
+
+    /**
+     * The selected field's frame has the tablet's breathing room (8 dp padding), its handles sit on
+     * the outer border, and the Move pill floats 8 dp clear of the frame. The PNG is kept under
+     * `build/desktop-render/` so the balance can be looked at.
+     */
+    @Test
+    fun `the open field pads its frame and lifts the move pill clear of the border`() {
+        val previousLight = DesktopTheme.isLight
+        DesktopTheme.use(false)
+        val page = Page(
+            width = 520.0,
+            height = 220.0,
+            background = Background.Solid(color = 0xFFFFFFFF.toInt(), style = "graph"),
+            layers = emptyList(),
+        )
+        val boxX = 130.0
+        val boxY = 105.0
+        val text = "Casella di testo"
+        val draft = TextBoxDraft(
+            tabKey = "field.mobix",
+            page = 0,
+            pageW = page.width,
+            pageH = page.height,
+            x = boxX,
+            y = boxY,
+            size = 18.0,
+            colour = 0xFF000000.toInt(),
+            typing = TextFieldValue(text, TextRange(text.length)),
+            widthPt = 260.0,
+        )
+        val scene = ImageComposeScene(520, 220, Density(1f)) {
+            Box(Modifier.fillMaxSize()) {
+                PageView(page = page, scale = 1f)
+                TextBoxHost(
+                    box = draft,
+                    zoom = 1f,
+                    density = 1f,
+                    offsetX = 0f,
+                    offsetY = 0f,
+                    onChange = {},
+                )
+            }
+        }
+        try {
+            val png = scene.render().encodeToData()?.bytes ?: error("Skia produced no image")
+            val out = File("build/desktop-render/text-box-handles.png").apply { parentFile?.mkdirs() }
+            out.writeBytes(png)
+            val image = ImageIO.read(ByteArrayInputStream(png))
+            val frameLeft = boxX.toInt() - 8
+            val frameTop = boxY.toInt() - 8
+            assertTrue(
+                "the frame's left border is 8 dp outside the text point",
+                anyAccent(image, frameLeft - 1, frameTop + 6, frameLeft + 2, frameTop + 10),
+            )
+            assertTrue(
+                "the frame's top border is 8 dp above the text point",
+                anyAccent(image, frameLeft + 80, frameTop - 1, frameLeft + 120, frameTop + 2),
+            )
+            assertTrue(
+                "the Move pill is painted above the frame",
+                anyAccent(image, frameLeft + 110, frameTop - 34, frameLeft + 160, frameTop - 10),
+            )
+            assertFalse(
+                "an 8 dp clear band separates the pill from the frame",
+                anyAccent(image, frameLeft + 110, frameTop - 6, frameLeft + 160, frameTop - 2),
+            )
+        } finally {
+            scene.close()
+            DesktopTheme.use(previousLight)
+        }
+    }
+
+    /** Any accent-blue pixel in the inclusive rectangle, on the white page. */
+    private fun anyAccent(image: BufferedImage, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
+        for (y in y0..y1) {
+            for (x in x0..x1) {
+                if (x !in 0 until image.width || y !in 0 until image.height) continue
+                val argb = image.getRGB(x, y)
+                val r = argb shr 16 and 0xFF
+                val b = argb and 0xFF
+                if (b > 140 && b > r + 25) return true
+            }
+        }
+        return false
     }
 
     @Test
