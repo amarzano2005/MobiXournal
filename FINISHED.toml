@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "retry-save-read-back-before-a-cloud-provider-warning"
+title = "Retry save read-back before a cloud-provider warning"
+description = "Saves to a settling cloud provider no longer raise a false read-back notice. New io/ReadBackRetry in mobix-core retries with four attempts and linear 80/160/240 ms waits. Android UriStaging.stageOut retries its byte comparison before answering VERIFIED/MISMATCH/UNREADABLE; desktop DesktopSaves.stageSnapshot retries the MobixPublishValidation reopen of the staged .mobix before throwing (DesktopSaves.replace already retried transient moves). ReadBackRetryTest (3) passes along with DesktopSaveTest, DocsGuardTest, SourceStructureTest and :app:compileGithubDebugAndroidTestKotlin; the signed release APK and :desktop:createDistributable were rebuilt. Docs: data-path.md, desktop-documents.md, testing.md. Not verified: no real Google Drive provider was exercised (no device or Drive account in this session)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-18
+completed = 2026-12-18
+tags = []
+design = "none: no interface surface changed — the retry only suppresses false save warnings and changes no UI element or copy."
+
+[[task]]
 id = "desktop-pen-overlay-pan-test"
 title = "Cover tablet pan isolation over dialogs and compact bars"
 description = "Added four headless tests to PenOverlayIsolationTest that exercise PenPacketPan in the Hand slot and with panMode true (Space). Each mode is tested against DesktopDialogFrame and against a pointerBarrier compact surface: blocked contacts leave the viewport unchanged, and pan resumes after the dialog closes or outside the barrier. Targeted test and guard tests pass."

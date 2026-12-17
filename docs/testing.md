@@ -46,7 +46,7 @@ and background image-drop completion (tab change cancellation and the read-only 
 desktop suite's `DesktopDragAndDropIngestTest`, `DesktopImagePlacementTest`, `DesktopImageRenderTest`
 and `DesktopPdfPainterTest` cover drop-coordinate mapping, large-photo downscaling, EXIF upright
 re-encoding, cache byte eviction and WebP/GIF PDF images. All of it runs on the JVM with no device
-attached.
+attached. `ReadBackRetryTest` pins the bounded short retry both shells use for a save's read-back: a good answer is returned without a wait, a transient failure is recovered, and a failure that never clears stops after four attempts.
 
 **The v1 compatibility corpus.** `MobixV1FixturesTest` drives the nineteen committed files under
 `mobix-core/src/test/resources/fixtures/mobix-v1/` through the container, the paged reader, the document

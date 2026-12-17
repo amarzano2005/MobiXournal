@@ -44,7 +44,11 @@ with the two ways round it (a gzip `.xopp` or a `.mobix`) rather than written wi
 it did not produce; the file stays byte-identical, because only a staging file that is never committed existed. An **I/O failure** says so and adds that the document on
 disk was left as it was — the staged-then-moved write makes that true. A **`LinkageError`** is the window
 being stale, as on an open. `DesktopSaveTest` pins all three, and byte-compares the original to prove a
-refused save touched nothing.
+refused save touched nothing. A staged `.mobix` is reopened before it replaces the target
+(`MobixPublishValidation`); a synchronised folder (Google Drive, OneDrive) can refuse that reopen for a
+moment while it settles, so the reopen is retried briefly (`io/ReadBackRetry`, four attempts with
+80/160/240 ms waits) before the save fails. The move over the target has its own short retry for the
+same reason (`DesktopSaves.replace`).
 
 **A save that fails while replacing costs nothing.** The write stages the whole document beside the target
 and only then releases the archive and moves it into place; when that move fails (a locked file, a path the

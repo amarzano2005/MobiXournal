@@ -54,21 +54,26 @@ class UriStaging(private val resolver: ContentResolver, private val dir: File) {
      * ways that check can come up short are kept apart, because they mean different things: a provider
      * that will not open the file back (a cloud provider that answers from its sync state, or a read-only
      * grant) says nothing about the bytes, while a read that returns **different** bytes is a save that
-     * may be incomplete (`docs/document-session.md`).
+     * may be incomplete (`docs/document-session.md`). A cloud provider (Google Drive, OneDrive) can
+     * answer either way for a moment while it settles, so the read is retried briefly before its answer is
+     * final (`ReadBackRetry`).
      */
     fun stageOut(file: File, uri: Uri): ReadBack {
         resolver.openOutputStream(uri, "wt").use { output ->
             requireNotNull(output) { "could not write $uri" }
             file.inputStream().use { it.copyTo(output) }
         }
-        return runCatching {
-            resolver.openInputStream(uri)?.use { input ->
-                file.inputStream().use { expected ->
-                    if (sameBytes(expected, input)) ReadBack.VERIFIED else ReadBack.MISMATCH
-                }
-            } ?: ReadBack.UNREADABLE
-        }.getOrDefault(ReadBack.UNREADABLE)
+        return ReadBackRetry.run(done = { it == ReadBack.VERIFIED }) { compareWritten(file, uri) }
     }
+
+    /** One read-back attempt against what was written; a refused or failed read is [ReadBack.UNREADABLE]. */
+    private fun compareWritten(file: File, uri: Uri): ReadBack = runCatching {
+        resolver.openInputStream(uri)?.use { input ->
+            file.inputStream().use { expected ->
+                if (sameBytes(expected, input)) ReadBack.VERIFIED else ReadBack.MISMATCH
+            }
+        } ?: ReadBack.UNREADABLE
+    }.getOrDefault(ReadBack.UNREADABLE)
 
     /** Byte-for-byte equality without holding either side in memory or allocating per chunk. */
     private fun sameBytes(expected: java.io.InputStream, actual: java.io.InputStream): Boolean {

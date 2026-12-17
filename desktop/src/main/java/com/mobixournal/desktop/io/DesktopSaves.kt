@@ -198,9 +198,15 @@ object DesktopSaves {
                 )
             }
             // A `.mobix` is proved by reopening it before it can replace anything: container, manifest,
-            // capabilities and every asset digest (`docs/document-session.md`).
+            // capabilities and every asset digest (`docs/document-session.md`). A synchronised folder
+            // (Google Drive, OneDrive) can refuse that reopen for a moment while it settles, so a failed
+            // validation is retried briefly before it is final (`ReadBackRetry`).
             if (format == SaveFormat.MOBIX) {
-                com.mobixournal.format.mobix.MobixPublishValidation.validate(temp, APP_VERSION)
+                com.mobixournal.io.ReadBackRetry.run(done = { it == null }) {
+                    runCatching {
+                        com.mobixournal.format.mobix.MobixPublishValidation.validate(temp, APP_VERSION)
+                    }.exceptionOrNull()
+                }?.let { throw it }
             }
             // The `.xopp` half of the same promise: the sidecars a save names are pushed out beside the
             // file, so the `fn` in the XML resolves to a recording that is actually there.
