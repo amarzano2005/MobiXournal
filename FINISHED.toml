@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-ci-kotlin-daemon-oom-and-desktop-corner-shape"
+title = "Fix CI Kotlin daemon OOM and literal corner shape in desktop text handles"
+description = "Fixed the recurring Android & desktop CI failure. (1) desktop/.../tools/TextEditor.kt CornerMark read a literal RoundedCornerShape(2.5.dp), which DesktopShapeContractTest refuses outside DesktopTheme.kt/GlassEdge.kt; it now uses DesktopTheme.controlShape (4 dp) and the unused import is gone, so the desktop job's only failing test passes. (2) gradle.properties adds kotlin.daemon.jvmargs=-Xmx4g because :app:compilePlayDebugKotlin and :app:compileGithubDebugKotlin died with java.lang.OutOfMemoryError: GC overhead limit exceeded in the Kotlin daemon on the ubuntu-latest runner, where the previous heap could not compile the app module's Compose sources; the Kotlin daemon now starts with -Xmx4g. docs/host-profiles.md RAM protection rule mentions the Kotlin daemon heap. Verified locally: :desktop:test DesktopShapeContractTest passes, SourceStructureTest and DocsGuardTest pass, :desktop:createDistributable refreshed; no Android source changed so no APK rebuild was requested."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-17
+completed = 2026-12-17
+tags = []
+design = "material: existing desktop text-box selection handles, no new surface; tokens: CornerMark now reads DesktopTheme.controlShape (4 dp) instead of a literal RoundedCornerShape(2.5.dp); glyph: existing corner marks unchanged in size and colour; states: unchanged; copy: unchanged; keyboard: unchanged; parity: corner squares continue to match Android InlineTextHandles; docs: docs/host-profiles.md updated for the Kotlin daemon heap; tests: DesktopShapeContractTest, SourceStructureTest, DocsGuardTest"
+
+[[task]]
 id = "lock-the-desktop-text-box-drag-cursor-for-the-whole-gesture"
 title = "Lock the desktop text-box drag cursor for the whole gesture"
 description = "Desktop text-box handle drags now keep their resize or move cursor for the whole gesture, even when the pointer leaves the handle. Cause: SheetOverlays added a press-time sibling overlay with pointerHoverIcon, which was outside the active pointer hit path and could not override the handle's own hover node. Fix: the drag cursor state moved up to PageCanvas; its root BoxWithConstraints carries a persistent pointerHoverIcon whose icon and overrideDescendants follow the active handle drag (TextDragCursorState / textDragCursor helper), so descendants cannot reset it until release while idle it yields to the Canvas sheet input cursor. TextEditor.kt ResizeGrip and TopMovePillHandle set the cursor on PointerEventType.Press and clear it on Release in addition to drag start/end/cancel; PageSheet/PageOverlays forward the callback. Updated docs/desktop-ui-layout.md. Verified with :desktop:test DesktopTextSceneTest, DesktopTextAuthoringTest, DesktopTextPaintTest; :app:testGithubDebugUnitTest SourceStructureTest and DocsGuardTest; and :desktop:createDistributable."

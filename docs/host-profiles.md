@@ -55,7 +55,7 @@ When the session is running on this Windows 11 workstation (`10.0.26300`, `pwsh`
   - **RAM**: **16 GB physical RAM** (~15.7 GB usable; ~8–9 GB typically free alongside OS/IDE).
   - **GPU & Virtualization**: Intel UHD Graphics (integrated, shared system RAM); **WHPX (`10.0.26300`)**
     active for x86_64 Android emulation.
-  - **RAM protection rule**: `gradle.properties` pins `-Xmx2048m` and `org.gradle.caching=true`.
+  - **RAM protection rule**: `gradle.properties` pins `-Xmx2048m` for the Gradle daemon, `-Xmx4g` for the Kotlin daemon (`kotlin.daemon.jvmargs`, enough for the app module's Compose compilation), and `org.gradle.caching=true`.
     **Never launch concurrent Gradle commands in parallel tool calls** — a second Gradle + Kotlin daemon
     alongside a running `Pixel_Tablet` AVD (which shares system RAM via Intel UHD Graphics) will cause
     swap thrashing. Run targeted JVM tests (`--tests <Class>`) during iteration before the full suite.

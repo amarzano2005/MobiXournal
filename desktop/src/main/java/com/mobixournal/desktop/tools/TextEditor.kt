@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -419,7 +418,7 @@ private fun ResizeGrip(
 
 @Composable
 private fun CornerMark() {
-    val shape = RoundedCornerShape(2.5.dp)
+    val shape = DesktopTheme.controlShape
     Box(
         Modifier
             .size(10.dp)
