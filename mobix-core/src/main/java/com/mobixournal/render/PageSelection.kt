@@ -40,7 +40,7 @@ fun SelectionRegion.pickedAtLift(page: Page, press: Vec2, scale: Float, layer: I
         is SelectionRegion.Polygon -> lassoExtentPx(points, scale)
     }
     return if (travel <= ElementInteraction.SELECTION_TAP_PX) {
-        SelectionTester.pickTopmost(page, press.x, press.y)?.let(::setOf).orEmpty()
+        SelectionTester.pickTopmost(page, press.x, press.y, onlyLayer = layer)?.let(::setOf).orEmpty()
     } else catches(page, layer)
 }
 

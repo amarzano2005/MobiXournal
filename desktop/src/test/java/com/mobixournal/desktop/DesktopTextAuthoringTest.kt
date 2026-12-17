@@ -111,6 +111,23 @@ class DesktopTextAuthoringTest {
     }
 
     @Test
+    fun `a box resizes from its top while its bottom stays put`() {
+        val draft = TextBoxDraft(
+            tabKey = "a.mobix", page = 0, pageW = 600.0, pageH = 800.0,
+            x = 100.0, y = 200.0, size = 12.0, colour = 0xFF000000.toInt(),
+        ).withText("one\ntwo")
+        val bottom = draft.y + draft.lines() * draft.lineHeight
+        val grown = draft.resizedFromTop(-40.0)
+        assertEquals(160.0, grown.y, 1e-9)
+        assertEquals(bottom, grown.y + grown.minHeightPt!!, 1e-9)
+
+        val shrunk = grown.resizedFromTop(1000.0)
+        assertEquals("the top never passes the 24 pt minimum", bottom - 24.0, shrunk.y, 1e-9)
+        assertEquals(24.0, shrunk.minHeightPt!!, 1e-9)
+        assertEquals("and it never leaves the page", 0.0, draft.resizedFromTop(-1000.0).y, 1e-9)
+    }
+
+    @Test
     fun `only Esc belongs to the shell while a box is up`() {
         assertEquals(TextBoxKey.COMMIT, textBoxCommand(Key.Escape))
         for (key in listOf(Key.Spacebar, Key.B, Key.H, Key.Delete, Key.One, Key.Enter)) {

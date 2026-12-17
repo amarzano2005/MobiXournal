@@ -23,7 +23,7 @@ What it does today:
   toolbar or a path argument, lists its pages, and zooms 25 %–3 200 %. Its **bytes** identify it (`FileKind`,
   a ZIP's `mimetype`), never the extension; its path is canonicalised, so no 8.3 alias survives.
 - **Navigates like a workstation, not like a phone**: a header carrying one tab per open document (each
-  keeps its own page, zoom and fit), a collapsible 240 dp sidebar of page thumbnails, the current page's
+  keeps its own page, zoom, pan and fit), a collapsible 240 dp sidebar of page thumbnails, the current page's
   layers and — for a PDF with an outline — a collapsible **Contents** section filled only when opened
   (`outlineRows`: indented rows leading to their page) — opened by the document itself, only for **more than
   one page**, with `Ctrl + B` remembered per document (`DesktopSidebar`) — the page alone on the

@@ -27,6 +27,12 @@ data class OpenTab(
     val pdfPath: String? = null,
     /** The page that was in view, so re-selecting the tab lands where you left it. */
     val page: Int = 0,
+    /** Horizontal scroll offset (px) left on this tab's canvas. */
+    val scrollX: Float = 0f,
+    /** Vertical scroll offset (px) left on this tab's canvas. */
+    val scrollY: Float = 0f,
+    /** Zoom scale left on this tab's canvas (1 = 100%). */
+    val zoom: Float = 1f,
     /**
      * Which *document* this tab is a view of. Two tabs sharing a key are two views of one document
      * (mirrored across the split), so an edit in either is pushed straight into the other; two tabs

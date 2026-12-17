@@ -1,5 +1,6 @@
 package com.mobixournal.desktop
 import com.mobixournal.desktop.tools.InspectorSizing
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.*
 import org.junit.Test
@@ -47,15 +48,51 @@ class DesktopInspectorSizingTest {
     @Test fun focusedInspectorControlsOwnTheirNavigationKeysWithoutSwallowingOtherShortcuts() {
         val first = Any(); val second = Any()
         val keys = com.mobixournal.desktop.shell.WindowKeys
+        val left = androidx.compose.ui.input.key.Key.DirectionLeft
+        val space = androidx.compose.ui.input.key.Key.Spacebar
+        val home = androidx.compose.ui.input.key.Key.Home
         try {
             keys.focusControl(first, true)
-            assertTrue(keys.defersControlKey(androidx.compose.ui.input.key.Key.DirectionLeft))
-            assertTrue(keys.defersControlKey(androidx.compose.ui.input.key.Key.Spacebar))
+            assertFalse("a plain button leaves arrows to page navigation", keys.defersControlKey(left))
+            assertTrue(keys.defersControlKey(space))
             assertFalse(keys.defersControlKey(androidx.compose.ui.input.key.Key.S))
-            keys.focusControl(second, true); keys.focusControl(first, false)
-            assertTrue(keys.defersControlKey(androidx.compose.ui.input.key.Key.Home))
-        } finally { keys.focusControl(first, false); keys.focusControl(second, false) }
-        assertFalse(keys.defersControlKey(androidx.compose.ui.input.key.Key.DirectionLeft))
+            keys.focusNavigation(first, true)
+            assertTrue("a navigation control keeps its arrows", keys.defersControlKey(left))
+            keys.focusControl(second, true)
+            keys.focusControl(first, false)
+            assertTrue(keys.defersControlKey(home))
+            assertFalse("a plain control takes no arrows", keys.defersControlKey(left))
+        } finally {
+            keys.focusControl(first, false); keys.focusControl(second, false)
+        }
+        assertFalse(keys.defersControlKey(left))
+    }
+
+    @Test fun aFocusedButtonLeavesLeftAndRightToTheShell() {
+        val keys = com.mobixournal.desktop.shell.WindowKeys
+        val button = Any()
+        var pages = 0
+        keys.onKey = { event ->
+            if (event.key == androidx.compose.ui.input.key.Key.DirectionLeft ||
+                event.key == androidx.compose.ui.input.key.Key.DirectionRight
+            ) pages++
+            true
+        }
+        try {
+            keys.focusControl(button, true)
+            keys.handle(androidx.compose.ui.input.key.KeyEvent(
+                androidx.compose.ui.input.key.Key.DirectionRight,
+                androidx.compose.ui.input.key.KeyEventType.KeyDown,
+            ))
+            keys.handle(androidx.compose.ui.input.key.KeyEvent(
+                androidx.compose.ui.input.key.Key.DirectionLeft,
+                androidx.compose.ui.input.key.KeyEventType.KeyDown,
+            ))
+            assertEquals("arrows survive a focused page button", 2, pages)
+        } finally {
+            keys.focusControl(button, false)
+            keys.onKey = null
+        }
     }
 
     /**

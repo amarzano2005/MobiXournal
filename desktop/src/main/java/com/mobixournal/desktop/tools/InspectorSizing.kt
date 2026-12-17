@@ -63,7 +63,7 @@ internal class InspectorSizing {
         }
         .semantics { contentDescription = "Resize inspector. Left and Right adjust width; Home resets." }
         .pointerHoverIcon(PointerIcon(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.E_RESIZE_CURSOR)))
-        .onFocusChanged { focused = it.isFocused; WindowKeys.focusControl(focusOwner, focused) }
+        .onFocusChanged { focused = it.isFocused; WindowKeys.focusNavigation(focusOwner, focused) }
         .onPreviewKeyEvent {
             if (it.type != KeyEventType.KeyDown) false else when (it.key) {
                 Key.DirectionLeft -> { sizing.resize((-16).dp); true }

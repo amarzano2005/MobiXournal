@@ -113,11 +113,17 @@ needs no data descriptor. A background PDF is never inflated or deflated at all.
 Several documents can be open at once, but there is only **one** `DrawingSurfaceView`. A tab switch
 is therefore a swap, driven by `MainActivity`:
 
+
 ```
-snapshot the surface into the outgoing OpenTab (document, save format, canvas geometry, PDF path, page)
+snapshot the surface into the outgoing OpenTab (document, save format, canvas geometry, PDF path, page, scrollX/scrollY/zoom)
   → TabSessions.select(index)
-  → load the incoming OpenTab into the surface (setPdfSource → load → goToPage)
+  → load the incoming OpenTab into the surface (setPdfSource → load → restoreViewport)
 ```
+
+Each tab returns to its own viewport: `OpenTab` stores `scrollX`, `scrollY` and `zoom` beside `page`,
+`snapshotActiveTab` reads them from the surface and `showTab` calls `restoreViewport` (zoom, relayout,
+scroll; older records without offsets fall back to their saved page). The window keeps `page`, `viewport`
+and `fit` on `DesktopTab`, so both shells restore the same view state when a tab returns.
 
 The open-session registry serializes its worker/UI access. Cache pruning waits until background I/O
 callbacks finish attaching their results; a pending open or export keeps its readers and assets alive.

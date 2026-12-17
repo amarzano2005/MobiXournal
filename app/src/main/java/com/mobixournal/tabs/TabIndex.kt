@@ -40,7 +40,10 @@ object TabIndex {
             append(tab.page).append(SEP)
             append(escape(tab.docKey)).append(SEP)
             append(tab.isReadOnly).append(SEP)
-            append(escape(encodeImages(tab.images))).append('\n')
+            append(escape(encodeImages(tab.images))).append(SEP)
+            append(tab.scrollX).append(SEP)
+            append(tab.scrollY).append(SEP)
+            append(tab.zoom).append('\n')
         }
     }
 
@@ -75,6 +78,9 @@ object TabIndex {
                 isReadOnly = f.getOrNull(7)?.toBooleanStrictOrNull() ?: false,
                 hydrated = false,
                 images = decodeImages(f.getOrNull(8)?.let(::unescape)),
+                scrollX = f.getOrNull(9)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: 0f,
+                scrollY = f.getOrNull(10)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: 0f,
+                zoom = f.getOrNull(11)?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: 1f,
             )
         }
         return TabSession(tabs, active.coerceIn(0, maxOf(0, tabs.size - 1)))

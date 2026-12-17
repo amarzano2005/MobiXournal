@@ -110,6 +110,9 @@ class ShortcutTableTest {
         )
         assertEquals(ShellCommand.DELETE_SELECTION, shellCommand(table, Key.Backspace, ctrl = false, shift = false))
         assertEquals(ShellCommand.NEXT_PAGE, shellCommand(table, Key.DirectionDown, ctrl = false, shift = false))
+        assertEquals(ShellCommand.NEXT_PAGE, shellCommand(table, Key.DirectionRight, ctrl = false, shift = false))
+        assertEquals(ShellCommand.PREVIOUS_PAGE, shellCommand(table, Key.DirectionLeft, ctrl = false, shift = false))
+        assertEquals(ShellCommand.PREVIOUS_PAGE, shellCommand(table, Key.DirectionUp, ctrl = false, shift = false))
         assertNull("a bare S is a tool's letter, not a command", shellCommand(table, Key.S, ctrl = false, shift = false))
         assertEquals(DesktopTool.MARQUEE, toolForKey(table, Key.S, shift = false, ctrl = false))
     }

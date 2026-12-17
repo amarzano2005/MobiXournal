@@ -30,8 +30,17 @@ internal object WindowKeys {
     var menuOpen: Boolean = false
 
     private val controls = mutableSetOf<Any>()
+    /** Focused controls that also own the arrow keys (sliders, dialog radio rows, handles). */
+    private val navigationControls = mutableSetOf<Any>()
     internal fun focusControl(owner: Any, focused: Boolean) = synchronized(controls) {
-        if (focused) controls.add(owner) else controls.remove(owner)
+        if (focused) controls.add(owner) else { controls.remove(owner); navigationControls.remove(owner) }
+        Unit
+    }
+    /** Register a focused control that consumes arrows, so page navigation stands down for it. */
+    internal fun focusNavigation(owner: Any, focused: Boolean) = synchronized(controls) {
+        if (focused) { controls.add(owner); navigationControls.add(owner) } else {
+            controls.remove(owner); navigationControls.remove(owner)
+        }
         Unit
     }
     /** Owners that take the keys as **characters** while focused — the properties lane's fields. */
@@ -43,9 +52,15 @@ internal object WindowKeys {
     /** True while a field is being typed in: no key it receives may be read as a shortcut. */
     internal fun isTyping(): Boolean = synchronized(typingFields) { typingFields.isNotEmpty() }
 
+    private val arrowKeys = setOf(Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown)
+    private val controlKeys = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.Home, Key.MoveHome, Key.MoveEnd)
+
     internal fun defersControlKey(key: Key): Boolean = synchronized(controls) {
-        controls.isNotEmpty() && key in setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar,
-            Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown, Key.Home, Key.MoveHome, Key.MoveEnd)
+        when {
+            key in arrowKeys -> navigationControls.isNotEmpty()
+            key in controlKeys -> controls.isNotEmpty()
+            else -> false
+        }
     }
 
     /** True when the shell took the key, which is what makes the window consume it. */

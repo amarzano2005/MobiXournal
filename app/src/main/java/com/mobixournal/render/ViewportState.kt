@@ -248,6 +248,17 @@ internal class ViewportState {
         return true
     }
 
+    /**
+     * Restore a saved view: adopt [zoom], rebuild the extent via [relayout], then put the scroll offsets
+     * back (clamped to the fresh range). Used when a tab returns to the canvas.
+     */
+    fun restore(scrollX: Float, scrollY: Float, zoom: Float, relayout: () -> Unit) {
+        this.zoom = zoom.takeIf { it.isFinite() }?.coerceIn(MIN_ZOOM, MAX_ZOOM) ?: 1f
+        relayout()
+        this.scrollX = scrollX.takeIf { it.isFinite() }?.coerceIn(0f, maxScrollX()) ?: 0f
+        this.scrollY = scrollY.takeIf { it.isFinite() }?.coerceIn(0f, maxScrollY()) ?: 0f
+    }
+
     /** Reset to the top-left at 100% zoom, for adopting a fresh document. */
     fun reset() {
         scrollX = 0f

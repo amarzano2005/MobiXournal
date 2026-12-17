@@ -251,7 +251,7 @@ private fun DialogOptionRow(
             )
             .onFocusChanged {
                 focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
+                WindowKeys.focusNavigation(owner, it.isFocused)
             }
             .then(
                 if (radio) {

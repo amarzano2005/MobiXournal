@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.tools
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
@@ -53,6 +56,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -72,6 +77,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.TextAlign
@@ -92,6 +99,7 @@ data class TextBoxUi(
     val onMoveBy: (dxPt: Double, dyPt: Double) -> Unit = { _, _ -> },
     val onResizeWidth: (widthPt: Double) -> Unit = {},
     val onResizeFromLeft: (dxPt: Double) -> Unit = {},
+    val onResizeFromTop: (dyPt: Double) -> Unit = {},
     val onResizeHeight: (heightPt: Double) -> Unit = {},
     val onBold: () -> Unit = {},
     val onItalic: () -> Unit = {},
@@ -281,6 +289,9 @@ private fun rememberRichVisualTransformation(
     }
 }
 
+private val HANDLE_HIT = 18.dp
+private val HANDLE_BORDER = Color.White.copy(alpha = 0.9f)
+
 @Composable
 private fun BoxScope.TextBoxHandles(
     box: TextBoxDraft,
@@ -293,14 +304,28 @@ private fun BoxScope.TextBoxHandles(
     val latestOnMoveBy by rememberUpdatedState(textUi.onMoveBy)
     val latestOnResizeWidth by rememberUpdatedState(textUi.onResizeWidth)
     val latestOnResizeLeft by rememberUpdatedState(textUi.onResizeFromLeft)
+    val latestOnResizeTop by rememberUpdatedState(textUi.onResizeFromTop)
     val latestOnResizeHeight by rememberUpdatedState(textUi.onResizeHeight)
     val latestOnDragCursor by rememberUpdatedState(onDragCursor)
     val latestWidthPt by rememberUpdatedState(widthPt)
     val latestHeightPt by rememberUpdatedState(box.minHeightPt ?: (box.lines() * box.lineHeight))
     val latestScalePx by rememberUpdatedState(scalePx)
     val latestMaxW by rememberUpdatedState((box.pageW - box.x).coerceAtLeast(60.0))
-    val latestMaxH by rememberUpdatedState((box.pageH - box.y).coerceAtLeast(box.lineHeight))
-    var leftCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val latestMaxH by rememberUpdatedState((box.pageH - box.y).coerceAtLeast(24.0))
+    val key = box.tabKey to box.page
+    var liveW by remember(box.tabKey, box.page) { mutableStateOf(0.0) }
+    var liveH by remember(box.tabKey, box.page) { mutableStateOf(0.0) }
+    val beginLive = { liveW = latestWidthPt; liveH = latestHeightPt }
+    val scale = { latestScalePx }
+    val cursor: (Int?) -> Unit = { latestOnDragCursor(it) }
+    val resizeRight: (Double) -> Unit = { dx ->
+        liveW = (liveW + dx).coerceIn(60.0, latestMaxW)
+        latestOnResizeWidth(liveW)
+    }
+    val resizeBottom: (Double) -> Unit = { dy ->
+        liveH = (liveH + dy).coerceIn(24.0, latestMaxH)
+        latestOnResizeHeight(liveH)
+    }
 
     TopMovePillHandle(
         box = box,
@@ -308,209 +333,103 @@ private fun BoxScope.TextBoxHandles(
         onMoveBy = latestOnMoveBy,
         onDragCursor = latestOnDragCursor,
         onEdgeScroll = onEdgeScroll,
-        modifier = Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-12).dp),
     )
 
-    // Left-edge resize pill
-    Box(
-        Modifier
-            .align(Alignment.CenterStart)
-            .offset(x = (-8).dp)
-            .width(7.dp)
-            .height(20.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(Color.White)
-            .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
-            .onGloballyPositioned { leftCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR)))
-            .pointerInput(box.tabKey, box.page) {
-                var lastX = 0f
-                detectDragGestures(
-                    onDragStart = { start ->
-                        latestOnDragCursor(Cursor.W_RESIZE_CURSOR)
-                        lastX = leftCoords?.localToWindow(start)?.x ?: start.x
-                    },
-                    onDragEnd = { latestOnDragCursor(null) },
-                    onDragCancel = { latestOnDragCursor(null) },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val curX = leftCoords?.localToWindow(change.position)?.x ?: change.position.x
-                        latestOnResizeLeft(((curX - lastX) / latestScalePx).toDouble())
-                        lastX = curX
-                    },
-                )
-            },
-    )
-
-    EdgeResizeHandles(
-        boxKey = box.tabKey to box.page,
-        latestWidthPt = { latestWidthPt },
-        latestHeightPt = { latestHeightPt },
-        latestScalePx = { latestScalePx },
-        latestMaxW = { latestMaxW },
-        latestMaxH = { latestMaxH },
-        onResizeWidth = { latestOnResizeWidth(it) },
-        onResizeHeight = { latestOnResizeHeight(it) },
-        onDragCursor = { latestOnDragCursor(it) },
-    )
+    ResizeGrip(Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = (-9).dp),
+        key, Cursor.NW_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, dy -> latestOnResizeLeft(dx); latestOnResizeTop(dy) }) { CornerMark() }
+    ResizeGrip(Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = (-9).dp),
+        key, Cursor.NE_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, dy -> resizeRight(dx); latestOnResizeTop(dy) }) { CornerMark() }
+    ResizeGrip(Modifier.align(Alignment.BottomStart).offset(x = (-9).dp, y = 9.dp),
+        key, Cursor.SW_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, dy -> latestOnResizeLeft(dx); resizeBottom(dy) }) { CornerMark() }
+    ResizeGrip(Modifier.align(Alignment.BottomEnd).offset(x = 9.dp, y = 9.dp),
+        key, Cursor.SE_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, dy -> resizeRight(dx); resizeBottom(dy) }) { CornerMark() }
+    ResizeGrip(Modifier.align(Alignment.CenterStart).offset(x = (-9).dp),
+        key, Cursor.W_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, _ -> latestOnResizeLeft(dx) }) { EdgeMark(horizontal = false) }
+    ResizeGrip(Modifier.align(Alignment.CenterEnd).offset(x = 9.dp),
+        key, Cursor.E_RESIZE_CURSOR, scale, cursor, beginLive,
+        { dx, _ -> resizeRight(dx) }) { EdgeMark(horizontal = false) }
+    ResizeGrip(Modifier.align(Alignment.BottomCenter).offset(y = 9.dp),
+        key, Cursor.S_RESIZE_CURSOR, scale, cursor, beginLive,
+        { _, dy -> resizeBottom(dy) }) { EdgeMark(horizontal = true) }
 }
 
 @Composable
-private fun BoxScope.EdgeResizeHandles(
-    boxKey: Pair<String, Int>,
-    latestWidthPt: () -> Double,
-    latestHeightPt: () -> Double,
-    latestScalePx: () -> Float,
-    latestMaxW: () -> Double,
-    latestMaxH: () -> Double,
-    onResizeWidth: (Double) -> Unit,
-    onResizeHeight: (Double) -> Unit,
+private fun ResizeGrip(
+    modifier: Modifier,
+    key: Any,
+    cursor: Int,
+    scalePx: () -> Float,
     onDragCursor: (Int?) -> Unit,
+    onStart: () -> Unit,
+    onDelta: (Double, Double) -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    var rightCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var bottomCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-
-    // Right-edge word-wrap resize pill
+    val latestScale by rememberUpdatedState(scalePx)
+    val latestCursor by rememberUpdatedState(onDragCursor)
+    val latestStart by rememberUpdatedState(onStart)
+    val latestDelta by rememberUpdatedState(onDelta)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
-        Modifier
-            .align(Alignment.CenterEnd)
-            .offset(x = 8.dp)
-            .width(7.dp)
-            .height(20.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(Color.White)
-            .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
-            .onGloballyPositioned { rightCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR)))
-            .pointerInput(boxKey) {
-                var lastX = 0f
-                var liveW = latestWidthPt()
+        modifier
+            .size(HANDLE_HIT)
+            .onGloballyPositioned { coords = it }
+            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor)))
+            .pointerInput(key) {
+                var last = Offset.Zero
                 detectDragGestures(
                     onDragStart = { start ->
-                        onDragCursor(Cursor.E_RESIZE_CURSOR)
-                        lastX = rightCoords?.localToWindow(start)?.x ?: start.x
-                        liveW = latestWidthPt()
+                        latestCursor(cursor)
+                        last = coords?.localToWindow(start) ?: start
+                        latestStart()
                     },
-                    onDragEnd = { onDragCursor(null) },
-                    onDragCancel = { onDragCursor(null) },
+                    onDragEnd = { latestCursor(null) },
+                    onDragCancel = { latestCursor(null) },
                     onDrag = { change, _ ->
                         change.consume()
-                        val curX = rightCoords?.localToWindow(change.position)?.x ?: change.position.x
-                        liveW = (liveW + (curX - lastX) / latestScalePx()).coerceIn(60.0, latestMaxW())
-                        lastX = curX
-                        onResizeWidth(liveW)
+                        val cur = coords?.localToWindow(change.position) ?: change.position
+                        val s = latestScale().coerceAtLeast(0.001f)
+                        latestDelta(((cur.x - last.x) / s).toDouble(), ((cur.y - last.y) / s).toDouble())
+                        last = cur
                     },
                 )
             },
-    )
-
-    // Bottom-edge height resize pill
-    Box(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .offset(y = 6.dp)
-            .width(20.dp)
-            .height(7.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(Color.White)
-            .border(1.5.dp, DesktopTheme.accent, DesktopTheme.controlShape)
-            .onGloballyPositioned { bottomCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR)))
-            .pointerInput(boxKey) {
-                var lastY = 0f
-                var liveH = latestHeightPt()
-                detectDragGestures(
-                    onDragStart = { start ->
-                        onDragCursor(Cursor.S_RESIZE_CURSOR)
-                        lastY = bottomCoords?.localToWindow(start)?.y ?: start.y
-                        liveH = latestHeightPt()
-                    },
-                    onDragEnd = { onDragCursor(null) },
-                    onDragCancel = { onDragCursor(null) },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val curY = bottomCoords?.localToWindow(change.position)?.y ?: change.position.y
-                        liveH = (liveH + (curY - lastY) / latestScalePx()).coerceIn(20.0, latestMaxH())
-                        lastY = curY
-                        onResizeHeight(liveH)
-                    },
-                )
-            },
-    )
-
-    CornerResizeHandle(
-        boxKey = boxKey,
-        latestWidthPt = latestWidthPt,
-        latestHeightPt = latestHeightPt,
-        latestScalePx = latestScalePx,
-        latestMaxW = latestMaxW,
-        latestMaxH = latestMaxH,
-        onResizeWidth = onResizeWidth,
-        onResizeHeight = onResizeHeight,
-        onDragCursor = onDragCursor,
-    )
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable
-private fun BoxScope.CornerResizeHandle(
-    boxKey: Pair<String, Int>,
-    latestWidthPt: () -> Double,
-    latestHeightPt: () -> Double,
-    latestScalePx: () -> Float,
-    latestMaxW: () -> Double,
-    latestMaxH: () -> Double,
-    onResizeWidth: (Double) -> Unit,
-    onResizeHeight: (Double) -> Unit,
-    onDragCursor: (Int?) -> Unit,
-) {
-    var cornerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    // Bottom-right corner resize handle (width + height together)
+private fun CornerMark() {
+    val shape = RoundedCornerShape(2.5.dp)
     Box(
         Modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = 7.dp, y = 6.dp)
             .size(10.dp)
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(1.5.dp, DesktopTheme.accent, CircleShape)
-            .onGloballyPositioned { cornerCoords = it }
-            .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR)))
-            .pointerInput(boxKey) {
-                var lastPos = androidx.compose.ui.geometry.Offset.Zero
-                var liveW = latestWidthPt()
-                var liveH = latestHeightPt()
-                detectDragGestures(
-                    onDragStart = { start ->
-                        onDragCursor(Cursor.SE_RESIZE_CURSOR)
-                        lastPos = cornerCoords?.localToWindow(start) ?: start
-                        liveW = latestWidthPt()
-                        liveH = latestHeightPt()
-                    },
-                    onDragEnd = { onDragCursor(null) },
-                    onDragCancel = { onDragCursor(null) },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val cur = cornerCoords?.localToWindow(change.position) ?: change.position
-                        val s = latestScalePx()
-                        liveW = (liveW + (cur.x - lastPos.x) / s).coerceIn(60.0, latestMaxW())
-                        liveH = (liveH + (cur.y - lastPos.y) / s).coerceIn(20.0, latestMaxH())
-                        lastPos = cur
-                        onResizeWidth(liveW)
-                        onResizeHeight(liveH)
-                    },
-                )
-            },
+            .background(DesktopTheme.accent, shape)
+            .border(1.dp, HANDLE_BORDER, shape),
     )
 }
 
 @Composable
-private fun TopMovePillHandle(
+private fun EdgeMark(horizontal: Boolean) {
+    Box(
+        Modifier
+            .size(width = if (horizontal) 14.dp else 5.dp, height = if (horizontal) 5.dp else 14.dp)
+            .background(DesktopTheme.accent, CircleShape)
+            .border(0.75.dp, HANDLE_BORDER, CircleShape),
+    )
+}
+
+@Composable
+private fun BoxScope.TopMovePillHandle(
     box: TextBoxDraft,
     scalePx: Float,
     onMoveBy: (Double, Double) -> Unit,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
-    modifier: Modifier = Modifier,
 ) {
     val latestScalePx by rememberUpdatedState(scalePx)
     val latestOnMoveBy by rememberUpdatedState(onMoveBy)
@@ -518,7 +437,7 @@ private fun TopMovePillHandle(
     val latestOnEdgeScroll by rememberUpdatedState(onEdgeScroll)
     var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dragging by remember { mutableStateOf(false) }
-    var pointerWin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var pointerWin by remember { mutableStateOf(Offset.Zero) }
 
     LaunchedEffect(box.tabKey, box.page, dragging) {
         if (!dragging) return@LaunchedEffect
@@ -533,17 +452,19 @@ private fun TopMovePillHandle(
         }
     }
 
-    Box(
-        modifier
-            .width(28.dp)
-            .height(10.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.accent)
-            .border(1.dp, Color.White, DesktopTheme.controlShape)
+    Row(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .offset(y = (-20).dp)
+            .height(22.dp)
+            .clip(CircleShape)
+            .background(DesktopTheme.accent, CircleShape)
+            .border(1.dp, HANDLE_BORDER, CircleShape)
             .onGloballyPositioned { moveCoords = it }
+            .semantics { contentDescription = "Move text box" }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
             .pointerInput(box.tabKey, box.page) {
-                var lastPos = androidx.compose.ui.geometry.Offset.Zero
+                var lastPos = Offset.Zero
                 detectDragGestures(
                     onDragStart = { start ->
                         latestOnDragCursor(Cursor.MOVE_CURSOR)
@@ -563,8 +484,21 @@ private fun TopMovePillHandle(
                         lastPos = cur
                     },
                 )
-            },
-    )
+            }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Canvas(Modifier.size(13.dp)) { drawChromeGlyph(ChromeGlyph.MOVE, DesktopTheme.onAccent) }
+        Text(
+            text = "Move",
+            color = DesktopTheme.onAccent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 private fun handleTextShortcut(ev: androidx.compose.ui.input.key.KeyEvent, textUi: TextBoxUi): Boolean {

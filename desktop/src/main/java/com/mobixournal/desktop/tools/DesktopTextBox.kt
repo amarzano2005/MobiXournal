@@ -173,6 +173,11 @@ class DesktopTextBox {
         box = box?.resizedFromLeft(dxPt)
     }
 
+    /** Resize the active draft from its top edge by [dyPt]. */
+    fun resizeFromTop(dyPt: Double) {
+        box = box?.resizedFromTop(dyPt)
+    }
+
     /** Resize the active draft's minimum visual height in page points. */
     fun resizeHeight(heightPt: Double) {
         box = box?.resizedHeight(heightPt)

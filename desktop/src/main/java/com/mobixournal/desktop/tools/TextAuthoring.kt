@@ -257,10 +257,19 @@ data class TextBoxDraft(
         return copy(x = newX, widthPt = newW)
     }
 
+    /** Resize the box from its top edge, moving [y] while keeping the bottom edge anchored. */
+    fun resizedFromTop(dyPt: Double): TextBoxDraft {
+        val currentH = minHeightPt ?: (lines() * lineHeight)
+        val bottom = y + currentH
+        val newY = (y + dyPt).coerceIn(0.0, (bottom - 24.0).coerceAtLeast(0.0))
+        return copy(y = newY, minHeightPt = (bottom - newY).coerceAtLeast(24.0))
+    }
+
     /** Set minimum visual height in page points during editing. */
-    fun resizedHeight(newHeightPt: Double): TextBoxDraft = copy(
-        minHeightPt = newHeightPt.coerceIn(lineHeight, (pageH - y).coerceAtLeast(lineHeight)),
-    )
+    fun resizedHeight(newHeightPt: Double): TextBoxDraft {
+        val minH = maxOf(lineHeight, 24.0)
+        return copy(minHeightPt = newHeightPt.coerceIn(minH, (pageH - y).coerceAtLeast(minH)))
+    }
 
     /** Apply an inline style change to the active selection, or update [typingStyle] when collapsed. */
     fun withRunStyle(transform: (TextRun) -> TextRun): TextBoxDraft {

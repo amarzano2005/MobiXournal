@@ -296,6 +296,5 @@ panel slots (Pages, Layers) take the rail's slot shape rather than a circle, so 
 shape a pressed pen does.
 
 ## Inline text editing and the floating formatting bar
-
 On Android, tapping with the Text tool, double-tapping a text box in Select mode, or tapping **Edit** on a
 selected text box opens an on-canvas `InlineTextBoxOverlay` (`ui/InlineTextEditor.kt`) with double-tap and long-press word selection, two non-overlapping selection handles (`ui/InlineTextSelectionHandles.kt`), `StaticLayout`-matched placement, and `InlineTextHandles` (`ui/InlineTextHandles.kt`) — corner/edge resize handles plus a top **Move** pill (`ChromeGlyph.MOVE`) with edge drag-to-scroll. A frosted-glass `TextFloatingBar` (`ui/TextFloatingBar.kt`) rides above `WindowInsets.ime` with animated popups for font, ink/highlight colour (selecting the active or fallback swatch), `B`/`I`/`U`/`S`, list, align, and **Done**.

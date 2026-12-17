@@ -158,13 +158,19 @@ class DesktopTabsTest {
         a.viewport = Viewport(2.5f, -100f, -50f)
         a.fit = FitMode.NONE
         b.page = 1
+        b.viewport = Viewport(1.25f, -12f, -34f)
         b.fit = FitMode.WIDTH
 
         tabs.activate(0)
         assertEquals(7, (tabs.active!!).page)
         assertEquals(2.5f, tabs.active!!.viewport.zoom, 0f)
+        assertEquals(-100f, tabs.active!!.viewport.offsetX, 0f)
+        assertEquals(-50f, tabs.active!!.viewport.offsetY, 0f)
         tabs.activate(1)
         assertEquals(1, tabs.active!!.page)
+        assertEquals(1.25f, tabs.active!!.viewport.zoom, 0f)
+        assertEquals(-12f, tabs.active!!.viewport.offsetX, 0f)
+        assertEquals(-34f, tabs.active!!.viewport.offsetY, 0f)
         assertEquals(FitMode.WIDTH, tabs.active!!.fit)
     }
 

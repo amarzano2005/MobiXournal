@@ -13,6 +13,7 @@ import com.mobixournal.render.blankDocument
 import com.mobixournal.render.captureStandInBitmap
 import com.mobixournal.render.clearSelection
 import com.mobixournal.render.pdfSourceFor
+import com.mobixournal.render.restoreViewport
 import com.mobixournal.render.setBackgroundResolver
 import com.mobixournal.tabs.DocColors
 import com.mobixournal.tabs.OpenTab
@@ -144,6 +145,9 @@ internal fun MainActivity.snapshotActiveTab(p: EditorPane = pane) {
             backgrounds = view.backgroundResolver,
             images = view.imageSources().toMap(),
             page = view.visiblePageIndex(),
+            scrollX = view.scrollX,
+            scrollY = view.scrollY,
+            zoom = view.zoom,
         )
     }
 }
@@ -229,7 +233,7 @@ internal fun MainActivity.showTab(tab: OpenTab, p: EditorPane = pane) {
     // A fresh history on the canvas: this is the reading a save compares against, so a document that was
     // clean when it was switched away from stays clean, and one that was not keeps its stored flag.
     p.tabs.updateMatching({ it.id == tab.id }) { it.copy(savedAt = view.edits) }
-    if (tab.page > 0) view.goToPage(tab.page)
+    view.restoreViewport(tab.scrollX, tab.scrollY, tab.zoom, fallbackPage = tab.page)
     if (pdf != null) analyzePdfInBackground(pdf, view) else resolveInitialMobixPdf(view)
 }
 

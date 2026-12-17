@@ -85,6 +85,24 @@ class ViewportStateTest {
         assertEquals(0.375f * 800f - 50f, v.scrollY, 0.001f)
     }
 
+    @Test fun `restore rebuilds the extent then puts scroll and zoom back`() {
+        val v = ViewportState()
+        v.restore(scrollX = 50f, scrollY = 120f, zoom = 2f) { v.setBounds(100f, 100f, 400f, 800f) }
+        assertEquals(2f, v.zoom, 0f)
+        assertEquals(50f, v.scrollX, 0f)
+        assertEquals(120f, v.scrollY, 0f)
+        assertEquals(300f, v.maxScrollX(), 0f)
+        assertEquals(700f, v.maxScrollY(), 0f)
+    }
+
+    @Test fun `restore clamps stale offsets and invalid zoom`() {
+        val v = ViewportState()
+        v.restore(scrollX = 9000f, scrollY = -40f, zoom = Float.NaN) { v.setBounds(100f, 100f, 200f, 400f) }
+        assertEquals(1f, v.zoom, 0f)
+        assertEquals(100f, v.scrollX, 0f)
+        assertEquals(0f, v.scrollY, 0f)
+    }
+
     @Test fun `reset returns to the top-left at 100 percent`() {
         val v = viewport()
         v.scrollBy(50f, 50f)

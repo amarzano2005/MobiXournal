@@ -111,7 +111,7 @@ the page ruling. A compatible pin within reach takes priority. The setting is of
 The window's selection is the tablet's, cut along the seam the core already had. **Marquee** (`S`) and
 **Lasso** (`V`) share one slot, so the strip still shows one "pick things" tool: a **drag** traces a region
 (the straight box, or the freehand loop) which is painted as it is drawn, and the **lift** selects every
-element wholly inside it on the active layer. A tap picks the topmost element at the press. A **press inside the live outline** acts on the selection instead of starting a
+element wholly inside it on the active layer. A tap picks the topmost element at the press on the active layer. A **press inside the live outline** acts on the selection instead of starting a
 new one — the body moves it, a **corner handle** scales it about the opposite corner, and the **handle to its right** turns it about its centre (`Shift` snaps the turn to 15°). A **line** and an **arrow** wear no outline at all: two
 squares on the ink's own ends and the turn ring are their whole selection, and dragging either square
 lengthens or re-aims it, the grabbed end following the pointer and the far end staying — a free resize with the

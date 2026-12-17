@@ -25,7 +25,7 @@ Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to fil
 | Open / Search | `Ctrl+T` / `Ctrl+F` | | Show pages | `Ctrl+B` |
 | Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` | | Settings / Full screen | `Ctrl+,` / `F11` |
 | Export PDF / Close tab | `Ctrl+E` / `Ctrl+W` | | Pan with pointer | `Space` |
-| Next / Prev tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | | Next / Prev page | `PageDown` / `PageUp` |
+| Next / Prev tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | | Next / Prev page | `PageDown`/`Right` / `PageUp`/`Left` |
 | Ring at pen | `Alt+B` | | Fit page / Fit width | `Ctrl+0` / `Ctrl+1` |
 | Zoom in / out | `Ctrl+=` / `Ctrl+-` | | Dismiss | `Esc` |
 

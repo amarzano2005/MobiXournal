@@ -89,6 +89,18 @@ class SelectionTest {
         assertNull(SelectionTester.pickTopmost(p, 500.0, 500.0))
     }
 
+    @Test fun aTapPickAndLiftPickStayOnTheActiveLayer() {
+        val away = stroke(150.0 to 150.0, 170.0 to 170.0)
+        val photo = ImageElement(10.0, 10.0, 50.0, 50.0, byteArrayOf(1))
+        val pg = page(Layer(listOf(away)), Layer(listOf(photo)))
+        assertNull("layer 0 holds no image under the point", SelectionTester.pickTopmost(pg, 25.0, 25.0, onlyLayer = 0))
+        assertEquals(ElementRef(1, 0), SelectionTester.pickTopmost(pg, 25.0, 25.0, onlyLayer = 1))
+
+        val tap = SelectionRegion.Rect(Bounds(25.0, 25.0, 25.0, 25.0))
+        assertTrue("a tap from layer 0 does not reach across layers", tap.pickedAtLift(pg, Vec2(25.0, 25.0), 1f, layer = 0).isEmpty())
+        assertEquals(setOf(ElementRef(1, 0)), tap.pickedAtLift(pg, Vec2(25.0, 25.0), 1f, layer = 1))
+    }
+
     /**
      * A diagonal stroke's box is mostly empty paper, so a press in that emptiness is not a press on the
      * stroke: the ink is what the selection tool may pick.

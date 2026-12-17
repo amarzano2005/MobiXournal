@@ -87,7 +87,7 @@ keep theirs, and Save As still switches.
 **Desktop decisions (2026-10-21, updated 2026-11-19):**
 - **The chrome uses the app's own flat opaque tones on a `#000000` true-black desk — not Mica.** Windows 11 Mica is excluded so wallpaper tint never drifts from the tablet; since 2026-11-19 (superseding 2026-10-25), desktop chrome uses opaque tones (`DESKTOP_BAND_DARK_RGB` `#141417` bands, `DESKTOP_SURFACE_DARK_RGB` panels/popups, `DESKTOP_CONTROL_DARK_RGB` controls) with no shadow and one hairline while Android retains frosted glass.
 - **Tool placements ship as docked bands**: the 48 dp vertical rail (default, Left/Right) or 44 dp horizontal ribbon under the header are drawn beside the sheet, never overlapping it and never as a capsule in a lane; `stripPlacement` in settings holds the choice.
-- **Contextual Word-style text ribbon (`TextFormattingRibbon`)**: when the Text tool or an inline `TextBoxHost` is active, a 44 dp docked formatting band opens above the canvas with searchable Font, Size, `B/I/U/S`, split Ink Color (8×5 matrix + Recent + `ColourPickerPanel`), split Highlight, alignment, lists, line spacing, Clear Formatting, and `Done` via `GlassPopup` flyouts (supporting pre-box defaults and cursor `typingStyle`), paired with a selection mini-toolbar, full-perimeter drag-to-move + right-edge word-wrap (`widthPt`) handles, click-outside-to-finish, and `Ctrl+B/I/U/L/E/R/J` shortcuts.
+- **Contextual Word-style text ribbon (`TextFormattingRibbon`)**: when the Text tool or an inline `TextBoxHost` is active, a 44 dp docked formatting band opens above the canvas with searchable Font, Size, `B/I/U/S`, split Ink Color (8×5 matrix + Recent + `ColourPickerPanel`), split Highlight, alignment, lists, line spacing, Clear Formatting, and `Done` via `GlassPopup` flyouts (supporting pre-box defaults and cursor `typingStyle`), paired with a selection mini-toolbar, text-box handles matching the tablet (four corner squares, left/right/bottom edge pills, and a centered top **Move** pill 20 dp above the box with `ChromeGlyph.MOVE`), click-outside-to-finish, and `Ctrl+B/I/U/L/E/R/J` shortcuts.
 
 **The shell as built (2026-10-22).** `desktop/` has the header, tab strip, sidebar, workspace, status bar
 and both tool strips ([`desktop-workstation.md`](desktop-workstation.md) owns its inventory); from **this**
@@ -131,7 +131,7 @@ Everything the chrome does can also be done from the keyboard:
 | `Ctrl + =`, `Ctrl + NumPad +` | zoom in — see the layout note below |
 | `Ctrl + -`, `Ctrl + NumPad -` | zoom out |
 | `Ctrl + 0` / `Ctrl + 1` | fit the page / fit the width — the readout's 100 %, also reached by clicking the zoom percentage |
-| `Page Up` / `Page Down` | previous / next page |
+| `Page Up` / `Left`, `Page Down` / `Right` | previous / next page (also `Up` / `Down`) |
 | `Space` (held) | pan with the primary button; the middle button always pans |
 | `B` `H` `E` `V` `S` `X` `L` `A` `R` `C` `P` `M` `T` `K` | pick that tool — §3's shortcut table is the list |
 | `Shift + X` | the axes tool; a bare `X` is the text box |
@@ -143,7 +143,9 @@ Everything the chrome does can also be done from the keyboard:
 **The shortcuts are the window's, not the focus's** (`WindowKeys`): they are dispatched from the window's own
 key hook, before the composition is asked, so no gesture — a drag on the page, a box whose field closed — can
 silence them. The table stands down only for a real owner: an open Text box, an armed Shortcuts row, the
-settings surface, the open menu.
+settings surface, the open menu, or a focused control that owns the key (a slider, dialog row or handle for
+the arrows; an ordinary button only keeps `Enter`/`Space`, so `Left`/`Right` page keys keep working after a
+click on a page button).
 
 Closing a dirty tab, or the window itself, raises the **Save / Discard / Cancel** question in the shared modal (`DesktopDialogFrame`) over the page rather than closing silently; `Esc` is Cancel and the window's X takes the same path. A tab with unsaved edits wears a dot in the accent after its label (`docs/desktop-documents.md`).
 

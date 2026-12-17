@@ -3,6 +3,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.SheetLayout
 import com.mobixournal.desktop.shell.DesktopTab
+import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -203,11 +205,13 @@ private fun HandleDot(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val radiusPx = PdfTextHandles.drawnRadiusPx(density)
     val touchRadiusPx = PdfTextHandles.touchRadiusPx(density)
     Box(
         modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { focused = it.isFocused; WindowKeys.focusNavigation(owner, it.isFocused) }
             .focusable()
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false

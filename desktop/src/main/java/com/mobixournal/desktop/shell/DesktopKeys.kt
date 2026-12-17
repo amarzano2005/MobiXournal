@@ -224,8 +224,8 @@ internal fun shellCommand(key: Key, ctrl: Boolean, shift: Boolean): ShellCommand
  *
  * What is left after the table is in [unlistedCommand]: the layout variants (`=` arriving as `Shift+0` on
  * an Italian keyboard, the keypad's `+`/`-`), `Backspace` beside `Delete`, and the arrow keys beside
- * `Page Up`/`Page Down`. None of those is a row of the table, so none of them is remappable — and none of
- * them stops working when another row is.
+ * `Page Up`/`Page Down` (Left/Right and Up/Down both turn pages). None of those is a row of the table, so
+ * none of them is remappable — and none of them stops working when another row is.
  */
 internal fun shellCommand(
     table: Map<String, String>,
@@ -247,7 +247,9 @@ private fun unlistedCommand(key: Key, ctrl: Boolean, shift: Boolean): ShellComma
     ctrl && key == Key.NumPadSubtract -> ShellCommand.ZOOM_OUT
     !ctrl && key == Key.Backspace -> ShellCommand.DELETE_SELECTION
     !ctrl && key == Key.DirectionDown -> ShellCommand.NEXT_PAGE
+    !ctrl && key == Key.DirectionRight -> ShellCommand.NEXT_PAGE
     !ctrl && key == Key.DirectionUp -> ShellCommand.PREVIOUS_PAGE
+    !ctrl && key == Key.DirectionLeft -> ShellCommand.PREVIOUS_PAGE
     else -> null
 }
 

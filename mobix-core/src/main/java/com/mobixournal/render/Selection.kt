@@ -194,8 +194,8 @@ object SelectionTester {
      * Delegates geometry hit-testing to [ElementHitTester]: closed figures hit from their boundary
      * through their true interior area, while open strokes hit along their stroke segments.
      */
-    fun pickTopmost(page: Page, x: Double, y: Double, padPt: Double = TAP_PAD): ElementRef? =
-        pickTopmost(page, x, y, padPt) { true }
+    fun pickTopmost(page: Page, x: Double, y: Double, padPt: Double = TAP_PAD, onlyLayer: Int? = null): ElementRef? =
+        pickTopmost(page, x, y, padPt, onlyLayer) { true }
 
     /**
      * [pickTopmost] restricted to the elements [matches] accepts — what a top-bar element tool asks
@@ -204,18 +204,19 @@ object SelectionTester {
      *
      * Prefers the closest hit to ([x], [y]) and breaks ties by **topmost** (last-drawn) element, so a
      * direct click on a stroke beats a nearby stroke drawn later, while overlapping ink still picks the
-     * topmost one.
+     * topmost one. [onlyLayer] restricts the sweep to one layer, matching the marquee rule.
      */
     fun pickTopmost(
         page: Page,
         x: Double,
         y: Double,
         padPt: Double = TAP_PAD,
+        onlyLayer: Int? = null,
         matches: (Element) -> Boolean,
     ): ElementRef? {
         var bestRef: ElementRef? = null
         var bestDist = Double.POSITIVE_INFINITY
-        for (li in page.layers.indices.reversed()) {
+        for (li in layerRange(page, onlyLayer).reversed()) {
             val elements = page.layers[li].elements
             for (ei in elements.indices.reversed()) {
                 val el = elements[ei]

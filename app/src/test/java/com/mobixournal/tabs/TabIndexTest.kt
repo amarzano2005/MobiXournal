@@ -65,6 +65,23 @@ class TabIndexTest {
     }
 
     @Test
+    fun `a per-tab viewport survives a round trip and old records default it`() {
+        val session = TabSession(
+            listOf(OpenTab("t1", "a.xopp", doc(), page = 3, scrollX = 12.5f, scrollY = 340f, zoom = 1.75f)),
+            0,
+        )
+        val back = roundTrip(session).tabs.single()
+        assertEquals(3, back.page)
+        assertEquals(12.5f, back.scrollX, 0f)
+        assertEquals(340f, back.scrollY, 0f)
+        assertEquals(1.75f, back.zoom, 0f)
+        val old = TabIndex.decode("active\t0\nt1\tone\t\tORIGINAL\t\t2\n") { doc() }.tabs.single()
+        assertEquals(0f, old.scrollX, 0f)
+        assertEquals(0f, old.scrollY, 0f)
+        assertEquals(1f, old.zoom, 0f)
+    }
+
+    @Test
     fun `a title containing tabs and newlines cannot break the record layout`() {
         val session = TabSession(listOf(OpenTab("t1", "a\tb\nc\\d", doc())), 0)
         val back = roundTrip(session)

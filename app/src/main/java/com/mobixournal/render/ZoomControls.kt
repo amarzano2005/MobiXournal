@@ -13,6 +13,28 @@ fun DrawingSurfaceView.zoomOut() = setZoomValue(zoom / DrawingSurfaceDefaults.ZO
 /** Back to 100%. */
 fun DrawingSurfaceView.resetZoom() = setZoomValue(1f, user = false)
 
+/**
+ * Put a tab's saved viewport back after its document loads: zoom first (which relayouts the stack),
+ * then the scroll offsets. [fallbackPage] keeps older saved tabs landing on their page when their
+ * record has no scroll offsets yet.
+ */
+internal fun DrawingSurfaceView.restoreViewport(
+    scrollX: Float,
+    scrollY: Float,
+    zoom: Float,
+    fallbackPage: Int = 0,
+) {
+    viewport.restore(scrollX, scrollY, zoom) { relayout() }
+    if (scrollX == 0f && scrollY == 0f && fallbackPage > 0) {
+        layout.boxes.getOrNull(fallbackPage)?.let { box ->
+            viewport.scrollToY((box.topPx - viewport.insetTopPx).coerceAtLeast(0f))
+            viewport.centerHorizontal()
+        }
+    }
+    render()
+    reportZoom(force = true)
+}
+
 /** Set the zoom factor (clamped), centre fixed. */
 private fun DrawingSurfaceView.setZoomValue(target: Float, user: Boolean = true) {
     if (!viewport.zoomTo(target) { relayout() }) return
