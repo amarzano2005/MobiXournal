@@ -239,16 +239,18 @@ class DesktopTextPaintTest {
             widthPt = 260.0,
         )
         val scene = ImageComposeScene(520, 220, Density(1f)) {
-            Box(Modifier.fillMaxSize()) {
-                PageView(page = page, scale = 1f)
-                TextBoxHost(
-                    box = draft,
-                    zoom = 1f,
-                    density = 1f,
-                    offsetX = 0f,
-                    offsetY = 0f,
-                    onChange = {},
-                )
+            DesktopTheme.Apply {
+                Box(Modifier.fillMaxSize()) {
+                    PageView(page = page, scale = 1f)
+                    TextBoxHost(
+                        box = draft,
+                        zoom = 1f,
+                        density = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        onChange = {},
+                    )
+                }
             }
         }
         try {
@@ -274,10 +276,34 @@ class DesktopTextPaintTest {
                 "an 8 dp clear band separates the pill from the frame",
                 anyAccent(image, frameLeft + 110, frameTop - 6, frameLeft + 160, frameTop - 2),
             )
+            assertMoveLabelCentered(image, frameTop, boxX.toInt())
         } finally {
             scene.close()
             DesktopTheme.use(previousLight)
         }
+    }
+
+    /**
+     * The Move label's ink is centered in its 22 dp pill, level with the glyph. The window's own type
+     * scale carries a 24 sp leading, which pushed the label low against the pill's bottom border.
+     */
+    private fun assertMoveLabelCentered(image: BufferedImage, frameTop: Int, boxX: Int) {
+        val pillTop = frameTop - 30
+        val pillCenter = pillTop + 11
+        val inkRows = mutableListOf<Int>()
+        for (y in pillTop + 1 until pillTop + 21) {
+            for (x in boxX + 130..boxX + 158) {
+                val argb = image.getRGB(x, y)
+                val luma = ((argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)) / 3
+                if (luma < 110) inkRows += y
+            }
+        }
+        assertTrue("the Move label is painted", inkRows.isNotEmpty())
+        val labelCenter = (inkRows.min() + inkRows.max()) / 2.0
+        assertTrue(
+            "the Move label is vertically centered on the pill's icon (label center $labelCenter, pill center $pillCenter)",
+            kotlin.math.abs(labelCenter - pillCenter) <= 1.0,
+        )
     }
 
     /** Any accent-blue pixel in the inclusive rectangle, on the white page. */

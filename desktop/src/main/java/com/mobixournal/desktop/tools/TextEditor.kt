@@ -502,8 +502,16 @@ private fun BoxScope.TopMovePillHandle(
         Text(
             text = "Move",
             color = DesktopTheme.onAccent,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
+            style = TextStyle(
+                fontFamily = DesktopTheme.inter,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 12.sp,
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both,
+                ),
+            ),
             maxLines = 1,
             softWrap = false,
         )

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "center-the-desktop-move-pill-label-on-its-glyph"
+title = "Center the desktop Move pill label on its glyph"
+description = "TextEditor.kt: the desktop Move pill's label now uses an explicit Inter 11 sp Medium TextStyle with a 12 sp centered line height and trim-both LineHeightStyle, so the MaterialTheme 24 sp body leading no longer pushes the word low in the 22 dp pill; label and ChromeGlyph.MOVE now sit centered together. DesktopTextPaintTest renders the scene inside DesktopTheme.Apply and asserts the label ink is centered within 1 px of the pill center; docs/desktop-ui-layout.md describes the centered label. Tests: :desktop:test DesktopTextPaintTest, DesktopTextSceneTest, DesktopTextAuthoringTest; :app:testGithubDebugUnitTest SourceStructureTest and DocsGuardTest. :desktop:createDistributable could not refresh because the running MobiXournal window holds desktop/build/compose/binaries/main/app open."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-17
+completed = 2026-12-17
+tags = []
+design = "material: existing desktop Move pill on the text field, no new surface; tokens: existing DesktopTheme.accent, onAccent, DesktopTheme.inter, 22 dp pill; glyph: existing ChromeGlyph.MOVE unchanged; states: selected field shows a 11 sp Medium Move label centered vertically on the glyph and pill; copy: Move label and Move text box description unchanged; keyboard: existing handle drag cursors and shortcuts unchanged; parity: label remains the same word and glyph face as Android InlineTextHandles; docs: docs/desktop-ui-layout.md updated; tests: DesktopTextPaintTest render inside DesktopTheme.Apply plus pixel centering assertion, DesktopTextSceneTest, DesktopTextAuthoringTest, SourceStructureTest, DocsGuardTest"
+
+[[task]]
 id = "desktop-text-box-frame-balance"
 title = "Balance the desktop text box frame and handles"
 description = "TextEditor.kt now gives TextBoxHost an 8 dp padded frame with 28 dp minimum text height and mobile border/fill, places handles on the outer frame via a matchParentSize overlay, and lifts the 22 dp Move pill 30 dp from the frame top (8 dp clear gap). DesktopTextPaintTest adds a headless render to build/desktop-render/text-box-handles.png with pixel checks for the 8 dp border and pill gap; docs/desktop-ui-layout.md updated. Verified with DesktopTextPaintTest, DesktopTextSceneTest, DesktopTextAuthoringTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable."
