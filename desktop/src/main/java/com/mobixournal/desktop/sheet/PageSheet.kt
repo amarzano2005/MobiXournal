@@ -73,6 +73,8 @@ internal fun PageSheet(
     onEdited: (Int) -> Unit,
     packets: PenPacketSource?,
     hud: HudUi = HudUi(),
+    /** Reports the AWT cursor a text-box handle drag holds, or null when the gesture ends. */
+    onTextDragCursor: (Int?) -> Unit = {},
 ) {
     PenPaths(
         tab = tab,
@@ -129,7 +131,7 @@ internal fun PageSheet(
         onEdited = onEdited,
         hud = hud,
     )
-    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds)
+    SheetOverlaysOf(tab, text, sheet, density, selectionBar, extent, highlightInk, shapeInk, onEdited, onViewport, pointer.liveSelection.value?.region?.bounds, onTextDragCursor)
 }
 
 /**
@@ -151,6 +153,7 @@ private fun SheetOverlaysOf(
     onEdited: (Int) -> Unit,
     onViewport: (Viewport) -> Unit,
     liveSelectionBounds: Bounds? = null,
+    onTextDragCursor: (Int?) -> Unit = {},
 ) {
     SheetOverlays(
         text = text,
@@ -169,6 +172,7 @@ private fun SheetOverlaysOf(
         onViewport = onViewport,
         pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
         pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(tab, onEdited),
+        onDragCursor = onTextDragCursor,
     )
 }
 
@@ -298,6 +302,8 @@ internal fun BoxWithConstraintsScope.CanvasBox(
     chrome: ChromeInset,
     /** The pen-tip ring: up or not, what it holds, and that its press is never the page's. */
     hud: HudUi = HudUi(),
+    /** Reports the AWT cursor a text-box handle drag holds, or null when the gesture ends. */
+    onTextDragCursor: (Int?) -> Unit = {},
 ) {
     val viewW = maxWidth.value
     val viewH = maxHeight.value
@@ -342,5 +348,6 @@ internal fun BoxWithConstraintsScope.CanvasBox(
         onEdited = onEdited,
         packets = packets,
         hud = hud,
+        onTextDragCursor = onTextDragCursor,
     )
 }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -50,7 +51,9 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -367,6 +370,7 @@ private fun BoxScope.TextBoxHandles(
         { _, dy -> resizeBottom(dy) }) { EdgeMark(horizontal = true) }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ResizeGrip(
     modifier: Modifier,
@@ -388,6 +392,8 @@ private fun ResizeGrip(
             .size(HANDLE_HIT)
             .onGloballyPositioned { coords = it }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor)))
+            .onPointerEvent(PointerEventType.Press) { latestCursor(cursor) }
+            .onPointerEvent(PointerEventType.Release) { latestCursor(null) }
             .pointerInput(key) {
                 var last = Offset.Zero
                 detectDragGestures(
@@ -432,6 +438,7 @@ private fun EdgeMark(horizontal: Boolean) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun BoxScope.TopMovePillHandle(
     box: TextBoxDraft,
@@ -472,6 +479,8 @@ private fun BoxScope.TopMovePillHandle(
             .onGloballyPositioned { moveCoords = it }
             .semantics { contentDescription = "Move text box" }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
+            .onPointerEvent(PointerEventType.Press) { latestOnDragCursor(Cursor.MOVE_CURSOR) }
+            .onPointerEvent(PointerEventType.Release) { latestOnDragCursor(null) }
             .pointerInput(box.tabKey, box.page) {
                 var lastPos = Offset.Zero
                 detectDragGestures(

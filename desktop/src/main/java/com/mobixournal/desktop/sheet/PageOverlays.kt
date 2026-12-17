@@ -25,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.mobixournal.render.Bounds
@@ -61,8 +59,9 @@ internal fun SheetOverlays(
     pdfText: PdfTextCopyUi? = null,
     /** Tapped existing PDF annotation editor, or null. */
     pdfAnnotationEdit: PdfAnnotationEditUi? = null,
+    /** Reports the AWT cursor a handle drag holds, or null when the gesture ends. */
+    onDragCursor: (Int?) -> Unit = {},
 ) {
-    var activeDragCursor by remember { mutableStateOf<Int?>(null) }
     var overlayCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentViewport by rememberUpdatedState(viewport)
     val edgeScroll = remember(text.box?.tabKey, text.box?.page) { EdgeScroll() }
@@ -75,7 +74,7 @@ internal fun SheetOverlays(
         offsetY = offsetY,
         onChange = text.onChange,
         textUi = text,
-        onDragCursor = { activeDragCursor = it },
+        onDragCursor = onDragCursor,
         onEdgeScroll = { winX, winY, dtMs ->
             stepTextEdgeScroll(
                 edgeScroll, overlayCoords, currentViewport, winX, winY, dtMs,
@@ -83,16 +82,6 @@ internal fun SheetOverlays(
             )
         },
     )
-    (if (text.box != null) activeDragCursor else null)?.let { cursorType ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .pointerHoverIcon(
-                    PointerIcon(java.awt.Cursor.getPredefinedCursor(cursorType)),
-                    overrideDescendants = true,
-                ),
-        )
-    }
     // One canvas size for the selection's chrome: the handles and the capsule must agree about the pane they
     // are clamped to, so neither computes its own fallback while the sheet has not been measured yet.
     val surface = if (canvas == Size.Zero) Size(viewW * density, viewH * density) else canvas

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "lock-the-desktop-text-box-drag-cursor-for-the-whole-gesture"
+title = "Lock the desktop text-box drag cursor for the whole gesture"
+description = "Desktop text-box handle drags now keep their resize or move cursor for the whole gesture, even when the pointer leaves the handle. Cause: SheetOverlays added a press-time sibling overlay with pointerHoverIcon, which was outside the active pointer hit path and could not override the handle's own hover node. Fix: the drag cursor state moved up to PageCanvas; its root BoxWithConstraints carries a persistent pointerHoverIcon whose icon and overrideDescendants follow the active handle drag (TextDragCursorState / textDragCursor helper), so descendants cannot reset it until release while idle it yields to the Canvas sheet input cursor. TextEditor.kt ResizeGrip and TopMovePillHandle set the cursor on PointerEventType.Press and clear it on Release in addition to drag start/end/cancel; PageSheet/PageOverlays forward the callback. Updated docs/desktop-ui-layout.md. Verified with :desktop:test DesktopTextSceneTest, DesktopTextAuthoringTest, DesktopTextPaintTest; :app:testGithubDebugUnitTest SourceStructureTest and DocsGuardTest; and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-17
+completed = 2026-12-17
+tags = []
+design = "material: existing page canvas and text box, no new surface; tokens: existing AWT resize/move cursors and DesktopTheme accent handles; glyph: existing corner squares, edge pills and Move pill unchanged; states: pressing a handle or Move pill locks its cursor across the page via the root hover-icon override until release, idle yields to the sheet tool cursor; copy: unchanged; keyboard: unchanged shortcuts and focus; parity: desktop-only pointer lock for hover cursors, Android touch unchanged; docs: docs/desktop-ui-layout.md updated; tests: DesktopTextSceneTest, DesktopTextAuthoringTest, DesktopTextPaintTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable"
+
+[[task]]
 id = "center-the-desktop-move-pill-label-on-its-glyph"
 title = "Center the desktop Move pill label on its glyph"
 description = "TextEditor.kt: the desktop Move pill's label now uses an explicit Inter 11 sp Medium TextStyle with a 12 sp centered line height and trim-both LineHeightStyle, so the MaterialTheme 24 sp body leading no longer pushes the word low in the 22 dp pill; label and ChromeGlyph.MOVE now sit centered together. DesktopTextPaintTest renders the scene inside DesktopTheme.Apply and asserts the label ink is centered within 1 px of the pill center; docs/desktop-ui-layout.md describes the centered label. Tests: :desktop:test DesktopTextPaintTest, DesktopTextSceneTest, DesktopTextAuthoringTest; :app:testGithubDebugUnitTest SourceStructureTest and DocsGuardTest. :desktop:createDistributable could not refresh because the running MobiXournal window holds desktop/build/compose/binaries/main/app open."

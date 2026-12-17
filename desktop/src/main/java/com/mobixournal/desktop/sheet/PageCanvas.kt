@@ -62,9 +62,11 @@ import com.mobixournal.render.PageSelection
 import com.mobixournal.render.SelectionRegion
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.ShapeRecognition
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerEventType
+import java.awt.Cursor
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.DisposableEffect
 import com.mobixournal.desktop.settings.DesktopNavigationState
@@ -164,7 +166,8 @@ internal fun PageCanvas(
 ) {
     // The page, its drafts and the two readings the gesture scope shares: one call (`PageCanvasMemory`).
     val state = rememberPageCanvasMemory(tab, ink, circuitKind, onPlaceLiving, onEdited)
-    BoxWithConstraints(modifier.nibReporting(state.canvas.memory, state.density, hud, tab)) {
+    val drag = remember(text.box?.tabKey, text.box?.page) { TextDragCursorState() }
+    BoxWithConstraints(modifier.nibReporting(state.canvas.memory, state.density, hud, tab).textDragCursor(text, drag)) {
         CanvasBox(
             tab = tab,
             page = state.page,
@@ -194,15 +197,32 @@ internal fun PageCanvas(
             selectionBar = selectionBar,
             origin = { state.canvas.memory.origin },
             extent = { state.canvas.memory.extent },
-            onViewport = onViewport,
-            onFit = onFit,
-            onEdited = onEdited,
+            onViewport = onViewport, onFit = onFit, onEdited = onEdited,
             packets = packets,
-            chrome = chrome,
-            hud = hud,
+            chrome = chrome, hud = hud, onTextDragCursor = { drag.value = it },
         )
     }
 }
+
+/** The AWT cursor code a text-box handle drag holds while the pointer is outside the handle. */
+private class TextDragCursorState {
+    var value by mutableStateOf<Int?>(null)
+}
+
+/**
+ * The page root's hover-icon node, already an ancestor in the pointer's hit path before the press:
+ * while a handle drag is active it overrides descendants so the resize or move cursor stays locked
+ * for the whole gesture, even when the pointer leaves the handle. When idle its icon yields to the
+ * Canvas sheet input descendant, so the tool cursor is unchanged.
+ */
+private fun Modifier.textDragCursor(text: TextBoxUi, state: TextDragCursorState): Modifier {
+    val active = if (text.box != null) state.value else null
+    return pointerHoverIcon(
+        PointerIcon(Cursor.getPredefinedCursor(active ?: Cursor.DEFAULT_CURSOR)),
+        overrideDescendants = active != null,
+    )
+}
+
 /**
  * The ring follows the mouse — but only while the driver's packets are quiet, so a contact the driver has
  * already moved on from does not drag the ring back to where the emulated mouse still thinks it is.
