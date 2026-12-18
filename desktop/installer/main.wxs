@@ -28,7 +28,11 @@
              InstallScope="perUser"
              Description="MobiXournal for Windows: native .mobix documents, lossless .xopp interchange" />
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of MobiXournal is already installed." />
+    <!-- AllowSameVersionUpgrades lets a rebuilt setup of the same version replace an existing
+         installation (the old standalone 1.7.0 MSI, or a repair reinstall) instead of adding a
+         second product entry beside it. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of MobiXournal is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <!--
