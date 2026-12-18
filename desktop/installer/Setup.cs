@@ -49,14 +49,7 @@ internal static class Program
         {
             if (installed != null && CompareVersions(BuildInfo.Version, installed) < 0) return 2;
             string msi = ExtractMsi();
-            try
-            {
-                return RunProcess("msiexec.exe", InstallerArguments(msi, installed != null, true));
-            }
-            finally
-            {
-                DeleteQuietly(msi);
-            }
+            return RunProcess("msiexec.exe", InstallerArguments(msi, installed != null, true));
         }
 
         Application.EnableVisualStyles();
@@ -216,17 +209,26 @@ internal static class Program
         return args;
     }
 
+    // The MSI stays at a stable path under %LOCALAPPDATA%\MobiXournal\Setup: Windows Installer records
+    // this file as the product's source, and Repair / maintenance resolves it again later. A random temp
+    // name that was deleted after install made Repair fail with 1603 (SECUREREPAIR could not find it).
     internal static string ExtractMsi()
     {
-        string path = Path.Combine(Path.GetTempPath(),
-            AppName + "-" + BuildInfo.Version + "-" + Process.GetCurrentProcess().Id + ".msi");
+        string folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "Setup");
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, AppName + "-" + BuildInfo.Version + ".msi");
         using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream(MsiResource))
         {
             if (input == null) throw new InvalidOperationException("The embedded installer is missing.");
-            using (FileStream output = File.Create(path))
+            if (File.Exists(path) && new FileInfo(path).Length == input.Length) return path;
+            string staging = path + ".writing";
+            using (FileStream output = File.Create(staging))
             {
                 input.CopyTo(output);
             }
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(staging, path);
         }
         return path;
     }
@@ -240,11 +242,6 @@ internal static class Program
             process.WaitForExit();
             return process.ExitCode;
         }
-    }
-
-    private static void DeleteQuietly(string path)
-    {
-        try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
     private static void WriteStatus(string path, List<InstalledProduct> products, string installed)
@@ -385,10 +382,9 @@ internal sealed class SetupForm : Form
     private void RunInstall()
     {
         Hide();
-        string msi = null;
         try
         {
-            msi = Program.ExtractMsi();
+            string msi = Program.ExtractMsi();
             string args = Program.InstallerArguments(msi, installed != null, false);
             int code = Program.RunProcess("msiexec.exe", args);
             Program.ShowFailure(code);
@@ -397,13 +393,6 @@ internal sealed class SetupForm : Form
         {
             MessageBox.Show("The installer could not start: " + error.Message,
                 AppName + " Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        finally
-        {
-            if (msi != null)
-            {
-                try { if (File.Exists(msi)) File.Delete(msi); } catch { }
-            }
         }
         Close();
     }

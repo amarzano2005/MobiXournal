@@ -38,9 +38,10 @@
     <!--
       The running window holds files this package replaces or removes. CloseApplication checks before the
       files change: when MobiXournal.exe is open it prompts, and Retry continues after the reader closed it
-      while Ignore sends WM_CLOSE, waits up to 30 s (the window may ask about unsaved tabs) and then ends
-      the process. Abort cancels the install. The same check runs on uninstall; CloseMessage lets the
-      window show its own save prompt first.
+      while Ignore sends WM_CLOSE and waits up to 30 s (the window may ask about unsaved tabs). Abort
+      cancels the install. The same check runs on uninstall; CloseMessage lets the window show its own save
+      prompt first. No TerminateProcess: that flag adds a deferred action which fails with 1603 in MSI
+      maintenance (Repair) when the package is a loose MSI; WM_CLOSE and the 30 s timeout are enough.
     -->
     <util:CloseApplication Id="CloseMobiXournal"
                            Target="MobiXournal.exe"
@@ -48,8 +49,7 @@
                            PromptToContinue="yes"
                            CloseMessage="yes"
                            RebootPrompt="no"
-                           Timeout="30"
-                           TerminateProcess="0" />
+                           Timeout="30" />
 
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPHELPLINK" Value="https://github.com/amarzano2005/MobiXournal" />

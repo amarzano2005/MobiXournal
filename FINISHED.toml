@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "make-desktop-setup-repair-stop-failing-with-1603"
+title = "Make desktop setup Repair stop failing with 1603"
+description = "Setup.cs now extracts the embedded MSI once to a stable path (%LOCALAPPDATA%\\MobiXournal\\Setup\\MobiXournal-<version>.msi) and keeps it, so Windows Installer resolves the product source again during Repair/maintenance; main.wxs util:CloseApplication drops TerminateProcess=0 (it scheduled WixCloseApplicationsDeferred, which failed with SECUREREPAIR 1603 in maintenance) and relies on CloseMessage + 30 s timeout. Verified on Windows with the rebuilt setup: update exit 0, Repair exit 0, msiexec /x uninstall exit 0, fresh install exit 0, one Apps entry, default associations and desktop shortcut on, stable MSI present."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-18
+completed = 2026-12-18
+tags = []
+design = "none: setup executable fix only"
+
+[[task]]
 id = "detect-legacy-standalone-msi-installs-in-the-desktop-setup"
 title = "Detect legacy standalone MSI installs in the desktop setup"
 description = "Replaced the WiX Burn bundle with desktop/installer/Setup.cs, a .NET Framework WinForms setup compiled by csc.exe (with desktop/installer/setup.manifest) and embedding the MSI as a resource; scripts/desktop-package.ps1 builds it and no longer needs WixBalExtension; desktop/installer/bundle.wxs deleted. The setup scans HKCU/HKLM Uninstall keys for MobiXournal, so it detects a standalone legacy MSI as well as its own installs, shows the installed version and offers Install, Update, Repair, Uninstall; update/repair seeds MSI feature selection from the registry to keep the earlier association and desktop-shortcut choices; uninstall removes each detected entry; a newer installed version blocks downgrade. main.wxs keeps MajorUpgrade AllowSameVersionUpgrades=yes so the old MSI entry is replaced; docs/tools.md, docs/updates.md, docs/guide-install-windows.md, CI and gradle comments updated. Verified on Windows: a separate legacy MSI (different ProductCode, same UpgradeCode/version, associations and shortcut off) is detected by the rebuilt setup as installed=1.7.0 action=repair; the setup /silent updates it with exit 0, removes the legacy ARP key, leaves one visible entry and keeps associations/shortcut off; fresh install leaves one entry with associations and shortcut on. Guards suite green; todo validate ok. Not verified visually: the WinForms dialog itself and the interactive msiexec UI were not clicked; only status/silent runs were exercised."
