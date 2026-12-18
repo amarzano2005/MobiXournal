@@ -17,7 +17,7 @@ kind = "finished"
 purpose = "The archive of completed work for this project."
 documentation_map = "AGENTS.md"
 order = "newest first"
-latest_release = "2.7.0"
+latest_release = "2.7.1"
 
 [meta.rules]
 finish_work = "Tasks arrive here via `todo.py done <id> --shipped`, which replaces the plan with what actually shipped; newest first, append-only."
@@ -33,6 +33,7 @@ level = "task"
 category = "bug"
 created = 2026-12-18
 completed = 2026-12-18
+release = "2.7.1"
 tags = []
 design = "none: setup executable fix only"
 
@@ -45,6 +46,7 @@ level = "task"
 category = "bug"
 created = 2026-12-18
 completed = 2026-12-18
+release = "2.7.1"
 tags = []
 design = "none: Windows installer executable replaces the Burn step"
 
@@ -57,6 +59,7 @@ level = "task"
 category = "feature"
 created = 2026-12-18
 completed = 2026-12-18
+release = "2.7.1"
 tags = []
 design = "none: Windows installer screens and packaging scripts change, not an in-app shell interface"
 
@@ -69,6 +72,7 @@ level = "task"
 category = "bug"
 created = 2026-12-18
 completed = 2026-12-18
+release = "2.7.1"
 tags = []
 design = "none: no interface surface changed — the retry only suppresses false save warnings and changes no UI element or copy."
 
@@ -81,6 +85,7 @@ level = "task"
 category = "test"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = ["desktop"]
 design = "material: no visual surface changed; states: no runtime behavior changed; parity: packet pan now covered like packet strokes for dialogs and compact bars; tests: four new headless cases in PenOverlayIsolationTest."
 
@@ -93,6 +98,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = ["desktop"]
 design = "material: no visual surface changed; states: pointer ownership for dialogs, popups, Settings and floating bars over the sheet; parity: desktop packet path now matches the Compose pointer path; docs: desktop-tablet.md updated; tests: PenOverlayIsolationTest covers dialog and compact barrier."
 
@@ -105,6 +111,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "none: package-only move of existing audio classes with no interface change"
 
@@ -117,6 +124,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "material: existing desktop text-box selection handles, no new surface; tokens: CornerMark now reads DesktopTheme.controlShape (4 dp) instead of a literal RoundedCornerShape(2.5.dp); glyph: existing corner marks unchanged in size and colour; states: unchanged; copy: unchanged; keyboard: unchanged; parity: corner squares continue to match Android InlineTextHandles; docs: docs/host-profiles.md updated for the Kotlin daemon heap; tests: DesktopShapeContractTest, SourceStructureTest, DocsGuardTest"
 
@@ -129,6 +137,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "material: existing page canvas and text box, no new surface; tokens: existing AWT resize/move cursors and DesktopTheme accent handles; glyph: existing corner squares, edge pills and Move pill unchanged; states: pressing a handle or Move pill locks its cursor across the page via the root hover-icon override until release, idle yields to the sheet tool cursor; copy: unchanged; keyboard: unchanged shortcuts and focus; parity: desktop-only pointer lock for hover cursors, Android touch unchanged; docs: docs/desktop-ui-layout.md updated; tests: DesktopTextSceneTest, DesktopTextAuthoringTest, DesktopTextPaintTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable"
 
@@ -141,6 +150,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "material: existing desktop Move pill on the text field, no new surface; tokens: existing DesktopTheme.accent, onAccent, DesktopTheme.inter, 22 dp pill; glyph: existing ChromeGlyph.MOVE unchanged; states: selected field shows a 11 sp Medium Move label centered vertically on the glyph and pill; copy: Move label and Move text box description unchanged; keyboard: existing handle drag cursors and shortcuts unchanged; parity: label remains the same word and glyph face as Android InlineTextHandles; docs: docs/desktop-ui-layout.md updated; tests: DesktopTextPaintTest render inside DesktopTheme.Apply plus pixel centering assertion, DesktopTextSceneTest, DesktopTextAuthoringTest, SourceStructureTest, DocsGuardTest"
 
@@ -153,6 +163,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "material: existing page text field and selection frame, no new surface; tokens: DesktopTheme.accent at 0.78 border and onAccent, Color.White 0.03 frame fill, 8 dp frame pad, 28 dp minimum text height, 18 dp hit boxes, 10 dp corner squares, 5x14/14x5 edge pills, 22 dp Move pill lifted 30 dp; glyph: existing ChromeGlyph.MOVE unchanged; states: selected field shows the padded frame with handles centered on its outer border and Move pill clear above; copy: Move label and Move text box description unchanged; keyboard: existing handle cursors and shortcuts unchanged; parity: frame padding, minimum height, outer-edge handles and pill spacing match Android InlineTextEditor/InlineTextHandles; docs: docs/desktop-ui-layout.md updated; tests: DesktopTextPaintTest render and pixel checks, DesktopTextSceneTest, DesktopTextAuthoringTest, SourceStructureTest, DocsGuardTest and :desktop:createDistributable"
 
@@ -165,6 +176,7 @@ level = "task"
 category = "bug"
 created = 2026-12-17
 completed = 2026-12-17
+release = "2.7.1"
 tags = []
 design = "material: existing page text box and selection accent, no new surface; tokens: DesktopTheme.accent/onAccent, 18 dp hit boxes, 10 dp corner squares, 5x14/14x5 pills and 22 dp Move pill matching Android InlineTextHandles; glyph: shared ChromeGlyph.MOVE via Canvas drawChromeGlyph; states: hover cursors NW/NE/SW/SE, W/E/S and MOVE, drag cursor during drag, accent fill and white 0.9 border; copy: Move label and Move text box semantic description; keyboard: Left/Right and Up/Down turn pages unless a focused navigation control owns arrows, ordinary buttons keep Enter/Space only; parity: active-layer tap selection and per-tab viewport restore on both shells, desktop text handles match Android; docs: docs/selection.md docs/document-session.md docs/desktop-ui-layout.md docs/desktop-editing.md docs/desktop-workstation.md docs/guide-settings-and-shortcuts.md docs/chrome.md updated; tests: SelectionTest, TabIndexTest, ViewportStateTest, ShortcutTableTest, DesktopTabsTest, DesktopInspectorSizingTest, DesktopTextAuthoringTest, DesktopTextSceneTest, DesktopShellTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable and scripts/release-apk.sh"
 
@@ -177,6 +189,7 @@ level = "task"
 category = "feature"
 created = 2026-12-16
 completed = 2026-12-16
+release = "2.7.1"
 tags = []
 design = "material: panel-style ToolbarPopupButton popup like Layers and Pages, using existing ToolbarMenu and PickerGridCell surfaces; tokens: existing rail slot, popup panel, PickerGridCell spacing and colour tokens with no new tokens; glyph: existing ToolGlyph.IMAGE face and shared ChromeGlyph.GALLERY/CAMERA in the grid, MenuChevron removed from this slot; states: tap opens the popup directly with no active tool state or tool selection, Gallery first and Camera second launch at once with camera permission only on Camera; copy: Image heading and Gallery/Camera labels in sentence case unchanged; keyboard: no new shortcut and existing tool shortcut path unchanged; parity: Android rail and focus bar Image button only, desktop image insertion unchanged; docs: docs/chrome.md docs/element-authoring.md docs/images.md updated; tests: ImageInsertSourceTest, ToolGroupsTest, RailItemsTest, EditAdmissionTest, DocClaimsTest, DocsGuardTest and SourceStructureTest"
 
@@ -189,6 +202,7 @@ level = "task"
 category = "feature"
 created = 2026-12-16
 completed = 2026-12-16
+release = "2.7.1"
 tags = []
 design = "material: existing page content, selection outline and viewport, no new surface; tokens: shared ViewportReveal.MARGIN_DP 28 dp reused by Viewport.showing with no new visual tokens; glyph: no glyph changes; states: inserted image remains selected with handles while the viewport moves only when the centred image is off-screen, oversized images align from their start, visible images do not jump and desktop search reveal is unchanged; copy: no copy changes; keyboard: no keyboard or shortcut changes; parity: desktop Viewport.showing and Android ImagePlacement both call the same mobix-core ViewportReveal.revealAxis arithmetic; docs: docs/images.md docs/element-authoring.md docs/desktop-editing.md docs/testing.md updated; tests: ViewportRevealTest, ViewportTest, DesktopImagePlacementTest, DesktopSearchTest, ElementEditsTest, ViewportStateTest, ImageInsertSourceTest and guard suites"
 
@@ -201,6 +215,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "material: existing page content plus selection outline and handles, no new surface; tokens: existing selection, ToolbarMenu and rail slot tokens with no new tokens; glyph: existing Select tool face and selection chrome glyphs with no new glyph; states: inserted image lands selected with visible handles on the active Select tool and the selection action bar appears, while drops stay at their drop point and read-only/tab-change refusal is preserved; copy: no new copy, removed the old tap-the-page image toast, camera permission copy unchanged; keyboard: existing gestures and shortcuts unchanged; parity: Android gallery/camera insertion now matches desktop DesktopImagePlacement centring and Select handoff; docs: docs/chrome.md docs/element-authoring.md docs/images.md docs/testing.md updated; tests: ElementEditsTest, EditAdmissionTest, SelectionTest, PlacementPickTest, ImageInsertSourceTest, com.mobixournal.ui.* and guard suites"
 
@@ -213,6 +228,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "material: two-cell icon grid in the shared ToolbarMenu popup below the slot using PickerGridCell like the Select and Text pickers; tokens: existing ToolbarMenu, MenuHeading, rail slot, MenuChevron and PickerGridCell spacing and colour tokens with no new tokens; glyph: shared ChromeGlyph.GALLERY and ChromeGlyph.CAMERA in ChromeGlyphCatalogue plus the existing ToolGlyph.IMAGE face and MenuChevron; states: Gallery first and Camera second as action cells with ripple and Role.Button, camera permission only on Camera tap, menu closes and source opens immediately; copy: Gallery and Camera in sentence case plus camera permission and tap-the-page toasts; keyboard: existing tap-again and long-press menu gestures with no new shortcut; parity: Android-only rail and focus bar Image slot while the desktop glyph catalogue gains the two shared shapes and desktop insertion is unchanged; docs: docs/chrome.md docs/element-authoring.md docs/images.md docs/testing.md updated; tests: ImageInsertSourceTest, ChromeGlyphPathsTest, EditAdmissionTest, DocsGuardTest, SourceStructureTest and desktop ChromeGlyphsTest"
 
@@ -225,6 +241,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "material: text-only source rows inside the existing ToolbarMenu floating glass popup; tokens: existing rail slot, MenuChevron and OptionMenuItem spacing and colour tokens with no new tokens; glyph: existing ToolGlyph.IMAGE face and MenuChevron indicator with no new glyph; states: menu rows keep clickable ripple and the chosen source shows primary ink with a check while camera denial gives the in-app toast; copy: Take photo and Choose from gallery in sentence case plus the camera permission toast; keyboard: existing tap-again and long-press menu gestures and no new shortcut; parity: Android-only Image slot on the rail and focus bar with desktop insertion unchanged; docs: docs/chrome.md docs/element-authoring.md docs/images.md and docs/testing.md updated; tests: ImageInsertSourceTest and the existing app guard and UI suites"
 
@@ -237,6 +254,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal EXIF orientation fix with no interface changes"
 
@@ -249,6 +267,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal Android drop threading change using existing busy note and read-only notice"
 
@@ -261,6 +280,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal image pipeline, cache and export fixes with no new layout, control or navigation surface"
 
@@ -273,6 +293,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "copy: English and Italian Play Store listing copy verified against app features; tests: playRelease R8 APK verified on Pixel_Tablet emulator plus unit and guard suites passing"
 
@@ -285,6 +306,7 @@ level = "task"
 category = "chore"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: Android release build and R8 shrinking configuration only"
 
@@ -297,6 +319,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "copy: AboutSection License disclosure adds 'Read the Privacy Policy' LinkRow in English matching 'Read the GPL v2 License'; tests: :app:testPlayDebugUnitTest, :app:testGithubDebugUnitTest, :mobix-core:test, and :desktop:createDistributable passed"
 
@@ -309,6 +332,7 @@ level = "task"
 category = "docs"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: README.md Markdown Setext heading fix, no app UI change"
 
@@ -321,6 +345,7 @@ level = "task"
 category = "chore"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "glyph: scaled brand mark symbol to 1.02 matching launcher/desktop proportions; parity: Android DocumentFormatMark matches Desktop icon.png; tests: scripts/verify.sh --build-apk passed"
 
@@ -333,6 +358,7 @@ level = "task"
 category = "chore"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "glyph: clipped engineering grid added to ic_brand_mark_dark/light matching launcher icon contrast; parity: Android New documents .mobix card now matches Desktop DocumentsSettings icon.png; tests: scripts/verify.sh --build-apk passed"
 
@@ -345,6 +371,7 @@ level = "task"
 category = "chore"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "glyph: dark icon grid raised to #41414D (4px) and light icon grid to #CBD5E1 (3px) for legibility at 56px launcher/taskbar scale; parity: Android adaptive/legacy, Desktop PNG/ICO, and GitHub Pages/README assets updated in sync; tests: :app:testDebugUnitTest guard suite passed"
 
@@ -357,6 +384,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal bitmap budget, cache pinning, and tile sizing fix with no UI chrome or control surface changes"
 
@@ -369,6 +397,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal PDF cache budget and tile compositing fix with no UI chrome or control surface changes"
 
@@ -381,6 +410,7 @@ level = "task"
 category = "bug"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "none: internal PDF tile caching and canvas compositing fix with no UI chrome or control surface changes"
 
@@ -393,6 +423,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "copy: AboutSection shows 'Updates via Google Play' and hides 'Check for updates' on play flavor; states: github flavor retains Check for updates button and checking state; tests: :app:testPlayDebugUnitTest, :app:testGithubDebugUnitTest, and scripts/release-aab.sh pass"
 
@@ -405,6 +436,7 @@ level = "task"
 category = "feature"
 created = 2026-12-15
 completed = 2026-12-15
+release = "2.7.1"
 tags = []
 design = "parity: Android SharedPreferences, Android JSON backup, and Desktop properties all fall back identically to HIGHLIGHTER_COLORS; tests: SettingsSanitizeTest, AppSettingsBackupTest, PaletteSettingsTest, and verify.cmd --build-apk --ui-guards passed"
 
@@ -417,6 +449,7 @@ level = "task"
 category = "feature"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "material: SheetSwitchRow on rememberSheetSurfaceColor() in Pen & View command sheet; copy: English labels without subtitles for uniform single-line toggles; parity: Android-only system bar setting declared in SharedSettings; tests: verify.cmd --build-apk --ui-guards and AppSettingsBackupTest passed"
 
@@ -429,6 +462,7 @@ level = "task"
 category = "feature"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "material: Material 3 SettingsGroup on Android and Desktop SettingsGroup on Windows; copy: English labels across both shells; parity: Separate Pen palette and Highlighter palette editors in Settings on both shells; tests: verify.cmd --build-apk --ui-guards and full unit tests passed"
 
@@ -441,6 +475,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "parity: Android and Desktop width pickers, selection bars, and default M (8.50 pt) match across both shells; copy: width slot labels and editor dialogs remain English; tests: full JVM suites and UI guard tests pass."
 
@@ -453,6 +488,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "none: stroke geometry and path-filling fix in mobix-core and canvas painters with no UI surface changes"
 
@@ -465,6 +501,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "parity: screen canvases (Android ElementRenderer/InlineTextEditor and Desktop PageView/TextEditor) and PDF exporters (PdfVectorPainter and DesktopPdfPainter) share BundledFontCatalog TTFs and PDFont metrics for DejaVu, Inter, Liberation Sans/Serif/Mono, and Windows TTF/TTC faces; states: eager initialization in MainActivity.onCreate ensures restored documents render and export with bundled faces immediately; docs: updated docs/pdf.md (243 lines); tests: :mobix-core:test, DesktopPdfTextParityTest (4/4 <= 3 pt), DesktopPdfUnicodeTest (6/6), PdfVectorPainterTest (6/6), DocsGuardTest (35/35), and SourceStructureTest (5/5) all passed"
 
@@ -477,6 +514,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "states: InlineTextEditor, Desktop TextEditor, and Desktop PageView preserve bold/italic weights, natural top-aligned LineHeightStyle, and fixedWidth box alignment for CENTER/RIGHT boxes; parity: Android PdfVectorPainter and Desktop DesktopPdfPainter replay PdfPagePlan with PDFont-backed RichTextMeasurer and subsetted Named TrueType faces for 1:1 screen-vs-PDF parity; docs: updated docs/pdf.md (243 lines <= 300); tests: :mobix-core:test, DesktopPdfTextParityTest, DesktopPdfUnicodeTest, PdfVectorPainterTest, DocsGuardTest, SourceStructureTest all passed"
 
@@ -489,6 +527,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "states: verified zoom-invariant text layout, glyph metrics, and float backdrop positioning across continuous pinch-zoom; parity: aligned ElementRenderer table measurements and canvas text scaling with unhinted subpixel rendering while updating docs/rendering.md."
 
@@ -501,6 +540,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "states: verified unthrottled pan/zoom viewport tracking while InlineTextBoxOverlay is active; parity: Android ElementRenderer rich-text scaling now stays continuous during zoom without integer pixel jumps."
 
@@ -513,6 +553,7 @@ level = "task"
 category = "bug"
 created = 2026-12-14
 completed = 2026-12-14
+release = "2.7.1"
 tags = []
 design = "states: verified inline text overlay scroll/zoom transform tracking and natural lineHeight parity with canvas on Android and Desktop; parity: both shells consume updated PdfPagePlan rich-text ops and align editing overlay with committed canvas rendering."
 

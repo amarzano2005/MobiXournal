@@ -12,7 +12,8 @@ order, and the two version lines.
 
 Releases are produced by CI, never by hand. Pushing an annotated tag `vX.Y.Z` runs
 `.github/workflows/build.yml`: one job builds the signed APK (`scripts/release-apk.sh`), one the Windows
-setup and portable zip, and a **third that needs both** creates the GitHub Release with those files attached
+executable setup (`scripts/desktop-package.ps1`, `MobiXournal-<desktop>-setup.exe`) and the portable zip
+(`MobiXournal-<desktop>-portable.zip`) — every release generates both, never the bare MSI — and a **third that needs both** creates the GitHub Release with those files attached
 and its notes read from `docs/releases/vX.Y.Z.md` (`body_path`) — so a release cannot appear with half its
 downloads.
 

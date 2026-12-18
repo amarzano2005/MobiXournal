@@ -75,8 +75,8 @@ Run relevant tests plus `DocsGuardTest` and `SourceStructureTest` before committ
 Use targeted suites during iteration and the required full checks before closing the task; commands
 are in [docs/tools.md](docs/tools.md) and the inventory is [docs/testing.md](docs/testing.md).
 **Every completed implementation or documentation task refreshes the desktop executable** with
-`:desktop:createDistributable`, even when the Android rebuild flag is false. The packaged app is
-build output and must include the delivered source; its location is owned by the tooling page.
+`:desktop:createDistributable`, even when the Android rebuild flag is false. **Every release builds and publishes the executable installer (`MobiXournal-<desktop>-setup.exe`) and the portable zip (`MobiXournal-<desktop>-portable.zip`)** with `scripts/desktop-package.ps1`; never the bare MSI.
+The packaged app is build output and must include the delivered source; its location is owned by the tooling page.
 
 ## Keep implementation and documentation coherent
 

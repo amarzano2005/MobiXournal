@@ -5,7 +5,7 @@
 
 _A guide page for Android and Windows: the Xournal++ relationship, in both directions. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.7.0** and desktop **1.7.0**.
+This page is true for Android **2.7.1** and desktop **1.7.1**.
 
 ## This is not Xournal++
 

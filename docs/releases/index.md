@@ -7,14 +7,16 @@
 
 ## What is current
 
-- **Android:** MobiXournal **2.7.0**, released 2026-12-13.
-- **Windows:** MobiXournal Desktop **1.7.0**, released 2026-12-13.
+- **Android:** MobiXournal **2.7.1**, released 2026-12-18.
+- **Windows:** MobiXournal Desktop **1.7.1**, released 2026-12-18.
 
 The two shells are built and released separately and therefore number separately. A note names the shell
 it belongs to, and a release note for one shell does not describe the other.
 
 | Version | Shell | Released | What it was | The note |
 |---|---|---|---|---|
+| **2.7.1** | Android | 2026-12-18 | Executable Windows setup, 1:1 PDF text export, independent highlighter palette, image placement fixes, PDF flicker and zoom stability | [v2.7.1.md](v2.7.1.md) |
+| **1.7.1** | Windows | 2026-12-18 | Executable setup with legacy MSI detection and portable zip, 1:1 PDF text export, highlighter palette, desktop text handles and pen isolation | [v2.7.1.md](v2.7.1.md) |
 | **2.7.0** | Android | 2026-12-13 | Inline rich-text editor, multi-stroke polygons, consistent pen width, Manage pages/Import PDF redesign, and rebrand | [v2.7.0.md](v2.7.0.md) |
 | **1.7.0** | Windows | 2026-12-13 | Word-style text ribbon, multi-stroke polygons, flat Settings/Inspector parity, Page setup, and rebrand | [v2.7.0.md](v2.7.0.md) |
 | **2.6.0** | Android | 2026-12-02 | PDF text selection & Tap-to-Edit unified capsule, Open Sheet Studio, unified glass notices, and toolbar parity | [v2.6.0.md](v2.6.0.md) |

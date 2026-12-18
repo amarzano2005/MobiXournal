@@ -19,7 +19,7 @@ The window's own index is therefore **seven sections**, in the three groups belo
 A page the tablet splits in two is one page here: **Palette & Ring** is its Colors and Ring, **Appearance & Toolbars** is its Appearance and Toolbars, and **Files** is its Documents and Storage plus the window's own **Audio** and **Backup** sections.
 Each page below is named as the index names it.
 
-**About** (`AboutSettings.kt`) groups the **build** card (app icon, version `Version` → *1.7.0*, *Check for updates*, *Copy app details*), **project** door cards (*Report a problem* and *Suggest an idea* via `ProjectLinks` issue forms, plus *Open on GitHub*), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) capped at `600 dp`.
+**About** (`AboutSettings.kt`) groups the **build** card (app icon, version `Version` → *1.7.1*, *Check for updates*, *Copy app details*), **project** door cards (*Report a problem* and *Suggest an idea* via `ProjectLinks` issue forms, plus *Open on GitHub*), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) capped at `600 dp`.
 
 Settings groups follow a neutral tonal workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): a neutral heading (`tools/GroupHeading.kt`, `13 sp` Medium, never a fold) above an `8 dp` `groupSurface` container with `1 dp` outer hairline and automatic `1 dp` dividers between visible rows. The outer floating modal adapts up to 880 by 620 dp, pairing a full-height 224 dp navigation sidebar (with header `Settings` / `Ctrl+,`, search field, section glyphs and names without live value previews, and contextual footer hint) with a single unified content header (`18 sp` title, summary, and close button).
 
@@ -45,7 +45,7 @@ One rule per kind of thing, so a reader can tell an answer from an action at a g
 - **Presets** (`StylusPresetCarousel`) display single-bordered preset chips with inline pencil (`Rename`) and `×` (`Delete`, omitted on the factory `Default` preset) icon actions inside each chip, a `+ New` button on the presets header, and compact `Save`/`Cancel` buttons on the inline name editor (shared with the header menu's `Pen` card);
 - a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
-  on the labels' column (`Version` → *1.7.0*);
+  on the labels' column (`Version` → *1.7.1*);
 - a **command** is the window's **secondary button**, its own inset landing the label on the rows' column
   (`Export settings…`, `SettingsCommand`). The reset footer follows the
   [shared reset rule](interface-contract.md#settings-reset-actions).

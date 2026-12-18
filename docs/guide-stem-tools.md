@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: the living objects, in the order people reach for them. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.7.0** and desktop **1.7.0**.
+This page is true for Android **2.7.1** and desktop **1.7.1**.
 
 ![Interactive STEM function plot on canvas](assets/preview-plot.jpg)
 
