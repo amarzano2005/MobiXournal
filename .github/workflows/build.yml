@@ -198,13 +198,14 @@ jobs:
       - name: Run the desktop suite
         run: .\gradlew.bat :desktop:test --stacktrace
 
-      # The MSI is linked with WiX. The image ships WiX 3.14 but names it only in `WIX`, and the script
-      # looks for candle/light/heat on PATH, so the folder is added here before the one command that
-      # builds the installer (`docs/tools.md`, *Desktop installer*).
+      # The setup is a WiX Burn bundle around the MSI, and the portable zip is the same app image with
+      # its marker. The image ships WiX 3.14 but names it only in `WIX`, and the script looks for
+      # candle/light/heat on PATH, so the folder is added here before the one command that builds the
+      # installer (`docs/tools.md`, *Desktop installer*).
       #
-      # Signing material comes from the repository's secrets; with none of them the script builds an
-      # unsigned MSI and says so, so a fork without a certificate still gets an installer.
-      - name: Build the MSI installer
+      # Signing material comes from the repository's secrets; with none of them the script builds
+      # unsigned artifacts and says so, so a fork without a certificate still gets an installer.
+      - name: Build the Windows setup and portable zip
         shell: pwsh
         env:
           MOBIX_SIGN_PFX_BASE64: ${{ secrets.MOBIX_SIGN_PFX_BASE64 }}
@@ -215,11 +216,13 @@ jobs:
           if ($env:WIX) { $env:PATH = "$env:WIX\bin;$env:PATH" }
           ./scripts/desktop-package.ps1
 
-      - name: Upload the MSI installer
+      - name: Upload the Windows setup and portable zip
         uses: actions/upload-artifact@v4
         with:
-          name: mobixournal-desktop-msi
-          path: desktop/build/installer/*.msi
+          name: mobixournal-desktop-installer
+          path: |
+            desktop/build/installer/*-setup.exe
+            desktop/build/installer/*-portable.zip
           if-no-files-found: error
 
       # A failing suite used to leave nothing behind but a test name and a line number in the log, which
@@ -242,7 +245,7 @@ jobs:
           if-no-files-found: warn
 
   # The release is created once, by a job that needs **both** builds: the tablet's APK and the
-  # window's MSI arrive as artifacts and are attached to the same release, whose body is the note in
+  # window's setup and portable zip arrive as artifacts and are attached to the same release, whose body is the note in
   # `docs/releases/`. Creating it from the APK job meant a tag could publish a release page that a
   # reader found without the installer for their shell — 2.3.0 shipped that way for three minutes
   # because the desktop suite failed after the page was already up — and `action-gh-release` fails the
@@ -264,10 +267,10 @@ jobs:
           name: mobixournal-release-apk
           path: assets
 
-      - name: Download the MSI built on Windows
+      - name: Download the setup and portable zip built on Windows
         uses: actions/download-artifact@v4
         with:
-          name: mobixournal-desktop-msi
+          name: mobixournal-desktop-installer
           path: assets
 
       # The tag names the tablet's build, so a title written from it alone called 2.3.0's page
@@ -307,10 +310,10 @@ jobs:
           name: mobixournal-release-apk
           path: assets
 
-      - name: Download the MSI built on Windows
+      - name: Download the setup and portable zip built on Windows
         uses: actions/download-artifact@v4
         with:
-          name: mobixournal-desktop-msi
+          name: mobixournal-desktop-installer
           path: assets
 
       - name: Check what a release would attach

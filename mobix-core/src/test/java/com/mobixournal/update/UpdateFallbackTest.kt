@@ -40,8 +40,14 @@ class UpdateFallbackTest {
           </div>
           <ul>
             <li class="Box-row">
-              <a href="/amarzano2005/MobiXournal/releases/download/v2.3.0/MobiXournal-1.3.0.msi" rel="nofollow">
-                MobiXournal-1.3.0.msi
+              <a href="/amarzano2005/MobiXournal/releases/download/v2.3.0/MobiXournal-1.3.0-portable.zip" rel="nofollow">
+                MobiXournal-1.3.0-portable.zip
+              </a>
+              <span class="text-bold">78.1 MB</span>
+            </li>
+            <li class="Box-row">
+              <a href="/amarzano2005/MobiXournal/releases/download/v2.3.0/MobiXournal-1.3.0-setup.exe" rel="nofollow">
+                MobiXournal-1.3.0-setup.exe
               </a>
               <span class="text-bold">75.9 MB</span>
             </li>
@@ -66,7 +72,7 @@ class UpdateFallbackTest {
     @Test
     fun `the release page names both installers and nothing else`() {
         assertEquals(
-            listOf("MobiXournal-1.3.0.msi", "MobiXournal-2.3.0.apk"),
+            listOf("MobiXournal-1.3.0-portable.zip", "MobiXournal-1.3.0-setup.exe", "MobiXournal-2.3.0.apk"),
             UpdateFallback.assetNamesIn(assetsPage),
         )
         assertEquals(emptyList<String>(), UpdateFallback.assetNamesIn("<html></html>"))
@@ -88,16 +94,17 @@ class UpdateFallbackTest {
 
         val desktop = UpdateFallback.release(tag, names, UpdatePlatform.DESKTOP)!!
         assertEquals("1.3.0", desktop.version)
-        assertEquals("MobiXournal-1.3.0.msi", desktop.assetName)
+        assertEquals("MobiXournal-1.3.0-setup.exe", desktop.assetName)
         assertEquals(0L, desktop.sizeBytes)
     }
 
     @Test
     fun `an unreadable page is not an offer`() {
         assertNull(UpdateFallback.release("v2.3.0", emptyList(), UpdatePlatform.DESKTOP))
-        assertNull("no APK, no tablet offer", UpdateFallback.release("v2.3.0", listOf("MobiXournal-1.3.0.msi"), UpdatePlatform.ANDROID))
+        assertNull("no APK, no tablet offer", UpdateFallback.release("v2.3.0", listOf("MobiXournal-1.3.0-setup.exe"), UpdatePlatform.ANDROID))
         assertNull("a tag with no number", UpdateFallback.release("release", UpdateFallback.assetNamesIn(assetsPage), UpdatePlatform.ANDROID))
-        assertNull("an asset with no number", UpdateFallback.release("v2.3.0", listOf("MobiXournal.msi"), UpdatePlatform.DESKTOP))
+        assertNull("an asset with no number", UpdateFallback.release("v2.3.0", listOf("MobiXournal-setup.exe"), UpdatePlatform.DESKTOP))
+        assertNull("the portable zip is not an update", UpdateFallback.release("v2.3.0", listOf("MobiXournal-1.3.0-portable.zip"), UpdatePlatform.DESKTOP))
     }
 
     @Test

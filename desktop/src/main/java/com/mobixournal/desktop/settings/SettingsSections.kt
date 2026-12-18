@@ -596,7 +596,7 @@ private fun AudioSettings(policy: DesktopSettingsState) {
             PillLevelMeter(if (DesktopAudioSession.recording) DesktopAudioSession.level else 0f)
         }
         SettingsReadout("Recording format", "44.1 kHz · mono · 16-bit WAV")
-        SettingsReadout("Recordings", "%APPDATA%\\MobiXournal\\audio")
+        SettingsReadout("Recordings", com.mobixournal.desktop.audio.DesktopAudioStore.defaultFolder().absolutePath)
     }
     // The tablet's *Save separate audio*: the take leaves the window's own store, so another program
     // (or another machine) can play it. On by the reader's choice, never by itself.

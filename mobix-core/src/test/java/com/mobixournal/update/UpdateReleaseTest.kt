@@ -11,7 +11,8 @@ import org.junit.Test
  * newer than the build in hand.
  *
  * The file is the shape GitHub actually answers with for this project's one release: a tag that names the
- * tablet's build, and two assets — the APK and the window's MSI, whose name carries the window's number.
+ * tablet's build, and the assets — the APK, the window's setup, whose name carries the window's number,
+ * and its portable zip.
  */
 class UpdateReleaseTest {
 
@@ -23,9 +24,14 @@ class UpdateReleaseTest {
           "prerelease": false,
           "assets": [
             {
-              "name": "MobiXournal-1.0.0.msi",
+              "name": "MobiXournal-1.0.0-portable.zip",
+              "size": 70000000,
+              "browser_download_url": "https://github.com/amarzano2005/MobiXournal/releases/download/v2.0.0/MobiXournal-1.0.0-portable.zip"
+            },
+            {
+              "name": "MobiXournal-1.0.0-setup.exe",
               "size": 72735853,
-              "browser_download_url": "https://github.com/amarzano2005/MobiXournal/releases/download/v2.0.0/MobiXournal-1.0.0.msi"
+              "browser_download_url": "https://github.com/amarzano2005/MobiXournal/releases/download/v2.0.0/MobiXournal-1.0.0-setup.exe"
             },
             {
               "name": "MobiXournal-2.0.0.apk",
@@ -45,7 +51,7 @@ class UpdateReleaseTest {
         assertEquals("https://github.com/amarzano2005/MobiXournal/releases/tag/v2.0.0", android.notesUrl)
 
         val desktop = parseRelease(release, UpdatePlatform.DESKTOP)!!
-        assertEquals("MobiXournal-1.0.0.msi", desktop.assetName)
+        assertEquals("MobiXournal-1.0.0-setup.exe", desktop.assetName)
         assertEquals("the asset's name is the window's version", "1.0.0", desktop.version)
         assertEquals(72735853L, desktop.sizeBytes)
     }
@@ -75,16 +81,18 @@ class UpdateReleaseTest {
         assertNull(parseRelease(release.replace("\"draft\": false", "\"draft\": true"), UpdatePlatform.ANDROID))
         assertNull(parseRelease(release.replace("\"prerelease\": false", "\"prerelease\": true"), UpdatePlatform.DESKTOP))
         assertNull("no APK, no tablet update", parseRelease(release, UpdatePlatform.ANDROID)
-            ?.takeIf { it.assetName.endsWith(".msi") })
+            ?.takeIf { it.assetName.endsWith(".exe") })
         assertNull(parseRelease("""{"tag_name": "v2.0.0", "assets": []}""", UpdatePlatform.DESKTOP))
         assertNull(parseRelease("not json", UpdatePlatform.ANDROID))
     }
 
     @Test
     fun `the asset's name is where the window's number comes from`() {
-        assertEquals("1.0.1", assetVersion("MobiXournal-1.0.1.msi"))
-        assertNull(assetVersion("MobiXournal.msi"))
-        assertTrue(installable(UpdatePlatform.DESKTOP, "MobiXournal-1.0.1.MSI"))
+        assertEquals("1.0.1", assetVersion("MobiXournal-1.0.1-setup.exe"))
+        assertNull(assetVersion("MobiXournal-setup.exe"))
+        assertTrue(installable(UpdatePlatform.DESKTOP, "MobiXournal-1.0.1-setup.exe"))
+        assertFalse("the portable zip is not an update the window can install",
+            installable(UpdatePlatform.DESKTOP, "MobiXournal-1.0.1-portable.zip"))
         assertFalse(installable(UpdatePlatform.DESKTOP, "MobiXournal.apk"))
     }
 }

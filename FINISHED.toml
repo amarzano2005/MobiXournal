@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "ship-executable-burn-setup-and-portable-desktop-zip"
+title = "Ship executable Burn setup and portable desktop zip"
+description = "Published installer is now desktop/build/installer/MobiXournal-<version>-setup.exe: desktop/installer/bundle.wxs wraps desktop/installer/main.wxs with Burn (WixStandardBootstrapperApplication.HyperlinkLicense, DisplayInternalUI, fixed bundle UpgradeCode); main.wxs adds util:CloseApplication (PromptToContinue, CloseMessage, 30 s timeout, TerminateProcess=0) so a running MobiXournal is closed after the reader agrees. scripts/desktop-package.ps1 builds image, MSI, setup exe and MobiXournal-<version>-portable.zip (portable.marker beside MobiXournal.exe, forward-slash zip entries), signs all when MOBIX_SIGN_* is set. DesktopHome.kt resolves APPDATA MobiXournal or MobiXournal-data beside the launcher; DesktopSettings, DesktopPdfSources, DesktopRecovery and DesktopAudioStore derive from it; SettingsSections shows the real recordings folder. UpdateRelease.installable accepts only *-setup.exe, DesktopUpdates downloads and starts the setup, CI uploads setup+portable zip as mobixournal-desktop-installer, rehearse-release.sh checks both names. Docs updated (README, guide-install-windows, guide-index, tools, updates, releasing, guide-limitations, architecture, doc-governance, site). Tests: :desktop:test and :mobix-core:test green including new DesktopHomeTest and updated UpdateReleaseTest/UpdateFallbackTest; local artifacts built with WiX 3.14. Not run: no interactive install/update/uninstall or portable launch was exercised on screen."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-18
+completed = 2026-12-18
+tags = []
+design = "none: Windows installer screens and packaging scripts change, not an in-app shell interface"
+
+[[task]]
 id = "retry-save-read-back-before-a-cloud-provider-warning"
 title = "Retry save read-back before a cloud-provider warning"
 description = "Saves to a settling cloud provider no longer raise a false read-back notice. New io/ReadBackRetry in mobix-core retries with four attempts and linear 80/160/240 ms waits. Android UriStaging.stageOut retries its byte comparison before answering VERIFIED/MISMATCH/UNREADABLE; desktop DesktopSaves.stageSnapshot retries the MobixPublishValidation reopen of the staged .mobix before throwing (DesktopSaves.replace already retried transient moves). ReadBackRetryTest (3) passes along with DesktopSaveTest, DocsGuardTest, SourceStructureTest and :app:compileGithubDebugAndroidTestKotlin; the signed release APK and :desktop:createDistributable were rebuilt. Docs: data-path.md, desktop-documents.md, testing.md. Not verified: no real Google Drive provider was exercised (no device or Drive account in this session)."

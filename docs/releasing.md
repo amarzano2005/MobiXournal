@@ -11,9 +11,10 @@ order, and the two version lines.
 ## Cutting a release
 
 Releases are produced by CI, never by hand. Pushing an annotated tag `vX.Y.Z` runs
-`.github/workflows/build.yml`: one job builds the signed APK (`scripts/release-apk.sh`), one the MSI, and
-a **third that needs both** creates the GitHub Release with the two installers attached and its notes read
-from `docs/releases/vX.Y.Z.md` (`body_path`) — so a release cannot appear with half its downloads.
+`.github/workflows/build.yml`: one job builds the signed APK (`scripts/release-apk.sh`), one the Windows
+setup and portable zip, and a **third that needs both** creates the GitHub Release with those files attached
+and its notes read from `docs/releases/vX.Y.Z.md` (`body_path`) — so a release cannot appear with half its
+downloads.
 
 **A version's contents are the *pending* set in `FINISHED.toml`** — every finished task that does
 not carry a `release` stamp — so what the next release ships is a fact about the archive, not a
@@ -65,8 +66,8 @@ regression check: `python3 scripts/todo/test_release.py`.
    (moving one is a decision, not a command), a `HEAD` that is not `main`, and a version the Gradle line
    does not carry. Regression check: `python3 scripts/todo/test_tag.py`.
 
-5. **Watch the workflow.** The release appears on GitHub with `MobiXournal-<android>.apk` and
-   `MobiXournal-<desktop>.msi` attached, titled with **both** numbers — `scripts/todo/todo.py release-name`
+5. **Watch the workflow.** The release appears on GitHub with `MobiXournal-<android>.apk`,
+   `MobiXournal-<desktop>-setup.exe` and `MobiXournal-<desktop>-portable.zip` attached, titled with **both** numbers — `scripts/todo/todo.py release-name`
    reads them from the two Gradle files, so the page cannot name one shell's version as the whole story.
 
 The workflow enforces the freeze rather than trusting it: every run lints both task files and runs

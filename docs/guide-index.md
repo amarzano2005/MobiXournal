@@ -26,7 +26,7 @@ app, not for building it.
 | get a short answer about licence, accounts, files or versions before reading a task page | [The questions that are not tasks](guide-faq.md) |
 | decode a word the guide uses, or find what Xournal++ calls the same thing | [The words this guide uses](guide-glossary.md) |
 | put MobiXournal on an Android tablet or phone, and find the notebooks afterwards | [Installing on Android](guide-install-android.md) |
-| install the Windows window from the MSI and get it running | [Installing on Windows 11](guide-install-windows.md) |
+| install the Windows window from the setup, or use the portable folder, and get it running | [Installing on Windows 11](guide-install-windows.md) |
 | get past an open that was refused or a save that did not happen, and recover a notebook after a crash | [When something goes wrong](guide-troubleshooting.md) |
 | check whether something you need works at all, and how far | [What works, and what is not there](guide-limitations.md) |
 

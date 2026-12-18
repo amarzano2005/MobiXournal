@@ -39,12 +39,12 @@ import kotlinx.coroutines.launch
  * `mobix-core`'s `UpdateCardCopy`, shared with the tablet, so the same phase says the same thing in both
  * shells and only the installer's noun differs. What this file owns is the transfer and the installer.
  *
- * **Update now** downloads that MSI beside the system's temporary files and starts Windows' own installer
- * (`msiexec`), which is the per-user package `docs/tools.md` describes. The package is kept after it was
- * started, so **Install** asks the installer again without a second download — and a failed download offers
- * **Try again**, never a silent button. The window does not close itself while the installer is up: a save in
- * progress is the reader's, and the MSI replaces files the running window has open, so quitting is the
- * decision the person makes after the installer says so.
+ * **Update now** downloads the executable setup (`MobiXournal-<version>-setup.exe`, the Burn bundle
+ * `docs/tools.md` describes) beside the system's temporary files and starts it. The setup updates the
+ * installed build in place and prompts to close the running window before it replaces files. The package is
+ * kept after it was started, so **Install** starts it again without a second download — and a failed
+ * download offers **Try again**, never a silent button. The window does not quit by itself: the prompt from
+ * the setup is the reader's decision, and an unsaved tab is theirs to save.
  *
  * It is a singleton for the reason the tablet's is: the launch check outlives the About page — its popup
  * has to be able to appear while the settings surface is closed — and a second copy of "which release is on
@@ -317,7 +317,7 @@ object DesktopUpdates {
     }
 
     /**
-     * Stream the MSI beside the system's temporary files, reporting its progress as it arrives.
+     * Stream the executable setup beside the system's temporary files, reporting its progress as it arrives.
      *
      * Each attempt writes its own name: a cancelled read can still be finishing when the reader starts the
      * next download, and its own path means the two attempts cannot write to the same file.
@@ -326,7 +326,7 @@ object DesktopUpdates {
         val folder = File(System.getProperty("java.io.tmpdir"), "MobiXournal-updates").apply { mkdirs() }
         // One package at a time: a second download must not leave two installers to choose between.
         folder.listFiles()?.forEach { it.delete() }
-        val target = File(folder, "MobiXournal-${release.version}-$attempt.msi")
+        val target = File(folder, "MobiXournal-${release.version}-setup-$attempt.exe")
         val request = HttpRequest.newBuilder(URI(release.downloadUrl))
             .timeout(Duration.ofMinutes(10))
             .header("User-Agent", USER_AGENT)
@@ -362,11 +362,12 @@ object DesktopUpdates {
     }
 
     /**
-     * Start Windows' installer on [file], and keep the file: a window that refused the package is one the
-     * reader can ask again with **Install**, without downloading the MSI a second time.
+     * Start the executable setup on [file], and keep the file: a window that refused the package is one the
+     * reader can ask again with **Install**, without downloading it a second time. The setup closes this
+     * running window only after the reader agrees to its prompt, then updates the files in place.
      */
     private fun install(file: File) {
-        val started = runCatching { ProcessBuilder("msiexec", "/i", file.absolutePath).start() }.isSuccess
+        val started = runCatching { ProcessBuilder(file.absolutePath).start() }.isSuccess
         if (started) {
             phase = UpdatePhase.READY
             failure = null

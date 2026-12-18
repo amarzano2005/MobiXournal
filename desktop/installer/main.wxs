@@ -14,7 +14,8 @@
   `$(var.Version)` (desktop/build.gradle.kts's packageVersion), `$(var.AppImage)` and
   `$(var.LicenseFile)`.
 -->
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
   <Product Id="*"
            Name="MobiXournal"
            Language="1033"
@@ -29,6 +30,22 @@
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of MobiXournal is already installed." />
     <MediaTemplate EmbedCab="yes" />
+
+    <!--
+      The running window holds files this package replaces or removes. CloseApplication checks before the
+      files change: when MobiXournal.exe is open it prompts, and Retry continues after the reader closed it
+      while Ignore sends WM_CLOSE, waits up to 30 s (the window may ask about unsaved tabs) and then ends
+      the process. Abort cancels the install. The same check runs on uninstall, where the bundle has no
+      interactive page of its own; CloseMessage lets the window show its own save prompt first.
+    -->
+    <util:CloseApplication Id="CloseMobiXournal"
+                           Target="MobiXournal.exe"
+                           Description="MobiXournal is open. Close it, then choose Retry. Choose Abort to cancel, or Ignore to close MobiXournal now."
+                           PromptToContinue="yes"
+                           CloseMessage="yes"
+                           RebootPrompt="no"
+                           Timeout="30"
+                           TerminateProcess="0" />
 
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPHELPLINK" Value="https://github.com/amarzano2005/MobiXournal" />

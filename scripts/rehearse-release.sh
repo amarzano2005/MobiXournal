@@ -18,15 +18,17 @@ versions=$("$python_bin" "$root/scripts/todo/todo.py" versions)
 android=$(printf '%s\n' "$versions" | awk '/^android/ {print $2}')
 desktop=$(printf '%s\n' "$versions" | awk '/^desktop/ {print $2}')
 apk="MobiXournal-$android.apk"
-msi="MobiXournal-$desktop.msi"
+setup="MobiXournal-$desktop-setup.exe"
+portable="MobiXournal-$desktop-portable.zip"
 
 fail() { echo "rehearsal: $*" >&2; exit 1; }
 
 [ -n "$android" ] || fail "no Android version in app/build.gradle.kts"
 [ -n "$desktop" ] || fail "no desktop version in desktop/build.gradle.kts"
 [ -f "$assets/$apk" ] || fail "$assets/$apk is missing: the release would attach half its downloads"
-[ -f "$assets/$msi" ] || fail "$assets/$msi is missing: the release would attach half its downloads"
+[ -f "$assets/$setup" ] || fail "$assets/$setup is missing: the release would attach half its downloads"
+[ -f "$assets/$portable" ] || fail "$assets/$portable is missing: the release would attach half its downloads"
 [ -f "$root/docs/releases/v$android.md" ] || fail "docs/releases/v$android.md is missing: the Release body has nothing to read"
 
-echo "rehearsal ok: $apk, $msi, docs/releases/v$android.md"
+echo "rehearsal ok: $apk, $setup, $portable, docs/releases/v$android.md"
 echo "  the release would be titled: Release v$android (Android) and v$desktop (Desktop)"

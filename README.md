@@ -75,7 +75,7 @@
 | Platform | How to install |
 |---|---|
 | **Android 8.0+** | Download the signed `MobiXournal-<version>.apk` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases/latest) (or track updates via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal)). See [Android Setup](docs/guide-install-android.md). |
-| **Windows 11 (64-bit)** | Download `MobiXournal-<version>.msi` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases/latest) and run the installer — no separate JDK required. See [Windows 11 Setup](docs/guide-install-windows.md). |
+| **Windows 11 (64-bit)** | Download `MobiXournal-<version>-setup.exe` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases/latest) and run it — no separate JDK required. Or take `MobiXournal-<version>-portable.zip` and run it without installing. See [Windows 11 Setup](docs/guide-install-windows.md). |
 
 ## Documentation
 

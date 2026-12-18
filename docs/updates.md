@@ -7,12 +7,13 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 ## The release channel both shells read
 
 **The project's GitHub Releases are the only source.** One release is published per version, and it carries
-both artifacts: the tablet's APK and the window's MSI. The shells read the same document —
+both platforms: the tablet's APK, and the window's setup and portable zip. The shells read the same document —
 `api.github.com/repos/amarzano2005/MobiXournal/releases/latest` — so there is no second place a version can
 be announced, and nothing has to be uploaded for one of them.
 
 **Two artifacts, two versions, one tag.** The tag names the tablet's build (`v2.0.0`), while the window's
-number is the one its own asset name carries (`MobiXournal-1.0.1.msi`). Each shell therefore reads its
+number is the one its installer's asset name carries (`MobiXournal-1.0.1-setup.exe`; the portable zip is not
+an installer and is ignored). Each shell therefore reads its
 version from its own artifact — the tag for Android, the asset's name for Windows — and compares it with the
 build in hand. The asset names themselves are `docs/tools.md`'s (*Desktop installer*); this page depends on
 them rather than restating them.
@@ -25,7 +26,7 @@ document is read the same way: a check never turns itself into an invitation to 
 **A refusal is not the end of the check.** `403` is about the API, not about the release: both shells then
 read the same release through two public pages that carry no quota — `releases.atom` names the newest tag
 and that release's asset list names the files (`UpdateFallback`), so the tablet still finds its APK and the
-window still reads its own number from the MSI's name. The API stays primary because only it says whether a
+window still reads its own number from the setup's name. The API stays primary because only it says whether a
 release is a **draft or a prerelease**: the feed lists what was published, so the fallback is the second
 door and not the first. Only when both doors fail does the check report a failure.
 
@@ -94,7 +95,7 @@ the reader asks. A newer release is a different string, so it is offered again; 
 entry.
 
 **The window's card is the same card in another material.** It reads the shared copy, so its phases,
-sentences and answers are the tablet's; it keeps the downloaded MSI, so **Install** starts `msiexec` again
+sentences and answers are the tablet's; it keeps the downloaded setup, so **Install** starts it again
 instead of fetching it twice, and **Try again** re-downloads after a transfer that stopped. **Skip this
 version** is the same permanent answer there: the string lands in `desktop.properties` and the launch check
 records the offer without raising the card. The standing answers of an offer are:
@@ -117,14 +118,14 @@ time, and the reader answers it. Nothing is installed silently. The `play` flavo
 `Updates via Google Play`; the License disclosure in `AboutSection` also links the public Privacy Policy
 (`site/privacy.html`).
 
-**Windows.** The MSI is streamed beside the system's temporary files and started with `msiexec`, the per-user
-package `docs/tools.md` builds. The package stays there until the next download, so **Install** starts that
-same `msiexec` again without transferring it a second time. The window's own HTTP client lives in `java.net.http`, which the packaged app
+**Windows.** The executable setup (`MobiXournal-<version>-setup.exe`) is streamed beside the system's temporary
+files and started — the per-user WiX Burn bundle `docs/tools.md` builds. The package stays there until the next
+download, so **Install** starts that same setup again without transferring it a second time. The window's own HTTP client lives in `java.net.http`, which the packaged app
 image must list as a **jlink module** (`desktop/build.gradle.kts`): the runtime jpackage builds from the
 classpath does not carry it, and a window shipped without it died at startup while every test passed on the
-full JDK. The window does **not** close itself while the installer is up: the MSI
-replaces files the running window holds, and quitting with an unsaved tab is the reader's decision, so the
-card says what to do and the person finishes it.
+full JDK. The window does **not** close itself while the setup is up: the setup prompts to close a running
+`MobiXournal.exe` before it replaces files, and the window then follows that prompt (including its own
+unsaved-tab question), so quitting remains the reader's decision.
 
 An update replaces the application, never a document: both installers keep the app's own data (the settings
 file, the recovery snapshots and the notebooks themselves) where they were.

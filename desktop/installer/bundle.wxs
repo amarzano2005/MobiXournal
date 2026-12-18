@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The executable setup (`MobiXournal-<version>-setup.exe`), authored with WiX Burn.
+
+  It wraps the MSI in `desktop/installer/main.wxs`, so every option the MSI carries stays: per-user
+  install without an administrator prompt, the `.mobix`/`.pmobix`/`.xopp` associations and the desktop
+  shortcut in the feature tree, and the same UpgradeCode so an installation made by an earlier MSI is
+  updated in place instead of sitting beside it. Burn handles the two things an MSI alone did not:
+  an installed bundle shows its maintenance page (Repair / Uninstall), and a newer setup upgrades an
+  older one while an older setup is refused instead of downgrading. The running app is closed by the
+  MSI's `util:CloseApplication` (`main.wxs`), which prompts before it closes.
+
+  `DisplayInternalUI` is what shows the MSI's own feature-tree screen once the user chooses Install; the
+  bootstrapper page itself carries no duplicate licence (`HyperlinkLicense` with an empty URL) because
+  the MSI shows the licence.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
+  <Bundle Name="MobiXournal"
+          Version="$(var.Version)"
+          Manufacturer="MobiXournal"
+          UpgradeCode="D2B7F3C1-5E4A-4B9D-8F61-A3C7E9B2D5F4"
+          IconSourceFile="$(var.IconFile)"
+          AboutUrl="https://github.com/amarzano2005/MobiXournal">
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+      <bal:WixStandardBootstrapperApplication LicenseUrl=""
+                                              ShowVersion="yes"
+                                              SuppressOptionsUI="yes" />
+    </BootstrapperApplicationRef>
+
+    <Chain>
+      <MsiPackage SourceFile="$(var.MsiPath)" DisplayInternalUI="yes" Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

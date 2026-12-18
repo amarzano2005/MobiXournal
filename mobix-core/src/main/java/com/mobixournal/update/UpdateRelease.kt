@@ -8,8 +8,8 @@ import com.mobixournal.format.json.JsonParser
  * Which shell is asking for an update.
  *
  * The two shells ship from **one** GitHub release and carry **two** version numbers (`docs/updates.md`):
- * the release's tag is the Android build's, while the window's number is the one the MSI's own asset name
- * carries (`MobiXournal-1.0.1.msi`). So the platform decides both which asset is the update and which text
+ * the release's tag is the Android build's, while the window's number is the one the setup's own asset name
+ * carries (`MobiXournal-1.0.1-setup.exe`). So the platform decides both which asset is the update and which text
  * is the version to compare — a tag-only reading would offer a Windows reader a downgrade.
  */
 enum class UpdatePlatform { ANDROID, DESKTOP }
@@ -32,7 +32,7 @@ object UpdateFeed {
  * that says what changed, and the asset it would download.
  */
 data class UpdateRelease(
-    /** The version this *platform* would install — the tag for Android, the MSI's name for Windows. */
+    /** The version this *platform* would install — the tag for Android, the setup's name for Windows. */
     val version: String,
     /** The release's tag, which is how the same release is named on GitHub. */
     val tag: String,
@@ -49,8 +49,8 @@ data class UpdateRelease(
  *
  * A **draft** or a **prerelease** is not an update: the API can be asked for the latest release while one is
  * being prepared, and installing it would ship a build the owner has not published. The first asset whose
- * name the platform's installer can open is the one offered — the release carries both the tablet's APK and
- * the window's MSI, and each shell has exactly one it can run.
+ * name the platform's installer can open is the one offered — the release carries the tablet's APK, the
+ * window's setup and its portable zip, and each shell has exactly one installer it can run.
  */
 fun parseRelease(json: String, platform: UpdatePlatform): UpdateRelease? {
     val root = runCatching { JsonParser.parse(json) }.getOrNull() as? JsonNode.Obj ?: return null
@@ -95,10 +95,10 @@ fun isNewer(candidate: String, current: String): Boolean {
 }
 
 /**
- * The version the window's own asset name carries — `MobiXournal-1.0.1.msi` → `1.0.1` — or null when the
- * name holds no number at all.
+ * The version the window's own asset name carries — `MobiXournal-1.0.1-setup.exe` → `1.0.1` — or null
+ * when the name holds no number at all.
  *
- * This is why the MSI's name is part of the contract (`docs/tools.md`, *Desktop installer*): the release tag
+ * This is why the setup's name is part of the contract (`docs/tools.md`, *Desktop installer*): the release tag
  * names the tablet's build, so a window that compared itself with the tag would read `v2.0.0` as newer than
  * its own `1.0.1` forever.
  */
@@ -109,7 +109,7 @@ fun installable(platform: UpdatePlatform, assetName: String): Boolean {
     val name = assetName.lowercase()
     return when (platform) {
         UpdatePlatform.ANDROID -> name.endsWith(".apk")
-        UpdatePlatform.DESKTOP -> name.endsWith(".msi")
+        UpdatePlatform.DESKTOP -> name.endsWith("-setup.exe")
     }
 }
 

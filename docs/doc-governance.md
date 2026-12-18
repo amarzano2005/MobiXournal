@@ -66,7 +66,7 @@ that leaves the promise standing is the one error a reader cannot forgive.
 [README.md](../README.md) and [`site/index.html`](../site/index.html) are the **release storefront**:
 what the app is, who it is for, how to get the *Latest Release* installers, and where the truth lives.
 Unlike `docs/*.md` (which update in the same commit as the code), the storefront matches the **last
-published release** so visitors downloading the APK or MSI are never promised unreleased `main` work.
+published release** so visitors downloading the APK or setup are never promised unreleased `main` work.
 
 | Change | Storefront review (`README.md` + `site/index.html`) | Also re-read |
 |---|---|---|

@@ -177,8 +177,22 @@ completed task** (`AGENTS.md`, build flags — a stale `.exe` is a feature deliv
 with `heat` and links `desktop/build/installer/MobiXournal-<version>.msi` from `desktop/installer/main.wxs` with
 `candle`/`light` — not jpackage's MSI, whose one feature offers no choice, while this feature tree does:
 `.mobix`/`.pmobix`/`.xopp` associations and a desktop shortcut, on by default and switchable off, per user, under
-`%LOCALAPPDATA%`. It is signed whenever `MOBIX_SIGN_PFX_BASE64`+`MOBIX_SIGN_PFX_PASSWORD`, `MOBIX_SIGN_PFX` or
-`MOBIX_SIGN_THUMBPRINT` is set, unsigned otherwise; CI builds it and a `v*` tag releases it.
+`%LOCALAPPDATA%`. The MSI also carries `util:CloseApplication`: it prompts when a running `MobiXournal.exe`
+holds files and closes the window after the reader agrees. It then wraps that MSI in the WiX Burn bundle
+`desktop/installer/bundle.wxs` (`WixBalExtension`), producing `desktop/build/installer/MobiXournal-<version>-setup.exe`
+— the published installer. Burn gives the setup its maintenance page (Repair / Uninstall, also reached from
+*Installed apps*), updates an older installation in place, refuses a downgrade, and shows the MSI's feature
+tree via `DisplayInternalUI`. The MSI stays beside the setup as the inner package; the release publishes the
+setup, not the MSI.
+
+The same script writes the portable build, `desktop/build/installer/MobiXournal-<version>-portable.zip`: the app
+image root is staged with an empty `portable.marker` beside `MobiXournal.exe`, which makes `DesktopHome` keep
+settings, recovery, PDF sources and audio copies in `MobiXournal-data` beside the executable instead of
+`%APPDATA%`. It installs nothing and writes no registry keys.
+
+The setup, the inner MSI and the portable `MobiXournal.exe` are signed whenever
+`MOBIX_SIGN_PFX_BASE64`+`MOBIX_SIGN_PFX_PASSWORD`, `MOBIX_SIGN_PFX` or `MOBIX_SIGN_THUMBPRINT` is set, unsigned
+otherwise; CI builds them and a `v*` tag releases the setup and the portable zip.
 
 ### Measuring ink latency on screen (this window against Xournal++)
 

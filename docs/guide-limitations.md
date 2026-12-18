@@ -41,15 +41,15 @@ A capability that works everywhere is not listed: this page is the exceptions, n
 | Picking the microphone and output device in Settings | **Not supported** | **Supported** | The window's **Audio** section lists this machine's devices by the platform's own names. The tablet records through the device's default input and keeps recordings in a chosen SAF folder, so it has no **Audio** section; its audio row sits under **Files**. | [desktop-settings.md](desktop-settings.md) |
 | Dimension arrows | **Supported** | **Not supported** | The tablet places a dimension arrow from its arrow group, with a measured label. The element is shared core geometry, but the window's strips have no slot that places one, so a dimension written on the tablet opens and draws there and a new one cannot be made. | [desktop-editing.md](desktop-editing.md) |
 | Flattening a PDF or image background into ink | **Supported** | **Not supported** | On a tablet, **Select background (flatten)** turns the page's background into strokes that can be selected, moved and erased. The window's marquee picks elements only, so a background stays a background there. | [pdf-backgrounds.md](pdf-backgrounds.md) |
-| MSI signed by a known publisher | — | **Not supported** | No certificate is configured for the build, so the installer is left unsigned rather than given a false identity — verified on the published desktop MSI asset. | [tools.md](tools.md) |
+| Setup signed by a known publisher | — | **Not supported** | No certificate is configured for the build, so the setup and portable executable are left unsigned rather than given a false identity — verified on the published desktop installer asset. | [tools.md](tools.md) |
 
 ## The check the matrix cannot run
 
 The signing row is about a file you download rather than about code, and it has been checked: the
-`.msi` installer published with the desktop release carries **no signature at all**, so Windows reports
+`.exe` setup published with the desktop release carries **no signature at all**, so Windows reports
 an unknown publisher and SmartScreen may ask before it runs.
 
-To confirm it on any copy, right-click the `.msi`, choose *Properties* and open *Digital Signatures*,
+To confirm it on any copy, right-click the `.exe`, choose *Properties* and open *Digital Signatures*,
 or run `Get-AuthenticodeSignature` in PowerShell. A signed installer is a build with a certificate
 configured rather than a different product — [tools.md](tools.md) says which variables produce one.
 

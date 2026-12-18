@@ -629,17 +629,24 @@ class DocsGuardTest {
             ?.substringAfter('"')?.substringBefore('"')?.substringAfterLast('/')
             // The published name carries the app's version, as the MSI's does: `MobiXournal-<version>.apk`.
             ?.replace(Regex("""\$\{?VERSION\}?"""), "<version>")
-        val msiNaming = File(root, "scripts/desktop-package.ps1").readLines()
-            .firstOrNull { "\"MobiXournal-" in it && ".msi\"" in it }
+        val setupNaming = File(root, "scripts/desktop-package.ps1").readLines()
+            .firstOrNull { "\"MobiXournal-" in it && "-setup.exe\"" in it }
+        val portableNaming = File(root, "scripts/desktop-package.ps1").readLines()
+            .firstOrNull { "\"MobiXournal-" in it && "-portable.zip\"" in it }
         assertTrue("scripts/release-apk.sh must name the APK it signs", signedApk != null)
-        assertTrue("scripts/desktop-package.ps1 must name the MSI it links", msiNaming != null)
+        assertTrue("scripts/desktop-package.ps1 must name the setup it links", setupNaming != null)
+        assertTrue("scripts/desktop-package.ps1 must name the portable zip it writes", portableNaming != null)
         val wrong = mutableListOf<String>()
         if (signedApk != null && "`$signedApk`" !in readme) {
             wrong += "the README never names `$signedApk`, the file `scripts/release-apk.sh` signs"
         }
-        if (msiNaming != null && "MobiXournal-<version>.msi" !in readme) {
-            wrong += "the README never names `MobiXournal-<version>.msi`, the pattern " +
+        if (setupNaming != null && "MobiXournal-<version>-setup.exe" !in readme) {
+            wrong += "the README never names `MobiXournal-<version>-setup.exe`, the pattern " +
                 "`scripts/desktop-package.ps1` links"
+        }
+        if (portableNaming != null && "MobiXournal-<version>-portable.zip" !in readme) {
+            wrong += "the README never names `MobiXournal-<version>-portable.zip`, the portable folder " +
+                "`scripts/desktop-package.ps1` zips"
         }
         assertTrue(
             "the install steps must name the artefacts the release scripts build, or a reader goes " +

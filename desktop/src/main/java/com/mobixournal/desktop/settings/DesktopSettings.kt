@@ -31,7 +31,8 @@ import java.util.Properties
  * database and not the Android app's settings file.
  *
  * It exists because a choice has to survive a restart, and a desktop app has somewhere ordinary to put
- * that: `%APPDATA%\MobiXournal\desktop.properties` on Windows ([defaultFile]). The file is read once and
+ * that: `%APPDATA%\MobiXournal\desktop.properties` on Windows, or `MobiXournal-data` beside the
+ * executable in the portable build ([DesktopHome], [defaultFile]). The file is read once and
  * rewritten on every change, so a settings write is never lost to a crash — and a read that fails (a
  * hand-edited file, a directory without permission) falls back to the documented defaults instead of
  * stopping the window from opening.
@@ -700,12 +701,10 @@ class DesktopSettings(val file: File = defaultFile()) {
             LineStyle.entries.firstOrNull { it.name.equals(name?.trim(), ignoreCase = true) }
                 ?: LineStyle.PLAIN
 
-        /** Default settings file in APPDATA or user home, overridden by [TEST_SETTINGS_PROPERTY]. */
+        /** Default settings file in the data home ([DesktopHome]), overridden by [TEST_SETTINGS_PROPERTY]. */
         fun defaultFile(): File {
             System.getProperty(TEST_SETTINGS_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return File(it) }
-            val appData = System.getenv("APPDATA")
-            val base = if (!appData.isNullOrBlank()) File(appData) else File(System.getProperty("user.home"))
-            return File(File(base, "MobiXournal"), "desktop.properties")
+            return File(DesktopHome.dir(), "desktop.properties")
         }
 
         /** The system property that moves the store, so a suite never reads the installed window's file. */

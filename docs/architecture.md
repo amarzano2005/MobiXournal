@@ -107,7 +107,7 @@ architecture spokes: they quote behaviour and link to the owner of each rule.
 - [guide-glossary.md](guide-glossary.md) — the vocabulary, mapped onto Xournal++ words and owner pages.
 - [guide-first-notebook.md](guide-first-notebook.md) — an empty tab, paper, ink, a save, and the way back in.
 - [guide-install-android.md](guide-install-android.md) — installing on a tablet, where documents live.
-- [guide-install-windows.md](guide-install-windows.md) — the MSI, the folder build, uninstalling.
+- [guide-install-windows.md](guide-install-windows.md) — the setup, the portable folder, uninstalling.
 - [guide-troubleshooting.md](guide-troubleshooting.md) — the failure copy, refused saves, recovery.
 - [guide-limitations.md](guide-limitations.md) — what works on each shell, in the six status words, with
   the evidence behind every row.

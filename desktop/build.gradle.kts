@@ -79,10 +79,11 @@ compose.desktop {
             // The same art as the tablet's launcher: without it the packaged .exe is stamped with the
             // JVM's own icon, so an app that draws a notebook wore a coffee cup in Explorer.
             //
-            // No `targetFormats(Msi)` here: the installer is **authored** in `desktop/installer/main.wxs`
-            // and linked by `scripts/desktop-package.ps1`, because jpackage's MSI cannot offer the
-            // optional `.mobix`/`.xopp` associations its feature tree carries (`docs/tools.md`,
-            // *Desktop installer*). This block still describes the app image the MSI installs.
+            // No `targetFormats(Msi)` here: the installer is **authored** in `desktop/installer/main.wxs`,
+            // wrapped in the Burn setup `desktop/installer/bundle.wxs`, and linked by
+            // `scripts/desktop-package.ps1`, because jpackage's MSI cannot offer the optional
+            // `.mobix`/`.xopp` associations the feature tree carries (`docs/tools.md`, *Desktop installer*).
+            // This block still describes the app image both the setup and the portable zip carry.
             windows {
                 iconFile.set(project.file("icon/mobixournal.ico"))
             }

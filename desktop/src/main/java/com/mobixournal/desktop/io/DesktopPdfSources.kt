@@ -1,5 +1,7 @@
 package com.mobixournal.desktop.io
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.settings.DesktopHome
+import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.sheet.number
 
 import com.mobixournal.format.model.Document
@@ -24,15 +26,15 @@ import java.nio.file.StandardCopyOption
 internal object DesktopPdfSources {
 
     /**
-     * Where published sources live: `%APPDATA%/MobiXournal/pdf`, or `~/MobiXournal/pdf` on a machine with
-     * no `APPDATA`. [SOURCES_PROPERTY] moves it, so a suite publishes into its own temporary folder.
+     * Where published sources live: a `pdf/` folder beside `desktop.properties` ([DesktopSettings]), so
+     * the installed window uses `%APPDATA%/MobiXournal/pdf` and the portable window its `MobiXournal-data`
+     * folder. [SOURCES_PROPERTY] moves it, so a suite publishes into its own temporary folder.
      */
     fun dir(): File {
         System.getProperty(SOURCES_PROPERTY)?.takeIf { it.isNotBlank() }
             ?.let { return File(it).apply { mkdirs() } }
-        val appData = System.getenv("APPDATA")
-        val base = if (!appData.isNullOrBlank()) File(appData) else File(System.getProperty("user.home"))
-        return File(File(base, "MobiXournal"), "pdf").apply { mkdirs() }
+        val settings = DesktopSettings.defaultFile().absoluteFile.parentFile ?: DesktopHome.dir()
+        return File(settings, "pdf").apply { mkdirs() }
     }
 
     /** Whether [file] already lives in [dir], in which case publishing it again would copy it onto itself. */
