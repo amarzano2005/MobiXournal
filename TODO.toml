@@ -113,6 +113,21 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
+id = "scope-scroll-zoom-and-mobix-performance"
+title = "Scope: improve editing, scrolling, and zoom performance across mobix-core rendering and I/O"
+description = "Measure and improve end-to-end responsiveness for editing, scrolling, and zooming on large/dense notebooks: (1) establish reproducible benchmarks per docs/benchmarks.md covering page-in latency, pan/zoom frame times, and autosave overhead; (2) optimize scrolling and zoom rendering in InkCache, BitmapLruCache, PdfPageCache, and BitmapBudget (prefetch/lookahead window in MobixPagedReader/PageSource, zoom-bucket transitions, and stroke/path LOD or tessellation caching on dense pages) plus Android/Desktop shell frame pacing and gesture invalidation; (3) reduce editing jank from autosave by evaluating a session write-ahead journal (WAL) with deferred ZIP consolidation and optional v1-compatible compact binary stroke point encoding; (4) extend MobixIncrementalSave beyond ClassicZipLimits to support ZIP64. Investigate MobixPagedReader, DocumentIo, InkCache, PdfPageCache, and both UI shells, and break into atomic child tasks when scheduled."
+status = "active"
+level = "scope"
+category = "refactor"
+urgency = "high"
+order = 120
+created = 2026-12-18
+tags = ["mobix", "performance", "rendering"]
+depends_on = ["scope-mobix-backup-and-migrations"]
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "scope-library-homepage-and-local-folders"
 title = "Scope: file-first Library homepage with Recents, Notebooks, and device folders"
 description = "Redesign the start screen on Android and Windows Desktop as a file-first library backed by a shared LibrarySource abstraction in mobix-core: Recents, Notebooks/Collections mapped to real folders (no opaque lock-in database) with cached first-page thumbnails, search/filter/sort, and direct device folder browsing (Android SAF ACTION_OPEN_DOCUMENT_TREE with persistable URI permissions and fast DocumentsContract queries; Windows native filesystem folders). Investigate existing start and recents surfaces on both shells and break into atomic child tasks."
