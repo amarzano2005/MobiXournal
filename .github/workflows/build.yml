@@ -198,8 +198,9 @@ jobs:
       - name: Run the desktop suite
         run: .\gradlew.bat :desktop:test --stacktrace
 
-      # The setup is a WiX Burn bundle around the MSI, and the portable zip is the same app image with
-      # its marker. The image ships WiX 3.14 but names it only in `WIX`, and the script looks for
+      # The setup is a small .NET Framework executable that embeds the MSI and detects installed
+      # builds, and the portable zip is the same app image with its marker. The image ships WiX 3.14
+      # but names it only in `WIX`, and the script looks for
       # candle/light/heat on PATH, so the folder is added here before the one command that builds the
       # installer (`docs/tools.md`, *Desktop installer*).
       #

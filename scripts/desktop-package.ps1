@@ -10,10 +10,12 @@
   It builds the app image with `:desktop:createDistributable -PdesktopOnly` (so the Android module and the
   Android SDK are never configured), harvests that image with WiX's `heat`, compiles
   `desktop/installer/main.wxs` with `candle` and links `desktop/build/installer/MobiXournal-<version>.msi`
-  with `light`, then wraps the MSI in a WiX Burn bundle (`desktop/installer/bundle.wxs`) named
-  `desktop/build/installer/MobiXournal-<version>-setup.exe`. The setup is the file a reader runs: it
-  installs, updates, repairs or uninstalls per user, and the MSI's `util:CloseApplication` prompts before
-  closing a running window. The MSI stays an internal part of the setup and is kept beside it for
+  with `light`, then compiles `desktop/installer/Setup.cs` with the .NET Framework `csc.exe` into
+  `desktop/build/installer/MobiXournal-<version>-setup.exe`, embedding the MSI as a resource. The setup is
+  the file a reader runs: it reads the Uninstall registry keys, so it detects both a standalone MSI from
+  an earlier build and its own earlier installation, then offers Install, Update, Repair or Uninstall per
+  user. The MSI keeps the feature tree, the licence and `util:CloseApplication` (which prompts before
+  closing a running window). The MSI stays an internal part of the setup and is kept beside it for
   inspection; the release publishes the setup and the portable zip.
 
   The portable build is `desktop/build/installer/MobiXournal-<version>-portable.zip`: the same app image
@@ -33,8 +35,8 @@
   certificate this project does not have yet.
 
 .PARAMETER WixBin
-  The folder holding candle.exe, light.exe, heat.exe, WixUIExtension.dll, WixBalExtension.dll and
-  WixUtilExtension.dll. Defaults to `$env:WIX_BIN`, then `$env:WIX\bin`, then the standard WiX 3.14 install.
+  The folder holding candle.exe, light.exe, heat.exe, WixUIExtension.dll and WixUtilExtension.dll.
+  Defaults to `$env:WIX_BIN`, then `$env:WIX\bin`, then the standard WiX 3.14 install.
   Unpack `wix314-binaries.zip` and pass its folder to build without an install.
 #>
 param(
@@ -55,13 +57,13 @@ if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME "bin\jpack
     $env:JAVA_HOME = $fallback
 }
 
-# heat/candle/light plus the UI, Bal and Util extensions are the whole toolchain the installer needs.
+# heat/candle/light plus the UI and Util extensions are the whole toolchain the installer needs.
 # They are resolved here so a missing WiX is one sentence instead of light.exe's own path error.
 $wix = $WixBin
 if (-not $wix) { $wix = $env:WIX_BIN }
 if (-not $wix -and $env:WIX) { $wix = Join-Path $env:WIX "bin" }
 if (-not $wix) { $wix = "C:\Program Files (x86)\WiX Toolset v3.14\bin" }
-foreach ($tool in @("candle.exe", "light.exe", "heat.exe", "WixUIExtension.dll", "WixBalExtension.dll", "WixUtilExtension.dll")) {
+foreach ($tool in @("candle.exe", "light.exe", "heat.exe", "WixUIExtension.dll", "WixUtilExtension.dll")) {
     if (-not (Test-Path (Join-Path $wix $tool))) {
         throw "WiX Toolset 3 is not at '$wix' ($tool missing). Install WiX 3.14, or unpack wix314-binaries.zip and pass -WixBin <folder> (or set WIX_BIN)."
     }
@@ -87,7 +89,8 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 $harvest = Join-Path $out "appfiles.wxs"
 $main = Join-Path $root "desktop\installer\main.wxs"
-$bundleWxs = Join-Path $root "desktop\installer\bundle.wxs"
+$setupSource = Join-Path $root "desktop\installer\Setup.cs"
+$setupManifest = Join-Path $root "desktop\installer\setup.manifest"
 $license = Join-Path $root "desktop\installer\license.rtf"
 $icon = Join-Path $root "desktop\icon\mobixournal.ico"
 $msi = Join-Path $out "MobiXournal-$version.msi"
@@ -115,16 +118,27 @@ Write-Host "Linking the MSI with light" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "light failed with exit code $LASTEXITCODE, so no MSI was written." }
 if (-not (Test-Path $msi)) { throw "light succeeded but the MSI is not at $msi." }
 
-Write-Host "Compiling the setup bundle with candle" -ForegroundColor Cyan
-& (Join-Path $wix "candle.exe") -nologo -arch x64 -ext WixBalExtension `
-    "-dVersion=$version" "-dMsiPath=$msi" "-dIconFile=$icon" -out "$out\" $bundleWxs
-if ($LASTEXITCODE -ne 0) { throw "candle failed with exit code $LASTEXITCODE, so no setup source was compiled." }
+# The setup is a small .NET Framework WinForms executable compiled by the csc.exe Windows ships: it
+# detects a standalone MSI as well as its own installations, then runs the embedded MSI.
+$csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+if (-not (Test-Path $csc)) { throw "The .NET Framework compiler csc.exe was not found under $env:WINDIR; the setup cannot be compiled." }
+$info = Join-Path $out "setup-info.cs"
+@"
+using System.Reflection;
+[assembly: AssemblyTitle("MobiXournal Setup")]
+[assembly: AssemblyProduct("MobiXournal")]
+[assembly: AssemblyCompany("MobiXournal")]
+[assembly: AssemblyFileVersion("$version.0")]
+[assembly: AssemblyVersion("$version.0")]
+internal static class BuildInfo { public const string Version = "$version"; }
+"@ | Set-Content -Path $info -Encoding ASCII
 
-Write-Host "Linking the setup with light" -ForegroundColor Cyan
-& (Join-Path $wix "light.exe") -nologo -ext WixBalExtension -cultures:en-us -out $setup `
-    (Join-Path $out "bundle.wixobj")
-if ($LASTEXITCODE -ne 0) { throw "light failed with exit code $LASTEXITCODE, so no setup was written." }
-if (-not (Test-Path $setup)) { throw "light succeeded but the setup is not at $setup." }
+Write-Host "Compiling the setup executable with csc" -ForegroundColor Cyan
+& $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:$icon /win32manifest:$setupManifest `
+    "/out:$setup" "/resource:$msi,MobiXournal.msi" $info $setupSource
+if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE, so no setup was written." }
+if (-not (Test-Path $setup)) { throw "csc succeeded but the setup is not at $setup." }
 
 # --- Signing: automatic when a certificate is configured, skipped (and said so) when it is not. ---------
 

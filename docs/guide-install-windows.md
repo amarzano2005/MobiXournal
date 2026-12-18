@@ -21,7 +21,11 @@ _A guide page for Windows 11: installing the desktop window, and knowing what it
    - add a desktop shortcut.
 4. When setup finishes, you can start MobiXournal from the last screen.
 
-**If MobiXournal is already installed**, the setup updates it in place and keeps your settings, recovery snapshots and notebooks. It does not ask you to uninstall first. When the setup shows the same version already installed, it offers **Repair** or **Uninstall** instead. An older setup refuses to install over a newer version. **Uninstall** is also always available from *Settings → Apps → Installed apps*, and from the setup's own maintenance page.
+**If MobiXournal is already installed** (from the setup or the earlier standalone MSI), the setup shows
+its version and offers **Update**, **Repair** or **Uninstall**. An update keeps your settings, recovery
+snapshots and notebooks. For the same version, it offers **Repair** or **Uninstall**. An older setup
+will not install over a newer version. Only one MobiXournal entry stays in *Installed apps*, where
+**Uninstall** is also always available.
 
 **If MobiXournal is open**, the setup asks before it closes the window. Choose **Retry** after you close it yourself, or **Ignore** to let the setup close it (the window may still ask about unsaved tabs first). **Abort** cancels and changes nothing.
 

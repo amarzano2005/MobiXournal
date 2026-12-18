@@ -178,12 +178,13 @@ with `heat` and links `desktop/build/installer/MobiXournal-<version>.msi` from `
 `candle`/`light` — not jpackage's MSI, whose one feature offers no choice, while this feature tree does:
 `.mobix`/`.pmobix`/`.xopp` associations and a desktop shortcut, on by default and switchable off, per user, under
 `%LOCALAPPDATA%`. The MSI also carries `util:CloseApplication`: it prompts when a running `MobiXournal.exe`
-holds files and closes the window after the reader agrees. It then wraps that MSI in the WiX Burn bundle
-`desktop/installer/bundle.wxs` (`WixBalExtension`), producing `desktop/build/installer/MobiXournal-<version>-setup.exe`
-— the published installer. Burn gives the setup its maintenance page (Repair / Uninstall, also reached from
-*Installed apps*), updates an older installation in place, refuses a downgrade, and shows the MSI's feature
-tree via `DisplayInternalUI`. The MSI stays beside the setup as the inner package; the release publishes the
-setup, not the MSI.
+holds files and closes the window after the reader agrees. The script then compiles `desktop/installer/Setup.cs`
+with the .NET Framework `csc.exe` into `desktop/build/installer/MobiXournal-<version>-setup.exe`, embedding the
+MSI as a resource. The setup scans the Uninstall registry keys for `MobiXournal`: it finds both a standalone MSI
+from an earlier build and its own earlier installation, shows the installed version, and offers Install, Update,
+Repair or Uninstall (and refuses to downgrade). Update/Repair runs the embedded MSI with the feature tree seeded
+from the reader's earlier association/shortcut choices; Uninstall runs each installed product's uninstaller. The
+MSI stays beside the setup as the inner package; the release publishes the setup, not the MSI.
 
 The same script writes the portable build, `desktop/build/installer/MobiXournal-<version>-portable.zip`: the app
 image root is staged with an empty `portable.marker` beside `MobiXournal.exe`, which makes `DesktopHome` keep

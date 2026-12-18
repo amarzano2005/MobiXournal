@@ -119,7 +119,7 @@ time, and the reader answers it. Nothing is installed silently. The `play` flavo
 (`site/privacy.html`).
 
 **Windows.** The executable setup (`MobiXournal-<version>-setup.exe`) is streamed beside the system's temporary
-files and started — the per-user WiX Burn bundle `docs/tools.md` builds. The package stays there until the next
+files and started — the per-user executable setup `docs/tools.md` builds, which detects the installed build and updates it in place. The package stays there until the next
 download, so **Install** starts that same setup again without transferring it a second time. The window's own HTTP client lives in `java.net.http`, which the packaged app
 image must list as a **jlink module** (`desktop/build.gradle.kts`): the runtime jpackage builds from the
 classpath does not carry it, and a window shipped without it died at startup while every test passed on the

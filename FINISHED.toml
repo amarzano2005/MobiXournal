@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "detect-legacy-standalone-msi-installs-in-the-desktop-setup"
+title = "Detect legacy standalone MSI installs in the desktop setup"
+description = "Replaced the WiX Burn bundle with desktop/installer/Setup.cs, a .NET Framework WinForms setup compiled by csc.exe (with desktop/installer/setup.manifest) and embedding the MSI as a resource; scripts/desktop-package.ps1 builds it and no longer needs WixBalExtension; desktop/installer/bundle.wxs deleted. The setup scans HKCU/HKLM Uninstall keys for MobiXournal, so it detects a standalone legacy MSI as well as its own installs, shows the installed version and offers Install, Update, Repair, Uninstall; update/repair seeds MSI feature selection from the registry to keep the earlier association and desktop-shortcut choices; uninstall removes each detected entry; a newer installed version blocks downgrade. main.wxs keeps MajorUpgrade AllowSameVersionUpgrades=yes so the old MSI entry is replaced; docs/tools.md, docs/updates.md, docs/guide-install-windows.md, CI and gradle comments updated. Verified on Windows: a separate legacy MSI (different ProductCode, same UpgradeCode/version, associations and shortcut off) is detected by the rebuilt setup as installed=1.7.0 action=repair; the setup /silent updates it with exit 0, removes the legacy ARP key, leaves one visible entry and keeps associations/shortcut off; fresh install leaves one entry with associations and shortcut on. Guards suite green; todo validate ok. Not verified visually: the WinForms dialog itself and the interactive msiexec UI were not clicked; only status/silent runs were exercised."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-18
+completed = 2026-12-18
+tags = []
+design = "none: Windows installer executable replaces the Burn step"
+
+[[task]]
 id = "ship-executable-burn-setup-and-portable-desktop-zip"
 title = "Ship executable Burn setup and portable desktop zip"
 description = "Published installer is now desktop/build/installer/MobiXournal-<version>-setup.exe: desktop/installer/bundle.wxs wraps desktop/installer/main.wxs with Burn (WixStandardBootstrapperApplication.HyperlinkLicense, DisplayInternalUI, fixed bundle UpgradeCode); main.wxs adds util:CloseApplication (PromptToContinue, CloseMessage, 30 s timeout, TerminateProcess=0) so a running MobiXournal is closed after the reader agrees. scripts/desktop-package.ps1 builds image, MSI, setup exe and MobiXournal-<version>-portable.zip (portable.marker beside MobiXournal.exe, forward-slash zip entries), signs all when MOBIX_SIGN_* is set. DesktopHome.kt resolves APPDATA MobiXournal or MobiXournal-data beside the launcher; DesktopSettings, DesktopPdfSources, DesktopRecovery and DesktopAudioStore derive from it; SettingsSections shows the real recordings folder. UpdateRelease.installable accepts only *-setup.exe, DesktopUpdates downloads and starts the setup, CI uploads setup+portable zip as mobixournal-desktop-installer, rehearse-release.sh checks both names. Docs updated (README, guide-install-windows, guide-index, tools, updates, releasing, guide-limitations, architecture, doc-governance, site). Tests: :desktop:test and :mobix-core:test green including new DesktopHomeTest and updated UpdateReleaseTest/UpdateFallbackTest; local artifacts built with WiX 3.14. Not run: no interactive install/update/uninstall or portable launch was exercised on screen."

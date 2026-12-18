@@ -39,8 +39,8 @@
       The running window holds files this package replaces or removes. CloseApplication checks before the
       files change: when MobiXournal.exe is open it prompts, and Retry continues after the reader closed it
       while Ignore sends WM_CLOSE, waits up to 30 s (the window may ask about unsaved tabs) and then ends
-      the process. Abort cancels the install. The same check runs on uninstall, where the bundle has no
-      interactive page of its own; CloseMessage lets the window show its own save prompt first.
+      the process. Abort cancels the install. The same check runs on uninstall; CloseMessage lets the
+      window show its own save prompt first.
     -->
     <util:CloseApplication Id="CloseMobiXournal"
                            Target="MobiXournal.exe"
