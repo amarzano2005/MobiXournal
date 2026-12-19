@@ -584,7 +584,6 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
     )
 }
 
-/** The square indicator; SettingsRow owns the hit target and checked semantics. */
 /** Mobile-style pill toggle; SettingsRow owns the hit target and checked semantics. */
 @Composable
 internal fun SettingsSwitch(on: Boolean) {

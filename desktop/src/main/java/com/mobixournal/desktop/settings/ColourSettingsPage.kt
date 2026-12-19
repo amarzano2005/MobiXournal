@@ -106,8 +106,8 @@ private fun PaletteSettingsGroup(
             }
         }
         SettingsCommand(
-            label = "Add color",
-            note = "One more swatch in this picker, up to ${PenPalette.MAX_COLORS}.",
+            label = "Add colour",
+            note = "Add a swatch to this picker (up to ${PenPalette.MAX_COLORS}).",
             onClick = { editing = colours.size },
         )
         if (editing == colours.size) {
@@ -141,7 +141,7 @@ private fun InlinePicker(palette: PaletteActions, colours: List<Int>, target: In
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(target) { requester.bringIntoView() }
     ColourPickerPanel(
-        title = if (isNew) "New color" else "Edit ${paletteColourName(colours[target])}",
+        title = if (isNew) "New colour" else "Edit ${paletteColourName(colours[target])}",
         initial = if (isNew) colours.lastOrNull() ?: PenPalette.BLACK else colours[target],
         onSet = { colour ->
             if (isNew) palette.add(colour) else palette.define(target, colour)

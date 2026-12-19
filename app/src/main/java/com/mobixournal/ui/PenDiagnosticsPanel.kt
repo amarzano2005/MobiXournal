@@ -78,7 +78,7 @@ fun PenDiagnosticsPanel(
         }
         Text(
             text = if (lines.isEmpty()) {
-                "No pen events yet — hover and draw to see what the tablet delivers."
+                "No pen events yet. Hover or draw to inspect input."
             } else {
                 // The tail, not the head: the interesting line is always one of the last few.
                 lines.takeLast(VISIBLE_LINES).joinToString("\n")

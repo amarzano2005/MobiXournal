@@ -31,11 +31,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mobixournal.desktop.settings.DesktopTheme
 import kotlin.math.abs
 
@@ -81,7 +78,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                 onValueChange = { query = it },
                 singleLine = true,
                 modifier = Modifier.focusRequester(searchFocus),
-                textStyle = TextStyle(color = DesktopTheme.ink, fontSize = 12.sp),
+                textStyle = DesktopTheme.label.copy(color = DesktopTheme.ink),
                 cursorBrush = SolidColor(DesktopTheme.accent),
                 decorationBox = { inner ->
                     Box(
@@ -94,7 +91,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                             .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        if (query.isEmpty()) Text("Search fonts…", color = DesktopTheme.inkMuted, fontSize = 12.sp)
+                        if (query.isEmpty()) Text("Search fonts…", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                         inner()
                     }
                 },
@@ -113,8 +110,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                         Text(
                             text = fam,
                             color = if (active) DesktopTheme.accent else DesktopTheme.ink,
-                            fontSize = 12.sp,
-                            fontFamily = textFontFamily(fam),
+                            style = DesktopTheme.label.copy(fontFamily = textFontFamily(fam)),
                         )
                     }
                 }
@@ -147,8 +143,8 @@ internal fun SizePickerFlyout(selectedSize: Int, onPick: (Int) -> Unit, onDismis
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(sz.toString(), color = if (active) DesktopTheme.accent else DesktopTheme.ink, fontSize = 12.sp)
-                    Text("pt", color = DesktopTheme.inkMuted, fontSize = 10.sp)
+                    Text(sz.toString(), color = if (active) DesktopTheme.accent else DesktopTheme.ink, style = DesktopTheme.numeric)
+                    Text("pt", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 }
             }
         }
@@ -179,20 +175,20 @@ internal fun InkColorFlyout(
                     .fillMaxWidth()
                     .clip(DesktopTheme.popupRowShape)
                     .border(1.dp, DesktopTheme.hairline, DesktopTheme.popupRowShape)
-                    .clickable { onPick(0xFF18181B.toInt()) }
+                    .clickable { onPick(INK_MATRIX[0][0]) }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.size(14.dp).clip(DesktopTheme.controlShape).background(Color(0xFF18181B)))
-                Text("Automatic (Paper Ink)", color = DesktopTheme.ink, fontSize = 12.sp)
+                Box(Modifier.size(14.dp).clip(DesktopTheme.controlShape).background(Color(INK_MATRIX[0][0])))
+                Text("Automatic (paper ink)", color = DesktopTheme.ink, style = DesktopTheme.label)
             }
 
-            Text("INK PALETTE", color = DesktopTheme.inkMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            Text("Ink palette", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             InkMatrixGrid(selectedColor = selectedColor, onPick = onPick)
 
             if (recentColors.isNotEmpty()) {
-                Text("RECENT COLORS", color = DesktopTheme.inkMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                Text("Recent colours", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     recentColors.take(8).forEach { argb ->
                         Box(
@@ -217,13 +213,13 @@ internal fun InkColorFlyout(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Custom color…", color = DesktopTheme.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("Custom colour…", color = DesktopTheme.ink, style = DesktopTheme.label)
                 RibbonChevron(up = showCustomHsv)
             }
 
             if (showCustomHsv) {
                 ColourPickerPanel(
-                    title = "Custom Text Color",
+                    title = "Custom text colour",
                     initial = selectedColor,
                     onSet = onPick,
                     onCancel = onToggleCustomHsv,
@@ -271,7 +267,7 @@ internal fun HighlightFlyout(selected: Int, onPick: (Int?) -> Unit, onDismiss: (
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("HIGHLIGHT MARKER", color = DesktopTheme.inkMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            Text("Highlight marker", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 HIGHLIGHT_COLORS.forEach { (name, argb) ->
                     Box(
@@ -297,7 +293,7 @@ internal fun HighlightFlyout(selected: Int, onPick: (Int?) -> Unit, onDismiss: (
                     .padding(vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("No highlight", color = DesktopTheme.ink, fontSize = 12.sp)
+                Text("No highlight", color = DesktopTheme.ink, style = DesktopTheme.label)
             }
         }
     }
@@ -316,7 +312,7 @@ internal fun LineSpacingFlyout(current: Double, onPick: (Double) -> Unit, onDism
                 .padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text("LINE SPACING", color = DesktopTheme.inkMuted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+            Text("Line spacing", color = DesktopTheme.inkMuted, style = DesktopTheme.label, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             options.forEach { (label, value) ->
                 val active = abs(current - value) < 0.05
                 Row(
@@ -328,8 +324,8 @@ internal fun LineSpacingFlyout(current: Double, onPick: (Double) -> Unit, onDism
                         .padding(horizontal = 6.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, fontSize = 12.sp)
-                    Text(value.toString(), color = DesktopTheme.inkMuted, fontSize = 11.sp)
+                    Text(label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, style = DesktopTheme.label)
+                    Text(value.toString(), color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
                 }
             }
         }

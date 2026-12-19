@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "ui-ai-slop-cleanup"
+title = "Remove dead UI code, tighten copy to UK English, and fix visual/motion contract drift"
+description = "Deleted dead StylusSection/NavigationSection (moved barrelActionLabel to GestureActionControls), removed dead hoverCapsule/bandEdgeShade and unused import, switched drag ghost shadows to ReorderTokens, normalised TextFormattingFlyouts to DesktopTheme tokens and sentence case, tightened em-dash/LLM-style copy with consistent UK spelling across both shells, replaced 26-step card halo with a crisp hairline, aligned PageCounter/ZoomBadge and SplitLayout with glass tokens, switched Android chevron arrows to ChromeGlyph, gated UpdateDialog infinite transition on indeterminate progress, and critically damped FocusFloatingBar axis-swap spring."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: flat desktop bands and Android glass tokens aligned (PageCounter/ZoomBadge tonalElevation=0.dp, hairlineBorder, CAPSULE_CORNER_RADIUS_DP); tokens: TextFormattingFlyouts uses DesktopTheme.label/numeric and INK_MATRIX[0][0], drag ghosts use ReorderTokens.LIFT_ELEVATION_DP; glyph: ChromeGlyph.CHEVRON_* replaces Material Filled/Outlined KeyboardArrow* in AboutSection, SettingsScreen, and WorkspaceSection; copy: concise English sentence case with UK spelling across desktop and Android; tests: 1311/1311 desktop tests, StatusBandTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, GlassControlBorderGuardTest, ChromeGeometryGuardTest, PageCounterTest, :desktop:createDistributable, signed release APK updated on Google Drive."
+
+[[task]]
 id = "fix-selection-bar-edge-overflow"
 title = "Keep floating selection bars and submenus inside viewport bounds"
 description = "Android: passed safeInsets from PaneSelectionBars (SelectionBars.kt) into SelectionActionAnchor and PasteActionAnchor (SelectionActionAnchor.kt), extracted rememberSelectionBarFrame + SelectionBarFrame.offset, added widthIn(max = frame.maxWidthDp) so horizontalScroll engages on narrow viewports, and updated selectionBarOffset to clamp against all four safe insets. Desktop: passed ChromeInset from PageSheet.kt -> PageOverlays.kt -> SelectionBarHost (SelectionBar.kt), switched SelectionBarHost from pure arithmetic sizing to onSizeChanged measurement with density-scaled marginPx, clamped selectionBarOffset and paste-only pill against ChromeInset, and added ClampedDropPositionProvider + GlassPopup overload (GlassMotion.kt) so Recolour/Width submenus flip above near the bottom edge and clamp horizontally. Tests: added safe-inset assertions to SelectionActionAnchorTest and DesktopSelectionBarTest plus ClampedDropPositionProvider test; passed :app:testGithubDebugUnitTest (SelectionActionAnchorTest, DocsGuardTest, SourceStructureTest), :desktop:test (DesktopSelectionBarTest, GlassPopupGuardTest), and :desktop:createDistributable. No docs or README changes needed (internal layout clamp fix)."

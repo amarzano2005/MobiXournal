@@ -1,5 +1,8 @@
 package com.mobixournal.ui
 
+import com.mobixournal.design.DesignTokens
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -52,13 +55,14 @@ fun PageCounter(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(BADGE_CORNER)
+    val dark = chromeIsDark()
     Surface(
         modifier = modifier,
         shape = shape,
         color = rememberFloatingSurfaceColor(),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        tonalElevation = 3.dp,
-        shadowElevation = 2.dp,
+        border = BorderStroke(DesignTokens.HAIRLINE_STROKE_WIDTH_DP.dp, ModernTheme.hairlineBorder(dark)),
+        tonalElevation = 0.dp,
+        shadowElevation = DesignTokens.CAPSULE_SHADOW_DP.dp,
     ) {
         Text(
             text = pageLabel(currentPage, pageCount),
@@ -71,7 +75,7 @@ fun PageCounter(
 }
 
 /** Corner of the frosted pill both badges wear. */
-private val BADGE_CORNER = 14.dp
+private val BADGE_CORNER = DesignTokens.CAPSULE_CORNER_RADIUS_DP.dp
 
 /**
  * The always-visible zoom badge: [PageCounter]'s twin, stacked directly above it so the two read as
@@ -85,14 +89,15 @@ fun ZoomBadge(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(BADGE_CORNER)
+    val dark = chromeIsDark()
     Surface(
         // Clip before the click so the ripple stays inside the badge's rounded corners.
         modifier = modifier.clip(shape).clickable(onClick = onClick),
         shape = shape,
         color = rememberFloatingSurfaceColor(),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        tonalElevation = 3.dp,
-        shadowElevation = 2.dp,
+        border = BorderStroke(DesignTokens.HAIRLINE_STROKE_WIDTH_DP.dp, ModernTheme.hairlineBorder(dark)),
+        tonalElevation = 0.dp,
+        shadowElevation = DesignTokens.CAPSULE_SHADOW_DP.dp,
     ) {
         Text(
             text = zoomLabel(zoom),

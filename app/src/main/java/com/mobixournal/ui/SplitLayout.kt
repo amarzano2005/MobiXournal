@@ -341,38 +341,24 @@ private fun SplitHandleLane(dragging: Boolean) {
                 .background(colors.primary.copy(alpha = laneAlpha)),
         )
     }
-    // The rule itself, fading out at both ends instead of touching the chrome above and below — the
-    // modern read is "the sheets meet here", not "a divider was drawn".
+    // A crisp rule separating the two sheets.
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .width(RULE_WIDTH)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.08f to colors.onSurfaceVariant.copy(alpha = ruleAlpha),
-                    0.92f to colors.onSurfaceVariant.copy(alpha = ruleAlpha),
-                    1f to Color.Transparent,
-                ),
-            ),
+            .background(colors.onSurfaceVariant.copy(alpha = ruleAlpha)),
     )
-    // The grip: a frosted capsule with an accent core, lifted off the page by a soft shadow only
-    // while it is in hand — idle it is a quiet bead on the rule.
+    // The grip: a clean capsule with an accent core.
     Box(
         modifier = Modifier
             .width(gripWidth)
             .height(gripHeight)
-            .shadow(
-                elevation = if (dragging) 8.dp else 2.dp,
-                shape = Capsule,
-                clip = false,
-            )
             .clip(Capsule)
             .background(colors.surfaceContainerHighest.copy(alpha = gripAlpha))
             .border(
                 width = 1.dp,
                 color = if (dragging) colors.primary.copy(alpha = 0.55f)
-                else colors.outlineVariant.copy(alpha = 0.7f),
+                else com.mobixournal.ui.theme.ModernTheme.hairlineBorder(com.mobixournal.ui.theme.chromeIsDark()),
                 shape = Capsule,
             ),
         contentAlignment = Alignment.Center,

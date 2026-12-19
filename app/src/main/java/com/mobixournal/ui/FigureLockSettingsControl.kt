@@ -161,7 +161,7 @@ private fun FigureLockExplanation(locked: Boolean, modifier: Modifier = Modifier
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = if (locked) "Uniform scaling — vertices stay fixed" else "Unlocked — drag any vertex freely",
+            text = if (locked) "Uniform scaling (vertices stay fixed)" else "Unlocked (drag any vertex freely)",
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onSurface,
         )

@@ -3,7 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mobixournal.design.SettingsGlyph
 
-/** High-level categories grouping the seven dynamic Settings destinations. */
+/** High-level categories grouping the eight dynamic Settings destinations. */
 internal enum class SettingsGroupCategory(val title: String) {
     DRAFTING("Drafting"),
     INTERFACE("Interface"),
@@ -11,7 +11,7 @@ internal enum class SettingsGroupCategory(val title: String) {
 }
 
 /**
- * The seven consolidated Settings pages presented to the user, replacing the 14 static sections
+ * The eight consolidated Settings pages presented to the user, replacing the 14 static sections
  * while preserving all underlying [SettingsSection] search aliases and parity contracts.
  */
 internal enum class SettingsDestination(
@@ -34,7 +34,7 @@ internal enum class SettingsDestination(
     ),
     PALETTE_RING(
         title = "Palette & Ring",
-        subtitle = "Color swatches and pen-tip Ring",
+        subtitle = "Swatches and pen-tip Ring",
         category = SettingsGroupCategory.DRAFTING,
         icon = SettingsGlyph.RING.imageVector(),
     ),

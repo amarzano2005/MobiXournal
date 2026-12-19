@@ -220,7 +220,7 @@ private fun RecentColumn(
         Spacer(Modifier.height(4.dp))
         if (recents.isEmpty()) {
             Text(
-                "No notebook yet — Open… finds a .xopp or .mobix file.",
+                "No notebooks yet. Use Open… to pick a .xopp or .mobix file.",
                 color = ink.copy(alpha = MUTED_ALPHA),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -364,7 +364,7 @@ private fun SessionBadge(ink: Color, modifier: Modifier = Modifier) {
     ) {
         Icon(
             ChromeGlyph.RESTORE.imageVector(),
-            contentDescription = "From the previous session — not saved",
+            contentDescription = "From the previous session (unsaved)",
             tint = ink,
             modifier = Modifier.size(SESSION_BADGE_GLYPH_DP.dp),
         )
@@ -483,34 +483,17 @@ private fun EntryButton(
     }
 }
 
-/**
- * The lift under a card: a ring of one rectangle per step, falling off outward, in the theme's ink.
- *
- * The page's halo is the desk's own colour because a page is huge and its white edge does the lifting;
- * a card is a thumbnail on a near-black floor, where a near-black shadow is no shadow at all. The ink
- * is light on the dark theme and dark on the light one, so one call lifts a card on both. The falloff
- * is **squared** and made of many thin rings: rings of one alpha step each read as concentric outlines,
- * which is a frame drawn many times over. The reach is the **card's** share of its own width, capped by
- * the page's spread — ten dp around a thumbnail is an eighth of it, and a border again.
- */
+/** A crisp hairline outline framing a recent notebook thumbnail on the floor. */
 private fun DrawScope.drawCardHalo(sheet: Rect, ink: Color) {
-    val spread = minOf(DesignTokens.PAGE_SHADOW_DP.dp.toPx(), sheet.width * HALO_WIDTH_FRACTION)
-    val thickness = spread / HALO_STEPS
     val corner = SHEET_CORNER_DP.dp.toPx()
-    for (step in 0 until HALO_STEPS) {
-        val distance = spread * (step + 0.5f) / HALO_STEPS
-        val left = 1f - distance / spread
-        drawRoundRect(
-            color = ink.copy(alpha = CARD_HALO_ALPHA * left * left),
-            topLeft = Offset(sheet.left - distance - thickness / 2f, sheet.top - distance - thickness / 2f),
-            size = Size(
-                sheet.width + (distance + thickness / 2f) * 2f,
-                sheet.height + (distance + thickness / 2f) * 2f,
-            ),
-            cornerRadius = CornerRadius(corner + distance * CORNER_BLOOM),
-            style = Stroke(width = thickness),
-        )
-    }
+    val stroke = DesignTokens.HAIRLINE_STROKE_WIDTH_DP.dp.toPx()
+    drawRoundRect(
+        color = ink.copy(alpha = HAIRLINE_TINT),
+        topLeft = Offset(sheet.left - stroke / 2f, sheet.top - stroke / 2f),
+        size = Size(sheet.width + stroke, sheet.height + stroke),
+        cornerRadius = CornerRadius(corner + stroke / 2f),
+        style = Stroke(width = stroke),
+    )
 }
 
 private fun android.graphics.Bitmap.asImage(): ImageBitmap = asImageBitmap()
@@ -523,14 +506,6 @@ private const val SHEET_ASPECT = 0.707f
 
 /** A card's outline: the sheet's rectangle with a 3 dp corner, not a capsule. */
 private const val SHEET_CORNER_DP = 3f
-
-private const val CARD_HALO_ALPHA = 0.18f
-
-private const val HALO_STEPS = 26
-
-private const val CORNER_BLOOM = 0.4f
-
-private const val HALO_WIDTH_FRACTION = 0.06f
 
 private const val MUTED_ALPHA = 0.72f
 
@@ -554,7 +529,7 @@ private const val SPLIT_BADGE_RULE_DP = 9f
 
 /** What a screen reader says about a split card's capsule: both facts, and what the tap does. */
 private const val SPLIT_SESSION_DESCRIPTION =
-    "From the previous session, in split view — both halves reopen"
+    "From the previous session in split view (both halves reopen)"
 
 /** A card's remove mark: a small disc sitting on the sheet's corner, in the danger red. */
 private const val REMOVE_BUTTON_DP = 22f

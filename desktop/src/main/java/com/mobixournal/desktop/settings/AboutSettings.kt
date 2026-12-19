@@ -59,11 +59,11 @@ private fun AboutBuildGroup() {
     val icon = remember(isDark) { brandMark(isDark) }
     val updateAnswer = DesktopUpdates.answerLine()
     val statusText = when {
-        copied -> "Copied to the clipboard — paste it into your report."
+        copied -> "Copied to clipboard."
         updateAnswer != null -> updateAnswer
         else -> null
     }
-    SettingsGroup("MobiXournal Desktop") {
+    SettingsGroup("Build") {
         Row(
             modifier = Modifier.fillMaxWidth().padding(DesktopSpacing.space4),
             verticalAlignment = Alignment.CenterVertically,
@@ -141,7 +141,7 @@ private fun AboutBuildActions(
                 style = DesktopTheme.label,
                 minHeight = SettingsMetrics.CONTROL_HEIGHT,
                 onClick = { DesktopUpdates.offerOrCheck() },
-                modifier = Modifier.reportHelp("Asks GitHub whether a newer window is published."),
+                modifier = Modifier.reportHelp("Checks GitHub for a newer version."),
             )
             DesktopButton(
                 label = "Copy app details",
@@ -149,7 +149,7 @@ private fun AboutBuildActions(
                 style = DesktopTheme.label,
                 minHeight = SettingsMetrics.CONTROL_HEIGHT,
                 onClick = onCopyDetails,
-                modifier = Modifier.reportHelp("Version, Windows build and formats — the facts a report asks for."),
+                modifier = Modifier.reportHelp("Version, Windows build and supported formats."),
             )
         }
         AnimatedVisibility(
@@ -170,16 +170,16 @@ private fun AboutBuildActions(
 
 @Composable
 private fun AboutProjectGroup() {
-    SettingsGroup("Tell the project", summary = "Each card opens the project's own page in your browser.") {
+    SettingsGroup("Feedback", summary = "Opens the project page in your browser.") {
         Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
             SettingsAdaptiveGrid(itemCount = 2, columns = 2) { idx ->
                 val isBug = idx == 0
                 val glyph = if (isBug) ChromeGlyph.DESCRIPTION else ChromeGlyph.ADD
                 val title = if (isBug) "Report a problem" else "Suggest an idea"
                 val note = if (isBug) {
-                    "Opens the bug form: what you did, what happened, and the build in hand."
+                    "Report what you did, what happened, and your version details."
                 } else {
-                    "Opens the feature form: something you want to do that the app cannot do yet."
+                    "Suggest a feature or improvement."
                 }
                 val url = ProjectLinks.newIssue(if (isBug) ProjectLinks.BUG_TEMPLATE else ProjectLinks.FEATURE_TEMPLATE)
                 SettingsSchematicTile(
@@ -198,7 +198,7 @@ private fun AboutProjectGroup() {
         }
         SettingsRow(
             label = "Project repository",
-            note = "Source code, release downloads, and every report already filed.",
+            note = "Source code, releases and existing reports.",
         ) {
             DesktopButton(
                 label = "Open on GitHub",

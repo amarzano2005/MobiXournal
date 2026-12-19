@@ -17,8 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import com.mobixournal.design.ChromeGlyph
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -118,12 +117,12 @@ fun WorkspaceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
                 )
                 Spacer(Modifier.width(12.dp))
                 ControlHeader(
-                    title = "Customize rail & figure buttons",
-                    subtitle = "${visibleRailCount + visibleTopCount} buttons visible — tap to reorder or hide",
+                    title = "Customise rail & figure buttons",
+                    subtitle = "${visibleRailCount + visibleTopCount} buttons visible. Tap to reorder or hide.",
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = if (buttonsExpanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    imageVector = if (buttonsExpanded) ChromeGlyph.CHEVRON_UP.imageVector() else ChromeGlyph.CHEVRON_DOWN.imageVector(),
                     contentDescription = if (buttonsExpanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

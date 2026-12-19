@@ -429,7 +429,7 @@ private fun SetupPaperAndTemplatesColumn(
             Text("Paper", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!isSolid) {
                 Spacer(Modifier.height(4.dp))
-                Text("PDF or image background — paper ruling unavailable.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Paper ruling is unavailable on PDF or image backgrounds.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Spacer(Modifier.height(6.dp))
                 PaperPatternRow(selectedStyle = style, tint = pageTintForColor(colorArgb), enabled = true, tabletColumns = 6, onSelect = onStyleChange)

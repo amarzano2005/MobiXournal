@@ -73,7 +73,7 @@ internal fun PlotQuestionPreview(
     ) {
         pending.plotIn(PREVIEW_BOX, shapeInk.width.toDouble(), shapeInk.lineStyle)
     }
-    PlotInkPreview(source, "No graph yet — an equation and an open range draw it here")
+    PlotInkPreview(source, "Enter an equation and valid range to preview.")
 }
 
 /**

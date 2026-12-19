@@ -107,7 +107,7 @@ internal fun ColourPickerPanel(
         if (draft.invalid) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Not a #RRGGBB color — still showing ${ColourPicker.hex(draft.colour)}",
+                text = "Not a #RRGGBB colour. Showing ${ColourPicker.hex(draft.colour)}.",
                 color = DesktopTheme.danger,
                 style = DesktopTheme.label,
             )

@@ -253,7 +253,7 @@ private fun EntryColumn(
         Spacer(Modifier.height(4.dp))
         if (cards.isEmpty()) {
             Text(
-                "No notebook yet — Open… finds a .xopp or .mobix file.",
+                "No notebooks yet. Use Open… to pick a .xopp or .mobix file.",
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.body,
             )

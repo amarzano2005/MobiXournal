@@ -160,35 +160,6 @@ internal fun Modifier.hoverFill(
 }
 
 /**
- * A **glass capsule that answers the pointer inside its own fill** — the same hover step as [hoverFill],
- * drawn as the capsule's fill rather than as a second background laid over the first.
- *
- * The two are not interchangeable on a weighted child: an overlay is a layer of its own, and on a menu chip
- * inside a popup it could be painted at the label's bounds instead of the capsule's, lighting a corner of a
- * control the pointer was over. One background cannot disagree with the shape it fills. [active] keeps the
- * given fill, for a chip that is already picked.
- */
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-@Composable
-internal fun Modifier.hoverCapsule(
-    cornerRadius: Dp = DesktopTheme.capsuleRadius,
-    fill: Color = DesktopTheme.control,
-    hoverFill: Color = DesktopTheme.hoverSlot,
-    shadow: Dp = DesktopTheme.capsuleShadow,
-    active: Boolean = false,
-): Modifier {
-    var hovered by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(cornerRadius)
-    return this
-        .onPointerEvent(PointerEventType.Enter) { hovered = true }
-        .onPointerEvent(PointerEventType.Exit) { hovered = false }
-        .shadow(shadow, shape, clip = false)
-        .clip(shape)
-        .background(if (hovered && !active) hoverFill else fill)
-        .glassRim(cornerRadius)
-}
-
-/**
  * A **band** of chrome — the header, the status bar, the sidebar, a tool lane: one opaque tonal fill and
  * nothing else.
  *
@@ -237,60 +208,6 @@ internal val PillTextInset: Dp = com.mobixournal.design.PanelAir.PILL_TEXT_DP.dp
 
 /** Which side of a surface a band's shade falls on. */
 internal enum class BandEdge { TOP, BOTTOM, START, END }
-
-/**
- * A band's shade, cast **on the paper** along the canvas' edge — [DesktopTheme.bandEdgeShadow] across
- * [DesktopTheme.bandEdgeShadowWidth].
- *
- * A band's cast lift is all round, and on paper it is invisible: a white header over a white page needs an
- * edge facing the page, not a halo. That edge belongs to the paper, so the canvas draws it on its top and
- * on whichever sides a band stands beside — the lines then meet exactly at the page's corner, one frame,
- * with no step where the header's line would have crossed the sidebar beside it
- * (`docs/interface-contract.md` §1). Drawing it over the content is the point: a page is opaque, so a
- * `drawBehind` shade would never be seen.
- */
-@Composable
-internal fun Modifier.bandEdgeShade(edge: BandEdge): Modifier = bandEdge(edge)
-
-@Composable
-private fun Modifier.bandEdge(edge: BandEdge): Modifier {
-    val ink = DesktopTheme.bandEdgeShadow
-    if (ink.alpha <= 0f) return this
-    val reach = with(LocalDensity.current) { DesktopTheme.bandEdgeShadowWidth.toPx() }
-    val paint: DrawScope.() -> Unit = {
-        when (edge) {
-            BandEdge.TOP -> drawRect(
-                brush = Brush.verticalGradient(listOf(ink, Color.Transparent), startY = 0f, endY = reach),
-                topLeft = Offset(0f, 0f),
-                size = Size(size.width, reach),
-            )
-            BandEdge.BOTTOM -> drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, ink),
-                    startY = size.height - reach,
-                    endY = size.height,
-                ),
-                topLeft = Offset(0f, size.height - reach),
-                size = Size(size.width, reach),
-            )
-            BandEdge.START -> drawRect(
-                brush = Brush.horizontalGradient(listOf(ink, Color.Transparent), startX = 0f, endX = reach),
-                topLeft = Offset(0f, 0f),
-                size = Size(reach, size.height),
-            )
-            BandEdge.END -> drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Transparent, ink),
-                    startX = size.width - reach,
-                    endX = size.width,
-                ),
-                topLeft = Offset(size.width - reach, 0f),
-                size = Size(reach, size.height),
-            )
-        }
-    }
-    return drawWithContent { drawContent(); paint() }
-}
 
 /**
  * A **floating capsule** — the rail, the ribbon, the header's controls — the tablet's recipe in full:

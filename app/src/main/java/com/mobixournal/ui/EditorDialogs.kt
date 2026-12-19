@@ -297,9 +297,7 @@ fun TrapezoidAnglesDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Set the two angles the legs make with the longer base (left and right). Unequal " +
-                        "angles give unequal legs — a trapezoid with four different sides. The figure is " +
-                        "scaled to fit the drag, so the angles are what is kept exactly.",
+                    "Set the left and right base angles. The figure scales to fit your drag while preserving these angles.",
                     style = MaterialTheme.typography.bodySmall,
                 )
 
@@ -676,7 +674,7 @@ fun FunctionGraphDialog(
                     supportingText = {
                         Text(
                             if (compiled == null) {
-                                "Can't read that formula — try 2x^2, sin(x), x^2/4, 2(x+1), e^-x, sqrt(x)"
+                                "Can't read that formula. Try 2x^2, sin(x), x^2/4, 2(x+1), e^-x, or sqrt(x)."
                             } else {
                                 "Functions: ${FunctionPlot.FUNCTIONS.keys.sorted().joinToString(", ")}"
                             },

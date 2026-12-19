@@ -395,7 +395,7 @@ internal fun fitLabel(fit: FitMode): String = when (fit) {
 
 /** What that mode means, in one sentence — the band's tip rather than a second label on it. */
 internal fun fitTip(fit: FitMode): String = when (fit) {
-    FitMode.NONE -> "Free zoom — the scale you set last"
+    FitMode.NONE -> "Free zoom (last scale used)"
     FitMode.WIDTH -> "The page's width fills the window"
     FitMode.PAGE, FitMode.AUTO -> "The whole page is in view"
 }

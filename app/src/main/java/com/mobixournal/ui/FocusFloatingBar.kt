@@ -261,7 +261,7 @@ private class FocusBarMotionState(
         }
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         if (step.axisChanged) {
-            scope.launch { jelly.snapTo(0.95f); jelly.animateTo(1f, spring(dampingRatio = 0.88f, stiffness = 420f)) }
+            scope.launch { jelly.snapTo(0.95f); jelly.animateTo(1f, spring(dampingRatio = 1.0f, stiffness = 420f)) }
         }
     }
 

@@ -131,7 +131,7 @@ fun AboutSection() {
     )
 
     Spacer(Modifier.height(SettingsGroupGap))
-    SettingsGroupTitle("Tell the project")
+    SettingsGroupTitle("Feedback")
     ProjectDoors(open)
     // The facts a report asks for sit **under the doors they are pasted into**, in a card of their own so
     // the pill has the card's edge to sit against instead of floating a few dp wider than every other
@@ -237,13 +237,13 @@ private fun ProjectDoors(open: (String) -> Unit) {
         DoorCard(
             icon = ChromeGlyph.DESCRIPTION.imageVector(),
             title = "Report a problem",
-            note = "Opens the bug form: what you did, what happened, and the build in hand.",
+            note = "Report what you did, what happened, and your version details.",
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { open(ProjectLinks.newIssue(ProjectLinks.BUG_TEMPLATE)) }
         DoorCard(
             icon = ChromeGlyph.ADD.imageVector(),
             title = "Suggest an idea",
-            note = "Opens the feature form: something you want to do that the app cannot do yet.",
+            note = "Suggest a feature or improvement.",
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { open(ProjectLinks.newIssue(ProjectLinks.FEATURE_TEMPLATE)) }
     }
@@ -421,7 +421,7 @@ private fun DoorCard(
                 SectionGlyph(icon)
                 Spacer(Modifier.weight(1f))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -477,7 +477,7 @@ private fun DisclosureRow(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                ChromeGlyph.CHEVRON_RIGHT.imageVector(),
                 contentDescription = if (expanded) "Collapse $title" else "Expand $title",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.rotate(if (expanded) 90f else 0f),

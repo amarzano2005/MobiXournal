@@ -1,5 +1,4 @@
 package com.mobixournal.desktop.sheet
-import com.mobixournal.desktop.tools.glassCapsule
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.pointerBarrier
 import com.mobixournal.desktop.ink.of

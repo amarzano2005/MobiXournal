@@ -279,7 +279,7 @@ private fun ColorAndHighlightControls(
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
             RibbonSplitColorButton(
-                tooltip = "Text color",
+                tooltip = "Text colour",
                 barColor = Color(currentInk),
                 active = false,
                 onApply = onApplyActiveInk,
@@ -292,7 +292,7 @@ private fun ColorAndHighlightControls(
         }
         Box {
             RibbonSplitColorButton(
-                tooltip = if (isHighlighted) "Remove highlight" else "Highlight color",
+                tooltip = if (isHighlighted) "Remove highlight" else "Highlight colour",
                 barColor = Color(activeHighlight),
                 active = isHighlighted,
                 onApply = onApplyActiveHighlight,
@@ -327,7 +327,7 @@ private fun ParagraphControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RibbonTooltipBox("Align left", "Ctrl+L") { AlignGlyphButton(TextAlign.LEFT, currentAlign == TextAlign.LEFT) { textBox.setAlign(TextAlign.LEFT) } }
-        RibbonTooltipBox("Center", "Ctrl+E") { AlignGlyphButton(TextAlign.CENTER, currentAlign == TextAlign.CENTER) { textBox.setAlign(TextAlign.CENTER) } }
+        RibbonTooltipBox("Centre", "Ctrl+E") { AlignGlyphButton(TextAlign.CENTER, currentAlign == TextAlign.CENTER) { textBox.setAlign(TextAlign.CENTER) } }
         RibbonTooltipBox("Align right", "Ctrl+R") { AlignGlyphButton(TextAlign.RIGHT, currentAlign == TextAlign.RIGHT) { textBox.setAlign(TextAlign.RIGHT) } }
         RibbonTooltipBox("Justify") { AlignGlyphButton(TextAlign.JUSTIFY, currentAlign == TextAlign.JUSTIFY) { textBox.setAlign(TextAlign.JUSTIFY) } }
     }

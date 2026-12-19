@@ -101,7 +101,7 @@ enum class DesktopSettingSection(
     ),
     PALETTE_RING(
         "Palette & Ring",
-        "Color swatches and the pen-tip ring.",
+        "Colour swatches and the pen-tip ring.",
         "palette ring radial hud pen-tip colour color swatch favourites favorites add remove delete " +
             "redefine restore reset width thickness line style dashed wheel summon key",
         SettingsGlyph.RING,
@@ -320,7 +320,7 @@ private fun StylusAreaGroup(policy: DesktopSettingsState) {
     SettingsGroup("Active area") {
         SettingsChoiceRow(
             label = "Mapped surface",
-            note = "Full uses the complete tablet surface; Tablet maps a centered portion.",
+            note = "Full uses the complete tablet surface; Tablet maps a centred portion.",
             options = TabletArea.entries,
             selected = policy.activeArea,
             optionLabel = { it.label },

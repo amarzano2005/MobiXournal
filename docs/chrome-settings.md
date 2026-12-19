@@ -142,7 +142,7 @@ queries to their sections and requires every section to carry aliases and answer
 result names the area it lives in (`areaOf`), so a hit found by an alias still says where the setting
 belongs; opening one goes straight to the section. `SettingsAreaTest` pins the structure the whole
 screen rests on: the areas cover every section exactly once (an unlisted section would be unreachable)
-and no area owns a single child (a one-child area is a tap that explains nothing). Section bodies live in `*Section.kt` files (`StylusSection.kt`, `EditorSection.kt`, `FocusModeSection.kt`, …, `ShortcutsSection.kt`):
+and no area owns a single child (a one-child area is a tap that explains nothing). Section bodies live in `*Section.kt` files (`PenInputSection.kt`, `EditorSection.kt`, `FocusModeSection.kt`, …, `ShortcutsSection.kt`):
 
 - **Focus mode (`FocusModeSection.kt`):** live floating-bar preview with hold-and-drag slot reordering, inline `+` / remove badge, and categorized chip catalog (`3–10 slots`).
 - **Ring (`RingSection.kt`):** interactive pen-tip ring preview stored under `ring.slots` (`RadialHud.encodeSlots`; absent = factory defaults).

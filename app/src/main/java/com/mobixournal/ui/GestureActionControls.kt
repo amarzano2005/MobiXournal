@@ -101,3 +101,12 @@ private fun GestureVariantControl(
         }
     }
 }
+
+/** The name a [BarrelAction] wears wherever the user picks one. */
+fun barrelActionLabel(action: BarrelAction): String = when (action) {
+    BarrelAction.HUD -> "Ring"
+    BarrelAction.HAND -> "Hand (pan)"
+    BarrelAction.SELECT -> "Select"
+    BarrelAction.SELECT_LASSO -> "Select · Lasso"
+    else -> action.name.lowercase().replaceFirstChar(Char::uppercase)
+}

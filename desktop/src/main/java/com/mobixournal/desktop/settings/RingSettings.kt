@@ -85,7 +85,7 @@ internal fun RingSettings(policy: DesktopSettingsState) {
         RingDrawing(policy)
         SettingsCommand(
             label = "Add a position",
-            note = "One more face, at the end of Ring — up to ${RadialHud.MAX_SLOTS}.",
+            note = "Add a slot to the Ring (up to ${RadialHud.MAX_SLOTS}).",
             onClick = ring::addPosition,
         )
         SettingsResetFooter(
@@ -95,8 +95,8 @@ internal fun RingSettings(policy: DesktopSettingsState) {
     }
     RingSummonGroup(policy)
     SettingsNote(
-        "Click a face to give it a colour, a tool or a width — or to take it off. " +
-            "A ring with no faces does not open.",
+        "Click a slot to assign a colour, tool or width, or remove it. " +
+            "An empty Ring does not open.",
     )
 }
 
@@ -368,7 +368,7 @@ private fun RingSummonGroup(policy: DesktopSettingsState) {
     SettingsGroup("Shortcut") {
         SettingsRow(
             label = "Key",
-            note = "Click, then press a key — a pen button a driver turns into one works here too.",
+            note = "Click, then press a key (or a mapped pen button).",
             onClick = { policy.armShortcut(id) },
         ) {
             when {

@@ -33,7 +33,7 @@ class StatusBandTest {
     fun `each fit mode explains itself in one sentence`() {
         assertEquals("The page's width fills the window", fitTip(FitMode.WIDTH))
         assertEquals("The whole page is in view", fitTip(FitMode.PAGE))
-        assertEquals("Free zoom — the scale you set last", fitTip(FitMode.NONE))
+        assertEquals("Free zoom (last scale used)", fitTip(FitMode.NONE))
     }
 
     @Test

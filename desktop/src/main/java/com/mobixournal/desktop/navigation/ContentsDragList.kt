@@ -188,7 +188,7 @@ private fun ContentsDragGhost(row: OutlineRow, topPx: () -> Float, heightPx: Int
     Surface(
         shape = DesktopTheme.controlShape,
         color = DesktopTheme.popupSurface,
-        shadowElevation = 8.dp,
+        shadowElevation = ReorderTokens.LIFT_ELEVATION_DP.dp,
         border = BorderStroke(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA)),
         modifier = Modifier
             .fillMaxWidth()

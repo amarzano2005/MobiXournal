@@ -24,7 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.mobixournal.design.ChromeGlyph
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -691,7 +691,7 @@ internal fun SectionRow(
         }
         Spacer(Modifier.width(6.dp))
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ChromeGlyph.CHEVRON_RIGHT.imageVector(),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             modifier = Modifier.size(18.dp),

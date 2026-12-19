@@ -148,12 +148,17 @@ private fun UpdateProgress() {
     val fraction = DesktopUpdates.progress.coerceIn(0f, 1f)
     val total = DesktopUpdates.totalBytes
     val known = total > 0L
-    val shift by rememberInfiniteTransition(label = "download").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1_200, easing = LinearEasing)),
-        label = "shift",
-    )
+    val shift = if (known) {
+        0f
+    } else {
+        val animated by rememberInfiniteTransition(label = "download").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1_200, easing = LinearEasing)),
+            label = "shift",
+        )
+        animated
+    }
     val accent = DesktopTheme.accent
     val track = DesktopTheme.panelField
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
