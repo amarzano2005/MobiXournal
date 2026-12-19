@@ -1,6 +1,7 @@
 package com.mobixournal.render
 
 import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.SplineNode
 import com.mobixournal.format.model.StrokePoint
@@ -230,9 +231,15 @@ object SplineInk {
         )
     }
 
-    fun restyle(element: SplineElement, color: Int?, widthPt: Double?): SplineElement {
+    fun restyle(
+        element: SplineElement,
+        color: Int?,
+        widthPt: Double?,
+        lineStyle: LineStyle? = null,
+    ): SplineElement {
         var e = if (color != null) element.copy(color = color) else element
         if (widthPt != null) e = e.copy(width = widthPt)
+        if (lineStyle != null) e = e.copy(lineStyle = lineStyle)
         return e
     }
 }

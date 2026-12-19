@@ -18,6 +18,7 @@ import com.mobixournal.desktop.tools.rememberClosingValue
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,6 +112,12 @@ data class SelectionBarUi(
     val widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
     /** Re-width what is caught with one slot from [widthSlots] — one undoable edit. */
     val onPickWidth: (Float) -> Unit = {},
+    /** Whether the current selection contains an element that supports [com.mobixournal.format.model.LineStyle]. */
+    val supportsLineStyle: Boolean = false,
+    /** Current shared line style when a single style-bearing element is selected, or null otherwise. */
+    val currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
+    /** Restyle what is caught with one [com.mobixournal.format.model.LineStyle] — one undoable edit. */
+    val onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit = {},
     /** The tool the pencil names, printed in its tooltip (`Table`, `Plot`, …). */
     val editLabel: String = "",
     /** Direct spline knot & loop actions when a single spline is selected. */
@@ -359,11 +366,21 @@ internal fun SelectionBar(
                 popupPositionProvider = menuPosition,
                 onDismissRequest = { widthGuard.closed(Unit); widthOpen = false },
             ) {
-                WidthPickerStrip(widths = ui.widthSlots) { width ->
-                    ui.onPickWidth(width)
-                    widthGuard.closed(Unit)
-                    widthOpen = false
-                }
+                WidthAndStyleStrip(
+                    widths = ui.widthSlots,
+                    onPickWidth = { width ->
+                        ui.onPickWidth(width)
+                        widthGuard.closed(Unit)
+                        widthOpen = false
+                    },
+                    supportsLineStyle = ui.supportsLineStyle,
+                    currentLineStyle = ui.currentLineStyle,
+                    onPickLineStyle = { style ->
+                        ui.onPickLineStyle(style)
+                        widthGuard.closed(Unit)
+                        widthOpen = false
+                    },
+                )
             }
         }
     }
@@ -371,42 +388,60 @@ internal fun SelectionBar(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WidthPickerStrip(widths: List<Float>, onPick: (Float) -> Unit) {
+private fun WidthAndStyleStrip(
+    widths: List<Float>,
+    onPickWidth: (Float) -> Unit,
+    supportsLineStyle: Boolean,
+    currentLineStyle: com.mobixournal.format.model.LineStyle?,
+    onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit,
+) {
     val maxWidth = widths.maxOrNull()?.takeIf { it > 0f } ?: 2.6f
-    Row(
-        Modifier.glassSurface().padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.glassSurface().padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        widths.forEachIndexed { index, width ->
-            var hovered by remember { mutableStateOf(false) }
-            val label = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" }
-            val barHeight = if (maxWidth > 6f) ((width / maxWidth) * 6f).coerceIn(1.5f, 6f).dp else width.coerceIn(1f, 6f).dp
-            Row(
-                Modifier
-                    .background(
-                        if (hovered) DesktopTheme.hoverSlot else Color.Transparent,
-                        DesktopTheme.controlShape,
-                    )
-                    .onPointerEvent(PointerEventType.Enter) { hovered = true }
-                    .onPointerEvent(PointerEventType.Exit) { hovered = false }
-                    .pointerInput(width) { detectTapGestures { onPick(width) } }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            widths.forEachIndexed { index, width ->
+                var hovered by remember { mutableStateOf(false) }
+                val label = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" }
+                val barHeight = if (maxWidth > 6f) ((width / maxWidth) * 6f).coerceIn(1.5f, 6f).dp else width.coerceIn(1f, 6f).dp
+                Row(
                     Modifier
-                        .width(14.dp)
-                        .height(barHeight)
-                        .background(DesktopTheme.chromeInk, DesktopTheme.controlShape),
-                )
-                Text(
-                    text = "$label · ${formatWidthPt(width)} pt",
-                    color = DesktopTheme.ink,
-                    style = DesktopTheme.numeric,
-                )
+                        .height(28.dp)
+                        .background(
+                            if (hovered) DesktopTheme.hoverSlot else DesktopTheme.panel.copy(alpha = 0.45f),
+                            DesktopTheme.controlShape,
+                        )
+                        .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                        .onPointerEvent(PointerEventType.Enter) { hovered = true }
+                        .onPointerEvent(PointerEventType.Exit) { hovered = false }
+                        .pointerInput(width) { detectTapGestures { onPickWidth(width) } }
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .width(14.dp)
+                            .height(barHeight)
+                            .background(DesktopTheme.chromeInk, DesktopTheme.controlShape),
+                    )
+                    Text(
+                        text = "$label · ${formatWidthPt(width)} pt",
+                        color = DesktopTheme.ink,
+                        style = DesktopTheme.numeric,
+                    )
+                }
             }
+        }
+        if (supportsLineStyle) {
+            com.mobixournal.desktop.tools.LineStylePicker(
+                lineStyle = currentLineStyle,
+                onPick = onPickLineStyle,
+            )
         }
     }
 }
@@ -433,14 +468,14 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
     BarButton(ChromeGlyph.DUPLICATE, ui.enabled(SelectionAction.DUPLICATE), "Duplicate", "Ctrl+D") {
         ui.onAction(SelectionAction.DUPLICATE)
     }
-    BarDivider()
+    Spacer(Modifier.width(8.dp))
     BarButton(ChromeGlyph.RECOLOUR, ui.enabled(SelectionAction.RECOLOUR), "Recolour", "", active = recolourOpen) {
         onRecolour()
     }
-    BarButton(ChromeGlyph.WIDTH, ui.enabled(SelectionAction.WIDTH), "Line width", "", active = widthOpen) {
+    BarButton(ChromeGlyph.WIDTH, ui.enabled(SelectionAction.WIDTH), "Width and line style", "", active = widthOpen) {
         onWidth()
     }
-    BarDivider()
+    Spacer(Modifier.width(8.dp))
     ui.aspectLocked?.let { locked ->
         val glyph = if (locked) ChromeGlyph.ASPECT_LOCK else ChromeGlyph.ASPECT_UNLOCK
         val label = if (locked) "Unlock proportions" else "Lock proportions"
@@ -475,12 +510,7 @@ private fun androidx.compose.foundation.layout.RowScope.SplineSelectionCommands(
             accented = ui.splineClosed,
         ) { ui.onAction(SelectionAction.SPLINE_TOGGLE_CLOSED) }
     }
-    BarDivider()
-}
-
-@Composable
-private fun BarDivider() {
-    Box(Modifier.width(1.dp).height(16.dp).background(DesktopTheme.hairline))
+    Spacer(Modifier.width(8.dp))
 }
 
 /** One square control: 32 dp, hover fill, the accent when it is the open menu, dimmed when unavailable. */
@@ -553,7 +583,7 @@ private val BAR_GLYPH = 18.dp
  * were drawn, which put the bar's measured centre half a button off and made its clamp a button too narrow.
  */
 internal const val BAR_BUTTONS = 8
-internal const val BAR_DIVIDERS = 2
+internal const val BAR_DIVIDERS = 0
 
 /** The stand-in draws **Paste** and nothing else, so its width is one square with no divider. */
 internal const val PASTE_ONLY_BUTTONS = 1
@@ -570,6 +600,8 @@ internal fun selectionBarUi(
     onPickColour: (Int) -> Unit = {},
     widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
     onPickWidth: (Float) -> Unit = {},
+    supportsLineStyle: Boolean = false,
+    onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit = {},
     onAction: (SelectionAction) -> Unit = {},
 ): SelectionBarUi {
     val selection = tab?.selection
@@ -581,10 +613,17 @@ internal fun selectionBarUi(
     val element = target?.let { ref ->
         page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
-    val spline = element as? com.mobixournal.format.model.SplineElement
-    val aspectLocked = refs.singleOrNull()?.let { ref ->
-        page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex).desktopAspectLocked()
+    val singleEl = refs.singleOrNull()?.let { ref ->
+        page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
+    val currentLineStyle = when (singleEl) {
+        is com.mobixournal.format.model.Stroke -> singleEl.lineStyle
+        is com.mobixournal.format.model.ParametricShapeElement -> singleEl.lineStyle
+        is com.mobixournal.format.model.SplineElement -> singleEl.lineStyle
+        else -> null
+    }
+    val spline = element as? com.mobixournal.format.model.SplineElement
+    val aspectLocked = singleEl.desktopAspectLocked()
     return SelectionBarUi(
         hasSelection = !refs.isEmpty(),
         hasClipboard = !clipboard.isEmpty || clipboard.hasSystemImage(),
@@ -602,6 +641,9 @@ internal fun selectionBarUi(
         onPickColour = onPickColour,
         widthSlots = widthSlots,
         onPickWidth = onPickWidth,
+        supportsLineStyle = supportsLineStyle,
+        currentLineStyle = currentLineStyle,
+        onPickLineStyle = onPickLineStyle,
         onAction = onAction,
     )
 }

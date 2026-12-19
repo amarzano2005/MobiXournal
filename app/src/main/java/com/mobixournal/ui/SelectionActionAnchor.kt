@@ -161,6 +161,7 @@ fun SelectionActionAnchor(
     val caps = com.mobixournal.ui.theme.rememberClosingArgument(liveCaps) ?: SelectionBarCapabilities()
     val selectedShape = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedShape())
     val selectedStroke = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedStroke())
+    val selectedSpline = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedSpline())
     val selectedText = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedText())
     val selectedTextPage = com.mobixournal.ui.theme.rememberClosingArgument(
         surface?.singleSelectedTextPage()?.takeIf { it >= 0 },
@@ -186,6 +187,10 @@ fun SelectionActionAnchor(
         palette = palette,
         onReWidth = { w -> surface?.restyleSelection(null, w.toDouble(), scaleHighlighter = !onlyHighlighters) },
         widthSlots = if (onlyHighlighters) settings.highlighterWidths else settings.penWidths,
+        onReStyle = if (onlyHighlighters) null else ({ style -> surface?.restyleSelection(null, null, lineStyle = style) }),
+        currentLineStyle = selectedStroke?.lineStyle
+            ?: selectedShape?.lineStyle
+            ?: selectedSpline?.lineStyle,
         canEditShape = caps.canEditShape,
         onEditShape = { surface?.singleSelectedShape()?.let { ui.openShapeInspector(it) } },
         canEditPlot = caps.canEditPlot,

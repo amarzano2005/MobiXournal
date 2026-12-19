@@ -4,15 +4,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +20,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.LineStyle
 import com.mobixournal.ui.theme.glassControlBorder
@@ -34,50 +37,51 @@ internal val LINE_STYLE_LABELS: List<Pair<LineStyle, String>> = listOf(
 )
 
 /**
- * The four line styles as one compact row of chips — the **Line style** section of the Colour & size
- * pop-up. There is no rail slot for style any more: line style is set where the colour and the width
- * are, so the choice is one tap away instead of behind its own button.
- *
- * The row wraps onto a second line rather than scrolling, so every style stays reachable in a menu
- * that is deliberately short.
+ * The four line styles as one compact row of glyph-only controls with hairline `glassControlBorder`
+ * framing and accessible labels. Used by both the Colour & size pop-up and the selection bar's
+ * combined Width & line style pop-up.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LineStyleChips(lineStyle: LineStyle, onLineStyle: (LineStyle) -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+internal fun LineStyleGlyphRow(
+    lineStyle: LineStyle?,
+    onLineStyle: (LineStyle) -> Unit,
+    modifier: Modifier = Modifier,
+    equalWidth: Boolean = false,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         for ((style, label) in LINE_STYLE_LABELS) {
-            val selected = style == lineStyle
-            val ink = if (selected) {
+            val isSelected = style == lineStyle
+            val ink = if (isSelected) {
                 MaterialTheme.colorScheme.onPrimaryContainer
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .then(if (equalWidth) Modifier.weight(1f) else Modifier.size(width = 34.dp, height = 30.dp))
+                    .height(30.dp)
+                    .clip(shape)
                     .background(
-                        if (selected) {
+                        if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                         },
                     )
-                    .glassControlBorder(RoundedCornerShape(8.dp), selected = selected)
-                    .clickable { onLineStyle(style) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .glassControlBorder(shape, selected = isSelected, accentAlpha = 0.55f)
+                    .semantics {
+                        contentDescription = label
+                        selected = isSelected
+                    }
+                    .clickable(role = Role.RadioButton) { onLineStyle(style) },
             ) {
                 LineStyleGlyph(style = style, tint = ink)
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink,
-                )
             }
         }
     }
@@ -85,7 +89,7 @@ internal fun LineStyleChips(lineStyle: LineStyle, onLineStyle: (LineStyle) -> Un
 
 @Composable
 private fun LineStyleGlyph(style: LineStyle, tint: Color) {
-    Canvas(modifier = Modifier.size(width = 20.dp, height = 10.dp)) {
+    Canvas(modifier = Modifier.size(width = 22.dp, height = 10.dp)) {
         val y = size.height / 2f
         val stroke = 2.dp.toPx()
         val effect = when (style) {

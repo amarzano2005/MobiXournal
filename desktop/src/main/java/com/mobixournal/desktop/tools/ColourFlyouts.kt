@@ -209,7 +209,7 @@ internal fun StrokeSlot(
     }
 }
 
-/** The panel behind that slot: the swatches, the four patterns and the three widths, in that order. */
+/** The panel behind that slot: swatches above, horizontal S/M/L and glyph-only line styles below. */
 @Composable
 internal fun StrokeFlyout(
     ink: DesktopInk,
@@ -222,7 +222,10 @@ internal fun StrokeFlyout(
     onAddColour: () -> Unit,
     widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
 ) {
-    Column(Modifier.glassSurface().padding(6.dp)) {
+    Column(
+        Modifier.glassSurface().padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         SwatchRow(
             palette = palette,
             current = ink.colour,
@@ -231,8 +234,13 @@ internal fun StrokeFlyout(
             onEditCustom = onEditCustom,
             onAddColour = onAddColour,
         )
-        LineStylePicker(lineStyle = ink.lineStyle, onPick = onLineStyle)
-        WidthRow(ink = ink, widths = widthSlots, onPick = onWidth)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WidthRow(ink = ink, widths = widthSlots, onPick = onWidth)
+            LineStylePicker(lineStyle = ink.lineStyle, onPick = onLineStyle)
+        }
     }
 }
 
@@ -333,57 +341,64 @@ private fun ColourSwatch(colour: Int, current: Int?, onPick: (Int) -> Unit) {
 }
 
 /**
- * The pen's **line style**, as the tablet's colour-and-size pop-up offers it: four chips under the
- * swatches, the live one wearing the steel. It belongs to the ink, like the colour and the width, so the
- * next stroke — and the next figure — is drawn with the pattern the chip names.
+ * The pen's **line style** as four compact glyph-only controls with hairline borders and hover
+ * tooltips — shared by [StrokeFlyout], [PaletteFlyout], and the selection bar's style strip.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun LineStylePicker(lineStyle: LineStyle, onPick: (LineStyle) -> Unit) {
+internal fun LineStylePicker(lineStyle: LineStyle?, onPick: (LineStyle) -> Unit) {
     Row(
-        Modifier.padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(InkSlotMetrics.swatchGap),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for ((style, label) in LINE_STYLE_LABELS) {
+            var hovered by remember { mutableStateOf(false) }
             val picked = style == lineStyle
             val ink = if (picked) DesktopTheme.ink else DesktopTheme.inkSecondary
-            Row(
-                Modifier
-                    .background(
-                        if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                        DesktopTheme.controlShape,
-                    )
-                    .hoverFill(DesktopTheme.controlShape, active = picked)
-                    .pointerInput(style) { detectTapGestures { onPick(style) } }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Canvas(Modifier.size(width = 16.dp, height = 8.dp)) {
-                    val y = size.height / 2f
-                    val stroke = 1.8.dp.toPx()
-                    val effect = when (style) {
-                        LineStyle.PLAIN -> null
-                        LineStyle.DASHED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                            floatArrayOf(4.dp.toPx(), 2.5.dp.toPx()), 0f,
+            val border = if (picked) DesktopTheme.accent.copy(alpha = 0.55f) else DesktopTheme.hairline
+            Box {
+                Box(
+                    Modifier
+                        .size(width = 34.dp, height = 28.dp)
+                        .background(
+                            if (picked) DesktopTheme.activeSlot else DesktopTheme.panel.copy(alpha = 0.45f),
+                            DesktopTheme.controlShape,
                         )
-                        LineStyle.DASH_DOT -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                            floatArrayOf(5.dp.toPx(), 2.dp.toPx(), 1.2.dp.toPx(), 2.dp.toPx()), 0f,
-                        )
-                        LineStyle.DOTTED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                            floatArrayOf(1.dp.toPx(), 2.5.dp.toPx()), 0f,
+                        .border(1.dp, border, DesktopTheme.controlShape)
+                        .hoverFill(DesktopTheme.controlShape, active = picked)
+                        .onPointerEvent(PointerEventType.Enter) { hovered = true }
+                        .onPointerEvent(PointerEventType.Exit) { hovered = false }
+                        .pointerInput(style) { detectTapGestures { onPick(style) } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(width = 20.dp, height = 8.dp)) {
+                        val y = size.height / 2f
+                        val stroke = 1.8.dp.toPx()
+                        val effect = when (style) {
+                            LineStyle.PLAIN -> null
+                            LineStyle.DASHED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                                floatArrayOf(5.dp.toPx(), 2.5.dp.toPx()), 0f,
+                            )
+                            LineStyle.DASH_DOT -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                                floatArrayOf(6.dp.toPx(), 2.dp.toPx(), 1.2.dp.toPx(), 2.dp.toPx()), 0f,
+                            )
+                            LineStyle.DOTTED -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                                floatArrayOf(1.dp.toPx(), 2.5.dp.toPx()), 0f,
+                            )
+                        }
+                        drawLine(
+                            color = ink,
+                            start = Offset(stroke / 2f, y),
+                            end = Offset(size.width - stroke / 2f, y),
+                            strokeWidth = stroke,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            pathEffect = effect,
                         )
                     }
-                    drawLine(
-                        color = ink,
-                        start = androidx.compose.ui.geometry.Offset(stroke / 2f, y),
-                        end = androidx.compose.ui.geometry.Offset(size.width - stroke / 2f, y),
-                        strokeWidth = stroke,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        pathEffect = effect,
-                    )
                 }
-                Text(label, color = ink, style = DesktopTheme.label)
+                if (hovered) {
+                    StripPill(label = label, accent = "", offset = IntOffset(0, 34))
+                }
             }
         }
     }
@@ -451,7 +466,7 @@ private fun AddSwatch(onAdd: () -> Unit) {
     }
 }
 
-/** The three width slots, as the row the stroke panel prints under the patterns. */
+/** The three width slots as one compact horizontal row beside the line-style glyphs. */
 @Composable
 private fun WidthRow(
     ink: DesktopInk,
@@ -464,30 +479,32 @@ private fun WidthRow(
         PenPalette.widthSlot(ink.width, widths)
     }
     Row(
-        Modifier.padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(InkSlotMetrics.swatchGap),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         widths.forEachIndexed { index, width ->
             val active = index == picked
-            Column(
+            val border = if (active) DesktopTheme.accent.copy(alpha = 0.55f) else DesktopTheme.hairline
+            Row(
                 Modifier
+                    .height(28.dp)
                     .background(
-                        if (active) DesktopTheme.activeSlot else Color.Transparent,
+                        if (active) DesktopTheme.activeSlot else DesktopTheme.panel.copy(alpha = 0.45f),
                         DesktopTheme.controlShape,
                     )
+                    .border(1.dp, border, DesktopTheme.controlShape)
                     .hoverFill(DesktopTheme.controlShape, active = active)
                     .pointerInput(width) { detectTapGestures { onPick(width) } }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Box(
                     Modifier
-                        .size(dotSize(width, widths))
+                        .size(dotSize(width, widths).coerceAtMost(12.dp))
                         .background(Color(ink.colour), CircleShape)
                         .border(1.dp, DesktopTheme.inkMuted, CircleShape),
                 )
-                Spacer(Modifier.height(6.dp))
                 Text(
                     text = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" },
                     color = if (active) DesktopTheme.ink else DesktopTheme.inkSecondary,

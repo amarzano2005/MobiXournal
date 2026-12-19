@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -210,7 +211,6 @@ private fun FocusStrokeToolSlot(
         }
         MenuChevron()
         ToolbarMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, fill = rememberPopupPanelColor()) {
-            MenuHeading(heading)
             ColorPaletteRows(
                 selected = style.color,
                 palette = style.palette,
@@ -218,17 +218,25 @@ private fun FocusStrokeToolSlot(
                 onEditCustom = { editingCustom = true; menuOpen = false },
                 onAdd = { addingColor = true; menuOpen = false },
                 compact = true,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            MenuHeading("Size")
-            WidthSlotBar(
-                width = style.width,
-                widthSlots = style.widthSlots,
-                onWidth = { pt -> style.onWidth(pt) },
-                onEditSlot = { i -> editingSlot = i; menuOpen = false },
-            )
-            if (showLineStyle) {
-                MenuHeading("Line style")
-                LineStyleChips(lineStyle = style.lineStyle, onLineStyle = style.onLineStyle)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WidthSlotBar(
+                    width = style.width,
+                    widthSlots = style.widthSlots,
+                    onWidth = { pt -> style.onWidth(pt) },
+                    onEditSlot = { i -> editingSlot = i; menuOpen = false },
+                    showValues = !showLineStyle,
+                    modifier = if (showLineStyle) Modifier else Modifier.fillMaxWidth(),
+                )
+                if (showLineStyle) {
+                    LineStyleGlyphRow(lineStyle = style.lineStyle, onLineStyle = style.onLineStyle)
+                }
             }
         }
     }

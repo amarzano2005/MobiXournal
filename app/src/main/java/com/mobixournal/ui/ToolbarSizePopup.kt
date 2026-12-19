@@ -83,16 +83,19 @@ fun ptLabel(pt: Float): String =
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun WidthSlotBar(
-    width: Float,
+    width: Float?,
     widthSlots: List<Float>,
     onWidth: (Float) -> Unit,
-    onEditSlot: (Int) -> Unit,
+    onEditSlot: ((Int) -> Unit)? = null,
+    showValues: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
-    val maxPt = (widthSlots + width).maxOrNull() ?: width
+    val maxPt = (widthSlots + listOfNotNull(width)).maxOrNull() ?: 2.6f
     val shape = RoundedCornerShape(8.dp)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         widthSlots.forEachIndexed { i, pt ->
             val selected = pt == width
@@ -100,32 +103,30 @@ internal fun WidthSlotBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .weight(1f)
+                    .then(if (showValues) Modifier.weight(1f) else Modifier)
+                    .height(30.dp)
                     .clip(shape)
-                    .then(
+                    .background(
                         if (selected) {
-                            Modifier
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .glassControlBorder(shape, selected = true, accentAlpha = 0.5f)
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            Modifier
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                                .glassControlBorder(shape)
-                        }
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        },
                     )
+                    .glassControlBorder(shape, selected = selected, accentAlpha = 0.55f)
                     .combinedClickable(
                         onClick = { onWidth(pt) },
-                        onLongClick = { onEditSlot(i) },
+                        onLongClick = onEditSlot?.let { edit -> { edit(i) } },
                     )
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = if (showValues) 6.dp else 7.dp),
             ) {
                 WidthDot(
                     pt,
                     maxPt,
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    boxSize = 14.dp,
+                    boxSize = 12.dp,
                 )
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(
                     text = PEN_WIDTH_LABELS.getOrElse(i) { "${i + 1}" },
                     style = MaterialTheme.typography.labelMedium,
@@ -136,17 +137,19 @@ internal fun WidthSlotBar(
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
-                Spacer(Modifier.width(3.dp))
-                Text(
-                    text = ptLabel(pt),
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
+                if (showValues) {
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = ptLabel(pt),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
             }
         }
     }

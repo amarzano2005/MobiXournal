@@ -353,19 +353,21 @@ object SelectionOps {
      * Recolour ([color]) and/or re-width ([widthPt]) one element. Width applies to strokes only
      * (as a uniform width); colour applies to strokes/text/LaTeX (images have no colour). A null
      * field leaves that property unchanged.
-     * @param element Element to restyle.
-     * @param color New ARGB color, or null to leave unchanged.
-     * @param widthPt New stroke width in points, or null to leave unchanged.
-     * @param scaleHighlighter When true, [widthPt] is a pen-width slot mapped via [InkGeometry.highlighterWidthFor] for highlighters.
-     * @return Restyled element, or unchanged if unmodelled.
      */
-    fun restyle(element: Element, color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false): Element = when (element) {
+    fun restyle(
+        element: Element,
+        color: Int?,
+        widthPt: Double?,
+        scaleHighlighter: Boolean = false,
+        lineStyle: com.mobixournal.format.model.LineStyle? = null,
+    ): Element = when (element) {
         is Stroke -> {
             var e = if (color != null) element.copy(color = color) else element
             if (widthPt != null) {
                 val w = if (scaleHighlighter && element.tool == Tool.HIGHLIGHTER) InkGeometry.highlighterWidthFor(widthPt.toFloat()) else widthPt
                 e = e.copy(points = e.points.map { it.copy(width = w) }, uniformWidth = true)
             }
+            if (lineStyle != null) e = e.copy(lineStyle = lineStyle)
             e
         }
         is TextElement -> if (color != null) element.copy(color = color) else element
@@ -379,8 +381,9 @@ object SelectionOps {
         is ParametricShapeElement -> element.copy(
             strokeColor = color ?: element.strokeColor,
             strokeWidth = widthPt ?: element.strokeWidth,
+            lineStyle = lineStyle ?: element.lineStyle,
         )
-        is SplineElement -> SplineInk.restyle(element, color, widthPt)
+        is SplineElement -> SplineInk.restyle(element, color, widthPt, lineStyle)
         is TableElement -> element.copy(
             borderColor = color ?: element.borderColor,
             borderWidth = widthPt ?: element.borderWidth,
@@ -390,19 +393,11 @@ object SelectionOps {
         is PlotElement, is RawElement -> element
     }
 
-    /**
-     * Return [pages] with the elements at [refs] on page [pageIndex] recoloured/re-widthed.
-     * @param pages Document page list.
-     * @param pageIndex Index of page to modify (0-based).
-     * @param refs Set of element references to restyle.
-     * @param color New ARGB color, or null to leave unchanged.
-     * @param widthPt New stroke width in points, or null to leave unchanged.
-     * @return New page list with restyled elements, or [pages] if no change.
-     */
-    fun restyle(pages: List<Page>, pageIndex: Int, refs: Set<ElementRef>, color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false): List<Page> {
-        if (refs.isEmpty() || (color == null && widthPt == null)) return pages
+    /** Return [pages] with the elements at [refs] on page [pageIndex] restyled. */
+    fun restyle(pages: List<Page>, pageIndex: Int, refs: Set<ElementRef>, color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false, lineStyle: com.mobixournal.format.model.LineStyle? = null): List<Page> {
+        if (refs.isEmpty() || (color == null && widthPt == null && lineStyle == null)) return pages
         return mapPage(pages, pageIndex) { li, ei, el ->
-            if (ElementRef(li, ei) in refs) restyle(el, color, widthPt, scaleHighlighter) else el
+            if (ElementRef(li, ei) in refs) restyle(el, color, widthPt, scaleHighlighter, lineStyle) else el
         }
     }
 

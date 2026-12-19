@@ -55,11 +55,11 @@ fun DrawingSurfaceView.clearSelection() {
     render()
 }
 
-/** Recolour and/or re-width the selected elements as one undoable edit (selection stays). */
-fun DrawingSurfaceView.restyleSelection(color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false) {
+/** Recolour, re-width, and/or change line style of selected elements as one undoable edit. */
+fun DrawingSurfaceView.restyleSelection(color: Int?, widthPt: Double?, scaleHighlighter: Boolean = false, lineStyle: com.mobixournal.format.model.LineStyle? = null) {
     val sel = selection ?: return
     val before = doc
-    val pages = SelectionOps.restyle(doc.pages, sel.pageIndex, sel.refs, color, widthPt, scaleHighlighter)
+    val pages = SelectionOps.restyle(doc.pages, sel.pageIndex, sel.refs, color, widthPt, scaleHighlighter, lineStyle)
     if (pages === doc.pages) return
     doc = doc.copy(pages = pages)
     history.record(before)

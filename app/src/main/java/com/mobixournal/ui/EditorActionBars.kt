@@ -91,6 +91,8 @@ fun SelectionActionBar(
     palette: ColorPaletteState,
     onReWidth: (Float) -> Unit,
     widthSlots: List<Float>,
+    onReStyle: ((com.mobixournal.format.model.LineStyle) -> Unit)? = null,
+    currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
     canEditShape: Boolean = false,
     onEditShape: () -> Unit = {},
     canEditPlot: Boolean = false,
@@ -148,7 +150,7 @@ fun SelectionActionBar(
             if (hasSelection) {
                 BarIconButton("Duplicate", ChromeGlyph.DUPLICATE.imageVector(), onDuplicate)
                 RecolorMenu(onRecolor, palette)
-                ReWidthMenu(widthSlots, onReWidth)
+                ReWidthMenu(widthSlots, onReWidth, onReStyle, currentLineStyle)
                 if (canToggleAspectLock) {
                     BarToggleButton(
                         contentDescription = if (aspectLocked) "Unlock proportions" else "Lock proportions",
@@ -289,22 +291,45 @@ private fun RecolorMenu(onRecolor: (Int) -> Unit, palette: ColorPaletteState) {
  */
 private val RECOLOUR_MENU_WIDTH = 216.dp
 
-/** A width drop-down that re-widths the selected strokes, using the same configurable slots as the pen. */
+/**
+ * Combined width and line-style drop-down for the selection bar: compact S/M/L slots with pt
+ * labels above and, when the selection supports line styles, the four [LineStyleGlyphRow] choices
+ * below — separated by spacing rather than a divider.
+ */
 @Composable
-private fun ReWidthMenu(widthSlots: List<Float>, onReWidth: (Float) -> Unit) {
+private fun ReWidthMenu(
+    widthSlots: List<Float>,
+    onReWidth: (Float) -> Unit,
+    onReStyle: ((com.mobixournal.format.model.LineStyle) -> Unit)? = null,
+    currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
-        BarIconButton("Width", ChromeGlyph.WIDTH.imageVector()) { open = true }
+        BarIconButton("Width and line style", ChromeGlyph.WIDTH.imageVector()) { open = true }
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
-            widthSlots.forEachIndexed { i, pt ->
-                DropdownMenuItem(
-                    text = { Text("${PEN_WIDTH_LABELS[i]}  (${ptLabel(pt)} pt)") },
-                    onClick = { onReWidth(pt); open = false },
+            Column(
+                modifier = Modifier.width(SELECTION_STYLE_MENU_WIDTH).padding(horizontal = 10.dp, vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WidthSlotBar(
+                    width = null,
+                    widthSlots = widthSlots,
+                    onWidth = { pt -> onReWidth(pt); open = false },
+                    showValues = true,
                 )
+                if (onReStyle != null) {
+                    LineStyleGlyphRow(
+                        lineStyle = currentLineStyle,
+                        onLineStyle = { style -> onReStyle(style); open = false },
+                        equalWidth = true,
+                    )
+                }
             }
         }
     }
 }
+
+private val SELECTION_STYLE_MENU_WIDTH = 276.dp
 
 /**
  * The background-select **region bar**: once a marquee has been dragged, Copy or Cut the flattened

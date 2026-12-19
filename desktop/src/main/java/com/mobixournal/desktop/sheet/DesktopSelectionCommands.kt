@@ -297,19 +297,20 @@ private fun appendSelected(
     return true
 }
 
-/** Recolour and/or re-width what is caught; a null leaves that half alone. */
+/** Recolour, re-width, and/or change line style of what is caught; a null leaves that field alone. */
 internal fun restyleSelection(
     tab: DesktopTab,
     colour: Int? = null,
     widthPt: Double? = null,
     scaleHighlighter: Boolean = false,
+    lineStyle: com.mobixournal.format.model.LineStyle? = null,
     onEdited: (Int) -> Unit = {},
 ): Boolean {
     val selection = tab.selection ?: return false
     if (selection.isEmpty) return false
     val index = tab.page
     val current = tab.document.page(index)
-    val restyled = SelectionOps.restyle(listOf(current), 0, selection.refs, colour, widthPt, scaleHighlighter)
+    val restyled = SelectionOps.restyle(listOf(current), 0, selection.refs, colour, widthPt, scaleHighlighter, lineStyle)
         .firstOrNull()
         ?: return false
     if (restyled === current) return false
@@ -320,6 +321,15 @@ internal fun restyleSelection(
     if (box != null) tab.selection = PageSelection(rectRegion(box.left, box.top, box.right, box.bottom), selection.refs)
     onEdited(index)
     return true
+}
+
+internal fun selectionSupportsLineStyle(tab: DesktopTab): Boolean {
+    val selection = tab.selection ?: return false
+    if (selection.isEmpty) return false
+    val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
+    return SelectionOps.elementsAt(page, selection.refs).any {
+        it is Stroke || it is ParametricShapeElement || it is com.mobixournal.format.model.SplineElement
+    }
 }
 
 /** Align what is caught on the selection's own extent (two or more elements, or nothing happens). */
