@@ -339,7 +339,7 @@ private fun SetupLeftColumn(
                 if (isSolid) StageTintDots(colorArgb, dark, onColorChange)
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        Spacer(Modifier.height(6.dp))
         FormatSection(widthPt, heightPt, unit, customMode, onSizeChange)
     }
 }
@@ -403,9 +403,7 @@ private fun FormatSection(
             StudioPill(label = "Custom…", selected = customMode, dashed = true) { onSizeChange(widthPt, heightPt, true) }
         }
         SmoothExpandVisibility(visible = customMode) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                Spacer(Modifier.height(12.dp))
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 DialogCustomFormatInputs(widthPt, heightPt, unit, onSizeChange = { w, h -> onSizeChange(w, h, true) })
             }
         }
@@ -435,14 +433,12 @@ private fun SetupPaperAndTemplatesColumn(
                 PaperPatternRow(selectedStyle = style, tint = pageTintForColor(colorArgb), enabled = true, tabletColumns = 6, onSelect = onStyleChange)
                 SmoothExpandVisibility(visible = style != "plain") {
                     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                        Spacer(Modifier.height(10.dp))
                         RuleSpacingSlider(rulingMm, onChange = onRulingChange)
                     }
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        Spacer(Modifier.height(4.dp))
         TemplatesGrid(isSolid = isSolid, selectedTemplate = selectedTemplate, onTemplateSelect = onTemplateSelect)
     }
 }

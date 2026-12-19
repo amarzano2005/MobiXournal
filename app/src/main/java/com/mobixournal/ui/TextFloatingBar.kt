@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -171,15 +172,15 @@ internal fun TextFloatingBar(
                 onDismiss = ::dismissPopup,
                 onSelectFont = { state.setFontFamily(it); openPopup = null },
             )
-            BarDivider()
+            Spacer(Modifier.width(6.dp))
             SizeStepperPill(
                 sizePt = active.size,
                 onDecrease = { state.stepSize(-2.0) },
                 onIncrease = { state.stepSize(2.0) },
             )
-            BarDivider()
+            Spacer(Modifier.width(6.dp))
             StyleToggleButtons(active, accent, onSurface, state)
-            BarDivider()
+            Spacer(Modifier.width(6.dp))
             InkColorPickerButton(
                 colorArgb = active.color,
                 expanded = openPopup == FloatingBarPopup.INK_COLOR,
@@ -207,9 +208,9 @@ internal fun TextFloatingBar(
                 },
                 onEditCustom = { openPopup = null; editingCustomHighlight = true },
             )
-            BarDivider()
+            Spacer(Modifier.width(6.dp))
             FloatingBarListAndAlign(state = state, accent = accent, onSurface = onSurface)
-            BarDivider()
+            Spacer(Modifier.width(6.dp))
             DonePillButton(accent = accent, onClick = onDone)
         }
     }
@@ -349,17 +350,6 @@ private fun HighlightPalettePopupContent(
             }
         }
     }
-}
-
-@Composable
-private fun BarDivider() {
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 2.dp)
-            .width(1.dp)
-            .height(20.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
-    )
 }
 
 @Composable

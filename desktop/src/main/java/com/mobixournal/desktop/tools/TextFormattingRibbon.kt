@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -188,7 +189,6 @@ private fun FontAndSizeGroup(
                         RibbonChevron()
                     }
                 }
-                Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
                 RibbonTooltipBox("Decrease size") {
                     Box(
                         Modifier
@@ -201,7 +201,6 @@ private fun FontAndSizeGroup(
                         MinusGlyph()
                     }
                 }
-                Box(Modifier.width(1.dp).height(18.dp).background(DesktopTheme.hairline))
                 RibbonTooltipBox("Increase size") {
                     Box(
                         Modifier
@@ -360,7 +359,7 @@ private fun ParagraphControls(
 
 @Composable
 private fun RibbonDivider() {
-    Box(Modifier.width(1.dp).height(22.dp).background(DesktopTheme.hairline))
+    Spacer(Modifier.width(6.dp))
 }
 
 @Composable
@@ -502,7 +501,7 @@ private fun RibbonSplitColorButton(
                 )
             }
         }
-        Box(Modifier.width(1.dp).height(20.dp).background(DesktopTheme.hairline))
+        Spacer(Modifier.width(4.dp))
         Box(
             Modifier
                 .height(28.dp)

@@ -420,10 +420,7 @@ private fun PressureGroup(settings: AppSettings, onChange: (AppSettings) -> Unit
                 label = "PressureControls",
             ) { enabled ->
                 if (!enabled) {
-                    Column(Modifier.fillMaxWidth()) {
-                        SettingsDivider()
-                        SettingsNote("Fixed stroke width is active. Pressure curve controls are hidden.")
-                    }
+                    SettingsNote("Fixed stroke width is active. Pressure curve controls are hidden.")
                 } else {
                     SettingsAccentBlock {
                     PressureCurvePreview(

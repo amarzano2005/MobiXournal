@@ -93,9 +93,9 @@ internal fun PenParametersModal(
             verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
         ) {
             PressureToggleRow(policy)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+            Spacer(Modifier.height(4.dp))
             StylusPresetCarousel(policy, inset = 0.dp, verticalPadding = DesktopSpacing.space1)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+            Spacer(Modifier.height(4.dp))
             if (!policy.pressureEnabled) {
                 Text(
                     "Inactive: turn on Pressure sensitivity to change this.",
