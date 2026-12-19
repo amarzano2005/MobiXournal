@@ -173,6 +173,7 @@ private fun SheetOverlaysOf(
         onViewport = onViewport,
         pdfText = pdfTextCopyUi(tab, highlightInk.colour, penInk, onEdited),
         pdfAnnotationEdit = DesktopPdfAnnotationEdit.editUi(tab, onEdited),
+        chrome = sheet.chrome,
         onDragCursor = onTextDragCursor,
     )
 }

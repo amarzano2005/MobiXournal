@@ -47,10 +47,15 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.PenPalette
 import com.mobixournal.render.Bounds
@@ -144,19 +149,57 @@ internal fun selectionBarOffset(
     bar: Size,
     gapPx: Float,
     marginPx: Float = 6f,
+    safeLeftPx: Float = 0f,
+    safeTopPx: Float = 0f,
+    safeRightPx: Float = 0f,
+    safeBottomPx: Float = 0f,
 ): IntOffset {
     val left = (bounds.left * pxPerPt).toFloat() + originPx.x
     val right = (bounds.right * pxPerPt).toFloat() + originPx.x
     val top = (bounds.top * pxPerPt).toFloat() + originPx.y
     val bottom = (bounds.bottom * pxPerPt).toFloat() + originPx.y
+    val minX = safeLeftPx + marginPx
+    val minY = safeTopPx + marginPx
+    val maxX = (canvas.width - safeRightPx - bar.width - marginPx).coerceAtLeast(minX)
+    val maxY = (canvas.height - safeBottomPx - bar.height - marginPx).coerceAtLeast(minY)
     val below = bottom + gapPx
     val above = top - gapPx - bar.height
-    val y = if (below + bar.height <= canvas.height - marginPx) below else above
+    val y = when {
+        below + bar.height <= canvas.height - safeBottomPx - marginPx -> below
+        above >= minY -> above
+        else -> below
+    }
     val centred = (left + right) / 2f - bar.width / 2f
-    val maxX = (canvas.width - bar.width - marginPx).coerceAtLeast(marginPx)
-    val x = centred.coerceIn(marginPx, maxX)
-    val maxY = (canvas.height - bar.height - marginPx).coerceAtLeast(marginPx)
-    return IntOffset(x.roundToInt(), y.coerceIn(marginPx, maxY).roundToInt())
+    val x = centred.coerceIn(minX, maxX)
+    return IntOffset(x.roundToInt(), y.coerceIn(minY, maxY).roundToInt())
+}
+
+/**
+ * Places a submenu popup under its anchor bar, flipping above when near the bottom edge of the window
+ * and clamping horizontally and vertically inside [marginPx]. Pure geometry, JVM-testable.
+ */
+internal class ClampedDropPositionProvider(
+    private val gapPx: Int,
+    private val marginPx: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
+        val maxY = (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)
+        val x = anchorBounds.left.coerceIn(marginPx, maxX)
+        val below = anchorBounds.bottom + gapPx
+        val above = anchorBounds.top - gapPx - popupContentSize.height
+        val y = when {
+            below <= maxY -> below
+            above >= marginPx -> above
+            else -> below
+        }.coerceIn(marginPx, maxY)
+        return IntOffset(x, y)
+    }
 }
 
 /**
@@ -175,20 +218,26 @@ internal fun SelectionBarHost(
     offsetX: Float,
     offsetY: Float,
     canvas: Size,
+    chrome: ChromeInset = ChromeInset.NONE,
 ) {
     if (canvas.width <= 0f || canvas.height <= 0f) return
+    val marginPx = 6f * density
     // Separate GlassPresence scopes for the selection bar and the paste-only stand-in: each owns its
     // own arrival/departure spring in place instead of snapping width and sliding diagonally across the sheet.
     val showSelectionBar = selectionBounds != null
     GlassPresence(showSelectionBar) {
         val bounds = rememberClosingValue(selectionBounds) ?: return@GlassPresence
         val frozenBar = rememberClosingValue(bar.takeIf { showSelectionBar }) ?: bar
+        var measuredSize by remember { mutableStateOf(IntSize.Zero) }
         val extraButtons = if (frozenBar.splineSelected) {
             2 + (if (frozenBar.splineCanRemoveNode) 1 else 0) + (if (frozenBar.splineCanToggleClosed) 1 else 0)
         } else 0
         val extraDividers = if (frozenBar.splineSelected) 1 else 0
         val proportionButton = if (frozenBar.aspectLocked != null) 1 else 0
-        val box = Size(barWidth(BAR_BUTTONS + extraButtons + proportionButton, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val fallbackBox = Size(barWidth(BAR_BUTTONS + extraButtons + proportionButton, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val box = if (measuredSize.width > 0 && measuredSize.height > 0) {
+            Size(measuredSize.width.toFloat(), measuredSize.height.toFloat())
+        } else fallbackBox
         val at = selectionBarOffset(
             bounds = bounds,
             pxPerPt = zoom * density,
@@ -196,25 +245,38 @@ internal fun SelectionBarHost(
             canvas = canvas,
             bar = box,
             gapPx = 8f * density,
+            marginPx = marginPx,
+            safeLeftPx = chrome.left * density,
+            safeTopPx = chrome.top * density,
+            safeRightPx = chrome.right * density,
         )
         SelectionBar(
             ui = frozenBar,
             origin = TransformOrigin(0.5f, 0f),
             offset = at,
+            modifier = Modifier.onSizeChanged { measuredSize = it },
         )
     }
 
     val showPastePill = selectionBounds == null && bar.hasClipboard && bar.selectTool
     GlassPresence(showPastePill) {
-        val box = Size(barWidth(PASTE_ONLY_BUTTONS, 0, density), barHeight(density))
+        var measuredSize by remember { mutableStateOf(IntSize.Zero) }
+        val fallbackBox = Size(barWidth(PASTE_ONLY_BUTTONS, 0, density), barHeight(density))
+        val box = if (measuredSize.width > 0 && measuredSize.height > 0) {
+            Size(measuredSize.width.toFloat(), measuredSize.height.toFloat())
+        } else fallbackBox
+        val minX = (chrome.left * density + marginPx).roundToInt()
+        val maxX = (canvas.width - chrome.right * density - box.width - marginPx).roundToInt().coerceAtLeast(minX)
+        val centredX = ((canvas.width + (chrome.left - chrome.right) * density - box.width) / 2f).roundToInt()
         val at = IntOffset(
-            ((canvas.width - box.width) / 2f).roundToInt().coerceAtLeast(0),
-            (canvas.height - box.height - 12f * density).roundToInt().coerceAtLeast(0),
+            centredX.coerceIn(minX, maxX),
+            (canvas.height - box.height - 12f * density).roundToInt().coerceAtLeast((chrome.top * density + marginPx).roundToInt()),
         )
         SelectionBar(
             ui = bar.copy(hasSelection = false, hasClipboard = true),
             origin = TransformOrigin(0.5f, 1f),
             offset = at,
+            modifier = Modifier.onSizeChanged { measuredSize = it },
         )
     }
 }
@@ -274,13 +336,14 @@ internal fun SelectionBar(
                 )
             }
         }
-        // Nowhere near the button: the strip hangs from the **bar**, left edge on left edge, so it stands
-        // exactly as wide as the surface that opened it instead of running off to the right of the button
-        // in the middle of the row.
-        val dropPx = with(LocalDensity.current) { 44.dp.roundToPx() }
+        // Clamped below the bar by default, flipping above near the bottom edge and staying inside the window.
+        val menuDensity = LocalDensity.current
+        val menuGapPx = with(menuDensity) { 6.dp.roundToPx() }
+        val menuMarginPx = with(menuDensity) { 6.dp.roundToPx() }
+        val menuPosition = remember(menuGapPx, menuMarginPx) { ClampedDropPositionProvider(menuGapPx, menuMarginPx) }
         GlassPresence(recolourOpen && ui.hasSelection && !closing) {
             GlassPopup(
-                offset = IntOffset(0, dropPx),
+                popupPositionProvider = menuPosition,
                 onDismissRequest = { recolourGuard.closed(Unit); recolourOpen = false },
             ) {
                 Column(Modifier.glassSurface().padding(4.dp)) {
@@ -294,7 +357,7 @@ internal fun SelectionBar(
         }
         GlassPresence(widthOpen && ui.hasSelection && !closing) {
             GlassPopup(
-                offset = IntOffset(0, dropPx),
+                popupPositionProvider = menuPosition,
                 onDismissRequest = { widthGuard.closed(Unit); widthOpen = false },
             ) {
                 WidthPickerStrip(widths = ui.widthSlots) { width ->

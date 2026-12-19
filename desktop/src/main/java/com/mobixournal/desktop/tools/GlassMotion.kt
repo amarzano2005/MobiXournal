@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.DesignTokens
 import kotlinx.coroutines.delay
@@ -103,6 +104,26 @@ internal fun GlassPopup(
             onDispose { PointerOwnership.release() }
         }
         Popup(offset = offset, onDismissRequest = onDismissRequest, properties = properties) {
+            content()
+        }
+    }
+}
+
+/** [GlassPopup] overload that positions via a [PopupPositionProvider] (e.g. clamped edge-aware menus). */
+@Composable
+internal fun GlassPopup(
+    popupPositionProvider: PopupPositionProvider,
+    visible: Boolean = !LocalGlassClosing.current,
+    onDismissRequest: () -> Unit,
+    properties: PopupProperties = FloatingSurface,
+    content: @Composable () -> Unit,
+) {
+    if (visible) {
+        DisposableEffect(Unit) {
+            PointerOwnership.take()
+            onDispose { PointerOwnership.release() }
+        }
+        Popup(popupPositionProvider = popupPositionProvider, onDismissRequest = onDismissRequest, properties = properties) {
             content()
         }
     }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-selection-bar-edge-overflow"
+title = "Keep floating selection bars and submenus inside viewport bounds"
+description = "Android: passed safeInsets from PaneSelectionBars (SelectionBars.kt) into SelectionActionAnchor and PasteActionAnchor (SelectionActionAnchor.kt), extracted rememberSelectionBarFrame + SelectionBarFrame.offset, added widthIn(max = frame.maxWidthDp) so horizontalScroll engages on narrow viewports, and updated selectionBarOffset to clamp against all four safe insets. Desktop: passed ChromeInset from PageSheet.kt -> PageOverlays.kt -> SelectionBarHost (SelectionBar.kt), switched SelectionBarHost from pure arithmetic sizing to onSizeChanged measurement with density-scaled marginPx, clamped selectionBarOffset and paste-only pill against ChromeInset, and added ClampedDropPositionProvider + GlassPopup overload (GlassMotion.kt) so Recolour/Width submenus flip above near the bottom edge and clamp horizontally. Tests: added safe-inset assertions to SelectionActionAnchorTest and DesktopSelectionBarTest plus ClampedDropPositionProvider test; passed :app:testGithubDebugUnitTest (SelectionActionAnchorTest, DocsGuardTest, SourceStructureTest), :desktop:test (DesktopSelectionBarTest, GlassPopupGuardTest), and :desktop:createDistributable. No docs or README changes needed (internal layout clamp fix)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "parity: Android and Desktop floating selection bars both clamp to safe chrome insets and measured size with edge-aware flip; states: selection bar, paste-only pill, and Recolour/Width submenus stay fully visible and scrollable/flipped near all four edges"
+
+[[task]]
 id = "make-desktop-setup-repair-stop-failing-with-1603"
 title = "Make desktop setup Repair stop failing with 1603"
 description = "Setup.cs now extracts the embedded MSI once to a stable path (%LOCALAPPDATA%\\MobiXournal\\Setup\\MobiXournal-<version>.msi) and keeps it, so Windows Installer resolves the product source again during Repair/maintenance; main.wxs util:CloseApplication drops TerminateProcess=0 (it scheduled WixCloseApplicationsDeferred, which failed with SECUREREPAIR 1603 in maintenance) and relies on CloseMessage + 30 s timeout. Verified on Windows with the rebuilt setup: update exit 0, Repair exit 0, msiexec /x uninstall exit 0, fresh install exit 0, one Apps entry, default associations and desktop shortcut on, stable MSI present."

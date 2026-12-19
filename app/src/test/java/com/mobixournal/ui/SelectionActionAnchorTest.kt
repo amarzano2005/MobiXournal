@@ -92,4 +92,24 @@ class SelectionActionAnchorTest {
         )
         assertEquals(IntOffset(8, 8), offset)
     }
+
+    @Test
+    fun `respects safe insets on all four edges`() {
+        // Left edge inset = 120, top = 80, right = 100, bottom = 90.
+        val leftClamped = selectionBarOffset(
+            anchorX = 50f, selectionTop = 20f, selectionBottom = 40f,
+            barSize = bar, canvasSize = canvas, gapPx = gap, marginPx = margin,
+            safeLeftPx = 120, safeTopPx = 80, safeRightPx = 100, safeBottomPx = 90,
+        )
+        // minX = 120 + 8 = 128, below = 50 -> clamped to minY = 80 + 8 = 88.
+        assertEquals(IntOffset(128, 88), leftClamped)
+
+        val rightBottomClamped = selectionBarOffset(
+            anchorX = 1070f, selectionTop = 1800f, selectionBottom = 1890f,
+            barSize = bar, canvasSize = canvas, gapPx = gap, marginPx = margin,
+            safeLeftPx = 120, safeTopPx = 80, safeRightPx = 100, safeBottomPx = 90,
+        )
+        // maxX = 1080 - 100 - 600 - 8 = 372, below = 1900 > maxY (1722), flips above = 1800 - 100 - 10 = 1690.
+        assertEquals(IntOffset(372, 1690), rightBottomClamped)
+    }
 }

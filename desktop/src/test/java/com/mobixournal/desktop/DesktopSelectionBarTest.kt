@@ -17,6 +17,7 @@ import com.mobixournal.desktop.sheet.duplicateSelection
 import com.mobixournal.desktop.sheet.livingFamilyOf
 import com.mobixournal.desktop.sheet.pasteClipboard
 import com.mobixournal.desktop.sheet.restyleSelection
+import com.mobixournal.desktop.sheet.ClampedDropPositionProvider
 import com.mobixournal.desktop.sheet.selectionBarOffset
 import com.mobixournal.desktop.sheet.selectionBarUi
 import com.mobixournal.desktop.shell.DesktopTab
@@ -27,6 +28,9 @@ import com.mobixournal.desktop.shell.shellCommand
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
@@ -231,6 +235,32 @@ class DesktopSelectionBarTest {
         val edge = Bounds(-100.0, 100.0, 50.0, 160.0)
         val clamped = selectionBarOffset(edge, pxPerPt = 1f, originPx = Offset.Zero, canvas = canvas, bar = bar, gapPx = 8f)
         assertEquals("never off the left edge", IntOffset(6, 168), clamped)
+        val inset = selectionBarOffset(
+            edge, pxPerPt = 1f, originPx = Offset.Zero, canvas = canvas, bar = bar, gapPx = 8f,
+            safeLeftPx = 50f, safeTopPx = 40f, safeRightPx = 20f,
+        )
+        assertEquals("respects left chrome inset", IntOffset(56, 168), inset)
+        val rightEdge = Bounds(550.0, 100.0, 620.0, 160.0)
+        val rightClamped = selectionBarOffset(
+            rightEdge, pxPerPt = 1f, originPx = Offset.Zero, canvas = canvas, bar = bar, gapPx = 8f,
+            safeRightPx = 20f,
+        )
+        assertEquals("respects right chrome inset", IntOffset(294, 168), rightClamped)
+    }
+
+    @Test
+    fun `submenu popups flip above near the bottom edge and clamp horizontally`() {
+        val provider = ClampedDropPositionProvider(gapPx = 6, marginPx = 6)
+        val window = IntSize(500, 400)
+        val popup = IntSize(200, 60)
+
+        // Plenty of room below and to the right.
+        val normal = provider.calculatePosition(IntRect(100, 100, 300, 138), window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(100, 144), normal)
+
+        // Near bottom-right corner: clamps X to 500 - 200 - 6 = 294 and flips Y above 350 - 6 - 60 = 284.
+        val corner = provider.calculatePosition(IntRect(420, 350, 490, 388), window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(294, 284), corner)
     }
 
     // --- helpers --------------------------------------------------------------------------------

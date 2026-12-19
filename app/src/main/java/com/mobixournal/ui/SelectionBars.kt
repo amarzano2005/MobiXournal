@@ -48,6 +48,7 @@ internal fun PaneSelectionBars(
             settings = settings,
             onSettingsChange = onSettingsChange,
             canvasSizePx = canvasSizePx,
+            safeInsets = safeInsets,
             modifier = modifier,
         )
     }
@@ -59,6 +60,7 @@ internal fun PaneSelectionBars(
             settings = settings,
             onSettingsChange = onSettingsChange,
             canvasSizePx = canvasSizePx,
+            safeInsets = safeInsets,
             modifier = modifier,
         )
     }

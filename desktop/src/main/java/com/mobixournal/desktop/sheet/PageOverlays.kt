@@ -61,6 +61,8 @@ internal fun SheetOverlays(
     pdfAnnotationEdit: PdfAnnotationEditUi? = null,
     /** Reports the AWT cursor a handle drag holds, or null when the gesture ends. */
     onDragCursor: (Int?) -> Unit = {},
+    /** Floating toolbar insets so selection overlays never sit behind chrome strips. */
+    chrome: ChromeInset = ChromeInset.NONE,
 ) {
     var overlayCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentViewport by rememberUpdatedState(viewport)
@@ -125,6 +127,7 @@ internal fun SheetOverlays(
         offsetX = offsetX,
         offsetY = offsetY,
         canvas = surface,
+        chrome = chrome,
     )
 }
 

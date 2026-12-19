@@ -1,6 +1,10 @@
 package com.mobixournal.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +15,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -93,6 +98,42 @@ private val SELECTION_BAR_MARGIN = 8.dp
  * selection box the surface reports — its own view px — maps to this composable's coordinates with
  * no further conversion, and in split view the bar lands on whichever pane holds the selection.
  */
+private data class SelectionBarFrame(
+    val gapPx: Int,
+    val marginPx: Int,
+    val safeLeftPx: Int,
+    val safeTopPx: Int,
+    val safeRightPx: Int,
+    val safeBottomPx: Int,
+    val maxWidthDp: androidx.compose.ui.unit.Dp,
+) {
+    fun offset(anchorX: Float, top: Float, bottom: Float, barSize: IntSize, canvasSize: IntSize): IntOffset =
+        selectionBarOffset(
+            anchorX = anchorX, selectionTop = top, selectionBottom = bottom,
+            barSize = barSize, canvasSize = canvasSize, gapPx = gapPx, marginPx = marginPx,
+            safeLeftPx = safeLeftPx, safeTopPx = safeTopPx, safeRightPx = safeRightPx, safeBottomPx = safeBottomPx,
+        )
+}
+
+@Composable
+private fun rememberSelectionBarFrame(
+    safeInsets: PaddingValues,
+    canvasSizePx: IntSize,
+): SelectionBarFrame {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val gapPx = with(density) { SELECTION_BAR_GAP.roundToPx() }
+    val marginPx = with(density) { SELECTION_BAR_MARGIN.roundToPx() }
+    val safeLeftPx = with(density) { safeInsets.calculateStartPadding(layoutDirection).roundToPx() }
+    val safeRightPx = with(density) { safeInsets.calculateEndPadding(layoutDirection).roundToPx() }
+    val safeTopPx = with(density) { safeInsets.calculateTopPadding().roundToPx() }
+    val safeBottomPx = with(density) { safeInsets.calculateBottomPadding().roundToPx() }
+    val maxWidthDp = with(density) {
+        (canvasSizePx.width - safeLeftPx - safeRightPx - 2 * marginPx).coerceAtLeast(0).toDp()
+    }
+    return SelectionBarFrame(gapPx, marginPx, safeLeftPx, safeTopPx, safeRightPx, safeBottomPx, maxWidthDp)
+}
+
 @Composable
 fun SelectionActionAnchor(
     pane: PaneState,
@@ -100,6 +141,7 @@ fun SelectionActionAnchor(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     canvasSizePx: IntSize,
+    safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
@@ -128,17 +170,8 @@ fun SelectionActionAnchor(
     }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val measured = barSize.width > 0
-    val gapPx = with(LocalDensity.current) { SELECTION_BAR_GAP.roundToPx() }
-    val marginPx = with(LocalDensity.current) { SELECTION_BAR_MARGIN.roundToPx() }
-    val offset = selectionBarOffset(
-        anchorX = rect.centerX(),
-        selectionTop = rect.top,
-        selectionBottom = rect.bottom,
-        barSize = barSize,
-        canvasSize = canvasSizePx,
-        gapPx = gapPx,
-        marginPx = marginPx,
-    )
+    val frame = rememberSelectionBarFrame(safeInsets, canvasSizePx)
+    val offset = frame.offset(rect.centerX(), rect.top, rect.bottom, barSize, canvasSizePx)
     // Track the selection's live bounds 1:1 with zero spring lag so the bar moves in lockstep
     // with the dragged element; arrival/departure motion is owned by [liquidGlassSpringAnimation].
     SelectionActionBar(
@@ -184,6 +217,7 @@ fun SelectionActionAnchor(
         onToggleAspectLock = { aspectLocked = !aspectLocked; surface?.setSelectionAspectLocked(aspectLocked) },
         modifier = modifier
             .offset { offset }
+            .then(if (canvasSizePx.width > 0) Modifier.widthIn(max = frame.maxWidthDp) else Modifier)
             // Hide until the first layout pass measures the bar so the parked margin offset is never flashed.
             .graphicsLayer { if (!measured) alpha = 0f }
             // The arrival is the app's one floating-surface motion — the glass spring's scale and fade,
@@ -206,21 +240,19 @@ internal fun PasteActionAnchor(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     canvasSizePx: IntSize,
+    safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberColorPaletteState(settings, onSettingsChange)
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val measured = barSize.width > 0
-    val gapPx = with(LocalDensity.current) { SELECTION_BAR_GAP.roundToPx() }
-    val marginPx = with(LocalDensity.current) { SELECTION_BAR_MARGIN.roundToPx() }
-    val offset = selectionBarOffset(
-        anchorX = canvasSizePx.width / 2f,
-        selectionTop = canvasSizePx.height.toFloat(),
-        selectionBottom = canvasSizePx.height.toFloat(),
+    val frame = rememberSelectionBarFrame(safeInsets, canvasSizePx)
+    val offset = frame.offset(
+        anchorX = (canvasSizePx.width + frame.safeLeftPx - frame.safeRightPx) / 2f,
+        top = (canvasSizePx.height - frame.safeBottomPx).toFloat(),
+        bottom = (canvasSizePx.height - frame.safeBottomPx).toFloat(),
         barSize = barSize,
         canvasSize = canvasSizePx,
-        gapPx = gapPx,
-        marginPx = marginPx,
     )
     SelectionActionBar(
         hasSelection = false,
@@ -236,6 +268,7 @@ internal fun PasteActionAnchor(
         widthSlots = settings.penWidths,
         modifier = modifier
             .offset { offset }
+            .then(if (canvasSizePx.width > 0) Modifier.widthIn(max = frame.maxWidthDp) else Modifier)
             .graphicsLayer { if (!measured) alpha = 0f }
             .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 1f))
             .onSizeChanged { barSize = it },
@@ -294,26 +327,32 @@ internal fun selectionBarOffset(
     canvasSize: IntSize,
     gapPx: Int,
     marginPx: Int,
+    safeLeftPx: Int = 0,
+    safeTopPx: Int = 0,
+    safeRightPx: Int = 0,
+    safeBottomPx: Int = 0,
 ): IntOffset {
+    val minX = safeLeftPx + marginPx
+    val minY = safeTopPx + marginPx
     // Size is unknown for the first frame or two (measurement lands after layout); park the bar out
     // of the way at the margin rather than letting it jump to the canvas origin. [SelectionActionAnchor]
     // keeps it at zero alpha until then, so the parked position is never seen.
     if (canvasSize.width <= 0 || canvasSize.height <= 0 || barSize.width <= 0) {
-        return IntOffset(marginPx, marginPx)
+        return IntOffset(minX, minY)
     }
-    val maxX = (canvasSize.width - barSize.width - marginPx).coerceAtLeast(marginPx)
-    val x = (anchorX - barSize.width / 2f).roundToInt().coerceIn(marginPx, maxX)
-    val maxY = (canvasSize.height - barSize.height - marginPx).coerceAtLeast(marginPx)
+    val maxX = (canvasSize.width - safeRightPx - barSize.width - marginPx).coerceAtLeast(minX)
+    val x = (anchorX - barSize.width / 2f).roundToInt().coerceIn(minX, maxX)
+    val maxY = (canvasSize.height - safeBottomPx - barSize.height - marginPx).coerceAtLeast(minY)
     val below = (selectionBottom + gapPx).roundToInt()
     val above = (selectionTop - barSize.height - gapPx).roundToInt()
     val y = when {
         // The default: the bar belongs under the thing it acts on.
         below <= maxY -> below
         // The canvas ends below the selection, so the bar goes above it instead of off-screen.
-        above >= marginPx -> above
+        above >= minY -> above
         // Too tight either way (a selection taller than what's left of the canvas): stay below and
         // let the clamp pull it just inside the bottom edge, which keeps it nearest the selection.
         else -> below
-    }.coerceIn(marginPx, maxY)
+    }.coerceIn(minY, maxY)
     return IntOffset(x, y)
 }
