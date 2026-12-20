@@ -55,6 +55,11 @@ change can see what will fail it:
   when it cannot be drawn. It is the mechanism behind the compatibility contract of
   [xopp-bridge.md](xopp-bridge.md).
 - **`SettingsCopyParityTest`** (`guards/`) — the sections the tablet's Settings list and the window's index share are spelled the same, read out of both declarations rather than from a shared constant a shell's own list cannot be; and the Appearance row draws its entry's own title and summary instead of carrying a second copy of them.
+- **`AnimationPerfGuardTest`** (`guards/`) — locks the Android animation and startup-perf invariants:
+  deferred reads in `EditorPaneView`, `DocumentNavigationPanel`, `FocusFloatingBar`, `ReorderKit`,
+  `SplitLayout`, and `InWindowFloatingDialog`; `drawWithCache` on `Modifier.floatingRim`; `@Stable`
+  and primitive Compose states in `PaneState`, `EditorUiState`, and `TabsUiState`; and the bundled
+  `baseline-prof.txt` + `androidx.profileinstaller` configuration.
 - **`CiCoverageTest`** (`guards/`) — the suites CI actually runs. It reads `settings.gradle.kts` and the
   workflow's Gradle lines and fails when a module that carries a test source set is not named there,
   and it fails in the other direction too (no Gradle line found, or `:desktop:test` gone) so a rewritten

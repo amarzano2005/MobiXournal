@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "animation-perf-guards"
+title = "Add JVM guard tests to prevent Android animation performance regressions"
+description = "Added AnimationPerfGuardTest.kt (7 invariants covering EditorPaneView factory inset read, SyncNavigationInsets progress lambdas, FocusFloatingBar deferred reads & drawBehind handle, FloatingGlass drawWithCache rim & drawBehind scrim, ReorderKit/SplitLayout deferred animated reads, @Stable & primitive PaneState fields, and baseline-prof.txt/profileinstaller config); extended SettingsPresenceTest.kt to lock SettingsTransitionHost and ban dual-tree AnimatedContent in SettingsScreen.kt; documented AnimationPerfGuardTest in docs/guards.md. Verified all 69 tests across AnimationPerfGuardTest, SettingsPresenceTest, DocsGuardTest, DocClaimsTest, SourceStructureTest, CanvasFluidityGuardTest, and MotionContractGuardTest green."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "none: JVM guard tests and docs/guards.md only, no production UI changes"
+
+[[task]]
 id = "android-animation-perf"
 title = "Optimize Android animations, Settings transitions, Compose BOM, and Baseline Profile"
 description = "Eliminated per-frame Compose recompositions in EditorPaneView, DocumentNavigationWorkspace, FocusFloatingBar, InWindowFloatingDialog, ReorderKit, and SplitLayout; cached floatingRim brushes via drawWithCache; coalesced SurfaceView chrome inset paints through Choreographer render() with CanvasFluidityGuardTest coverage; marked EditorUiState/TextDefaults/PaneState/TabsUiState @Stable and converted PaneState primitives to mutableFloatStateOf/mutableIntStateOf; extracted DocumentNavigationOverlayChrome, SplitPaneOverlay, and EditorHeaderActionsSlot helpers to stay <=100 lines; replaced SettingsScreen AnimatedContent with single-tree deferred SettingsTransitionHost; upgraded Compose BOM to 2025.07.00 and bundled app/src/main/baseline-prof.txt with androidx.profileinstaller:1.4.1; updated docs/chrome.md and docs/tools.md. Verified full :mobix-core:test and :app:testGithubDebugUnitTest green, :desktop:createDistributable refreshed, and signed fast-release APK built with assets/dexopt/baseline.prof (10018 bytes). Pre-existing unrelated DesktopPlacementPressTest failure (from aeab92ba) noted."

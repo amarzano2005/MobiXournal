@@ -42,6 +42,25 @@ class SettingsPresenceTest {
         )
     }
 
+    @Test
+    fun `settings destinations use single-tree deferred SettingsTransitionHost`() {
+        val screen = File(uiRoot(), "SettingsScreen.kt").readText()
+        val hostCalls = Regex("""\bSettingsTransitionHost\(""").findAll(screen).count()
+        assertTrue(
+            "SettingsScreen must route both two-pane and stacked bodies through SettingsTransitionHost (found $hostCalls)",
+            hostCalls >= 2,
+        )
+        assertTrue(
+            "SettingsScreen must not revert to dual-tree AnimatedContent for destination swaps",
+            !screen.contains("AnimatedContent("),
+        )
+        val hostDef = File(uiRoot(), "SettingsScrollViewport.kt").readText()
+        assertTrue(
+            "SettingsTransitionHost must yield a frame with withFrameNanos on mount/swap",
+            hostDef.contains("fun <T> SettingsTransitionHost(") && hostDef.contains("withFrameNanos"),
+        )
+    }
+
     private fun uiRoot(): File {
         var dir: File? = File(".").absoluteFile
         while (dir != null) {
