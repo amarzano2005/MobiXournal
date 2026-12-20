@@ -147,7 +147,7 @@ internal fun EditorOverflowMenu(
         isReadOnly = pane.isReadOnly,
         canSave = stripTabs.canSave,
         documentTitle = stripTabs.titles.getOrNull(stripTabs.activeIndex) ?: "Untitled", documentFormat = stripTabs.formats.getOrNull(stripTabs.activeIndex) ?: SaveFormat.MOBIX,
-        pageLabel = "Page ${pane.currentPage + 1} of ${pane.pageCount}",
+        pageLabel = "${pane.currentPage + 1}/${pane.pageCount}",
         hasUnsavedChanges = stripTabs.unsaved.getOrNull(stripTabs.activeIndex) == true,
         hasPdfBackground = pane.surface?.hasPdfBackground() == true,
         currentEmbedPdf = pane.surface?.embedPdf ?: pane.embedPdf,
@@ -605,9 +605,7 @@ private fun DocumentHeroCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(rememberSheetSurfaceColor())
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

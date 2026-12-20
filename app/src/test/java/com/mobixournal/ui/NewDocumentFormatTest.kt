@@ -80,7 +80,7 @@ class NewDocumentFormatTest {
     fun `overflow hero card format badge reflects sticky SaveFormat even when untitled`() {
         assertEquals(".xopp", documentFormatBadge("Untitled", SaveFormat.ORIGINAL, isReadOnly = false, hasPdfBackground = false, embedPdf = false))
         assertEquals(".mobix", documentFormatBadge("Untitled", SaveFormat.MOBIX, isReadOnly = false, hasPdfBackground = false, embedPdf = false))
-        assertEquals(".xopp · PDF embedded", documentFormatBadge("notes", SaveFormat.ZIPPED, isReadOnly = false, hasPdfBackground = true, embedPdf = true))
+        assertEquals(".xopp · PDF", documentFormatBadge("notes", SaveFormat.ZIPPED, isReadOnly = false, hasPdfBackground = true, embedPdf = true))
         assertEquals("Read-only", documentFormatBadge("notes.xopp", SaveFormat.ORIGINAL, isReadOnly = true, hasPdfBackground = true, embedPdf = true))
     }
 }

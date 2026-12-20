@@ -634,7 +634,7 @@ internal fun documentFormatBadge(
         else -> ".mobix"
     }
     return if (hasPdfBackground && !isReadOnly) {
-        "$base · ${if (embedPdf) "PDF embedded" else "PDF linked"}"
+        "$base · ${if (embedPdf) "PDF" else "PDF linked"}"
     } else {
         base
     }
