@@ -166,7 +166,7 @@ private fun CompactFileTile(
             .clip(RoundedCornerShape(10.dp))
             .background(rememberSheetSurfaceColor())
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

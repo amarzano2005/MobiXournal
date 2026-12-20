@@ -610,25 +610,13 @@ private fun DocumentHeroCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = displayTitle,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (hasUnsavedChanges) {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(accent),
-                    )
-                }
-            }
+            Text(
+                text = displayTitle,
+                style = MaterialTheme.typography.labelLarge,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = metaLine,
                 style = MaterialTheme.typography.labelSmall,

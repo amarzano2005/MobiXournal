@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-save-as-tiles-and-unsaved-dot"
+title = "Remove Save As chevrons, add file tile padding, drop hero unsaved dot"
+description = "Removed trailing chevron icons from SaveAsFormatRow, increased CompactFileTile vertical padding from 10.dp to 14.dp, and removed the blue unsaved dot from DocumentHeroCard."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unchanged overflow sheet floating surface; tokens: existing spacing tokens; glyph: removed trailing chevron from Save As rows; states: enabled/disabled unchanged; copy: unchanged; parity: android-only overflow menu; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable PASS"
+
+[[task]]
 id = "enable-gradle-configuration-cache"
 title = "Fix lazy pdfboxAar extraction and enable Gradle configuration cache"
 description = "Converted extractPdfboxAssets to ExtractPdfboxAssetsTask (removing configuration-time pdfboxAar resolution) and enabled org.gradle.configuration-cache=true in gradle.properties. Both Android guard tests and :desktop:createDistributable store clean configuration cache entries."
