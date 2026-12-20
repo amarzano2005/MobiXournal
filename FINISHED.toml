@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "simplify-export-rows-and-save-copy"
+title = "Simplify Export/Share rows and trim Save As copy"
+description = "Simplified Export/Share drill-down rows to badge-free PDF/PNG/SVG + right-aligned scope and trimmed Save As format descriptions without trailing periods."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unchanged grouped sheet surface; tokens: MaterialTheme typography and rememberChromeInk; states: preserves disabled read-only dimming; copy: concise English labels without redundant format words or trailing periods; tests: DocsGuardTest and SourceStructureTest pass"
+
+[[task]]
 id = "strip-overflow-header-ext-and-pdf"
 title = "Strip file extension from overflow title and PDF label from badge"
 description = "Stripped known extensions from overflow menu hero title via displayDocumentTitle and removed PDF/PDF linked suffix from documentFormatBadge, with unit test coverage."

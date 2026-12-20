@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -130,7 +129,6 @@ private fun FormatGridSubView(
         DrilldownHeader(title = title, ink = ink, accent = accent, onBack = onBack)
         ExportFormatList(
             isReadOnly = isReadOnly,
-            shareMode = shareMode,
             ink = ink,
             onPdf = onPdf,
             onPng = onPng,
@@ -142,7 +140,6 @@ private fun FormatGridSubView(
 @Composable
 private fun ExportFormatList(
     isReadOnly: Boolean,
-    shareMode: Boolean,
     ink: Color,
     onPdf: () -> Unit,
     onPng: () -> Unit,
@@ -156,31 +153,25 @@ private fun ExportFormatList(
             .background(rememberSheetSurfaceColor()),
     ) {
         ExportFormatRow(
-            badge = "PDF",
-            title = "PDF Document",
+            title = "PDF",
             scope = "All pages",
             ink = ink,
-            shareMode = shareMode,
             enabled = !isReadOnly,
             onClick = onPdf,
         )
         HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
         ExportFormatRow(
-            badge = "PNG",
-            title = "PNG Image",
+            title = "PNG",
             scope = "Current page",
             ink = ink,
-            shareMode = shareMode,
             enabled = !isReadOnly,
             onClick = onPng,
         )
         HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
         ExportFormatRow(
-            badge = "SVG",
-            title = "SVG Vector",
+            title = "SVG",
             scope = "Editable strokes",
             ink = ink,
-            shareMode = shareMode,
             enabled = !isReadOnly,
             onClick = onSvg,
         )
@@ -189,42 +180,25 @@ private fun ExportFormatList(
 
 @Composable
 private fun ExportFormatRow(
-    badge: String,
     title: String,
     scope: String,
     ink: Color,
-    shareMode: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val textColor = if (enabled) ink else ink.copy(alpha = 0.38f)
-    val mutedColor = ink.copy(alpha = if (enabled) 0.52f else 0.3f)
+    val mutedColor = ink.copy(alpha = if (enabled) 0.54f else 0.3f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .width(38.dp)
-                .height(24.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(ink.copy(alpha = 0.09f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = badge,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -235,13 +209,6 @@ private fun ExportFormatRow(
             style = MaterialTheme.typography.labelSmall,
             color = mutedColor,
             maxLines = 1,
-        )
-        Spacer(Modifier.width(6.dp))
-        Icon(
-            if (shareMode) Icons.AutoMirrored.Outlined.KeyboardArrowRight else Icons.Outlined.FileDownload,
-            contentDescription = null,
-            tint = mutedColor,
-            modifier = Modifier.size(16.dp),
         )
     }
 }

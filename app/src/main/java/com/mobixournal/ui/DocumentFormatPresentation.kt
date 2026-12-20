@@ -68,8 +68,8 @@ internal val NewDocumentFormat.extension: String
 
 internal val NewDocumentFormat.userDescription: String
     get() = when (this) {
-        NewDocumentFormat.MOBIX -> "Native format with full editing support."
-        NewDocumentFormat.XOPP -> "Compatible with Xournal++."
+        NewDocumentFormat.MOBIX -> "Native format with full editing"
+        NewDocumentFormat.XOPP -> "Compatible with Xournal++"
     }
 
 @Composable
