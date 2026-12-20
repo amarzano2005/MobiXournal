@@ -234,6 +234,7 @@ fun EditorTopBar(
                         ui = ui, pane = pane, settings = settings!!, onSettingsChange = onSettingsChange!!,
                         audio = audio, railOnLeft = railOnLeft, splitView = splitView,
                         splitProgressProvider = splitProgressProvider,
+                        searchProgressProvider = { searchProgress.value },
                         onRowRightWindowX = { row1RightWindowX = it },
                         singleTabRow = { reservedEndDp ->
                             val startPad = if (railOnLeft) (SideToolbarModernTotalWidth - SideToolbarModernSlot) / 2 else 16.dp

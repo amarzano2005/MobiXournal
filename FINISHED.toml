@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-search-bar-divider-and-split-overlap"
+title = "Center search bar gap and eliminate split-view overlap"
+description = "Balanced SearchBarOverlay right padding to endDp + 8.dp (16.dp symmetric gap around TopBarToolDivider), composited search pill fill over rememberGlassSurfaceColor(), and faded out AudioMiniCapsule and split TopBarToolDivider when search opens in split view."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: composited existing TabChipFillDark/TabChipFillLight tokens over rememberGlassSurfaceColor(); tokens: reused TabChipFillDark, TabChipFillLight, TopBarToolDivider(air=4.dp); glyph: unchanged; states: smooth alpha fade on AudioMiniCapsule and split divider during search open; copy: unchanged; keyboard: unchanged; parity: Android-only header overlay; docs: no doc contract changed; tests: 8/8 UI guard, docs, and structure unit tests pass"
+
+[[task]]
 id = "fix-header-alignment-and-ui-guards"
 title = "Center split divider and search bar vertically, fix TypeContract and ShapeFeedback guards"
 description = "Fixed horizontal centering of TopBarToolDivider between AudioMiniCapsule and right actions in split view, vertical centering of SearchBarOverlay/TopAppBar, and resolved pre-existing TypeContractGuardTest and ShapeFeedbackTest failures."

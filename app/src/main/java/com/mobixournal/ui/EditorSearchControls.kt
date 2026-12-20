@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -71,6 +72,7 @@ import com.mobixournal.ui.theme.TabChipFillLight
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
+import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 import kotlinx.coroutines.delay
 
 @Composable
@@ -171,7 +173,7 @@ internal fun SearchBarOverlay(
 
     val endDp = with(density) { endPaddingPx.coerceAtLeast(0).toDp() }
     val slidePx = with(density) { 16.dp.toPx() }
-    val fill = if (isDark) TabChipFillDark else TabChipFillLight
+    val fill = (if (isDark) TabChipFillDark else TabChipFillLight).compositeOver(rememberGlassSurfaceColor())
     val restBorder = if (isDark) ModernTheme.hairlineBorder(true) else TabChipBorderLight
     val borderColor = if (searchFocused) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else restBorder
 
@@ -180,7 +182,7 @@ internal fun SearchBarOverlay(
         color = fill,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .padding(end = endDp + 2.dp)
+            .padding(end = endDp + 8.dp)
             .height(32.dp)
             .graphicsLayer {
                 val p = progressProvider().coerceIn(0f, 1f)

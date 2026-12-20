@@ -184,6 +184,7 @@ internal fun EditorToolsStripRow(
     actionsWidthPx: Int = 0,
     dividerWidthPx: Int = 0,
     splitProgressProvider: () -> Float = { if (splitView) 1f else 0f },
+    searchProgressProvider: () -> Float = { 0f },
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -240,7 +241,9 @@ internal fun EditorToolsStripRow(
                     .onSizeChanged { if (it.width > 0) audioWidthPx = it.width }
                     .graphicsLayer {
                         val p = splitProgressProvider().coerceIn(0f, 1f)
+                        val s = searchProgressProvider().coerceIn(0f, 1f)
                         translationX = -(splitReservePx - with(density) { 4.dp.toPx() }) * p
+                        alpha = 1f - p * (s * 2.5f).coerceIn(0f, 1f)
                     },
             ) {
                 audioPill()
@@ -263,6 +266,7 @@ internal fun EditorAnimatedHeaderContent(
     railOnLeft: Boolean,
     splitView: Boolean,
     splitProgressProvider: () -> Float,
+    searchProgressProvider: () -> Float = { 0f },
     onRowRightWindowX: (Float) -> Unit,
     singleTabRow: @Composable (reservedEndDp: Dp) -> Unit,
     actionsContent: @Composable () -> Unit,
@@ -284,6 +288,7 @@ internal fun EditorAnimatedHeaderContent(
     var dividerWidthPx by remember { mutableIntStateOf(0) }
     val singleActionsEndDp = with(density) { actionsWidthPx.toDp() }
     val latestSplitProgress by rememberUpdatedState(splitProgressProvider)
+    val latestSearchProgress by rememberUpdatedState(searchProgressProvider)
     val showSingleTabRow by remember { derivedStateOf { latestSplitProgress() < 0.5f } }
 
     Box(
@@ -321,6 +326,7 @@ internal fun EditorAnimatedHeaderContent(
             audio = audio, railOnLeft = railOnLeft, splitView = splitView,
             actionsWidthPx = actionsWidthPx, dividerWidthPx = dividerWidthPx,
             splitProgressProvider = splitProgressProvider,
+            searchProgressProvider = searchProgressProvider,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .graphicsLayer {
@@ -345,7 +351,8 @@ internal fun EditorAnimatedHeaderContent(
                     .onSizeChanged { if (it.width > 0) dividerWidthPx = it.width }
                     .graphicsLayer {
                         val p = latestSplitProgress().coerceIn(0f, 1f)
-                        alpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f)
+                        val s = latestSearchProgress().coerceIn(0f, 1f)
+                        alpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f) * (1f - s * 2.5f).coerceIn(0f, 1f)
                     },
             ) {
                 TopBarToolDivider(air = 4.dp)
