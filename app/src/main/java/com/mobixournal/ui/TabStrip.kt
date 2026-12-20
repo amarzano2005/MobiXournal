@@ -453,8 +453,9 @@ private fun TabChipMenu(
     ToolbarMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        fill = ModernTheme.glassSurface(chromeIsDark()),
-        cornerRadius = TAB_CHIP_CORNER,
+        fill = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 1f),
+        cornerRadius = TAB_MENU_CORNER,
+        verticalGap = TAB_MENU_VERTICAL_GAP,
         tight = true,
     ) {
         TabChipMenuItem(
@@ -482,11 +483,11 @@ private fun TabChipMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 1.dp)
+            .padding(horizontal = 3.dp, vertical = 1.dp)
             .height(TAB_MENU_ROW_HEIGHT)
             .clip(RoundedCornerShape(TAB_MENU_ROW_CORNER))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -501,7 +502,7 @@ private fun TabChipMenuItem(
         Text(
             text = label,
             maxLines = 1,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Normal,
             color = colors.onSurface,
         )
@@ -549,8 +550,10 @@ private val TAB_TOUCH_TARGET = 36.dp
 private val TAB_CLOSE_ICON = 16.dp
 
 /** Compact row metrics for the tab context menu. */
-private val TAB_MENU_ROW_HEIGHT = 28.dp
-private val TAB_MENU_ROW_CORNER = 10.dp
+private val TAB_MENU_CORNER = 10.dp
+private val TAB_MENU_VERTICAL_GAP = 6.dp
+private val TAB_MENU_ROW_HEIGHT = 30.dp
+private val TAB_MENU_ROW_CORNER = 7.dp
 private val TAB_MENU_ICON_SIZE = 16.dp
 private val TAB_NEW_ICON = 18.dp
 

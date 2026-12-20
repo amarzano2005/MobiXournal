@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -11,9 +12,11 @@ import androidx.compose.ui.window.PopupPositionProvider
 
 internal class ToolbarPopupPositionProvider(
     private val density: Density,
+    private val verticalGap: Dp = 0.dp,
     private val onPositionCalculated: (TransformOrigin) -> Unit,
 ) : PopupPositionProvider {
     private val verticalMargin = with(density) { 48.dp.roundToPx() }
+    private val verticalGapPx = with(density) { verticalGap.roundToPx() }
     private var lastPlacement: Placement? = null
     private var retainedPlacement: Placement? = null
 
@@ -56,8 +59,8 @@ internal class ToolbarPopupPositionProvider(
             candidate in 0..(windowSize.width - popupContentSize.width)
         } ?: windowBoundaryX
 
-        val topToAnchorBottom = anchorBounds.bottom
-        val bottomToAnchorTop = anchorBounds.top - popupContentSize.height
+        val topToAnchorBottom = anchorBounds.bottom + verticalGapPx
+        val bottomToAnchorTop = anchorBounds.top - popupContentSize.height - verticalGapPx
         val centerToAnchorTop = anchorBounds.top - popupContentSize.height / 2
         val windowBoundaryY = if (anchorBounds.center.y < windowSize.height / 2) {
             verticalMargin

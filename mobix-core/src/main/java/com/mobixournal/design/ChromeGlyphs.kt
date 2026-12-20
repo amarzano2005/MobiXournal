@@ -501,7 +501,7 @@ object ChromeGlyphCatalogue {
         ChromeGlyph.MOVE_TO_PANE ->
             "M5 11h10.2l-3.6-3.6L13 6l6 6-6 6-1.4-1.4 3.6-3.6H5v-2z"
         ChromeGlyph.MIRROR_PANE ->
-            "M4 5h6v14H4V5zm2 2v10h2V7H6zm8-2h6v14h-6V5zm2 2v10h2V7h-2z"
+            "M2 5h8v14H2V5zm2 2v10h4V7H4zm10-2h8v14h-8V5zm2 2v10h4V7h-4z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +

@@ -160,6 +160,7 @@ internal fun ToolbarMenu(
     contentWidthPx: Int? = null,
     fill: Color? = null,
     cornerRadius: Dp = TOP_BAR_DOCK_CORNER,
+    verticalGap: Dp = 0.dp,
     motionRole: DesignTokens.GlassMotion.SurfaceRole = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
     /**
      * Drop the panel's 8 dp of vertical air for a menu that is **one row** — the selection's recolour
@@ -185,6 +186,7 @@ internal fun ToolbarMenu(
             contentWidthPx = contentWidthPx,
             fill = fill,
             cornerRadius = cornerRadius,
+            verticalGap = verticalGap,
             motionRole = motionRole,
             tight = tight,
             dismissOnBackPress = dismissOnBackPress,
@@ -210,6 +212,7 @@ private fun ToolbarMenuWindow(
     contentWidthPx: Int? = null,
     fill: Color? = null,
     cornerRadius: Dp = TOP_BAR_DOCK_CORNER,
+    verticalGap: Dp = 0.dp,
     motionRole: DesignTokens.GlassMotion.SurfaceRole = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
     tight: Boolean = false,
     dismissOnBackPress: Boolean = true,
@@ -228,8 +231,8 @@ private fun ToolbarMenuWindow(
     // floating glass over a settings card let the row behind it read through the answers.
     val panelFill = fill ?: rememberFloatingSurfaceColor()
     val density = LocalDensity.current
-    val toolbarPlacement = remember(density) {
-        ToolbarPopupPositionProvider(density = density) { origin ->
+    val toolbarPlacement = remember(density, verticalGap) {
+        ToolbarPopupPositionProvider(density = density, verticalGap = verticalGap) { origin ->
             transformOrigin = origin
         }
     }
