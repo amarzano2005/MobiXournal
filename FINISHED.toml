@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "align-tab-to-active-tool-circle"
+title = "Align first tab vertically with active-tool circle and rail slot (12 dp)"
+description = "Aligned TabStrip left edge to 12 dp so it lines up vertically with the circular active-tool indicator and rail tool slots."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: preserved frameless header band; tokens: derived from SideToolbarModernTotalWidth and SideToolbarModernSlot; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest pass."
+
+[[task]]
 id = "align-tab-remove-leading-rail-dot"
 title = "Remove leading rail dot under active-tool ring and align tab strip to canvas edge"
 description = "Removed leading RailRule() in SideToolbar.kt and aligned TabStrip start to 64 dp canvas edge in EditorRegions.kt when railOnLeft."

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -225,14 +226,23 @@ fun EditorTopBar(
                     TopAppBar(
                         windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         navigationIcon = {
-                            if (settings != null && !ui.fullPage) {
-                                val leadWidth = if (railOnLeft) SideToolbarModernTotalWidth - 4.dp else 4.dp
-                                Spacer(Modifier.width(leadWidth))
+                            if (settings != null && !railOnLeft && !ui.fullPage) {
+                                Spacer(Modifier.width(4.dp))
                             }
                         },
                         title = {
                             if (!splitView || paneTabs.size < 2) {
-                                TabStrip(stripTabs, modifier = Modifier.fillMaxWidth())
+                                // Align TabStrip start with the rail slot & active-tool circle (12 dp).
+                                // Material3 TopAppBar places title at 16 dp with no navigation icon.
+                                val tabOffset = if (settings != null && railOnLeft && !ui.fullPage) {
+                                    (SideToolbarModernTotalWidth - SideToolbarModernSlot) / 2 - 16.dp
+                                } else {
+                                    0.dp
+                                }
+                                TabStrip(
+                                    stripTabs,
+                                    modifier = Modifier.fillMaxWidth().offset(x = tabOffset),
+                                )
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
