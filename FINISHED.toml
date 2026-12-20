@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "balance-overflow-menu-top-padding"
+title = "Match overflow menu top padding to bottom padding"
+description = "Removed extra 4.dp top padding on DocumentHeroCard so overflow menu top and bottom padding match at 16.dp."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "tokens: 16.dp top and bottom padding matching ToolbarMenu + OverflowSheetBody; tests: ChromeGeometryGuardTest and DocsGuardTest passed"
+
+[[task]]
 id = "fix-tab-popup-opacity-gap"
 title = "Make tab menu truly opaque, add 6dp gap, tighten radius, and widen mirror glyph"
 description = "Opaque glassSurface fill (alpha 1f), 6dp vertical gap under tab chip, 10dp corner radius, tighter padding, bodyMedium label, and wider twin-pane MIRROR_PANE glyph."
