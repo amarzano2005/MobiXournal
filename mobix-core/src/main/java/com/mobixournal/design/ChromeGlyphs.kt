@@ -258,6 +258,12 @@ enum class ChromeGlyph {
     /** Arrow pointing after a page sheet: place pages after a target page. */
     INSERT_AFTER,
 
+    /** Split panes with a one-way arrow moving a tab into the target pane (mirror horizontally for pane 1). */
+    MOVE_TO_PANE,
+
+    /** Split panes with symmetric twin sheets across a dashed seam: live mirrored view. */
+    MIRROR_PANE,
+
     /**
      * The repository's own mark: the project's page, as one compact door (the About page's GitHub button).
      *
@@ -492,6 +498,16 @@ object ChromeGlyphCatalogue {
             "M2 11h5.17l-2.58-2.59L6 7l5 5-5 5-1.41-1.41L7.17 13H2v-2zM14 4h7c.55 0 1 .45 1 1v14c0 .55-.45 1-1 1h-7c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1zm1 2v12h5V6h-5z"
         ChromeGlyph.INSERT_AFTER ->
             "M3 4h7c.55 0 1 .45 1 1v14c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1zm1 2v12h5V6H4zM22 11h-5.17l2.58-2.59L18 7l-5 5 5 5 1.41-1.41L16.83 13H22v-2z"
+        ChromeGlyph.MOVE_TO_PANE ->
+            "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" +
+                "M4 6v12h16V6H4z" +
+                "M11.2 6h1.6v2.8h-1.6zM11.2 15.2h1.6V18h-1.6z" +
+                "M6 11.1h8.8l-2.3-2.3 1.25-1.25L18.2 12l-4.45 4.45-1.25-1.25 2.3-2.3H6v-1.8z"
+        ChromeGlyph.MIRROR_PANE ->
+            "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" +
+                "M4 6v12h16V6H4z" +
+                "M11.2 6.4h1.6v2.6h-1.6zM11.2 10.7h1.6v2.6h-1.6zM11.2 15h1.6v2.6h-1.6z" +
+                "M6.2 8.2h3.2v7.6H6.2zM14.6 8.2h3.2v7.6h-3.2z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +

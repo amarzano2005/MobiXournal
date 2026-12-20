@@ -12,9 +12,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -237,6 +240,7 @@ private fun TabStripEntry(
             title = title, dirty = state.unsaved.getOrElse(index) { false },
             dotColor = state.dotColors.getOrNull(index), selected = index == state.activeIndex,
             focused = focused, compactWidth = compactWidth, canReorder = state.titles.size > 1,
+            paneIndex = state.paneIndex,
             onSelect = { state.onSelect(index) }, onClose = { state.onClose(index) },
             onMove = { state.onMove(index) }, onMirror = { state.onMirror(index) },
             onDragStart = { reorder.start(index) }, onDrag = { reorder.by(it) },
@@ -330,6 +334,7 @@ private fun TabChip(
     focused: Boolean,
     compactWidth: Boolean,
     canReorder: Boolean,
+    paneIndex: Int,
     onSelect: () -> Unit,
     onClose: () -> Unit,
     onMove: () -> Unit,
@@ -354,49 +359,56 @@ private fun TabChip(
         label = "TabDirtyTint",
     )
     var menuOpen by remember { mutableStateOf(false) }
-    Row(
+    Box(
         modifier = Modifier
             .padding(horizontal = 4.dp, vertical = TAB_CHIP_VERTICAL_PADDING)
-            .heightIn(min = TAB_TOUCH_TARGET)
             .onGloballyPositioned {
                 if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat())
-            }
-            .tabChipInteractions(selected = selected, focused = focused, onSelect = onSelect)
-            .tabChipReorderOrMenu(canReorder, onDragStart, onDrag, onDragEnd, onDragCancel) { menuOpen = true }
-            .padding(start = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            },
     ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = TAB_TOUCH_TARGET)
+                .tabChipInteractions(selected = selected, focused = focused, onSelect = onSelect)
+                .tabChipReorderOrMenu(canReorder, onDragStart, onDrag, onDragEnd, onDragCancel) { menuOpen = true }
+                .padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (dotColor != null) {
+                Box(
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(TAB_DOT_SIZE)
+                        .clip(CircleShape)
+                        .background(Color(dotColor)),
+                )
+            }
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (activeAndFocused) FontWeight.Medium else FontWeight.Normal,
+                color = textColor,
+                modifier = Modifier.widthIn(min = if (compactWidth) 48.dp else 64.dp, max = if (compactWidth) 152.dp else 180.dp),
+            )
+            if (dirty) {
+                // An **unsaved edit**, the same one readout the window wears on its strip: a single dot beside
+                // the label, gone the moment the file holds everything on the page. Not a control (`docs/interface-contract.md` §6).
+                Box(Modifier.padding(start = 6.dp).size(TAB_DIRTY_DOT).clip(CircleShape).background(dirtyTint))
+            }
+            TabCloseButton(title = title, selected = activeAndFocused, onClose = onClose)
+        }
+        // Anchored to the pill's outer Box rather than inside the padded Row so the menu aligns with
+        // the chip's left edge instead of shifting right by the label inset.
         TabChipMenu(
             expanded = menuOpen,
             onDismiss = { menuOpen = false },
             labels = transferLabels,
+            flipMoveArrow = paneIndex > 0,
             onMove = onMove,
             onMirror = onMirror,
         )
-        if (dotColor != null) {
-            Box(
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(TAB_DOT_SIZE)
-                    .clip(CircleShape)
-                    .background(Color(dotColor)),
-            )
-        }
-        Text(
-            text = title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (activeAndFocused) FontWeight.Medium else FontWeight.Normal,
-            color = textColor,
-            modifier = Modifier.widthIn(min = if (compactWidth) 48.dp else 64.dp, max = if (compactWidth) 152.dp else 180.dp),
-        )
-        if (dirty) {
-            // An **unsaved edit**, the same one readout the window wears on its strip: a single dot beside
-            // the label, gone the moment the file holds everything on the page. Not a control (`docs/interface-contract.md` §6).
-            Box(Modifier.padding(start = 6.dp).size(TAB_DIRTY_DOT).clip(CircleShape).background(dirtyTint))
-        }
-        TabCloseButton(title = title, selected = activeAndFocused, onClose = onClose)
     }
 }
 
@@ -434,17 +446,63 @@ private fun TabChipMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     labels: TabTransferLabels,
+    flipMoveArrow: Boolean,
     onMove: () -> Unit,
     onMirror: () -> Unit,
 ) {
-    ToolbarMenu(expanded = expanded, onDismissRequest = onDismiss, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
-        DropdownMenuItem(
-            text = { Text(labels.move) },
+    ToolbarMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        fill = com.mobixournal.ui.theme.rememberPopupPanelColor(),
+        tight = true,
+    ) {
+        TabChipMenuItem(
+            glyph = ChromeGlyph.MOVE_TO_PANE,
+            label = labels.move,
+            flipHorizontal = flipMoveArrow,
             onClick = { onDismiss(); onMove() },
         )
-        DropdownMenuItem(
-            text = { Text(labels.mirror) },
+        TabChipMenuItem(
+            glyph = ChromeGlyph.MIRROR_PANE,
+            label = labels.mirror,
             onClick = { onDismiss(); onMirror() },
+        )
+    }
+}
+
+@Composable
+private fun TabChipMenuItem(
+    glyph: ChromeGlyph,
+    label: String,
+    flipHorizontal: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .height(TAB_MENU_ROW_HEIGHT)
+            .clip(RoundedCornerShape(TAB_MENU_ROW_CORNER))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = glyph.imageVector(),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier
+                .size(TAB_MENU_ICON_SIZE)
+                .then(if (flipHorizontal) Modifier.graphicsLayer { scaleX = -1f } else Modifier),
+        )
+        Text(
+            text = label,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = colors.onSurface,
         )
     }
 }
@@ -488,6 +546,11 @@ private val TAB_TOUCH_TARGET = 36.dp
 
 /** The close/new icon glyphs, scaled to sit inside the compact [TAB_TOUCH_TARGET]. */
 private val TAB_CLOSE_ICON = 16.dp
+
+/** Compact row metrics for the tab context menu. */
+private val TAB_MENU_ROW_HEIGHT = 36.dp
+private val TAB_MENU_ROW_CORNER = 8.dp
+private val TAB_MENU_ICON_SIZE = 17.dp
 private val TAB_NEW_ICON = 18.dp
 
 /** Vertical breathing room above and below each chip. */
