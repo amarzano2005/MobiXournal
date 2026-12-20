@@ -487,7 +487,7 @@ private fun TabChipMenuItem(
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Icon(
             imageVector = glyph.imageVector(),
@@ -501,7 +501,7 @@ private fun TabChipMenuItem(
             text = label,
             maxLines = 1,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.Normal,
             color = colors.onSurface,
         )
     }
@@ -550,7 +550,7 @@ private val TAB_CLOSE_ICON = 16.dp
 /** Compact row metrics for the tab context menu. */
 private val TAB_MENU_ROW_HEIGHT = 36.dp
 private val TAB_MENU_ROW_CORNER = 8.dp
-private val TAB_MENU_ICON_SIZE = 17.dp
+private val TAB_MENU_ICON_SIZE = 20.dp
 private val TAB_NEW_ICON = 18.dp
 
 /** Vertical breathing room above and below each chip. */

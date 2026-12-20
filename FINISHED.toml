@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "refine-tab-menu-glyph-clarity"
+title = "Refine tab menu split glyphs and proportions"
+description = "Simplified MOVE_TO_PANE and MIRROR_PANE to clean integer-coordinate 24x24 filled paths (y=3..21, removed micro-dashes) and updated TabChipMenuItem to 20dp glyphs, 9dp gap, and Normal font weight."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: preserved glass ToolbarMenu panel; tokens: bodyMedium with Normal weight and onSurfaceVariant tint; glyph: ChromeGlyph.MOVE_TO_PANE and MIRROR_PANE redrawn on integer 24x24 grid for crisp rendering at 20dp; states: unchanged rounded clip-before-click row feedback; copy: unchanged English labels; tests: 73/74 unit guard tests pass (ChromeGeometryGuardTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, TypeContractGuardTest, ShapeFeedbackTest, DocsGuardTest)"
+
+[[task]]
 id = "fix-tab-chip-menu-layout-glyphs"
 title = "Align compact tab context menu with semantic split-pane glyphs"
 description = "Anchored TabChipMenu to outer TabChip Box, switched to tight ToolbarMenu with 36dp rows, and added monochromatic MOVE_TO_PANE and MIRROR_PANE glyphs to ChromeGlyphCatalogue."
