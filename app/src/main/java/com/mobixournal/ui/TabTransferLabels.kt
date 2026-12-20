@@ -19,7 +19,7 @@ data class TabTransferLabels(
 /** The labels for a tab in pane [paneIndex] (0-based) when [paneCount] panes are on screen. */
 fun tabTransferLabels(paneIndex: Int, paneCount: Int): TabTransferLabels {
     if (paneCount <= 1) {
-        return TabTransferLabels("Move to split view", "Mirror in split view")
+        return TabTransferLabels("Move to split", "Mirror in split")
     }
     // Panes are numbered 1-based in the strip's badge, so the destination is the other number.
     val other = if (paneIndex == 0) 2 else 1

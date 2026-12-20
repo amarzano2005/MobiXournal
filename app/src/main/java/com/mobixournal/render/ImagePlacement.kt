@@ -46,6 +46,16 @@ internal fun DrawingSurfaceView.revealSelectionOnPage(pageIndex: Int) {
     viewport.scrollBy(dxPt * box.scale, dyPt * box.scale)
 }
 
+/** Place a LaTeX block at [p], switch to Select, and leave the new block selected. */
+internal fun DrawingSurfaceView.insertTexAndSelect(p: Placement, latex: String, colorArgb: Int) {
+    if (latex.isBlank()) return
+    textEdits.insertTex(p, latex, colorArgb)
+    textEdits.onImageInserted?.invoke(p.pageIndex)
+    selectInsertedElement(p.pageIndex)
+    revealSelectionOnPage(p.pageIndex)
+    render()
+}
+
 /** Install the host's hand-off to Select that runs before a centred image is selected. */
 internal fun DrawingSurfaceView.setOnImageInserted(handler: (Int) -> Unit) {
     textEdits.onImageInserted = handler

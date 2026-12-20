@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "latex-auto-select-both-shells"
+title = "Auto-select newly inserted LaTeX element with Select tool on Android and desktop"
+description = "Auto-select newly inserted LaTeX element with Select tool on Android (insertTexAndSelect) and Windows desktop (handToSelection in confirmPlacement preserving placed selection)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "parity: both Android and Windows desktop switch to Select and keep the new math block selected; tests: Android unit/guard tests and desktop createDistributable succeeded"
+
+[[task]]
+id = "slim-tab-menu-open-glyphs"
+title = "Slim tab context menu with open glyphs, opaque fill, and shorter labels"
+description = "Compact 28dp tab menu rows, 14dp corner radius matching TabChip, opaque glassSurface fill, open 16dp MOVE_TO_PANE/MIRROR_PANE glyphs without outer frame, bodySmall text, and Move to split / Mirror in split labels."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: opaque ModernTheme.glassSurface matching TabChip; tokens: 14dp corner radius, 28dp rows, 16dp icons, bodySmall; glyph: open MOVE_TO_PANE and MIRROR_PANE paths in ChromeGlyphs; copy: Move to split / Mirror in split; tests: TabTransferLabelsTest and UI guard tests passed"
+
+[[task]]
 id = "refine-tab-menu-glyph-clarity"
 title = "Refine tab menu split glyphs and proportions"
 description = "Simplified MOVE_TO_PANE and MIRROR_PANE to clean integer-coordinate 24x24 filled paths (y=3..21, removed micro-dashes) and updated TabChipMenuItem to 20dp glyphs, 9dp gap, and Normal font weight."

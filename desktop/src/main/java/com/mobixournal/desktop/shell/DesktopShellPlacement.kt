@@ -61,7 +61,14 @@ fun DesktopShellState.confirmPlacement() {
         return
     }
     val element = pending.element(shapeInk, activeCircuitKind) ?: return
-    if (placeLivingElement(tab, element) { index -> edited(tab, index) }) pendingPlacement = null
+    if (placeLivingElement(tab, element) { index -> edited(tab, index) }) {
+        val placed = tab.selection
+        pendingPlacement = null
+        if (pending.slot == LivingSlot.MATH) {
+            handToSelection()
+            tab.selection = placed
+        }
+    }
 }
 
 /** Drop the question without placing anything — the page is exactly what it was before the drag. */

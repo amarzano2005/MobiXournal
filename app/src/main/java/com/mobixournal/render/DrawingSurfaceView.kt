@@ -1120,8 +1120,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
     fun insertText(p: Placement, content: String, font: String, sizePt: Double, colorArgb: Int) =
         textEdits.insertText(p, content, font, sizePt, colorArgb)
 
-    /** Place a LaTeX image at the placement, sized to a default box (resizable later). */
-    fun insertTex(p: Placement, latex: String, colorArgb: Int) = textEdits.insertTex(p, latex, colorArgb)
+    /** Place a LaTeX image at the placement, switch to Select, and leave it selected. */
+    fun insertTex(p: Placement, latex: String, colorArgb: Int) = insertTexAndSelect(p, latex, colorArgb)
 
     /** Place an encoded image (PNG/JPEG/WebP bytes) at the placement, scaled to fit a default extent. */
     fun insertImage(p: Placement, data: ByteArray) {

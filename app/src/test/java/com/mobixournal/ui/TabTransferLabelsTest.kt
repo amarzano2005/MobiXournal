@@ -20,7 +20,7 @@ class TabTransferLabelsTest {
     @Test
     fun `closed split says the action opens one`() {
         assertEquals(
-            TabTransferLabels("Move to split view", "Mirror in split view"),
+            TabTransferLabels("Move to split", "Mirror in split"),
             tabTransferLabels(paneIndex = 0, paneCount = 1),
         )
     }

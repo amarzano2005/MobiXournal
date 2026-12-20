@@ -159,6 +159,7 @@ internal fun ToolbarMenu(
     positionProvider: PopupPositionProvider? = null,
     contentWidthPx: Int? = null,
     fill: Color? = null,
+    cornerRadius: Dp = TOP_BAR_DOCK_CORNER,
     motionRole: DesignTokens.GlassMotion.SurfaceRole = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
     /**
      * Drop the panel's 8 dp of vertical air for a menu that is **one row** — the selection's recolour
@@ -183,6 +184,7 @@ internal fun ToolbarMenu(
             placement = positionProvider,
             contentWidthPx = contentWidthPx,
             fill = fill,
+            cornerRadius = cornerRadius,
             motionRole = motionRole,
             tight = tight,
             dismissOnBackPress = dismissOnBackPress,
@@ -207,6 +209,7 @@ private fun ToolbarMenuWindow(
     placement: PopupPositionProvider? = null,
     contentWidthPx: Int? = null,
     fill: Color? = null,
+    cornerRadius: Dp = TOP_BAR_DOCK_CORNER,
     motionRole: DesignTokens.GlassMotion.SurfaceRole = DesignTokens.GlassMotion.SurfaceRole.POPOVER,
     tight: Boolean = false,
     dismissOnBackPress: Boolean = true,
@@ -254,7 +257,7 @@ private fun ToolbarMenuWindow(
         // *inside* the panel's top rows — the grey wash the desktop deliberately does not have.
         Box(
             modifier = panelModifier
-                .clip(RoundedCornerShape(TOP_BAR_DOCK_CORNER))
+                .clip(RoundedCornerShape(cornerRadius))
                 .background(panelFill)
                 .floatingRim()
                 .then(if (animateSize) Modifier.smoothContainerSize() else Modifier),

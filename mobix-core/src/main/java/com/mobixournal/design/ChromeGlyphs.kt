@@ -499,14 +499,9 @@ object ChromeGlyphCatalogue {
         ChromeGlyph.INSERT_AFTER ->
             "M3 4h7c.55 0 1 .45 1 1v14c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1V5c0-.55.45-1 1-1zm1 2v12h5V6H4zM22 11h-5.17l2.58-2.59L18 7l-5 5 5 5 1.41-1.41L16.83 13H22v-2z"
         ChromeGlyph.MOVE_TO_PANE ->
-            "M4 3h16c1.1 0 2 .9 2 2v14c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2z" +
-                "M4 5v14h16V5H4z" +
-                "M6 11h8l-2.5-2.5L13 7l5 5-5 5-1.5-1.5L14 13H6v-2z"
+            "M5 11h10.2l-3.6-3.6L13 6l6 6-6 6-1.4-1.4 3.6-3.6H5v-2z"
         ChromeGlyph.MIRROR_PANE ->
-            "M4 3h16c1.1 0 2 .9 2 2v14c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2z" +
-                "M4 5v14h16V5H4z" +
-                "M11 5h2v14h-2z" +
-                "M6 8h3v8H6zM15 8h3v8h-3z"
+            "M4 5h6v14H4V5zm2 2v10h2V7H6zm8-2h6v14h-6V5zm2 2v10h2V7h-2z"
         // The one brand mark: GitHub's published octocat, on the same grid as every other command.
         ChromeGlyph.GITHUB ->
             "M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385 0.6 0.113 0.82-0.258 " +
