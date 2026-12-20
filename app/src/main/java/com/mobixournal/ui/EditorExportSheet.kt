@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,12 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.format.SaveFormat
-import com.mobixournal.ui.theme.DocumentRed
 import com.mobixournal.ui.theme.rememberChromeInk
 
 enum class ShareFormat { PDF, PNG, SVG, PORTABLE }
@@ -78,6 +80,38 @@ internal fun ShareDrilldownView(
 }
 
 @Composable
+private fun DrilldownHeader(
+    title: String,
+    ink: Color,
+    accent: Color,
+    onBack: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onBack)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                contentDescription = "Back",
+                tint = accent,
+                modifier = Modifier.size(18.dp),
+            )
+            Text("Back", style = MaterialTheme.typography.labelLarge, color = accent)
+        }
+        Text(title, style = MaterialTheme.typography.labelLarge, color = ink)
+        Spacer(Modifier.width(48.dp))
+    }
+}
+
+@Composable
 private fun FormatGridSubView(
     title: String,
     isReadOnly: Boolean,
@@ -90,151 +124,122 @@ private fun FormatGridSubView(
 ) {
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                    contentDescription = "Back",
-                    tint = accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text("Back", style = MaterialTheme.typography.labelLarge, color = accent)
-            }
-            Text(title, style = MaterialTheme.typography.labelLarge, color = ink)
-            Spacer(Modifier.width(48.dp))
-        }
-        ExportFormatGrid(
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        DrilldownHeader(title = title, ink = ink, accent = accent, onBack = onBack)
+        ExportFormatList(
             isReadOnly = isReadOnly,
             shareMode = shareMode,
             ink = ink,
-            accent = accent,
             onPdf = onPdf,
             onPng = onPng,
             onSvg = onSvg,
-            onPortable = onPortable,
         )
     }
 }
 
 @Composable
-private fun ExportFormatGrid(
+private fun ExportFormatList(
     isReadOnly: Boolean,
     shareMode: Boolean,
     ink: Color,
-    accent: Color,
     onPdf: () -> Unit,
     onPng: () -> Unit,
     onSvg: () -> Unit,
-    onPortable: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExportFormatCard(
-                badge = "PDF",
-                title = "PDF Document",
-                subtitle = if (shareMode) "Send PDF via app" else "All pages · Vector",
-                tint = DocumentRed,
-                ink = ink,
-                shareMode = shareMode,
-                enabled = !isReadOnly,
-                onClick = onPdf,
-                modifier = Modifier.weight(1f),
-            )
-            ExportFormatCard(
-                badge = "PNG",
-                title = "Page Image",
-                subtitle = if (shareMode) "Send PNG via app" else "Current page · High-res",
-                tint = accent,
-                ink = ink,
-                shareMode = shareMode,
-                enabled = !isReadOnly,
-                onClick = onPng,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExportFormatCard(
-                badge = "SVG",
-                title = "Scalable Vector",
-                subtitle = if (shareMode) "Send SVG via app" else "Editable strokes",
-                tint = accent,
-                ink = ink,
-                shareMode = shareMode,
-                enabled = !isReadOnly,
-                onClick = onSvg,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.weight(1f))
-        }
+    val dividerColor = ink.copy(alpha = 0.08f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(rememberSheetSurfaceColor()),
+    ) {
+        ExportFormatRow(
+            badge = "PDF",
+            title = "PDF Document",
+            scope = "All pages",
+            ink = ink,
+            shareMode = shareMode,
+            enabled = !isReadOnly,
+            onClick = onPdf,
+        )
+        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        ExportFormatRow(
+            badge = "PNG",
+            title = "PNG Image",
+            scope = "Current page",
+            ink = ink,
+            shareMode = shareMode,
+            enabled = !isReadOnly,
+            onClick = onPng,
+        )
+        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        ExportFormatRow(
+            badge = "SVG",
+            title = "SVG Vector",
+            scope = "Editable strokes",
+            ink = ink,
+            shareMode = shareMode,
+            enabled = !isReadOnly,
+            onClick = onSvg,
+        )
     }
 }
 
 @Composable
-private fun ExportFormatCard(
+private fun ExportFormatRow(
     badge: String,
     title: String,
-    subtitle: String,
-    tint: Color,
+    scope: String,
     ink: Color,
     shareMode: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val effectiveTint = if (enabled) tint else ink.copy(alpha = 0.35f)
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(rememberSheetSurfaceColor())
+    val textColor = if (enabled) ink else ink.copy(alpha = 0.38f)
+    val mutedColor = ink.copy(alpha = if (enabled) 0.52f else 0.3f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .width(38.dp)
+                .height(24.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(ink.copy(alpha = 0.09f)),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = badge,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = effectiveTint,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(effectiveTint.copy(alpha = 0.14f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-            Icon(
-                if (shareMode) Icons.Outlined.Share else Icons.Outlined.FileDownload,
-                contentDescription = null,
-                tint = ink.copy(alpha = if (enabled) 0.45f else 0.25f),
-                modifier = Modifier.size(14.dp),
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) ink else ink.copy(alpha = 0.38f),
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         Text(
-            text = subtitle,
+            text = scope,
             style = MaterialTheme.typography.labelSmall,
-            color = ink.copy(alpha = if (enabled) 0.55f else 0.3f),
+            color = mutedColor,
             maxLines = 1,
+        )
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            if (shareMode) Icons.AutoMirrored.Outlined.KeyboardArrowRight else Icons.Outlined.FileDownload,
+            contentDescription = null,
+            tint = mutedColor,
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -249,70 +254,69 @@ internal fun SaveAsDrilldownView(
 ) {
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
-    var embedPdf by androidx.compose.runtime.remember(currentEmbedPdf) {
-        androidx.compose.runtime.mutableStateOf(currentEmbedPdf)
+    var embedPdf by remember(currentEmbedPdf) {
+        mutableStateOf(currentEmbedPdf)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        DrilldownHeader(title = "Save As", ink = ink, accent = accent, onBack = onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(rememberSheetSurfaceColor()),
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                    contentDescription = "Back",
-                    tint = accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text("Back", style = MaterialTheme.typography.labelLarge, color = accent)
-            }
-            Text("Save As", style = MaterialTheme.typography.labelLarge, color = ink)
-            Spacer(Modifier.width(48.dp))
+            SaveAsFormatRow(
+                format = NewDocumentFormat.MOBIX,
+                ink = ink,
+                enabled = !isReadOnly,
+                onClick = { onPickFormat(SaveFormat.MOBIX, embedPdf) },
+            )
+            HorizontalDivider(color = ink.copy(alpha = 0.08f), thickness = 0.5.dp)
+            SaveAsFormatRow(
+                format = NewDocumentFormat.XOPP,
+                ink = ink,
+                enabled = !isReadOnly,
+                onClick = { onPickFormat(if (embedPdf) SaveFormat.ZIPPED else SaveFormat.ORIGINAL, embedPdf) },
+            )
         }
         if (hasPdfBackground) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(ink.copy(alpha = 0.06f))
+                    .background(rememberSheetSurfaceColor())
                     .clickable(enabled = !isReadOnly) { embedPdf = !embedPdf }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Embed PDF background", style = MaterialTheme.typography.labelLarge, color = ink)
-                    Text(
-                        if (embedPdf) "Included inside .mobix or .xopp" else "Linked to external PDF file",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ink.copy(alpha = 0.6f),
+                Box(
+                    modifier = Modifier
+                        .size(width = 28.dp, height = 24.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ink.copy(alpha = 0.09f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        ChromeGlyph.PDF.imageVector(),
+                        contentDescription = null,
+                        tint = if (isReadOnly) ink.copy(alpha = 0.38f) else ink,
+                        modifier = Modifier.size(15.dp),
                     )
                 }
-                androidx.compose.material3.Switch(
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Embed PDF",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isReadOnly) ink.copy(alpha = 0.38f) else ink,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
                     checked = embedPdf,
                     onCheckedChange = { embedPdf = it },
                     enabled = !isReadOnly,
                 )
             }
         }
-        SaveAsFormatRow(
-            format = NewDocumentFormat.MOBIX,
-            ink = ink,
-            enabled = !isReadOnly,
-            onClick = { onPickFormat(SaveFormat.MOBIX, embedPdf) },
-        )
-        SaveAsFormatRow(
-            format = NewDocumentFormat.XOPP,
-            ink = ink,
-            enabled = !isReadOnly,
-            onClick = { onPickFormat(if (embedPdf) SaveFormat.ZIPPED else SaveFormat.ORIGINAL, embedPdf) },
-        )
     }
 }
 
@@ -326,10 +330,8 @@ private fun SaveAsFormatRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(rememberSheetSurfaceColor())
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DocumentFormatMark(format)
@@ -346,7 +348,15 @@ private fun SaveAsFormatRow(
                 text = format.userDescription,
                 style = MaterialTheme.typography.labelSmall,
                 color = ink.copy(alpha = if (enabled) 0.55f else 0.3f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ink.copy(alpha = 0.38f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }

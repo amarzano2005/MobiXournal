@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -379,8 +374,8 @@ private fun OverflowSheetBody(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (isCompact) {
             Box(
@@ -434,10 +429,12 @@ private fun OverflowSheetBody(
             onToggleKeepScreenOn = onToggleKeepScreenOn,
             onToggleToolbarPosition = onToggleToolbarPosition,
         )
-        SheetFooterRow(
-            onPenTuning = { onDismiss(); onOpenPenParameters() },
-            onSettings = { onDismiss(); onSettings() },
-        )
+        if (subView == null) {
+            SheetFooterRow(
+                onPenTuning = { onDismiss(); onOpenPenParameters() },
+                onSettings = { onDismiss(); onSettings() },
+            )
+        }
     }
 }
 
@@ -549,7 +546,7 @@ private fun OverflowSheetRootView(
     onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SheetModeSwitcher(activeTab = activeTab, onSelectTab = onSelectTab)
         AnimatedContent(
             targetState = activeTab,
@@ -604,16 +601,15 @@ private fun DocumentHeroCard(
     val formatBadge = remember(title, format, isReadOnly, hasPdfBackground, embedPdf) {
         documentFormatBadge(title, format, isReadOnly, hasPdfBackground, embedPdf)
     }
+    val metaLine = if (pageLabel.isNotEmpty()) "$formatBadge · $pageLabel" else formatBadge
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(rememberSheetSurfaceColor())
-            .padding(10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiniPageThumbnail(ink = ink, accent = accent)
-        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -634,60 +630,29 @@ private fun DocumentHeroCard(
                     )
                 }
             }
-            Spacer(Modifier.height(2.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = formatBadge,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = 0.78f),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(ink.copy(alpha = 0.10f))
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                )
-                if (pageLabel.isNotEmpty()) {
-                    Text(
-                        text = pageLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ink.copy(alpha = 0.58f),
-                        maxLines = 1,
-                    )
-                }
-            }
+            Text(
+                text = metaLine,
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = 0.58f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(accent.copy(alpha = 0.14f))
+                .size(32.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(ink.copy(alpha = 0.09f))
                 .clickable(enabled = !isReadOnly, onClick = onShareClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.Share,
                 contentDescription = "Share",
-                tint = if (isReadOnly) ink.copy(alpha = 0.35f) else accent,
-                modifier = Modifier.size(18.dp),
+                tint = if (isReadOnly) ink.copy(alpha = 0.35f) else ink,
+                modifier = Modifier.size(16.dp),
             )
         }
-    }
-}
-
-@Composable
-private fun MiniPageThumbnail(ink: Color, accent: Color) {
-    Canvas(
-        modifier = Modifier.size(width = 34.dp, height = 42.dp).clip(RoundedCornerShape(8.dp)).background(ink.copy(alpha = 0.08f)),
-    ) {
-        val ruleColor = ink.copy(alpha = 0.16f); val strokeColor = accent.copy(alpha = 0.85f)
-        for (i in 1..3) { val y = size.height * (i * 0.24f); drawLine(ruleColor, Offset(5f, y), Offset(size.width - 5f, y), strokeWidth = 1.2f) }
-        val path = Path().apply {
-            moveTo(size.width * 0.18f, size.height * 0.62f)
-            cubicTo(size.width * 0.38f, size.height * 0.25f, size.width * 0.62f, size.height * 0.78f, size.width * 0.82f, size.height * 0.42f)
-        }
-        drawPath(path, strokeColor, style = Stroke(width = 2.4f, cap = StrokeCap.Round))
     }
 }

@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
-import com.mobixournal.ui.theme.DocumentRed
 import com.mobixournal.ui.theme.rememberChromeInk
 import java.util.Locale
 
@@ -73,11 +72,10 @@ internal fun DocumentTabView(
     onOpenNavigation: (NavigationTab) -> Unit = {},
 ) {
     val ink = rememberChromeInk()
-    val accent = MaterialTheme.colorScheme.primary
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             CompactFileTile(
                 icon = ChromeGlyph.NEW.imageVector(),
@@ -102,24 +100,22 @@ internal fun DocumentTabView(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(rememberSheetSurfaceColor()),
         ) {
             if (showCompactNavigation) {
                 SheetActionRow(
                     icon = Icons.Outlined.ViewList,
-                    badgeTint = accent,
                     title = "Page list",
-                    subtitle = null,
+                    trailingLabel = null,
                     ink = ink,
                     enabled = true,
                     onClick = { onOpenNavigation(NavigationTab.PAGES) },
                 )
                 SheetActionRow(
                     icon = ChromeGlyph.BOOKMARK.imageVector(),
-                    badgeTint = accent,
                     title = "Bookmarks",
-                    subtitle = null,
+                    trailingLabel = null,
                     ink = ink,
                     enabled = true,
                     onClick = { onOpenNavigation(NavigationTab.BOOKMARKS) },
@@ -128,9 +124,8 @@ internal fun DocumentTabView(
             if (showSearchAction) {
                 SheetActionRow(
                     icon = Icons.Outlined.Search,
-                    badgeTint = accent,
                     title = "Search in document",
-                    subtitle = null,
+                    trailingLabel = null,
                     ink = ink,
                     enabled = true,
                     onClick = onOpenSearch,
@@ -138,18 +133,16 @@ internal fun DocumentTabView(
             }
             SheetActionRow(
                 icon = ChromeGlyph.PDF.imageVector(),
-                badgeTint = DocumentRed,
                 title = "Import PDF",
-                subtitle = null,
+                trailingLabel = null,
                 ink = ink,
                 enabled = !isReadOnly,
                 onClick = onImportPdf,
             )
             SheetActionRow(
                 icon = ChromeGlyph.EXPORT.imageVector(),
-                badgeTint = accent,
                 title = "Export",
-                subtitle = "PDF, PNG, SVG",
+                trailingLabel = "PDF, PNG, SVG",
                 ink = ink,
                 enabled = !isReadOnly,
                 onClick = onOpenExport,
@@ -168,17 +161,17 @@ private fun CompactFileTile(
 ) {
     val ink = rememberChromeInk()
     val contentColor = if (enabled) ink else ink.copy(alpha = 0.38f)
-    Column(
+    Row(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(rememberSheetSurfaceColor())
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(19.dp))
-        Spacer(Modifier.height(5.dp))
+        Icon(icon, contentDescription = null, tint = contentColor.copy(alpha = 0.78f), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(5.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -191,49 +184,53 @@ private fun CompactFileTile(
 @Composable
 private fun SheetActionRow(
     icon: ImageVector,
-    badgeTint: Color,
     title: String,
-    subtitle: String?,
+    trailingLabel: String?,
     ink: Color,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val effectiveTint = if (enabled) badgeTint else ink.copy(alpha = 0.35f)
+    val effectiveTint = if (enabled) ink else ink.copy(alpha = 0.35f)
     val textTint = if (enabled) ink else ink.copy(alpha = 0.38f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(effectiveTint.copy(alpha = 0.14f)),
+                .size(width = 28.dp, height = 24.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(ink.copy(alpha = 0.09f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = effectiveTint, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = effectiveTint, modifier = Modifier.size(15.dp))
         }
         Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = textTint)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = if (enabled) 0.54f else 0.32f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = textTint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailingLabel != null) {
+            Text(
+                text = trailingLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = if (enabled) 0.52f else 0.32f),
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(4.dp))
         }
         Icon(
             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
             contentDescription = null,
             tint = ink.copy(alpha = 0.38f),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -515,7 +512,7 @@ internal fun SheetFooterRow(
     val ink = rememberChromeInk()
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         FooterPillButton(
             icon = Icons.Outlined.Tune,
@@ -544,10 +541,10 @@ private fun FooterPillButton(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(rememberSheetSurfaceColor())
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -566,10 +563,10 @@ internal fun SheetModeSwitcher(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(rememberSheetSurfaceColor())
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         SheetTabPill(
             label = "Document",
@@ -603,10 +600,10 @@ private fun SheetTabPill(
     val contentColor = if (selected) ink else ink.copy(alpha = 0.58f)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(pillBg)
             .clickable(onClick = onClick)
-            .padding(vertical = 7.dp),
+            .padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
