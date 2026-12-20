@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -76,6 +77,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -213,12 +215,15 @@ fun EditorTopBar(
                             .fillMaxWidth()
                             .stableStatusBarsPadding()
                             .height(HEADER_DOC_ROW_HEIGHT)
+                            .clipToBounds()
                             .onGloballyPositioned { row1RightWindowX = it.positionInWindow().x + it.size.width },
                     ) {
                         TopAppBar(
                             windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                             title = { TabStrip(stripTabs, modifier = Modifier.fillMaxWidth()) },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight(align = Alignment.CenterVertically, unbounded = true),
                             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                             actions = { actions() },
                         )

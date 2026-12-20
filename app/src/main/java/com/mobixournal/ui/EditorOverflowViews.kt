@@ -163,7 +163,7 @@ private fun CompactFileTile(
     val contentColor = if (enabled) ink else ink.copy(alpha = 0.38f)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(rememberSheetSurfaceColor())
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 14.dp),

@@ -455,7 +455,7 @@ fun TransferOverlay(label: String) {
                     Text(
                         text = verb,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

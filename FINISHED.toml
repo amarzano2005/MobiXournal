@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-header-alignment-and-ui-guards"
+title = "Center split divider and search bar vertically, fix TypeContract and ShapeFeedback guards"
+description = "Fixed horizontal centering of TopBarToolDivider between AudioMiniCapsule and right actions in split view, vertical centering of SearchBarOverlay/TopAppBar, and resolved pre-existing TypeContractGuardTest and ShapeFeedbackTest failures."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "tokens: replaced SemiBold with Medium in EditorExportSheet/EditorOverlays; states: symmetric split divider spacing and vertical centering; tests: TypeContractGuardTest, ShapeFeedbackTest, ChromeGeometryGuardTest, DocsGuardTest, SourceStructureTest, GlassControlBorderGuardTest, ColorContractGuardTest, MotionContractGuardTest passed"
+
+[[task]]
 id = "merge-split-tabs-on-exit"
 title = "Merge right-pane tabs into left pane on exiting split view"
 description = "Merged right-pane tabs into pane 0 on split-view exit while preserving the focused pane's active tab and adopting unhydrated snapshots; added TabSessionsTest unit tests and updated docs/document-session.md."

@@ -204,7 +204,9 @@ internal fun EditorToolsStripRow(
     val showAudioCapsule = !LocalChromeLayoutPolicy.current.isCompact || audio.recording || audio.playing || audio.clipOn
     val audioEndReserveDp = if (showAudioCapsule) with(density) { audioWidthPx.toDp() } + 8.dp else 0.dp
     val splitReservePx = actionsWidthPx + dividerWidthPx
-    val splitEndReserveDp = if (splitView) with(density) { splitReservePx.toDp() } + 4.dp else 0.dp
+    val splitEndReserveDp = if (splitView) {
+        (with(density) { splitReservePx.toDp() } - 4.dp).coerceAtLeast(0.dp)
+    } else 0.dp
     val toolsEndReserveDp = if (railOnLeft) audioEndReserveDp + splitEndReserveDp else splitEndReserveDp
 
     Box(modifier = modifier.fillMaxWidth().height(HEADER_TOOLS_ROW_HEIGHT)) {
@@ -238,7 +240,7 @@ internal fun EditorToolsStripRow(
                     .onSizeChanged { if (it.width > 0) audioWidthPx = it.width }
                     .graphicsLayer {
                         val p = splitProgressProvider().coerceIn(0f, 1f)
-                        translationX = -(splitReservePx + with(density) { 4.dp.toPx() }) * p
+                        translationX = -(splitReservePx - with(density) { 4.dp.toPx() }) * p
                     },
             ) {
                 audioPill()
