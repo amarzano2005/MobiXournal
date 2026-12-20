@@ -4,8 +4,10 @@
 # Why this exists: `assembleDebug` is the check artifact, not the one to judge the app by. A debug
 # build runs `debuggable` (the debugger hooks ART keeps for it) and keeps Compose's debug checks, so
 # on a page carrying ink it feels slower than the release build of the same code — which is exactly
-# the difference that made the tablet look like it had lost its snap. R8 is off in both here, so the
-# gain is the flag, not a shrink. By default this script signs the release variant with the Android
+# the difference that made the tablet look like it had lost its snap. R8 and resource shrinking are
+# on by default for published APKs; pass `--fast` (or set `MOBIX_FAST_APK=1`) during local UI
+# iteration to keep the non-debuggable release runtime while skipping R8, resource shrinking, and
+# `lintVital`. By default this script signs the release variant with the Android
 # debug keystore (~/.android/debug.keystore), the same key `assembleDebug` signs with, so the two
 # install over each other in both directions and switching costs no app data.
 #
@@ -15,8 +17,24 @@
 #
 # See docs/tools.md -> "Android build" -> "The APK to install: a release build".
 #
-# Usage: scripts/release-apk.sh
+# Usage: scripts/release-apk.sh [--fast]
 set -eu
+
+FAST_APK="${MOBIX_FAST_APK:-0}"
+for arg in "$@"; do
+    case "$arg" in
+        --fast) FAST_APK=1 ;;
+        -h|--help)
+            echo "Usage: scripts/release-apk.sh [--fast]"
+            echo "  --fast  skip R8, resource shrinking, and lintVital for quick local iteration"
+            exit 0
+            ;;
+        *)
+            echo "release-apk: unknown argument: $arg" >&2
+            exit 1
+            ;;
+    esac
+done
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
@@ -50,10 +68,18 @@ VERSION="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)
 [ -n "$VERSION" ] || die "app/build.gradle.kts has no versionName, so the APK has no version in its name"
 
 # --- 1. the unsigned release APK, through the front door ------------------------------------------
-if [ -x "${ANDROID_TOOLCHAIN:-/data/android}/build.sh" ]; then
-    sh scripts/build.sh :app:assembleGithubRelease
+if [ "$FAST_APK" = "1" ]; then
+    echo "release-apk: fast mode (non-debuggable release without R8, shrinkResources, or lintVital)"
+    set -- :app:assembleGithubRelease -Pmobix.fastRelease=true \
+        -x lintVitalGithubRelease -x lintVitalAnalyzeGithubRelease \
+        -x lintVitalReportGithubRelease -x generateGithubReleaseLintVitalReportModel
 else
-    sh scripts/host-build.sh :app:assembleGithubRelease
+    set -- :app:assembleGithubRelease
+fi
+if [ -x "${ANDROID_TOOLCHAIN:-/data/android}/build.sh" ]; then
+    sh scripts/build.sh "$@"
+else
+    sh scripts/host-build.sh "$@"
 fi
 
 UNSIGNED="app/build/outputs/apk/github/release/app-github-release-unsigned.apk"

@@ -48,8 +48,11 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            val fastRelease = providers.gradleProperty("mobix.fastRelease")
+                .map { it.toBoolean() }
+                .getOrElse(false)
+            isMinifyEnabled = !fastRelease
+            isShrinkResources = !fastRelease
             if (!System.getenv("MOBIX_ANDROID_KEYSTORE_FILE").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
