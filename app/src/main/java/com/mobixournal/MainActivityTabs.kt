@@ -106,6 +106,12 @@ internal fun MainActivity.sendTabToOtherPane(index: Int, from: EditorPane, keepH
     // Only paints now if that pane already has a canvas; otherwise [restoreTabs] shows it when
     // split view builds one.
     other.tabs.active?.let { show(it, other) }
+    if (!splitView.value) {
+        val landingPage = source.document.pages.getOrNull(source.page)
+            ?: source.document.pages.firstOrNull()
+        SplitStandInBus.pane1Ready = false
+        SplitStandInBus.state = SplitStandInState(page = landingPage, snapshot = null, tabId = newId)
+    }
     splitView.value = true
     entryRecents.rememberSplitLeft(panes.firstOrNull()?.tabs?.active?.id)
     from.persist()
@@ -508,6 +514,34 @@ internal fun MainActivity.toggleSplitView() {
     }
     pendingSplitPersist = persist
     window.decorView.postDelayed(persist, 420L)
+}
+
+/** Swap both split panes' tab sessions, sticky save metadata, and active focus in place. */
+internal fun MainActivity.swapSplitPanes() {
+    if (!splitView.value || panes.size < 2) return
+    val left = panes[0]
+    val right = panes[1]
+    mirrors.flush()
+    snapshotActiveTab(left)
+    snapshotActiveTab(right)
+    left.tabs.tabs.filterNot { it.hydrated }.forEach { right.store.adopt(left.store, it.id, it.id) }
+    right.tabs.tabs.filterNot { it.hydrated }.forEach { left.store.adopt(right.store, it.id, it.id) }
+    left.tabs.swapWith(right.tabs)
+    val tmpFormat = left.saveFormat; left.saveFormat = right.saveFormat; right.saveFormat = tmpFormat
+    val tmpName = left.pendingSaveName; left.pendingSaveName = right.pendingSaveName; right.pendingSaveName = tmpName
+    left.tabs.active?.let { show(it, left) }
+    right.tabs.active?.let { show(it, right) }
+    activePane.value = 1 - activePane.value
+    val activeRight = right.tabs.active
+    SplitStandInBus.state = SplitStandInState(
+        page = activeRight?.document?.pages?.getOrNull(activeRight.page) ?: activeRight?.document?.pages?.firstOrNull(),
+        snapshot = null,
+        tabId = activeRight?.id,
+    )
+    entryRecents.rememberSplitLeft(left.tabs.active?.id)
+    left.persist()
+    right.persist()
+    tabsTick.value++
 }
 
 /** The file name behind a `content://` URI, for the tab's label. Falls back to `UNTITLED`. */

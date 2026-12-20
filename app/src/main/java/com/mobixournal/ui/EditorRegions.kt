@@ -171,138 +171,72 @@ fun EditorTopBar(
     onSavePortableCopy: () -> Unit = {}, onShare: (ShareFormat) -> Unit = {}, onSaveAsFormat: (com.mobixournal.format.SaveFormat) -> Unit = {},
     splitView: Boolean,
     onToggleSplitView: () -> Unit,
+    splitProgressProvider: () -> Float = { if (splitView) 1f else 0f },
     audio: AudioUiState = AudioUiState(),
     modifier: Modifier = Modifier,
 ) {
-    // The rail can only be docked to a vertical edge now, so the spacer that keeps the top bar's
-    // content clear of it is simply needed whenever that edge is the left one.
     val railOnLeft = (settings?.toolbarPosition ?: ToolbarPosition.LEFT) == ToolbarPosition.LEFT
-    val isDark = chromeIsDark()
     val glassColor = rememberGlassSurfaceColor()
-
-    // **One header, one slab — and no line across it.** In the Standard layout the document tabs are this
-    // bar's *second row*, inside the same `Surface`, and neither the slab nor the seam between its rows is
-    // drawn: the header is one continuous surface of its own colour, closed by its own shadow, and its two
-    // rows are told apart by their content (tools above, chips below) rather than by an edge.
-    //
-    // It used to wear a `BorderStroke` rim and a hairline *inside* itself between the rows
-    // (`Modifier.topHairline`): on the OLED dark scheme both read as grey lines across the window, banding
-    // what the design calls a single slab by three grey rules (removed 2026-10-13; `docs/chrome.md` owns the
-    // rule, and the geometry is what a guard pins, not the ink).
-    //
-    // The tabs are inside the bar rather than on a slab of their own because that arrangement left the
-    // header's bottom edge with a step: the slab had to be held out of the rail's column, so its left end
-    // stopped where the rail's lane began and the header was a tab row shallower over the lane than over the
-    // page — a notch of bare desk over the rail. A row of *this* bar cannot notch. The rail's lane therefore
-    // starts below the whole slab (see [EditorBody]) — `RailSizing.kt` counts the tab row in.
-    // A caller with no settings to read has nowhere to put a second row, so its tabs stay in the
-    // title slot; the editor itself gives them a strip of their own under the tools.
     val tabsInline = settings == null || onSettingsChange == null
     val stripTabs = paneTabs.firstOrNull { it.focused } ?: tabs
     val laneEdge = if (settings == null || ui.fullPage) 0.dp else SideToolbarModernTotalWidth
     val searchProgress = rememberSearchOpenProgress(pane.searchOpen)
     var row1RightWindowX by remember { mutableFloatStateOf(0f) }
     var searchAnchorRightWindowX by remember { mutableFloatStateOf(0f) }
-    val splitTabProgress = androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (splitView && paneTabs.size >= 2 && !ui.fullPage) 1f else 0f,
-        animationSpec = chromeSlideSpring(),
-        label = "SplitTabFade",
-    )
-    Surface(
-        color = glassColor,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().frameClosingEdge(laneEdge, railOnLeft)) {
+    val splitP = splitProgressProvider().coerceIn(0f, 1f)
+    val actions = @Composable {
+        EditorDocumentActions(
+            ui = ui, pane = pane, stripTabs = stripTabs, settings = settings,
+            onSettingsChange = onSettingsChange, onOpen = onOpen, onNewTab = onNewTab, onSave = onSave,
+            onImportPdf = onImportPdf, onExportPagePng = onExportPagePng, onExportPageSvg = onExportPageSvg,
+            onSavePortableCopy = onSavePortableCopy, onShare = onShare, onSaveAsFormat = onSaveAsFormat,
+            splitView = splitView, onToggleSplitView = onToggleSplitView,
+            searchProgressProvider = { searchProgress.value },
+            onSearchAnchorRightWindowX = { searchAnchorRightWindowX = it },
+        )
+    }
+    val searchBar = @Composable {
+        val endPaddingPx = if (searchAnchorRightWindowX > 0f && row1RightWindowX > searchAnchorRightWindowX) {
+            (row1RightWindowX - searchAnchorRightWindowX).toInt()
+        } else 0
+        SearchBarOverlay(pane = pane, progressProvider = { searchProgress.value }, endPaddingPx = endPaddingPx)
+    }
+    Surface(color = glassColor, modifier = modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().frameClosingEdge(laneEdge, railOnLeft, alpha = 1f - splitP)) {
             Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .stableStatusBarsPadding()
-                        .height(HEADER_DOC_ROW_HEIGHT)
-                        .onGloballyPositioned { coords ->
-                            row1RightWindowX = coords.positionInWindow().x + coords.size.width
-                        },
-                ) {
-                    TopAppBar(
-                        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-                        navigationIcon = {
-                            if (settings != null && !railOnLeft && !ui.fullPage) {
-                                Spacer(Modifier.width(4.dp))
-                            }
-                        },
-                        title = {
-                            if (!splitView || paneTabs.size < 2) {
-                                // Align TabStrip start with the rail slot & active-tool circle (12 dp).
-                                // Material3 TopAppBar places title at 16 dp with no navigation icon.
-                                val tabOffset = if (settings != null && railOnLeft && !ui.fullPage) {
-                                    (SideToolbarModernTotalWidth - SideToolbarModernSlot) / 2 - 16.dp
-                                } else {
-                                    0.dp
-                                }
-                                TabStrip(
-                                    stripTabs,
-                                    modifier = Modifier.fillMaxWidth().offset(x = tabOffset),
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                        ),
-                        actions = {
-                            EditorDocumentActions(
-                                ui = ui,
-                                pane = pane,
-                                stripTabs = stripTabs,
-                                settings = settings,
-                                onSettingsChange = onSettingsChange,
-                                onOpen = onOpen,
-                                onNewTab = onNewTab,
-                                onSave = onSave,
-                                onImportPdf = onImportPdf,
-                                onExportPagePng = onExportPagePng,
-                                onExportPageSvg = onExportPageSvg,
-                                onSavePortableCopy = onSavePortableCopy,
-                                onShare = onShare,
-                                onSaveAsFormat = onSaveAsFormat,
-                                splitView = splitView,
-                                onToggleSplitView = onToggleSplitView,
-                                searchProgressProvider = { searchProgress.value },
-                                onSearchAnchorRightWindowX = { searchAnchorRightWindowX = it },
-                            )
-                        },
-                    )
-                    val endPaddingPx = if (searchAnchorRightWindowX > 0f && row1RightWindowX > searchAnchorRightWindowX) {
-                        (row1RightWindowX - searchAnchorRightWindowX).toInt()
-                    } else {
-                        0
-                    }
-                    SearchBarOverlay(
-                        pane = pane,
-                        progressProvider = { searchProgress.value },
-                        endPaddingPx = endPaddingPx,
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                    )
-                }
-                if (!tabsInline && !ui.fullPage) {
-                    EditorToolsStripRow(
-                        ui = ui,
-                        pane = pane,
-                        settings = settings!!,
-                        onSettingsChange = onSettingsChange!!,
-                        audio = audio,
-                        railOnLeft = railOnLeft,
-                    )
-                }
-                if (splitView && paneTabs.size >= 2 && !ui.fullPage) {
-                    SplitTabRow(
-                        tabs = paneTabs,
-                        fraction = ui.splitFraction,
-                        startInset = if (railOnLeft && settings != null) SideToolbarModernTotalWidth else 0.dp,
-                        endInset = if (!railOnLeft && settings != null) SideToolbarModernTotalWidth else 0.dp,
+                if (tabsInline || ui.fullPage) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .graphicsLayer { alpha = splitTabProgress.value },
+                            .stableStatusBarsPadding()
+                            .height(HEADER_DOC_ROW_HEIGHT)
+                            .onGloballyPositioned { row1RightWindowX = it.positionInWindow().x + it.size.width },
+                    ) {
+                        TopAppBar(
+                            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                            title = { TabStrip(stripTabs, modifier = Modifier.fillMaxWidth()) },
+                            modifier = Modifier.fillMaxSize(),
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                            actions = { actions() },
+                        )
+                        Box(Modifier.align(Alignment.CenterEnd)) { searchBar() }
+                    }
+                } else {
+                    EditorAnimatedHeaderContent(
+                        ui = ui, pane = pane, settings = settings!!, onSettingsChange = onSettingsChange!!,
+                        audio = audio, railOnLeft = railOnLeft, splitProgress = splitP,
+                        onRowRightWindowX = { row1RightWindowX = it },
+                        singleTabRow = { reservedEndDp ->
+                            val startPad = if (railOnLeft) (SideToolbarModernTotalWidth - SideToolbarModernSlot) / 2 else 16.dp
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(start = startPad, end = reservedEndDp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                TabStrip(stripTabs, modifier = Modifier.fillMaxWidth())
+                            }
+                        },
+                        actionsContent = actions,
+                        searchOverlay = searchBar,
                     )
                 }
             }
@@ -1329,6 +1263,7 @@ fun EditorPaneView(
             // stack; tapping the zoom one puts the view back at 100%.
             PaneViewportBadges(
                 state = state,
+                focused = !LocalSplitView.current || LocalActivePane.current == index,
                 modifier = Modifier
                     .align(pageCounterAlignment(settings.toolbarPosition))
                     .padding(insetPadding)

@@ -43,6 +43,13 @@ internal fun chromeSlideSpring() = spring<Float>(
     visibilityThreshold = 0.001f,
 )
 
+/** Shared critically-damped spring driving the choreographed Full View ↔ Split View transition. */
+internal fun splitTransitionSpring() = spring<Float>(
+    dampingRatio = 1.0f,
+    stiffness = 460f,
+    visibilityThreshold = 0.001f,
+)
+
 /**
  * Live pixel insets occupied by overlaid editor chrome (top bar, side rail, multi-page sidebar)
  * so [com.mobixournal.render.DrawingSurfaceView] can re-centre and re-fit pages smoothly at
@@ -66,6 +73,7 @@ internal class ChromeInsetController {
     var topInsetPx by mutableFloatStateOf(0f)
     var topAnimating by mutableStateOf(false)
     var settledTopPx by mutableFloatStateOf(0f)
+    var topReveal by mutableFloatStateOf(1f)
     /** Draw-phase opacity/micro-slide reveal (0..1) for top bar and side rail during Home ↔ Editor transitions. */
     var entryReveal by mutableFloatStateOf(1f)
 
@@ -75,10 +83,17 @@ internal class ChromeInsetController {
     var settledLeftPx by mutableFloatStateOf(0f)
     var settledRightPx by mutableFloatStateOf(0f)
 
+    var splitProgress by mutableFloatStateOf(0f)
+    var splitTabBarHeightPx by mutableFloatStateOf(0f)
+    var settledSplitTabBarHeightPx by mutableFloatStateOf(0f)
     var splitAnimating: Boolean = false
     var splitRightInsetPx: Float = 0f
     var settledSplitRightPx by mutableFloatStateOf(0f)
     private val liveListeners = LinkedHashMap<Int, () -> Unit>()
+
+    fun paneTopInsetPx(): Float = topInsetPx + splitTabBarHeightPx
+
+    fun settledPaneTopInsetPx(): Float = settledTopPx + settledSplitTabBarHeightPx
 
     fun registerLiveListener(paneIndex: Int, listener: () -> Unit) {
         liveListeners[paneIndex] = listener
@@ -89,17 +104,29 @@ internal class ChromeInsetController {
     }
 
     fun updateSplit(insetPx: Float, settledPx: Float, animating: Boolean) {
+        val changed = splitRightInsetPx != insetPx ||
+            splitAnimating != animating ||
+            (!animating && settledSplitRightPx != settledPx)
         splitRightInsetPx = insetPx
         splitAnimating = animating
         if (!animating && settledSplitRightPx != settledPx) {
             settledSplitRightPx = settledPx
         }
-        liveListeners.values.forEach { it() }
+        if (changed) liveListeners.values.forEach { it() }
+    }
+
+    fun updateSplitProgress(progress: Float, tabBarHeightPx: Float, settledTabBarHeightPx: Float) {
+        val heightChanged = kotlin.math.abs(splitTabBarHeightPx - tabBarHeightPx) > 0.25f ||
+            kotlin.math.abs(settledSplitTabBarHeightPx - settledTabBarHeightPx) > 0.25f
+        splitProgress = progress
+        splitTabBarHeightPx = tabBarHeightPx
+        settledSplitTabBarHeightPx = settledTabBarHeightPx
+        if (heightChanged) liveListeners.values.forEach { it() }
     }
 
     fun snapshot(): CanvasChromeInsets = CanvasChromeInsets(
         leftPx = leftInsetPx,
-        topPx = topInsetPx,
+        topPx = paneTopInsetPx(),
         rightPx = rightInsetPx,
         bottomPx = 0f,
         animating = topAnimating || sideAnimating || splitAnimating,
@@ -107,28 +134,38 @@ internal class ChromeInsetController {
 
     fun settledSnapshot(): CanvasChromeInsets = CanvasChromeInsets(
         leftPx = settledLeftPx,
-        topPx = settledTopPx,
+        topPx = settledPaneTopInsetPx(),
         rightPx = settledRightPx,
         bottomPx = 0f,
         animating = false,
     )
 
     fun snapshotForPane(paneIndex: Int, splitView: Boolean): CanvasChromeInsets {
-        val base = snapshot().forPane(paneIndex, splitView)
-        if (paneIndex != 0 || splitRightInsetPx <= 0f) return base
-        return base.copy(rightPx = maxOf(base.rightPx, splitRightInsetPx))
+        val topPx = paneTopInsetPx()
+        val anim = topAnimating || sideAnimating || splitAnimating
+        if (paneIndex == 1) {
+            // Pane 1 is bounded strictly inside the workspace rectangle [workspaceLeft .. W - workspaceRight].
+            return CanvasChromeInsets(leftPx = 0f, topPx = topPx, rightPx = 0f, bottomPx = 0f, animating = anim)
+        }
+        val rightPx = if (splitRightInsetPx > 0f) maxOf(rightInsetPx, splitRightInsetPx) else rightInsetPx
+        return CanvasChromeInsets(leftPx = leftInsetPx, topPx = topPx, rightPx = rightPx, bottomPx = 0f, animating = anim)
     }
 
     fun settledForPane(paneIndex: Int, splitView: Boolean): CanvasChromeInsets {
-        val base = settledSnapshot().forPane(paneIndex, splitView)
-        if (paneIndex != 0 || settledSplitRightPx <= 0f) return base
-        return base.copy(rightPx = maxOf(base.rightPx, settledSplitRightPx))
+        val topPx = settledPaneTopInsetPx()
+        if (paneIndex == 1) {
+            return CanvasChromeInsets(leftPx = 0f, topPx = topPx, rightPx = 0f, bottomPx = 0f, animating = false)
+        }
+        val rightPx = if (settledSplitRightPx > 0f) maxOf(settledRightPx, settledSplitRightPx) else settledRightPx
+        return CanvasChromeInsets(leftPx = settledLeftPx, topPx = topPx, rightPx = rightPx, bottomPx = 0f, animating = false)
     }
 }
 
 internal val LocalChromeInsetController = compositionLocalOf { ChromeInsetController() }
 
 internal val LocalSplitView = compositionLocalOf { false }
+
+internal val LocalActivePane = compositionLocalOf { 0 }
 
 /**
  * Resolve the chrome insets belonging to [paneIndex]: in split view, the left pane honours the
@@ -261,6 +298,7 @@ internal fun AnimatedEditorTopBarHost(
             Triple(p, h, visible)
         }.collectLatest { (p, h, vis) ->
             controller.topInsetPx = if (h > 0) h * p else 0f
+            controller.topReveal = p.coerceIn(0f, 1f)
             controller.topAnimating = p in 0.001f..0.999f
             controller.settledTopPx = if (vis && h > 0) h.toFloat() else 0f
         }

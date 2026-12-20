@@ -216,9 +216,9 @@ The design decisions worth keeping:
 - **One pane has focus; the chrome drives that pane.** A touch anywhere in a pane (observed on the
   pointer-input *initial* pass, so the canvas still receives the event) makes it active. There is no
   second toolbar and no per-pane menu — the single top bar and rail always act on the focused pane.
-  The tabs are the exception that makes that ownership visible: in split view each pane's strip is its
-  own lane over its own half (`SplitTabRow`), the focused pane's numbered badge wears the accent, and
-  a touch anywhere in a lane — a chip, its "+", even its empty space — focuses that pane. Selecting a
+  In split view each pane's borderless strip sits directly over its canvas (`SplitTabRow`), the focused
+  pane's active tab wears a soft tonal fill and `18×2dp` accent bar (unfocused stays quiet), and a touch
+  anywhere in a lane focuses that pane. Selecting a
   tab, adding one or closing one also focuses the pane it happened in, and a *move* to the other pane
   hands focus to the destination; a mirror leaves it where it was. An **empty lane keeps drawing**: its
   badge and its "+" stay, and the half itself becomes the entry screen (`PaneEntry`) rather than a
@@ -283,18 +283,4 @@ The design decisions worth keeping:
 - **Which tabs are the same document is shown, not inferred.** `tabs/DocColors.kt` assigns a palette
   colour to every `docKey` open more than once across *both* panes, and `TabStrip` draws it as a dot;
   titles are file names, so they cannot distinguish "open twice" from "two files, one name".
-- The split position (`SplitLayout` in `ui/`) is a UI-only fraction: dragged, clamped to leave each
-  half at least 15% of the width, and deliberately **not** persisted. The fraction is where the
-  **divider's centre** sits, and both panes are measured from it (`splitPaneSpans`, shared with the
-  tab lanes): a weighted split lays the halves out inside `total − handle`, so the divider crawled
-  behind the finger and the halves were never the widths the gesture asked for. Drag distance is
-  measured from the start of the gesture (so a burst of pointer events cannot lose movement), and a
-  double-tap or the accessibility "Reset split" action returns it to 50/50 with a haptic tick. What
-  the divider looks like is [chrome.md](chrome.md)'s to describe — that is where the canvas's own
-  furniture lives.
-  Each half re-fits its page stack to its new width as the divider moves, and repaints once the
-  platform has resized the surface's buffer (see [rendering.md](rendering.md) → *When the pane under
-  the canvas changes size*) — without that second repaint the dragged-to half kept a cropped copy of
-  the old frame until the next touch.
-  Whether the workspace is split, and which half has focus, survive process death through the saved
-  instance state; the fraction itself restarts at 50/50.
+- The split position (`SplitLayout` in `ui/`) is a UI-only fraction clamped to keep each half at least 15% of the **usable workspace width** (excluding rail and open sidebar), deliberately **not** persisted. Both panes and `SplitTabRow` share `splitPaneSpans` around the `6dp` open gap. Dragging accumulates from gesture start with magnetic detents at `33%`, `50%`, and `67%`, a double-tap or accessibility action resets to 50/50, and `swapSplitPanes()` (`SplitGripPopover`) exchanges both tab sessions cleanly. `sendTabToOtherPane` seeds `SplitStandInBus` so long-press transfers animate in smoothly. Each half re-fits on resize and repaints after buffer allocation ([rendering.md](rendering.md)). Split state and focus survive process death; fraction restarts at 50/50.

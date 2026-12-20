@@ -5,8 +5,13 @@ import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,6 +76,63 @@ fun PageCounter(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
+    }
+}
+
+/**
+ * Compact single-line frosted viewport pill combining page counter and clickable zoom reset
+ * (`1 / 1 · 100%`), halving vertical canvas occlusion compared to stacked badges.
+ */
+@Composable
+fun CompactViewportPill(
+    currentPage: Int,
+    pageCount: Int,
+    zoom: Float,
+    focused: Boolean,
+    onResetZoom: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(BADGE_CORNER)
+    val dark = chromeIsDark()
+    val colors = MaterialTheme.colorScheme
+    val pageInk = if (focused) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.72f)
+    val zoomInk = if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.72f)
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = rememberFloatingSurfaceColor(),
+        border = BorderStroke(DesignTokens.HAIRLINE_STROKE_WIDTH_DP.dp, ModernTheme.hairlineBorder(dark)),
+        tonalElevation = 0.dp,
+        shadowElevation = DesignTokens.CAPSULE_SHADOW_DP.dp,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = pageLabel(currentPage, pageCount),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Medium,
+                color = pageInk,
+                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .size(DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp)
+                    .background(ModernTheme.hairlineBorder(dark), CircleShape),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(topEnd = BADGE_CORNER, bottomEnd = BADGE_CORNER))
+                    .clickable(onClick = onResetZoom)
+                    .padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = zoomLabel(zoom),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
+                    color = zoomInk,
+                )
+            }
+        }
     }
 }
 

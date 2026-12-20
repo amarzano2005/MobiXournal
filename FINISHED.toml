@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-android-split-view"
+title = "Redesign Android split view layout and choreographed transition"
+description = "Implemented Option 2 borderless 2-row (80dp) Android split view layout and choreographed single-spring Full-to-Split transition: ChromeInsetsState (splitTransitionSpring, splitProgress, splitTabBarHeightPx, topReveal, workspace-bounded Pane 1 insets, LocalActivePane), BandEdge (alpha fade on closing edges), EditorHeaderRows/EditorRegions/EditorAudioHosts (EditorAnimatedHeaderContent gliding single-pane tab strip down and tools+rail up into one 46dp bar with right-rail clearance and fading divider), TabStrip (borderless mode with tonal pill, 18x2dp accent bar, frameless +, extracted TabStripEntry and tabChipReorderOrMenu), SplitTabRow (workspace-aligned 34dp height unveil synchronized with Pane 1 slide), SplitLayout/SplitGripMenu (6dp open desk gap, workspace-aware 50/50 math, SyncSplitPaneInsets per-frame Pane 0 glide, floating pill grip fade-in, magnetic snap detents at 33/50/67%, ratio HUD, ToolbarMenu/GlassFilterChip quick popover with swap and exit), MainActivityTabs/MainActivity/TabSessions (swapSplitPanes and SplitStandInBus seeding in sendTabToOtherPane), PageCounter/ScrollThumb (CompactViewportPill single-line 1 / 1 . 100%), SplitLayoutTest (snap + workspace symmetry tests), docs/chrome.md (296 lines) and docs/document-session.md (286 lines). Built signed release APK MobiXournal-2.7.1.apk (--fast), uploaded to Google Drive, refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: borderless monolithic slab for header/rail/split tabs with 4dp closing-edge fade, 6dp open desk gap, frosted ToolbarMenu/GlassFilterChip grip popover and CompactViewportPill; tokens: shared DesignTokens fade/corner/dot/shadow tokens with zero raw hex; glyph: ChromeGlyph.SWAP_VERT (rotated 90 deg), CLOSE, ADD reused; states: animated focus colors, hover/press clipped to shape, magnetic drag detents and ratio HUD; copy: English labels (Swap panes, Exit split view, Resize split, Reset split); docs: updated docs/chrome.md and docs/document-session.md within 300-line ceiling; tests: SplitLayoutTest, PageCounterTest, SourceStructureTest, ChromeGeometryGuardTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, CanvasFluidityGuardTest pass"
+
+[[task]]
 id = "restore-overflow-hero-padding"
 title = "Restore DocumentHeroCard horizontal padding"
 description = "Restored DocumentHeroCard horizontal padding to start=6.dp and end=4.dp."

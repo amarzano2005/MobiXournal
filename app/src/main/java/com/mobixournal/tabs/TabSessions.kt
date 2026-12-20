@@ -91,6 +91,18 @@ class TabSessions(initial: List<OpenTab> = emptyList(), activeIndex: Int = 0) {
         return true
     }
 
+    /** Swap the open tab list and active selection with [other] in place (e.g. swapping split panes). */
+    fun swapWith(other: TabSessions) {
+        val myItems = ArrayList(items)
+        val myActive = activeIndex
+        items.clear()
+        items.addAll(other.items)
+        activeIndex = other.activeIndex
+        other.items.clear()
+        other.items.addAll(myItems)
+        other.activeIndex = myActive
+    }
+
     /** The session to hand to [TabStore] — the list plus the selection, exactly as it stands. */
     fun session(): TabSession = TabSession(items.toList(), activeIndex)
 }

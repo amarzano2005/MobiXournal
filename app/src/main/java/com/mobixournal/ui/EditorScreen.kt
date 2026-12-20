@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import com.mobixournal.update.UpdateAvailableDialog
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -325,6 +326,7 @@ fun EditorScreen(
     /** Whether both panes are shown side by side. */
     splitView: Boolean = false,
     onToggleSplitView: () -> Unit = {},
+    onSwapPanes: () -> Unit = {},
     /** Which pane the chrome drives; touching a pane's canvas makes it the active one. */
     activePane: Int = 0,
     onActivePane: (Int) -> Unit = {},
@@ -384,6 +386,11 @@ fun EditorScreen(
             CompositionLocalProvider(LocalChromeInsetController provides insetController) {
                 val activeTabs = tabs[activePane.coerceIn(tabs.indices)]
                 val nothingOpen = windowIsEmpty(tabs, splitView)
+                val splitProgress = animateFloatAsState(
+                    targetValue = if (splitView && !nothingOpen) 1f else 0f,
+                    animationSpec = splitTransitionSpring(),
+                    label = "SplitViewTransition",
+                )
                 var frozenRecents by remember { mutableStateOf(recents) }
                 if (nothingOpen) frozenRecents = recents
 
@@ -403,21 +410,15 @@ fun EditorScreen(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         EditorBody(
-                            ui = ui,
-                            pane = pane,
-                            settings = settings,
-                            onSettingsChange = onSettingsChange,
-                            audioProvider = audioProvider,
-                            splitView = splitView,
-                            onActivePane = onActivePane,
-                            onSurfaceCreated = onSurfaceCreated,
-                            onPickImage = onPickImage,
+                            ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange,
+                            audioProvider = audioProvider, splitView = splitView,
+                            splitProgressProvider = { splitProgress.value },
+                            onToggleSplitView = onToggleSplitView, onSwapPanes = onSwapPanes,
+                            onActivePane = onActivePane, onSurfaceCreated = onSurfaceCreated,
+                            onPickImage = onPickImage, paneTabs = tabs,
                             tabCounts = tabs.map { it.titles.size },
                             paneEntry = { paneModifier ->
-                                PaneEntry(
-                                    recents, onNewDocument, onOpen, onOpenRecent, onRemoveRecent,
-                                    onRestoreSession, paneModifier,
-                                )
+                                PaneEntry(recents, onNewDocument, onOpen, onOpenRecent, onRemoveRecent, onRestoreSession, paneModifier)
                             },
                             paneChrome = paneChrome,
                             modifier = Modifier.fillMaxSize(),
@@ -431,23 +432,14 @@ fun EditorScreen(
                                 topBar(ui, pane, activeTabs)
                             } else {
                                 EditorTopBarAudioHost(
-                                    ui = ui,
-                                    pane = pane,
-                                    activeTabs = activeTabs,
-                                    paneTabs = tabs,
-                                    settings = settings,
-                                    onSettingsChange = onSettingsChange,
-                                    onOpen = onOpen,
-                                    onNewTab = { activeTabs.onNew() },
-                                    onSave = onSave,
-                                    onImportPdf = onImportPdf,
-                                    onExportPagePng = onExportPagePng,
-                                    onExportPageSvg = onExportPageSvg,
-                                    onSavePortableCopy = onSavePortableCopy,
-                                    onShare = onShare,
-                                    onSaveAsFormat = { format -> onSaveAs(currentSaveName(), format) },
-                                    splitView = splitView,
-                                    onToggleSplitView = onToggleSplitView,
+                                    ui = ui, pane = pane, activeTabs = activeTabs, paneTabs = tabs,
+                                    settings = settings, onSettingsChange = onSettingsChange,
+                                    onOpen = onOpen, onNewTab = { activeTabs.onNew() }, onSave = onSave,
+                                    onImportPdf = onImportPdf, onExportPagePng = onExportPagePng,
+                                    onExportPageSvg = onExportPageSvg, onSavePortableCopy = onSavePortableCopy,
+                                    onShare = onShare, onSaveAsFormat = { format -> onSaveAs(currentSaveName(), format) },
+                                    splitView = splitView, onToggleSplitView = onToggleSplitView,
+                                    splitProgressProvider = { splitProgress.value },
                                     audioProvider = audioProvider,
                                 )
                             }
@@ -580,18 +572,7 @@ fun EditorScreen(
     }
 }
 
-/**
- * The rail and the drawing area, laid out as **bands that do not overlap**: whatever the chrome
- * occupies, the canvas does not. The vertical rail gets a lane down either edge (per
- * [AppSettings.toolbarPosition]), the horizontal dock a band along the bottom (Compact), and the
- * canvas takes the rest. In full-page mode the chrome is absent altogether and the canvas has the
- * screen.
- *
- * This is the point of the split. A floating bar over the page hides the ink under it and swallows the
- * stylus there — the top strip of a page is where a note taker's hand reaches first — and the rail's
- * lane over the page does the same down one side. Laying the chrome out *beside* the canvas instead of
- * over it means every pixel of the page the user can see is a pixel they can write on.
- */
+/** The rail and drawing area laid out as non-overlapping bands; hidden in full-page mode. */
 @Composable
 private fun EditorBody(
     ui: EditorUiState,
@@ -600,12 +581,14 @@ private fun EditorBody(
     onSettingsChange: (AppSettings) -> Unit,
     audioProvider: @Composable () -> AudioUiState,
     splitView: Boolean,
+    splitProgressProvider: () -> Float,
+    onToggleSplitView: () -> Unit,
+    onSwapPanes: () -> Unit,
     onActivePane: (Int) -> Unit,
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
     onPickImage: (Placement) -> Unit,
-    /** How many documents each pane holds, so a pane with none can offer the entry inside its half. */
+    paneTabs: List<TabsUiState>,
     tabCounts: List<Int>,
-    /** The entry screen a pane with no document draws in its own half. */
     paneEntry: @Composable (Modifier) -> Unit,
     paneChrome: @Composable (EditorUiState, PaneState, AppSettings, (AppSettings) -> Unit, AudioUiState) -> Unit,
     modifier: Modifier = Modifier,
@@ -639,11 +622,7 @@ private fun EditorBody(
             modifier = paneModifier,
         )
     }
-    // **Movable**, not re-keyed: turning split view on or off (and full-page or the dock layout)
-    // only changes *where* a pane sits in the tree. Without this, Compose disposes the pane's
-    // `AndroidView` and builds a new one, which reloads the tab record — written on tab change and
-    // pause, not on every stroke — so the live edits and the undo history are lost. Also, pane one
-    // only exists while split view is on, so it is disposed with the split as documented.
+    // Movable so toggling split view or full-page preserves Pane 0's live AndroidView and undo stack.
     val firstPane = remember { movableContentOf<Modifier> { paneAt(0, it) } }
     val secondPane = remember { movableContentOf<Modifier> { paneAt(1, it) } }
     /** The drawing area: one pane, or both with a draggable bar between them. */
@@ -653,11 +632,15 @@ private fun EditorBody(
             onFraction = { ui.splitFraction = it },
             modifier = canvasModifier,
             splitView = splitView,
+            splitProgressProvider = splitProgressProvider,
+            onSwapPanes = onSwapPanes,
+            onExitSplit = { if (splitView) onToggleSplitView() },
             first = { firstPane(it) },
             second = { secondPane(it) },
         )
     }
-    CompositionLocalProvider(LocalSplitView provides splitView) {
+    val activePaneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
+    CompositionLocalProvider(LocalSplitView provides splitView, LocalActivePane provides activePaneIndex) {
         DocumentNavigationWorkspace(
             ui = ui,
             pane = pane,
@@ -665,6 +648,8 @@ private fun EditorBody(
             toolbar = toolbar,
             canvas = canvas,
             modifier = modifier,
+            paneTabs = paneTabs,
+            splitProgressProvider = splitProgressProvider,
         )
     }
 }

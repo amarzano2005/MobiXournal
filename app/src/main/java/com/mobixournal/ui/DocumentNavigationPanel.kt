@@ -137,6 +137,8 @@ internal fun DocumentNavigationWorkspace(
     toolbar: @Composable () -> Unit,
     canvas: @Composable (Modifier) -> Unit,
     modifier: Modifier,
+    paneTabs: List<TabsUiState> = emptyList(),
+    splitProgressProvider: () -> Float = { 0f },
 ) {
     BoxWithConstraints(modifier) {
         val compact = DocumentNavigationLayout.compact(maxWidth.value)
@@ -162,25 +164,43 @@ internal fun DocumentNavigationWorkspace(
         val density = LocalDensity.current
         val railFullPx = with(density) { SideToolbarModernTotalWidth.toPx() }
         val laneFullPx = with(density) { width.toPx() }
+        val splitTabFullPx = with(density) { SPLIT_TAB_BAR_HEIGHT.toPx() }
+        val splitView = LocalSplitView.current
         val controller = LocalChromeInsetController.current
-        LaunchedEffect(controller, railOnLeft, compact, railFullPx, laneFullPx, railOpen, laneOpen) {
-            snapshotFlow { railProgress.value to laneProgress.value }.collectLatest { (rp, lp) ->
-                val railPx = railFullPx * rp
-                val sidebarPx = if (compact) 0f else laneFullPx * lp
-                controller.leftInsetPx = if (railOnLeft) railPx + sidebarPx else 0f
-                controller.rightInsetPx = if (!railOnLeft) railPx + sidebarPx else 0f
-                controller.sideAnimating = rp in 0.001f..0.999f || lp in 0.001f..0.999f
-                val settledTotal = (if (railOpen) railFullPx else 0f) + (if (!compact && laneOpen) laneFullPx else 0f)
-                controller.settledLeftPx = if (railOnLeft) settledTotal else 0f
-                controller.settledRightPx = if (!railOnLeft) settledTotal else 0f
-            }
-        }
+        SyncNavigationInsets(
+            controller = controller, railOnLeft = railOnLeft, compact = compact,
+            railFullPx = railFullPx, laneFullPx = laneFullPx, splitTabFullPx = splitTabFullPx,
+            railOpen = railOpen, laneOpen = laneOpen, fullPage = ui.fullPage,
+            splitView = splitView, railProgress = railProgress.value, laneProgress = laneProgress.value,
+            splitProgressProvider = splitProgressProvider,
+        )
         val showLane by remember { derivedStateOf { laneProgress.value > 0.001f || latestLaneOpen } }
         val showRail by remember { derivedStateOf { railProgress.value > 0.001f || latestRailOpen } }
+        val latestSplitView by rememberUpdatedState(splitView)
+        val latestSplitProgress by rememberUpdatedState(splitProgressProvider)
+        val showSplitTabs by remember {
+            derivedStateOf {
+                !ui.fullPage && paneTabs.size >= 2 && (latestSplitProgress() > 0.005f || latestSplitView)
+            }
+        }
+        val leftDp = with(density) { controller.settledLeftPx.toDp() }
+        val rightDp = with(density) { controller.settledRightPx.toDp() }
 
         Box(Modifier.fillMaxSize().background(rememberChromeColor())) {
             canvas(Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().topInsetLayout { controller.topInsetPx.roundToInt() }) {
+                if (showSplitTabs) {
+                    SplitTabRow(
+                        tabs = paneTabs,
+                        fraction = ui.splitFraction,
+                        splitProgressProvider = splitProgressProvider,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .padding(start = leftDp, end = rightDp)
+                            .graphicsLayer { alpha = controller.topReveal },
+                    )
+                }
                 if (showLane) {
                     OverlayNavigationSidebar(
                         ui = ui,
@@ -206,6 +226,49 @@ internal fun DocumentNavigationWorkspace(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SyncNavigationInsets(
+    controller: ChromeInsetController,
+    railOnLeft: Boolean,
+    compact: Boolean,
+    railFullPx: Float,
+    laneFullPx: Float,
+    splitTabFullPx: Float,
+    railOpen: Boolean,
+    laneOpen: Boolean,
+    fullPage: Boolean,
+    splitView: Boolean,
+    railProgress: Float,
+    laneProgress: Float,
+    splitProgressProvider: () -> Float,
+) {
+    val latestRail by rememberUpdatedState(railProgress)
+    val latestLane by rememberUpdatedState(laneProgress)
+    val latestSplitView by rememberUpdatedState(splitView)
+    val latestSplitProgress by rememberUpdatedState(splitProgressProvider)
+    LaunchedEffect(controller, railOnLeft, compact, railFullPx, laneFullPx, railOpen, laneOpen) {
+        snapshotFlow { latestRail to latestLane }.collectLatest { (rp, lp) ->
+            val railPx = railFullPx * rp
+            val sidebarPx = if (compact) 0f else laneFullPx * lp
+            controller.leftInsetPx = if (railOnLeft) railPx + sidebarPx else 0f
+            controller.rightInsetPx = if (!railOnLeft) railPx + sidebarPx else 0f
+            controller.sideAnimating = rp in 0.001f..0.999f || lp in 0.001f..0.999f
+            val settledTotal = (if (railOpen) railFullPx else 0f) + (if (!compact && laneOpen) laneFullPx else 0f)
+            controller.settledLeftPx = if (railOnLeft) settledTotal else 0f
+            controller.settledRightPx = if (!railOnLeft) settledTotal else 0f
+        }
+    }
+    LaunchedEffect(controller, splitTabFullPx, fullPage) {
+        snapshotFlow {
+            Triple(latestSplitProgress().coerceIn(0f, 1f), controller.topReveal, latestSplitView)
+        }.collectLatest { (p, topReveal, split) ->
+            val liveTabH = if (fullPage) 0f else splitTabFullPx * p * topReveal
+            val settledTabH = if (!fullPage && split) splitTabFullPx else 0f
+            controller.updateSplitProgress(progress = p, tabBarHeightPx = liveTabH, settledTabBarHeightPx = settledTabH)
         }
     }
 }

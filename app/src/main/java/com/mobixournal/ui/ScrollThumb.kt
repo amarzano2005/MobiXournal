@@ -231,19 +231,15 @@ private fun Modifier.heightPx(px: Float): Modifier = this.then(
 @Composable
 internal fun PaneViewportBadges(
     state: PaneState,
+    focused: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    CompactViewportPill(
+        currentPage = state.currentPage,
+        pageCount = state.pageCount,
+        zoom = state.zoom,
+        focused = focused,
+        onResetZoom = { state.surface?.resetZoom() },
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ZoomBadge(
-            zoom = state.zoom,
-            onClick = { state.surface?.resetZoom() },
-        )
-        PageCounter(
-            currentPage = state.currentPage,
-            pageCount = state.pageCount,
-        )
-    }
+    )
 }

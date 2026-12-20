@@ -29,6 +29,7 @@ internal fun EditorTopBarAudioHost(
     onSaveAsFormat: (SaveFormat) -> Unit,
     splitView: Boolean,
     onToggleSplitView: () -> Unit,
+    splitProgressProvider: () -> Float = { if (splitView) 1f else 0f },
     audioProvider: @Composable () -> AudioUiState,
 ) {
     EditorTopBar(
@@ -49,6 +50,7 @@ internal fun EditorTopBarAudioHost(
         onSaveAsFormat = onSaveAsFormat,
         splitView = splitView,
         onToggleSplitView = onToggleSplitView,
+        splitProgressProvider = splitProgressProvider,
         audio = audioProvider(),
         modifier = Modifier.fillMaxWidth(),
     )

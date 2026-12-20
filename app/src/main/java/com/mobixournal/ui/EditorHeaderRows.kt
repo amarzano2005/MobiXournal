@@ -5,22 +5,32 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.ui.theme.LocalChromeLayoutPolicy
@@ -32,6 +42,9 @@ internal val HEADER_DOC_ROW_HEIGHT = 44.dp
 
 /** Height of Row 2 (corner active-tool ring + dedicated STEM dock + horizontal Audio capsule). */
 internal val HEADER_TOOLS_ROW_HEIGHT = 46.dp
+
+/** Height of the borderless workspace-aligned tab strip shown directly over both split canvases. */
+internal val SPLIT_TAB_BAR_HEIGHT = 34.dp
 
 /**
  * Row 1 right-hand document and navigation actions: naked glyphs at rest directly on the header band,
@@ -166,6 +179,9 @@ internal fun EditorToolsStripRow(
     onSettingsChange: (AppSettings) -> Unit,
     audio: AudioUiState,
     railOnLeft: Boolean,
+    endReservedDp: Dp = 0.dp,
+    dividerAlpha: Float = 0f,
+    modifier: Modifier = Modifier,
 ) {
     val styleCallbacks = rememberToolbarStyleCallbacks(ui, pane.surface, settings, onSettingsChange)
     val indicator = @Composable {
@@ -187,9 +203,14 @@ internal fun EditorToolsStripRow(
         )
     }
     val showAudioCapsule = !LocalChromeLayoutPolicy.current.isCompact || audio.recording || audio.playing || audio.clipOn
+    val fadingDivider = @Composable {
+        if (dividerAlpha > 0.01f) {
+            Box(Modifier.graphicsLayer { alpha = dividerAlpha }) { TopBarToolDivider(air = 4.dp) }
+        }
+    }
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(HEADER_TOOLS_ROW_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
@@ -200,8 +221,10 @@ internal fun EditorToolsStripRow(
                 TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
             }
             if (showAudioCapsule) {
-                Box(modifier = Modifier.padding(end = 8.dp)) { audioPill() }
+                Box(modifier = Modifier.padding(end = if (endReservedDp > 0.dp) 2.dp else 8.dp)) { audioPill() }
             }
+            fadingDivider()
+            if (endReservedDp > 0.dp) Spacer(Modifier.width(endReservedDp))
         } else {
             if (showAudioCapsule) {
                 Box(modifier = Modifier.padding(start = 8.dp)) { audioPill() }
@@ -209,7 +232,99 @@ internal fun EditorToolsStripRow(
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
             }
+            fadingDivider()
+            if (endReservedDp > 0.dp) Spacer(Modifier.width(endReservedDp))
             indicator()
+        }
+    }
+}
+
+/**
+ * Choreographs the header between single-pane (2 rows, 90 dp) and split view (1 unified 46 dp row):
+ * the single-pane tab strip fades down while the tools row and rail glide upward by 44 dp in exact
+ * lockstep with [splitProgress], keeping [actionsContent] and [searchOverlay] anchored cleanly.
+ */
+@Composable
+internal fun EditorAnimatedHeaderContent(
+    ui: EditorUiState,
+    pane: PaneState,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+    audio: AudioUiState,
+    railOnLeft: Boolean,
+    splitProgress: Float,
+    onRowRightWindowX: (Float) -> Unit,
+    singleTabRow: @Composable (reservedEndDp: Dp) -> Unit,
+    actionsContent: @Composable () -> Unit,
+    searchOverlay: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val p = splitProgress.coerceIn(0f, 1f)
+    val row1Px = with(density) { HEADER_DOC_ROW_HEIGHT.toPx() }
+    val railWidthPx = with(density) { SideToolbarModernTotalWidth.toPx() }
+    val tabSlidePx = with(density) { 10.dp.toPx() }
+    var actionsWidthPx by remember { mutableIntStateOf(0) }
+    val bodyHeightDp = HEADER_TOOLS_ROW_HEIGHT + HEADER_DOC_ROW_HEIGHT * (1f - p)
+    val reservedEndDp = with(density) { (actionsWidthPx * p).toDp() }
+    val singleActionsEndDp = with(density) { actionsWidthPx.toDp() }
+    val dividerAlpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f)
+    val actionsShiftX = if (!railOnLeft) -railWidthPx * p else 0f
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .stableStatusBarsPadding()
+            .height(bodyHeightDp)
+            .clipToBounds()
+            .onGloballyPositioned { coords ->
+                onRowRightWindowX(coords.positionInWindow().x + coords.size.width)
+            },
+    ) {
+        if (p < 0.99f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(HEADER_DOC_ROW_HEIGHT)
+                    .align(Alignment.TopStart)
+                    .graphicsLayer {
+                        alpha = (1f - p * 2.2f).coerceIn(0f, 1f)
+                        translationY = p * tabSlidePx
+                    },
+            ) {
+                singleTabRow(singleActionsEndDp)
+            }
+        }
+        EditorToolsStripRow(
+            ui = ui,
+            pane = pane,
+            settings = settings,
+            onSettingsChange = onSettingsChange,
+            audio = audio,
+            railOnLeft = railOnLeft,
+            endReservedDp = reservedEndDp,
+            dividerAlpha = dividerAlpha,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .graphicsLayer { translationY = (1f - p) * row1Px },
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .height(HEADER_DOC_ROW_HEIGHT + (HEADER_TOOLS_ROW_HEIGHT - HEADER_DOC_ROW_HEIGHT) * p)
+                .padding(end = 4.dp)
+                .graphicsLayer { translationX = actionsShiftX }
+                .onSizeChanged { if (it.width > 0) actionsWidthPx = it.width },
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            actionsContent()
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .height(HEADER_DOC_ROW_HEIGHT + (HEADER_TOOLS_ROW_HEIGHT - HEADER_DOC_ROW_HEIGHT) * p),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            searchOverlay()
         }
     }
 }

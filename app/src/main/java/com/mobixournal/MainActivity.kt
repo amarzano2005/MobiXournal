@@ -537,6 +537,7 @@ class MainActivity : ComponentActivity() {
                     tabs = panes.map(::tabsUiState),
                     splitView = splitView.value,
                     onToggleSplitView = ::toggleSplitView,
+                    onSwapPanes = ::swapSplitPanes,
                     activePane = activePane.value,
                     onActivePane = { audioWork.cancelPlayback(); activePane.value = it },
                 )

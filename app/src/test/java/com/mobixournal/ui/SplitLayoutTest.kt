@@ -92,6 +92,33 @@ class SplitLayoutTest {
         assertEquals(0f, second, EPSILON)
     }
 
+    @Test
+    fun `snapSplitFraction snaps near thirds and even split only within threshold`() {
+        assertEquals(1f / 3f, snapSplitFraction(0.33f), EPSILON)
+        assertEquals(0.5f, snapSplitFraction(0.51f), EPSILON)
+        assertEquals(2f / 3f, snapSplitFraction(0.66f), EPSILON)
+        assertEquals(0.42f, snapSplitFraction(0.42f), EPSILON)
+        assertEquals(SPLIT_MIN_FRACTION, snapSplitFraction(0f), EPSILON)
+        assertEquals(1f - SPLIT_MIN_FRACTION, snapSplitFraction(1f), EPSILON)
+    }
+
+    @Test
+    fun `workspace split produces identical panes at 50-50 excluding rail and sidebar`() {
+        val total = 1_140f
+        val rail = 64f
+        val sidebar = 320f
+        val handle = SPLIT_HANDLE_WIDTH.value
+        val workspaceNoSidebar = total - rail
+        val (leftA, rightA) = splitPaneSpans(workspaceNoSidebar, SPLIT_EVEN_FRACTION, handle)
+        assertEquals(leftA, rightA, EPSILON)
+        assertEquals(workspaceNoSidebar, leftA + handle + rightA, EPSILON)
+
+        val workspaceWithSidebar = total - rail - sidebar
+        val (leftB, rightB) = splitPaneSpans(workspaceWithSidebar, SPLIT_EVEN_FRACTION, handle)
+        assertEquals(leftB, rightB, EPSILON)
+        assertEquals(workspaceWithSidebar, leftB + handle + rightB, EPSILON)
+    }
+
     private companion object {
         const val EPSILON = 0.0001f
     }

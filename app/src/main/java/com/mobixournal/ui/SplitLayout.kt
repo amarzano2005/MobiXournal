@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +32,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,34 +43,41 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.ui.theme.rememberCanvasChromeColors
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** How narrow either half may be dragged, as a fraction of the whole width. */
+/** How narrow either half may be dragged, as a fraction of the usable workspace width. */
 internal const val SPLIT_MIN_FRACTION = 0.15f
 
 /** The balanced split: what a double-tap on the grip restores. */
 internal const val SPLIT_EVEN_FRACTION = 0.5f
 
-/**
- * The grab area down the middle — wide enough for a finger, per the tap-target sizing in [TabStrip].
- *
- * Shared with [SplitTabRow], which leaves the same gap between the two panes' tab lanes so a lane
- * starts exactly where its canvas does.
- */
-internal val SPLIT_HANDLE_WIDTH = 22.dp
+/** Magnetic snap targets for split resizing (thirds and even split). */
+internal val SPLIT_SNAP_TARGETS = floatArrayOf(1f / 3f, 0.5f, 2f / 3f)
 
-/** The painted rule: one hairline, so the two sheets read as two without a band between them. */
-private val RULE_WIDTH = 1.dp
+/** Distance within which a dragged divider gently snaps to a target in [SPLIT_SNAP_TARGETS]. */
+internal const val SPLIT_SNAP_THRESHOLD = 0.015f
 
-/** The floating grip: a frosted capsule around an accent core. */
-private val GRIP_WIDTH = 10.dp
-private val GRIP_HEIGHT = 52.dp
-private val GRIP_ACTIVE_WIDTH = 12.dp
-private val GRIP_ACTIVE_HEIGHT = 64.dp
-private val GRIP_CORE_WIDTH = 3.dp
+/** Sleek open-gap visual spacing between the two split sheets (shared with [SplitTabRow]). */
+internal val SPLIT_HANDLE_WIDTH = 6.dp
+
+/** Full-height invisible drag corridor straddling the seam (lean so margin ink stays reachable). */
+private val SEAM_DRAG_WIDTH = 12.dp
+
+/** Generous invisible touch target centered on the floating pill grip. */
+private val GRIP_TOUCH_WIDTH = 28.dp
+private val GRIP_TOUCH_HEIGHT = 84.dp
+
+/** Floating pill grip visual dimensions (idle vs dragged/menu-open). */
+private val GRIP_WIDTH = 5.dp
+private val GRIP_HEIGHT = 38.dp
+private val GRIP_ACTIVE_WIDTH = 7.dp
+private val GRIP_ACTIVE_HEIGHT = 50.dp
+private val GRIP_CORE_WIDTH = 2.dp
 private val GRIP_CORE_HEIGHT = 18.dp
 
 /** Clamp a split fraction so neither pane can be dragged away entirely. */
@@ -80,16 +85,18 @@ internal fun clampSplitFraction(fraction: Float): Float =
     if (fraction.isNaN()) SPLIT_EVEN_FRACTION
     else fraction.coerceIn(SPLIT_MIN_FRACTION, 1f - SPLIT_MIN_FRACTION)
 
+/** Snap a split fraction to the nearest target in [SPLIT_SNAP_TARGETS] within [SPLIT_SNAP_THRESHOLD]. */
+internal fun snapSplitFraction(fraction: Float): Float {
+    val clamped = clampSplitFraction(fraction)
+    for (target in SPLIT_SNAP_TARGETS) {
+        if (abs(clamped - target) <= SPLIT_SNAP_THRESHOLD) return target
+    }
+    return clamped
+}
+
 /**
  * The two panes' widths for a divider **centred** at [fraction] of [totalSpan], in the unit of the
- * arguments (dp or px).
- *
- * The fraction is a position, not a weight: the divider's own [handleSpan] straddles it, so pane one
- * gets `fraction · total − handle/2`. That is what makes a split-drag move the divider exactly as far
- * as the finger does — a weighted split lays the panes out inside `total − handle` instead, so the
- * divider crawls behind the finger and the halves never match the width the gesture asked for.
- *
- * Returns pane one's span and pane two's; together with [handleSpan] they tile [totalSpan].
+ * arguments (dp or px). Together with [handleSpan] they tile [totalSpan].
  */
 internal fun splitPaneSpans(
     totalSpan: Float,
@@ -103,23 +110,17 @@ internal fun splitPaneSpans(
 }
 
 /**
- * The fraction after dragging [dragPx] from [startFraction] across a [totalPx]-wide divider.
- *
- * The drag is measured from where the gesture *started*, not applied to the fraction of the last
- * recomposition: with incremental updates a burst of pointer events inside one frame is lost, which
- * is what made the divider lag the finger. A non-positive width is treated as one pixel so the
- * arithmetic can never divide by zero.
+ * The fraction after dragging [dragPx] from [startFraction] across a [totalPx]-wide workspace.
  */
 internal fun splitFractionAfterDrag(startFraction: Float, dragPx: Float, totalPx: Float): Float =
     clampSplitFraction(startFraction + dragPx / totalPx.coerceAtLeast(1f))
 
 /**
- * Two panes side by side with a draggable divider down the middle (or single-pane when [splitView] is false).
+ * Two panes side by side separated by a clean 6 dp open gap (no vertical line) and a floating pill
+ * grip with magnetic detents, ratio HUD, and quick popover menu.
  *
- * Keeps Pane 0's `DrawingSurfaceView` at full viewport width and slides the divider + Pane 1 in as an
- * opaque right-anchored overlay translated purely via `graphicsLayer { translationX }`, while pushing
- * animated [ChromeInsetController.splitRightInsetPx] to Pane 0 so content re-centers at 144 Hz without
- * reallocating native Surface buffers.
+ * Pane 0 stays at full viewport width while [splitProgressProvider] smoothly glides both Pane 0's
+ * right chrome inset and Pane 1's workspace-bounded sliding overlay in exact lockstep at 120–144 Hz.
  */
 @Composable
 fun SplitLayout(
@@ -127,76 +128,91 @@ fun SplitLayout(
     onFraction: (Float) -> Unit,
     modifier: Modifier = Modifier,
     splitView: Boolean = true,
+    splitProgressProvider: () -> Float = { if (splitView) 1f else 0f },
+    onSwapPanes: () -> Unit = {},
+    onExitSplit: () -> Unit = {},
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
 ) {
     val safeFraction = clampSplitFraction(fraction)
     val latestOnFraction = rememberUpdatedState(onFraction)
     val latestFraction = rememberUpdatedState(fraction)
+    val latestSplitView by rememberUpdatedState(splitView)
+    val latestProgress by rememberUpdatedState(splitProgressProvider)
     var totalWidthPx by remember { mutableFloatStateOf(1f) }
+    var dragging by remember { mutableStateOf(false) }
 
     val density = LocalDensity.current
-    val totalPx = totalWidthPx.coerceAtLeast(1f)
+    val controller = LocalChromeInsetController.current
     val handlePx = with(density) { SPLIT_HANDLE_WIDTH.toPx() }
-    val (_, secondPx) = splitPaneSpans(totalPx, safeFraction, handlePx)
+    val leftInsetPx = controller.settledLeftPx
+    val rightInsetPx = controller.settledRightPx
+    val workspaceWidthPx = (totalWidthPx - leftInsetPx - rightInsetPx).coerceAtLeast(1f)
+    val (firstPx, secondPx) = splitPaneSpans(workspaceWidthPx, safeFraction, handlePx)
     val overlaySpanPx = secondPx + handlePx
     val secondDp = with(density) { secondPx.toDp() }
-    val overlaySpanDp = SPLIT_HANDLE_WIDTH + secondDp
+    val leftDp = with(density) { leftInsetPx.toDp() }
+    val rightDp = with(density) { rightInsetPx.toDp() }
+    val seamCenterXPx = firstPx + handlePx / 2f
 
-    val controller = LocalChromeInsetController.current
-    val splitProgress = rememberSplitProgress(splitView, overlaySpanPx, controller)
-    val latestSplitView by rememberUpdatedState(splitView)
+    SyncSplitPaneInsets(controller, splitView, overlaySpanPx, rightInsetPx, splitProgressProvider)
 
-    val showOverlay by remember {
-        derivedStateOf { splitProgress.value > 0.005f || latestSplitView }
-    }
-    val mountSecond by remember {
-        derivedStateOf { latestSplitView && splitProgress.value >= 0.998f }
-    }
+    val showOverlay by remember { derivedStateOf { latestProgress() > 0.005f || latestSplitView } }
+    val mountSecond by remember { derivedStateOf { latestSplitView && latestProgress() >= 0.998f } }
+    val showHandle by remember { derivedStateOf { latestSplitView && latestProgress() > 0.78f } }
     val deskColor = Color(rememberCanvasChromeColors().backdrop)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { size ->
-                if (size.width > 0) totalWidthPx = size.width.toFloat()
-            },
+            .onSizeChanged { if (it.width > 0) totalWidthPx = it.width.toFloat() },
     ) {
         first(Modifier.fillMaxSize())
         if (showOverlay) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(overlaySpanDp)
-                    .fillMaxHeight()
-                    .graphicsLayer {
-                        val p = splitProgress.value.coerceIn(0f, 1f)
-                        translationX = (1f - p) * overlaySpanPx
-                        clip = true
-                    }
-                    .background(deskColor)
-                    .blockCanvasPointers(),
+                    .fillMaxSize()
+                    .padding(start = leftDp, end = rightDp)
+                    .graphicsLayer { clip = true },
             ) {
-                SplitDividerBox(
-                    width = SPLIT_HANDLE_WIDTH,
-                    alpha = 1f,
-                    interactive = splitView,
-                    totalPx = totalPx,
-                    latestFraction = latestFraction.value,
-                    onFraction = { latestOnFraction.value(it) },
-                )
-                Box(modifier = Modifier.fillMaxHeight().width(secondDp)) {
-                    if (mountSecond) {
-                        second(Modifier.fillMaxSize())
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(SPLIT_HANDLE_WIDTH + secondDp)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            val p = latestProgress().coerceIn(0f, 1f)
+                            translationX = (1f - p) * overlaySpanPx
+                        }
+                        .background(deskColor)
+                        .blockCanvasPointers(),
+                ) {
+                    Box(Modifier.fillMaxHeight().width(SPLIT_HANDLE_WIDTH).background(deskColor))
+                    Box(Modifier.fillMaxHeight().width(secondDp)) {
+                        if (mountSecond) second(Modifier.fillMaxSize())
+                        if (!mountSecond || !SplitStandInBus.pane1Ready) {
+                            SplitPaneStandIn(
+                                standIn = SplitStandInBus.state,
+                                topInsetPxProvider = { controller.paneTopInsetPx() },
+                                rightInsetPxProvider = { 0f },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
-                    if (!mountSecond || !SplitStandInBus.pane1Ready) {
-                        SplitPaneStandIn(
-                            standIn = SplitStandInBus.state,
-                            topInsetPxProvider = { controller.topInsetPx },
-                            rightInsetPxProvider = { controller.rightInsetPx },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                }
+                if (showHandle) {
+                    SplitSeamOverlay(
+                        seamCenterXPx = seamCenterXPx,
+                        topInsetPxProvider = { controller.paneTopInsetPx() },
+                        workspaceWidthPx = workspaceWidthPx,
+                        latestFraction = latestFraction.value,
+                        dragging = dragging,
+                        onDraggingChange = { dragging = it },
+                        onFraction = { latestOnFraction.value(it) },
+                        onSwapPanes = onSwapPanes,
+                        onExitSplit = onExitSplit,
+                        alphaProvider = { ((latestProgress() - 0.78f) / 0.22f).coerceIn(0f, 1f) },
+                    )
                 }
             }
         }
@@ -204,174 +220,234 @@ fun SplitLayout(
 }
 
 @Composable
-private fun rememberSplitProgress(
+private fun SyncSplitPaneInsets(
+    controller: ChromeInsetController,
     splitView: Boolean,
     overlaySpanPx: Float,
-    controller: ChromeInsetController,
-): androidx.compose.runtime.State<Float> {
-    val splitProgress = animateFloatAsState(
-        targetValue = if (splitView) 1f else 0f,
-        animationSpec = chromeSlideSpring(),
-        label = "SplitView",
-    )
-    // Apply the target right inset once per toggle (or live divider drag) via Choreographer-paced
-    // render() instead of calling synchronous SurfaceView.paint() on every slide frame, keeping
-    // the right-pane graphicsLayer translationX locked to 120-144 Hz.
-    LaunchedEffect(controller, splitView, overlaySpanPx) {
-        val targetPx = if (splitView) overlaySpanPx else 0f
-        controller.updateSplit(insetPx = targetPx, settledPx = targetPx, animating = false)
+    workspaceRightPx: Float,
+    splitProgressProvider: () -> Float,
+) {
+    val latestSplitView by rememberUpdatedState(splitView)
+    val latestSpan by rememberUpdatedState(overlaySpanPx)
+    val latestRight by rememberUpdatedState(workspaceRightPx)
+    val latestProgress by rememberUpdatedState(splitProgressProvider)
+    LaunchedEffect(controller) {
+        snapshotFlow {
+            val split = latestSplitView
+            val p = latestProgress().coerceIn(0f, 1f)
+            val span = latestSpan
+            val right = latestRight
+            SplitInsetFrame(split = split, progress = p, span = span, right = right)
+        }.collectLatest { (split, p, span, right) ->
+            val animating = p in 0.002f..0.998f
+            val liveRight = right + span * p
+            val settledRight = if (split) right + span else right
+            controller.updateSplit(
+                insetPx = if (p > 0.001f) liveRight else 0f,
+                settledPx = if (split) settledRight else 0f,
+                animating = animating,
+            )
+        }
     }
     DisposableEffect(controller) {
         onDispose { controller.updateSplit(insetPx = 0f, settledPx = 0f, animating = false) }
     }
-    return splitProgress
 }
 
 @Composable
-private fun SplitDividerBox(
-    width: Dp,
-    alpha: Float,
-    interactive: Boolean,
-    totalPx: Float,
+private fun SplitSeamOverlay(
+    seamCenterXPx: Float,
+    topInsetPxProvider: () -> Float,
+    workspaceWidthPx: Float,
     latestFraction: Float,
+    dragging: Boolean,
+    onDraggingChange: (Boolean) -> Unit,
     onFraction: (Float) -> Unit,
+    onSwapPanes: () -> Unit,
+    onExitSplit: () -> Unit,
+    alphaProvider: () -> Float = { 1f },
 ) {
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val currentOnFraction by rememberUpdatedState(onFraction)
     val currentFraction by rememberUpdatedState(latestFraction)
-    var dragging by remember { mutableStateOf(false) }
-    var dragStart by remember { mutableStateOf(clampSplitFraction(latestFraction)) }
+    val currentWorkspacePx by rememberUpdatedState(workspaceWidthPx)
+    var menuOpen by remember { mutableStateOf(false) }
+    var dragStart by remember { mutableFloatStateOf(clampSplitFraction(latestFraction)) }
     var dragPx by remember { mutableFloatStateOf(0f) }
+    var lastSnap by remember { mutableStateOf<Float?>(null) }
+
     val dragState = rememberDraggableState { delta ->
         dragPx += delta
-        currentOnFraction(splitFractionAfterDrag(dragStart, dragPx, totalPx))
+        val raw = splitFractionAfterDrag(dragStart, dragPx, currentWorkspacePx)
+        val snapped = snapSplitFraction(raw)
+        val hitTarget = SPLIT_SNAP_TARGETS.firstOrNull { abs(snapped - it) < 0.0005f }
+        if (hitTarget != null && hitTarget != lastSnap) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        lastSnap = hitTarget
+        currentOnFraction(snapped)
     }
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(width)
-            .graphicsLayer { this.alpha = alpha }
-            .semantics {
-                contentDescription = "Resize split"
-                customActions = listOf(
-                    CustomAccessibilityAction("Reset split") {
-                        currentOnFraction(SPLIT_EVEN_FRACTION)
-                        true
-                    },
-                )
-            }
-            .then(
-                if (interactive) {
-                    Modifier
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onDoubleTap = {
-                                    currentOnFraction(SPLIT_EVEN_FRACTION)
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                            )
-                        }
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = dragState,
-                            onDragStarted = {
-                                dragStart = clampSplitFraction(currentFraction)
-                                dragPx = 0f
-                                dragging = true
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            },
-                            onDragStopped = { dragging = false },
-                        )
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        SplitHandleLane(dragging = dragging)
+    val onDragStart: () -> Unit = {
+        menuOpen = false
+        dragStart = clampSplitFraction(currentFraction)
+        dragPx = 0f
+        lastSnap = null
+        onDraggingChange(true)
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+    val onDragEnd: () -> Unit = { onDraggingChange(false); lastSnap = null }
+    val seamHalfPx = with(density) { SEAM_DRAG_WIDTH.toPx() / 2f }
+    val gripTopPx = topInsetPxProvider().coerceAtLeast(0f)
+
+    Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = alphaProvider() }) {
+        // Lean full-height drag strip along the seam (leaves paper margins free for stylus ink).
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(SEAM_DRAG_WIDTH)
+                .offset { IntOffset((seamCenterXPx - seamHalfPx).roundToInt(), 0) }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = dragState,
+                    onDragStarted = { onDragStart() },
+                    onDragStopped = { onDragEnd() },
+                ),
+        )
+        // Centered generous invisible touch target around the floating pill grip.
+        SplitGripTarget(
+            seamCenterXPx = seamCenterXPx,
+            gripTopPx = gripTopPx,
+            latestFraction = latestFraction,
+            dragging = dragging,
+            menuOpen = menuOpen,
+            dragState = dragState,
+            onMenuOpenChange = { menuOpen = it },
+            onReset = {
+                menuOpen = false
+                currentOnFraction(SPLIT_EVEN_FRACTION)
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            },
+            onPreset = { target ->
+                currentOnFraction(target)
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
+            onDragStart = onDragStart,
+            onDragEnd = onDragEnd,
+            onSwapPanes = onSwapPanes,
+            onExitSplit = onExitSplit,
+        )
+        SplitRatioHud(
+            fraction = latestFraction,
+            visible = dragging,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset { IntOffset((seamCenterXPx - with(density) { 44.dp.toPx() }).roundToInt(), (gripTopPx + with(density) { 12.dp.toPx() }).roundToInt()) },
+        )
     }
 }
 
-/**
- * What the divider looks like: a live-region wash, the rule, and the floating grip.
- *
- * It is drawn from [dragging] alone — every value it animates between is an idle/dragged pair — so the
- * composable that owns the gesture stays a gesture, not a paint pass ([SourceStructureTest]'s split
- * is the same one this file's own geometry helpers follow).
- */
 @Composable
-private fun SplitHandleLane(dragging: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val gripAlpha by animateFloatAsState(
-        targetValue = if (dragging) 0.95f else 0.55f,
-        animationSpec = tween(durationMillis = 140),
-        label = "split grip",
-    )
-    val coreAlpha by animateFloatAsState(
-        targetValue = if (dragging) 1f else 0.42f,
-        animationSpec = tween(durationMillis = 140),
-        label = "split core",
-    )
-    val ruleAlpha by animateFloatAsState(
-        targetValue = if (dragging) 0.28f else 0.12f,
-        animationSpec = tween(durationMillis = 160),
-        label = "split rule",
-    )
-    val laneAlpha by animateFloatAsState(
-        targetValue = if (dragging) 0.06f else 0f,
-        animationSpec = tween(durationMillis = 160),
-        label = "split lane glow",
-    )
-    val gripWidth by animateDpAsState(
-        targetValue = if (dragging) GRIP_ACTIVE_WIDTH else GRIP_WIDTH,
-        animationSpec = tween(durationMillis = 160),
-        label = "split grip width",
-    )
-    val gripHeight by animateDpAsState(
-        targetValue = if (dragging) GRIP_ACTIVE_HEIGHT else GRIP_HEIGHT,
-        animationSpec = tween(durationMillis = 160),
-        label = "split grip height",
-    )
-    // The live region: a barely-there accent wash down the lane while the split moves, so the handle
-    // reads as engaged without turning into a bar between the sheets.
-    if (laneAlpha > 0f) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colors.primary.copy(alpha = laneAlpha)),
-        )
-    }
-    // A crisp rule separating the two sheets.
+private fun androidx.compose.foundation.layout.BoxScope.SplitGripTarget(
+    seamCenterXPx: Float,
+    gripTopPx: Float,
+    latestFraction: Float,
+    dragging: Boolean,
+    menuOpen: Boolean,
+    dragState: androidx.compose.foundation.gestures.DraggableState,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onReset: () -> Unit,
+    onPreset: (Float) -> Unit,
+    onDragStart: () -> Unit,
+    onDragEnd: () -> Unit,
+    onSwapPanes: () -> Unit,
+    onExitSplit: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val gripHalfPx = with(density) { GRIP_TOUCH_WIDTH.toPx() / 2f }
+    val latestMenuOpen by rememberUpdatedState(menuOpen)
+    val latestOnMenuOpenChange by rememberUpdatedState(onMenuOpenChange)
+    val latestOnReset by rememberUpdatedState(onReset)
     Box(
         modifier = Modifier
-            .fillMaxHeight()
-            .width(RULE_WIDTH)
-            .background(colors.onSurfaceVariant.copy(alpha = ruleAlpha)),
-    )
-    // The grip: a clean capsule with an accent core.
-    Box(
-        modifier = Modifier
-            .width(gripWidth)
-            .height(gripHeight)
-            .clip(Capsule)
-            .background(colors.surfaceContainerHighest.copy(alpha = gripAlpha))
-            .border(
-                width = 1.dp,
-                color = if (dragging) colors.primary.copy(alpha = 0.55f)
-                else com.mobixournal.ui.theme.ModernTheme.hairlineBorder(com.mobixournal.ui.theme.chromeIsDark()),
-                shape = Capsule,
-            ),
+            .align(Alignment.TopStart)
+            .offset { IntOffset((seamCenterXPx - gripHalfPx).roundToInt(), 0) }
+            .padding(top = with(density) { gripTopPx.toDp() })
+            .fillMaxHeight(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .width(GRIP_CORE_WIDTH)
-                .height(GRIP_CORE_HEIGHT)
-                .clip(Capsule)
-                .background(colors.primary.copy(alpha = coreAlpha)),
-        )
+                .width(GRIP_TOUCH_WIDTH)
+                .height(GRIP_TOUCH_HEIGHT)
+                .semantics {
+                    contentDescription = "Resize split"
+                    customActions = listOf(
+                        CustomAccessibilityAction("Reset split") { latestOnReset(); true },
+                        CustomAccessibilityAction("Swap panes") { onSwapPanes(); true },
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { latestOnMenuOpenChange(!latestMenuOpen) },
+                        onDoubleTap = { latestOnReset() },
+                    )
+                }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = dragState,
+                    onDragStarted = { onDragStart() },
+                    onDragStopped = { onDragEnd() },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            SplitGripPill(active = dragging || menuOpen)
+            SplitGripPopover(
+                expanded = menuOpen,
+                fraction = latestFraction,
+                onDismiss = { onMenuOpenChange(false) },
+                onPreset = onPreset,
+                onSwapPanes = onSwapPanes,
+                onExitSplit = onExitSplit,
+            )
+        }
     }
 }
 
-/** A fully rounded shape, named once so the grip's three layers cannot disagree. */
+/** Delicate floating frosted pill grip inside the open 6 dp gap (zero full-height vertical rule). */
+@Composable
+private fun SplitGripPill(active: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val pillAlpha by animateFloatAsState(if (active) 0.94f else 0.56f, tween(140), label = "SplitGripAlpha")
+    val coreAlpha by animateFloatAsState(if (active) 1f else 0f, tween(140), label = "SplitCoreAlpha")
+    val width by animateDpAsState(if (active) GRIP_ACTIVE_WIDTH else GRIP_WIDTH, tween(160), label = "SplitGripW")
+    val height by animateDpAsState(if (active) GRIP_ACTIVE_HEIGHT else GRIP_HEIGHT, tween(160), label = "SplitGripH")
+    val fill = if (active) colors.surfaceContainerHighest else colors.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .clip(Capsule)
+            .background(fill.copy(alpha = pillAlpha)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (coreAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .width(GRIP_CORE_WIDTH)
+                    .height(GRIP_CORE_HEIGHT)
+                    .clip(Capsule)
+                    .background(colors.primary.copy(alpha = coreAlpha)),
+            )
+        }
+    }
+}
+
 private val Capsule = RoundedCornerShape(percent = 50)
+
+private data class SplitInsetFrame(
+    val split: Boolean,
+    val progress: Float,
+    val span: Float,
+    val right: Float,
+)
