@@ -87,16 +87,7 @@ internal fun EditorDocumentActions(
         UndoRedoButtons(pane = pane, chromeInk = chromeInk)
         TopBarToolDivider(air = 4.dp)
         QuickPdfExport(ui, pane)
-        val canSave = !pane.isReadOnly && stripTabs.canSave
-        Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (canSave) MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f) else Color.Transparent),
-            )
-            SaveControl(enabled = canSave, onSave = onSave)
-        }
+        SaveControl(enabled = !pane.isReadOnly && stripTabs.canSave, onSave = onSave)
         EditorOverflowMenu(
             ui = ui,
             pane = pane,

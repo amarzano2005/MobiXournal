@@ -53,7 +53,7 @@ object WindowChromePolicy {
             showInlineSplitView = !isCompact,
             showInlineSearchWhenClosed = !isCompact,
             overflowSheetIsBottom = isCompact,
-            overflowSheetMaxWidthDp = if (isCompact) 420 else 328,
+            overflowSheetMaxWidthDp = if (isCompact) 380 else 288,
             dialogWidthFraction = when (widthClass) {
                 ScreenWidthClass.COMPACT -> 0.94f
                 ScreenWidthClass.MEDIUM -> 0.84f

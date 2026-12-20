@@ -374,8 +374,8 @@ private fun OverflowSheetBody(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isCompact) {
             Box(
@@ -546,7 +546,7 @@ private fun OverflowSheetRootView(
     onToggleHideNavigationBar: () -> Unit,
     onToggleToolbarPosition: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetModeSwitcher(activeTab = activeTab, onSelectTab = onSelectTab)
         AnimatedContent(
             targetState = activeTab,
@@ -643,14 +643,14 @@ private fun DocumentHeroCard(
             modifier = Modifier
                 .size(32.dp)
                 .clip(RoundedCornerShape(9.dp))
-                .background(ink.copy(alpha = 0.09f))
+                .background(accent.copy(alpha = 0.14f))
                 .clickable(enabled = !isReadOnly, onClick = onShareClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.Share,
                 contentDescription = "Share",
-                tint = if (isReadOnly) ink.copy(alpha = 0.35f) else ink,
+                tint = if (isReadOnly) ink.copy(alpha = 0.35f) else accent,
                 modifier = Modifier.size(16.dp),
             )
         }

@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
@@ -20,7 +23,6 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -310,13 +312,44 @@ internal fun SaveAsDrilldownView(
                     color = if (isReadOnly) ink.copy(alpha = 0.38f) else ink,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(
+                CompactSwitchPill(
                     checked = embedPdf,
-                    onCheckedChange = { embedPdf = it },
                     enabled = !isReadOnly,
+                    ink = ink,
+                    accent = accent,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CompactSwitchPill(
+    checked: Boolean,
+    enabled: Boolean,
+    ink: Color,
+    accent: Color,
+) {
+    val thumbOffset by animateDpAsState(targetValue = if (checked) 18.dp else 2.dp, label = "embedPdfThumb")
+    val trackColor = when {
+        !enabled -> ink.copy(alpha = 0.14f)
+        checked -> accent
+        else -> ink.copy(alpha = 0.22f)
+    }
+    Box(
+        modifier = Modifier
+            .size(width = 38.dp, height = 22.dp)
+            .clip(CircleShape)
+            .background(trackColor),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+        )
     }
 }
 

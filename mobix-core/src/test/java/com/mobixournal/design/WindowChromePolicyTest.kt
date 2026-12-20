@@ -17,7 +17,7 @@ class WindowChromePolicyTest {
         assertFalse(policy.showInlineSplitView)
         assertFalse(policy.showInlineSearchWhenClosed)
         assertTrue(policy.overflowSheetIsBottom)
-        assertEquals(420, policy.overflowSheetMaxWidthDp)
+        assertEquals(380, policy.overflowSheetMaxWidthDp)
         assertEquals(0.94f, policy.dialogWidthFraction, 0.001f)
     }
 
@@ -32,7 +32,7 @@ class WindowChromePolicyTest {
         assertTrue(medium.showInlineSplitView)
         assertTrue(medium.showInlineSearchWhenClosed)
         assertFalse(medium.overflowSheetIsBottom)
-        assertEquals(328, medium.overflowSheetMaxWidthDp)
+        assertEquals(288, medium.overflowSheetMaxWidthDp)
     }
 
     @Test

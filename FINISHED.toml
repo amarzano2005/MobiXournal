@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "polish-overflow-proportions-and-save-bg"
+title = "Polish overflow menu proportions, Share tint, Embed PDF switch, and Save background"
+description = "WindowChromePolicy.kt and WindowChromePolicyTest.kt (overflowSheetMaxWidthDp 328->288dp medium/expanded, 420->380dp compact), EditorOverflowMenu.kt (restored primary accent tint on Share button, vertical=8.dp and spacedBy(8.dp)), EditorOverflowViews.kt (vertical=10.dp on CompactFileTile/SheetActionRow/FooterPillButton, spacedBy(8.dp)), EditorExportSheet.kt (replaced 48dp Switch with animated 38x22dp CompactSwitchPill keeping labelLarge and 15dp PDF icon full-size), EditorHeaderRows.kt (removed tinted background Box wrapper around SaveControl). Verified with WindowChromePolicyTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "tokens: primary accent restored for Share action and transparent background on SaveControl; states: disabled alpha preserved on Share and CompactSwitchPill."
+
+[[task]]
 id = "compact-monochrome-overflow-menu"
 title = "Redesign Android overflow menu to compact monochrome lists"
 description = "EditorOverflowMenu.kt (removed MiniPageThumbnail, compact DocumentHeroCard with inline format/page metadata and monochrome share button, hid SheetFooterRow in drill-downs, tighter sheet spacing), EditorExportSheet.kt (replaced 2x2 colored ExportFormatGrid/ExportFormatCard with compact monochrome ExportFormatList/ExportFormatRow and shared DrilldownHeader; SaveAsDrilldownView now places grouped .mobix/.xopp rows above a compact single-line Embed PDF switch row with PDF glyph and no subtitle), EditorOverflowViews.kt (monochrome SheetActionRow badges, single-row CompactFileTile, inline Export trailing label, tighter paddings). Verified with :app:testGithubDebugUnitTest (DocsGuardTest, SourceStructureTest) and :desktop:createDistributable."
