@@ -244,9 +244,9 @@ The design decisions worth keeping:
   keeps its cache after the split closes, so its session alone is no evidence of one: the card is offered only
   while the left pane still shows the half that close named — a document opened since ends the run single, and
   pairing it with a leftover half would offer a workspace nobody ever left.
-- **Each pane persists separately.** `TABS_DIRS` gives pane 0 the historical `filesDir/tabs` and pane
-  1 `filesDir/tabs-right`, so an existing session still restores and the right-hand pane's documents
-  survive both a split-view toggle and a restart. `onPause` snapshots and writes *both*.
+- **Each pane persists separately while split.** `TABS_DIRS` gives pane 0 `filesDir/tabs` and pane
+  1 `filesDir/tabs-right`. Leaving split view merges pane 1's tabs into pane 0 (keeping the focused
+  pane's active tab) and clears pane 1 so no tab is hidden in single view. `onPause` writes *both*.
 - **A pane's Compose mirror is per pane too.** `ui/PaneState.kt` holds the zoom/page/layer/undo state
   a canvas pushes up through its callbacks; `EditorUiState` keeps one per pane and `EditorScreen`
   hands the active one to each region. Each surface's callbacks write into *its own* `PaneState`, so

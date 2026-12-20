@@ -466,9 +466,9 @@ internal fun MainActivity.prunePdfCache() {
 }
 
 /**
- * Turn split view on or off. Leaving it snapshots the right-hand pane and hands focus back to the
- * left one, so a menu action never targets a canvas that is no longer on screen. The pane's tabs
- * are kept (and stay on disk), so turning split view back on brings the same documents back.
+ * Turn split view on or off. Leaving it snapshots both panes, merges the right-hand pane's tabs into
+ * the left one in order (so no open tab becomes hidden in single view), keeps the focused pane's
+ * active tab showing, and hands focus back to pane 0.
  *
  * A toggle hands every pane a canvas of a different width in the *same* frame — the one layout change
  * a canvas cannot hear about through an input event — so each surface is told to rebuild from the
@@ -483,9 +483,12 @@ private var pendingSplitPersist: Runnable? = null
 internal fun MainActivity.toggleSplitView() {
     val on = !splitView.value
     pendingSplitPersist?.let { window.decorView.removeCallbacks(it) }
+    val left = panes.firstOrNull()
     val right = panes.getOrNull(1)
+    val focusedRight = !on && activePane.value == 1 && right != null && !right.tabs.isEmpty
     if (SplitStandInBus.pane0 == null) {
-        SplitStandInBus.pane0 = panes.firstOrNull()?.surface?.capturePane0StandIn(
+        val standInSource = if (focusedRight) right?.surface else left?.surface
+        SplitStandInBus.pane0 = standInSource?.capturePane0StandIn(
             minScale = if (on) 0.45f else 1.0f,
             maxWidthPx = if (on) 720 else 960,
         )
@@ -513,6 +516,21 @@ internal fun MainActivity.toggleSplitView() {
         SplitStandInBus.pane1Ready = false
         SplitStandInBus.state = SplitStandInState(page = page, snapshot = snap, tabId = activeRight?.id)
         panes.forEach { snapshotActiveTab(it) }
+        if (left != null && right != null && !right.tabs.isEmpty) {
+            val prevLeftActiveId = left.tabs.active?.id
+            right.tabs.tabs.filterNot { it.hydrated }.forEach { left.store.adopt(right.store, it.id, it.id) }
+            val merged = left.tabs.mergeFrom(right.tabs, selectFromOther = focusedRight)
+            if (focusedRight) {
+                left.saveFormat = right.saveFormat
+                left.pendingSaveName = right.pendingSaveName
+            }
+            if (merged > 0) {
+                if (left.tabs.active?.id != prevLeftActiveId) {
+                    left.tabs.active?.let { show(it, left) }
+                }
+                tabsTick.value++
+            }
+        }
         activePane.value = 0
     }
     splitView.value = on

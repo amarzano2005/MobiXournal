@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "merge-split-tabs-on-exit"
+title = "Merge right-pane tabs into left pane on exiting split view"
+description = "Merged right-pane tabs into pane 0 on split-view exit while preserving the focused pane's active tab and adopting unhydrated snapshots; added TabSessionsTest unit tests and updated docs/document-session.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "states: pane-exit merges tabs into single strip and keeps focused tab active; docs: updated docs/document-session.md; tests: TabSessionsTest, SplitLayoutTest, DocsGuardTest, SourceStructureTest, DocClaimsTest passed"
+
+[[task]]
 id = "polish-split-view-tabs-and-144hz-transition"
 title = "Unify split-view tab style with full view and remove transition lag"
 description = "Removed BorderlessTabChip, BorderlessAddTabButton, and PaneBadge from TabStrip.kt (499 lines) and unified split view on the exact full-view TabChip (14dp pill, 1dp border, 36dp touch target, bodyMedium) and circular AddTabButton at 38dp TAB_STRIP_HEIGHT (focused pane keeps primary border/tint, unfocused uses hairline/onSurfaceVariant with FADE_TRANSITION_MS crossfade). Switched BandEdge.kt (bandClosingEdge/frameClosingEdge) to draw-phase alphaProvider; removed composition-phase splitProgress reads and per-frame height/width relayout cascades across EditorRegions.kt, EditorHeaderRows.kt, SplitTabRow.kt, DocumentNavigationPanel.kt, and ChromeInsetsState.kt (liveHeaderBottomPx/livePaneTopPx + Modifier.layout/graphicsLayer + single-shot applySettledSplitChrome). Added Pane0StandInSnapshot + capturePane0StandIn and cached renderSplitStandInPageBitmap in SplitStandInCapture.kt, SplitPane0StandIn + computePane0StandInRect in SplitPaneStandIn.kt, and wired both panes' GPU stand-ins in MainActivityTabs.kt and SplitLayout.kt (eliminating per-frame synchronous SurfaceView.paint() and CPU graph-paper redraws). Added computePane0StandInRect unit tests in SplitLayoutTest.kt; updated docs/chrome.md (296 lines) and docs/document-session.md (287 lines). Verified via :app:testGithubDebugUnitTest (SplitLayoutTest, PageCounterTest, SourceStructureTest, ChromeGeometryGuardTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, CanvasFluidityGuardTest), signed release APK (app/build/outputs/apk/release/MobiXournal-2.7.1.apk updated on Google Drive ID 1fP0EzMlpIAGPcDs3ZTNCfUK3sFHkLX70), and :desktop:createDistributable."

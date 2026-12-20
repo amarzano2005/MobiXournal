@@ -136,4 +136,52 @@ class TabSessionsTest {
         val m = TabSessions(listOf(tab("a")), activeIndex = 7)
         assertEquals(0, m.activeIndex)
     }
+
+    @Test
+    fun `mergeFrom appends other tabs and keeps current selection when selectFromOther is false`() {
+        val left = TabSessions()
+        val right = TabSessions()
+        listOf("l1", "l2").forEach { left.open(tab(it)) }
+        left.select(0)
+        listOf("r1", "r2").forEach { right.open(tab(it)) }
+        right.select(1)
+
+        val moved = left.mergeFrom(right, selectFromOther = false)
+
+        assertEquals(2, moved)
+        assertEquals(listOf("l1", "l2", "r1", "r2"), left.tabs.map { it.id })
+        assertEquals("l1", left.active?.id)
+        assertTrue(right.isEmpty)
+    }
+
+    @Test
+    fun `mergeFrom selects other active tab when selectFromOther is true`() {
+        val left = TabSessions()
+        val right = TabSessions()
+        listOf("l1", "l2").forEach { left.open(tab(it)) }
+        left.select(0)
+        listOf("r1", "r2", "r3").forEach { right.open(tab(it)) }
+        right.select(1)
+
+        val moved = left.mergeFrom(right, selectFromOther = true)
+
+        assertEquals(3, moved)
+        assertEquals(listOf("l1", "l2", "r1", "r2", "r3"), left.tabs.map { it.id })
+        assertEquals(3, left.activeIndex)
+        assertEquals("r2", left.active?.id)
+        assertTrue(right.isEmpty)
+    }
+
+    @Test
+    fun `mergeFrom with empty other is a no-op`() {
+        val left = TabSessions()
+        val right = TabSessions()
+        left.open(tab("l1"))
+
+        val moved = left.mergeFrom(right, selectFromOther = true)
+
+        assertEquals(0, moved)
+        assertEquals(listOf("l1"), left.tabs.map { it.id })
+        assertEquals("l1", left.active?.id)
+    }
 }

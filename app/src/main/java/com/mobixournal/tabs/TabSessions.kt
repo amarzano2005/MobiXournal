@@ -103,6 +103,24 @@ class TabSessions(initial: List<OpenTab> = emptyList(), activeIndex: Int = 0) {
         other.activeIndex = myActive
     }
 
+    /**
+     * Append every tab from [other] in order and clear [other]. When [selectFromOther] is true
+     * (and [other] is non-empty), the active selection becomes [other]'s previously active tab;
+     * otherwise this session keeps its own active selection. Returns the number of tabs moved.
+     */
+    fun mergeFrom(other: TabSessions, selectFromOther: Boolean): Int {
+        if (other.items.isEmpty()) return 0
+        val offset = items.size
+        val otherActive = other.activeIndex.coerceIn(0, other.items.lastIndex)
+        items.addAll(other.items)
+        if (selectFromOther) {
+            activeIndex = offset + otherActive
+        }
+        other.items.clear()
+        other.activeIndex = 0
+        return items.size - offset
+    }
+
     /** The session to hand to [TabStore] — the list plus the selection, exactly as it stands. */
     fun session(): TabSession = TabSession(items.toList(), activeIndex)
 }
