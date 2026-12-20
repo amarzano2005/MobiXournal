@@ -225,8 +225,9 @@ fun EditorTopBar(
                     TopAppBar(
                         windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                         navigationIcon = {
-                            if (settings != null && !railOnLeft && !ui.fullPage) {
-                                Spacer(Modifier.width(4.dp))
+                            if (settings != null && !ui.fullPage) {
+                                val leadWidth = if (railOnLeft) SideToolbarModernTotalWidth - 4.dp else 4.dp
+                                Spacer(Modifier.width(leadWidth))
                             }
                         },
                         title = {
