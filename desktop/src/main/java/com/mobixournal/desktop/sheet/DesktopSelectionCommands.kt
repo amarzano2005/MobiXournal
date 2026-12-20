@@ -332,6 +332,13 @@ internal fun selectionSupportsLineStyle(tab: DesktopTab): Boolean {
     }
 }
 
+internal fun selectionStyleSummary(tab: DesktopTab): com.mobixournal.render.SelectionStyleSummary {
+    val selection = tab.selection ?: return com.mobixournal.render.SelectionStyleSummary.EMPTY
+    if (selection.isEmpty) return com.mobixournal.render.SelectionStyleSummary.EMPTY
+    val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return com.mobixournal.render.SelectionStyleSummary.EMPTY
+    return com.mobixournal.render.SelectionStyleSummary.of(SelectionOps.elementsAt(page, selection.refs))
+}
+
 /** Align what is caught on the selection's own extent (two or more elements, or nothing happens). */
 internal fun alignSelection(
     tab: DesktopTab,

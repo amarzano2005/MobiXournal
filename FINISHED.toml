@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "selection-style-highlight-and-shape-inspector"
+title = "Highlight active selection style and deduplicate shape inspector"
+description = "Wired SelectionStyleSummary across core/Android/Desktop selection popups to highlight active colour, width, and line style, and removed duplicate outline controls from both shape inspectors."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unchanged; tokens: activeSlot/accent hairline & glassControlBorder; glyph: unchanged; copy: unchanged; tests: SelectionStyleSummaryTest, desktop test suite, Android guards"
+
+[[task]]
 id = "stroke-popover-linestyle-and-dividers"
 title = "Compact stroke popover, selection line style, and divider cleanup"
 description = "Compacted stroke popovers to 2 rows, added LineStyle editing to selection across core/Android/Desktop, removed redundant dividers in floating bars and dialogs, added interface-contract rule and FloatingBarDividerGuardTest."

@@ -114,7 +114,9 @@ data class SelectionBarUi(
     val onPickWidth: (Float) -> Unit = {},
     /** Whether the current selection contains an element that supports [com.mobixournal.format.model.LineStyle]. */
     val supportsLineStyle: Boolean = false,
-    /** Current shared line style when a single style-bearing element is selected, or null otherwise. */
+    /** Current shared colour, width (pt), and line style when all selected elements agree. */
+    val currentColor: Int? = null,
+    val currentWidthPt: Float? = null,
     val currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
     /** Restyle what is caught with one [com.mobixournal.format.model.LineStyle] — one undoable edit. */
     val onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit = {},
@@ -353,7 +355,7 @@ internal fun SelectionBar(
                 onDismissRequest = { recolourGuard.closed(Unit); recolourOpen = false },
             ) {
                 Column(Modifier.glassSurface().padding(4.dp)) {
-                    PaletteStrip(colours = ui.palette, current = null, onPick = { colour ->
+                    PaletteStrip(colours = ui.palette, current = ui.currentColor, onPick = { colour ->
                         ui.onPickColour(colour)
                         recolourGuard.closed(Unit)
                         recolourOpen = false
@@ -368,6 +370,7 @@ internal fun SelectionBar(
             ) {
                 WidthAndStyleStrip(
                     widths = ui.widthSlots,
+                    currentWidthPt = ui.currentWidthPt,
                     onPickWidth = { width ->
                         ui.onPickWidth(width)
                         widthGuard.closed(Unit)
@@ -390,6 +393,7 @@ internal fun SelectionBar(
 @Composable
 private fun WidthAndStyleStrip(
     widths: List<Float>,
+    currentWidthPt: Float?,
     onPickWidth: (Float) -> Unit,
     supportsLineStyle: Boolean,
     currentLineStyle: com.mobixournal.format.model.LineStyle?,
@@ -406,16 +410,22 @@ private fun WidthAndStyleStrip(
         ) {
             widths.forEachIndexed { index, width ->
                 var hovered by remember { mutableStateOf(false) }
+                val active = currentWidthPt != null && kotlin.math.abs(width - currentWidthPt) <= 0.05f
+                val border = if (active) DesktopTheme.accent.copy(alpha = 0.55f) else DesktopTheme.hairline
                 val label = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" }
                 val barHeight = if (maxWidth > 6f) ((width / maxWidth) * 6f).coerceIn(1.5f, 6f).dp else width.coerceIn(1f, 6f).dp
                 Row(
                     Modifier
                         .height(28.dp)
                         .background(
-                            if (hovered) DesktopTheme.hoverSlot else DesktopTheme.panel.copy(alpha = 0.45f),
+                            when {
+                                active -> DesktopTheme.activeSlot
+                                hovered -> DesktopTheme.hoverSlot
+                                else -> DesktopTheme.panel.copy(alpha = 0.45f)
+                            },
                             DesktopTheme.controlShape,
                         )
-                        .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
+                        .border(1.dp, border, DesktopTheme.controlShape)
                         .onPointerEvent(PointerEventType.Enter) { hovered = true }
                         .onPointerEvent(PointerEventType.Exit) { hovered = false }
                         .pointerInput(width) { detectTapGestures { onPickWidth(width) } }
@@ -576,12 +586,7 @@ internal val BAR_BUTTON = 32.dp
 /** The glyph inside it, in dp — the tablet's `SelectionBarIcon`. */
 private val BAR_GLYPH = 18.dp
 
-/**
- * How many squares and dividers the bar draws, so its width is arithmetic and not a measurement.
- *
- * Nine squares: cut, copy, paste, duplicate, recolour, width, align, edit and delete. It said eight while nine
- * were drawn, which put the bar's measured centre half a button off and made its clamp a button too narrow.
- */
+/** The bar's squares and dividers: eight squares and zero dividers. */
 internal const val BAR_BUTTONS = 8
 internal const val BAR_DIVIDERS = 0
 
@@ -616,12 +621,7 @@ internal fun selectionBarUi(
     val singleEl = refs.singleOrNull()?.let { ref ->
         page?.layers?.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
-    val currentLineStyle = when (singleEl) {
-        is com.mobixournal.format.model.Stroke -> singleEl.lineStyle
-        is com.mobixournal.format.model.ParametricShapeElement -> singleEl.lineStyle
-        is com.mobixournal.format.model.SplineElement -> singleEl.lineStyle
-        else -> null
-    }
+    val styleSummary = tab?.let { selectionStyleSummary(it) } ?: com.mobixournal.render.SelectionStyleSummary.EMPTY
     val spline = element as? com.mobixournal.format.model.SplineElement
     val aspectLocked = singleEl.desktopAspectLocked()
     return SelectionBarUi(
@@ -642,7 +642,9 @@ internal fun selectionBarUi(
         widthSlots = widthSlots,
         onPickWidth = onPickWidth,
         supportsLineStyle = supportsLineStyle,
-        currentLineStyle = currentLineStyle,
+        currentColor = styleSummary.color,
+        currentWidthPt = styleSummary.widthPt?.toFloat(),
+        currentLineStyle = styleSummary.lineStyle,
         onPickLineStyle = onPickLineStyle,
         onAction = onAction,
     )

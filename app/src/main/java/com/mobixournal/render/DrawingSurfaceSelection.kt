@@ -665,6 +665,9 @@ fun DrawingSurfaceView.singleSelectedStroke(): Stroke? {
     return page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? Stroke
 }
 
+fun DrawingSurfaceView.selectionStyleSummary(): SelectionStyleSummary =
+    selection?.let { sel -> pageAt(sel.pageIndex)?.let { SelectionStyleSummary.of(SelectionOps.elementsAt(it, sel.refs)) } } ?: SelectionStyleSummary.EMPTY
+
 /** Whether corner resizing on the active selection locks aspect ratio (`sx == sy`). */
 fun DrawingSurfaceView.isSelectionAspectLocked(): Boolean =
     singleSelectedShape()?.aspectLocked ?: singleSelectedStroke()?.storedAspectLocked() ?: gestures.aspectLocked

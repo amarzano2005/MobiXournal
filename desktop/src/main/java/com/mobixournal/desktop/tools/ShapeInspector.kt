@@ -1,11 +1,7 @@
 package com.mobixournal.desktop.tools
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.format.XoppColor.withAlpha
 import com.mobixournal.format.model.Element
@@ -17,32 +13,15 @@ private const val SHAPE_FILL_ALPHA = 0x40
 
 /**
  * The parametric shape inspector body: strict 2-column geometry grid, left-aligned label
- * checkboxes, outline stroke + swatches, and fill swatches with leading `None` indicator.
+ * checkboxes, and fill swatches with leading `None` indicator. Outline colour, width, and line
+ * style live on the selection bar so every shape property has one home.
  */
 @Composable
 internal fun ShapeBody(shape: ParametricShapeElement, commit: (Element) -> Unit) {
-    val hasGeometry = if (ParametricShapes.isConic(shape)) ParametricShapes.conicFrame(shape) != null else true
     if (ParametricShapes.isConic(shape)) {
         ConicGeometrySection(shape, commit, first = true)
     } else {
         PolygonGeometrySection(shape, commit, first = true)
-    }
-    SectionCard(
-        title = "Outline",
-        first = !hasGeometry,
-        trailing = {
-            Box(Modifier.width(112.dp)) {
-                CompactNumberField("W", shape.strokeWidth, suffix = "pt") { value ->
-                    if (value in 0.5..30.0 && value != shape.strokeWidth) {
-                        commit(shape.copy(strokeWidth = value))
-                    }
-                }
-            }
-        },
-    ) {
-        ColourRow(current = shape.strokeColor) { colour ->
-            commit(shape.copy(strokeColor = colour))
-        }
     }
     SectionCard(
         title = "Fill",

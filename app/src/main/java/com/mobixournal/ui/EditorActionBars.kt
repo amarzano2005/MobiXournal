@@ -91,6 +91,8 @@ fun SelectionActionBar(
     palette: ColorPaletteState,
     onReWidth: (Float) -> Unit,
     widthSlots: List<Float>,
+    currentColor: Int? = null,
+    currentWidthPt: Float? = null,
     onReStyle: ((com.mobixournal.format.model.LineStyle) -> Unit)? = null,
     currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
     canEditShape: Boolean = false,
@@ -149,8 +151,8 @@ fun SelectionActionBar(
             }
             if (hasSelection) {
                 BarIconButton("Duplicate", ChromeGlyph.DUPLICATE.imageVector(), onDuplicate)
-                RecolorMenu(onRecolor, palette)
-                ReWidthMenu(widthSlots, onReWidth, onReStyle, currentLineStyle)
+                RecolorMenu(onRecolor, palette, currentColor)
+                ReWidthMenu(widthSlots, onReWidth, currentWidthPt, onReStyle, currentLineStyle)
                 if (canToggleAspectLock) {
                     BarToggleButton(
                         contentDescription = if (aspectLocked) "Unlock proportions" else "Lock proportions",
@@ -266,14 +268,14 @@ private val SelectionBarIcon = 18.dp
  * lived above the swatches and was the tallest part of a menu whose whole job is the row under it.
  */
 @Composable
-private fun RecolorMenu(onRecolor: (Int) -> Unit, palette: ColorPaletteState) {
+private fun RecolorMenu(onRecolor: (Int) -> Unit, palette: ColorPaletteState, currentColor: Int?) {
     var open by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     Box {
         BarIconButton("Recolour", ChromeGlyph.RECOLOUR.imageVector()) { open = true }
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, tight = true, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
             ColorPaletteRows(
-                selected = null,
+                selected = currentColor,
                 palette = palette,
                 onPick = { c -> onRecolor(c); open = false },
                 onEditCustom = { editing = true; open = false },
@@ -300,10 +302,14 @@ private val RECOLOUR_MENU_WIDTH = 216.dp
 private fun ReWidthMenu(
     widthSlots: List<Float>,
     onReWidth: (Float) -> Unit,
+    currentWidthPt: Float? = null,
     onReStyle: ((com.mobixournal.format.model.LineStyle) -> Unit)? = null,
     currentLineStyle: com.mobixournal.format.model.LineStyle? = null,
 ) {
     var open by remember { mutableStateOf(false) }
+    val matchedWidth = currentWidthPt?.let { target ->
+        widthSlots.firstOrNull { kotlin.math.abs(it - target) <= 0.05f }
+    }
     Box {
         BarIconButton("Width and line style", ChromeGlyph.WIDTH.imageVector()) { open = true }
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
@@ -312,7 +318,7 @@ private fun ReWidthMenu(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 WidthSlotBar(
-                    width = null,
+                    width = matchedWidth,
                     widthSlots = widthSlots,
                     onWidth = { pt -> onReWidth(pt); open = false },
                     showValues = true,

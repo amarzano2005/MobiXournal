@@ -533,25 +533,6 @@ private fun ShapeStyleTab(
     onFocusField: (String?) -> Unit,
     onUpdate: (ParametricShapeElement) -> Unit,
 ) {
-    ShapeNumberInput(
-        fieldId = "stroke_width",
-        label = "Outline width",
-        suffix = "pt",
-        value = shape.strokeWidth,
-        syncKey = editVersion,
-        isEditing = activeField == "stroke_width",
-        onActivate = { onFocusField("stroke_width") },
-        onCommit = { w ->
-            if (w in 0.5..30.0) onUpdate(shape.copy(strokeWidth = w))
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Text("Outline colour", style = MaterialTheme.typography.labelMedium)
-    ShapeColorStrip(
-        selectedOpaqueRgb = shape.strokeColor and 0x00FFFFFF,
-        hasSelection = true,
-        onPick = { color -> onUpdate(shape.copy(strokeColor = color)) },
-    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
