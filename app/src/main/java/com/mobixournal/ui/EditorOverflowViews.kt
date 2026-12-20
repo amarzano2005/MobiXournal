@@ -618,6 +618,12 @@ private fun SheetTabPill(
     }
 }
 
+/** Removes a known document extension from the overflow hero title when a base name remains. */
+internal fun displayDocumentTitle(title: String): String {
+    val stripped = title.replace(Regex("\\.(mobix|xopp|xoj|pdf)$", RegexOption.IGNORE_CASE), "")
+    return stripped.ifBlank { title }
+}
+
 /** Format pill shown in the overflow menu's document hero card, derived from the tab's sticky [format]. */
 internal fun documentFormatBadge(
     title: String,
@@ -626,16 +632,11 @@ internal fun documentFormatBadge(
     hasPdfBackground: Boolean,
     embedPdf: Boolean,
 ): String {
-    val base = when {
+    return when {
         isReadOnly -> "Read-only"
         format == com.mobixournal.format.SaveFormat.ORIGINAL ||
             format == com.mobixournal.format.SaveFormat.ZIPPED -> ".xopp"
         title.endsWith(".pdf", ignoreCase = true) -> ".pdf"
         else -> ".mobix"
-    }
-    return if (hasPdfBackground && !isReadOnly) {
-        "$base · ${if (embedPdf) "PDF" else "PDF linked"}"
-    } else {
-        base
     }
 }

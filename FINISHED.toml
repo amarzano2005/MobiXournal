@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "strip-overflow-header-ext-and-pdf"
+title = "Strip file extension from overflow title and PDF label from badge"
+description = "Stripped known extensions from overflow menu hero title via displayDocumentTitle and removed PDF/PDF linked suffix from documentFormatBadge, with unit test coverage."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unchanged flat header on sheet glass surface; tokens: unchanged MaterialTheme and rememberChromeInk tokens; states: preserves unsaved dot and read-only Share tint; copy: concise title and format/page metadata without duplicate extension or PDF label; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest pass"
+
+[[task]]
 id = "flatten-overflow-header-meta"
 title = "Flatten overflow menu header and compact metadata line"
 description = "Removed inner rounded box around DocumentHeroCard, shortened embedded PDF badge to PDF and page counter to X/Y, and updated NewDocumentFormatTest."

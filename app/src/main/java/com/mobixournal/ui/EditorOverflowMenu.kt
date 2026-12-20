@@ -598,6 +598,7 @@ private fun DocumentHeroCard(
 ) {
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
+    val displayTitle = remember(title) { displayDocumentTitle(title) }
     val formatBadge = remember(title, format, isReadOnly, hasPdfBackground, embedPdf) {
         documentFormatBadge(title, format, isReadOnly, hasPdfBackground, embedPdf)
     }
@@ -611,7 +612,7 @@ private fun DocumentHeroCard(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = title,
+                    text = displayTitle,
                     style = MaterialTheme.typography.labelLarge,
                     color = ink,
                     maxLines = 1,

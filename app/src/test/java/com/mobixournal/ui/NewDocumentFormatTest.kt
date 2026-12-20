@@ -80,7 +80,17 @@ class NewDocumentFormatTest {
     fun `overflow hero card format badge reflects sticky SaveFormat even when untitled`() {
         assertEquals(".xopp", documentFormatBadge("Untitled", SaveFormat.ORIGINAL, isReadOnly = false, hasPdfBackground = false, embedPdf = false))
         assertEquals(".mobix", documentFormatBadge("Untitled", SaveFormat.MOBIX, isReadOnly = false, hasPdfBackground = false, embedPdf = false))
-        assertEquals(".xopp · PDF", documentFormatBadge("notes", SaveFormat.ZIPPED, isReadOnly = false, hasPdfBackground = true, embedPdf = true))
+        assertEquals(".xopp", documentFormatBadge("notes", SaveFormat.ZIPPED, isReadOnly = false, hasPdfBackground = true, embedPdf = true))
         assertEquals("Read-only", documentFormatBadge("notes.xopp", SaveFormat.ORIGINAL, isReadOnly = true, hasPdfBackground = true, embedPdf = true))
+    }
+
+    @Test
+    fun `overflow hero card title strips known document extensions`() {
+        assertEquals("00) APPUNTI COMPLETI", displayDocumentTitle("00) APPUNTI COMPLETI.mobix"))
+        assertEquals("notes", displayDocumentTitle("notes.XOPP"))
+        assertEquals("slides", displayDocumentTitle("slides.pdf"))
+        assertEquals("legacy", displayDocumentTitle("legacy.xoj"))
+        assertEquals("Untitled", displayDocumentTitle("Untitled"))
+        assertEquals(".mobix", displayDocumentTitle(".mobix"))
     }
 }
