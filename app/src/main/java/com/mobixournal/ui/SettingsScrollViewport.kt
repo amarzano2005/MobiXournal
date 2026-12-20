@@ -1,10 +1,15 @@
 package com.mobixournal.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.compositionLocalOf
@@ -13,9 +18,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import com.mobixournal.design.DesignTokens
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +101,70 @@ internal fun SettingsDragAutoScroll(
             val (top, height) = bounds() ?: continue
             val step = autoScrollStep(top - viewport.topPx, height, viewport.heightPx, edgePx, speedPx)
             if (step != 0f) viewport.state.scrollBy(step * seconds)
+        }
+    }
+}
+
+private val SettingsTransitionEasing = CubicBezierEasing(
+    DesignTokens.SectionMotion.EASING_X1,
+    DesignTokens.SectionMotion.EASING_Y1,
+    DesignTokens.SectionMotion.EASING_X2,
+    DesignTokens.SectionMotion.EASING_Y2,
+)
+
+/**
+ * Single-tree deferred crossfade host for Settings destinations.
+ *
+ * Yields one frame on initial mount so `SettingsScreen`'s opening glass spring runs smoothly before
+ * heavy preference cards compose, and fades out the current destination before swapping so at most
+ * one destination tree is composed at any time while keeping `SettingsScrollViewport` intact.
+ */
+@Composable
+internal fun <T> SettingsTransitionHost(
+    target: T,
+    modifier: Modifier = Modifier,
+    onSwap: suspend () -> Unit = {},
+    content: @Composable (T) -> Unit,
+) {
+    val initialized = remember { mutableStateOf(false) }
+    val displayed = remember { mutableStateOf(target) }
+    val alpha = remember { Animatable(0f) }
+    val latestOnSwap by rememberUpdatedState(onSwap)
+
+    LaunchedEffect(target) {
+        if (!initialized.value) {
+            withFrameNanos { }
+            displayed.value = target
+            initialized.value = true
+            alpha.animateTo(
+                1f,
+                tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SettingsTransitionEasing),
+            )
+            return@LaunchedEffect
+        }
+        if (displayed.value == target) return@LaunchedEffect
+        alpha.animateTo(
+            0f,
+            tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SettingsTransitionEasing),
+        )
+        displayed.value = target
+        latestOnSwap()
+        withFrameNanos { }
+        alpha.animateTo(
+            1f,
+            tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SettingsTransitionEasing),
+        )
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            val a = alpha.value
+            this.alpha = a
+            compositingStrategy = if (a < 0.999f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        },
+    ) {
+        if (initialized.value) {
+            content(displayed.value)
         }
     }
 }

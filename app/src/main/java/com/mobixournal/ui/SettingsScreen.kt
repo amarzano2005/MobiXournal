@@ -1,7 +1,6 @@
 package com.mobixournal.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.smoothSectionTransform
 
 /**
  * A macro-area of the settings: the four things the app's preferences are *about*, each owning the
@@ -410,7 +407,6 @@ private fun TwoPaneDetailPane(
     modifier: Modifier = Modifier,
 ) {
     val viewport = rememberSettingsScrollViewport()
-    LaunchedEffect(activeDestination) { viewport.state.scrollTo(0) }
     Column(
         modifier = modifier
             .settingsViewport(viewport)
@@ -432,10 +428,9 @@ private fun TwoPaneDetailPane(
                         )
                     }
                 } else {
-                    AnimatedContent(
-                        targetState = activeDestination,
-                        transitionSpec = { smoothSectionTransform(animateSize = false) },
-                        label = "TwoPaneSettingsContent",
+                    SettingsTransitionHost(
+                        target = activeDestination,
+                        onSwap = { viewport.state.scrollTo(0) },
                     ) { dest ->
                         Column(Modifier.fillMaxWidth()) {
                             TabletSectionHeader(dest)
@@ -498,7 +493,6 @@ private fun StackedSettings(
         },
     ) { padding ->
         val viewport = rememberSettingsScrollViewport()
-        LaunchedEffect(destination) { viewport.state.scrollTo(0) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -508,10 +502,9 @@ private fun StackedSettings(
                 .verticalScroll(viewport.state),
         ) {
             CompositionLocalProvider(LocalSettingsScrollViewport provides viewport) {
-                AnimatedContent(
-                    targetState = destination,
-                    transitionSpec = { smoothSectionTransform(animateSize = false) },
-                    label = "StackedSettingsPane",
+                SettingsTransitionHost(
+                    target = destination,
+                    onSwap = { viewport.state.scrollTo(0) },
                 ) { openDest ->
                     if (openDest != null) {
                         Column(Modifier.fillMaxWidth()) {
