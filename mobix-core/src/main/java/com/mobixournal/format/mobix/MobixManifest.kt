@@ -300,10 +300,14 @@ data class MobixPart(
     val sha256: String = "",
     /** Fields this build does not model, in source order, re-emitted unchanged. */
     val extra: Map<String, JsonNode> = emptyMap(),
+    /** Optional declared width in pt, so paginated lazy opens lay out heterogeneous pages without inflating them. */
+    val widthPt: Double? = null,
+    /** Optional declared height in pt, paired with [widthPt]. */
+    val heightPt: Double? = null,
 ) {
 
     companion object {
-        private val KNOWN_KEYS = setOf("id", "entry", "modified", "sha256")
+        private val KNOWN_KEYS = setOf("id", "entry", "modified", "sha256", "widthPt", "heightPt")
 
         /** Decode one `pages[]`/`chunks[]` element; null when it carries no usable entry name. */
         fun decode(node: JsonNode.Obj): MobixPart? {
@@ -314,6 +318,8 @@ data class MobixPart(
                 modified = node.getDoubleOrNull("modified")?.toLong() ?: 0L,
                 sha256 = node.getStr("sha256", ""),
                 extra = node.map.filterKeys { it !in KNOWN_KEYS },
+                widthPt = node.getDoubleOrNull("widthPt")?.takeIf { it > 0.0 },
+                heightPt = node.getDoubleOrNull("heightPt")?.takeIf { it > 0.0 },
             )
         }
     }
@@ -324,6 +330,8 @@ data class MobixPart(
             out["entry"] = JsonNode.of(entry)
             out["modified"] = JsonNode.of(modified)
             out["sha256"] = JsonNode.of(sha256)
+            widthPt?.takeIf { it > 0.0 }?.let { out["widthPt"] = JsonNode.of(it) }
+            heightPt?.takeIf { it > 0.0 }?.let { out["heightPt"] = JsonNode.of(it) }
             out.putAll(extra)
         },
     )

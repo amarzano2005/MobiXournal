@@ -195,11 +195,19 @@ private class PagedMobix(private val reader: MobixPagedReader) : PageSource {
     override fun sourceParts(): List<MobixPart> = reader.parts
 
     /**
-     * The document's declared page size, from `canvas.json` — the one `PAGINATED` mode carries
-     * (`docs/chunked-documents.md`). Falls back to reading the page when the sidecar declares none, so
-     * a hand-written or older archive still lays out rather than collapsing to zero-sized pages.
+     * The page's declared size in pt — preferring the part's own `widthPt`/`heightPt` in `manifest.json`
+     * (so heterogeneous pages lay out accurately without inflating them), then any already-cached page
+     * (fixing legacy files whose manifest omits per-page sizes once decoded), then `canvas.json`, and
+     * finally decoding the page itself.
      */
     override fun pageSize(index: Int): PageSize {
+        val part = reader.parts.getOrNull(index)
+        val partW = part?.widthPt ?: 0.0
+        val partH = part?.heightPt ?: 0.0
+        if (partW > 0.0 && partH > 0.0) return PageSize(partW, partH)
+        reader.cachedPage(index)?.let { cached ->
+            if (cached.width > 0.0 && cached.height > 0.0) return PageSize(cached.width, cached.height)
+        }
         val width = reader.canvas.widthPt
         val height = reader.canvas.heightPt
         if (width > 0.0 && height > 0.0) return PageSize(width, height)

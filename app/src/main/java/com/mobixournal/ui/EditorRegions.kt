@@ -1000,6 +1000,7 @@ private fun DrawingSurfaceView.bindTo(state: PaneState) {
     state.backgroundStyle = visiblePageBackgroundStyle()
     state.backgroundConfig = visiblePageBackgroundConfig()
     state.backgroundColor = visiblePageBackgroundColor()
+    state.pageSize = visiblePageSize()
     onReadOnlyChanged = { ro -> state.isReadOnly = ro }
     state.isReadOnly = isReadOnly
     onHistoryChanged = { u, r -> state.canUndo = u; state.canRedo = r }

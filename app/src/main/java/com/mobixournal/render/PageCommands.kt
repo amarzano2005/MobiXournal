@@ -9,6 +9,7 @@ import com.mobixournal.format.model.OutlineTree
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.Tool
+import com.mobixournal.format.model.withPage
 
 /**
  * The document-editing command surface: every page-level and layer-level edit the chrome can ask
@@ -367,7 +368,7 @@ internal class PageCommands(
             op(previous)
         } ?: run { after(); onLayersChanged(); return }
         if (resetViewState) resetLayerVisibility()
-        commit(doc.copy(pages = doc.pages.toMutableList().also { it[pi] = newPage }))
+        commit(doc.withPage(pi, newPage))
         if (stackChange != null) onLayerStackChanged(pi, stackChange, oldLayerCount, newPage.layers.size)
         after()
         refresh()

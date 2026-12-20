@@ -44,6 +44,8 @@ re-serialised into a spelling mismatch.
 | `entry` | string | **yes** | — | the archive entry that holds the part's bytes |
 | `modified` | integer | no | `0` | the part's last-write time, which is what a merge compares |
 | `sha256` | string | no | `""` | the digest of the entry's **stored** bytes; empty means no claim, and a claim is checked |
+| `widthPt` | number | no | absent | optional declared page width in pt; lets lazy paginated opens lay out pages with different sizes without inflating them |
+| `heightPt` | number | no | absent | optional declared page height in pt, paired with `widthPt` |
 
 ### The outline tree
 

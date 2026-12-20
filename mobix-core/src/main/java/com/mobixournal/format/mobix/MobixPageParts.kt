@@ -61,6 +61,10 @@ internal fun pagePartFor(
         // envelope rule in `docs/mobix-schema-spec.md`): the part is identified by its page's id, so
         // its own extras are the page's bookkeeping and not something this build can drop.
         extra = before?.extra.orEmpty(),
+        // Record the page's own size on its manifest entry so lazy paginated opens lay out
+        // heterogeneous sheets accurately without inflating their page JSON.
+        widthPt = page.width.takeIf { it > 0.0 },
+        heightPt = page.height.takeIf { it > 0.0 },
     )
 }
 

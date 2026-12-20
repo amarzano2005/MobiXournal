@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-per-page-size-lazy-open"
+title = "Preserve per-page dimensions across lazy .mobix reopen on Android"
+description = "Added optional widthPt/heightPt on MobixPart (MobixManifest.kt, MobixPageParts.kt) and updated PagedMobix.pageSize (PageSource.kt) to prefer manifest part size, then cached decoded page, then canvas.json, then page decode fallback. Updated Android PageCommands.editVisiblePage to use doc.withPage(pi, newPage) instead of toMutableList() and EditorRegions.bindTo to seed state.pageSize synchronously. Added two regression tests in MobixPagedOpenTest.kt and updated docs/mobix-data-model.md and docs/data-path.md. Verified with :mobix-core:test (format.mobix.*), :app:testGithubDebugUnitTest (guards.* and render.* including DocsGuardTest/DocClaimsTest/SourceStructureTest), :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.1.apk)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "none: format codec, lazy PageSource, and state-sync bug fix with no visual UI change"
+
+[[task]]
 id = "animation-perf-guards"
 title = "Add JVM guard tests to prevent Android animation performance regressions"
 description = "Added AnimationPerfGuardTest.kt (7 invariants covering EditorPaneView factory inset read, SyncNavigationInsets progress lambdas, FocusFloatingBar deferred reads & drawBehind handle, FloatingGlass drawWithCache rim & drawBehind scrim, ReorderKit/SplitLayout deferred animated reads, @Stable & primitive PaneState fields, and baseline-prof.txt/profileinstaller config); extended SettingsPresenceTest.kt to lock SettingsTransitionHost and ban dual-tree AnimatedContent in SettingsScreen.kt; documented AnimationPerfGuardTest in docs/guards.md. Verified all 69 tests across AnimationPerfGuardTest, SettingsPresenceTest, DocsGuardTest, DocClaimsTest, SourceStructureTest, CanvasFluidityGuardTest, and MotionContractGuardTest green."

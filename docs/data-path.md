@@ -100,8 +100,8 @@ A `.mobix` is read as its own document, not through the `.xopp` model:
   decoded (the numbers are in [mobix-format.md](mobix-format.md), *Engine optimizations*, item 1). What
   the editor carries is a **page window**: the surface is `format/mobix/PageSource.kt`
   (`pageCount`, `pageId(i)`, `pageSize(i)`, `page(i)`, `idIndex()`), backed by `MobixPagedReader` for a
-  `.mobix`, where counting, id'ing and the **page size** inflate no page (`canvas.json` declares the
-  paginated page size), and by the in-memory page list for a `.xopp` or a new document. Its callers are
+  `.mobix`, where counting, id'ing and the **page size** inflate no page (each `manifest.json` `pages[]`
+  part may declare its own `widthPt`/`heightPt`, falling back to `canvas.json`), and by the in-memory page list for a `.xopp` or a new document. Its callers are
   the merge engine — which plans each page from the manifest's `sha256` and adopts a page only one side
   changed **by part**, decoding only the pages both sides changed — the `.xopp` export and find, which
   walk the document a page at a time, and **the canvas**
