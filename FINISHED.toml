@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "enable-gradle-configuration-cache"
+title = "Fix lazy pdfboxAar extraction and enable Gradle configuration cache"
+description = "Converted extractPdfboxAssets to ExtractPdfboxAssetsTask (removing configuration-time pdfboxAar resolution) and enabled org.gradle.configuration-cache=true in gradle.properties. Both Android guard tests and :desktop:createDistributable store clean configuration cache entries."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "none: Gradle build configuration only, no UI change"
+
+[[task]]
 id = "add-fast-release-apk-flag"
 title = "Add --fast release APK flag and tune Gradle properties"
 description = "Added scripts/release-apk.sh --fast (-Pmobix.fastRelease=true, skipping R8, shrinkResources, and lintVital while keeping release non-debuggable), fixed stale comment in release-apk.sh, and set org.gradle.parallel=true + -Xmx4g in gradle.properties. Measured cold --fast build: 79.5s vs 238s full R8 release."

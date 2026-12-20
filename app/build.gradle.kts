@@ -117,13 +117,37 @@ dependencies {
 // AssetManager at runtime. JVM unit tests have no AssetManager, so PDFBox falls back to loading the
 // same paths off the classpath — extract the AAR assets into the unit-test resources so font
 // embedding (PDType0Font, "Identity-H") works in `testDebugUnitTest` the way it does on device.
-val extractPdfboxAssets by tasks.registering(Copy::class) {
-    from(provider { zipTree(pdfboxAar.singleFile) }) {
-        include("assets/**")
-        eachFile { path = path.removePrefix("assets/") }
+abstract class ExtractPdfboxAssetsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val aarFiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val archiveOperations: ArchiveOperations
+
+    @get:Inject
+    abstract val fileSystemOperations: FileSystemOperations
+
+    @TaskAction
+    fun extract() {
+        val aar = aarFiles.singleFile
+        fileSystemOperations.sync {
+            from(archiveOperations.zipTree(aar)) {
+                include("assets/**")
+                eachFile { path = path.removePrefix("assets/") }
+            }
+            into(outputDir)
+            includeEmptyDirs = false
+        }
     }
-    into(layout.buildDirectory.dir("generated/pdfboxTestResources"))
-    includeEmptyDirs = false
+}
+
+val extractPdfboxAssets by tasks.registering(ExtractPdfboxAssetsTask::class) {
+    aarFiles.from(pdfboxAar)
+    outputDir.set(layout.buildDirectory.dir("generated/pdfboxTestResources"))
 }
 
 androidComponents.onVariants { variant ->
