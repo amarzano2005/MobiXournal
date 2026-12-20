@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -156,15 +157,34 @@ internal fun actedPages(picked: Set<Int>, currentPage: Int, pageCount: Int): Set
  */
 @Composable
 internal fun NavigationCapsule(ui: EditorUiState) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    val open = ui.pageListOpen
+    val tint = if (open) MaterialTheme.colorScheme.primary else rememberChromeInk()
+    val container = if (open) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .semantics { contentDescription = "Sidebar"; selected = open },
+        contentAlignment = Alignment.Center,
     ) {
-        PageListSegment(
-            open = ui.pageListOpen && ui.navigationTab == NavigationTab.PAGES,
-            onClick = { ui.toggleNavigation(NavigationTab.PAGES) },
-        )
-        BookmarkSegment(ui)
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(container)
+                .clickable(interactionSource = interaction, indication = null) {
+                    ui.pageListOpen = !ui.pageListOpen
+                    ui.pageSelection = emptySet()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.ViewSidebar,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp).graphicsLayer { scaleX = -1f },
+            )
+        }
     }
 }
 

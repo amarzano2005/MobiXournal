@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,20 +81,7 @@ internal fun EditorDocumentActions(
                 },
             )
         }
-        if (chromePolicy.showInlineSplitView) {
-            HeaderActionButton(
-                onClick = onToggleSplitView,
-                container = if (splitView) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            ) {
-                Icon(
-                    Icons.Outlined.VerticalSplit,
-                    contentDescription = if (splitView) "Close split view" else "Split view",
-                    tint = if (splitView) MaterialTheme.colorScheme.primary else chromeInk,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        if (chromePolicy.showInlineNavigation || chromePolicy.showInlineSearchWhenClosed || chromePolicy.showInlineSplitView) {
+        if (chromePolicy.showInlineNavigation || chromePolicy.showInlineSearchWhenClosed) {
             TopBarToolDivider(air = 4.dp)
         }
         UndoRedoButtons(pane = pane, chromeInk = chromeInk)
@@ -127,6 +112,8 @@ internal fun EditorDocumentActions(
             onSavePortableCopy = onSavePortableCopy,
             onShare = onShare,
             onSaveAsFormat = onSaveAsFormat,
+            splitView = splitView,
+            onToggleSplitView = onToggleSplitView,
         )
     }
 }

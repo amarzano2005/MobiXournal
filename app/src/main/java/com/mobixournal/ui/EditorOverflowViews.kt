@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
@@ -243,6 +244,8 @@ internal fun StudioTabView(
     onToggleKeepScreenOn: () -> Unit,
     settings: AppSettings?,
     fullPage: Boolean,
+    splitView: Boolean = false,
+    onToggleSplitView: (() -> Unit)? = null,
     onSelectPenPreset: (PenPreset) -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
@@ -286,6 +289,17 @@ internal fun StudioTabView(
                 onClick = onToggleFullPage,
                 iconSize = 20.dp,
             )
+            if (onToggleSplitView != null) {
+                SheetSwitchRow(
+                    icon = Icons.Outlined.VerticalSplit,
+                    label = "Split view",
+                    checked = splitView,
+                    ink = ink,
+                    accent = accent,
+                    onClick = onToggleSplitView,
+                    iconSize = 20.dp,
+                )
+            }
             if (settings != null) {
                 SheetSwitchRow(
                     icon = Icons.Outlined.VisibilityOff,
