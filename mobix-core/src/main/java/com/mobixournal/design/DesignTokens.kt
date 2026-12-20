@@ -270,6 +270,9 @@ object DesignTokens {
     /** The capsule's own top/bottom air inside the lane, so it reads as a capsule and not a band. */
     const val RAIL_OUTER_PADDING_DP: Int = 8
 
+    /** Diameter of the subtle dot separator used between tool groups in both shells. */
+    const val TOOL_DIVIDER_DOT_SIZE_DP: Int = 3
+
     /** A control in the header band (the sidebar toggle, placement, and the tablet's icon buttons): 36 dp. */
     const val HEADER_CONTROL_SIZE_DP: Int = 36
 

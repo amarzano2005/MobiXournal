@@ -199,7 +199,6 @@ fun EditorTopBar(
     val tabsInline = settings == null || onSettingsChange == null
     val stripTabs = paneTabs.firstOrNull { it.focused } ?: tabs
     val laneEdge = if (settings == null || ui.fullPage) 0.dp else SideToolbarModernTotalWidth
-    val docBandColor = rememberChromeColor().copy(alpha = if (isDark) 0.28f else 0.45f)
     val searchProgress = rememberSearchOpenProgress(pane.searchOpen)
     var row1RightWindowX by remember { mutableFloatStateOf(0f) }
     var searchAnchorRightWindowX by remember { mutableFloatStateOf(0f) }
@@ -217,7 +216,6 @@ fun EditorTopBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(docBandColor)
                         .stableStatusBarsPadding()
                         .height(HEADER_DOC_ROW_HEIGHT)
                         .onGloballyPositioned { coords ->

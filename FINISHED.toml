@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "dot-dividers-header-calibration"
+title = "Use dot separators across toolbars/settings and calibrate Android header corner"
+description = "Unified Android header rows, removed dividers beside the circular active-tool indicator and audio capsule, calibrated rail top padding to 2 dp, introduced shared 3 dp dot separators (DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP) across Android/desktop tool strips and toolbar-order settings, updated desktop layout tests and docs/interface-contract.md, and refreshed desktop distributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unified header band fill with no extra rims; tokens: added DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP (3 dp) read by both shells; parity: matching dot separators in Android and desktop tool strips and toolbar-order settings; docs: updated docs/interface-contract.md; tests: mobix-core:test, ToolStripsTest, ToolSlotClickTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, FloatingBarDividerGuardTest pass."
+
+[[task]]
 id = "fix-selection-width-linestyle-highlight"
 title = "Fix selection pressure-stroke width slot match and Android line-style highlight refresh"
 description = "SelectionStyleSummary now uses 90th-percentile width and nearest-slot matching for pressure-sensitive strokes on Android and Desktop; DrawingSurfaceView.restyleSelection notifies selectionLiveTick so Android line-style and colour highlights refresh immediately."

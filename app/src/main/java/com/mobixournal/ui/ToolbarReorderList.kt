@@ -2,6 +2,7 @@ package com.mobixournal.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,16 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.mobixournal.design.DesignTokens
+import com.mobixournal.ui.theme.chromeIsDark
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -296,7 +299,16 @@ private fun RailItemContent(
             )
         }
         if (isDividerId(item.id)) {
-            HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Box(
+                modifier = Modifier.width(36.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp)
+                        .background(ModernTheme.hairlineBorder(chromeIsDark()), CircleShape),
+                )
+            }
             Spacer(Modifier.width(10.dp))
             Text("Divider", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             if (onDelete != null) {

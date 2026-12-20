@@ -640,8 +640,8 @@ class ToolStripsTest {
         var along = 0f
         for (index in items.indices) {
             if (items[index] == StripItem.Divider) {
-                // The rule crosses the strip: 1 dp along its run, 24 dp across it.
-                along += ToolStripMetrics.dividerThickness.value + ToolStripMetrics.gap.value
+                // The dot separator: 3 dp + 2 dp air either side, plus the strip's gap.
+                along += ToolStripMetrics.dividerDotSize.value + 4f + ToolStripMetrics.gap.value
                 continue
             }
             val x0 = if (vertical) {
@@ -693,7 +693,7 @@ class ToolStripsTest {
                     x += ToolStripMetrics.slotSize.value + ToolStripMetrics.gap.value
                 }
                 StripItem.Divider ->
-                    x += ToolStripMetrics.dividerThickness.value + ToolStripMetrics.gap.value
+                    x += ToolStripMetrics.dividerDotSize.value + 4f + ToolStripMetrics.gap.value
                 else -> x += ToolStripMetrics.slotSize.value + ToolStripMetrics.gap.value
             }
         }

@@ -112,8 +112,8 @@ class ToolSlotClickTest {
                     x += slot + ToolStripMetrics.gap.value
                 }
                 StripItem.Divider ->
-                    // A vertical rule: 1 dp across the ribbon's run, plus the strip's gap either side.
-                    x += ToolStripMetrics.dividerThickness.value + ToolStripMetrics.gap.value
+                    // A dot separator: 3 dp + 2 dp air either side, plus the strip's gap.
+                    x += ToolStripMetrics.dividerDotSize.value + 4f + ToolStripMetrics.gap.value
                 else -> x += slot + ToolStripMetrics.gap.value
             }
         }

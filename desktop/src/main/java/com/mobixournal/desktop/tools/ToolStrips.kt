@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,9 +112,8 @@ object ToolStripMetrics {
     /** How far the hover pill sits from the slot it names. */
     val tooltipGap = 6.dp
 
-    /** A family's rule inside a strip: 1 dp across, 24 dp long, with [gap] of air either side. */
-    val dividerThickness = 1.dp
-    val dividerLength = 24.dp
+    /** A family's dot separator inside a strip, from the shared core token. */
+    val dividerDotSize = DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp
 
     /** The overflow thumb, at the lane's edge on the canvas side. */
     val scrollCue = 3.dp
@@ -358,25 +358,17 @@ private fun BoxScope.StripScrollCue(scroll: ScrollState, vertical: Boolean, alig
 }
 
 /**
- * A family's rule: one 1 dp hairline, 24 dp long across the strip and **perpendicular** to its run.
- *
- * A rule drawn along the run would read as a tick inside the lane rather than as a break in it: a
- * vertical rail is separated by a horizontal line 24 dp wide, a horizontal ribbon by a vertical one
- * 24 dp tall. The line is the panel's own hairline, so it is the same edge as the band's, at a quarter
- * of its length.
+ * A family's dot separator: a subtle round dot ([ToolStripMetrics.dividerDotSize]) centered inside
+ * the strip's axis so tool families read apart without rigid lines.
  */
 @Composable
 private fun StripDivider(vertical: Boolean) {
-    val line = Modifier
-        .then(
-            if (vertical) {
-                Modifier.width(ToolStripMetrics.dividerLength).height(ToolStripMetrics.dividerThickness)
-            } else {
-                Modifier.width(ToolStripMetrics.dividerThickness).height(ToolStripMetrics.dividerLength)
-            },
-        )
-        .background(DesktopTheme.hairline)
-    Box(line)
+    val padding = if (vertical) Modifier.padding(vertical = 2.dp) else Modifier.padding(horizontal = 2.dp)
+    Box(
+        padding
+            .size(ToolStripMetrics.dividerDotSize)
+            .background(DesktopTheme.hairline, CircleShape),
+    )
 }
 
 /**

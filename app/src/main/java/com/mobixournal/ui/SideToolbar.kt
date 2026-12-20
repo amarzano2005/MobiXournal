@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
 import com.mobixournal.ui.theme.ModernTheme
@@ -127,38 +129,24 @@ fun SideToolbar(
     }
 }
 
-/** The rule that opens the rail's pinned stretch: one hairline, half a slot wide. */
-private val RailRuleHeight = 1.dp
+/** Diameter of the rail's dot separator (matches the shared top-bar token). */
+private val RailRuleHeight = DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP.dp
 
 /**
- * The air on each side of the rule, **on top of** the rail's own slot gap.
- *
- * The tools and the navigation panels are two different errands, and at the plain 4 dp gap the line
- * read as one more slot separator rather than as the rail's one division: it is spaced like a break in
- * the list, so the eye groups the pens above and the two panels below before it reads a label.
- *
- * 8 dp here plus the column's own 4 dp gap is a **12 dp** step on each side of the line — the rest of
- * the rail is spaced at 4, so the break is three times a slot gap and cannot be read as one of them.
+ * The air on each side of the separator dot, **on top of** the rail's own slot gap.
  */
-private val RailRuleAir = 8.dp
+private val RailRuleAir = 6.dp
 
 /**
- * The line between the rail's tools and its pinned panels (**Pages** and **Layers**).
- *
- * Without it the panels read as two more tools at the end of the list, and the tools above read as
- * something a reader may scroll past: they are the rail's navigation, and the rule is what says so
- * without a label. It takes the family's hairline (`ModernTheme.hairlineBorder`) rather than a
- * Material divider, which is darker than the glass and would read as a notch; its width is half a slot,
- * because a line across the whole capsule meets both rims and turns the rail into two panels.
+ * Subtle dot separator between rail tool groups and the pinned panels (**Pages** and **Layers**).
  */
 @Composable
 private fun RailRule() {
     Box(
         Modifier
             .padding(vertical = RailRuleAir)
-            .width(SideToolbarModernSlot / 2)
-            .height(RailRuleHeight)
-            .background(ModernTheme.hairlineBorder(chromeIsDark())),
+            .size(RailRuleHeight)
+            .background(ModernTheme.hairlineBorder(chromeIsDark()), CircleShape),
     )
 }
 
@@ -214,8 +202,10 @@ private fun ToolbarShell(
         modifier = modifier
             .fillMaxHeight()
             .padding(
-                horizontal = SideToolbarModernPadding,
-                vertical = SideToolbarModernOuterPadding,
+                start = SideToolbarModernPadding,
+                end = SideToolbarModernPadding,
+                top = 2.dp,
+                bottom = SideToolbarModernOuterPadding,
             )
             .onSizeChanged { size ->
                 val hDp = with(density) { size.height.toDp().value }
