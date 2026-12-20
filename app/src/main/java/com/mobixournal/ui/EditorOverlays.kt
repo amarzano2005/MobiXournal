@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,8 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.DesignTokens
 import com.mobixournal.format.SaveFormat
 import com.mobixournal.render.PlotCurve
 import com.mobixournal.render.PlotElementFactory
@@ -39,7 +46,10 @@ import com.mobixournal.render.insertTable
 import com.mobixournal.render.replacePlotElement
 import com.mobixournal.render.restyleSelection
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.FloatingSurface
 import com.mobixournal.ui.theme.ModalScrim
+import com.mobixournal.ui.theme.liquidGlassSpringAnimation
+import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberClosingArgument
 import com.mobixournal.ui.theme.rememberFloatingSurfaceColor
 
@@ -387,34 +397,79 @@ private fun BoxScope.SelectionOverlays(
 }
 
 /**
- * A modal "please wait" note for a document transfer. Reading or writing a file on a mounted remote
- * share (SSHFS, FTP, cloud) can take seconds, so the wait is shown rather than looking like a hang.
+ * Splits a transfer status label such as `"Opening Notes.mobix…"` into a concise verb (`"Opening"`)
+ * and an optional extension-free document name (`"Notes"`). Labels without a clear target fall back
+ * to a single trimmed line with no secondary detail.
+ */
+internal fun splitTransferLabel(label: String): Pair<String, String?> {
+    val cleaned = label.trim().trimEnd('…').trimEnd('.').trim()
+    val spaceIndex = cleaned.indexOf(' ')
+    if (spaceIndex <= 0 || spaceIndex == cleaned.lastIndex) return cleaned to null
+    val verb = cleaned.substring(0, spaceIndex)
+    val rest = cleaned.substring(spaceIndex + 1).trim()
+    if (rest.isEmpty()) return verb to null
+    return verb to displayDocumentTitle(rest)
+}
+
+/**
+ * A modal "please wait" card for a document transfer. Reading or writing a file on a mounted remote
+ * share (SSHFS, FTP, cloud) can take seconds, so the wait is shown with the app's floating glass
+ * material rather than looking like a hang.
  */
 @Composable
 fun TransferOverlay(label: String) {
+    val (verb, detail) = splitTransferLabel(label)
+    val ink = rememberChromeInk()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ModalScrim)
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+            .background(ModalScrim.copy(alpha = ModalScrim.alpha * 0.55f))
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+            .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = rememberFloatingSurfaceColor(),
-            // The panel's fill is the floating glass, not a `colorScheme` role, so `contentColorFor`
-            // cannot resolve it and would leave the label at `LocalContentColor`'s black default —
-            // on the dark theme's charcoal glass that is black on black. Name the scheme's ink here.
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 4.dp,
+        FloatingSurface(
+            shape = RoundedCornerShape(18.dp),
+            shadowElevation = 10.dp,
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .liquidGlassSpringAnimation(
+                    origin = TransformOrigin(0.5f, 0.5f),
+                    role = DesignTokens.GlassMotion.SurfaceRole.DIALOG,
+                ),
         ) {
             androidx.compose.foundation.layout.Row(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
             ) {
-                androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                Text(label)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                )
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = verb,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (detail != null) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ink.copy(alpha = 0.6f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }

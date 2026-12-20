@@ -606,7 +606,7 @@ private fun DocumentHeroCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
+            .padding(start = 0.dp, end = 0.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

@@ -491,7 +491,11 @@ fun EditorScreen(
 
         // A document moving to or from storage swallows taps until it lands; a **save** is already said by
         // the Save control's own arc (`SaveActivity`), so nothing is drawn over the sheet for it.
-        if (busy != null && !busy.startsWith("Saving")) TransferOverlay(busy)
+        val transferLabel = busy?.takeIf { !it.startsWith("Saving") }
+        DialogPresence(transferLabel != null) {
+            val shownLabel = rememberClosingArgument(transferLabel) ?: return@DialogPresence
+            TransferOverlay(shownLabel)
+        }
 
         EditorOverlays(
             ui = ui,

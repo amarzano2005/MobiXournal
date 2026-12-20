@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "glass-transfer-overlay-and-menu-align"
+title = "Restyle TransferOverlay as floating glass card and align overflow headers"
+description = "Restyled TransferOverlay with FloatingSurface, softer scrim, DialogPresence + liquidGlassSpringAnimation, and splitTransferLabel; aligned DocumentHeroCard title and DrilldownHeader Back button flush left with mathematically centered submenu title."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: FloatingSurface + floatingRim; tokens: RoundedCornerShape(18.dp), ModalScrim token, DesignTokens.GlassMotion.SurfaceRole.DIALOG; glyph: existing Back chevron nudged flush left; states: animating enter/exit, long/short filename ellipsis; copy: verb + stripped filename; parity: android-only editor overlay/menu; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable PASS"
+
+[[task]]
 id = "polish-save-as-tiles-and-unsaved-dot"
 title = "Remove Save As chevrons, add file tile padding, drop hero unsaved dot"
 description = "Removed trailing chevron icons from SaveAsFormatRow, increased CompactFileTile vertical padding from 10.dp to 14.dp, and removed the blue unsaved dot from DocumentHeroCard."

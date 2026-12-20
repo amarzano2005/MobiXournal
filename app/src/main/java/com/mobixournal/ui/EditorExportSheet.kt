@@ -86,28 +86,31 @@ private fun DrilldownHeader(
     accent: Color,
     onBack: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
+                .align(Alignment.CenterStart)
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onBack)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(start = 0.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                 contentDescription = "Back",
                 tint = accent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier
+                    .offset(x = (-3).dp)
+                    .size(18.dp),
             )
             Text("Back", style = MaterialTheme.typography.labelLarge, color = accent)
         }
-        Text(title, style = MaterialTheme.typography.labelLarge, color = ink)
-        Spacer(Modifier.width(48.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = ink,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
