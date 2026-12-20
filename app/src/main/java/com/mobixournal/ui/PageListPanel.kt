@@ -534,19 +534,24 @@ private fun PageListRow(
             .background(rowFill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The number, alone on its column: a list of pages is read by its numbers.
-        Box(
-            modifier = Modifier.width(PAGE_NUMBER_WIDTH).fillMaxHeight().clickable(onClick = onGoTo),
-            contentAlignment = Alignment.Center,
+        // Number and preview share one continuous target so tapping empty space beside the card opens the page.
+        Row(
+            modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onGoTo),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                "${index + 1}",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (inView || acting) accent else rememberChromeInk(),
-            )
-        }
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            PageListPreview(page = page, surface = surface, onGoTo = onGoTo, thumbCache = thumbCache)
+            Box(
+                modifier = Modifier.width(PAGE_NUMBER_WIDTH).fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (inView || acting) accent else rememberChromeInk(),
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                PageListPreview(page = page, surface = surface, onGoTo = null, thumbCache = thumbCache)
+            }
         }
         PickBox(index = index, picked = acting, onToggle = onToggle)
         PageDragHandle(index = index)
@@ -570,7 +575,7 @@ private fun PageListRow(
 internal fun PageListPreview(
     page: Page?,
     surface: DrawingSurfaceView?,
-    onGoTo: () -> Unit,
+    onGoTo: (() -> Unit)? = null,
     thumbCache: MutableMap<Pair<Page, Int>, ImageBitmap>? = null,
 ) {
     val dimensions = DocumentNavigationLayout.previewSize(page?.width, page?.height)
@@ -609,7 +614,7 @@ internal fun PageListPreview(
             .clip(RoundedCornerShape(3.dp))
             .background(Color.White)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(3.dp))
-            .clickable(onClick = onGoTo),
+            .then(if (onGoTo != null) Modifier.clickable(onClick = onGoTo) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = cached ?: preview

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "selection-bar-paste-and-sidebar-hit-area"
+title = "Hide Paste in selection popup and widen Android sidebar page hit area"
+description = "Hid Paste while elements are selected on Android (EditorActionBars.kt:145, guarded by !hasSelection && canPaste) and Desktop (SelectionBar.kt:343, moved into else branch of ui.hasSelection and updated BAR_BUTTONS 8->7); bottom-centre paste-only stand-ins and Ctrl+V remain unchanged. Merged Android sidebar row page number and preview area into one continuous clickable Row (PageListPanel.kt:538-555) and made PageListPreview.onGoTo optional (PageListPanel.kt:577,615) to avoid a nested clickable/ripple; PickBox and PageDragHandle remain independent on the right. Updated docs/selection.md:222-226. Verified with scripts/verify.sh --ui-guards (todo validate, Android guards including DocsGuardTest/SourceStructureTest/InteractionContractGuardTest, Desktop UI guards, and :desktop:createDistributable all passed). Android APK rebuild and emulator check were not run (rebuild=false, ad-hoc polish)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "states: Paste only appears in the no-selection stand-in pill, and Android sidebar row tap targets cover number + preview air + card continuously; parity: both Android and Desktop selection bars hide Paste when elements are selected; material: existing FloatingSurface/glassSurface and ripple preserved with no nested inner ripple inside PageListPreview; copy: unchanged English labels."
+
+[[task]]
 id = "selection-ink-over-image-hit-priority"
 title = "Prevent filled boxes below from stealing near-hits on ink above"
 description = "Added ElementHitTester.isLinearElement and updated SelectionTester.pickTopmost in mobix-core to return the best linear hit found above a filled box instead of letting the box's 0.0 distance override it, while keeping direct-vs-nearby tie-breaking between linear elements and preserving true z-order when a box sits above ink. Added 3 regression tests in SelectionTest.kt and updated docs/selection.md. Verified with :app:testGithubDebugUnitTest (SelectionTest, CircuitSelectionTest, LivingEntitySelectionTest, guards.* including DocsGuardTest/DocClaimsTest/SourceStructureTest), :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.1.apk)."

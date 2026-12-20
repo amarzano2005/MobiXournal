@@ -219,12 +219,11 @@ zooming mid-trace can't drift the shaded region away from the polygon that is te
 overlay's closing segment is the same last→first wrap `inPolygon` assumes. **Cut / copy / paste / duplicate** run through a view-held element clipboard
 (`SelectionOps.elementsAt` + `addToTopLayer`, which reports the pasted refs so the copies are
 selected); paste lands on the visible page, **centred on the current viewport** (`SelectionOps.boundsOf`
-+ the target box's `toPt`) rather than back at the copied-from spot. **Paste lives in this floating bar**
-(`SelectionActionBar`, via `pasteFromActionBar`) rather than in a bar of its own: it sits beside Copy,
-and since it needs no selection the same bar stands in at the bottom centre — the page-level spot —
-carrying Paste alone when nothing is selected. That is what keeps it reachable *while* something is
-selected (so a second copy can be pasted without deselecting first) and keeps the button with the
-actions it belongs to, instead of a lone pill that vanished the moment anything was picked. `Paste`
++ the target box's `toPt`) rather than back at the copied-from spot. **Paste lives in the paste-only stand-in bar**
+(`SelectionActionBar` with `hasSelection = false`, via `pasteFromActionBar`): when nothing is selected and
+the clipboard holds something, the bar appears at the bottom centre — the page-level spot — carrying
+Paste alone. While elements are selected, Paste is hidden from the floating selection bar so the popup
+shows only actions for the current selection. `Paste`
 first switches the tool to
 `EditorTool.SELECT` unless a select tool is already active: only `SELECT`/`LASSO_SELECT` route
 touches to `SelectionGestureController`, so pasting under `BG_SELECT` would otherwise draw the copies

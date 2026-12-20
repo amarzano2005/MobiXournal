@@ -326,9 +326,6 @@ internal fun SelectionBar(
                 if (ui.splineSelected) SplineSelectionCommands(ui)
                 BarButton(ChromeGlyph.CUT, ui.enabled(SelectionAction.CUT), "Cut", "Ctrl+X") { ui.onAction(SelectionAction.CUT) }
                 BarButton(ChromeGlyph.COPY, ui.enabled(SelectionAction.COPY), "Copy", "Ctrl+C") { ui.onAction(SelectionAction.COPY) }
-            }
-            BarButton(ChromeGlyph.PASTE, ui.enabled(SelectionAction.PASTE), "Paste", "Ctrl+V") { ui.onAction(SelectionAction.PASTE) }
-            if (ui.hasSelection) {
                 SelectionCommands(
                     ui = ui,
                     recolourOpen = recolourOpen,
@@ -342,6 +339,8 @@ internal fun SelectionBar(
                         widthOpen = !widthOpen && widthGuard.mayOpen(Unit)
                     },
                 )
+            } else {
+                BarButton(ChromeGlyph.PASTE, ui.enabled(SelectionAction.PASTE), "Paste", "Ctrl+V") { ui.onAction(SelectionAction.PASTE) }
             }
         }
         // Clamped below the bar by default, flipping above near the bottom edge and staying inside the window.
@@ -586,8 +585,8 @@ internal val BAR_BUTTON = 32.dp
 /** The glyph inside it, in dp — the tablet's `SelectionBarIcon`. */
 private val BAR_GLYPH = 18.dp
 
-/** The bar's squares and dividers: eight squares and zero dividers. */
-internal const val BAR_BUTTONS = 8
+/** The bar's squares and dividers: seven squares (Paste is stand-in only) and zero dividers. */
+internal const val BAR_BUTTONS = 7
 internal const val BAR_DIVIDERS = 0
 
 /** The stand-in draws **Paste** and nothing else, so its width is one square with no divider. */

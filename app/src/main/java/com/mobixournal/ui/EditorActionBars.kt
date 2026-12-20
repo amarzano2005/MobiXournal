@@ -66,11 +66,8 @@ import com.mobixournal.ui.theme.glassControlBorder
  * re-width the selected strokes. Horizontally scrollable so it fits narrow screens. (Resize and
  * rotate are on-canvas handles, not buttons.)
  *
- * With a selection it carries the whole set; with **none** it carries Paste alone — the one action
- * that needs no selection — so the bar is the single home of paste in either state. That matters
- * twice over: paste used to sit in a bar of its own that hid the moment anything was selected, so
- * pasting a second copy meant deselecting first; and as one button floating by itself at the bottom
- * edge it read as unrelated to the actions it belongs with.
+ * With a selection it carries the selection actions without Paste; with **none** it carries Paste
+ * alone — the one action that needs no selection — in the bottom-centre stand-in pill.
  *
  * It carries **no Done button**: the bar floats on the selection itself (see
  * [SelectionActionAnchor]), so tapping off the selection is the way out — and that tap already starts
@@ -144,9 +141,8 @@ fun SelectionActionBar(
                 BarIconButton("Cut", ChromeGlyph.CUT.imageVector(), onCut)
                 BarIconButton("Copy", ChromeGlyph.COPY.imageVector(), onCopy)
             }
-            // Paste rides with Copy: the same idea in the opposite direction, and putting it here is
-            // what keeps it usable while something *is* selected.
-            if (canPaste) {
+            // Paste belongs only to the paste-only stand-in when nothing is selected.
+            if (!hasSelection && canPaste) {
                 BarIconButton("Paste", ChromeGlyph.PASTE.imageVector(), onPaste)
             }
             if (hasSelection) {
