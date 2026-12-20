@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-animation-perf"
+title = "Optimize Android animations, Settings transitions, Compose BOM, and Baseline Profile"
+description = "Eliminated per-frame Compose recompositions in EditorPaneView, DocumentNavigationWorkspace, FocusFloatingBar, InWindowFloatingDialog, ReorderKit, and SplitLayout; cached floatingRim brushes via drawWithCache; coalesced SurfaceView chrome inset paints through Choreographer render() with CanvasFluidityGuardTest coverage; marked EditorUiState/TextDefaults/PaneState/TabsUiState @Stable and converted PaneState primitives to mutableFloatStateOf/mutableIntStateOf; extracted DocumentNavigationOverlayChrome, SplitPaneOverlay, and EditorHeaderActionsSlot helpers to stay <=100 lines; replaced SettingsScreen AnimatedContent with single-tree deferred SettingsTransitionHost; upgraded Compose BOM to 2025.07.00 and bundled app/src/main/baseline-prof.txt with androidx.profileinstaller:1.4.1; updated docs/chrome.md and docs/tools.md. Verified full :mobix-core:test and :app:testGithubDebugUnitTest green, :desktop:createDistributable refreshed, and signed fast-release APK built with assets/dexopt/baseline.prof (10018 bytes). Pre-existing unrelated DesktopPlacementPressTest failure (from aeab92ba) noted."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "material: unchanged glass/rim tokens (floatingRim converted to drawWithCache); states: unchanged five states; parity: Android-only animation/render/build optimization, no desktop UI changes"
+
+[[task]]
 id = "balance-overflow-menu-top-padding"
 title = "Match overflow menu top padding to bottom padding"
 description = "Removed extra 4.dp top padding on DocumentHeroCard so overflow menu top and bottom padding match at 16.dp."

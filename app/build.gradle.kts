@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.pdfbox.android)
     implementation(libs.mlkit.digital.ink)
     debugImplementation(libs.androidx.ui.tooling)
