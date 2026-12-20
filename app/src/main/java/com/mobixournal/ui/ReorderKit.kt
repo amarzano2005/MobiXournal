@@ -26,8 +26,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -54,6 +58,20 @@ internal fun reorderSpringSpec(): SpringSpec<Float> = spring(
     stiffness = ReorderTokens.SPRING_STIFFNESS,
 )
 
+@Composable
+internal fun rememberReorderGlideProvider(
+    activeDrag: Boolean,
+    carried: Boolean,
+    targetShift: Float,
+): () -> Float {
+    val anim = remember { Animatable(0f) }
+    val active by rememberUpdatedState(activeDrag && !carried)
+    LaunchedEffect(activeDrag, carried, targetShift) {
+        if (!activeDrag || carried) anim.snapTo(0f) else anim.animateTo(targetShift, reorderSpringSpec())
+    }
+    return remember(anim) { { if (active) anim.value else 0f } }
+}
+
 /**
  * Animates neighbor gap-opening while [activeDrag] is true, and snaps synchronously to `0f`
  * on drop so a stale residual offset never collides with the newly committed layout order.
@@ -63,13 +81,7 @@ internal fun rememberReorderGlide(
     activeDrag: Boolean,
     carried: Boolean,
     targetShift: Float,
-): Float {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(activeDrag, carried, targetShift) {
-        if (!activeDrag || carried) anim.snapTo(0f) else anim.animateTo(targetShift, reorderSpringSpec())
-    }
-    return if (!activeDrag || carried) 0f else anim.value
-}
+): Float = rememberReorderGlideProvider(activeDrag, carried, targetShift)()
 
 /**
  * Live-slot displacement for virtualized lists: initializes at [targetShift] so recycled items
@@ -177,17 +189,14 @@ internal class ReorderListState {
     }
 }
 
-/**
- * Animates a single dropped item's residual settle (`1f -> 0f`) over the shared critically-damped
- * spring so offset, scale, elevation, and rim return to rest cleanly without bouncing neighbors.
- */
 @Composable
-internal fun rememberReorderSettle(
+internal fun rememberReorderSettleProvider(
     settling: Boolean,
     settleToken: Int,
     onDone: () -> Unit = {},
-): Float {
+): () -> Float {
     val latestOnDone by rememberUpdatedState(onDone)
+    val latestSettling by rememberUpdatedState(settling)
     val anim = remember(settleToken) { Animatable(if (settling) 1f else 0f) }
     LaunchedEffect(settleToken, settling) {
         if (!settling) {
@@ -204,8 +213,19 @@ internal fun rememberReorderSettle(
             latestOnDone()
         }
     }
-    return if (settling) anim.value else 0f
+    return remember(anim) { { if (latestSettling) anim.value else 0f } }
 }
+
+/**
+ * Animates a single dropped item's residual settle (`1f -> 0f`) over the shared critically-damped
+ * spring so offset, scale, elevation, and rim return to rest cleanly without bouncing neighbors.
+ */
+@Composable
+internal fun rememberReorderSettle(
+    settling: Boolean,
+    settleToken: Int,
+    onDone: () -> Unit = {},
+): Float = rememberReorderSettleProvider(settling, settleToken, onDone)()
 
 /**
  * Wraps an item inside a reorderable list or strip with spring-animated neighbor glide,
@@ -233,67 +253,84 @@ internal fun ReorderableItemContainer(
     val landing = if (activeDrag) state.landing(count, scroll) else -1
     val isLanding = showLandingLine && activeDrag && !carried && landing == index
     val liftScale = if (axis == ReorderAxis.Vertical) ReorderTokens.VERTICAL_LIFT_SCALE else ReorderTokens.HORIZONTAL_LIFT_SCALE
-    val glide = rememberReorderGlide(activeDrag, carried, state.shift(index, count, scroll))
-    val settleProgress = rememberReorderSettle(settling, state.settlingToken) { state.clearSettle() }
-    val pickupLift by animateFloatAsState(
+    val glideProvider = rememberReorderGlideProvider(activeDrag, carried, state.shift(index, count, scroll))
+    val settleProvider = rememberReorderSettleProvider(settling, state.settlingToken) { state.clearSettle() }
+    val pickupLiftState = animateFloatAsState(
         targetValue = if (carried) 1f else 0f,
         animationSpec = reorderSpringSpec(),
         label = "reorderLift",
     )
-    val lift = when {
-        carried -> pickupLift
-        settling -> settleProgress
-        else -> 0f
-    }
-    val scale = 1f + (liftScale - 1f) * lift
-    val elevation = if (showLiftShadow) ReorderTokens.LIFT_ELEVATION_DP * lift else 0f
     val accent = MaterialTheme.colorScheme.primary
-    val rimModifier = if (showLiftRim && lift > 0.001f) {
-        Modifier.border(1.dp, accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA * lift), shape)
-    } else {
-        Modifier
-    }
-    val travel = when {
-        carried -> state.effectiveOffset(scroll)
-        settling -> state.settlingResidual * settleProgress
-        else -> glide
-    }
-    val bg = when {
-        lift <= 0.001f -> restingColor
-        lift >= 0.999f -> liftedColor
-        else -> lerp(restingColor, liftedColor, lift)
+
+    fun currentLift(): Float = when {
+        carried -> pickupLiftState.value
+        settling -> settleProvider()
+        else -> 0f
     }
 
     Box(
         modifier = modifier
             .zIndex(if (carried || settling) 1f else 0f)
             .graphicsLayer {
+                val lift = currentLift()
+                val travel = when {
+                    carried -> state.effectiveOffset(scroll)
+                    settling -> state.settlingResidual * settleProvider()
+                    else -> glideProvider()
+                }
+                val scale = 1f + (liftScale - 1f) * lift
                 if (axis == ReorderAxis.Vertical) translationY = travel else translationX = travel
                 scaleX = scale
                 scaleY = scale
-                shadowElevation = elevation.dp.toPx()
+                shadowElevation = if (showLiftShadow) (ReorderTokens.LIFT_ELEVATION_DP * lift).dp.toPx() else 0f
                 this.shape = shape
                 clip = false
             }
-            .background(bg, shape)
-            .then(rimModifier)
             .drawBehind {
-                if (!isLanding) return@drawBehind
-                val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-                val after = landing > state.from
-                if (axis == ReorderAxis.Vertical) {
-                    val y = if (after) size.height - linePx else 0f
-                    drawRect(accent, Offset(0f, y), Size(size.width, linePx))
-                } else {
-                    val x = if (after) size.width - linePx else 0f
-                    drawRect(accent, Offset(x, 0f), Size(linePx, size.height))
+                val lift = currentLift()
+                val bg = when {
+                    lift <= 0.001f -> restingColor
+                    lift >= 0.999f -> liftedColor
+                    else -> lerp(restingColor, liftedColor, lift)
                 }
+                val rim = showLiftRim && lift > 0.001f
+                drawReorderDecoration(shape, bg, accent, lift, rim, isLanding, axis, landing > state.from)
             }
             .onSizeChanged {
                 state.measured(index, if (axis == ReorderAxis.Vertical) it.height else it.width)
             },
     ) {
         content()
+    }
+}
+
+private fun DrawScope.drawReorderDecoration(
+    shape: Shape,
+    background: Color,
+    accent: Color,
+    lift: Float,
+    showRim: Boolean,
+    isLanding: Boolean,
+    axis: ReorderAxis,
+    after: Boolean,
+) {
+    if (background != Color.Transparent || showRim) {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        if (background != Color.Transparent) drawOutline(outline, color = background)
+        if (showRim) {
+            drawOutline(
+                outline,
+                color = accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA * lift),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
+    }
+    if (!isLanding) return
+    val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+    if (axis == ReorderAxis.Vertical) {
+        drawRect(accent, Offset(0f, if (after) size.height - linePx else 0f), Size(size.width, linePx))
+    } else {
+        drawRect(accent, Offset(if (after) size.width - linePx else 0f, 0f), Size(linePx, size.height))
     }
 }
 

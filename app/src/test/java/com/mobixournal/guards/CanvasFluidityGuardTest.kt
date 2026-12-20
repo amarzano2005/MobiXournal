@@ -45,6 +45,7 @@ class CanvasFluidityGuardTest {
             "DrawingSurfaceRouter.kt",
             "DrawingSurfaceSelection.kt",
             "DrawingSurfaceBarrel.kt",
+            "DrawingSurfaceResize.kt",
         )
         for (name in input) {
             val text = source(name)

@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +21,7 @@ const val PANE_COUNT = 2
  * split view the two documents keep separate zoom, page, layer and undo state — the toolbar simply
  * reads whichever pane is active (see [com.mobixournal.panes.EditorPane]).
  */
+@Stable
 class PaneState {
     /** The canvas this pane wraps; null until the surface is created. */
     var surface by mutableStateOf<DrawingSurfaceView?>(null)
@@ -27,23 +30,23 @@ class PaneState {
     internal var heldBarrelTool by mutableStateOf<EditorTool?>(null)
     
     /** Current zoom factor (1.0 = 100%, fit-to-width on first load). */
-    var zoom by mutableStateOf(1f)
+    var zoom by mutableFloatStateOf(1f)
     
     /** Total number of pages in the document. */
-    var pageCount by mutableStateOf(1)
+    var pageCount by mutableIntStateOf(1)
 
     /** Current page index, 0-based. */
-    var currentPage by mutableStateOf(0)
+    var currentPage by mutableIntStateOf(0)
 
     // Vertical scroll geometry (content px) fed from the surface, driving the right-edge scroll thumb.
     /** Current vertical scroll offset in pixels. */
-    var scrollY by mutableStateOf(0f)
+    var scrollY by mutableFloatStateOf(0f)
     /** Current horizontal scroll offset in pixels — published per frame so view-anchored overlays track a horizontal pan too (see `DrawingSurfaceView.reportScroll`). */
-    var scrollX by mutableStateOf(0f)
+    var scrollX by mutableFloatStateOf(0f)
     /** Total height of the scrollable content in pixels. */
-    var contentHeight by mutableStateOf(0f)
+    var contentHeight by mutableFloatStateOf(0f)
     /** Height of the visible viewport in pixels. */
-    var viewportHeight by mutableStateOf(0f)
+    var viewportHeight by mutableFloatStateOf(0f)
 
     /** Whether this pane's document is open in read-only mode. */
     var isReadOnly by mutableStateOf(false)
@@ -104,9 +107,9 @@ class PaneState {
     /** Current search query text. */
     var searchQuery by mutableStateOf("")
     /** Current match index (1-based) in the search results. */
-    var searchCurrent by mutableStateOf(0)
+    var searchCurrent by mutableIntStateOf(0)
     /** Total number of search matches found. */
-    var searchTotal by mutableStateOf(0)
+    var searchTotal by mutableIntStateOf(0)
     /** Whether handwriting AI recognition is currently indexing the document. */
     var searchIndexing by mutableStateOf(false)
     /** Current indexing progress message (e.g. "Processing page 1 of 3..."). */
@@ -147,5 +150,5 @@ class PaneState {
     /** Page size as (widthPt, heightPt) in points, or null when unavailable. */
     var pageSize by mutableStateOf<Pair<Double, Double>?>(null)
     /** Monotonically increasing version counter bumped whenever a new document is loaded into the canvas. */
-    var documentVersion by mutableStateOf(0)
+    var documentVersion by mutableIntStateOf(0)
 }

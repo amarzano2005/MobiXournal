@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ import com.mobixournal.ui.theme.rememberGlassSurfaceColor
  * The tabs themselves live in `com.mobixournal.tabs` and are driven by the host activity — this is
  * only the flattened view of them the chrome draws.
  */
+@Stable
 data class TabsUiState(
     /** Tab titles in strip order (the file name, or "Untitled"). */
     val titles: List<String> = emptyList(),

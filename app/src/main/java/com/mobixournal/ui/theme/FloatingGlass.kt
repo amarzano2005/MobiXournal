@@ -54,7 +54,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -168,9 +169,55 @@ internal fun Modifier.floatingRim(
     val alphaTop = rememberMenuRimAlphaTop()
     val alphaBottom = rememberMenuRimAlphaBottom()
     val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
-    return drawWithContent {
-        drawContent()
-        drawFloatingRim(radiusPx, rim, alphaTop, alphaBottom)
+    return drawWithCache {
+        val width = MENU_RIM_WIDTH.toPx()
+        val outerBrush = Brush.verticalGradient(
+            colors = listOf(rim.copy(alpha = alphaTop), rim.copy(alpha = alphaBottom)),
+            startY = 0f,
+            endY = size.height,
+        )
+        val outerTopLeft = Offset(width / 2f, width / 2f)
+        val outerSize = Size(size.width - width, size.height - width)
+        val outerRadius = CornerRadius(radiusPx)
+        val outerStroke = Stroke(width = width)
+        val innerWidth = width * DesignTokens.RIM_INNER_WIDTH_SCALE
+        val innerInset = width + innerWidth / 2f
+        val drawInner = size.width > innerInset * 2 && size.height > innerInset * 2
+        val innerBrush = if (drawInner) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    rim.copy(alpha = alphaTop * DesignTokens.RIM_INNER_ALPHA_SCALE),
+                    rim.copy(alpha = alphaBottom * DesignTokens.RIM_INNER_ALPHA_SCALE),
+                ),
+                startY = 0f,
+                endY = size.height,
+            )
+        } else {
+            null
+        }
+        val innerTopLeft = Offset(innerInset, innerInset)
+        val innerSize = Size(size.width - innerInset * 2, size.height - innerInset * 2)
+        val innerRadius = CornerRadius(maxOf(0f, radiusPx - width))
+        val innerStroke = Stroke(width = innerWidth)
+        onDrawWithContent {
+            drawContent()
+            drawRoundRect(
+                brush = outerBrush,
+                topLeft = outerTopLeft,
+                size = outerSize,
+                cornerRadius = outerRadius,
+                style = outerStroke,
+            )
+            if (innerBrush != null) {
+                drawRoundRect(
+                    brush = innerBrush,
+                    topLeft = innerTopLeft,
+                    size = innerSize,
+                    cornerRadius = innerRadius,
+                    style = innerStroke,
+                )
+            }
+        }
     }
 }
 
@@ -443,11 +490,12 @@ fun InWindowFloatingDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closing = LocalFloatingSurfaceClosing.current
-    val scrimAlpha by animateFloatAsState(
+    val scrimAlphaState = animateFloatAsState(
         targetValue = if (closing) 0f else ModalScrim.alpha,
         animationSpec = tween(
             if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
         ),
+        label = "InWindowDialogScrim",
     )
     val scheme = MaterialTheme.colorScheme
     val dialogGlass = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
@@ -456,7 +504,7 @@ fun InWindowFloatingDialog(
     Box(
         Modifier
             .fillMaxSize()
-            .background(ModalScrim.copy(alpha = scrimAlpha))
+            .drawBehind { drawRect(ModalScrim.copy(alpha = scrimAlphaState.value)) }
             .pointerInput(Unit) { detectTapGestures { onDismissRequest() } }
             .imePadding(),
         contentAlignment = Alignment.Center,

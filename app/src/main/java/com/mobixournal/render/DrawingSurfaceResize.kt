@@ -104,7 +104,7 @@ internal fun DrawingSurfaceView.setChromeInsets(
         false
     }
     if (changed) {
-        if (animating && !momentum.isFlinging && holder.surface.isValid) paint() else render()
+        render()
     } else if (wasAnimating && !animating) {
         render()
     }

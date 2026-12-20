@@ -32,8 +32,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -189,63 +194,103 @@ fun SplitLayout(
     ) {
         first(Modifier.fillMaxSize())
         if (showOverlay) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = leftDp, end = rightDp)
-                    .graphicsLayer { clip = true },
-            ) {
-                val pane0StandIn = SplitStandInBus.pane0
-                if (splitTransitioning && pane0StandIn != null && !pane0StandIn.bitmap.isRecycled) {
-                    SplitPane0StandIn(
-                        standIn = pane0StandIn,
-                        workspaceWidthPx = workspaceWidthPx,
-                        overlaySpanPx = overlaySpanPx,
-                        splitProgressProvider = latestProgress,
-                        liveTopPxProvider = { controller.livePaneTopPx(latestProgress(), docRowPx, toolsRowPx, splitTabPx) },
+            SplitPaneOverlay(
+                controller = controller, leftDp = leftDp, rightDp = rightDp, secondDp = secondDp,
+                workspaceWidthPx = workspaceWidthPx, overlaySpanPx = overlaySpanPx,
+                seamCenterXPx = seamCenterXPx, docRowPx = docRowPx, toolsRowPx = toolsRowPx,
+                splitTabPx = splitTabPx, settledSplitPaneTopPx = settledSplitPaneTopPx,
+                deskColor = deskColor, splitTransitioning = splitTransitioning,
+                mountSecond = mountSecond, showHandle = showHandle,
+                latestFraction = latestFraction.value, dragging = dragging,
+                onDraggingChange = { dragging = it }, onFraction = { latestOnFraction.value(it) },
+                onSwapPanes = onSwapPanes, onExitSplit = onExitSplit,
+                latestProgress = latestProgress, second = second,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SplitPaneOverlay(
+    controller: ChromeInsetController,
+    leftDp: androidx.compose.ui.unit.Dp,
+    rightDp: androidx.compose.ui.unit.Dp,
+    secondDp: androidx.compose.ui.unit.Dp,
+    workspaceWidthPx: Float,
+    overlaySpanPx: Float,
+    seamCenterXPx: Float,
+    docRowPx: Float,
+    toolsRowPx: Float,
+    splitTabPx: Float,
+    settledSplitPaneTopPx: Float,
+    deskColor: Color,
+    splitTransitioning: Boolean,
+    mountSecond: Boolean,
+    showHandle: Boolean,
+    latestFraction: Float,
+    dragging: Boolean,
+    onDraggingChange: (Boolean) -> Unit,
+    onFraction: (Float) -> Unit,
+    onSwapPanes: () -> Unit,
+    onExitSplit: () -> Unit,
+    latestProgress: () -> Float,
+    second: @Composable (Modifier) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = leftDp, end = rightDp)
+            .graphicsLayer { clip = true },
+    ) {
+        val pane0StandIn = SplitStandInBus.pane0
+        if (splitTransitioning && pane0StandIn != null && !pane0StandIn.bitmap.isRecycled) {
+            SplitPane0StandIn(
+                standIn = pane0StandIn,
+                workspaceWidthPx = workspaceWidthPx,
+                overlaySpanPx = overlaySpanPx,
+                splitProgressProvider = latestProgress,
+                liveTopPxProvider = { controller.livePaneTopPx(latestProgress(), docRowPx, toolsRowPx, splitTabPx) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(SPLIT_HANDLE_WIDTH + secondDp)
+                .fillMaxHeight()
+                .graphicsLayer {
+                    val p = latestProgress().coerceIn(0f, 1f)
+                    translationX = (1f - p) * overlaySpanPx
+                }
+                .background(deskColor)
+                .blockCanvasPointers(),
+        ) {
+            Box(Modifier.fillMaxHeight().width(SPLIT_HANDLE_WIDTH).background(deskColor))
+            Box(Modifier.fillMaxHeight().width(secondDp)) {
+                if (mountSecond) second(Modifier.fillMaxSize())
+                if (!mountSecond || !SplitStandInBus.pane1Ready) {
+                    SplitPaneStandIn(
+                        standIn = SplitStandInBus.state,
+                        topInsetPx = settledSplitPaneTopPx,
+                        rightInsetPx = 0f,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(SPLIT_HANDLE_WIDTH + secondDp)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            val p = latestProgress().coerceIn(0f, 1f)
-                            translationX = (1f - p) * overlaySpanPx
-                        }
-                        .background(deskColor)
-                        .blockCanvasPointers(),
-                ) {
-                    Box(Modifier.fillMaxHeight().width(SPLIT_HANDLE_WIDTH).background(deskColor))
-                    Box(Modifier.fillMaxHeight().width(secondDp)) {
-                        if (mountSecond) second(Modifier.fillMaxSize())
-                        if (!mountSecond || !SplitStandInBus.pane1Ready) {
-                            SplitPaneStandIn(
-                                standIn = SplitStandInBus.state,
-                                topInsetPx = settledSplitPaneTopPx,
-                                rightInsetPx = 0f,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-                }
-                if (showHandle) {
-                    SplitSeamOverlay(
-                        seamCenterXPx = seamCenterXPx,
-                        topInsetPxProvider = { controller.paneTopInsetPx() },
-                        workspaceWidthPx = workspaceWidthPx,
-                        latestFraction = latestFraction.value,
-                        dragging = dragging,
-                        onDraggingChange = { dragging = it },
-                        onFraction = { latestOnFraction.value(it) },
-                        onSwapPanes = onSwapPanes,
-                        onExitSplit = onExitSplit,
-                        alphaProvider = { ((latestProgress() - 0.78f) / 0.22f).coerceIn(0f, 1f) },
-                    )
-                }
             }
+        }
+        if (showHandle) {
+            SplitSeamOverlay(
+                seamCenterXPx = seamCenterXPx,
+                topInsetPxProvider = { controller.paneTopInsetPx() },
+                workspaceWidthPx = workspaceWidthPx,
+                latestFraction = latestFraction,
+                dragging = dragging,
+                onDraggingChange = onDraggingChange,
+                onFraction = onFraction,
+                onSwapPanes = onSwapPanes,
+                onExitSplit = onExitSplit,
+                alphaProvider = { ((latestProgress() - 0.78f) / 0.22f).coerceIn(0f, 1f) },
+            )
         }
     }
 }
@@ -342,7 +387,6 @@ private fun SplitSeamOverlay(
     }
     val onDragEnd: () -> Unit = { onDraggingChange(false); lastSnap = null }
     val seamHalfPx = with(density) { SEAM_DRAG_WIDTH.toPx() / 2f }
-    val gripTopPx = topInsetPxProvider().coerceAtLeast(0f)
 
     Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = alphaProvider() }) {
         // Lean full-height drag strip along the seam (leaves paper margins free for stylus ink).
@@ -361,7 +405,7 @@ private fun SplitSeamOverlay(
         // Centered generous invisible touch target around the floating pill grip.
         SplitGripTarget(
             seamCenterXPx = seamCenterXPx,
-            gripTopPx = gripTopPx,
+            topInsetPxProvider = topInsetPxProvider,
             latestFraction = latestFraction,
             dragging = dragging,
             menuOpen = menuOpen,
@@ -386,7 +430,10 @@ private fun SplitSeamOverlay(
             visible = dragging,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .offset { IntOffset((seamCenterXPx - with(density) { 44.dp.toPx() }).roundToInt(), (gripTopPx + with(density) { 12.dp.toPx() }).roundToInt()) },
+                .offset {
+                    val gripTopPx = topInsetPxProvider().coerceAtLeast(0f)
+                    IntOffset((seamCenterXPx - with(density) { 44.dp.toPx() }).roundToInt(), (gripTopPx + with(density) { 12.dp.toPx() }).roundToInt())
+                },
         )
     }
 }
@@ -394,7 +441,7 @@ private fun SplitSeamOverlay(
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.SplitGripTarget(
     seamCenterXPx: Float,
-    gripTopPx: Float,
+    topInsetPxProvider: () -> Float,
     latestFraction: Float,
     dragging: Boolean,
     menuOpen: Boolean,
@@ -416,7 +463,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SplitGripTarget(
         modifier = Modifier
             .align(Alignment.TopStart)
             .offset { IntOffset((seamCenterXPx - gripHalfPx).roundToInt(), 0) }
-            .padding(top = with(density) { gripTopPx.toDp() })
+            .topInsetLayout { topInsetPxProvider().coerceAtLeast(0f).roundToInt() }
             .fillMaxHeight(),
         contentAlignment = Alignment.Center,
     ) {
@@ -462,29 +509,38 @@ private fun androidx.compose.foundation.layout.BoxScope.SplitGripTarget(
 @Composable
 private fun SplitGripPill(active: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val pillAlpha by animateFloatAsState(if (active) 0.94f else 0.56f, tween(140), label = "SplitGripAlpha")
-    val coreAlpha by animateFloatAsState(if (active) 1f else 0f, tween(140), label = "SplitCoreAlpha")
-    val width by animateDpAsState(if (active) GRIP_ACTIVE_WIDTH else GRIP_WIDTH, tween(160), label = "SplitGripW")
-    val height by animateDpAsState(if (active) GRIP_ACTIVE_HEIGHT else GRIP_HEIGHT, tween(160), label = "SplitGripH")
-    val fill = if (active) colors.surfaceContainerHighest else colors.onSurfaceVariant
+    val pillAlphaState = animateFloatAsState(if (active) 0.94f else 0.56f, tween(140), label = "SplitGripAlpha")
+    val coreAlphaState = animateFloatAsState(if (active) 1f else 0f, tween(140), label = "SplitCoreAlpha")
+    val activeProgressState = animateFloatAsState(if (active) 1f else 0f, tween(160), label = "SplitGripSize")
+    val idleFill = colors.onSurfaceVariant
+    val activeFill = colors.surfaceContainerHighest
+    val primary = colors.primary
     Box(
         modifier = Modifier
-            .width(width)
-            .height(height)
-            .clip(Capsule)
-            .background(fill.copy(alpha = pillAlpha)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (coreAlpha > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .width(GRIP_CORE_WIDTH)
-                    .height(GRIP_CORE_HEIGHT)
-                    .clip(Capsule)
-                    .background(colors.primary.copy(alpha = coreAlpha)),
-            )
-        }
-    }
+            .width(GRIP_ACTIVE_WIDTH)
+            .height(GRIP_ACTIVE_HEIGHT)
+            .drawBehind {
+                val p = activeProgressState.value
+                val w = (GRIP_WIDTH + (GRIP_ACTIVE_WIDTH - GRIP_WIDTH) * p).toPx()
+                val h = (GRIP_HEIGHT + (GRIP_ACTIVE_HEIGHT - GRIP_HEIGHT) * p).toPx()
+                val fill = lerp(idleFill, activeFill, p)
+                drawRoundRect(
+                    color = fill.copy(alpha = pillAlphaState.value),
+                    topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
+                    size = Size(w, h),
+                    cornerRadius = CornerRadius(w / 2f, w / 2f),
+                )
+                val coreAlpha = coreAlphaState.value
+                if (coreAlpha > 0.01f) {
+                    val cw = GRIP_CORE_WIDTH.toPx()
+                    val ch = GRIP_CORE_HEIGHT.toPx()
+                    drawRoundRect(
+                        color = primary.copy(alpha = coreAlpha),
+                        topLeft = Offset((size.width - cw) / 2f, (size.height - ch) / 2f),
+                        size = Size(cw, ch),
+                        cornerRadius = CornerRadius(cw / 2f, cw / 2f),
+                    )
+                }
+            },
+    )
 }
-
-private val Capsule = RoundedCornerShape(percent = 50)

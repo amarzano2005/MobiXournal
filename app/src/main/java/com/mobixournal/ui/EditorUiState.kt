@@ -1,6 +1,7 @@
 package com.mobixournal.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ const val TEXT_SIZE_MAX = 96f
  * The styling a *new* text box starts from. An edit of an existing box seeds from the element
  * instead; confirming a brand-new box writes its choices back here so the next one matches.
  */
+@Stable
 class TextDefaults {
     /** Font family name for new text boxes (Arial, the de-facto cross-platform standard). */
     var family by mutableStateOf("Arial")
@@ -40,6 +42,7 @@ class TextDefaults {
  * than a dozen values and setters — and so the read of a single flag only recomposes the region that
  * reads it.
  */
+@Stable
 class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColorInit: Int,
                     highlighterWidthInit: Float,) {
     /** The live pen: the rail's selected tool and the colour/width/style pushed onto the surface. */

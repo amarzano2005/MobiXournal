@@ -334,36 +334,17 @@ internal fun EditorAnimatedHeaderContent(
                     translationY = (1f - p) * docRowPx
                 },
         )
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .height(HEADER_DOC_ROW_HEIGHT)
-                .padding(end = 4.dp)
-                .graphicsLayer {
-                    val p = latestSplitProgress().coerceIn(0f, 1f)
-                    translationX = if (!railOnLeft) -railWidthPx * p else 0f
-                    translationY = p * centerShiftYPx
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .onSizeChanged { if (it.width > 0) dividerWidthPx = it.width }
-                    .graphicsLayer {
-                        val p = latestSplitProgress().coerceIn(0f, 1f)
-                        val s = latestSearchProgress().coerceIn(0f, 1f)
-                        alpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f) * (1f - s * 2.5f).coerceIn(0f, 1f)
-                    },
-            ) {
-                TopBarToolDivider(air = 4.dp)
-            }
-            Box(
-                modifier = Modifier.onSizeChanged { if (it.width > 0) actionsWidthPx = it.width },
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                actionsContent()
-            }
-        }
+        EditorHeaderActionsSlot(
+            railOnLeft = railOnLeft,
+            railWidthPx = railWidthPx,
+            centerShiftYPx = centerShiftYPx,
+            splitProgressProvider = { latestSplitProgress() },
+            searchProgressProvider = { latestSearchProgress() },
+            onDividerWidth = { dividerWidthPx = it },
+            onActionsWidth = { actionsWidthPx = it },
+            actionsContent = actionsContent,
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -372,6 +353,49 @@ internal fun EditorAnimatedHeaderContent(
             contentAlignment = Alignment.CenterEnd,
         ) {
             searchOverlay()
+        }
+    }
+}
+
+@Composable
+private fun EditorHeaderActionsSlot(
+    railOnLeft: Boolean,
+    railWidthPx: Float,
+    centerShiftYPx: Float,
+    splitProgressProvider: () -> Float,
+    searchProgressProvider: () -> Float,
+    onDividerWidth: (Int) -> Unit,
+    onActionsWidth: (Int) -> Unit,
+    actionsContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .height(HEADER_DOC_ROW_HEIGHT)
+            .padding(end = 4.dp)
+            .graphicsLayer {
+                val p = splitProgressProvider().coerceIn(0f, 1f)
+                translationX = if (!railOnLeft) -railWidthPx * p else 0f
+                translationY = p * centerShiftYPx
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .onSizeChanged { if (it.width > 0) onDividerWidth(it.width) }
+                .graphicsLayer {
+                    val p = splitProgressProvider().coerceIn(0f, 1f)
+                    val s = searchProgressProvider().coerceIn(0f, 1f)
+                    alpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f) * (1f - s * 2.5f).coerceIn(0f, 1f)
+                },
+        ) {
+            TopBarToolDivider(air = 4.dp)
+        }
+        Box(
+            modifier = Modifier.onSizeChanged { if (it.width > 0) onActionsWidth(it.width) },
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            actionsContent()
         }
     }
 }

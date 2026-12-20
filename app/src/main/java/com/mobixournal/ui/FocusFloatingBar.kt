@@ -41,7 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -311,11 +314,12 @@ private class FocusBarMotionState(
 private fun computeRenderedBarOffset(
     slotCount: Int,
     m: FocusBarMetrics,
-    morphProgress: Float,
+    morphProgressProvider: () -> Float,
     motion: FocusBarMotionState,
     containerW: Float,
     containerH: Float,
 ): IntOffset {
+    val morphProgress = morphProgressProvider()
     val (bw, bh) = focusBarSizePx(slotCount, m.slotPx, m.gapPx, m.handlePx, m.padPx, morphProgress)
     val (rawX, rawY) = if (motion.dragging) {
         val (baseX, baseY) = focusBarRenderOffsetPx(
@@ -365,11 +369,12 @@ private fun FocusModeFloatingBarCanvas(
     val haptics = LocalHapticFeedback.current
     val m = rememberFocusBarMetrics()
     val motion = remember(m) { FocusBarMotionState(storedAnchor.dock, scope, haptics, m) }
-    val morphProgress by animateFloatAsState(
+    val morphProgressState = animateFloatAsState(
         targetValue = if (motion.dock.isVertical) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.90f, stiffness = 420f),
         label = "FocusBarMorph",
     )
+    val morphProgressProvider: () -> Float = { morphProgressState.value }
     val latestSettings by rememberUpdatedState(settings)
     val latestOnSettings by rememberUpdatedState(onSettingsChange)
 
@@ -397,9 +402,9 @@ private fun FocusModeFloatingBarCanvas(
         val dragModifier = focusBarDragModifier(
             slots = slots, containerW = containerW, containerH = containerH, m = m, dock = motion.dock,
             containerCoords = motion.containerCoords, barCoords = motion.barCoords, lastRendered = motion.lastRendered,
-            morphProgress = morphProgress,
+            morphProgressProvider = morphProgressProvider,
             onDragStart = { startDock, fx, fy, gx, gy -> motion.handleDragStart(startDock, fx, fy, gx, gy) },
-            onDragStep = { fx, fy, step -> motion.handleDragStep(slots.size, containerW, containerH, morphProgress, fx, fy, step) },
+            onDragStep = { fx, fy, step -> motion.handleDragStep(slots.size, containerW, containerH, morphProgressState.value, fx, fy, step) },
             onDragFinish = { finalDock, fx, fy, gx, gy ->
                 val encoded = motion.handleDragFinish(slots.size, containerW, containerH, finalDock, fx, fy, gx, gy)
                 latestOnSettings(latestSettings.copy(focusBarAnchor = encoded))
@@ -407,11 +412,11 @@ private fun FocusModeFloatingBarCanvas(
         )
 
         FocusGlassBarCapsule(
-            slots = slots, morphProgress = morphProgress, jellyScale = motion.jelly.value,
+            slots = slots, morphProgressProvider = morphProgressProvider, jellyScaleProvider = { motion.jelly.value },
             vertical = motion.dock.isVertical, dock = motion.dock,
             ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange, onCustomize = onCustomize,
             modifier = Modifier
-                .offset { computeRenderedBarOffset(slots.size, m, morphProgress, motion, containerW, containerH) }
+                .offset { computeRenderedBarOffset(slots.size, m, morphProgressProvider, motion, containerW, containerH) }
                 .onPlaced { motion.barCoords.coords = it }
                 .then(dragModifier),
         )
@@ -442,19 +447,19 @@ private fun focusBarDragModifier(
     containerCoords: CoordsRef,
     barCoords: CoordsRef,
     lastRendered: RenderedOffsetRef,
-    morphProgress: Float,
+    morphProgressProvider: () -> Float,
     onDragStart: (FocusBarDock, Float, Float, Float, Float) -> Unit,
     onDragStep: (Float, Float, FocusBarDragStep) -> Unit,
     onDragFinish: (FocusBarDock, Float, Float, Float, Float) -> Unit,
 ): Modifier {
     val currentDock by rememberUpdatedState(dock)
-    val currentMorph by rememberUpdatedState(morphProgress)
+    val currentMorph by rememberUpdatedState(morphProgressProvider)
     return Modifier.pointerInput(slots.size, containerW, containerH) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val sloppy = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                 ?: return@awaitEachGesture
-            val (curW, curH) = focusBarSizePx(slots.size, m.slotPx, m.gapPx, m.handlePx, m.padPx, currentMorph)
+            val (curW, curH) = focusBarSizePx(slots.size, m.slotPx, m.gapPx, m.handlePx, m.padPx, currentMorph())
             val grabFracX = (sloppy.position.x / curW.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val grabFracY = (sloppy.position.y / curH.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val startFinger = fingerInContainer(containerCoords, barCoords, lastRendered, sloppy.position)
@@ -484,7 +489,7 @@ private fun focusBarDragModifier(
                     fingerY = finger.y,
                     horizW = horizW,
                     horizH = horizH,
-                    currentMorph = currentMorph,
+                    currentMorph = currentMorph(),
                     containerW = containerW,
                     containerH = containerH,
                     marginPx = m.marginPx,
@@ -516,8 +521,8 @@ private fun focusBarDragModifier(
 @Composable
 private fun FocusGlassBarCapsule(
     slots: List<FocusBarSlotKind>,
-    morphProgress: Float,
-    jellyScale: Float,
+    morphProgressProvider: () -> Float,
+    jellyScaleProvider: () -> Float,
     vertical: Boolean,
     dock: FocusBarDock,
     ui: EditorUiState,
@@ -550,19 +555,8 @@ private fun FocusGlassBarCapsule(
         )
     }
     val edgeOffsetPx = with(LocalDensity.current) { 24.dp.toPx() }
-    val slideMag = (1f - edgeSlide.value) * edgeOffsetPx
-    val enterTx = when (dock) {
-        FocusBarDock.LEFT_EDGE -> -slideMag
-        FocusBarDock.RIGHT_EDGE -> slideMag
-        FocusBarDock.FREE, FocusBarDock.BOTTOM_EDGE -> 0f
-    }
-    val enterTy = when (dock) {
-        FocusBarDock.FREE, FocusBarDock.BOTTOM_EDGE -> slideMag
-        FocusBarDock.LEFT_EDGE, FocusBarDock.RIGHT_EDGE -> 0f
-    }
-    // Gentle stretch along the emerging axis during liquid morphing.
-    val stretchX = 1f + (1f - jellyScale) * (if (vertical) -0.45f else 0.7f)
-    val stretchY = 1f + (1f - jellyScale) * (if (vertical) 0.7f else -0.45f)
+    val latestDock by rememberUpdatedState(dock)
+    val latestVertical by rememberUpdatedState(vertical)
 
     Surface(
         shape = shape,
@@ -571,25 +565,31 @@ private fun FocusGlassBarCapsule(
         shadowElevation = ModernTheme.capsuleShadowDp,
         modifier = modifier
             .graphicsLayer {
-                translationX = enterTx
-                translationY = enterTy
+                val slideMag = (1f - edgeSlide.value) * edgeOffsetPx
+                when (latestDock) {
+                    FocusBarDock.LEFT_EDGE -> translationX = -slideMag
+                    FocusBarDock.RIGHT_EDGE -> translationX = slideMag
+                    FocusBarDock.FREE, FocusBarDock.BOTTOM_EDGE -> translationY = slideMag
+                }
             }
             .liquidGlassSpringAnimation(
                 expanded = !closing,
                 origin = TransformOrigin(0.5f, 0.5f),
             )
             .graphicsLayer {
-                scaleX = stretchX
-                scaleY = stretchY
+                val jelly = jellyScaleProvider()
+                val isVert = latestVertical
+                scaleX = 1f + (1f - jelly) * (if (isVert) -0.45f else 0.7f)
+                scaleY = 1f + (1f - jelly) * (if (isVert) 0.7f else -0.45f)
             }
             .floatingRim(ModernTheme.panelCornerRadiusDp),
     ) {
         CompositionLocalProvider(LocalRailSlotSize provides FOCUS_SLOT_DP) {
             LiquidMorphBarLayout(
                 slotCount = slots.size,
-                morphProgress = morphProgress,
+                morphProgressProvider = morphProgressProvider,
             ) {
-                FocusBarDragHandle(morphProgress = morphProgress, onLongClick = onCustomize)
+                FocusBarDragHandle(morphProgressProvider = morphProgressProvider, onLongClick = onCustomize)
                 slots.forEach { kind ->
                     Box(modifier = Modifier.size(FOCUS_SLOT_DP), contentAlignment = Alignment.Center) {
                         FocusBarSlotItem(
@@ -618,7 +618,7 @@ private fun FocusGlassBarCapsule(
 @Composable
 private fun LiquidMorphBarLayout(
     slotCount: Int,
-    morphProgress: Float,
+    morphProgressProvider: () -> Float,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -628,6 +628,7 @@ private fun LiquidMorphBarLayout(
     val padPx = with(density) { FOCUS_PAD_DP.toPx() }
 
     Layout(content = content) { measurables, _ ->
+        val morphProgress = morphProgressProvider()
         val (barW, barH) = focusBarSizePx(slotCount, slotPx, gapPx, handlePx, padPx, morphProgress)
         val slotInt = slotPx.roundToIntPx()
         val handleInt = handlePx.roundToIntPx()
@@ -652,25 +653,27 @@ private fun LiquidMorphBarLayout(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FocusBarDragHandle(
-    morphProgress: Float,
+    morphProgressProvider: () -> Float,
     onLongClick: () -> Unit,
 ) {
-    val ink = rememberChromeInk()
-    val w = 4.dp + 16.dp * morphProgress
-    val h = 20.dp - 16.dp * morphProgress
+    val pillColor = rememberChromeInk().copy(alpha = 0.34f)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .combinedClickable(onClick = {}, onLongClick = onLongClick)
-            .semantics { contentDescription = "Drag Focus bar or tap to customize" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = w, height = h)
-                .clip(CircleShape)
-                .background(ink.copy(alpha = 0.34f)),
-        )
-    }
+            .semantics { contentDescription = "Drag Focus bar or tap to customize" }
+            .drawBehind {
+                val p = morphProgressProvider()
+                val w = (4.dp + 16.dp * p).toPx()
+                val h = (20.dp - 16.dp * p).toPx()
+                val r = minOf(w, h) / 2f
+                drawRoundRect(
+                    color = pillColor,
+                    topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
+                    size = Size(w, h),
+                    cornerRadius = CornerRadius(r, r),
+                )
+            },
+    )
 }

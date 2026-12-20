@@ -173,7 +173,9 @@ internal fun DocumentNavigationWorkspace(
             controller = controller, railOnLeft = railOnLeft, compact = compact,
             railFullPx = railFullPx, laneFullPx = laneFullPx, splitTabFullPx = splitTabFullPx,
             railOpen = railOpen, laneOpen = laneOpen, fullPage = ui.fullPage,
-            splitView = splitView, railProgress = railProgress.value, laneProgress = laneProgress.value,
+            splitView = splitView,
+            railProgressProvider = { railProgress.value },
+            laneProgressProvider = { laneProgress.value },
         )
         val showLane by remember { derivedStateOf { laneProgress.value > 0.001f || latestLaneOpen } }
         val showRail by remember { derivedStateOf { railProgress.value > 0.001f || latestRailOpen } }
@@ -189,50 +191,81 @@ internal fun DocumentNavigationWorkspace(
 
         Box(Modifier.fillMaxSize().background(rememberChromeColor())) {
             canvas(Modifier.fillMaxSize())
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .topInsetLayout {
-                        controller.liveHeaderBottomPx(latestSplitProgress(), docRowPx, toolsRowPx).roundToInt()
-                    },
-            ) {
-                if (showSplitTabs) {
-                    SplitTabRow(
-                        tabs = paneTabs,
-                        fraction = ui.splitFraction,
-                        splitProgressProvider = splitProgressProvider,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .fillMaxWidth()
-                            .padding(start = leftDp, end = rightDp)
-                            .graphicsLayer { alpha = controller.topReveal },
-                    )
-                }
-                if (showLane) {
-                    OverlayNavigationSidebar(
-                        ui = ui,
-                        pane = pane,
-                        session = session,
-                        compact = compact,
-                        railOnLeft = railOnLeft,
-                        laneOpen = laneOpen,
-                        laneProgressProvider = { laneProgress.value },
-                        railProgressProvider = { railProgress.value },
-                        laneFullPx = laneFullPx,
-                        railFullPx = railFullPx,
-                        width = width,
-                    )
-                }
-                if (showRail) {
-                    OverlayRailLane(
-                        railOnLeft = railOnLeft,
-                        railOpen = railOpen,
-                        railProgressProvider = { railProgress.value },
-                        railFullPx = railFullPx,
-                        toolbar = toolbar,
-                    )
-                }
-            }
+            DocumentNavigationOverlayChrome(
+                ui = ui, pane = pane, session = session, compact = compact, railOnLeft = railOnLeft,
+                laneOpen = laneOpen, railOpen = railOpen, showSplitTabs = showSplitTabs,
+                showLane = showLane, showRail = showRail, paneTabs = paneTabs,
+                leftDp = leftDp, rightDp = rightDp, docRowPx = docRowPx, toolsRowPx = toolsRowPx,
+                laneFullPx = laneFullPx, railFullPx = railFullPx, width = width,
+                controller = controller, splitProgressProvider = splitProgressProvider,
+                latestSplitProgress = { latestSplitProgress() },
+                laneProgressProvider = { laneProgress.value },
+                railProgressProvider = { railProgress.value },
+                toolbar = toolbar,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DocumentNavigationOverlayChrome(
+    ui: EditorUiState,
+    pane: PaneState,
+    session: ContentsSession,
+    compact: Boolean,
+    railOnLeft: Boolean,
+    laneOpen: Boolean,
+    railOpen: Boolean,
+    showSplitTabs: Boolean,
+    showLane: Boolean,
+    showRail: Boolean,
+    paneTabs: List<TabsUiState>,
+    leftDp: Dp,
+    rightDp: Dp,
+    docRowPx: Float,
+    toolsRowPx: Float,
+    laneFullPx: Float,
+    railFullPx: Float,
+    width: Dp,
+    controller: ChromeInsetController,
+    splitProgressProvider: () -> Float,
+    latestSplitProgress: () -> Float,
+    laneProgressProvider: () -> Float,
+    railProgressProvider: () -> Float,
+    toolbar: @Composable () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .topInsetLayout {
+                controller.liveHeaderBottomPx(latestSplitProgress(), docRowPx, toolsRowPx).roundToInt()
+            },
+    ) {
+        if (showSplitTabs) {
+            SplitTabRow(
+                tabs = paneTabs,
+                fraction = ui.splitFraction,
+                splitProgressProvider = splitProgressProvider,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(start = leftDp, end = rightDp)
+                    .graphicsLayer { alpha = controller.topReveal },
+            )
+        }
+        if (showLane) {
+            OverlayNavigationSidebar(
+                ui = ui, pane = pane, session = session, compact = compact, railOnLeft = railOnLeft,
+                laneOpen = laneOpen, laneProgressProvider = laneProgressProvider,
+                railProgressProvider = railProgressProvider, laneFullPx = laneFullPx,
+                railFullPx = railFullPx, width = width,
+            )
+        }
+        if (showRail) {
+            OverlayRailLane(
+                railOnLeft = railOnLeft, railOpen = railOpen,
+                railProgressProvider = railProgressProvider, railFullPx = railFullPx, toolbar = toolbar,
+            )
         }
     }
 }
@@ -249,14 +282,14 @@ private fun SyncNavigationInsets(
     laneOpen: Boolean,
     fullPage: Boolean,
     splitView: Boolean,
-    railProgress: Float,
-    laneProgress: Float,
+    railProgressProvider: () -> Float,
+    laneProgressProvider: () -> Float,
 ) {
-    val latestRail by rememberUpdatedState(railProgress)
-    val latestLane by rememberUpdatedState(laneProgress)
+    val latestRail by rememberUpdatedState(railProgressProvider)
+    val latestLane by rememberUpdatedState(laneProgressProvider)
     val latestSplitView by rememberUpdatedState(splitView)
     LaunchedEffect(controller, railOnLeft, compact, railFullPx, laneFullPx, railOpen, laneOpen) {
-        snapshotFlow { latestRail to latestLane }.collectLatest { (rp, lp) ->
+        snapshotFlow { latestRail() to latestLane() }.collectLatest { (rp, lp) ->
             val railPx = railFullPx * rp
             val sidebarPx = if (compact) 0f else laneFullPx * lp
             controller.leftInsetPx = if (railOnLeft) railPx + sidebarPx else 0f

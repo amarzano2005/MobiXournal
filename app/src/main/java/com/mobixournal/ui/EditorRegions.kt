@@ -1222,9 +1222,11 @@ fun EditorPaneView(
             },
         ) {
             var surfaceReady by remember(index) { mutableStateOf(false) }
-            val initChrome = LocalChromeInsetController.current.snapshotForPane(index, LocalSplitView.current)
+            val chromeController = LocalChromeInsetController.current
+            val isSplitView = LocalSplitView.current
             AndroidView(
                 factory = { ctx ->
+                    val initChrome = chromeController.snapshotForPane(index, isSplitView)
                     DrawingSurfaceView(ctx).also {
                         if (index == 1) it.setZOrderMediaOverlay(true)
                         it.setChromeInsets(initChrome.leftPx, initChrome.topPx, initChrome.rightPx, initChrome.bottomPx, false)
