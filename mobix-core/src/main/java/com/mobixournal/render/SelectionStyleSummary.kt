@@ -1,5 +1,6 @@
 package com.mobixournal.render
 
+import com.mobixournal.design.PenPalette
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.LineStyle
@@ -19,21 +20,41 @@ data class SelectionStyleSummary(
     val color: Int? = null,
     val widthPt: Double? = null,
     val lineStyle: LineStyle? = null,
+    val uniformWidth: Boolean = true,
 ) {
+    /**
+     * Returns the slot in [widthSlots] matching [widthPt]: exact (within [WIDTH_EPSILON]) for
+     * uniform-width elements, or the nearest slot for pressure-sensitive strokes whose raw
+     * per-vertex widths taper around the nominal pen width.
+     */
+    fun matchWidthSlot(widthSlots: List<Float>): Float? {
+        val target = widthPt?.toFloat() ?: return null
+        if (widthSlots.isEmpty()) return null
+        return if (uniformWidth) {
+            widthSlots.firstOrNull { abs(it - target) <= WIDTH_EPSILON_FLOAT }
+        } else {
+            widthSlots[PenPalette.widthSlot(target, widthSlots)]
+        }
+    }
+
     companion object {
         val EMPTY = SelectionStyleSummary()
 
         private const val WIDTH_EPSILON = 0.05
+        private const val WIDTH_EPSILON_FLOAT = 0.05f
 
         fun of(elements: List<Element>): SelectionStyleSummary {
             if (elements.isEmpty()) return EMPTY
             val colors = elements.mapNotNull(::colorOf)
-            val widths = elements.mapNotNull(::widthOf)
+            val widthEntries = elements.mapNotNull(::widthEntryOf)
             val styles = elements.mapNotNull(::lineStyleOf)
+            val allUniform = widthEntries.all { it.second }
+            val common = commonWidth(widthEntries.map { it.first }, allUniform)
             return SelectionStyleSummary(
                 color = commonExact(colors),
-                widthPt = commonWidth(widths),
+                widthPt = common,
                 lineStyle = commonExact(styles),
+                uniformWidth = allUniform,
             )
         }
 
@@ -43,10 +64,11 @@ data class SelectionStyleSummary(
             return if (values.all { it == first }) first else null
         }
 
-        private fun commonWidth(values: List<Double>): Double? {
+        private fun commonWidth(values: List<Double>, uniform: Boolean): Double? {
             if (values.isEmpty()) return null
             val first = values.first()
-            return if (values.all { abs(it - first) <= WIDTH_EPSILON }) first else null
+            val tolerance = if (uniform) WIDTH_EPSILON else maxOf(WIDTH_EPSILON, first * 0.25)
+            return if (values.all { abs(it - first) <= tolerance }) first else null
         }
 
         private fun colorOf(element: Element): Int? = when (element) {
@@ -61,13 +83,25 @@ data class SelectionStyleSummary(
             else -> null
         }
 
-        private fun widthOf(element: Element): Double? = when (element) {
-            is Stroke -> element.points.firstOrNull()?.width
-            is CircuitElement -> element.strokeWidth
-            is ParametricShapeElement -> element.strokeWidth
-            is SplineElement -> element.width
-            is TableElement -> element.borderWidth
+        private fun widthEntryOf(element: Element): Pair<Double, Boolean>? = when (element) {
+            is Stroke -> strokeWidth(element)?.let { it to element.uniformWidth }
+            is CircuitElement -> element.strokeWidth to true
+            is ParametricShapeElement -> element.strokeWidth to true
+            is SplineElement -> element.width to true
+            is TableElement -> element.borderWidth to true
             else -> null
+        }
+
+        /**
+         * For uniform strokes every point carries the exact width; for pressure-sensitive strokes
+         * the first point is a light pen-down taper, so use the 90th-percentile width instead.
+         */
+        private fun strokeWidth(stroke: Stroke): Double? {
+            if (stroke.points.isEmpty()) return null
+            if (stroke.uniformWidth || stroke.points.size == 1) return stroke.points.first().width
+            val sorted = stroke.points.map { it.width }.sorted()
+            val idx = ((sorted.size - 1) * 0.9).toInt().coerceIn(0, sorted.lastIndex)
+            return sorted[idx]
         }
 
         private fun lineStyleOf(element: Element): LineStyle? = when (element) {

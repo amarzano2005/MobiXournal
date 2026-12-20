@@ -643,7 +643,7 @@ internal fun selectionBarUi(
         onPickWidth = onPickWidth,
         supportsLineStyle = supportsLineStyle,
         currentColor = styleSummary.color,
-        currentWidthPt = styleSummary.widthPt?.toFloat(),
+        currentWidthPt = styleSummary.matchWidthSlot(widthSlots),
         currentLineStyle = styleSummary.lineStyle,
         onPickLineStyle = onPickLineStyle,
         onAction = onAction,

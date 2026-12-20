@@ -162,9 +162,9 @@ fun SelectionActionAnchor(
     val caps = com.mobixournal.ui.theme.rememberClosingArgument(liveCaps) ?: SelectionBarCapabilities()
     val selectedShape = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedShape())
     val selectedStroke = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedStroke())
-    val styleSummary = com.mobixournal.ui.theme.rememberClosingArgument(
-        surface?.selectionStyleSummary()?.takeIf { isLiveSelection },
-    ) ?: com.mobixournal.render.SelectionStyleSummary.EMPTY
+    val selectionTick = pane.selectionLiveTick
+    val styleSummary = com.mobixournal.ui.theme.rememberClosingArgument(surface?.takeIf { isLiveSelection && selectionTick >= 0 }?.selectionStyleSummary()) ?: com.mobixournal.render.SelectionStyleSummary.EMPTY
+    val widthSlots = if (onlyHighlighters) settings.highlighterWidths else settings.penWidths
     val selectedText = com.mobixournal.ui.theme.rememberClosingArgument(surface?.singleSelectedText())
     val selectedTextPage = com.mobixournal.ui.theme.rememberClosingArgument(
         surface?.singleSelectedTextPage()?.takeIf { it >= 0 },
@@ -189,9 +189,9 @@ fun SelectionActionAnchor(
         onRecolor = { c -> surface?.restyleSelection(c, null) },
         palette = palette,
         onReWidth = { w -> surface?.restyleSelection(null, w.toDouble(), scaleHighlighter = !onlyHighlighters) },
-        widthSlots = if (onlyHighlighters) settings.highlighterWidths else settings.penWidths,
+        widthSlots = widthSlots,
         currentColor = styleSummary.color,
-        currentWidthPt = styleSummary.widthPt?.toFloat(),
+        currentWidthPt = styleSummary.matchWidthSlot(widthSlots),
         onReStyle = if (onlyHighlighters) null else ({ style -> surface?.restyleSelection(null, null, lineStyle = style) }),
         currentLineStyle = styleSummary.lineStyle,
         canEditShape = caps.canEditShape,

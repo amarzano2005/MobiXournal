@@ -64,8 +64,8 @@ fun DrawingSurfaceView.restyleSelection(color: Int?, widthPt: Double?, scaleHigh
     doc = doc.copy(pages = pages)
     history.record(before)
     notifyHistory()
-    relayout()
-    render()
+    relayout(); render()
+    onSelectionRectChanged?.invoke(selectionReports.strokes)
 }
 
 /** Align the selected elements to the selection's bounding box (one undoable edit; selection stays). */

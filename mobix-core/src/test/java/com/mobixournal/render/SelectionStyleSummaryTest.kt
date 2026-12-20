@@ -64,4 +64,54 @@ class SelectionStyleSummaryTest {
         assertNull(summary.widthPt)
         assertNull(summary.lineStyle)
     }
+
+    @Test
+    fun pressureStrokeMatchesNearestWidthSlotIgnoringLandingTaper() {
+        val slots = listOf(0.85f, 1.41f, 2.26f)
+        val stroke = Stroke(
+            tool = Tool.PEN,
+            color = 0xFF000000.toInt(),
+            capStyle = null,
+            points = listOf(
+                StrokePoint(0.0, 0.0, 0.12),
+                StrokePoint(2.0, 0.0, 0.95),
+                StrokePoint(4.0, 0.0, 1.28),
+                StrokePoint(6.0, 0.0, 1.32),
+                StrokePoint(8.0, 0.0, 1.35),
+                StrokePoint(10.0, 0.0, 0.15),
+            ),
+            uniformWidth = false,
+            lineStyle = LineStyle.DASHED,
+        )
+        val summary = SelectionStyleSummary.of(listOf(stroke))
+        assertEquals(1.41f, summary.matchWidthSlot(slots))
+        assertEquals(LineStyle.DASHED, summary.lineStyle)
+    }
+
+    @Test
+    fun uniformCustomWidthDoesNotFalselyMatchSlot() {
+        val slots = listOf(0.85f, 1.41f, 2.26f)
+        val summary = SelectionStyleSummary.of(listOf(stroke(0xFF000000.toInt(), 5.0, LineStyle.PLAIN)))
+        assertNull(summary.matchWidthSlot(slots))
+    }
+
+    @Test
+    fun twoPressureStrokesWithSimilarPeaksKeepSharedSlot() {
+        val slots = listOf(0.85f, 1.41f, 2.26f)
+        val a = Stroke(
+            tool = Tool.PEN,
+            color = 0xFF000000.toInt(),
+            capStyle = null,
+            points = listOf(StrokePoint(0.0, 0.0, 0.1), StrokePoint(5.0, 0.0, 1.30), StrokePoint(10.0, 0.0, 1.34)),
+            uniformWidth = false,
+        )
+        val b = Stroke(
+            tool = Tool.PEN,
+            color = 0xFF000000.toInt(),
+            capStyle = null,
+            points = listOf(StrokePoint(0.0, 0.0, 0.1), StrokePoint(5.0, 0.0, 1.22), StrokePoint(10.0, 0.0, 1.25)),
+            uniformWidth = false,
+        )
+        assertEquals(1.41f, SelectionStyleSummary.of(listOf(a, b)).matchWidthSlot(slots))
+    }
 }

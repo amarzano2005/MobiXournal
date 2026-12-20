@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-selection-width-linestyle-highlight"
+title = "Fix selection pressure-stroke width slot match and Android line-style highlight refresh"
+description = "SelectionStyleSummary now uses 90th-percentile width and nearest-slot matching for pressure-sensitive strokes on Android and Desktop; DrawingSurfaceView.restyleSelection notifies selectionLiveTick so Android line-style and colour highlights refresh immediately."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "states: active width slot and line-style highlight refresh immediately after restyle and match pressure-sensitive strokes; parity: both Android and Desktop consume SelectionStyleSummary.matchWidthSlot; tests: SelectionStyleSummaryTest, Android guard suite (139), desktop tests pass."
+
+[[task]]
 id = "selection-style-highlight-and-shape-inspector"
 title = "Highlight active selection style and deduplicate shape inspector"
 description = "Wired SelectionStyleSummary across core/Android/Desktop selection popups to highlight active colour, width, and line style, and removed duplicate outline controls from both shape inspectors."
