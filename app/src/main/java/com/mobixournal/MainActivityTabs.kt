@@ -10,6 +10,7 @@ import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.render.PageThumbnail
 import com.mobixournal.render.PdfPageCache
 import com.mobixournal.render.blankDocument
+import com.mobixournal.render.capturePane0StandIn
 import com.mobixournal.render.captureStandInBitmap
 import com.mobixournal.render.clearSelection
 import com.mobixournal.render.pdfSourceFor
@@ -109,6 +110,9 @@ internal fun MainActivity.sendTabToOtherPane(index: Int, from: EditorPane, keepH
     if (!splitView.value) {
         val landingPage = source.document.pages.getOrNull(source.page)
             ?: source.document.pages.firstOrNull()
+        if (SplitStandInBus.pane0 == null) {
+            SplitStandInBus.pane0 = panes.firstOrNull()?.surface?.capturePane0StandIn(minScale = 0.45f, maxWidthPx = 720)
+        }
         SplitStandInBus.pane1Ready = false
         SplitStandInBus.state = SplitStandInState(page = landingPage, snapshot = null, tabId = newId)
     }
@@ -480,6 +484,12 @@ internal fun MainActivity.toggleSplitView() {
     val on = !splitView.value
     pendingSplitPersist?.let { window.decorView.removeCallbacks(it) }
     val right = panes.getOrNull(1)
+    if (SplitStandInBus.pane0 == null) {
+        SplitStandInBus.pane0 = panes.firstOrNull()?.surface?.capturePane0StandIn(
+            minScale = if (on) 0.45f else 1.0f,
+            maxWidthPx = if (on) 720 else 960,
+        )
+    }
     if (on) {
         // The new half opens **on a sheet of its own**: turning the split on is a request to work on two
         // documents, and a half holding nothing is a placeholder nobody asked for.
@@ -497,7 +507,7 @@ internal fun MainActivity.toggleSplitView() {
         SplitStandInBus.state = SplitStandInState(page = page, snapshot = reuseSnap, tabId = activeRight?.id)
     } else {
         val activeRight = right?.tabs?.active
-        val snap = right?.surface?.captureStandInBitmap()
+        val snap = right?.surface?.captureStandInBitmap(maxWidthPx = 720)
         val page = activeRight?.document?.pages?.getOrNull(activeRight.page)
             ?: activeRight?.document?.pages?.firstOrNull()
         SplitStandInBus.pane1Ready = false

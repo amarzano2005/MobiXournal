@@ -183,7 +183,6 @@ fun EditorTopBar(
     val searchProgress = rememberSearchOpenProgress(pane.searchOpen)
     var row1RightWindowX by remember { mutableFloatStateOf(0f) }
     var searchAnchorRightWindowX by remember { mutableFloatStateOf(0f) }
-    val splitP = splitProgressProvider().coerceIn(0f, 1f)
     val actions = @Composable {
         EditorDocumentActions(
             ui = ui, pane = pane, stripTabs = stripTabs, settings = settings,
@@ -202,7 +201,11 @@ fun EditorTopBar(
         SearchBarOverlay(pane = pane, progressProvider = { searchProgress.value }, endPaddingPx = endPaddingPx)
     }
     Surface(color = glassColor, modifier = modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth().frameClosingEdge(laneEdge, railOnLeft, alpha = 1f - splitP)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .frameClosingEdge(laneEdge, railOnLeft, alphaProvider = { 1f - splitProgressProvider().coerceIn(0f, 1f) }),
+        ) {
             Column {
                 if (tabsInline || ui.fullPage) {
                     Box(
@@ -224,7 +227,8 @@ fun EditorTopBar(
                 } else {
                     EditorAnimatedHeaderContent(
                         ui = ui, pane = pane, settings = settings!!, onSettingsChange = onSettingsChange!!,
-                        audio = audio, railOnLeft = railOnLeft, splitProgress = splitP,
+                        audio = audio, railOnLeft = railOnLeft, splitView = splitView,
+                        splitProgressProvider = splitProgressProvider,
                         onRowRightWindowX = { row1RightWindowX = it },
                         singleTabRow = { reservedEndDp ->
                             val startPad = if (railOnLeft) (SideToolbarModernTotalWidth - SideToolbarModernSlot) / 2 else 16.dp

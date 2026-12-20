@@ -2,7 +2,6 @@ package com.mobixournal.ui
 
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -64,8 +63,6 @@ import com.mobixournal.ui.theme.TabChipBorderLight
 import com.mobixournal.ui.theme.TabChipFillDark
 import com.mobixournal.ui.theme.TabChipFillLight
 import com.mobixournal.ui.theme.chromeIsDark
-import com.mobixournal.ui.theme.rememberChromeColor
-import com.mobixournal.ui.theme.rememberChromeInk
 import com.mobixournal.ui.theme.rememberGlassSurfaceColor
 
 /**
@@ -140,7 +137,7 @@ data class TabsUiState(
  * document back. Only a session with nothing open and nowhere else to put a document draws nothing.
  */
 @Composable
-fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier, borderless: Boolean = false) {
+fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier) {
     if (state.titles.isEmpty() && state.paneCount <= 1) return
     val scroll = rememberScrollState()
     // Where the selected chip sits inside the (scrollable) content, so a tab selected from elsewhere
@@ -158,10 +155,12 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier, borderless: Bool
         scroll.animateScrollTo(target.toInt().coerceIn(0, scroll.maxValue))
     }
     val isDark = chromeIsDark()
+    val isFocused = state.paneCount <= 1 || state.focused
+    val compactWidth = state.paneCount > 1
     // Keep "+" immediately after the last chip when the lane has room (weight fill = false), while
     // pinning it at the lane's right edge once tabs overflow horizontally.
     val transferLabels = tabTransferLabels(state.paneIndex, state.paneCount)
-    val paneA11y = if (borderless && state.paneCount > 1) {
+    val paneA11y = if (state.paneCount > 1) {
         Modifier.semantics {
             contentDescription = if (state.focused) {
                 "Pane ${state.paneIndex + 1}, focused"
@@ -172,11 +171,11 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier, borderless: Bool
     } else Modifier
     Row(
         modifier = modifier
-            .height(if (borderless) SPLIT_TAB_BAR_HEIGHT else TAB_STRIP_HEIGHT)
+            .height(TAB_STRIP_HEIGHT)
             .background(Color.Transparent)
             .then(paneA11y)
-            // Focus the pane on the initial pass, before a chip, the "+" or the badge handles the
-            // tap, so the action that follows (select, new, close) already belongs to this pane.
+            // Focus the pane on the initial pass, before a chip or the "+" handles the tap,
+            // so the action that follows (select, new, close) already belongs to this pane.
             .pointerInput(state.paneIndex) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -185,9 +184,6 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier, borderless: Bool
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.paneCount > 1 && !borderless) {
-            PaneBadge(number = state.paneIndex + 1, focused = state.focused, onClick = state.onFocus)
-        }
         val reorder = remember { ReorderListState() }
         LaunchedEffect(state.titles.size) { reorder.cancel() }
         Row(
@@ -204,17 +200,14 @@ fun TabStrip(state: TabsUiState, modifier: Modifier = Modifier, borderless: Bool
                     reorder = reorder,
                     index = index,
                     title = title,
-                    borderless = borderless,
+                    focused = isFocused,
+                    compactWidth = compactWidth,
                     transferLabels = transferLabels,
                     onActiveBounds = { left, width -> activeBounds = left to width },
                 )
             }
         }
-        if (borderless) {
-            BorderlessAddTabButton(focused = state.focused, onNew = state.onNew)
-        } else {
-            AddTabButton(isDark = isDark, onNew = state.onNew)
-        }
+        AddTabButton(isDark = isDark, focused = isFocused, onNew = state.onNew)
     }
 }
 
@@ -224,7 +217,8 @@ private fun TabStripEntry(
     reorder: ReorderListState,
     index: Int,
     title: String,
-    borderless: Boolean,
+    focused: Boolean,
+    compactWidth: Boolean,
     transferLabels: TabTransferLabels,
     onActiveBounds: (left: Float, width: Float) -> Unit,
 ) {
@@ -233,146 +227,23 @@ private fun TabStripEntry(
         index = index,
         count = state.titles.size,
         axis = ReorderAxis.Horizontal,
-        shape = if (borderless) CircleShape else RoundedCornerShape(TAB_CHIP_CORNER),
+        shape = RoundedCornerShape(TAB_CHIP_CORNER),
         liftedColor = Color.Transparent,
         restingColor = Color.Transparent,
         showLiftRim = false,
         showLiftShadow = false,
     ) {
-        if (borderless) {
-            BorderlessTabChip(
-                title = title, dirty = state.unsaved.getOrElse(index) { false },
-                dotColor = state.dotColors.getOrNull(index), selected = index == state.activeIndex,
-                focused = state.focused, canReorder = state.titles.size > 1,
-                onSelect = { state.onSelect(index) }, onClose = { state.onClose(index) },
-                onMove = { state.onMove(index) }, onMirror = { state.onMirror(index) },
-                onDragStart = { reorder.start(index) }, onDrag = { reorder.by(it) },
-                onDragEnd = { reorder.drop(state.titles.size)?.let { to -> state.onReorder(index, to) } },
-                onDragCancel = { reorder.cancel() }, transferLabels = transferLabels,
-                onBounds = onActiveBounds,
-            )
-        } else {
-            TabChip(
-                title = title, dirty = state.unsaved.getOrElse(index) { false },
-                dotColor = state.dotColors.getOrNull(index), selected = index == state.activeIndex,
-                canReorder = state.titles.size > 1,
-                onSelect = { state.onSelect(index) }, onClose = { state.onClose(index) },
-                onMove = { state.onMove(index) }, onMirror = { state.onMirror(index) },
-                onDragStart = { reorder.start(index) }, onDrag = { reorder.by(it) },
-                onDragEnd = { reorder.drop(state.titles.size)?.let { to -> state.onReorder(index, to) } },
-                onDragCancel = { reorder.cancel() }, transferLabels = transferLabels,
-                onBounds = onActiveBounds,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BorderlessAddTabButton(focused: Boolean, onNew: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val tint by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.onSurfaceVariant,
-        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
-        label = "SplitAddTint",
-    )
-    Box(
-        modifier = Modifier
-            .padding(start = 2.dp, end = 6.dp)
-            .size(28.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onNew),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            ChromeGlyph.ADD.imageVector(),
-            contentDescription = "New document",
-            modifier = Modifier.size(16.dp),
-            tint = tint,
+        TabChip(
+            title = title, dirty = state.unsaved.getOrElse(index) { false },
+            dotColor = state.dotColors.getOrNull(index), selected = index == state.activeIndex,
+            focused = focused, compactWidth = compactWidth, canReorder = state.titles.size > 1,
+            onSelect = { state.onSelect(index) }, onClose = { state.onClose(index) },
+            onMove = { state.onMove(index) }, onMirror = { state.onMirror(index) },
+            onDragStart = { reorder.start(index) }, onDrag = { reorder.by(it) },
+            onDragEnd = { reorder.drop(state.titles.size)?.let { to -> state.onReorder(index, to) } },
+            onDragCancel = { reorder.cancel() }, transferLabels = transferLabels,
+            onBounds = onActiveBounds,
         )
-    }
-}
-
-@Composable
-private fun BorderlessTabChip(
-    title: String,
-    dotColor: Int?,
-    dirty: Boolean,
-    selected: Boolean,
-    focused: Boolean,
-    canReorder: Boolean,
-    onSelect: () -> Unit,
-    onClose: () -> Unit,
-    onMove: () -> Unit,
-    onMirror: () -> Unit,
-    onDragStart: () -> Unit,
-    onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-    onDragCancel: () -> Unit,
-    transferLabels: TabTransferLabels,
-    onBounds: (left: Float, width: Float) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val isDark = chromeIsDark()
-    val chromeInk = rememberChromeInk()
-    var menuOpen by remember { mutableStateOf(false) }
-    val fillTarget = when {
-        selected && focused -> chromeInk.copy(alpha = if (isDark) 0.09f else 0.065f)
-        selected -> chromeInk.copy(alpha = if (isDark) 0.045f else 0.03f)
-        else -> Color.Transparent
-    }
-    val textTarget = when {
-        selected && focused -> colors.onSurface
-        selected -> colors.onSurfaceVariant
-        else -> colors.onSurfaceVariant.copy(alpha = 0.72f)
-    }
-    val fill by animateColorAsState(fillTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "SplitTabFill")
-    val ink by animateColorAsState(textTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "SplitTabInk")
-    val indicatorAlpha by animateFloatAsState(
-        if (selected && focused) 1f else 0f,
-        tween(DesignTokens.FADE_TRANSITION_MS),
-        label = "SplitTabIndicator",
-    )
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 2.dp, vertical = 4.dp)
-            .height(26.dp)
-            .onGloballyPositioned { if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat()) }
-            .clip(CircleShape)
-            .background(fill)
-            .clickable(onClick = onSelect)
-            .tabChipReorderOrMenu(canReorder, onDragStart, onDrag, onDragEnd, onDragCancel) { menuOpen = true },
-        contentAlignment = Alignment.Center,
-    ) {
-        TabChipMenu(menuOpen, { menuOpen = false }, transferLabels, onMove, onMirror)
-        Row(modifier = Modifier.padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (dotColor != null) {
-                Box(Modifier.padding(end = 6.dp).size(TAB_DOT_SIZE).clip(CircleShape).background(Color(dotColor)))
-            }
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = if (selected && focused) FontWeight.Medium else FontWeight.Normal,
-                color = ink,
-                modifier = Modifier.widthIn(max = 132.dp),
-            )
-            if (dirty) {
-                val dotTint = if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.55f)
-                Box(Modifier.padding(start = 5.dp).size(TAB_DIRTY_DOT).clip(CircleShape).background(dotTint))
-            }
-            TabCloseButton(title = title, selected = selected && focused, onClose = onClose, targetSize = 24.dp, iconSize = 13.dp)
-        }
-        if (indicatorAlpha > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 1.dp)
-                    .size(width = 18.dp, height = 2.dp)
-                    .clip(CircleShape)
-                    .background(colors.primary.copy(alpha = indicatorAlpha)),
-            )
-        }
     }
 }
 
@@ -419,7 +290,12 @@ private fun Modifier.tabChipReorderOrMenu(
 
 /** The strip's trailing "+", pinned outside the scrolling chips so it is always one tap away. */
 @Composable
-private fun AddTabButton(isDark: Boolean, onNew: () -> Unit) {
+private fun AddTabButton(isDark: Boolean, focused: Boolean = true, onNew: () -> Unit) {
+    val tint by animateColorAsState(
+        targetValue = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        label = "AddTabTint",
+    )
     Surface(
         shape = CircleShape,
         color = if (isDark) TabChipFillDark else TabChipFillLight,
@@ -431,47 +307,9 @@ private fun AddTabButton(isDark: Boolean, onNew: () -> Unit) {
                 ChromeGlyph.ADD.imageVector(),
                 contentDescription = "New document",
                 modifier = Modifier.size(TAB_NEW_ICON),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = tint,
             )
         }
-    }
-}
-
-/**
- * The pane's number, at the head of its strip, in split view: filled with the accent when this is
- * the pane the tools drive and hairline-outlined when it is the other one. It is the strip's answer
- * to "which half am I editing?" — the top bar and the rail are shared, so without it the only cue
- * was a tab row that silently swapped documents when the other canvas was touched.
- *
- * Tapping it focuses the pane, which is the same thing touching its canvas does.
- */
-@Composable
-private fun PaneBadge(number: Int, focused: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val ink = if (focused) colors.onPrimary else colors.onSurfaceVariant
-    Box(
-        modifier = Modifier
-            .padding(start = 8.dp, end = 2.dp)
-            .size(TAB_PANE_BADGE)
-            .clip(CircleShape)
-            .background(if (focused) colors.primary else Color.Transparent)
-            .then(
-                if (focused) Modifier
-                else Modifier.border(1.dp, colors.outlineVariant, CircleShape),
-            )
-            .clickable(onClick = onClick)
-            .semantics {
-                contentDescription =
-                    if (focused) "Pane $number, focused" else "Pane $number, tap to focus"
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "$number",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = ink,
-        )
     }
 }
 
@@ -489,6 +327,8 @@ private fun TabChip(
     dotColor: Int?,
     dirty: Boolean,
     selected: Boolean,
+    focused: Boolean,
+    compactWidth: Boolean,
     canReorder: Boolean,
     onSelect: () -> Unit,
     onClose: () -> Unit,
@@ -502,6 +342,17 @@ private fun TabChip(
     onBounds: (left: Float, width: Float) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val activeAndFocused = selected && focused
+    val textColor by animateColorAsState(
+        targetValue = if (activeAndFocused) colors.onSurface else colors.onSurfaceVariant,
+        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        label = "TabTextTint",
+    )
+    val dirtyTint by animateColorAsState(
+        targetValue = if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f),
+        animationSpec = tween(DesignTokens.FADE_TRANSITION_MS),
+        label = "TabDirtyTint",
+    )
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -510,7 +361,7 @@ private fun TabChip(
             .onGloballyPositioned {
                 if (selected) onBounds(it.positionInParent().x, it.size.width.toFloat())
             }
-            .tabChipInteractions(selected, onSelect)
+            .tabChipInteractions(selected = selected, focused = focused, onSelect = onSelect)
             .tabChipReorderOrMenu(canReorder, onDragStart, onDrag, onDragEnd, onDragCancel) { menuOpen = true }
             .padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -536,40 +387,41 @@ private fun TabChip(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 64.dp, max = 180.dp),
+            fontWeight = if (activeAndFocused) FontWeight.Medium else FontWeight.Normal,
+            color = textColor,
+            modifier = Modifier.widthIn(min = if (compactWidth) 48.dp else 64.dp, max = if (compactWidth) 152.dp else 180.dp),
         )
         if (dirty) {
-            // An **unsaved edit**, the same one readout the window wears on its strip: a single accent dot
-            // beside the label, gone the moment the file holds everything on the page. Not a control — the
-            // clickable thing beside it is the close glyph — so it has no hover, focus or disabled state
-            // (`docs/interface-contract.md` §6).
-            Box(Modifier.padding(start = 6.dp).size(TAB_DIRTY_DOT).clip(CircleShape).background(colors.primary))
+            // An **unsaved edit**, the same one readout the window wears on its strip: a single dot beside
+            // the label, gone the moment the file holds everything on the page. Not a control (`docs/interface-contract.md` §6).
+            Box(Modifier.padding(start = 6.dp).size(TAB_DIRTY_DOT).clip(CircleShape).background(dirtyTint))
         }
-        TabCloseButton(title = title, selected = selected, onClose = onClose)
+        TabCloseButton(title = title, selected = activeAndFocused, onClose = onClose)
     }
 }
 
 @Composable
 private fun Modifier.tabChipInteractions(
     selected: Boolean,
+    focused: Boolean,
     onSelect: () -> Unit,
 ): Modifier {
     val isDark = chromeIsDark()
     val shape = RoundedCornerShape(TAB_CHIP_CORNER)
     val glassColor = rememberGlassSurfaceColor()
     val hairlineColor = com.mobixournal.ui.theme.ModernTheme.hairlineBorder(isDark)
-    val background = if (selected) {
-        glassColor
-    } else {
-        glassColor.copy(alpha = if (isDark) 0.45f else 0.6f)
+    val bgTarget = when {
+        selected && focused -> glassColor
+        selected -> glassColor.copy(alpha = if (isDark) 0.72f else 0.85f)
+        else -> glassColor.copy(alpha = if (isDark) 0.45f else 0.6f)
     }
-    val borderColor = if (selected) {
+    val borderTarget = if (selected && focused) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
     } else {
         hairlineColor
     }
+    val background by animateColorAsState(bgTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "TabBg")
+    val borderColor by animateColorAsState(borderTarget, tween(DesignTokens.FADE_TRANSITION_MS), label = "TabBorder")
     return this
         .border(BorderStroke(1.dp, borderColor), shape)
         .clip(shape)
@@ -627,9 +479,6 @@ private val TAB_DOT_SIZE = 6.dp
 /** The unsaved-edit dot: the window's `DIRTY_DOT_DP`, so the same mark sits beside the label on either shell. */
 private val TAB_DIRTY_DOT = 6.dp
 
-/** The pane badge at the head of a split strip: a number that still fits the 38dp row. */
-private val TAB_PANE_BADGE = 20.dp
-
 /**
  * The strip's tap-target size. Below Material's 48dp minimum on purpose: the strip is deliberately
  * compact so it steals as little canvas as it can, and every target here is a wide chip or an icon
@@ -645,7 +494,7 @@ private val TAB_NEW_ICON = 18.dp
 private val TAB_CHIP_VERTICAL_PADDING = 3.dp
 
 /** The strip's height: a touch target's worth of tab, trimmed by two dp so the band stays slim. */
-private val TAB_STRIP_HEIGHT = TAB_TOUCH_TARGET + TAB_CHIP_VERTICAL_PADDING * 2 - 4.dp
+internal val TAB_STRIP_HEIGHT = TAB_TOUCH_TARGET + TAB_CHIP_VERTICAL_PADDING * 2 - 4.dp
 
 /** Corner of a tab chip — rounded enough to read as a pill, square enough to pack several. */
 private val TAB_CHIP_CORNER = 14.dp

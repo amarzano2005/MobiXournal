@@ -216,8 +216,9 @@ The design decisions worth keeping:
 - **One pane has focus; the chrome drives that pane.** A touch anywhere in a pane (observed on the
   pointer-input *initial* pass, so the canvas still receives the event) makes it active. There is no
   second toolbar and no per-pane menu — the single top bar and rail always act on the focused pane.
-  In split view each pane's borderless strip sits directly over its canvas (`SplitTabRow`), the focused
-  pane's active tab wears a soft tonal fill and `18×2dp` accent bar (unfocused stays quiet), and a touch
+  In split view each pane's strip sits directly over its canvas (`SplitTabRow`, `38dp`) using the
+  same `TabChip` and circular `AddTabButton` style as full view (focused pane keeps the `primary`
+  accent border and `+` tint; unfocused stays hairline-bordered and muted; no `1`/`2` badges), and a touch
   anywhere in a lane focuses that pane. Selecting a
   tab, adding one or closing one also focuses the pane it happened in, and a *move* to the other pane
   hands focus to the destination; a mirror leaves it where it was. An **empty lane keeps drawing**: its
@@ -283,4 +284,4 @@ The design decisions worth keeping:
 - **Which tabs are the same document is shown, not inferred.** `tabs/DocColors.kt` assigns a palette
   colour to every `docKey` open more than once across *both* panes, and `TabStrip` draws it as a dot;
   titles are file names, so they cannot distinguish "open twice" from "two files, one name".
-- The split position (`SplitLayout` in `ui/`) is a UI-only fraction clamped to keep each half at least 15% of the **usable workspace width** (excluding rail and open sidebar), deliberately **not** persisted. Both panes and `SplitTabRow` share `splitPaneSpans` around the `6dp` open gap. Dragging accumulates from gesture start with magnetic detents at `33%`, `50%`, and `67%`, a double-tap or accessibility action resets to 50/50, and `swapSplitPanes()` (`SplitGripPopover`) exchanges both tab sessions cleanly. `sendTabToOtherPane` seeds `SplitStandInBus` so long-press transfers animate in smoothly. Each half re-fits on resize and repaints after buffer allocation ([rendering.md](rendering.md)). Split state and focus survive process death; fraction restarts at 50/50.
+- The split position (`SplitLayout` in `ui/`) is a UI-only fraction clamped to keep each half at least 15% of the **usable workspace width** (excluding rail and open sidebar), deliberately **not** persisted. Both panes and `SplitTabRow` share `splitPaneSpans` around the `6dp` open gap. Dragging accumulates from gesture start with magnetic detents at `33%`, `50%`, and `67%`, a double-tap or accessibility action resets to 50/50, and `swapSplitPanes()` (`SplitGripPopover`) exchanges both tab sessions cleanly. `toggleSplitView` and `sendTabToOtherPane` seed `SplitStandInBus` (`Pane0StandInSnapshot` + cached Pane 1 bitmap) so Full View ↔ Split View glides at 120–144 Hz with zero per-frame recomposition or synchronous `SurfaceView.paint()` calls. Each half re-fits on resize and repaints after buffer allocation ([rendering.md](rendering.md)). Split state and focus survive process death; fraction restarts at 50/50.

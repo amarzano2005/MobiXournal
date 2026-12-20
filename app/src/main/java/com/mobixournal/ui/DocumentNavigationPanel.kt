@@ -164,6 +164,8 @@ internal fun DocumentNavigationWorkspace(
         val density = LocalDensity.current
         val railFullPx = with(density) { SideToolbarModernTotalWidth.toPx() }
         val laneFullPx = with(density) { width.toPx() }
+        val docRowPx = with(density) { HEADER_DOC_ROW_HEIGHT.toPx() }
+        val toolsRowPx = with(density) { HEADER_TOOLS_ROW_HEIGHT.toPx() }
         val splitTabFullPx = with(density) { SPLIT_TAB_BAR_HEIGHT.toPx() }
         val splitView = LocalSplitView.current
         val controller = LocalChromeInsetController.current
@@ -172,7 +174,6 @@ internal fun DocumentNavigationWorkspace(
             railFullPx = railFullPx, laneFullPx = laneFullPx, splitTabFullPx = splitTabFullPx,
             railOpen = railOpen, laneOpen = laneOpen, fullPage = ui.fullPage,
             splitView = splitView, railProgress = railProgress.value, laneProgress = laneProgress.value,
-            splitProgressProvider = splitProgressProvider,
         )
         val showLane by remember { derivedStateOf { laneProgress.value > 0.001f || latestLaneOpen } }
         val showRail by remember { derivedStateOf { railProgress.value > 0.001f || latestRailOpen } }
@@ -188,7 +189,13 @@ internal fun DocumentNavigationWorkspace(
 
         Box(Modifier.fillMaxSize().background(rememberChromeColor())) {
             canvas(Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().topInsetLayout { controller.topInsetPx.roundToInt() }) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .topInsetLayout {
+                        controller.liveHeaderBottomPx(latestSplitProgress(), docRowPx, toolsRowPx).roundToInt()
+                    },
+            ) {
                 if (showSplitTabs) {
                     SplitTabRow(
                         tabs = paneTabs,
@@ -244,12 +251,10 @@ private fun SyncNavigationInsets(
     splitView: Boolean,
     railProgress: Float,
     laneProgress: Float,
-    splitProgressProvider: () -> Float,
 ) {
     val latestRail by rememberUpdatedState(railProgress)
     val latestLane by rememberUpdatedState(laneProgress)
     val latestSplitView by rememberUpdatedState(splitView)
-    val latestSplitProgress by rememberUpdatedState(splitProgressProvider)
     LaunchedEffect(controller, railOnLeft, compact, railFullPx, laneFullPx, railOpen, laneOpen) {
         snapshotFlow { latestRail to latestLane }.collectLatest { (rp, lp) ->
             val railPx = railFullPx * rp
@@ -264,11 +269,16 @@ private fun SyncNavigationInsets(
     }
     LaunchedEffect(controller, splitTabFullPx, fullPage) {
         snapshotFlow {
-            Triple(latestSplitProgress().coerceIn(0f, 1f), controller.topReveal, latestSplitView)
-        }.collectLatest { (p, topReveal, split) ->
-            val liveTabH = if (fullPage) 0f else splitTabFullPx * p * topReveal
+            Triple(controller.topReveal, latestSplitView, controller.splitTransitioning)
+        }.collectLatest { (topReveal, split, transitioning) ->
+            if (transitioning) return@collectLatest
+            val liveTabH = if (fullPage || !split) 0f else splitTabFullPx * topReveal
             val settledTabH = if (!fullPage && split) splitTabFullPx else 0f
-            controller.updateSplitProgress(progress = p, tabBarHeightPx = liveTabH, settledTabBarHeightPx = settledTabH)
+            controller.updateSplitProgress(
+                progress = if (split) 1f else 0f,
+                tabBarHeightPx = liveTabH,
+                settledTabBarHeightPx = settledTabH,
+            )
         }
     }
 }

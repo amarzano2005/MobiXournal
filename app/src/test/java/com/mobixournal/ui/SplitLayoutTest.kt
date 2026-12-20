@@ -119,6 +119,85 @@ class SplitLayoutTest {
         assertEquals(workspaceWithSidebar, leftB + handle + rightB, EPSILON)
     }
 
+    @Test
+    fun `computePane0StandInRect anchors top when unscrolled across open and close`() {
+        val capturedW = 1000f
+        val capturedH = 600f
+        val extraBottom = 400f
+        val totalH = 720f
+
+        val atStart = computePane0StandInRect(
+            capturedUsableW = capturedW,
+            capturedUsableH = capturedH,
+            extraTopPx = 0f,
+            extraBottomPx = extraBottom,
+            centerVerticalAnchor = false,
+            liveUsableW = 1000f,
+            liveTopPx = 90f,
+            totalHeightPx = totalH,
+        )
+        assertEquals(0f, atStart.left, EPSILON)
+        assertEquals(1000f, atStart.right, EPSILON)
+        assertEquals(90f, atStart.top, EPSILON)
+        assertEquals(1090f, atStart.bottom, EPSILON)
+
+        val atMid = computePane0StandInRect(
+            capturedUsableW = capturedW,
+            capturedUsableH = capturedH,
+            extraTopPx = 0f,
+            extraBottomPx = extraBottom,
+            centerVerticalAnchor = false,
+            liveUsableW = 750f,
+            liveTopPx = 87f,
+            totalHeightPx = totalH,
+        )
+        assertEquals(0f, atMid.left, EPSILON)
+        assertEquals(750f, atMid.right, EPSILON)
+        assertEquals(87f, atMid.top, EPSILON)
+        assertEquals(87f + 1000f * 0.75f, atMid.bottom, EPSILON)
+
+        val atEnd = computePane0StandInRect(
+            capturedUsableW = capturedW,
+            capturedUsableH = capturedH,
+            extraTopPx = 0f,
+            extraBottomPx = extraBottom,
+            centerVerticalAnchor = false,
+            liveUsableW = 500f,
+            liveTopPx = 84f,
+            totalHeightPx = totalH,
+        )
+        assertEquals(0f, atEnd.left, EPSILON)
+        assertEquals(500f, atEnd.right, EPSILON)
+        assertEquals(84f, atEnd.top, EPSILON)
+        assertEquals(84f + 1000f * 0.5f, atEnd.bottom, EPSILON)
+    }
+
+    @Test
+    fun `computePane0StandInRect preserves vertical center when scrolled`() {
+        val capturedW = 1000f
+        val capturedH = 600f
+        val extraTop = 300f
+        val extraBottom = 300f
+        val totalH = 720f
+
+        for ((liveW, liveTop) in listOf(1000f to 90f, 750f to 87f, 500f to 84f)) {
+            val rect = computePane0StandInRect(
+                capturedUsableW = capturedW,
+                capturedUsableH = capturedH,
+                extraTopPx = extraTop,
+                extraBottomPx = extraBottom,
+                centerVerticalAnchor = true,
+                liveUsableW = liveW,
+                liveTopPx = liveTop,
+                totalHeightPx = totalH,
+            )
+            val expectedCenter = liveTop + (totalH - liveTop) / 2f
+            val actualCenter = (rect.top + rect.bottom) / 2f
+            assertEquals(expectedCenter, actualCenter, EPSILON)
+            assertEquals(liveW, rect.right - rect.left, EPSILON)
+        }
+    }
+
     private companion object {
         const val EPSILON = 0.0001f
     }

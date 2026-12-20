@@ -28,7 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.ui.theme.rememberCanvasChromeColors
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -145,6 +144,9 @@ fun SplitLayout(
     val density = LocalDensity.current
     val controller = LocalChromeInsetController.current
     val handlePx = with(density) { SPLIT_HANDLE_WIDTH.toPx() }
+    val docRowPx = with(density) { HEADER_DOC_ROW_HEIGHT.toPx() }
+    val toolsRowPx = with(density) { HEADER_TOOLS_ROW_HEIGHT.toPx() }
+    val splitTabPx = with(density) { SPLIT_TAB_BAR_HEIGHT.toPx() }
     val leftInsetPx = controller.settledLeftPx
     val rightInsetPx = controller.settledRightPx
     val workspaceWidthPx = (totalWidthPx - leftInsetPx - rightInsetPx).coerceAtLeast(1f)
@@ -155,11 +157,29 @@ fun SplitLayout(
     val rightDp = with(density) { rightInsetPx.toDp() }
     val seamCenterXPx = firstPx + handlePx / 2f
 
-    SyncSplitPaneInsets(controller, splitView, overlaySpanPx, rightInsetPx, splitProgressProvider)
-
     val showOverlay by remember { derivedStateOf { latestProgress() > 0.005f || latestSplitView } }
     val mountSecond by remember { derivedStateOf { latestSplitView && latestProgress() >= 0.998f } }
     val showHandle by remember { derivedStateOf { latestSplitView && latestProgress() > 0.78f } }
+    val splitTransitioning by remember {
+        derivedStateOf {
+            val p = latestProgress()
+            if (latestSplitView) p < 0.998f else p > 0.002f
+        }
+    }
+    LaunchedEffect(controller, splitTransitioning) {
+        controller.splitTransitioning = splitTransitioning
+        if (!splitTransitioning) SplitStandInBus.pane0 = null
+    }
+    SyncSplitPaneInsets(
+        controller = controller, splitView = splitView, splitTransitioning = splitTransitioning,
+        dragging = dragging, overlaySpanPx = overlaySpanPx, workspaceRightPx = rightInsetPx,
+        docRowPx = docRowPx, toolsRowPx = toolsRowPx, splitTabPx = splitTabPx,
+    )
+    val settledSplitPaneTopPx = if (controller.animatedHeaderActive) {
+        controller.statusBarTopPx + toolsRowPx + splitTabPx
+    } else {
+        controller.settledPaneTopInsetPx()
+    }
     val deskColor = Color(rememberCanvasChromeColors().backdrop)
 
     Box(
@@ -175,6 +195,17 @@ fun SplitLayout(
                     .padding(start = leftDp, end = rightDp)
                     .graphicsLayer { clip = true },
             ) {
+                val pane0StandIn = SplitStandInBus.pane0
+                if (splitTransitioning && pane0StandIn != null && !pane0StandIn.bitmap.isRecycled) {
+                    SplitPane0StandIn(
+                        standIn = pane0StandIn,
+                        workspaceWidthPx = workspaceWidthPx,
+                        overlaySpanPx = overlaySpanPx,
+                        splitProgressProvider = latestProgress,
+                        liveTopPxProvider = { controller.livePaneTopPx(latestProgress(), docRowPx, toolsRowPx, splitTabPx) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -193,8 +224,8 @@ fun SplitLayout(
                         if (!mountSecond || !SplitStandInBus.pane1Ready) {
                             SplitPaneStandIn(
                                 standIn = SplitStandInBus.state,
-                                topInsetPxProvider = { controller.paneTopInsetPx() },
-                                rightInsetPxProvider = { 0f },
+                                topInsetPx = settledSplitPaneTopPx,
+                                rightInsetPx = 0f,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -223,34 +254,47 @@ fun SplitLayout(
 private fun SyncSplitPaneInsets(
     controller: ChromeInsetController,
     splitView: Boolean,
+    splitTransitioning: Boolean,
+    dragging: Boolean,
     overlaySpanPx: Float,
     workspaceRightPx: Float,
-    splitProgressProvider: () -> Float,
+    docRowPx: Float,
+    toolsRowPx: Float,
+    splitTabPx: Float,
 ) {
-    val latestSplitView by rememberUpdatedState(splitView)
     val latestSpan by rememberUpdatedState(overlaySpanPx)
     val latestRight by rememberUpdatedState(workspaceRightPx)
-    val latestProgress by rememberUpdatedState(splitProgressProvider)
-    LaunchedEffect(controller) {
-        snapshotFlow {
-            val split = latestSplitView
-            val p = latestProgress().coerceIn(0f, 1f)
-            val span = latestSpan
-            val right = latestRight
-            SplitInsetFrame(split = split, progress = p, span = span, right = right)
-        }.collectLatest { (split, p, span, right) ->
-            val animating = p in 0.002f..0.998f
-            val liveRight = right + span * p
-            val settledRight = if (split) right + span else right
-            controller.updateSplit(
-                insetPx = if (p > 0.001f) liveRight else 0f,
-                settledPx = if (split) settledRight else 0f,
-                animating = animating,
-            )
+    val latestTransitioning by rememberUpdatedState(splitTransitioning)
+    LaunchedEffect(controller, splitView) {
+        if (!latestTransitioning) return@LaunchedEffect
+        withFrameNanos { }
+        val targetRight = if (splitView) latestRight + latestSpan else 0f
+        if (controller.animatedHeaderActive) {
+            val targetTop = if (splitView) {
+                controller.statusBarTopPx + toolsRowPx
+            } else {
+                controller.statusBarTopPx + docRowPx + toolsRowPx
+            }
+            val targetSplitTab = if (splitView) splitTabPx else 0f
+            controller.applySettledSplitChrome(targetTop, targetSplitTab, targetRight)
+        } else {
+            controller.updateSplit(insetPx = targetRight, settledPx = targetRight, dragging = false)
         }
     }
+    LaunchedEffect(controller, splitView, splitTransitioning, overlaySpanPx, workspaceRightPx, dragging) {
+        if (splitTransitioning) return@LaunchedEffect
+        val targetRight = if (splitView) workspaceRightPx + overlaySpanPx else 0f
+        controller.updateSplit(
+            insetPx = targetRight,
+            settledPx = targetRight,
+            dragging = splitView && dragging,
+        )
+    }
     DisposableEffect(controller) {
-        onDispose { controller.updateSplit(insetPx = 0f, settledPx = 0f, animating = false) }
+        onDispose {
+            controller.splitTransitioning = false
+            controller.updateSplit(insetPx = 0f, settledPx = 0f, dragging = false)
+        }
     }
 }
 
@@ -444,10 +488,3 @@ private fun SplitGripPill(active: Boolean) {
 }
 
 private val Capsule = RoundedCornerShape(percent = 50)
-
-private data class SplitInsetFrame(
-    val split: Boolean,
-    val progress: Float,
-    val span: Float,
-    val right: Float,
-)

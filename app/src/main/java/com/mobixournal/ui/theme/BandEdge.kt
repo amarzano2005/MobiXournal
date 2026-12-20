@@ -32,13 +32,19 @@ import androidx.compose.ui.unit.dp
  * them, exactly as a band's edge does — it is the band's own bottom, not a layer between two bands.
  */
 @Composable
-fun Modifier.bandClosingEdge(startInset: Dp = 0.dp, endInset: Dp = 0.dp, alpha: Float = 1f): Modifier {
-    val effectiveAlpha = alpha.coerceIn(0f, 1f)
-    val ink = MaterialTheme.colorScheme.scrim.copy(alpha = bandShadowAlpha(chromeIsDark()) * effectiveAlpha)
+fun Modifier.bandClosingEdge(
+    startInset: Dp = 0.dp,
+    endInset: Dp = 0.dp,
+    alphaProvider: () -> Float = { 1f },
+): Modifier {
+    val baseInk = MaterialTheme.colorScheme.scrim
+    val baseAlpha = bandShadowAlpha(chromeIsDark())
     val depth = ModernTheme.bandShadowDp
     return drawWithContent {
         drawContent()
+        val effectiveAlpha = alphaProvider().coerceIn(0f, 1f)
         if (effectiveAlpha <= 0.001f) return@drawWithContent
+        val ink = baseInk.copy(alpha = baseAlpha * effectiveAlpha)
         val strip = depth.toPx()
         val left = startInset.roundToPx().toFloat()
         val right = size.width - endInset.roundToPx().toFloat()
@@ -87,10 +93,14 @@ fun Modifier.bandClosingEdge(startInset: Dp = 0.dp, endInset: Dp = 0.dp, alpha: 
  *   across the band's whole width.
  */
 @Composable
-fun Modifier.frameClosingEdge(laneWidth: Dp, laneOnLeft: Boolean, alpha: Float = 1f): Modifier = bandClosingEdge(
+fun Modifier.frameClosingEdge(
+    laneWidth: Dp,
+    laneOnLeft: Boolean,
+    alphaProvider: () -> Float = { 1f },
+): Modifier = bandClosingEdge(
     startInset = if (laneOnLeft) laneWidth else 0.dp,
     endInset = if (laneOnLeft) 0.dp else laneWidth,
-    alpha = alpha,
+    alphaProvider = alphaProvider,
 )
 
 /**

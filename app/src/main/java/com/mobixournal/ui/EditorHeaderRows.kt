@@ -5,20 +5,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -34,8 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.ui.theme.LocalChromeLayoutPolicy
-import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberChromeInk
+import kotlin.math.roundToInt
 
 /** Height of Row 1 (document tabs & naked header controls), below the status-bar inset. */
 internal val HEADER_DOC_ROW_HEIGHT = 44.dp
@@ -43,8 +44,8 @@ internal val HEADER_DOC_ROW_HEIGHT = 44.dp
 /** Height of Row 2 (corner active-tool ring + dedicated STEM dock + horizontal Audio capsule). */
 internal val HEADER_TOOLS_ROW_HEIGHT = 46.dp
 
-/** Height of the borderless workspace-aligned tab strip shown directly over both split canvases. */
-internal val SPLIT_TAB_BAR_HEIGHT = 34.dp
+/** Height of the workspace-aligned tab strip shown directly over both split canvases (matches full view). */
+internal val SPLIT_TAB_BAR_HEIGHT = TAB_STRIP_HEIGHT
 
 /**
  * Row 1 right-hand document and navigation actions: naked glyphs at rest directly on the header band,
@@ -179,70 +180,76 @@ internal fun EditorToolsStripRow(
     onSettingsChange: (AppSettings) -> Unit,
     audio: AudioUiState,
     railOnLeft: Boolean,
-    endReservedDp: Dp = 0.dp,
-    dividerAlpha: Float = 0f,
+    splitView: Boolean = false,
+    actionsWidthPx: Int = 0,
+    dividerWidthPx: Int = 0,
+    splitProgressProvider: () -> Float = { if (splitView) 1f else 0f },
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    var audioWidthPx by remember { mutableIntStateOf(0) }
     val styleCallbacks = rememberToolbarStyleCallbacks(ui, pane.surface, settings, onSettingsChange)
     val indicator = @Composable {
         StandaloneToolIndicator(
-            ui = ui,
-            displayedTool = pane.heldBarrelTool ?: ui.tool,
-            styleCallbacks = styleCallbacks,
-            triangleKind = settings.triangleKind,
-            trapezoidKind = settings.trapezoidKind,
+            ui = ui, displayedTool = pane.heldBarrelTool ?: ui.tool, styleCallbacks = styleCallbacks,
+            triangleKind = settings.triangleKind, trapezoidKind = settings.trapezoidKind,
         )
     }
     val audioPill = @Composable {
         AudioMiniCapsule(
-            audio = audio,
-            tool = ui.tool,
-            vertical = false,
-            frameless = true,
+            audio = audio, tool = ui.tool, vertical = false, frameless = true,
             onTool = { newTool -> pane.surface?.activateTool(newTool, ui, settings, onSettingsChange) },
         )
     }
     val showAudioCapsule = !LocalChromeLayoutPolicy.current.isCompact || audio.recording || audio.playing || audio.clipOn
-    val fadingDivider = @Composable {
-        if (dividerAlpha > 0.01f) {
-            Box(Modifier.graphicsLayer { alpha = dividerAlpha }) { TopBarToolDivider(air = 4.dp) }
-        }
-    }
+    val audioEndReserveDp = if (showAudioCapsule) with(density) { audioWidthPx.toDp() } + 8.dp else 0.dp
+    val splitReservePx = actionsWidthPx + dividerWidthPx
+    val splitEndReserveDp = if (splitView) with(density) { splitReservePx.toDp() } + 4.dp else 0.dp
+    val toolsEndReserveDp = if (railOnLeft) audioEndReserveDp + splitEndReserveDp else splitEndReserveDp
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(HEADER_TOOLS_ROW_HEIGHT),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (railOnLeft) {
-            indicator()
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
+    Box(modifier = modifier.fillMaxWidth().height(HEADER_TOOLS_ROW_HEIGHT)) {
+        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            if (railOnLeft) {
+                indicator()
+                Box(
+                    modifier = Modifier.weight(1f).padding(end = toolsEndReserveDp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
+                }
+            } else {
+                if (showAudioCapsule) {
+                    Box(modifier = Modifier.padding(start = 8.dp)) { audioPill() }
+                }
+                Box(
+                    modifier = Modifier.weight(1f).padding(end = toolsEndReserveDp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
+                }
+                indicator()
             }
-            if (showAudioCapsule) {
-                Box(modifier = Modifier.padding(end = if (endReservedDp > 0.dp) 2.dp else 8.dp)) { audioPill() }
+        }
+        if (railOnLeft && showAudioCapsule) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp)
+                    .onSizeChanged { if (it.width > 0) audioWidthPx = it.width }
+                    .graphicsLayer {
+                        val p = splitProgressProvider().coerceIn(0f, 1f)
+                        translationX = -(splitReservePx + with(density) { 4.dp.toPx() }) * p
+                    },
+            ) {
+                audioPill()
             }
-            fadingDivider()
-            if (endReservedDp > 0.dp) Spacer(Modifier.width(endReservedDp))
-        } else {
-            if (showAudioCapsule) {
-                Box(modifier = Modifier.padding(start = 8.dp)) { audioPill() }
-            }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                TopBarToolsRow(ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange)
-            }
-            fadingDivider()
-            if (endReservedDp > 0.dp) Spacer(Modifier.width(endReservedDp))
-            indicator()
         }
     }
 }
 
 /**
- * Choreographs the header between single-pane (2 rows, 90 dp) and split view (1 unified 46 dp row):
- * the single-pane tab strip fades down while the tools row and rail glide upward by 44 dp in exact
- * lockstep with [splitProgress], keeping [actionsContent] and [searchOverlay] anchored cleanly.
+ * Choreographs the header between single-pane (2 rows, 90 dp) and split view (1 unified 46 dp row)
+ * strictly in layout/draw phases (zero per-frame recomposition or `onSizeChanged` feedback loops).
  */
 @Composable
 internal fun EditorAnimatedHeaderContent(
@@ -252,41 +259,54 @@ internal fun EditorAnimatedHeaderContent(
     onSettingsChange: (AppSettings) -> Unit,
     audio: AudioUiState,
     railOnLeft: Boolean,
-    splitProgress: Float,
+    splitView: Boolean,
+    splitProgressProvider: () -> Float,
     onRowRightWindowX: (Float) -> Unit,
     singleTabRow: @Composable (reservedEndDp: Dp) -> Unit,
     actionsContent: @Composable () -> Unit,
     searchOverlay: @Composable () -> Unit,
 ) {
+    val controller = LocalChromeInsetController.current
+    DisposableEffect(controller) {
+        controller.animatedHeaderActive = true
+        onDispose { controller.animatedHeaderActive = false }
+    }
     val density = LocalDensity.current
-    val p = splitProgress.coerceIn(0f, 1f)
-    val row1Px = with(density) { HEADER_DOC_ROW_HEIGHT.toPx() }
+    val docRowPx = with(density) { HEADER_DOC_ROW_HEIGHT.toPx() }
+    val toolsRowPx = with(density) { HEADER_TOOLS_ROW_HEIGHT.toPx() }
+    val fullHeightPx = (docRowPx + toolsRowPx).roundToInt()
     val railWidthPx = with(density) { SideToolbarModernTotalWidth.toPx() }
     val tabSlidePx = with(density) { 10.dp.toPx() }
+    val centerShiftYPx = with(density) { 1.dp.toPx() }
     var actionsWidthPx by remember { mutableIntStateOf(0) }
-    val bodyHeightDp = HEADER_TOOLS_ROW_HEIGHT + HEADER_DOC_ROW_HEIGHT * (1f - p)
-    val reservedEndDp = with(density) { (actionsWidthPx * p).toDp() }
+    var dividerWidthPx by remember { mutableIntStateOf(0) }
     val singleActionsEndDp = with(density) { actionsWidthPx.toDp() }
-    val dividerAlpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f)
-    val actionsShiftX = if (!railOnLeft) -railWidthPx * p else 0f
+    val latestSplitProgress by rememberUpdatedState(splitProgressProvider)
+    val showSingleTabRow by remember { derivedStateOf { latestSplitProgress() < 0.5f } }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .stableStatusBarsPadding()
-            .height(bodyHeightDp)
             .clipToBounds()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = fullHeightPx, maxHeight = fullHeightPx))
+                val p = latestSplitProgress().coerceIn(0f, 1f)
+                val clipH = (toolsRowPx + docRowPx * (1f - p)).roundToInt().coerceIn(1, fullHeightPx)
+                layout(placeable.width, clipH) { placeable.placeRelative(0, 0) }
+            }
             .onGloballyPositioned { coords ->
                 onRowRightWindowX(coords.positionInWindow().x + coords.size.width)
             },
     ) {
-        if (p < 0.99f) {
+        if (showSingleTabRow) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(HEADER_DOC_ROW_HEIGHT)
                     .align(Alignment.TopStart)
                     .graphicsLayer {
+                        val p = latestSplitProgress().coerceIn(0f, 1f)
                         alpha = (1f - p * 2.2f).coerceIn(0f, 1f)
                         translationY = p * tabSlidePx
                     },
@@ -295,33 +315,51 @@ internal fun EditorAnimatedHeaderContent(
             }
         }
         EditorToolsStripRow(
-            ui = ui,
-            pane = pane,
-            settings = settings,
-            onSettingsChange = onSettingsChange,
-            audio = audio,
-            railOnLeft = railOnLeft,
-            endReservedDp = reservedEndDp,
-            dividerAlpha = dividerAlpha,
+            ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange,
+            audio = audio, railOnLeft = railOnLeft, splitView = splitView,
+            actionsWidthPx = actionsWidthPx, dividerWidthPx = dividerWidthPx,
+            splitProgressProvider = splitProgressProvider,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .graphicsLayer { translationY = (1f - p) * row1Px },
+                .graphicsLayer {
+                    val p = latestSplitProgress().coerceIn(0f, 1f)
+                    translationY = (1f - p) * docRowPx
+                },
         )
-        Box(
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .height(HEADER_DOC_ROW_HEIGHT + (HEADER_TOOLS_ROW_HEIGHT - HEADER_DOC_ROW_HEIGHT) * p)
+                .height(HEADER_DOC_ROW_HEIGHT)
                 .padding(end = 4.dp)
-                .graphicsLayer { translationX = actionsShiftX }
-                .onSizeChanged { if (it.width > 0) actionsWidthPx = it.width },
-            contentAlignment = Alignment.CenterEnd,
+                .graphicsLayer {
+                    val p = latestSplitProgress().coerceIn(0f, 1f)
+                    translationX = if (!railOnLeft) -railWidthPx * p else 0f
+                    translationY = p * centerShiftYPx
+                },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            actionsContent()
+            Box(
+                modifier = Modifier
+                    .onSizeChanged { if (it.width > 0) dividerWidthPx = it.width }
+                    .graphicsLayer {
+                        val p = latestSplitProgress().coerceIn(0f, 1f)
+                        alpha = ((p - 0.5f) * 2f).coerceIn(0f, 1f)
+                    },
+            ) {
+                TopBarToolDivider(air = 4.dp)
+            }
+            Box(
+                modifier = Modifier.onSizeChanged { if (it.width > 0) actionsWidthPx = it.width },
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                actionsContent()
+            }
         }
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .height(HEADER_DOC_ROW_HEIGHT + (HEADER_TOOLS_ROW_HEIGHT - HEADER_DOC_ROW_HEIGHT) * p),
+                .height(HEADER_DOC_ROW_HEIGHT)
+                .graphicsLayer { translationY = latestSplitProgress().coerceIn(0f, 1f) * centerShiftYPx },
             contentAlignment = Alignment.CenterEnd,
         ) {
             searchOverlay()

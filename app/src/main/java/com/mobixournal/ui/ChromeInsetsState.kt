@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -74,6 +75,8 @@ internal class ChromeInsetController {
     var topAnimating by mutableStateOf(false)
     var settledTopPx by mutableFloatStateOf(0f)
     var topReveal by mutableFloatStateOf(1f)
+    var statusBarTopPx by mutableIntStateOf(0)
+    var animatedHeaderActive by mutableStateOf(false)
     /** Draw-phase opacity/micro-slide reveal (0..1) for top bar and side rail during Home ↔ Editor transitions. */
     var entryReveal by mutableFloatStateOf(1f)
 
@@ -86,10 +89,28 @@ internal class ChromeInsetController {
     var splitProgress by mutableFloatStateOf(0f)
     var splitTabBarHeightPx by mutableFloatStateOf(0f)
     var settledSplitTabBarHeightPx by mutableFloatStateOf(0f)
-    var splitAnimating: Boolean = false
+    var splitTransitioning by mutableStateOf(false)
+    var splitDragging: Boolean = false
+    val splitAnimating: Boolean get() = splitTransitioning || splitDragging
     var splitRightInsetPx: Float = 0f
     var settledSplitRightPx by mutableFloatStateOf(0f)
     private val liveListeners = LinkedHashMap<Int, () -> Unit>()
+
+    fun liveHeaderBottomPx(splitProgress: Float, docRowPx: Float, toolsRowPx: Float): Float {
+        if (!animatedHeaderActive) return topInsetPx
+        val p = splitProgress.coerceIn(0f, 1f)
+        return (statusBarTopPx + toolsRowPx + docRowPx * (1f - p)) * topReveal
+    }
+
+    fun livePaneTopPx(
+        splitProgress: Float,
+        docRowPx: Float,
+        toolsRowPx: Float,
+        splitTabPx: Float,
+    ): Float {
+        val p = splitProgress.coerceIn(0f, 1f)
+        return liveHeaderBottomPx(p, docRowPx, toolsRowPx) + splitTabPx * p * topReveal
+    }
 
     fun paneTopInsetPx(): Float = topInsetPx + splitTabBarHeightPx
 
@@ -103,16 +124,25 @@ internal class ChromeInsetController {
         liveListeners.remove(paneIndex)
     }
 
-    fun updateSplit(insetPx: Float, settledPx: Float, animating: Boolean) {
+    fun updateSplit(insetPx: Float, settledPx: Float, dragging: Boolean) {
         val changed = splitRightInsetPx != insetPx ||
-            splitAnimating != animating ||
-            (!animating && settledSplitRightPx != settledPx)
+            splitDragging != dragging ||
+            settledSplitRightPx != settledPx
         splitRightInsetPx = insetPx
-        splitAnimating = animating
-        if (!animating && settledSplitRightPx != settledPx) {
-            settledSplitRightPx = settledPx
-        }
+        splitDragging = dragging
+        settledSplitRightPx = settledPx
         if (changed) liveListeners.values.forEach { it() }
+    }
+
+    fun applySettledSplitChrome(topPx: Float, splitTabPx: Float, splitRightPx: Float) {
+        topInsetPx = topPx
+        settledTopPx = topPx
+        splitTabBarHeightPx = splitTabPx
+        settledSplitTabBarHeightPx = splitTabPx
+        splitRightInsetPx = splitRightPx
+        settledSplitRightPx = splitRightPx
+        splitDragging = false
+        liveListeners.values.forEach { it() }
     }
 
     fun updateSplitProgress(progress: Float, tabBarHeightPx: Float, settledTabBarHeightPx: Float) {
@@ -129,7 +159,7 @@ internal class ChromeInsetController {
         topPx = paneTopInsetPx(),
         rightPx = rightInsetPx,
         bottomPx = 0f,
-        animating = topAnimating || sideAnimating || splitAnimating,
+        animating = topAnimating || sideAnimating || splitDragging,
     )
 
     fun settledSnapshot(): CanvasChromeInsets = CanvasChromeInsets(
@@ -142,7 +172,7 @@ internal class ChromeInsetController {
 
     fun snapshotForPane(paneIndex: Int, splitView: Boolean): CanvasChromeInsets {
         val topPx = paneTopInsetPx()
-        val anim = topAnimating || sideAnimating || splitAnimating
+        val anim = topAnimating || sideAnimating || splitDragging
         if (paneIndex == 1) {
             // Pane 1 is bounded strictly inside the workspace rectangle [workspaceLeft .. W - workspaceRight].
             return CanvasChromeInsets(leftPx = 0f, topPx = topPx, rightPx = 0f, bottomPx = 0f, animating = anim)
@@ -197,9 +227,13 @@ internal fun Modifier.blockCanvasPointers(): Modifier = pointerInput(Unit) {
 @Composable
 internal fun Modifier.stableStatusBarsPadding(): Modifier {
     val density = LocalDensity.current
+    val controller = LocalChromeInsetController.current
     val topPx = WindowInsets.statusBars.getTop(density)
     var latchedTopPx by remember { mutableIntStateOf(0) }
     if (topPx > latchedTopPx) latchedTopPx = topPx
+    SideEffect {
+        if (controller.statusBarTopPx != latchedTopPx) controller.statusBarTopPx = latchedTopPx
+    }
     return padding(top = with(density) { latchedTopPx.toDp() })
         .consumeWindowInsets(WindowInsets.statusBars)
 }
@@ -285,22 +319,28 @@ internal fun AnimatedEditorTopBarHost(
     content: @Composable () -> Unit,
 ) {
     var measuredHeightPx by remember { mutableIntStateOf(0) }
+    val latestMeasuredPx = remember { intArrayOf(0) }
     val latestVisible by rememberUpdatedState(visible)
     val progress = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = chromeSlideSpring(),
         label = "TopBarChrome",
     )
+    LaunchedEffect(controller.splitTransitioning) {
+        if (!controller.splitTransitioning && latestMeasuredPx[0] > 0) {
+            measuredHeightPx = latestMeasuredPx[0]
+        }
+    }
     LaunchedEffect(controller, visible) {
         snapshotFlow {
-            val p = progress.value
-            val h = measuredHeightPx
-            Triple(p, h, visible)
+            Triple(progress.value, measuredHeightPx, visible)
         }.collectLatest { (p, h, vis) ->
-            controller.topInsetPx = if (h > 0) h * p else 0f
             controller.topReveal = p.coerceIn(0f, 1f)
             controller.topAnimating = p in 0.001f..0.999f
-            controller.settledTopPx = if (vis && h > 0) h.toFloat() else 0f
+            if (!controller.splitTransitioning) {
+                controller.topInsetPx = if (h > 0) h * p else 0f
+                controller.settledTopPx = if (vis && h > 0) h.toFloat() else 0f
+            }
         }
     }
     val showBar by remember { derivedStateOf { progress.value > 0.001f || latestVisible } }
@@ -310,8 +350,11 @@ internal fun AnimatedEditorTopBarHost(
             modifier = modifier
                 .fillMaxWidth()
                 .onSizeChanged {
-                    if (it.height > 0 && (measuredHeightPx == 0 || (latestVisible && progress.value > 0.95f))) {
-                        measuredHeightPx = it.height
+                    if (it.height > 0) {
+                        latestMeasuredPx[0] = it.height
+                        if (!controller.splitTransitioning && (measuredHeightPx == 0 || (latestVisible && progress.value > 0.95f))) {
+                            measuredHeightPx = it.height
+                        }
                     }
                 }
                 .graphicsLayer {
