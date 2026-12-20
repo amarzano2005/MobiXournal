@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "selection-ink-over-image-hit-priority"
+title = "Prevent filled boxes below from stealing near-hits on ink above"
+description = "Added ElementHitTester.isLinearElement and updated SelectionTester.pickTopmost in mobix-core to return the best linear hit found above a filled box instead of letting the box's 0.0 distance override it, while keeping direct-vs-nearby tie-breaking between linear elements and preserving true z-order when a box sits above ink. Added 3 regression tests in SelectionTest.kt and updated docs/selection.md. Verified with :app:testGithubDebugUnitTest (SelectionTest, CircuitSelectionTest, LivingEntitySelectionTest, guards.* including DocsGuardTest/DocClaimsTest/SourceStructureTest), :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.1.apk)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-20
+completed = 2026-12-20
+tags = []
+design = "none: shared mobix-core selection hit-testing fix with no visual UI change"
+
+[[task]]
 id = "mobix-per-page-size-lazy-open"
 title = "Preserve per-page dimensions across lazy .mobix reopen on Android"
 description = "Added optional widthPt/heightPt on MobixPart (MobixManifest.kt, MobixPageParts.kt) and updated PagedMobix.pageSize (PageSource.kt) to prefer manifest part size, then cached decoded page, then canvas.json, then page decode fallback. Updated Android PageCommands.editVisiblePage to use doc.withPage(pi, newPage) instead of toMutableList() and EditorRegions.bindTo to seed state.pageSize synchronously. Added two regression tests in MobixPagedOpenTest.kt and updated docs/mobix-data-model.md and docs/data-path.md. Verified with :mobix-core:test (format.mobix.*), :app:testGithubDebugUnitTest (guards.* and render.* including DocsGuardTest/DocClaimsTest/SourceStructureTest), :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.1.apk)."

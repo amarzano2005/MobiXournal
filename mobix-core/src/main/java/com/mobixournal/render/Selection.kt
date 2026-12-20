@@ -222,6 +222,11 @@ object SelectionTester {
                 val el = elements[ei]
                 if (!matches(el)) continue
                 val d = ElementHitTester.hitDistance(el, x, y, padPt) ?: continue
+                if (!ElementHitTester.isLinearElement(el)) {
+                    // A filled box (photo, table, text, ...) always reports 0.0 inside its bounds; never let
+                    // it steal the tap from linear ink already hit within padPt above it.
+                    return bestRef ?: ElementRef(li, ei)
+                }
                 if (d < bestDist) {
                     bestDist = d
                     bestRef = ElementRef(li, ei)

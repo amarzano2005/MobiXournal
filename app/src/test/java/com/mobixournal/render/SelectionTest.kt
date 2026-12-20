@@ -85,6 +85,44 @@ class SelectionTest {
         assertEquals(ElementRef(0, 1), SelectionTester.pickTopmost(pg, 30.0, 13.0))
     }
 
+    @Test fun pickTopmostPrefersNearStrokeAboveImageOverTheImageBelow() {
+        val photo = ImageElement(0.0, 0.0, 100.0, 100.0, byteArrayOf(1))
+        val inkAbove = Stroke(
+            Tool.PEN, 0xFF000000.toInt(), "round",
+            listOf(StrokePoint(10.0, 50.0, 2.0), StrokePoint(90.0, 50.0, 2.0)), false,
+        )
+        val pg = page(Layer(listOf(photo, inkAbove)))
+        // Tap 2 pt off the stroke centerline (edge distance 1 pt, inside TAP_PAD = 4 pt): ink above wins.
+        assertEquals(ElementRef(0, 1), SelectionTester.pickTopmost(pg, 50.0, 52.0))
+        // Tap well away from the stroke still picks the photo underneath.
+        assertEquals(ElementRef(0, 0), SelectionTester.pickTopmost(pg, 50.0, 20.0))
+    }
+
+    @Test fun pickTopmostPrefersDirectLowerStrokeOverNearbyUpperStrokeAboveImage() {
+        val photo = ImageElement(0.0, 0.0, 100.0, 100.0, byteArrayOf(1))
+        val direct = Stroke(
+            Tool.PEN, 0xFF000000.toInt(), "round",
+            listOf(StrokePoint(10.0, 40.0, 2.0), StrokePoint(90.0, 40.0, 2.0)), false,
+        )
+        val nearbyLater = Stroke(
+            Tool.PEN, 0xFF000000.toInt(), "round",
+            listOf(StrokePoint(10.0, 43.0, 2.0), StrokePoint(90.0, 43.0, 2.0)), false,
+        )
+        val pg = page(Layer(listOf(photo, direct, nearbyLater)))
+        assertEquals(ElementRef(0, 1), SelectionTester.pickTopmost(pg, 50.0, 40.0))
+        assertEquals(ElementRef(0, 2), SelectionTester.pickTopmost(pg, 50.0, 44.0))
+    }
+
+    @Test fun pickTopmostKeepsImageAboveStrokeWhenImageIsOnTop() {
+        val inkBelow = Stroke(
+            Tool.PEN, 0xFF000000.toInt(), "round",
+            listOf(StrokePoint(10.0, 50.0, 2.0), StrokePoint(90.0, 50.0, 2.0)), false,
+        )
+        val photoAbove = ImageElement(0.0, 0.0, 100.0, 100.0, byteArrayOf(1))
+        val pg = page(Layer(listOf(inkBelow, photoAbove)))
+        assertEquals(ElementRef(0, 1), SelectionTester.pickTopmost(pg, 50.0, 50.0))
+    }
+
     @Test fun pickTopmostMissReturnsNull() {
         assertNull(SelectionTester.pickTopmost(p, 500.0, 500.0))
     }

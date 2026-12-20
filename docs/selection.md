@@ -204,7 +204,8 @@ active layer** (`onlyLayer`, resolved from `resolvedActiveLayer` by `SelectionGe
 matching desktop Xournal++'s current-layer selection so a marquee never grabs ink the user isn't
 editing; with no layer chosen yet the sweep falls back to the whole page. A single **tap** pick follows
 the same layer rule: `pickTopmost(..., onlyLayer)` sweeps only the active layer, prefers the closest hit
-within its tolerance, and breaks ties by topmost — and it judges a stroke by its ink, which is how a tap
+within its tolerance, and breaks ties by topmost without letting a filled box below steal a near-hit from
+linear ink above it (`ElementHitTester.isLinearElement`) — and it judges a stroke by its ink, which is how a tap
 evades the empty half of a diagonal's box; on desktop, `PICK_PX` scales the click radius with zoom and
 `finishedSelection` tightens a completed marquee or lasso to `SelectionTester.boundsOf`. **How far a lasso was traced** is measured by the
 **extent of the traced path**, not by the gap from its first point to its last (`lassoExtentPx`): a

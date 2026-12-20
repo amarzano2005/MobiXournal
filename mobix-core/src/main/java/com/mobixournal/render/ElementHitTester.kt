@@ -41,6 +41,18 @@ object ElementHitTester {
     ): Boolean = hitDistance(element, x, y, padPt) != null
 
     /**
+     * True when [element] is hit-tested by distance to its stroke/outline rather than as a filled box.
+     * Used by [SelectionTester.pickTopmost] so a box underneath cannot steal a near-hit from ink above it.
+     */
+    fun isLinearElement(element: Element): Boolean = when (element) {
+        is Stroke,
+        is ParametricShapeElement,
+        is SplineElement,
+        -> true
+        else -> false
+    }
+
+    /**
      * Distance in page points from ([x], [y]) to [element]'s ink when it hits within [padPt] pt, or `null`
      * when it misses. Closed interiors and non-stroke boxes report `0.0`; open strokes report their true
      * ink-edge distance so [SelectionTester.pickTopmost] can prefer a direct hit over a nearby stroke.
