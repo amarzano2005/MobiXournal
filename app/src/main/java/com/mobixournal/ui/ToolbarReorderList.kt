@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.ui.theme.chromeIsDark
@@ -318,7 +317,7 @@ private fun RailItemContent(
             }
         } else {
             Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = shown, onCheckedChange = onShown)
+            AppSwitch(checked = shown, onCheckedChange = onShown)
         }
     }
 }

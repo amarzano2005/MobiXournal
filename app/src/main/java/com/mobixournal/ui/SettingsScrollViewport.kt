@@ -1,8 +1,6 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -23,7 +21,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import com.mobixournal.design.DesignTokens
 import kotlin.math.roundToInt
 
 /**
@@ -105,22 +102,12 @@ internal fun SettingsDragAutoScroll(
     }
 }
 
-private const val SETTINGS_FADE_OUT_MS = 50
-private const val SETTINGS_FADE_IN_MS = 90
-
-private val SettingsTransitionEasing = CubicBezierEasing(
-    DesignTokens.SectionMotion.EASING_X1,
-    DesignTokens.SectionMotion.EASING_Y1,
-    DesignTokens.SectionMotion.EASING_X2,
-    DesignTokens.SectionMotion.EASING_Y2,
-)
-
 /**
- * Single-tree deferred crossfade host for Settings destinations.
+ * Single-tree deferred swap host for Settings destinations.
  *
  * Yields one frame on initial mount so `SettingsScreen`'s opening glass spring runs smoothly before
- * heavy preference cards compose, and uses an ultra-fast sequential fade (`50 ms` out / `90 ms` in)
- * when switching destinations so at most one tree is composed without feeling sluggish.
+ * heavy preference cards compose, then swaps destinations instantaneously (`0 ms`) while keeping at
+ * most one destination tree composed and preserving `SettingsScrollViewport`.
  */
 @Composable
 internal fun <T> SettingsTransitionHost(
@@ -139,14 +126,13 @@ internal fun <T> SettingsTransitionHost(
             withFrameNanos { }
             displayed.value = target
             initialized.value = true
-            alpha.animateTo(1f, tween(SETTINGS_FADE_IN_MS, easing = SettingsTransitionEasing))
+            alpha.snapTo(1f)
             return@LaunchedEffect
         }
         if (displayed.value == target) return@LaunchedEffect
-        alpha.animateTo(0f, tween(SETTINGS_FADE_OUT_MS, easing = SettingsTransitionEasing))
         displayed.value = target
         latestOnSwap()
-        alpha.animateTo(1f, tween(SETTINGS_FADE_IN_MS, easing = SettingsTransitionEasing))
+        alpha.snapTo(1f)
     }
 
     Box(

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "settings-0ms-slider-align-switch-contrast"
+title = "Make Settings switch instant (0ms), align AppSlider track with subtitles, and fix unchecked AppSwitch contrast"
+description = "2026-12-22"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-22
+completed = 2026-12-22
+tags = []
+design = "material: AppSwitch dark/light unchecked contrast using onSurfaceVariant/outline over surfaceContainerHighest; states: instant 0ms SettingsTransitionHost swap; tokens: AppSlider 18dp thumb / 9dp track-inset compensation; glyph: unchanged; copy: unchanged; docs: docs/chrome.md updated"
+
+[[task]]
 id = "indicator-eraser-size-settings-speed-sliders"
 title = "Show classic eraser size in tool indicator, gate popups, speed up Settings switch, and compact sliders"
 description = "2026-12-22"

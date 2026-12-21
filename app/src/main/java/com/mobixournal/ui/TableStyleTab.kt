@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.KeyboardHide
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,7 +115,7 @@ internal fun TableLayoutStyleTab(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Header row", style = MaterialTheme.typography.bodyMedium)
-            Switch(
+            AppSwitch(
                 checked = state.headerRow,
                 onCheckedChange = { enabled ->
                     state.toggleHeaderRow(enabled)

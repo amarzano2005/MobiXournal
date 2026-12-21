@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.luminance
@@ -220,7 +219,7 @@ internal fun EmbedPdfBackgroundsSubOption(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(16.dp))
-            Switch(checked = checked, onCheckedChange = null)
+            AppSwitch(checked = checked, onCheckedChange = null)
         }
     }
 }

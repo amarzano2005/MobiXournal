@@ -37,7 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -357,7 +356,7 @@ private fun AudioCapsuleMenuContent(audio: AudioUiState, onDismiss: () -> Unit) 
     DropdownMenuItem(
         text = { Text("Save separate audio") },
         trailingIcon = {
-            Switch(
+            AppSwitch(
                 checked = audio.saveStandalone,
                 onCheckedChange = { audio.onToggleSaveStandalone(it) },
             )
