@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -360,7 +359,7 @@ fun MomentumSlider(value: Float, onChange: (Float) -> Unit) {
     )
     val label = if (value <= Momentum.OFF) "Off" else "%.1f×".format(value)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Slider(
+        AppSlider(
             value = value,
             onValueChange = { onChange(Momentum.snap(it)) },
             valueRange = Momentum.OFF..Momentum.MAX,
@@ -386,7 +385,7 @@ fun PanSensitivitySlider(value: Float, onChange: (Float) -> Unit) {
     )
     val label = if (value <= PanSensitivity.OFF) "Off" else "%.1f×".format(value)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Slider(
+        AppSlider(
             value = value,
             onValueChange = { onChange(PanSensitivity.snap(it)) },
             valueRange = PanSensitivity.OFF..PanSensitivity.MAX,
@@ -425,7 +424,7 @@ fun MinimumPressureSlider(
         Modifier.settingsBlockInset(),
     )
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Slider(
+        AppSlider(
             value = value,
             onValueChange = onChange,
             enabled = enabled,
@@ -464,7 +463,7 @@ fun PressureMultiplierSlider(
         Modifier.settingsBlockInset(),
     )
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Slider(
+        AppSlider(
             value = value,
             onValueChange = onChange,
             enabled = enabled,

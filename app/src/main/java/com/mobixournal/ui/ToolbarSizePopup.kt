@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.mobixournal.ui.theme.FloatingDialog
@@ -207,7 +206,7 @@ internal fun WidthSlotSliderDialog(
                         Icon(Icons.Outlined.Add, contentDescription = "Thicker")
                     }
                 }
-                Slider(
+                AppSlider(
                     value = value,
                     onValueChange = { setValue(it) },
                     valueRange = minPt..maxPt,

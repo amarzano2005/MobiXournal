@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "indicator-eraser-size-settings-speed-sliders"
+title = "Show classic eraser size in tool indicator, gate popups, speed up Settings switch, and compact sliders"
+description = "2026-12-22"
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-22
+completed = 2026-12-22
+tags = []
+design = "material: compact 4dp/18dp AppSlider matching pre-expressive proportions; states: classic eraser shows neutral size badge and SizeOnlyPopup, non-inking tools are readout-only, Settings switches in 50ms out / 90ms in; tokens: shared AppSlider wrapper; glyph: existing tool glyphs unchanged; copy: English hint Long-press size to adjust; docs: docs/chrome.md updated"
+
+[[task]]
 id = "overflow-split-view-footer-and-preset-tune"
 title = "Move Split view to overflow menu footer and Pen Tuning beside presets"
 description = "Updated app/src/main/java/com/mobixournal/ui/EditorOverflowMenu.kt (OverflowMenu, OverflowSheetBody, OverflowSheetContent, OverflowSheetRootView) and app/src/main/java/com/mobixournal/ui/EditorOverflowViews.kt (StudioTabView, PenPresetsHeaderRow, SheetFooterRow, FooterPillButton; removed unused SheetValueRow) to move Split view to the bottom-left footer button with soft primary highlight (14% fill, 32% border, primary ink/icon, bold label when active) and dismiss-on-toggle, hiding the pill when onToggleSplitView is null. Added PenPresetsHeaderRow above PresetCurveGrid with aligned spacing and inline Tune action opening Pen Parameters. Updated docs/chrome.md. Verified via scripts/verify.cmd --ui-guards --build-apk (NewDocumentFormatTest, 154 UI guard tests including SourceStructureTest/TypeContractGuardTest/DocsGuardTest, signed release APK MobiXournal-2.7.1.apk, and :desktop:createDistributable)."

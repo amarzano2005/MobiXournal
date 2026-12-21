@@ -206,3 +206,40 @@ internal fun ColorSizePopup(
         )
     }
 }
+
+/**
+ * Compact size-only pop-up used by the classic eraser (`EditorTool.ERASER`), which shares the
+ * width-slot ladder with the pen but carries no colour or line style.
+ */
+@Composable
+internal fun SizeOnlyPopup(
+    callbacks: ToolbarStyleCallbacks,
+    face: @Composable (open: () -> Unit) -> Unit,
+) {
+    var editingSlot by remember { mutableStateOf(-1) }
+    ToolbarPopupButton(face = face) { dismiss ->
+        WidthSlotBar(
+            width = callbacks.width,
+            widthSlots = callbacks.widthSlots,
+            onWidth = { pt -> callbacks.onWidth(pt) },
+            onEditSlot = { i -> editingSlot = i; dismiss() },
+            showValues = false,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Text(
+            "Long-press size to adjust",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+    DialogPresence(editingSlot in callbacks.widthSlots.indices) {
+        WidthSlotSliderDialog(
+            label = PEN_WIDTH_LABELS[editingSlot],
+            initial = callbacks.widthSlots[editingSlot],
+            onConfirm = { newPt -> callbacks.onRedefineSlot(editingSlot, newPt); editingSlot = -1 },
+            onDismiss = { editingSlot = -1 },
+            widthRange = callbacks.widthRange,
+        )
+    }
+}

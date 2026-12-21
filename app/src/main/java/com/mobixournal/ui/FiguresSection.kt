@@ -28,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -544,7 +543,7 @@ private fun ShapeSensitivitySlider(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Slider(
+            AppSlider(
                 value = clamped,
                 onValueChange = { raw ->
                     val snapped = (raw * 10f).roundToInt() / 10f

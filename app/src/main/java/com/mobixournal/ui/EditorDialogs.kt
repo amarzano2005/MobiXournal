@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -409,7 +408,7 @@ private fun AngleRow(
         ) {
             Icon(Icons.Filled.Remove, contentDescription = "Decrease $label", modifier = Modifier.size(16.dp))
         }
-        Slider(
+        AppSlider(
             value = value.coerceIn(range),
             onValueChange = { onValueChange(it.roundToInt().toFloat()) },
             valueRange = range,
@@ -551,7 +550,7 @@ private fun CompactParameterSlider(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        Slider(
+        AppSlider(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,

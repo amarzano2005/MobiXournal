@@ -105,6 +105,9 @@ internal fun SettingsDragAutoScroll(
     }
 }
 
+private const val SETTINGS_FADE_OUT_MS = 50
+private const val SETTINGS_FADE_IN_MS = 90
+
 private val SettingsTransitionEasing = CubicBezierEasing(
     DesignTokens.SectionMotion.EASING_X1,
     DesignTokens.SectionMotion.EASING_Y1,
@@ -116,8 +119,8 @@ private val SettingsTransitionEasing = CubicBezierEasing(
  * Single-tree deferred crossfade host for Settings destinations.
  *
  * Yields one frame on initial mount so `SettingsScreen`'s opening glass spring runs smoothly before
- * heavy preference cards compose, and fades out the current destination before swapping so at most
- * one destination tree is composed at any time while keeping `SettingsScrollViewport` intact.
+ * heavy preference cards compose, and uses an ultra-fast sequential fade (`50 ms` out / `90 ms` in)
+ * when switching destinations so at most one tree is composed without feeling sluggish.
  */
 @Composable
 internal fun <T> SettingsTransitionHost(
@@ -136,24 +139,14 @@ internal fun <T> SettingsTransitionHost(
             withFrameNanos { }
             displayed.value = target
             initialized.value = true
-            alpha.animateTo(
-                1f,
-                tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SettingsTransitionEasing),
-            )
+            alpha.animateTo(1f, tween(SETTINGS_FADE_IN_MS, easing = SettingsTransitionEasing))
             return@LaunchedEffect
         }
         if (displayed.value == target) return@LaunchedEffect
-        alpha.animateTo(
-            0f,
-            tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SettingsTransitionEasing),
-        )
+        alpha.animateTo(0f, tween(SETTINGS_FADE_OUT_MS, easing = SettingsTransitionEasing))
         displayed.value = target
         latestOnSwap()
-        withFrameNanos { }
-        alpha.animateTo(
-            1f,
-            tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SettingsTransitionEasing),
-        )
+        alpha.animateTo(1f, tween(SETTINGS_FADE_IN_MS, easing = SettingsTransitionEasing))
     }
 
     Box(

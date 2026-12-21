@@ -212,26 +212,34 @@ private fun ToolIndicatorFace(
 ) {
     val isHighlighter = ui.tool == EditorTool.HIGHLIGHTER
     val effectiveColor = if (isHighlighter) ui.highlighterColor else ui.color
-    val hasColorAndSize = ui.tool !in NON_INKING_TOOLS
+    val hasColor = ui.tool !in NON_INKING_TOOLS
+    val isClassicEraser = ui.tool == EditorTool.ERASER
+    val hasSize = hasColor || isClassicEraser
     val sizeLabel = sizeLetterFor(ui.width, styleCallbacks.widthSlots)
 
-    ColorSizePopup(styleCallbacks) { open ->
+    IndicatorPopupGate(hasColor, isClassicEraser, styleCallbacks) { open ->
         Box(
             modifier = modifier
-                // No indication: the indicator reports the live stroke, and a report does not flash a
-                // plate under a finger either.
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = open,
+                .then(
+                    if (open != null) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = open,
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 .padding(horizontal = horizontalPadding)
                 .semantics {
-                    contentDescription = if (hasColorAndSize) {
-                        "Active tool: ${ui.tool.label}, colour ${colorDisplayName(effectiveColor)}, size $sizeLabel"
-                    } else {
-                        "Active tool: ${ui.tool.label}"
-                    }
+                    contentDescription = indicatorContentDescription(
+                        ui.tool,
+                        hasColor,
+                        hasSize,
+                        effectiveColor,
+                        sizeLabel,
+                    )
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -246,7 +254,7 @@ private fun ToolIndicatorFace(
                     // The dock's own glyph size, shared with the rail ([ToolIconSize]).
                     modifier = Modifier.size(ToolIconSize),
                 )
-                if (hasColorAndSize) {
+                if (hasColor) {
                     Box(
                         modifier = Modifier
                             .size(12.dp)
@@ -254,6 +262,8 @@ private fun ToolIndicatorFace(
                             .background(Color(effectiveColor))
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                     )
+                }
+                if (hasSize) {
                     Text(
                         text = sizeLabel,
                         style = MaterialTheme.typography.labelSmall,
@@ -340,84 +350,152 @@ internal fun StandaloneToolIndicator(
 ) {
     val isHighlighter = displayedTool == EditorTool.HIGHLIGHTER
     val effectiveColor = if (isHighlighter) ui.highlighterColor else ui.color
-    val hasColorAndSize = displayedTool !in NON_INKING_TOOLS
+    val hasColor = displayedTool !in NON_INKING_TOOLS
+    val isClassicEraser = displayedTool == EditorTool.ERASER
+    val hasSize = hasColor || isClassicEraser
     val sizeLabel = sizeLetterFor(ui.width, styleCallbacks.widthSlots)
     val isDark = chromeIsDark()
     val chromeInk = rememberChromeInk()
-    val ringColor = if (hasColorAndSize) Color(effectiveColor) else ModernTheme.hairlineBorder(isDark)
+    val ringColor = if (hasColor) Color(effectiveColor) else ModernTheme.hairlineBorder(isDark)
     val badgeBg = rememberGlassSurfaceColor().compositeOver(rememberChromeColor())
     val compositedRingArgb = ringColor.compositeOver(badgeBg).toArgb()
-    val lowContrast = hasColorAndSize && PlotPreviewPalette.contrast(compositedRingArgb, badgeBg.toArgb()) < 3.0
-    val badgeBorderColor = if (lowContrast) chromeInk.copy(alpha = 0.55f) else ringColor
-    val badgeTextColor = if (lowContrast) chromeInk else ringColor
+    val lowContrast = hasColor && PlotPreviewPalette.contrast(compositedRingArgb, badgeBg.toArgb()) < 3.0
+    val neutralBadge = !hasColor || lowContrast
+    val badgeBorderColor = if (neutralBadge) chromeInk.copy(alpha = 0.55f) else ringColor
+    val badgeTextColor = if (neutralBadge) chromeInk else ringColor
 
     Box(
-        modifier = modifier
-            .width(TOP_BAR_INDICATOR_WIDTH)
-            .height(TOP_BAR_DOCK_HEIGHT),
+        modifier = modifier.width(TOP_BAR_INDICATOR_WIDTH).height(TOP_BAR_DOCK_HEIGHT),
         contentAlignment = Alignment.Center,
     ) {
-        ColorSizePopup(styleCallbacks) { open ->
+        IndicatorPopupGate(hasColor, isClassicEraser, styleCallbacks) { open ->
+            StandaloneIndicatorBadge(
+                displayedTool = displayedTool,
+                sizeLabel = sizeLabel,
+                hasColor = hasColor,
+                hasSize = hasSize,
+                effectiveColor = effectiveColor,
+                lowContrast = lowContrast,
+                isDark = isDark,
+                chromeInk = chromeInk,
+                ringColor = ringColor,
+                badgeBg = badgeBg,
+                badgeBorderColor = badgeBorderColor,
+                badgeTextColor = badgeTextColor,
+                triangleKind = triangleKind,
+                trapezoidKind = trapezoidKind,
+                onClick = open,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IndicatorPopupGate(
+    hasColor: Boolean,
+    isClassicEraser: Boolean,
+    styleCallbacks: ToolbarStyleCallbacks,
+    content: @Composable (open: (() -> Unit)?) -> Unit,
+) {
+    when {
+        hasColor -> ColorSizePopup(styleCallbacks) { open -> content(open) }
+        isClassicEraser -> SizeOnlyPopup(styleCallbacks) { open -> content(open) }
+        else -> content(null)
+    }
+}
+
+private fun indicatorContentDescription(
+    tool: EditorTool,
+    hasColor: Boolean,
+    hasSize: Boolean,
+    effectiveColor: Int,
+    sizeLabel: String,
+): String = when {
+    hasColor -> "Active tool: ${tool.label}, colour ${colorDisplayName(effectiveColor)}, size $sizeLabel"
+    hasSize -> "Active tool: ${tool.label}, size $sizeLabel"
+    else -> "Active tool: ${tool.label}"
+}
+
+@Composable
+private fun StandaloneIndicatorBadge(
+    displayedTool: EditorTool,
+    sizeLabel: String,
+    hasColor: Boolean,
+    hasSize: Boolean,
+    effectiveColor: Int,
+    lowContrast: Boolean,
+    isDark: Boolean,
+    chromeInk: Color,
+    ringColor: Color,
+    badgeBg: Color,
+    badgeBorderColor: Color,
+    badgeTextColor: Color,
+    triangleKind: TriangleKind,
+    trapezoidKind: TrapezoidKind,
+    onClick: (() -> Unit)?,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .semantics {
+                contentDescription = indicatorContentDescription(
+                    displayedTool, hasColor, hasSize, effectiveColor, sizeLabel,
+                )
+            },
+    ) {
+        if (lowContrast) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .semantics {
-                        contentDescription = if (hasColorAndSize) {
-                            "Active tool: ${displayedTool.label}, colour ${colorDisplayName(effectiveColor)}, size $sizeLabel"
-                        } else {
-                            "Active tool: ${displayedTool.label}"
-                        }
-                    },
-            ) {
-                if (lowContrast) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .align(Alignment.Center)
-                            .border(1.dp, chromeInk.copy(alpha = 0.55f), CircleShape),
-                    )
-                }
-                val hubFill = if (isDark) TabChipFillDark else TabChipFillLight
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .align(Alignment.Center)
-                        .clip(CircleShape)
-                        .background(hubFill, CircleShape)
-                        .border(2.dp, ringColor, CircleShape)
-                        .clickable(
+                    .size(38.dp)
+                    .align(Alignment.Center)
+                    .border(1.dp, chromeInk.copy(alpha = 0.55f), CircleShape),
+            )
+        }
+        val hubFill = if (isDark) TabChipFillDark else TabChipFillLight
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .align(Alignment.Center)
+                .clip(CircleShape)
+                .background(hubFill, CircleShape)
+                .border(2.dp, ringColor, CircleShape)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onClick = open,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = toolDisplayIcon(displayedTool, triangleKind, trapezoidKind),
-                        contentDescription = null,
-                        tint = chromeInk,
-                        modifier = Modifier.size(ToolIconSize),
-                    )
-                }
-                if (hasColorAndSize) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .background(badgeBg, CircleShape)
-                            .border(1.dp, badgeBorderColor, CircleShape)
-                            .padding(horizontal = 4.dp, vertical = 0.5.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = sizeLabel,
-                            fontSize = 9.sp,
-                            lineHeight = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeTextColor,
-                            maxLines = 1,
+                            onClick = onClick,
                         )
-                    }
-                }
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = toolDisplayIcon(displayedTool, triangleKind, trapezoidKind),
+                contentDescription = null,
+                tint = chromeInk,
+                modifier = Modifier.size(ToolIconSize),
+            )
+        }
+        if (hasSize) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .background(badgeBg, CircleShape)
+                    .border(1.dp, badgeBorderColor, CircleShape)
+                    .padding(horizontal = 4.dp, vertical = 0.5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = sizeLabel,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeTextColor,
+                    maxLines = 1,
+                )
             }
         }
     }
