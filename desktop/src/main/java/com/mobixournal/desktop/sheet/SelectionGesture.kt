@@ -17,6 +17,7 @@ import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.PinMagnet
 import com.mobixournal.render.PointMagnet
+import com.mobixournal.render.PointerPrecision
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.shaftOf
@@ -144,7 +145,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     if (x0 !in 0.0..view.pageW.toDouble() || y0 !in 0.0..view.pageH.toDouble()) return
     // Convert the shared screen reach to page points for the current viewport.
     val pxPerPt = viewport.zoom * density
-    val tol = (HANDLE_PX / pxPerPt).toDouble()
+    val tol = (HANDLE_PX * density / pxPerPt).toDouble()
     val live = tab.selection
     val page = runCatching { tab.document.page(tab.page) }.getOrNull()
     // A **grip** on the selected element — a figure's corner, a table's divider — is found here and acted on
@@ -153,7 +154,7 @@ internal suspend fun AwaitPointerEventScope.selectionDrag(
     val living = live?.takeIf { it.refs.size == 1 }?.let { selectedLivingElement(tab) }
     val grip = living?.takeUnless { it is com.mobixournal.format.model.ParametricShapeElement && it.aspectLocked }
         ?.let { gripAt(it, x0, y0, tol) }
-    val grabbed = if (live != null && page != null) activeHandle(page, live, x0, y0, pxPerPt) else SelectionHandle.NONE
+    val grabbed = if (live != null && page != null) activeHandle(page, live, x0, y0, pxPerPt, density) else SelectionHandle.NONE
     val second = taps.isSecond(start.uptimeMillis, (x0 * pxPerPt), (y0 * pxPerPt))
     if (living != null && grip != null) {
         val editsBefore = tab.document.edits
@@ -227,7 +228,9 @@ private suspend fun AwaitPointerEventScope.traceRegion(
                 region.value = null
                 if (!cancelled && traced != null) {
                     val page = tab.document.page(tab.page)
-                    val refs = traced.pickedAtLift(page, Vec2(x0, y0), view.current().zoom * density, tab.inkLayer(page))
+                    val refs = traced.pickedAtLift(
+                        page, Vec2(x0, y0), view.current().zoom * density, tab.inkLayer(page), PointerPrecision.DESKTOP, density,
+                    )
                     tab.selection = finishedSelection(traced, refs, page)
                 }
                 break
@@ -502,8 +505,8 @@ private fun transformPageSelection(
     }
 }
 
-/** The grab radius of a handle, in screen pixels. */
-internal const val HANDLE_PX = com.mobixournal.render.ElementInteraction.HANDLE_HIT_PX
+/** The grab radius of a handle, in dp on desktop. */
+internal const val HANDLE_PX = com.mobixournal.render.ElementInteraction.DESKTOP_HANDLE_HIT_PX
 
 /** How long a first click stays a candidate for a double-click, in milliseconds. */
 internal const val DOUBLE_TAP_MS = 400L
@@ -630,23 +633,27 @@ internal fun hitsActiveSelection(
     val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
     val viewport = view.current()
     val pxPerPt = viewport.zoom * density
-    val tol = (HANDLE_PX / pxPerPt).toDouble()
+    val tol = (HANDLE_PX * density / pxPerPt).toDouble()
     val living = live.takeIf { it.refs.size == 1 }?.let { selectedLivingElement(tab) }
     val gripElement = living?.takeUnless { it is com.mobixournal.format.model.ParametricShapeElement && it.aspectLocked }
     if (gripElement?.let { gripAt(it, x0, y0, tol) } != null) return true
-    return activeHandle(page, live, x0, y0, pxPerPt) != SelectionHandle.NONE
+    return activeHandle(page, live, x0, y0, pxPerPt, density) != SelectionHandle.NONE
 }
 
-private fun activeHandle(page: Page, selection: PageSelection, x: Double, y: Double, scale: Float): SelectionHandle {
+private fun activeHandle(page: Page, selection: PageSelection, x: Double, y: Double, scale: Float, density: Float): SelectionHandle {
     val element = singleElementOf(page, selection)
     val shaft = shaftOf(element)
+    val handlePx = HANDLE_PX * density
+    val movePadPt = com.mobixournal.render.ElementInteraction.pickPadPt(scale, PointerPrecision.DESKTOP, density)
     return selectionHandleAt(
-        selection, x, y, (HANDLE_PX / scale).toDouble(), rotateGapPt = (ROTATE_GAP_PX / scale).toDouble(),
+        selection, x, y, (handlePx / scale).toDouble(), rotateGapPt = (ROTATE_GAP_PX / scale).toDouble(),
         includeRotate = canRotateSelection(page, selection), shaft = shaft,
         includeBoxResize = !element.usesFigureGrips() && element !is com.mobixournal.format.model.SplineElement,
         bodyHit = { com.mobixournal.render.ElementInteraction.selectedBody(element, selection.bounds, x, y,
-            (element as? ParametricShapeElement)?.aspectLocked == true, shaft != null) },
+            (element as? ParametricShapeElement)?.aspectLocked == true, shaft != null, movePadPt) },
         singleElement = element,
+        handlePx = handlePx,
+        handleInsidePx = com.mobixournal.render.ElementInteraction.DESKTOP_HANDLE_INSIDE_PX * density,
     )
 }
 

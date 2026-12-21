@@ -180,4 +180,29 @@ class PageSelectionTest {
         assertEquals(18.0, out.size, 1e-6)
         assertEquals(24.0, out.runs!![0].size!!, 1e-6)
     }
+
+    @Test
+    fun `pickedAtLift shrinks stroke pick radius at high zoom`() {
+        val page = pageOf(stroke(10.0, 50.0, 90.0, 50.0))
+        val tap = rectRegion(50.0, 52.5, 50.0, 52.5)
+        assertEquals(
+            "at 1x zoom desktop 4 px covers 2 pt edge distance",
+            setOf(ElementRef(0, 0)),
+            tap.pickedAtLift(page, Vec2(50.0, 52.5), scale = 1f, layer = 0, precision = PointerPrecision.DESKTOP),
+        )
+        assertTrue(
+            "at 4x zoom desktop 4 px is 1 pt so 2 pt edge distance misses",
+            tap.pickedAtLift(page, Vec2(50.0, 52.5), scale = 4f, layer = 0, precision = PointerPrecision.DESKTOP).isEmpty(),
+        )
+    }
+
+    @Test
+    fun `pickedAtLift treats small desktop marquee as a drag instead of a tap`() {
+        // Stroke runs horizontally at y=50; small 8x8 rect starts on the stroke (50,50) but does not enclose it.
+        val page = pageOf(stroke(10.0, 50.0, 90.0, 50.0))
+        val smallRect = rectRegion(50.0, 50.0, 58.0, 58.0)
+        assertTrue(
+            smallRect.pickedAtLift(page, Vec2(50.0, 50.0), scale = 1f, layer = 0, precision = PointerPrecision.DESKTOP).isEmpty(),
+        )
+    }
 }

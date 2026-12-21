@@ -68,7 +68,7 @@ class InteractionContractGuardTest {
         val desktopHit = read("desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionGesture.kt")
         assertTrue(
             "Android selection hit must pass the highlighted area to ElementInteraction",
-            androidHit.contains("ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft)"),
+            androidHit.contains("ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft,"),
         )
         assertTrue(
             "Desktop selection hit must pass the highlighted area to ElementInteraction",

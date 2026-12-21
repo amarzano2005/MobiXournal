@@ -196,18 +196,14 @@ vertices, so a concave loop that crosses a figure's side does not count as enclo
 Both the lasso and rectangle judge a **stroke's own points**, never its bounding
 box — a diagonal or curved stroke's box reaches past the trace, so a box test dropped exactly the stroke
 the user had drawn a loop or a box around, and a thick marker band's box spills half its width past the
-line it was drawn on; rectangular elements (image, TeX, text) still test their four corners. Both containment tests are **tolerant by `ElementBounds.TAP_PAD`** — the same
-margin a tap pick uses: a rect-select box is grown by the pad, and a lasso point counts as inside
-when it is within the pad of a polygon edge, so a hairline stroke or an empty text box traced
-closely isn't dropped for landing a hair outside. Both containment tests also sweep **only the
+line it was drawn on; rectangular elements (image, TeX, text) still test their four corners. Both containment tests are **exact (`0 pt` external margin**, beyond floating-point epsilon `1e-4 pt`): neither `inRect` nor `inPolygon` expands the traced boundary by `TAP_PAD`, so elements left outside the marquee or lasso are never grabbed. Both containment tests also sweep **only the
 active layer** (`onlyLayer`, resolved from `resolvedActiveLayer` by `SelectionGestureController`),
 matching desktop Xournal++'s current-layer selection so a marquee never grabs ink the user isn't
 editing; with no layer chosen yet the sweep falls back to the whole page. A single **tap** pick follows
 the same layer rule: `pickTopmost(..., onlyLayer)` sweeps only the active layer, prefers the closest hit
-within its tolerance, and breaks ties by topmost without letting a filled box below steal a near-hit from
+within its zoom-scaled tolerance, and breaks ties by topmost without letting a filled box below steal a near-hit from
 linear ink above it (`ElementHitTester.isLinearElement`) — and it judges a stroke by its ink, which is how a tap
-evades the empty half of a diagonal's box; on desktop, `PICK_PX` scales the click radius with zoom and
-`finishedSelection` tightens a completed marquee or lasso to `SelectionTester.boundsOf`. **How far a lasso was traced** is measured by the
+evades the empty half of a diagonal's box. Filled boxes (`ImageElement`, `TextElement`, `TableElement`, `PlotElement`, `MathBlockElement`, `TexImageElement`, `CircuitElement`) and boxed active selections use **exact bounds (`0 pt` external pad)**; linear hit radii (`ElementInteraction.pickPadPt`) and tap-vs-drag slop (`ElementInteraction.tapSlopPx`) scale in screen dp by pointer precision (Desktop `4 dp` pick / `5 dp` slop, `12 dp` handle reach; Android stylus `5 dp` / `6 dp`; Android finger `10 dp` / `10 dp`), and on desktop `finishedSelection` tightens a completed marquee or lasso to `SelectionTester.boundsOf`. **How far a lasso was traced** is measured by the
 **extent of the traced path**, not by the gap from its first point to its last (`lassoExtentPx`): a
 lasso closing back onto — or beside — its own start leaves that gap at zero, and reading it as the
 drag distance made a real lasso look like a tap, so it picked the topmost element under the pen (or

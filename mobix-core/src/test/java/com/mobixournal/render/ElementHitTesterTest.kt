@@ -93,4 +93,41 @@ class ElementHitTesterTest {
         assertEquals(100.0, topStem.footY, 1e-6)
         assertEquals(80.0, topStem.knobY, 1e-6)
     }
+
+    @Test
+    fun filledBoxesHitStrictlyInsideBoundsWithZeroExternalMargin() {
+        val image = com.mobixournal.format.model.ImageElement(100.0, 100.0, 200.0, 160.0, byteArrayOf(1))
+        val text = com.mobixournal.format.model.TextElement("Sans", 12.0, 100.0, 100.0, 0, "Hello")
+        val table = com.mobixournal.format.model.TableElement(100.0, 100.0, listOf(50.0), listOf(30.0))
+        val plot = com.mobixournal.format.model.PlotElement(100.0, 100.0, 200.0, 160.0, emptyList())
+        for (el in listOf(image, text, table, plot)) {
+            val b = ElementBounds.of(el)
+            val cx = (b.left + b.right) / 2.0
+            val cy = (b.top + b.bottom) / 2.0
+            assertTrue("${el::class.simpleName} interior hits", ElementHitTester.hits(el, cx, cy, padPt = 4.0))
+            assertFalse("${el::class.simpleName} 1 pt outside right misses", ElementHitTester.hits(el, b.right + 1.0, cy, padPt = 4.0))
+            assertFalse("${el::class.simpleName} 1 pt outside bottom misses", ElementHitTester.hits(el, cx, b.bottom + 1.0, padPt = 4.0))
+        }
+    }
+
+    @Test
+    fun pointerPrecisionScalesPickRadiusAndEliminatesBoxedSelectionAura() {
+        assertEquals(4.0, ElementInteraction.pickPadPt(1f, PointerPrecision.DESKTOP), 1e-6)
+        assertEquals(1.0, ElementInteraction.pickPadPt(4f, PointerPrecision.DESKTOP), 1e-6)
+        assertEquals(0.5, ElementInteraction.pickPadPt(20f, PointerPrecision.DESKTOP), 1e-6)
+        assertTrue(
+            ElementInteraction.pickPadPt(2f, PointerPrecision.TOUCH_STYLUS) <
+                ElementInteraction.pickPadPt(2f, PointerPrecision.TOUCH_FINGER),
+        )
+        assertEquals(3.5, ElementInteraction.pickPadPt(0.5f, PointerPrecision.TOUCH_STYLUS), 1e-6)
+        assertEquals(6.0, ElementInteraction.pickPadPt(0.5f, PointerPrecision.TOUCH_FINGER), 1e-6)
+
+        assertEquals(5f, ElementInteraction.tapSlopPx(PointerPrecision.DESKTOP, density = 1f), 1e-6f)
+        assertEquals(12f, ElementInteraction.tapSlopPx(PointerPrecision.TOUCH_STYLUS, density = 2f), 1e-6f)
+        assertEquals(20f, ElementInteraction.tapSlopPx(PointerPrecision.TOUCH_FINGER, density = 2f), 1e-6f)
+
+        val box = Bounds(100.0, 100.0, 200.0, 160.0)
+        assertTrue(ElementInteraction.selectedBody(null, box, 150.0, 130.0, locked = true, shaft = false, padPt = 4.0))
+        assertFalse(ElementInteraction.selectedBody(null, box, 201.0, 130.0, locked = true, shaft = false, padPt = 4.0))
+    }
 }

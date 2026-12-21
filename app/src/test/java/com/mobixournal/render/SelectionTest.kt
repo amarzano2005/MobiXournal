@@ -442,24 +442,26 @@ class SelectionTest {
         assertNull(SelectionTester.pickTopmost(one, 0.0, 0.0))
     }
 
-    // --- tap padding: containment tolerates TAP_PAD, the same margin a tap pick uses ------------
+    // --- strict containment: marquee and lasso match the traced outline (0 pt external margin) -
 
-    @Test fun inPolygonToleratesAPointJustOutsideTheTracedLine() {
-        // A hairline stroke traced closely: (30,30) sits ~1.4pt outside the 0..29 box, within pad.
-        val box = listOf(Vec2(0.0, 0.0), Vec2(29.0, 0.0), Vec2(29.0, 29.0), Vec2(0.0, 29.0))
-        assertEquals(setOf(ElementRef(0, 0)), SelectionTester.inPolygon(p, box))
+    @Test fun inPolygonRejectsAPointOutsideTheTracedLine() {
+        // `near` ends at (30,30): 1 pt outside a 0..29 polygon must NOT be selected, while 0..30 catches it.
+        val short = listOf(Vec2(0.0, 0.0), Vec2(29.0, 0.0), Vec2(29.0, 29.0), Vec2(0.0, 29.0))
+        assertTrue(SelectionTester.inPolygon(p, short).isEmpty())
+        val exact = listOf(Vec2(0.0, 0.0), Vec2(30.0, 0.0), Vec2(30.0, 30.0), Vec2(0.0, 30.0))
+        assertEquals(setOf(ElementRef(0, 0)), SelectionTester.inPolygon(p, exact))
     }
 
     @Test fun inPolygonStillRejectsPointsBeyondThePad() {
-        // (30,30) is 10pt outside this 0..20 box — well past TAP_PAD.
+        // (30,30) is 10pt outside this 0..20 box.
         val box = listOf(Vec2(0.0, 0.0), Vec2(20.0, 0.0), Vec2(20.0, 20.0), Vec2(0.0, 20.0))
         assertTrue(SelectionTester.inPolygon(p, box).isEmpty())
     }
 
-    @Test fun inRectToleratesAnElementJustOutsideTheDraggedBox() {
-        // `near` spans 10..30; a rect stopping at 29 still catches it, but 20 does not.
-        assertEquals(setOf(ElementRef(0, 0)), SelectionTester.inRect(p, Bounds(0.0, 0.0, 29.0, 29.0)))
-        assertTrue(SelectionTester.inRect(p, Bounds(0.0, 0.0, 20.0, 20.0)).isEmpty())
+    @Test fun inRectRejectsAnElementOutsideTheDraggedBox() {
+        // `near` spans 10..30; stopping at 29 must NOT catch it, while 30 catches it.
+        assertTrue(SelectionTester.inRect(p, Bounds(0.0, 0.0, 29.0, 29.0)).isEmpty())
+        assertEquals(setOf(ElementRef(0, 0)), SelectionTester.inRect(p, Bounds(0.0, 0.0, 30.0, 30.0)))
     }
 
     @Test fun inPolygonDegenerateSelectsNothing() {

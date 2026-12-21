@@ -6,7 +6,9 @@ import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.CircuitSnapping
 import com.mobixournal.render.ElementBounds
+import com.mobixournal.render.ElementInteraction
 import com.mobixournal.render.ElementRef
+import com.mobixournal.render.PointerPrecision
 import com.mobixournal.render.SelectionTester
 import kotlin.math.hypot
 
@@ -47,9 +49,9 @@ internal fun pinnedElementAt(page: Page, x: Double, y: Double, radiusPt: Double)
 /** The ink pick radius for a click on desktop, in screen pixels (capped at [ElementBounds.TAP_PAD]). */
 internal const val PICK_PX = 4f
 
-/** Converts [PICK_PX] to page points at [pxPerPt], clamped to `[0.5, ElementBounds.TAP_PAD]`. */
-internal fun desktopPickPadPt(pxPerPt: Float): Double =
-    (PICK_PX / pxPerPt).toDouble().coerceIn(0.5, ElementBounds.TAP_PAD)
+/** Converts [PICK_PX] to page points at [pxPerPt], via [ElementInteraction.pickPadPt]. */
+internal fun desktopPickPadPt(pxPerPt: Float, density: Float = 1f): Double =
+    ElementInteraction.pickPadPt(pxPerPt, PointerPrecision.DESKTOP, density)
 
 internal fun pickForDrag(
     page: Page,

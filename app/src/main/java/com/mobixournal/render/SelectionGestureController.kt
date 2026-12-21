@@ -56,6 +56,8 @@ internal class SelectionGestureController(
     private val render: () -> Unit,
     /** Notified whenever the selection appears or clears, so the chrome can show contextual actions. */
     private val onSelectionChanged: (Boolean) -> Unit,
+    /** Screen density (px per dp) for pointer-aware tap slop and pick radii. */
+    private val density: () -> Float = { 1f },
 ) {
 
     /** The current selection (a page index + the refs of its selected elements), or null. */
@@ -83,6 +85,13 @@ internal class SelectionGestureController(
     val lassoPoly = ArrayList<Vec2>()
     var tracingLasso = false
         private set
+    private var bandPrecision: PointerPrecision = PointerPrecision.TOUCH_FINGER
+
+    private fun precisionOf(event: MotionEvent): PointerPrecision = when (event.getToolType(0)) {
+        MotionEvent.TOOL_TYPE_STYLUS, MotionEvent.TOOL_TYPE_ERASER -> PointerPrecision.TOUCH_STYLUS
+        MotionEvent.TOOL_TYPE_MOUSE -> PointerPrecision.DESKTOP
+        else -> PointerPrecision.TOUCH_FINGER
+    }
 
     /**
      * The pin this drag has magnetically caught, across the frames of the move.
@@ -259,7 +268,8 @@ internal class SelectionGestureController(
         if (!inBody && beginHandleResize(event, box, b, page)) return true
         val ptX = box.toPtX(event.x, viewport.scrollX); val ptY = box.toPtY(event.y, viewport.scrollY)
         val singleEl = sel.refs.singleOrNull()?.let { r -> page.layers.getOrNull(r.layerIndex)?.elements?.getOrNull(r.elementIndex) }
-        val hitsBody = hitsAndroidSelectionBody(singleEl, b, ptX, ptY, aspectLocked, shaftOfSelection(sel) != null)
+        val movePadPt = ElementInteraction.pickPadPt(box.scale, precisionOf(event), density())
+        val hitsBody = hitsAndroidSelectionBody(singleEl, b, ptX, ptY, aspectLocked, shaftOfSelection(sel) != null, movePadPt)
         if (hitsBody) { beginMove(event, box); return true }
         return false
     }
@@ -615,6 +625,7 @@ internal class SelectionGestureController(
         }
         bandStart = start
         bandEnd = start
+        bandPrecision = precisionOf(event)
         tracingLasso = lasso
         lassoPoly.clear()
         if (tracingLasso) addLassoPoint(event.x, event.y)
@@ -651,7 +662,7 @@ internal class SelectionGestureController(
         val layer = activeLayerOf(page)
         val region = if (tracingLasso) SelectionRegion.Polygon(lassoPoly)
             else rectRegion(bandStart.x, bandStart.y, bandEnd.x, bandEnd.y)
-        val refs = region.pickedAtLift(page, bandStart, box.scale, layer)
+        val refs = region.pickedAtLift(page, bandStart, box.scale, layer, bandPrecision, density())
         selection = if (refs.isEmpty()) null else ActiveSelection(bandPage, refs)
         onSelectionChanged(selection != null)
         render()

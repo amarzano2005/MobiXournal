@@ -579,4 +579,32 @@ class DesktopSelectionTest {
         val image = ImageElement(0.0, 0.0, 100.0, 80.0, ByteArray(0))
         assertTrue("an image is never reshaped", cornerLocksAspect(image, shift = false))
     }
+
+    @Test
+    fun `clicking just outside a selection box drops it and a marquee has zero external margin`() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
+        tab.fit = FitMode.NONE
+        tab.viewport = Viewport(zoom = 1f)
+        // Staggered bars: (98..162, 98..102) and (158..222, 138..142). Union box: (98..222, 98..142).
+        tab.document.editPage(0) { page -> page.withElements(listOf(bar(100.0, 100.0), bar(160.0, 140.0))) }
+        val scene = canvas(tab, DesktopTool.MARQUEE)
+        try {
+            scene.render()
+            Snapshot.sendApplyNotifications()
+
+            // Marquee stops at y=139 (1 pt short of second bar at y=140): catches only the first bar.
+            drag(scene, 80f, 80f, 240f, 139f)
+            assertEquals("only the fully enclosed bar is caught", 1, tab.selection?.refs?.size)
+
+            // Expand to both bars, then click 2 pt below the dashed outline (bottom = 142) over empty
+            // paper between BOTTOM_LEFT (98±12) and BOTTOM midpoint (160±12): drops selection cleanly.
+            drag(scene, 80f, 80f, 240f, 160f)
+            assertEquals(2, tab.selection?.refs?.size)
+            click(scene, 130f, 144f, at = 2_000L)
+            assertNull("clicking 2 pt outside the dashed box dismisses selection", tab.selection)
+        } finally {
+            scene.close()
+            tab.document.close()
+        }
+    }
 }

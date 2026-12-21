@@ -541,6 +541,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         refresh = { relayout(); render() },
         render = { render() },
         onSelectionChanged = { onSelectionChanged?.invoke(it); reportSelectionRect() },
+        density = { resources.displayMetrics.density },
     )
 
     /** The current selection (a page index + the refs of its selected elements), or null. */

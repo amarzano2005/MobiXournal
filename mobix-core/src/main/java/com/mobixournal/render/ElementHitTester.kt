@@ -64,7 +64,14 @@ object ElementHitTester {
         padPt: Double = ElementBounds.TAP_PAD,
     ): Double? {
         if (!ElementBounds.isHitTestable(element)) return null
-        if (!ElementBounds.of(element).expand(padPt).contains(x, y)) return null
+        val bounds = ElementBounds.of(element)
+        val linear = isLinearElement(element)
+        val hitBounds = when {
+            linear -> bounds.expand(padPt)
+            bounds.width < 1e-3 || bounds.height < 1e-3 -> bounds.expand(padPt.coerceAtMost(2.0))
+            else -> bounds
+        }
+        if (!hitBounds.contains(x, y)) return null
         val hit = when (element) {
             is ParametricShapeElement -> {
                 val poly = if (ParametricShapes.isConic(element)) {
@@ -86,7 +93,7 @@ object ElementHitTester {
                     x,
                     y,
                 )
-                return if (d <= padPt + element.width / 2.0) d else null
+                return if (d <= padPt) d else null
             }
             is TableElement,
             is PlotElement,

@@ -47,4 +47,5 @@ internal fun hitsAndroidSelectionBody(
     yPt: Double,
     aspectLocked: Boolean,
     showsShaft: Boolean,
-): Boolean = ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft)
+    padPt: Double = ElementInteraction.MOVE_GRAB_PAD,
+): Boolean = ElementInteraction.selectedBody(element, bounds, xPt, yPt, aspectLocked, showsShaft, padPt)

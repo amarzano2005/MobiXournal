@@ -140,6 +140,8 @@ fun selectionHandleAt(
     bodyHit: (() -> Boolean)? = null,
     /** Optional single element whose top outline anchors the rotate stem. */
     singleElement: Element? = null,
+    handlePx: Float = ElementInteraction.DESKTOP_HANDLE_HIT_PX,
+    handleInsidePx: Float = ElementInteraction.DESKTOP_HANDLE_INSIDE_PX,
 ): SelectionHandle {
     val box = selection.bounds
     val (reachX, reachY) = handleReach(box, tolPt)
@@ -147,14 +149,14 @@ fun selectionHandleAt(
     // wear two end grips and a turn ring hung on the ink itself (`shaftTurn`) — no corners, no sides, and
     // no box, because a rectangle round a shaft promises eight handles the ink does not have.
     if (shaft != null) {
-        val endReach = minOf(tolPt, shaft.length / 3.0).coerceAtLeast(tolPt / ElementInteraction.HANDLE_HIT_PX)
+        val endReach = minOf(tolPt, shaft.length / 3.0).coerceAtLeast(tolPt / handlePx)
         if (near(x, y, shaft.tailX, shaft.tailY, endReach, endReach)) return SelectionHandle.SHAFT_TAIL
         if (near(x, y, shaft.tipX, shaft.tipY, endReach, endReach)) return SelectionHandle.SHAFT_TIP
         val turn = shaftTurn(shaft, rotateGapPt)
         if (includeRotate && kotlin.math.hypot(x - turn.ringX, y - turn.ringY) <= tolPt) return SelectionHandle.ROTATE
         val onInk = bodyHit?.invoke() ?: (com.mobixournal.render.StrokeHitTester.pointSegmentDistance(
             x, y, shaft.tailX, shaft.tailY, shaft.tipX, shaft.tipY,
-        ) <= ElementInteraction.MOVE_GRAB_PAD)
+        ) <= tolPt.coerceAtMost(ElementInteraction.MOVE_GRAB_PAD))
         if (onInk) return SelectionHandle.BODY
         return SelectionHandle.NONE
     }
@@ -162,9 +164,9 @@ fun selectionHandleAt(
         val stem = com.mobixournal.render.ElementHitTester.rotateStemRight(singleElement, box, rotateGapPt)
         if (kotlin.math.hypot(x - stem.knobX, y - stem.knobY) <= tolPt) return SelectionHandle.ROTATE
     }
-    val scale = ElementInteraction.HANDLE_HIT_PX / tolPt
-    val insetX = minOf(ElementInteraction.HANDLE_INSIDE_PX / scale, box.width / 3)
-    val insetY = minOf(ElementInteraction.HANDLE_INSIDE_PX / scale, box.height / 3)
+    val scale = handlePx / tolPt
+    val insetX = minOf(handleInsidePx / scale, box.width / 3)
+    val insetY = minOf(handleInsidePx / scale, box.height / 3)
     val interior = !box.isFlatX && !box.isFlatY && x > box.left + insetX && x < box.right - insetX &&
         y > box.top + insetY && y < box.bottom - insetY
     if (interior && (bodyHit?.invoke() ?: selection.region.inside(x, y))) return SelectionHandle.BODY

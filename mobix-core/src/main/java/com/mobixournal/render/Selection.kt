@@ -53,17 +53,20 @@ object SelectionTester {
     /** Extra pt margin around an element's bounds when tap-testing — owned by [ElementBounds]. */
     private const val TAP_PAD = ElementBounds.TAP_PAD
 
+    /** Tiny floating-point epsilon (~0.000035 mm) for exact boundary containment tests. */
+    private const val CONTAINMENT_EPS = 1e-4
+
+    /** Edge-sampling step (pt) used so concave lassos cannot cut across long figure sides. */
+    private const val OUTLINE_SAMPLE_STEP_PT = 4.0
+
     /**
-     * Every element on [page] whose bounds lie wholly inside [rect] (desktop rectangle-select).
-     *
-     * The region is grown by [TAP_PAD] first, for the same reason [pickTopmost] pads: a hairline
-     * stroke or an empty text box has a box of (near) zero extent, and a user who drags the
-     * rectangle right along it has clearly enclosed it even if it lands a fraction outside.
+     * Every element on [page] whose geometry lies wholly inside [rect] (exact containment, no
+     * external padding beyond floating-point tolerance [CONTAINMENT_EPS]).
      *
      * [onlyLayer] restricts the sweep to one layer — see [layerRange].
      */
     fun inRect(page: Page, rect: Bounds, onlyLayer: Int? = null): Set<ElementRef> {
-        val padded = rect.expand(TAP_PAD)
+        val padded = rect.expand(CONTAINMENT_EPS)
         val hits = LinkedHashSet<ElementRef>()
         for (li in layerRange(page, onlyLayer)) {
             page.layers[li].elements.forEachIndexed { ei, el ->
@@ -109,16 +112,14 @@ object SelectionTester {
      * that really are rectangles (images, TeX, text) still use their four box corners. A degenerate
      * polygon (< 3 points) selects nothing.
      *
-     * Containment is tolerant by [TAP_PAD]: a point counts as inside when it is strictly inside the
-     * polygon *or* within [TAP_PAD] pt of one of its edges. This matches the padding [pickTopmost]
-     * and [inRect] apply, so a thin stroke traced closely by the lasso isn't dropped for landing a
-     * hair outside the traced line.
+     * Containment is exact up to [CONTAINMENT_EPS]: a point counts as inside when it lies inside
+     * the traced polygon (no external `TAP_PAD` expansion).
      *
      * [onlyLayer] restricts the sweep to one layer — see [layerRange].
      */
     fun inPolygon(page: Page, polygon: List<Vec2>, onlyLayer: Int? = null): Set<ElementRef> {
         if (polygon.size < 3) return emptySet()
-        val polyBounds = polygonBounds(polygon).expand(TAP_PAD)
+        val polyBounds = polygonBounds(polygon).expand(CONTAINMENT_EPS)
         val hits = LinkedHashSet<ElementRef>()
         for (li in layerRange(page, onlyLayer)) {
             page.layers[li].elements.forEachIndexed { ei, el ->
@@ -173,7 +174,7 @@ object SelectionTester {
             val end = outline[(i + 1) % outline.size]
             val dx = end.x - start.x
             val dy = end.y - start.y
-            val steps = ceil(hypot(dx, dy) / TAP_PAD).toInt().coerceIn(1, 4096)
+            val steps = ceil(hypot(dx, dy) / OUTLINE_SAMPLE_STEP_PT).toInt().coerceIn(1, 4096)
             (1 until steps).all { step ->
                 val t = step.toDouble() / steps
                 contains(poly, polyBounds, start.x + t * dx, start.y + t * dy)
@@ -182,11 +183,10 @@ object SelectionTester {
     }
 
     /**
-     * True when (x, y) is inside [poly] or within [TAP_PAD] of its boundary — the tolerant
-     * containment rule shared by every lasso test.
+     * True when (x, y) is inside [poly] (with floating-point tolerance [CONTAINMENT_EPS]).
      */
     private fun contains(poly: List<Vec2>, polyBounds: Bounds, x: Double, y: Double): Boolean =
-        polyBounds.contains(x, y) && ElementHitTester.containsInPolygon(poly, x, y, TAP_PAD)
+        polyBounds.contains(x, y) && ElementHitTester.containsInPolygon(poly, x, y, CONTAINMENT_EPS)
 
     /**
      * The topmost (last-drawn) element the point ([x], [y]) lands **on**, or null.

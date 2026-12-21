@@ -67,6 +67,18 @@ data class ElementInteractionProfile(
     val rotatable: Boolean,
 )
 
+/** Input precision profile used to scale click/tap hit radii and tap-vs-drag slop. */
+enum class PointerPrecision {
+    /** Desktop mouse or pen pointer. */
+    DESKTOP,
+
+    /** Android/tablet stylus tip. */
+    TOUCH_STYLUS,
+
+    /** Android/tablet finger touch. */
+    TOUCH_FINGER,
+}
+
 /**
  * Shared selection, handle-visibility, and proximity-pin rules for both Android and Desktop.
  */
@@ -77,14 +89,56 @@ object ElementInteraction {
     const val HANDLE_INSIDE_PX = 12f
     const val MOVE_GRAB_PAD = 8.0
 
-    fun selectedBody(element: Element?, bounds: Bounds, x: Double, y: Double, locked: Boolean, shaft: Boolean): Boolean {
-        if (element == null) return bounds.expand(MOVE_GRAB_PAD).contains(x, y)
-        val highlighted = when {
-            element is SplineElement || shaft -> false
-            element is ParametricShapeElement && !locked -> insideShapeHighlight(element, x, y)
-            else -> bounds.contains(x, y)
+    const val DESKTOP_HANDLE_HIT_PX = 12f
+    const val DESKTOP_HANDLE_INSIDE_PX = 6f
+    const val DESKTOP_TAP_SLOP_DP = 5f
+    const val STYLUS_TAP_SLOP_DP = 6f
+    const val FINGER_TAP_SLOP_DP = 10f
+    const val DESKTOP_PICK_DP = 4.0
+    const val STYLUS_PICK_DP = 5.0
+    const val FINGER_PICK_DP = 10.0
+    const val STYLUS_PICK_MAX_PT = 3.5
+    const val FINGER_PICK_MAX_PT = 6.0
+
+    /** Maximum travel (px) for a gesture to count as a tap/click rather than a marquee or lasso drag. */
+    fun tapSlopPx(precision: PointerPrecision = PointerPrecision.DESKTOP, density: Float = 1f): Float {
+        val dp = when (precision) {
+            PointerPrecision.DESKTOP -> DESKTOP_TAP_SLOP_DP
+            PointerPrecision.TOUCH_STYLUS -> STYLUS_TAP_SLOP_DP
+            PointerPrecision.TOUCH_FINGER -> FINGER_TAP_SLOP_DP
         }
-        return hitsMoveBody(element, x, y, MOVE_GRAB_PAD, highlighted)
+        return dp * density.coerceAtLeast(0.5f)
+    }
+
+    /** Zoom-scaled linear pick radius in page points for the given pointer [precision]. */
+    fun pickPadPt(
+        scale: Float,
+        precision: PointerPrecision = PointerPrecision.DESKTOP,
+        density: Float = 1f,
+    ): Double {
+        val d = density.coerceAtLeast(0.5f).toDouble()
+        val s = scale.coerceAtLeast(1e-3f).toDouble()
+        return when (precision) {
+            PointerPrecision.DESKTOP -> (DESKTOP_PICK_DP * d / s).coerceIn(0.5, ElementBounds.TAP_PAD)
+            PointerPrecision.TOUCH_STYLUS -> (STYLUS_PICK_DP * d / s).coerceIn(0.5, STYLUS_PICK_MAX_PT)
+            PointerPrecision.TOUCH_FINGER -> (FINGER_PICK_DP * d / s).coerceIn(1.0, FINGER_PICK_MAX_PT)
+        }
+    }
+
+    fun selectedBody(
+        element: Element?,
+        bounds: Bounds,
+        x: Double,
+        y: Double,
+        locked: Boolean,
+        shaft: Boolean,
+        padPt: Double = MOVE_GRAB_PAD,
+    ): Boolean {
+        if (element == null) return bounds.contains(x, y)
+        val boxed = element !is SplineElement && !shaft && !(element is ParametricShapeElement && !locked)
+        if (boxed) return bounds.contains(x, y)
+        val highlighted = element is ParametricShapeElement && !locked && insideShapeHighlight(element, x, y)
+        return hitsMoveBody(element, x, y, padPt, highlighted)
     }
 
 
@@ -186,13 +240,13 @@ object ElementInteraction {
         val profile = profileOf(element)
         return when (profile.hitMode) {
             HitMode.OUTLINE_ONLY -> ElementHitTester.hits(element, xPt, yPt, padPt)
-            HitMode.FILLED_BODY -> ElementBounds.of(element)?.expand(padPt)?.contains(xPt, yPt) == true
+            HitMode.FILLED_BODY -> ElementBounds.of(element).contains(xPt, yPt)
             HitMode.STROKE_OR_INTERIOR_IF_FILLED -> {
                 if (ElementHitTester.hits(element, xPt, yPt, padPt)) return true
                 if (!hasVisibleFill(element)) return false
                 when (element) {
                     is ParametricShapeElement -> insideShapeHighlight(element, xPt, yPt)
-                    else -> ElementBounds.of(element)?.expand(padPt)?.contains(xPt, yPt) == true
+                    else -> ElementBounds.of(element).contains(xPt, yPt)
                 }
             }
         }

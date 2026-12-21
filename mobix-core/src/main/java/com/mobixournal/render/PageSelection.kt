@@ -34,13 +34,23 @@ data class PageSelection(
 }
 
 /** Resolve the gesture at lift. A closed lasso is measured by its full path. */
-fun SelectionRegion.pickedAtLift(page: Page, press: Vec2, scale: Float, layer: Int): Set<ElementRef> {
+fun SelectionRegion.pickedAtLift(
+    page: Page,
+    press: Vec2,
+    scale: Float,
+    layer: Int,
+    precision: PointerPrecision = PointerPrecision.DESKTOP,
+    density: Float = 1f,
+): Set<ElementRef> {
     val travel = when (this) {
         is SelectionRegion.Rect -> kotlin.math.hypot(box.width, box.height).toFloat() * scale
         is SelectionRegion.Polygon -> lassoExtentPx(points, scale)
     }
-    return if (travel <= ElementInteraction.SELECTION_TAP_PX) {
-        SelectionTester.pickTopmost(page, press.x, press.y, onlyLayer = layer)?.let(::setOf).orEmpty()
+    val tapSlop = ElementInteraction.tapSlopPx(precision, density)
+    return if (travel <= tapSlop) {
+        val padPt = ElementInteraction.pickPadPt(scale, precision, density)
+        SelectionTester.pickTopmost(page, press.x, press.y, padPt = padPt, onlyLayer = layer)
+            ?.let(::setOf).orEmpty()
     } else catches(page, layer)
 }
 
