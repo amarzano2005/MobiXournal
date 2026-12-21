@@ -33,6 +33,12 @@ class TextDefaults {
     var color by mutableStateOf(PEN_COLORS.first())
 }
 
+/** Active on-canvas eyedropper capture request. */
+data class EyedropperSession(
+    val onPicked: (Int) -> Unit,
+    val onCancelled: () -> Unit = {},
+)
+
 /**
  * Everything [EditorScreen] remembers that isn't a mirror of a canvas (that's [PaneState]) and isn't
  * persisted (that's [AppSettings]): the live pen, which dialogs are open, and the pending authoring
@@ -82,6 +88,8 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     /** Whether the quick Pen Parameters floating dialog is showing. */
     var showPenParametersDialog by mutableStateOf(false)
     var showPageSetupDialog by mutableStateOf(false)
+    /** Active on-canvas live eyedropper session, or null when idle. */
+    var eyedropper by mutableStateOf<EyedropperSession?>(null)
     /**
      * The **Plot** slot's reserved box while the graph dialog asks its questions (see `FunctionPlot`), or null.
      *

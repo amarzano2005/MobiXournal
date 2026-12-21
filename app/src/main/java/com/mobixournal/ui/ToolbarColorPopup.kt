@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,20 +115,33 @@ internal fun ColorSizePopup(
     /** The anchor the pop-up hangs off; it must call the `open` lambda it is handed on a tap. */
     face: @Composable (open: () -> Unit) -> Unit,
 ) {
-    var editing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var editingSwatchIndex by remember { mutableStateOf(-1) }
     var editingSlot by remember { mutableStateOf(-1) }
+    val eyedropper = LocalEyedropperLauncher.current
     ToolbarPopupButton(face = face) { dismiss ->
         ColorPaletteRows(
             selected = callbacks.color,
             palette = callbacks.palette,
             onPick = { c -> callbacks.onColor(c) },
-            onEditCustom = { editing = true; dismiss() },
+            onLongClickSwatch = { idx -> editingSwatchIndex = idx; dismiss() },
+            onEyedropper = eyedropper?.let { launch ->
+                {
+                    dismiss()
+                    launch({ sampled -> callbacks.onColor(sampled) }, {})
+                }
+            },
             onAdd = { adding = true; dismiss() },
             compact = true,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
-        Spacer(Modifier.height(10.dp))
+        Text(
+            "Long-press swatch to edit or remove",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -145,19 +160,37 @@ internal fun ColorSizePopup(
             )
         }
     }
-    CustomColorEditor(
-        visible = editing,
-        palette = callbacks.palette,
-        onDismiss = { editing = false },
-        onRedefine = callbacks.onRedefineCustom,
-    )
+    DialogPresence(editingSwatchIndex in callbacks.palette.colors.indices) {
+        val idx = editingSwatchIndex
+        CustomColorPickerDialog(
+            initial = callbacks.palette.colors.getOrElse(idx) { callbacks.color },
+            palette = callbacks.palette.colors,
+            title = "Edit colour",
+            onConfirm = { newColor ->
+                callbacks.onEditSwatch(idx, newColor)
+                callbacks.onColor(newColor)
+                editingSwatchIndex = -1
+            },
+            onDelete = {
+                callbacks.onRemoveSwatch(idx)
+                editingSwatchIndex = -1
+            },
+            canDelete = callbacks.palette.colors.size > 1,
+            onDismiss = { editingSwatchIndex = -1 },
+        )
+    }
     DialogPresence(adding) {
         CustomColorPickerDialog(
-            initial = callbacks.palette.custom ?: AppSettings.DEFAULT_CUSTOM_COLOR,
+            initial = callbacks.color,
             palette = callbacks.palette.colors,
+            title = "Pick colour",
+            showSaveToPalette = true,
             onConfirm = { newColor ->
-                callbacks.onAddColor(newColor)
-                callbacks.onColor(newColor)
+                callbacks.onAddAndSelectColor(newColor, true)
+                adding = false
+            },
+            onConfirmWithSave = { newColor, saveToPalette ->
+                callbacks.onAddAndSelectColor(newColor, saveToPalette)
                 adding = false
             },
             onDismiss = { adding = false },

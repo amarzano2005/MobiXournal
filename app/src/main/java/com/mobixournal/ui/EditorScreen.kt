@@ -383,7 +383,7 @@ fun EditorScreen(
             // top edge and pushes live spring insets through [ChromeInsetController] with zero
             // per-frame recomposition of the editor body.
             val insetController = remember { ChromeInsetController() }
-            CompositionLocalProvider(LocalChromeInsetController provides insetController) {
+            CompositionLocalProvider(LocalChromeInsetController provides insetController, LocalEyedropperLauncher provides { onPicked, onCancelled -> ui.eyedropper = EyedropperSession(onPicked, onCancelled) }) {
                 val activeTabs = tabs[activePane.coerceIn(tabs.indices)]
                 val nothingOpen = windowIsEmpty(tabs, splitView)
                 val splitProgress = animateFloatAsState(

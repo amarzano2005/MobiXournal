@@ -184,8 +184,9 @@ private fun FocusStrokeToolSlot(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var editingSlot by remember { mutableStateOf(-1) }
-    var editingCustom by remember { mutableStateOf(false) }
+    var editingSwatchIndex by remember { mutableStateOf(-1) }
     var addingColor by remember { mutableStateOf(false) }
+    val eyedropper = LocalEyedropperLauncher.current
     val slotSize = LocalRailSlotSize.current
     val tint = if (active) MaterialTheme.colorScheme.primary else rememberChromeInk()
     Box {
@@ -215,12 +216,24 @@ private fun FocusStrokeToolSlot(
                 selected = style.color,
                 palette = style.palette,
                 onPick = { c -> style.onColor(c) },
-                onEditCustom = { editingCustom = true; menuOpen = false },
+                onLongClickSwatch = { idx -> editingSwatchIndex = idx; menuOpen = false },
+                onEyedropper = eyedropper?.let { launch ->
+                    {
+                        menuOpen = false
+                        launch({ sampled -> style.onColor(sampled) }, {})
+                    }
+                },
                 onAdd = { addingColor = true; menuOpen = false },
                 compact = true,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Text(
+                "Long-press swatch to edit or remove",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -242,8 +255,8 @@ private fun FocusStrokeToolSlot(
     }
     FocusStrokeDialogs(
         style = style,
-        editingCustom = editingCustom,
-        onDismissCustom = { editingCustom = false },
+        editingSwatchIndex = editingSwatchIndex,
+        onDismissSwatch = { editingSwatchIndex = -1 },
         addingColor = addingColor,
         onDismissAdd = { addingColor = false },
         editingSlot = editingSlot,
@@ -254,26 +267,44 @@ private fun FocusStrokeToolSlot(
 @Composable
 private fun FocusStrokeDialogs(
     style: ToolbarStyleCallbacks,
-    editingCustom: Boolean,
-    onDismissCustom: () -> Unit,
+    editingSwatchIndex: Int,
+    onDismissSwatch: () -> Unit,
     addingColor: Boolean,
     onDismissAdd: () -> Unit,
     editingSlot: Int,
     onDismissSlot: () -> Unit,
 ) {
-    CustomColorEditor(
-        visible = editingCustom,
-        palette = style.palette,
-        onDismiss = onDismissCustom,
-        onRedefine = style.onRedefineCustom,
-    )
+    DialogPresence(editingSwatchIndex in style.palette.colors.indices) {
+        val idx = editingSwatchIndex
+        CustomColorPickerDialog(
+            initial = style.palette.colors.getOrElse(idx) { style.color },
+            palette = style.palette.colors,
+            title = "Edit colour",
+            onConfirm = { newColor ->
+                style.onEditSwatch(idx, newColor)
+                style.onColor(newColor)
+                onDismissSwatch()
+            },
+            onDelete = {
+                style.onRemoveSwatch(idx)
+                onDismissSwatch()
+            },
+            canDelete = style.palette.colors.size > 1,
+            onDismiss = onDismissSwatch,
+        )
+    }
     DialogPresence(addingColor) {
         CustomColorPickerDialog(
-            initial = style.palette.custom ?: AppSettings.DEFAULT_CUSTOM_COLOR,
+            initial = style.color,
             palette = style.palette.colors,
+            title = "Pick colour",
+            showSaveToPalette = true,
             onConfirm = { newColor ->
-                style.onAddColor(newColor)
-                style.onColor(newColor)
+                style.onAddAndSelectColor(newColor, true)
+                onDismissAdd()
+            },
+            onConfirmWithSave = { newColor, saveToPalette ->
+                style.onAddAndSelectColor(newColor, saveToPalette)
                 onDismissAdd()
             },
             onDismiss = onDismissAdd,
@@ -437,11 +468,12 @@ private fun FocusQuickColorsSlot(
             val idx = editing
             if (idx in colors.indices) {
                 MenuHeading("${colorOwner.label} favourite ${idx + 1}")
+                val launchEye = LocalEyedropperLauncher.current
                 ColorPaletteRows(
                     selected = colors[idx],
                     palette = style.palette,
                     onPick = { picked -> favorites.onAssign(colorOwner, idx, picked); editing = -1 },
-                    onEditCustom = { customEditing = true; editing = -1 },
+                    onEyedropper = launchEye?.let { launch -> { editing = -1; launch({ sampled -> favorites.onAssign(colorOwner, idx, sampled) }, {}) } },
                     compact = true,
                 )
             }

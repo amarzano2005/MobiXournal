@@ -123,11 +123,12 @@ fun ColorSizeRailSlot(
             val index = editing
             if (index in colors.indices) {
                 MenuHeading("${colorOwner.label} favourite ${index + 1}")
+                val launchEye = LocalEyedropperLauncher.current
                 ColorPaletteRows(
                     selected = colors[index],
                     palette = style.palette,
                     onPick = { picked -> favorites.onAssign(colorOwner, index, picked); editing = -1 },
-                    onEditCustom = { customEditing = true; editing = -1 },
+                    onEyedropper = launchEye?.let { launch -> { editing = -1; launch({ sampled -> favorites.onAssign(colorOwner, index, sampled) }, {}) } },
                     compact = true,
                 )
             }

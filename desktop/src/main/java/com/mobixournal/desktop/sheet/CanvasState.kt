@@ -174,6 +174,12 @@ internal fun rememberedPage(tab: DesktopTab): Result<Page> =
 @Composable
 internal fun rememberSheetPicture(tab: DesktopTab): PagePicture {
     val picture = remember(tab, tab.page) { PagePicture() }
-    DisposableEffect(picture) { onDispose { picture.close() } }
+    DisposableEffect(tab, picture) {
+        tab.livePicture = picture
+        onDispose {
+            if (tab.livePicture === picture) tab.livePicture = null
+            picture.close()
+        }
+    }
     return picture
 }

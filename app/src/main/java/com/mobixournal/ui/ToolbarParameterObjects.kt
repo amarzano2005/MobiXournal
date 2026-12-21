@@ -107,6 +107,15 @@ data class ToolbarStyleCallbacks(
     val onRedefineCustom: (Int) -> Unit,
     /** Append a colour to the pen palette from the pop-up's **add colour** swatch. */
     val onAddColor: (Int) -> Unit,
+    /** Atomic add (when [saveToPalette]) and select in one settings write. */
+    val onAddAndSelectColor: (color: Int, saveToPalette: Boolean) -> Unit = { color, save ->
+        if (save) onAddColor(color)
+        onColor(color)
+    },
+    /** Replace an existing palette swatch at index with a new colour. */
+    val onEditSwatch: (index: Int, newColor: Int) -> Unit = { _, _ -> },
+    /** Remove an existing palette swatch at index (refused when only one remains). */
+    val onRemoveSwatch: (index: Int) -> Unit = {},
     val width: Float,
     val onWidth: (Float) -> Unit,
     val widthSlots: List<Float>,

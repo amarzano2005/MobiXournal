@@ -79,6 +79,10 @@ internal class DesktopInkState(
     var editing by mutableStateOf<ColourEditorTarget?>(null)
         private set
 
+    /** Palette index targeted by [ColourEditorTarget.EDIT_SWATCH], or null otherwise. */
+    var editingSwatchIndex by mutableStateOf<Int?>(null)
+        private set
+
     /** The pen palette the colour flyout offers; the factory eight until the settings file says otherwise. */
     var palette by mutableStateOf(settings.paletteColours)
         private set
@@ -209,20 +213,37 @@ internal class DesktopInkState(
 
     /** Open the panel on the custom slot (`CUSTOM`) or on a colour to append (`NEW`). */
     fun editColour(target: ColourEditorTarget) {
+        if (target != ColourEditorTarget.EDIT_SWATCH) editingSwatchIndex = null
         editing = target
+    }
+
+    /** Open the unified picker to edit or remove an existing swatch at [index]. */
+    fun editPaletteSwatch(index: Int) {
+        if (index !in activePalette.indices) return
+        editingSwatchIndex = index
+        editing = ColourEditorTarget.EDIT_SWATCH
     }
 
     /** Close the panel without committing anything. */
     fun cancelColourEdit() {
         editing = null
+        editingSwatchIndex = null
+    }
+
+    /** Remove the swatch currently being edited (refused when only one swatch remains). */
+    fun removeEditingSwatch() {
+        val index = editingSwatchIndex ?: return
+        removePaletteColour(index, isHighlighter = currentTool() == DesktopTool.HIGHLIGHTER)
+        editing = null
+        editingSwatchIndex = null
     }
 
     /**
-     * Commit what the panel's **Set** handed back: the custom slot for [ColourEditorTarget.CUSTOM], a new
-     * palette entry for [ColourEditorTarget.NEW] — and in both cases the colour becomes the ink, which is
-     * what picking a swatch would have done.
+     * Commit what the panel handed back: custom slot for [ColourEditorTarget.CUSTOM], optional append
+     * for [ColourEditorTarget.NEW], or in-place swatch update for [ColourEditorTarget.EDIT_SWATCH].
      */
-    fun commitColour(colour: Int) {
+    fun commitColour(colour: Int, saveToPalette: Boolean = true) {
+        val isHighlighter = currentTool() == DesktopTool.HIGHLIGHTER
         when (editing) {
             ColourEditorTarget.CUSTOM -> {
                 paletteCustom = colour
@@ -230,12 +251,17 @@ internal class DesktopInkState(
                 pickColour(colour)
             }
             ColourEditorTarget.NEW -> {
-                addPaletteColour(colour, isHighlighter = currentTool() == DesktopTool.HIGHLIGHTER)
+                if (saveToPalette) addPaletteColour(colour, isHighlighter = isHighlighter)
+                pickColour(colour)
+            }
+            ColourEditorTarget.EDIT_SWATCH -> {
+                editingSwatchIndex?.let { definePaletteColour(it, colour, isHighlighter = isHighlighter) }
                 pickColour(colour)
             }
             null -> return
         }
         editing = null
+        editingSwatchIndex = null
     }
 
     private fun updatePalette(isHighlighter: Boolean, transform: (List<Int>) -> List<Int>) {

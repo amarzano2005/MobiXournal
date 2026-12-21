@@ -113,6 +113,9 @@ class DesktopTab(
     /** Chrome insets published by the latest canvas layout pass, so viewport helpers match rendering. */
     var chrome: com.mobixournal.desktop.sheet.ChromeInset by mutableStateOf(com.mobixournal.desktop.sheet.ChromeInset.NONE)
 
+    /** Live recorded [PagePicture] for the active sheet, used by the smooth-loupe eyedropper. */
+    internal var livePicture: com.mobixournal.desktop.sheet.PagePicture? = null
+
     /** The rendered viewport for [page], resolving fit zoom and `inChrome` centring/clamping. */
     fun effectiveViewport(page: com.mobixournal.format.model.Page): Viewport {
         if (viewWidth <= 0f || viewHeight <= 0f) return viewport

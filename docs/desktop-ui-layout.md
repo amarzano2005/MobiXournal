@@ -223,6 +223,7 @@ seamless parity whether driven by an external tablet keyboard on Android or a wo
 | | Circuit parts: passive · active · logic | `K` / `Shift + K` / `Alt + K` | Three STEM dock buttons, each with its palette |
 | | Audio Tap / Replay | `Y` | The header audio pill's Play — no tool slot |
 | **Styling & Navigation** | Favorite Colors 1 / 2 / 3 | `1`, `2`, `3` | Tap on color swatch / Rail slot |
+| | Pick colour from page (eyedropper) | `I` | Eyedropper button in colour popover / Pick colour dialog |
 | | Tool Group Picker | `Alt + Down` | Chevron, right-click or hold on a grouped slot |
 | | Pen-tip ring | `Alt + B` | Its own row in **Settings → Ring** — a pen button mapped to a key too |
 | | Stroke Width Up / Down | `]`, `[` | Rail's stroke slot |

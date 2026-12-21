@@ -336,6 +336,15 @@ fun rememberToolbarStyleCallbacks(
     onAddColor = { newColor ->
         addPaletteColor(newColor, ui.tool == EditorTool.HIGHLIGHTER, settings, onSettingsChange)
     },
+    onAddAndSelectColor = { newColor, saveToPalette ->
+        addAndSelectColor(newColor, saveToPalette, ui, surface, settings, onSettingsChange)
+    },
+    onEditSwatch = { idx, newColor ->
+        onSettingsChange(editPaletteSwatchSettings(settings, ui.tool == EditorTool.HIGHLIGHTER, idx, newColor))
+    },
+    onRemoveSwatch = { idx ->
+        onSettingsChange(removePaletteSwatchSettings(settings, ui.tool == EditorTool.HIGHLIGHTER, idx))
+    },
     width = ui.width,
     onWidth = { newWidth ->
         applyToolPreset(
@@ -795,12 +804,38 @@ private fun redefineCustomColor(
     onSettingsChange: (AppSettings) -> Unit,
 ) {
     val old = settings.customColor
-    onSettingsChange(settings.copy(customColor = newColor))
-    if (ui.color == old) {
+    val select = old == null || ui.color == old
+    val updated = if (select) settings.copy(customColor = newColor).withColorUsed(newColor) else settings.copy(customColor = newColor)
+    onSettingsChange(updated)
+    if (select) {
         ui.color = newColor
         surface?.colorArgb = newColor
-        onSettingsChange(settings.copy(customColor = newColor).withColorUsed(newColor))
     }
+}
+
+/** Atomic add (optional) + select in one `onSettingsChange` call so stale snapshots cannot drop the swatch. */
+internal fun addAndSelectColor(
+    newColor: Int,
+    saveToPalette: Boolean,
+    ui: EditorUiState,
+    surface: DrawingSurfaceView?,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+) {
+    val opaque = newColor or 0xFF000000.toInt()
+    val isHighlighter = ui.tool == EditorTool.HIGHLIGHTER
+    ui.color = opaque
+    if (isHighlighter) ui.highlighterColor = opaque
+    surface?.colorArgb = opaque
+    val withPalette = if (!saveToPalette) {
+        settings
+    } else if (isHighlighter) {
+        settings.copy(highlighterColors = com.mobixournal.design.PenPalette.add(settings.highlighterColors, opaque))
+    } else {
+        settings.copy(penColors = com.mobixournal.design.PenPalette.add(settings.penColors, opaque))
+    }
+    val updated = if (isHighlighter) withPalette.copy(highlighterColor = opaque) else withPalette.withColorUsed(opaque)
+    onSettingsChange(updated)
 }
 
 /**

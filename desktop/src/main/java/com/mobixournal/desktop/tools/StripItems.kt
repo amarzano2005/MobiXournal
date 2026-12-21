@@ -205,6 +205,8 @@ internal fun StripCommand(
             onWidth = ink.onWidth,
             onLineStyle = ink.onLineStyle,
             onEditCustom = ink.onEditCustom,
+            onEditSwatch = ink.onEditSwatch,
+            onEyedropper = ink.onEyedropper,
             onAddColour = ink.onAddColour,
             side = side,
             widthSlots = if (state.selection.current == DesktopTool.HIGHLIGHTER) {

@@ -73,6 +73,9 @@ enum class ColourEditorTarget {
 
     /** Append a new entry to the palette (opaque, de-duplicated, capped), and pick it. */
     NEW,
+
+    /** Replace an existing palette swatch in place (or remove it), and pick it. */
+    EDIT_SWATCH,
 }
 
 /**

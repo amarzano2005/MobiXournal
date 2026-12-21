@@ -349,6 +349,7 @@ fun BoxScope.EditorOverlays(
         onStationery = { kind -> surface?.applyStationery(kind) },
         onDismiss = { ui.showPageSetupDialog = false },
     )
+    EyedropperOverlay(ui = ui, surface = surface)
 }
 
 /**

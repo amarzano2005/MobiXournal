@@ -270,11 +270,12 @@ private fun RecolorMenu(onRecolor: (Int) -> Unit, palette: ColorPaletteState, cu
     Box {
         BarIconButton("Recolour", ChromeGlyph.RECOLOUR.imageVector()) { open = true }
         ToolbarMenu(expanded = open, onDismissRequest = { open = false }, tight = true, fill = com.mobixournal.ui.theme.rememberPopupPanelColor()) {
+            val launchEye = LocalEyedropperLauncher.current
             ColorPaletteRows(
                 selected = currentColor,
                 palette = palette,
                 onPick = { c -> onRecolor(c); open = false },
-                onEditCustom = { editing = true; open = false },
+                onEyedropper = launchEye?.let { launch -> { open = false; launch({ sampled -> onRecolor(sampled) }, {}) } },
                 modifier = Modifier.width(RECOLOUR_MENU_WIDTH),
                 compact = true,
             )

@@ -84,6 +84,7 @@ internal fun DesktopShell(
     }
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
+    androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
     Column(modifier.fillMaxSize().background(DesktopTheme.desk)) {
         Header(
             tabs = state.tabs,
@@ -155,6 +156,7 @@ internal fun DesktopShell(
             // The zoom readout is the band's one door: a click on the percentage is `Ctrl+1` — back to 100 %.
             onCommand = { state.apply(it) },
         )
+    }
     }
 }
 

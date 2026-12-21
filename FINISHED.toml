@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unify-color-picker-and-eyedropper"
+title = "Unify colour popovers, Pick colour dialog, and live smooth-loupe eyedropper"
+description = "Retired the ambiguous pencil scratch slot from Android and Desktop colour popovers in favour of [swatches] [Eyedropper] [+] separated purely by spacing; added long-press/right-click swatch edit and remove (refusing deletion of the last swatch); fixed Android stale-settings + bug and redefineCustomColor when customColor was null; unified Pick colour dialog on both shells with Pick from page, Existing colours, true rainbow hue bar, split Old/New preview, strict Hex validation, Save to palette toggle (Add & select vs Use once), and destructive Remove; added live smooth-loupe Eyedropper (FilterQuality.Medium, zero pixel grid) in CanvasEyedropper/EyedropperOverlay and DesktopEyedropper (PDF underlay aware, shortcut I in Ink family, Esc cancel); updated colours.md, chrome.md, and desktop-ui-layout.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-21
+completed = 2026-12-21
+tags = []
+design = "material: frosted glass on Android and flat opaque panels on Desktop; tokens: DesignTokens and DesktopTheme with zero literal hexes; glyph: ChromeGlyph.EYEDROPPER, EDIT, ADD, and CLOSE; states: five interactive states preserved with validated Hex disabling confirm when invalid; copy: English across all hints, labels, and captions; parity: matching [swatches] [Eyedropper] [+] popovers without dividers, long-press/right-click edit and remove, unified Pick colour dialog with rainbow hue bar, Old/New preview, Save to palette, and live smooth-loupe Eyedropper (shortcut I on Desktop)"
+
+[[task]]
 id = "redesign-page-setup-and-settings"
 title = "Redesign Page setup and page settings across Android and Desktop"
 description = "Added 1 mm ruling and contrasting custom tint support in PageSetupSpecs plus ChromeGlyph.SWAP_HORIZ and EYEDROPPER; redesigned Android PageSetupDialog/PageSettingsWidgets and Desktop PageSetup/PageSetupFormat/PageSetupGlyphs/DesktopPageSettingsStudio with open borderless stages, explicit mm|in|pt toggles, custom paper tint pickers, discrete 1..10 mm + Custom spacing chips dimmed on plain, buffered Cornell +Layer, wired Desktop stepMm in nudge and PageMenuPanel, and outlined danger Restore to defaults footers; updated pages-and-paper.md, chrome.md, and desktop-settings.md."

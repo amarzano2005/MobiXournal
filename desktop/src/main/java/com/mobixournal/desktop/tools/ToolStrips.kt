@@ -206,6 +206,8 @@ class InkActions(
     /** The pen's stroke pattern: solid, dashed, dash-dot or dotted. */
     val onLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit = {},
     val onEditCustom: () -> Unit = {},
+    val onEditSwatch: (Int) -> Unit = {},
+    val onEyedropper: () -> Unit = {},
     val onAddColour: () -> Unit = {},
 )
 

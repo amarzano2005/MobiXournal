@@ -4,27 +4,33 @@ import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.mobixournal.ui.theme.FloatingDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,12 +38,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.ui.theme.FloatingDialog
+import com.mobixournal.ui.theme.ModernTheme
+import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.glassControlBorder
 
 /** Format an opaque ARGB int as a `#RRGGBB` hex string (upper-case; alpha dropped). */
 fun argbToHex(argb: Int): String =
@@ -52,14 +66,9 @@ fun hexToArgb(hex: String): Int? {
 }
 
 /**
- * The arbitrary-colour picker opened by long-pressing the palette's custom slot: a saturation/value
- * [SatValSquare] over a hue slider, plus a two-way `#RRGGBB` hex field and a live preview. Colours are
- * always opaque; the parent persists the result via [onConfirm].
- *
- * [palette] is the list of colours already in the app — the pen palette. It is offered as a row of
- * swatches at the top, so an existing colour can be **reused** (a starting point for a hue tweak, or
- * the colour you actually want) instead of having to be re-typed as a hex. Tapping one loads it into
- * the editor; it is not committed until **Set**, so browsing the row costs nothing.
+ * Unified **Pick colour** dialog: optional `"Pick from page"` eyedropper trigger, existing palette
+ * row, HSV square, full-spectrum rainbow hue bar, split Old | New preview, validated `#RRGGBB`
+ * field, optional `"Save to palette"` toggle (`Add & select` vs `Use once`), and optional `Remove`.
  */
 @Composable
 fun CustomColorPickerDialog(
@@ -67,83 +76,199 @@ fun CustomColorPickerDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     palette: List<Int> = emptyList(),
-    title: String = "Custom colour",
+    title: String = "Pick colour",
+    showSaveToPalette: Boolean = false,
+    initialSaveToPalette: Boolean = true,
+    onConfirmWithSave: ((color: Int, saveToPalette: Boolean) -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    canDelete: Boolean = false,
+    onPickFromPage: ((onSampled: (Int) -> Unit) -> Unit)? = null,
 ) {
     val hsv0 = remember { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
-    var hue by remember { mutableStateOf(hsv0[0]) }
-    var sat by remember { mutableStateOf(hsv0[1]) }
-    var value by remember { mutableStateOf(hsv0[2]) }
+    var hue by remember { mutableFloatStateOf(hsv0[0]) }
+    var sat by remember { mutableFloatStateOf(hsv0[1]) }
+    var value by remember { mutableFloatStateOf(hsv0[2]) }
     var hexText by remember { mutableStateOf(argbToHex(initial)) }
+    var saveToPalette by remember { mutableStateOf(initialSaveToPalette) }
+    var samplingFromPage by remember { mutableStateOf(false) }
+    val localEyedropper = LocalEyedropperLauncher.current
+    val dark = chromeIsDark()
 
-    // Push a new H/S/V onto state and keep the hex field mirroring it (sliders/square are authoritative).
-    fun apply(h: Float, s: Float, v: Float) {
+    fun applyHsv(h: Float, s: Float, v: Float) {
         hue = h; sat = s; value = v
         hexText = argbToHex(Color.hsv(h, s, v).toArgb())
     }
 
+    fun applyArgb(argb: Int) {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(argb or 0xFF000000.toInt(), hsv)
+        applyHsv(hsv[0], hsv[1], hsv[2])
+    }
+
+    if (samplingFromPage) return
+
+    val hexValid = hexToArgb(hexText) != null
+    val currentArgb = Color.hsv(hue, sat, value).toArgb()
+    val confirmLabel = when {
+        showSaveToPalette && saveToPalette -> "Add & select"
+        showSaveToPalette -> "Use once"
+        else -> "Set"
+    }
+    val launchEyedropper = resolvePickerEyedropper(
+        onPickFromPage = onPickFromPage,
+        localLauncher = localEyedropper,
+        onStart = { samplingFromPage = true },
+        onFinish = { sampled -> sampled?.let(::applyArgb); samplingFromPage = false },
+    )
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { PickerHeaderRow(title = title, onEyedropper = launchEyedropper) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (palette.isNotEmpty()) {
-                    ExistingColorsRow(palette) { c ->
-                        val hsv = FloatArray(3)
-                        AndroidColor.colorToHSV(c or 0xFF000000.toInt(), hsv)
-                        apply(hsv[0], hsv[1], hsv[2])
-                    }
-                }
-                SatValSquare(hue, sat, value) { s, v -> apply(hue, s, v) }
-                Text("Hue")
-                Slider(value = hue, onValueChange = { apply(it, sat, value) }, valueRange = 0f..360f)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color.hsv(hue, sat, value))
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                    )
-                    OutlinedTextField(
-                        value = hexText,
-                        onValueChange = { txt ->
-                            hexText = txt
-                            hexToArgb(txt)?.let { c ->
-                                val out = FloatArray(3)
-                                AndroidColor.colorToHSV(c, out)
-                                hue = out[0]; sat = out[1]; value = out[2]
-                            }
-                        },
-                        label = { Text("Hex") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
+            PickerBodyContent(
+                initial, hue, sat, value, hexText, hexValid, currentArgb, palette,
+                showSaveToPalette, saveToPalette, dark,
+                onApplyArgb = ::applyArgb, onApplyHsv = ::applyHsv,
+                onHexChange = { txt ->
+                    hexText = txt
+                    hexToArgb(txt)?.let { c -> val out = FloatArray(3); AndroidColor.colorToHSV(c, out); hue = out[0]; sat = out[1]; value = out[2] }
+                },
+                onSaveToggle = { saveToPalette = it },
+            )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(Color.hsv(hue, sat, value).toArgb()) }) { Text("Set") }
+            TextButton(enabled = hexValid, onClick = {
+                if (onConfirmWithSave != null && showSaveToPalette) onConfirmWithSave(currentArgb, saveToPalette)
+                else onConfirm(currentArgb)
+            }) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { PickerDismissRow(onDelete, canDelete, dark, onDismiss) },
     )
 }
 
-/**
- * The app's existing colours as a scrollable strip of swatches, so a colour picker can start from a
- * colour the user already has rather than from a hex they would have to know. Scrolling keeps the
- * dialog from growing with the palette.
- */
+private fun resolvePickerEyedropper(
+    onPickFromPage: ((onSampled: (Int) -> Unit) -> Unit)?,
+    localLauncher: ((onPicked: (Int) -> Unit, onCancelled: () -> Unit) -> Unit)?,
+    onStart: () -> Unit,
+    onFinish: (Int?) -> Unit,
+): (() -> Unit)? = when {
+    onPickFromPage != null -> { { onStart(); onPickFromPage { onFinish(it) } } }
+    localLauncher != null -> { { onStart(); localLauncher({ onFinish(it) }, { onFinish(null) }) } }
+    else -> null
+}
+
+@Composable
+private fun PickerBodyContent(
+    initial: Int,
+    hue: Float,
+    sat: Float,
+    value: Float,
+    hexText: String,
+    hexValid: Boolean,
+    currentArgb: Int,
+    palette: List<Int>,
+    showSaveToPalette: Boolean,
+    saveToPalette: Boolean,
+    dark: Boolean,
+    onApplyArgb: (Int) -> Unit,
+    onApplyHsv: (Float, Float, Float) -> Unit,
+    onHexChange: (String) -> Unit,
+    onSaveToggle: (Boolean) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (palette.isNotEmpty()) ExistingColorsRow(palette, onApplyArgb)
+        SatValSquare(hue, sat, value) { s, v -> onApplyHsv(hue, s, v) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Hue", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            RainbowHueBar(hue = hue) { nextHue -> onApplyHsv(nextHue, sat, value) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SplitColorPreview(oldArgb = initial, newArgb = currentArgb, dark = dark)
+            OutlinedTextField(
+                value = hexText,
+                onValueChange = onHexChange,
+                label = { Text("Hex") },
+                isError = !hexValid,
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (showSaveToPalette) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Checkbox) { onSaveToggle(!saveToPalette) }
+                    .padding(vertical = 2.dp),
+            ) {
+                Checkbox(checked = saveToPalette, onCheckedChange = onSaveToggle)
+                Text("Save to palette", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerDismissRow(onDelete: (() -> Unit)?, canDelete: Boolean, dark: Boolean, onDismiss: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onDelete != null && canDelete) {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = ModernTheme.danger(dark)),
+            ) { Text("Remove") }
+            Spacer(Modifier.width(4.dp))
+        }
+        TextButton(onClick = onDismiss) { Text("Cancel") }
+    }
+}
+
+@Composable
+private fun PickerHeaderRow(title: String, onEyedropper: (() -> Unit)?) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+        if (onEyedropper != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.75f))
+                    .glassControlBorder(CircleShape)
+                    .clickable(role = Role.Button, onClick = onEyedropper)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+                Icon(
+                    ChromeGlyph.EYEDROPPER.imageVector(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text("Pick from page", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplitColorPreview(oldArgb: Int, newArgb: Int, dark: Boolean) {
+    val ring = ModernTheme.hairlineBorder(dark)
+    Canvas(modifier = Modifier.size(40.dp).clip(CircleShape)) {
+        drawArc(Color(oldArgb or 0xFF000000.toInt()), startAngle = 90f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
+        drawArc(Color(newArgb or 0xFF000000.toInt()), startAngle = 270f, sweepAngle = 180f, useCenter = true, size = Size(size.width, size.height))
+        drawCircle(ring, radius = size.minDimension / 2f - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+    }
+}
+
 @Composable
 private fun ExistingColorsRow(palette: List<Int>, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Existing colours", style = MaterialTheme.typography.labelMedium)
+        Text("Existing colours", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (c in palette) {
@@ -153,33 +278,47 @@ private fun ExistingColorsRow(palette: List<Int>, onPick: (Int) -> Unit) {
     }
 }
 
-/**
- * A saturation (X) / value (Y) selection square for the current [hue]: white→hue left-to-right,
- * transparent→black top-to-bottom, with a ring marking [sat]/[value]. Tap or drag reports the picked
- * saturation/value (both 0..1) via [onChange].
- */
+@Composable
+private fun RainbowHueBar(hue: Float, onChange: (Float) -> Unit) {
+    val spectrum = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(22.dp)
+            .clip(CircleShape)
+            .pointerInput(Unit) {
+                detectTapGestures { pos -> onChange((pos.x / size.width).coerceIn(0f, 1f) * 360f) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    onChange((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
+                }
+            },
+    ) {
+        drawRect(Brush.horizontalGradient(spectrum))
+        val x = (hue.coerceIn(0f, 360f) / 360f) * size.width
+        drawCircle(Color.White, radius = size.height / 2f - 2.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(2.5.dp.toPx()))
+        drawCircle(Color.Black.copy(alpha = 0.55f), radius = size.height / 2f - 0.8.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(1.dp.toPx()))
+    }
+}
+
 @Composable
 private fun SatValSquare(hue: Float, sat: Float, value: Float, onChange: (Float, Float) -> Unit) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp)
+            .height(176.dp)
             .clip(RoundedCornerShape(8.dp))
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
-                    onChange(
-                        (pos.x / size.width).coerceIn(0f, 1f),
-                        (1f - pos.y / size.height).coerceIn(0f, 1f),
-                    )
+                    onChange((pos.x / size.width).coerceIn(0f, 1f), (1f - pos.y / size.height).coerceIn(0f, 1f))
                 }
             }
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
                     change.consume()
-                    onChange(
-                        (change.position.x / size.width).coerceIn(0f, 1f),
-                        (1f - change.position.y / size.height).coerceIn(0f, 1f),
-                    )
+                    onChange((change.position.x / size.width).coerceIn(0f, 1f), (1f - change.position.y / size.height).coerceIn(0f, 1f))
                 }
             },
     ) {

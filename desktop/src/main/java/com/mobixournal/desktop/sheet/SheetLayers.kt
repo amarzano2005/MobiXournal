@@ -3,6 +3,7 @@ package com.mobixournal.desktop.sheet
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.mobixournal.desktop.ink.DesktopEyedropperOverlay
 import com.mobixournal.desktop.shell.DesktopTab
 
 /**
@@ -27,4 +28,5 @@ internal fun BoxScope.sheetLayers(
     GuideAimLayer(tab, pointer, sheet, density)
     // A scroll that hit a side flashes it above the sheet, and only for a moment (`EdgeBump`).
     EdgeBumpLayer(pointer.edge, Modifier.matchParentSize())
+    DesktopEyedropperOverlay(tab, sheet, density)
 }

@@ -96,6 +96,53 @@ class PaletteColorsTest {
         )
     }
 
+    @Test
+    fun `hexToArgb validates six-digit hex strings strictly`() {
+        assertEquals(0xFF9C27B0.toInt(), hexToArgb("#9C27B0"))
+        assertEquals(0xFF9C27B0.toInt(), hexToArgb("9c27b0"))
+        assertEquals(null, hexToArgb("#9C27"))
+        assertEquals(null, hexToArgb("#GGGGGG"))
+        assertEquals(null, hexToArgb(""))
+    }
+
+    @Test
+    fun `addAndSelectColor updates palette and active colour atomically`() {
+        val ui = EditorUiState(EditorTool.PEN, XOPP_BLACK, 1.5f, XOPP_YELLOW, 8.5f)
+        var settings = AppSettings()
+        val picked = 0xFF00AA88.toInt()
+        addAndSelectColor(picked, saveToPalette = true, ui = ui, surface = null, settings = settings) { settings = it }
+        assertEquals(picked, ui.color)
+        assertEquals(picked, settings.lastColor)
+        assertTrue(picked in settings.penColors)
+
+        val oneOff = 0xFF553311.toInt()
+        val sizeBefore = settings.penColors.size
+        addAndSelectColor(oneOff, saveToPalette = false, ui = ui, surface = null, settings = settings) { settings = it }
+        assertEquals(oneOff, ui.color)
+        assertEquals(oneOff, settings.lastColor)
+        assertEquals(sizeBefore, settings.penColors.size)
+        assertTrue(oneOff !in settings.penColors)
+    }
+
+    @Test
+    fun `edit and remove swatch preserve order, rekey shortcuts, and refuse deleting the last swatch`() {
+        val base = AppSettings(
+            penColors = listOf(XOPP_BLACK, XOPP_RED, XOPP_GREEN),
+            colorShortcutKeys = mapOf(XOPP_RED to "R"),
+        )
+        val edited = editPaletteSwatchSettings(base, isHighlighter = false, index = 1, newColor = 0xFF123456.toInt())
+        assertEquals(listOf(XOPP_BLACK, 0xFF123456.toInt(), XOPP_GREEN), edited.penColors)
+        assertEquals("R", edited.colorShortcutKeys[0xFF123456.toInt()])
+
+        val removed = removePaletteSwatchSettings(edited, isHighlighter = false, index = 1)
+        assertEquals(listOf(XOPP_BLACK, XOPP_GREEN), removed.penColors)
+
+        val single = removePaletteSwatchSettings(removed, isHighlighter = false, index = 1)
+        assertEquals(1, single.penColors.size)
+        val refused = removePaletteSwatchSettings(single, isHighlighter = false, index = 0)
+        assertEquals(1, refused.penColors.size)
+    }
+
     private companion object {
         /** The eight shipping colours: Black, Red, Green, Blue, Orange, Yellow, Magenta, White. */
         val EIGHT_DEFAULTS: List<Int> = listOf(

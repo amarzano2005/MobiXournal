@@ -33,6 +33,8 @@ internal object ShortcutFamilies {
         DesktopTool.ERASER_WHOLE,
     )
 
+    private val INK_COMMANDS = listOf(ShellCommand.EYEDROPPER)
+
     private val SELECTION_AND_TEXT = listOf(
         DesktopTool.HAND,
         DesktopTool.VERTICAL_SPACE,
@@ -111,13 +113,13 @@ internal object ShortcutFamilies {
         val tools = { wanted: List<DesktopTool> -> entries.filter { it.tool in wanted } }
         val commands = { wanted: List<ShellCommand> -> entries.filter { it.command in wanted } }
         val placedTools = INK + SELECTION_AND_TEXT + SHAPES + STEM + GUIDES
-        val placedCommands = TOGGLES + DOCUMENT + EDITING + VIEW + PEN
+        val placedCommands = INK_COMMANDS + TOGGLES + DOCUMENT + EDITING + VIEW + PEN
         // A circuit slot's parts follow their own slot: the palette is the slot's, so its rows sit under it.
         val stem = STEM.flatMap { slot -> entries.filter { it.tool == slot } }
         val rest = entries.filter { it.tool !in placedTools && it.command !in placedCommands }
         return listOf(
             Family("Toggle", commands(TOGGLES)),
-            Family("Ink", tools(INK)),
+            Family("Ink", tools(INK) + commands(INK_COMMANDS)),
             Family("Selection and text", tools(SELECTION_AND_TEXT)),
             Family("Shapes", tools(SHAPES)),
             Family("STEM", stem),

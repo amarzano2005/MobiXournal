@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -130,6 +131,8 @@ internal fun StrokeSlot(
     onWidth: (Float) -> Unit,
     onLineStyle: (LineStyle) -> Unit = {},
     onEditCustom: () -> Unit = {},
+    onEditSwatch: (Int) -> Unit = {},
+    onEyedropper: () -> Unit = {},
     onAddColour: () -> Unit = {},
     side: StripSide,
     widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
@@ -199,6 +202,14 @@ internal fun StrokeSlot(
                         onEditCustom()
                         open = false
                     },
+                    onEditSwatch = { idx ->
+                        onEditSwatch(idx)
+                        open = false
+                    },
+                    onEyedropper = {
+                        onEyedropper()
+                        open = false
+                    },
                     onAddColour = {
                         onAddColour()
                         open = false
@@ -220,19 +231,27 @@ internal fun StrokeFlyout(
     onLineStyle: (LineStyle) -> Unit,
     onEditCustom: () -> Unit,
     onAddColour: () -> Unit,
+    onEditSwatch: (Int) -> Unit = {},
+    onEyedropper: () -> Unit = {},
     widthSlots: List<Float> = PenPalette.DEFAULT_WIDTHS,
 ) {
     Column(
         Modifier.glassSurface().padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SwatchRow(
             palette = palette,
             current = ink.colour,
-            custom = custom,
             onPick = onPick,
-            onEditCustom = onEditCustom,
+            onEditSwatch = onEditSwatch,
+            onEyedropper = onEyedropper,
             onAddColour = onAddColour,
+        )
+        Text(
+            text = "Right-click swatch to edit or remove",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+            modifier = Modifier.padding(horizontal = 2.dp),
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -245,46 +264,48 @@ internal fun StrokeFlyout(
 }
 
 /**
- * The palette, as one scrolling row: the stored swatches, then the editable custom slot, then the
- * add-colour swatch — the three parts `docs/colours.md` describes, in that order.
+ * The palette as one scrolling row: stored swatches, breathing gap, live **Eyedropper**, and **`+`**.
+ * Right-click any swatch to edit or remove it.
  */
 @Composable
 internal fun PaletteFlyout(
     palette: List<Int>,
     current: Int,
-    custom: Int?,
+    custom: Int? = null,
     lineStyle: LineStyle = LineStyle.PLAIN,
     onPick: (Int) -> Unit,
     onLineStyle: (LineStyle) -> Unit = {},
-    onEditCustom: () -> Unit,
+    onEditCustom: () -> Unit = {},
+    onEditSwatch: (Int) -> Unit = {},
+    onEyedropper: () -> Unit = {},
     onAddColour: () -> Unit,
 ) {
-    Column(Modifier.glassSurface().padding(6.dp)) {
+    Column(Modifier.glassSurface().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SwatchRow(
             palette = palette,
             current = current,
-            custom = custom,
             onPick = onPick,
-            onEditCustom = onEditCustom,
+            onEditSwatch = onEditSwatch,
+            onEyedropper = onEyedropper,
             onAddColour = onAddColour,
+        )
+        Text(
+            text = "Right-click swatch to edit or remove",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+            modifier = Modifier.padding(horizontal = 2.dp),
         )
         LineStylePicker(lineStyle = lineStyle, onPick = onLineStyle)
     }
 }
 
-/**
- * The swatches, as one scrolling row: the stored palette, the editable custom slot, then the add-colour
- * ring — the three parts `docs/colours.md` describes, in that order.
- *
- * Shared by the palette flyout and the stroke panel, so the window cannot drift into two palettes.
- */
 @Composable
 private fun SwatchRow(
     palette: List<Int>,
     current: Int,
-    custom: Int?,
     onPick: (Int) -> Unit,
-    onEditCustom: () -> Unit,
+    onEditSwatch: (Int) -> Unit,
+    onEyedropper: () -> Unit,
     onAddColour: () -> Unit,
 ) {
     Row(
@@ -292,8 +313,16 @@ private fun SwatchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(InkSlotMetrics.swatchGap),
     ) {
-        for (colour in palette) ColourSwatch(colour = colour, current = current, onPick = onPick)
-        CustomSwatch(custom = custom, onPick = onPick, onEdit = onEditCustom)
+        palette.forEachIndexed { index, colour ->
+            ColourSwatch(
+                colour = colour,
+                current = current,
+                onPick = onPick,
+                onRightClick = { onEditSwatch(index) },
+            )
+        }
+        Spacer(Modifier.width(2.dp))
+        EyedropperSwatch(onEyedropper = onEyedropper)
         AddSwatch(onAdd = onAddColour)
     }
 }
@@ -321,9 +350,10 @@ internal fun PaletteStrip(
     }
 }
 
-/** One colour: the capsule slot, its ring, and the ink itself. The picked one wears the active slot. */
+/** One colour: the capsule slot, its ring, and the ink itself. Right-click opens edit/remove. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun ColourSwatch(colour: Int, current: Int?, onPick: (Int) -> Unit) {
+private fun ColourSwatch(colour: Int, current: Int?, onPick: (Int) -> Unit, onRightClick: (() -> Unit)? = null) {
     Box(
         Modifier
             .size(InkSlotMetrics.swatchSize + InkSlotMetrics.swatchRing * 2)
@@ -331,11 +361,17 @@ private fun ColourSwatch(colour: Int, current: Int?, onPick: (Int) -> Unit) {
                 if (colour == current) DesktopTheme.activeSlot else Color.Transparent,
                 CircleShape,
             )
-            // The ring is the button: a swatch answers the pointer on the 2 dp that only it shows.
             .hoverFill(CircleShape, active = colour == current)
             .padding(InkSlotMetrics.swatchRing)
             .background(Color(colour), CircleShape)
             .border(1.dp, DesktopTheme.inkMuted, CircleShape)
+            .onPointerEvent(PointerEventType.Press) { event ->
+                val change = event.changes.firstOrNull() ?: return@onPointerEvent
+                if (onRightClick != null && event.buttons.isSecondaryPressed) {
+                    change.consume()
+                    onRightClick()
+                }
+            }
             .pointerInput(colour) { detectTapGestures { onPick(colour) } },
     )
 }
@@ -446,6 +482,23 @@ private fun CustomSwatch(custom: Int?, onPick: (Int) -> Unit, onEdit: () -> Unit
                 drawToolGlyph(DesktopTool.PEN, DesktopTheme.inkSecondary)
             }
         }
+    }
+}
+
+/** Live on-canvas eyedropper trigger swatch. */
+@Composable
+private fun EyedropperSwatch(onEyedropper: () -> Unit) {
+    val side = InkSlotMetrics.swatchSize + InkSlotMetrics.swatchRing * 2
+    Box(
+        Modifier
+            .size(side)
+            .hoverFill(CircleShape)
+            .padding(InkSlotMetrics.swatchRing)
+            .border(1.dp, DesktopTheme.hairline, CircleShape)
+            .pointerInput(Unit) { detectTapGestures { onEyedropper() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(13.dp)) { drawChromeGlyph(ChromeGlyph.EYEDROPPER, DesktopTheme.inkSecondary) }
     }
 }
 

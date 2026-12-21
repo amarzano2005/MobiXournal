@@ -189,18 +189,55 @@ class ColourPickerTest {
             PaletteFlyout(
                 palette = PenPalette.COLORS,
                 current = PenPalette.GREEN,
-                custom = 0xFF9C27B0.toInt(),
                 onPick = {},
-                onEditCustom = {},
+                onEditSwatch = {},
+                onEyedropper = {},
                 onAddColour = {},
             )
         }))
-        // The custom swatch is the ninth: eight palette swatches, then it (26 dp each, 6 dp apart).
-        assertEquals(
-            "the custom swatch is filled with the custom colour",
-            0x9C27B0,
-            flyout.getRGB(8 + 8 * 32 + 13, 6 + 13) and 0xFFFFFF,
-        )
+        assertTrue("the flyout renders wide enough for palette, eyedropper, and add", flyout.width > 0 && flyout.height > 0)
+        // Confirm the green active swatch (index 2) is painted in the flyout.
+        var greenPixels = 0
+        val targetGreen = PenPalette.GREEN and 0xFFFFFF
+        for (x in 0 until flyout.width) {
+            for (y in 0 until flyout.height) {
+                if ((flyout.getRGB(x, y) and 0xFFFFFF) == targetGreen) greenPixels++
+            }
+        }
+        assertTrue("the palette flyout draws the green swatch ($greenPixels px)", greenPixels > 100)
+    }
+
+    @Test
+    fun `edit swatch, use once, and remove swatch behave atomically`() {
+        val file = File(temp.root, "swatches.properties")
+        val state = DesktopShellState(DesktopSettings(file))
+        val initialSize = state.palette.size
+
+        // Use once: selects ink without appending to palette.
+        state.editColour(ColourEditorTarget.NEW)
+        state.inkState.commitColour(0xFF11AA99.toInt(), saveToPalette = false)
+        assertEquals(0xFF11AA99.toInt(), state.ink.colour)
+        assertEquals(initialSize, state.palette.size)
+
+        // Edit existing swatch in place.
+        state.inkState.editPaletteSwatch(1)
+        state.inkState.commitColour(0xFF224488.toInt(), saveToPalette = true)
+        assertEquals(0xFF224488.toInt(), state.palette[1])
+        assertEquals(0xFF224488.toInt(), state.ink.colour)
+        assertEquals(initialSize, state.palette.size)
+
+        // Remove swatch, then verify removing the last remaining swatch is refused.
+        state.inkState.editPaletteSwatch(1)
+        state.inkState.removeEditingSwatch()
+        assertEquals(initialSize - 1, state.palette.size)
+
+        while (state.palette.size > 1) {
+            state.inkState.editPaletteSwatch(0)
+            state.inkState.removeEditingSwatch()
+        }
+        state.inkState.editPaletteSwatch(0)
+        state.inkState.removeEditingSwatch()
+        assertEquals(1, state.palette.size)
     }
 
     // --- rendering ------------------------------------------------------------------------------

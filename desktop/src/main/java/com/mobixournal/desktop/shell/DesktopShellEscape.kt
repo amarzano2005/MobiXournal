@@ -30,6 +30,7 @@ internal object WindowEscape {
      * what it answers, and it reads only values the window's own chrome draws from.
      */
     fun keys(state: DesktopShellState): Boolean {
+        if (state.eyedropper.cancel()) return true
         // The ring lies over everything it floats over, and nothing exists until it is summoned: whatever it
         // covers, it is the newest surface on screen.
         if (state.ring.dismiss()) return true

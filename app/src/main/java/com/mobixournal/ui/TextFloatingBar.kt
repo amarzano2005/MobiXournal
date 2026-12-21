@@ -323,13 +323,8 @@ private fun HighlightPalettePopupContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ColorPaletteRows(
-            selected = (activeHighlight ?: fallbackColor) or 0xFF000000.toInt(),
-            palette = palette,
-            onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x55000000) },
-            onEditCustom = onEditCustom,
-            compact = true,
-        )
+        val eye = LocalEyedropperLauncher.current
+        ColorPaletteRows(selected = (activeHighlight ?: fallbackColor) or 0xFF000000.toInt(), palette = palette, onPick = { c -> onSelect((c and 0x00FFFFFF) or 0x55000000) }, onEyedropper = eye?.let { l -> { l({ c -> onSelect((c and 0x00FFFFFF) or 0x55000000) }, {}) } }, compact = true)
         if (activeHighlight != null) {
             Box(
                 modifier = Modifier
@@ -497,14 +492,8 @@ private fun InkColorPickerButton(
             )
         }
         AnchoredBarPopup(expanded = expanded, onDismiss = onDismiss) {
-            ColorPaletteRows(
-                selected = colorArgb,
-                palette = palette,
-                onPick = onPickColor,
-                onEditCustom = onEditCustom,
-                compact = true,
-                modifier = Modifier.padding(4.dp),
-            )
+            val eye = LocalEyedropperLauncher.current
+            ColorPaletteRows(selected = colorArgb, palette = palette, onPick = onPickColor, onEyedropper = eye?.let { l -> { onDismiss(); l(onPickColor, {}) } }, compact = true, modifier = Modifier.padding(4.dp))
         }
     }
 }

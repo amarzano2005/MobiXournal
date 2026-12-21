@@ -34,13 +34,18 @@ one **fixed-size** dot with the width's letter (`S`/`M`/`L`) under it, and opens
 palette row, the four line styles and the same three widths, so a colour, a pattern and a size are one
 decision in one place. Reading
 the file runs the list through `PenPalette.sanitised`, so an edited file cannot put a transparent colour,
-a duplicate or an empty palette in front of the picker. The row ends in the editable custom slot and the
-add-colour swatch; both open the window's own panel — a saturation/value square, a hue slider and a
-two-way `#RRGGBB` field with a live preview (`ColourPickerPanel.kt`, rules in `ColourPickerModel.kt`),
-which commits the custom slot or appends through `PenPalette.add` and picks the colour. It is the same
-contract as the tablet's dialog (always opaque, a strict hex field, an invalid entry that keeps the last
-valid colour and says so) built in the desktop's glass, because `CustomColorPickerDialog` lives in the
-app's `ui/` and reads `AppSettings`.
+a duplicate or an empty palette in front of the picker. Both shells' popovers retire the ambiguous
+pencil scratch slot in favour of `[swatches…]  [Eyedropper]  [+]` separated by spacing (no divider
+rules); left-click picks, long-press (Android) or right-click (Desktop) edits or removes an existing
+swatch. `AppSettings.customColor`, `DesktopSettings.paletteCustom`, and the radial HUD remain intact
+for backward compatibility. The **`Pick colour`** dialog (`ColourPickerPanel.kt` / `ColorPicker.kt`)
+offers a `"Pick from page"` eyedropper button, `"Existing colours"`, a saturation/value square over a
+full-spectrum rainbow hue bar, a split Old | New preview, validated `#RRGGBB` input (disabling confirm
+when invalid), an explicit `"Save to palette"` checkbox (`"Add & select"` vs `"Use once"`), and
+`Remove` when editing a swatch (`palette.size > 1`). The live eyedropper (`CanvasEyedropper.kt` /
+`EyedropperOverlay.kt` on Android, `DesktopEyedropper.kt` on Desktop — shortcut **`I`**) shows a
+smooth optical circular loupe (`FilterQuality.Medium`, zero pixel-grid lines) and samples PDF underlays
+as well as vector ink.
 
 **The palette itself is editable from the window's Settings**, under **Drawing → Colors** — the phone's own
 four verbs, over the same rules: a row per swatch, the row picks it, the Ghost **Edit** redefines the entry in

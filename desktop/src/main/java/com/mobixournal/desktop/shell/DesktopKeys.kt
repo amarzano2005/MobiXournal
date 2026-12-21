@@ -114,6 +114,9 @@ enum class ShellCommand {
      * commits it — because there is no held button to release.
      */
     RADIAL_HUD,
+
+    /** Sample an ink colour directly from the active page (`I`). */
+    EYEDROPPER,
 }
 
 /** What an ink key means, independent of the platform's event type (and therefore testable). */

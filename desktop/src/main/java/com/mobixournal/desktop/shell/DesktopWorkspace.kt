@@ -296,6 +296,8 @@ private fun DesktopShellState.inkActions(
     onWidth = ::pickWidth,
     onLineStyle = onLineStyle,
     onEditCustom = { editColour(ColourEditorTarget.CUSTOM) },
+    onEditSwatch = { index -> inkState.editPaletteSwatch(index) },
+    onEyedropper = { eyedropper.start(onPicked = { colour -> pickColour(colour) }) },
     onAddColour = { editColour(ColourEditorTarget.NEW) },
 )
 

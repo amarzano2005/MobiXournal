@@ -360,7 +360,7 @@ class DesktopShellState(
      * The window's ink and palette, its own piece of the state, owned here and forwarded below so every
      * caller keeps reading `state.ink` and `state.pickColour(…)` (`DesktopInkState`).
      */
-    private val inkState = DesktopInkState(settings) { tools.current }
+    internal val inkState = DesktopInkState(settings) { tools.current }
 
     /** The pen-tip ring: where it is open, and the strips' own entries as its commits (`DesktopRing`). */
     internal val ring = DesktopRing(
@@ -457,6 +457,7 @@ class DesktopShellState(
     val active: DesktopTab? get() = tabs.active
 
     /** The page setup's own piece of the state: which section is up, and the edits it makes. */
+    internal val eyedropper = com.mobixournal.desktop.ink.DesktopEyedropperState()
     internal val pageSetupState = DesktopPageSetupState(tabs, { prefs.pageDefaults.stepMm }) { tab, index -> edited(tab, index) }
     /** The page **list**'s commands — add, remove, step (`DesktopPages.kt`). */
     internal val pagesSection = DesktopPages(
@@ -717,6 +718,7 @@ class DesktopShellState(
                 clipboardCommand(tab, command) { index -> edited(tab, index) }
             // The header's field is the one search surface; `Ctrl+F` opens it on the tab in view.
             ShellCommand.FIND -> find()
+            ShellCommand.EYEDROPPER -> true.also { eyedropper.start(onPicked = { pickColour(it) }) }
             // Handled above, with no document needed.
             ShellCommand.DISMISS_FAILURE, ShellCommand.OPEN, ShellCommand.TOGGLE_SIDEBAR,
             ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.SAVE, ShellCommand.SAVE_AS,

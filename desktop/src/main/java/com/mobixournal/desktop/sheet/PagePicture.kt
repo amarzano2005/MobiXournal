@@ -182,18 +182,22 @@ internal class PagePicture {
             updateSkipRefs(wanted, page, measurer, skipRefs)
         }
         target.drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            native.save()
-            native.translate(viewport.offsetX * density, viewport.offsetY * density)
-            native.scale(zoom, zoom)
-            underlay?.let { native.drawPicture(it) }
-            for (chunks in layerChunks) {
-                for (chunk in chunks) native.drawPicture(chunk.picture)
-            }
-            for (tail in tails) native.drawPicture(tail.picture)
-            native.restore()
+            replayInto(canvas.nativeCanvas, viewport.offsetX * density, viewport.offsetY * density, zoom)
         }
         replays++
+    }
+
+    /** Replay the recorded underlay, chunks, and tails into an arbitrary Skia [native] canvas. */
+    internal fun replayInto(native: org.jetbrains.skia.Canvas, offsetX: Float, offsetY: Float, zoom: Float) {
+        native.save()
+        native.translate(offsetX, offsetY)
+        native.scale(zoom, zoom)
+        underlay?.let { native.drawPicture(it) }
+        for (chunks in layerChunks) {
+            for (chunk in chunks) native.drawPicture(chunk.picture)
+        }
+        for (tail in tails) native.drawPicture(tail.picture)
+        native.restore()
     }
 
     /**
