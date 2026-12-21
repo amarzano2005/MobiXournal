@@ -3,6 +3,7 @@ package com.mobixournal.ui
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,9 +242,8 @@ internal fun StudioTabView(
     onToggleKeepScreenOn: () -> Unit,
     settings: AppSettings?,
     fullPage: Boolean,
-    splitView: Boolean = false,
-    onToggleSplitView: (() -> Unit)? = null,
     onSelectPenPreset: (PenPreset) -> Unit,
+    onOpenPenParameters: () -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleHideNavigationBar: () -> Unit,
@@ -252,14 +252,21 @@ internal fun StudioTabView(
     val ink = rememberChromeInk()
     val accent = MaterialTheme.colorScheme.primary
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (settings != null && settings.penPresets.isNotEmpty()) {
-            PresetCurveGrid(
-                presets = settings.penPresets,
-                selectedId = settings.selectedPenPresetId,
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PenPresetsHeaderRow(
                 ink = ink,
                 accent = accent,
-                onSelect = onSelectPenPreset,
+                onTune = onOpenPenParameters,
             )
+            if (settings != null && settings.penPresets.isNotEmpty()) {
+                PresetCurveGrid(
+                    presets = settings.penPresets,
+                    selectedId = settings.selectedPenPresetId,
+                    ink = ink,
+                    accent = accent,
+                    onSelect = onSelectPenPreset,
+                )
+            }
         }
         Column(
             modifier = Modifier
@@ -286,17 +293,6 @@ internal fun StudioTabView(
                 onClick = onToggleFullPage,
                 iconSize = 20.dp,
             )
-            if (onToggleSplitView != null) {
-                SheetSwitchRow(
-                    icon = Icons.Outlined.VerticalSplit,
-                    label = "Split view",
-                    checked = splitView,
-                    ink = ink,
-                    accent = accent,
-                    onClick = onToggleSplitView,
-                    iconSize = 20.dp,
-                )
-            }
             if (settings != null) {
                 SheetSwitchRow(
                     icon = Icons.Outlined.VisibilityOff,
@@ -316,6 +312,51 @@ internal fun StudioTabView(
                 accent = accent,
                 onClick = onToggleKeepScreenOn,
                 iconSize = 20.dp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PenPresetsHeaderRow(
+    ink: Color,
+    accent: Color,
+    onTune: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, end = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Pen presets",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = ink.copy(alpha = 0.68f),
+            maxLines = 1,
+        )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onTune)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                Icons.Outlined.Tune,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = "Tune",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = accent,
+                maxLines = 1,
             )
         }
     }
@@ -468,63 +509,34 @@ private fun SheetSwitchRow(
 }
 
 @Composable
-private fun SheetValueRow(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    ink: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = ink.copy(alpha = 0.72f), modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ink,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelSmall,
-            color = ink.copy(alpha = 0.8f),
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(ink.copy(alpha = 0.10f))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
-}
-
-@Composable
 internal fun SheetFooterRow(
-    onPenTuning: () -> Unit,
+    splitView: Boolean = false,
+    onToggleSplitView: (() -> Unit)? = null,
     onSettings: () -> Unit,
 ) {
     val ink = rememberChromeInk()
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        FooterPillButton(
-            icon = Icons.Outlined.Tune,
-            label = "Pen Tuning",
-            ink = ink,
-            onClick = onPenTuning,
-            modifier = Modifier.weight(1f),
-        )
+        if (onToggleSplitView != null) {
+            FooterPillButton(
+                icon = Icons.Outlined.VerticalSplit,
+                label = "Split view",
+                ink = ink,
+                accent = accent,
+                selected = splitView,
+                onClick = onToggleSplitView,
+                modifier = Modifier.weight(1f),
+            )
+        }
         FooterPillButton(
             icon = Icons.Outlined.Settings,
             label = "Settings",
             ink = ink,
+            accent = accent,
+            selected = false,
             onClick = onSettings,
             modifier = Modifier.weight(1f),
         )
@@ -536,21 +548,34 @@ private fun FooterPillButton(
     icon: ImageVector,
     label: String,
     ink: Color,
+    accent: Color,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(10.dp)
+    val bg = if (selected) accent.copy(alpha = 0.14f) else rememberSheetSurfaceColor()
+    val iconTint = if (selected) accent else ink.copy(alpha = 0.72f)
+    val textTint = if (selected) accent else ink
+    val borderMod = if (selected) Modifier.border(1.dp, accent.copy(alpha = 0.32f), shape) else Modifier
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(rememberSheetSurfaceColor())
+            .clip(shape)
+            .background(bg)
+            .then(borderMod)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = ink.copy(alpha = 0.72f), modifier = Modifier.size(16.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = ink)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = textTint,
+        )
     }
 }
 

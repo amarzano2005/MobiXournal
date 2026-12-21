@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "overflow-split-view-footer-and-preset-tune"
+title = "Move Split view to overflow menu footer and Pen Tuning beside presets"
+description = "Updated app/src/main/java/com/mobixournal/ui/EditorOverflowMenu.kt (OverflowMenu, OverflowSheetBody, OverflowSheetContent, OverflowSheetRootView) and app/src/main/java/com/mobixournal/ui/EditorOverflowViews.kt (StudioTabView, PenPresetsHeaderRow, SheetFooterRow, FooterPillButton; removed unused SheetValueRow) to move Split view to the bottom-left footer button with soft primary highlight (14% fill, 32% border, primary ink/icon, bold label when active) and dismiss-on-toggle, hiding the pill when onToggleSplitView is null. Added PenPresetsHeaderRow above PresetCurveGrid with aligned spacing and inline Tune action opening Pen Parameters. Updated docs/chrome.md. Verified via scripts/verify.cmd --ui-guards --build-apk (NewDocumentFormatTest, 154 UI guard tests including SourceStructureTest/TypeContractGuardTest/DocsGuardTest, signed release APK MobiXournal-2.7.1.apk, and :desktop:createDistributable)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-22
+completed = 2026-12-22
+tags = []
+design = "material: popup glass Command Sheet surface using rememberSheetSurfaceColor() and soft primary accent fill (alpha 0.14f) with 1dp border (alpha 0.32f) when Split view is active; states: idle, active Split view selected, hidden when unavailable; tokens: uses MaterialTheme.colorScheme.primary and shipped Medium/Bold weights verified by TypeContractGuardTest; glyph: Icons.Outlined.VerticalSplit for Split view and Icons.Outlined.Tune for Tune; copy: English labels 'Pen presets', 'Tune', 'Split view', 'Settings'; docs: updated docs/chrome.md."
+
+[[task]]
 id = "fix-selection-precision-margins"
 title = "Tighten selection containment and pick precision across Android and Desktop"
 description = "Removed 4 pt external TAP_PAD inflation from SelectionTester.inRect and SelectionTester.inPolygon (using 1e-4 pt CONTAINMENT_EPS and preserving 4 pt OUTLINE_SAMPLE_STEP_PT); removed external padding from filled-box hits in ElementHitTester and ElementInteraction.hitsMoveBody (preserving a small fallback only for degenerate zero-extent boxes) and removed the 8 pt external aura from boxed active selections in ElementInteraction.selectedBody; fixed SplineElement double half-width in ElementHitTester.hitDistance; added PointerPrecision (DESKTOP, TOUCH_STYLUS, TOUCH_FINGER), tapSlopPx, and zoom-scaled pickPadPt in ElementInteraction and wired them into PageSelection.pickedAtLift; wired MotionEvent tool-type precision and display density in Android SelectionGestureController, SelectionHit, and DrawingSurfaceView; wired desktop density, zoom-scaled linear pick/move radii, 12 dp handle hit reach, and 6 dp inward band in DesktopSelection, SelectionGesture, and PinPress.desktopPickPadPt; updated ElementHitTesterTest, PageSelectionTest, SelectionTest, InteractionContractGuardTest, DesktopSelectionTest, and docs/selection.md. Verified with :mobix-core:test, targeted Android tests + InteractionContractGuardTest + DocsGuardTest + SourceStructureTest, Desktop selection tests (DesktopSelectionTest, DesktopImageSelectionTest, DesktopSelectionBarTest), :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.1.apk)."

@@ -212,7 +212,7 @@ internal fun EditorOverflowMenu(
 /**
  * The top-bar overflow ("hamburger") menu: opens a compact **Command Sheet** with a live document
  * hero card, two clean views (**Document** and **Pen & View**), an inline **Export & Share**
- * drill-down, and a compact footer for **Pen Tuning** and **Settings**.
+ * drill-down, and a compact footer for **Split view** and **Settings**.
  *
  * On compact phone widths it anchors at the bottom for one-handed thumb reach; on tablets it
  * anchors as a floating glass popover below the ☰ button.
@@ -378,12 +378,9 @@ private fun OverflowSheetBody(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (isCompact) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(
-                    modifier = Modifier
+                    Modifier
                         .size(width = 36.dp, height = 4.dp)
                         .clip(CircleShape)
                         .background(rememberChromeInk().copy(alpha = 0.22f)),
@@ -423,6 +420,7 @@ private fun OverflowSheetBody(
             onSavePortableCopy = onSavePortableCopy,
             onShare = onShare,
             onSelectPenPreset = onSelectPenPreset,
+            onOpenPenParameters = onOpenPenParameters,
             onToggleFingerDraws = onToggleFingerDraws,
             onToggleFullPage = onToggleFullPage,
             onToggleHideNavigationBar = onToggleHideNavigationBar,
@@ -431,7 +429,8 @@ private fun OverflowSheetBody(
         )
         if (subView == null) {
             SheetFooterRow(
-                onPenTuning = { onDismiss(); onOpenPenParameters() },
+                splitView = splitView,
+                onToggleSplitView = onToggleSplitView?.let { toggle -> { onDismiss(); toggle() } },
                 onSettings = { onDismiss(); onSettings() },
             )
         }
@@ -465,6 +464,7 @@ private fun OverflowSheetContent(
     onSavePortableCopy: () -> Unit,
     onShare: (ShareFormat) -> Unit,
     onSelectPenPreset: (PenPreset) -> Unit,
+    onOpenPenParameters: () -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleHideNavigationBar: () -> Unit,
@@ -486,8 +486,6 @@ private fun OverflowSheetContent(
                 onSelectTab = onSelectTab,
                 isReadOnly = isReadOnly,
                 fullPage = fullPage,
-                splitView = splitView,
-                onToggleSplitView = onToggleSplitView,
                 settings = settings,
                 onOpenSubView = onOpenSubView,
                 onDismiss = onDismiss,
@@ -496,6 +494,7 @@ private fun OverflowSheetContent(
                 onOpenSearch = onOpenSearch, onOpenNavigation = onOpenNavigation,
                 onImportPdf = onImportPdf,
                 onSelectPenPreset = onSelectPenPreset,
+                onOpenPenParameters = onOpenPenParameters,
                 onToggleFingerDraws = onToggleFingerDraws,
                 onToggleFullPage = onToggleFullPage,
                 onToggleHideNavigationBar = onToggleHideNavigationBar,
@@ -532,7 +531,7 @@ private fun OverflowSheetRootView(
     activeTab: SheetTab,
     onSelectTab: (SheetTab) -> Unit,
     isReadOnly: Boolean,
-    fullPage: Boolean, splitView: Boolean = false, onToggleSplitView: (() -> Unit)? = null,
+    fullPage: Boolean,
     settings: AppSettings?,
     onOpenSubView: (SheetView) -> Unit,
     onDismiss: () -> Unit,
@@ -541,6 +540,7 @@ private fun OverflowSheetRootView(
     onOpenSearch: () -> Unit, onOpenNavigation: (NavigationTab) -> Unit,
     onImportPdf: () -> Unit,
     onSelectPenPreset: (PenPreset) -> Unit,
+    onOpenPenParameters: () -> Unit,
     onToggleFingerDraws: () -> Unit,
     onToggleFullPage: () -> Unit,
     onToggleHideNavigationBar: () -> Unit,
@@ -570,9 +570,9 @@ private fun OverflowSheetRootView(
                     keepScreenOn = keepScreenOn,
                     onToggleKeepScreenOn = onToggleKeepScreenOn,
                     settings = settings,
-                    fullPage = fullPage, splitView = splitView,
-                    onToggleSplitView = onToggleSplitView?.let { toggle -> { toggle(); onDismiss() } },
+                    fullPage = fullPage,
                     onSelectPenPreset = onSelectPenPreset,
+                    onOpenPenParameters = { onDismiss(); onOpenPenParameters() },
                     onToggleFingerDraws = onToggleFingerDraws,
                     onToggleFullPage = {
                         onToggleFullPage()
