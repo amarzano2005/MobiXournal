@@ -35,6 +35,34 @@ internal class PageBandIndex(private val boxes: List<PageBox>) {
         }
     }
 
+    /** Boxes in the band containing [y], or the vertically closest band when [y] sits in a gap/margin. */
+    fun nearest(y: Float): List<PageBox> {
+        val exact = at(y)
+        if (exact.isNotEmpty()) return exact
+        if (boxes.isEmpty()) return emptyList()
+        if (!valid || !y.isFinite()) {
+            val closest = boxes.minByOrNull { boxDistanceY(it, y) } ?: return emptyList()
+            val d = boxDistanceY(closest, y)
+            return boxes.filter { boxDistanceY(it, y) == d }
+        }
+        val index = firstEndingAfter(y)
+        val prev = bands.getOrNull(index - 1)
+        val next = bands.getOrNull(index)
+        val chosen = when {
+            prev == null -> next
+            next == null -> prev
+            (y - prev.bottom) <= (next.top - y) -> prev
+            else -> next
+        } ?: return emptyList()
+        return chosen.items.map { examinedBoxes++; it.box }
+    }
+
+    private fun boxDistanceY(box: PageBox, y: Float): Float = when {
+        y < box.topPx -> box.topPx - y
+        y >= box.bottomPx -> y - box.bottomPx
+        else -> 0f
+    }
+
     fun visible(y: Float, height: Float): List<PageBox> {
         examinedBoxes = 0
         val end = y + height

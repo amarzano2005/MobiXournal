@@ -95,22 +95,23 @@ object DesktopDropTarget {
     }
 
     /**
-     * Maps an AWT window-pixel drop [dropPoint] to a page point (pt), or null when the canvas is not
-     * laid out yet or the drop is outside the canvas (the caller then uses the visible-page centre).
-     *
-     * [DesktopTab.canvasOriginX]/[canvasOriginY] and [DesktopTab.canvasDensity] are published by the
-     * canvas layout; dividing by density gives the canvas-local dp that [com.mobixournal.desktop.sheet.Viewport]
-     * expects. Feeding raw window pixels to [Viewport.toPage] was off by the window chrome, the
-     * density factor and the header/rail offsets.
+     * Maps an AWT content-pane logical-dp [dropPoint] to a page point (pt), or null when the canvas
+     * is not laid out yet or the drop is outside the canvas (the caller then uses the visible-page
+     * centre). [DesktopTab.canvasOriginX]/[canvasOriginY] are physical pixels relative to the content
+     * pane, so dividing them by [DesktopTab.canvasDensity] aligns both origins in dp before querying
+     * [DesktopTab.effectiveViewport].
      */
     internal fun pageCenterForDrop(tab: DesktopTab, dropPoint: Point?): Pair<Double, Double>? {
         val point = dropPoint ?: return null
-        if (tab.viewWidth <= 0f || tab.viewHeight <= 0f || tab.viewport.zoom <= 0f) return null
+        if (tab.viewWidth <= 0f || tab.viewHeight <= 0f) return null
         val density = tab.canvasDensity.takeIf { it > 0f } ?: return null
-        val localX = (point.x - tab.canvasOriginX) / density
-        val localY = (point.y - tab.canvasOriginY) / density
+        val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return null
+        val effective = tab.effectiveViewport(page)
+        if (effective.zoom <= 0f) return null
+        val localX = point.x - tab.canvasOriginX / density
+        val localY = point.y - tab.canvasOriginY / density
         if (localX < 0f || localY < 0f || localX > tab.viewWidth || localY > tab.viewHeight) return null
-        val (pageX, pageY) = tab.viewport.toPage(localX, localY)
+        val (pageX, pageY) = effective.toPage(localX, localY)
         return pageX.toDouble() to pageY.toDouble()
     }
 
@@ -154,10 +155,15 @@ object DesktopDropTarget {
                 }.getOrNull()
 
                 if (!files.isNullOrEmpty()) {
+                    val dropPoint = if (component is javax.swing.RootPaneContainer) {
+                        javax.swing.SwingUtilities.convertPoint(component, dtde.location, component.contentPane)
+                    } else {
+                        dtde.location
+                    }
                     routeDroppedFiles(
                         state = state,
                         files = files,
-                        dropPoint = dtde.location,
+                        dropPoint = dropPoint,
                     )
                     dtde.dropComplete(true)
                 } else {

@@ -132,20 +132,29 @@ internal class TextEditController(
     }
 
     /**
-     * Place an encoded image (PNG/JPEG bytes) at the placement, scaled to fit a default extent.
-     * @param p Placement info (page, position).
+     * Place an encoded image (PNG/JPEG bytes) centred around [p], clamped within the page bounds.
+     * @param p Placement info (page, centre position).
      * @param data Image bytes (PNG or JPEG).
      */
     fun insertImage(p: Placement, data: ByteArray) {
+        val page = document().pages.getOrNull(p.pageIndex) ?: return
         val (wPt, hPt) = ElementEdits.imageBoxPt(data)
-        add(p.pageIndex, ImageElement(p.xPt, p.yPt, p.xPt + wPt, p.yPt + hPt, data))
+        val (xPt, yPt) = ElementEdits.imageOriginAround(page.width, page.height, wPt, hPt, p.xPt, p.yPt)
+        add(p.pageIndex, ImageElement(xPt, yPt, xPt + wPt, yPt + hPt, data))
     }
 
-    /** Place an encoded image centred on [pageIndex], scaled to fit its default extent. */
-    fun insertImageCentered(pageIndex: Int, data: ByteArray) {
+    /** Place an encoded image centred around [centerPt] (or the page centre when null), clamped to [pageIndex]. */
+    fun insertImageCentered(pageIndex: Int, data: ByteArray, centerPt: Pair<Double, Double>? = null) {
         val page = document().pages.getOrNull(pageIndex) ?: return
         val (wPt, hPt) = ElementEdits.imageBoxPt(data)
-        val (xPt, yPt) = ElementEdits.centeredImageOrigin(page.width, page.height, wPt, hPt)
+        val (xPt, yPt) = ElementEdits.imageOriginAround(
+            page.width,
+            page.height,
+            wPt,
+            hPt,
+            centerPt?.first ?: (page.width / 2.0),
+            centerPt?.second ?: (page.height / 2.0),
+        )
         add(pageIndex, ImageElement(xPt, yPt, xPt + wPt, yPt + hPt, data))
     }
 

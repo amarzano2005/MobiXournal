@@ -154,13 +154,14 @@ class DesktopSelectionBarTest {
         assertTrue(copySelection(tab, clipboard))
         val copiedBox = clipboard.bounds!!
         tab.selection = null
-        // A window showing the page at 2x, panned: its centre is the page point (350, 225).
-        tab.viewWidth = 1200f
+        // A window showing the page at 2x, panned (595*2 = 1190 > 1000): its centre is (300, 225).
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.NONE
+        tab.viewWidth = 1000f
         tab.viewHeight = 800f
         tab.viewport = Viewport(zoom = 2f, offsetX = -100f, offsetY = -50f)
         assertTrue(pasteClipboard(tab, clipboard))
         val pasted = SelectionOps.boundsOf(listOf(elements(tab).last()))!!
-        assertEquals("the copy is centred on the viewport: x", 350.0, (pasted.left + pasted.right) / 2, 1e-6)
+        assertEquals("the copy is centred on the viewport: x", 300.0, (pasted.left + pasted.right) / 2, 1e-6)
         assertEquals("the copy is centred on the viewport: y", 225.0, (pasted.top + pasted.bottom) / 2, 1e-6)
         assertTrue(
             "the paste must not sit back at the copied-from spot",

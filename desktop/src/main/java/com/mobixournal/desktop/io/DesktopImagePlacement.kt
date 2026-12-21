@@ -41,12 +41,20 @@ internal object DesktopImagePlacement {
         pageHeightPt: Double,
         centerX: Double = pageWidthPt / 2.0,
         centerY: Double = pageHeightPt / 2.0,
+        maxVisibleWidthPt: Double? = null,
+        maxVisibleHeightPt: Double? = null,
     ): Bounds {
         val safeW = imageWidthPx.coerceAtLeast(1.0)
         val safeH = imageHeightPx.coerceAtLeast(1.0)
 
-        val maxW = (pageWidthPt * 0.6).coerceAtLeast(40.0)
-        val maxH = (pageHeightPt * 0.6).coerceAtLeast(40.0)
+        var maxW = (pageWidthPt * 0.6).coerceAtLeast(40.0)
+        var maxH = (pageHeightPt * 0.6).coerceAtLeast(40.0)
+        if (maxVisibleWidthPt != null && maxVisibleWidthPt > 0.0) {
+            maxW = minOf(maxW, (maxVisibleWidthPt * 0.75).coerceAtLeast(40.0))
+        }
+        if (maxVisibleHeightPt != null && maxVisibleHeightPt > 0.0) {
+            maxH = minOf(maxH, (maxVisibleHeightPt * 0.75).coerceAtLeast(40.0))
+        }
 
         var targetW = safeW
         var targetH = safeH
@@ -118,16 +126,19 @@ internal object DesktopImagePlacement {
 
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
         val center = targetCenter ?: tab.visiblePageCenter(page)
-        val centerX = center.first
-        val centerY = center.second
+        val effective = tab.effectiveViewport(page)
+        val visW = if (tab.viewWidth > 0f && effective.zoom > 0f) ((tab.viewWidth - tab.chrome.width) / effective.zoom).toDouble() else null
+        val visH = if (tab.viewHeight > 0f && effective.zoom > 0f) ((tab.viewHeight - tab.chrome.height) / effective.zoom).toDouble() else null
 
         val bounds = calculateBounds(
             imageWidthPx = width,
             imageHeightPx = height,
             pageWidthPt = page.width,
             pageHeightPt = page.height,
-            centerX = centerX,
-            centerY = centerY,
+            centerX = center.first,
+            centerY = center.second,
+            maxVisibleWidthPt = visW,
+            maxVisibleHeightPt = visH,
         )
 
         val element = ImageElement(
@@ -149,7 +160,9 @@ internal object DesktopImagePlacement {
     /** Keep the placed image and its selection in view through the shared [Viewport.showing] reveal. */
     private fun revealOnCanvas(tab: DesktopTab, page: Page, bounds: Bounds) {
         if (tab.viewWidth <= 0f || tab.viewHeight <= 0f) return
-        tab.viewport = tab.viewport.showing(
+        val current = tab.effectiveViewport(page)
+        if (current.zoom <= 0f) return
+        val revealed = current.showing(
             left = bounds.left.toFloat(),
             top = bounds.top.toFloat(),
             right = bounds.right.toFloat(),
@@ -158,7 +171,9 @@ internal object DesktopImagePlacement {
             pageH = page.height.toFloat(),
             viewW = tab.viewWidth,
             viewH = tab.viewHeight,
+            chrome = tab.chrome,
         )
+        if (revealed != current) tab.viewport = revealed
     }
 
     /**
@@ -203,16 +218,19 @@ internal object DesktopImagePlacement {
 
         val page = runCatching { tab.document.page(tab.page) }.getOrNull() ?: return false
         val center = targetCenter ?: tab.visiblePageCenter(page)
-        val centerX = center.first
-        val centerY = center.second
+        val effective = tab.effectiveViewport(page)
+        val visW = if (tab.viewWidth > 0f && effective.zoom > 0f) ((tab.viewWidth - tab.chrome.width) / effective.zoom).toDouble() else null
+        val visH = if (tab.viewHeight > 0f && effective.zoom > 0f) ((tab.viewHeight - tab.chrome.height) / effective.zoom).toDouble() else null
 
         val bounds = calculateBounds(
             imageWidthPx = normalized.width.toDouble(),
             imageHeightPx = normalized.height.toDouble(),
             pageWidthPt = page.width,
             pageHeightPt = page.height,
-            centerX = centerX,
-            centerY = centerY,
+            centerX = center.first,
+            centerY = center.second,
+            maxVisibleWidthPt = visW,
+            maxVisibleHeightPt = visH,
         )
 
         val element = ImageElement(

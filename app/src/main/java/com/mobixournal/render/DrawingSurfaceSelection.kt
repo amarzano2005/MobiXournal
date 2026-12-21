@@ -135,28 +135,20 @@ fun DrawingSurfaceView.pasteClipboard() {
     // A copy made in another view (or window) arrives through the system clipboard; the app's own
     // element clipboard is used when it is the source, so the ordinary paste path is unchanged.
     val external = if (clipboard.isEmpty()) systemClipboardElements(context) else emptyList()
-    if (external.isNotEmpty()) {
-        val target = visiblePageIndex()
-        val box = layout.boxes.getOrNull(target)
-        val x = if (box != null && width > 0) box.toPtX(width / 2f, scrollX) else 72.0
-        val y = if (box != null && height > 0) box.toPtY(height / 2f, scrollY) else 72.0
-        val bounds = SelectionOps.boundsOf(external) ?: return
-        pasteOnto(target, external.map { SelectionOps.translate(it, x - bounds.left, y - bounds.top) })
-        return
-    }
-    if (clipboard.isEmpty()) return
+    val items = external.ifEmpty { clipboard }
+    if (items.isEmpty()) return
     val target = visiblePageIndex()
-    val bounds = SelectionOps.boundsOf(clipboard)
-    val box = layout.boxes.getOrNull(target)
-    val elements = if (bounds != null && box != null && width > 0 && height > 0) {
-        // Centre the pasted content on the viewport centre of the page in view.
-        val dx = box.toPtX(width / 2f, scrollX) - (bounds.left + bounds.right) / 2
-        val dy = box.toPtY(height / 2f, scrollY) - (bounds.top + bounds.bottom) / 2
-        clipboard.map { SelectionOps.translate(it, dx, dy) }
-    } else {
-        clipboard.map {
-            SelectionOps.translate(it, DrawingSurfaceDefaults.PASTE_OFFSET_PT, DrawingSurfaceDefaults.PASTE_OFFSET_PT)
-        }
+    val bounds = SelectionOps.boundsOf(items)
+    val elements = if (bounds != null && (external.isNotEmpty() || (width > 0 && height > 0))) {
+        val (cx, cy) = viewportCentrePt(target)
+        val page = pageAt(target)
+        val bw = bounds.right - bounds.left
+        val bh = bounds.bottom - bounds.top
+        val (ox, oy) = page?.let { ElementEdits.imageOriginAround(it.width, it.height, bw, bh, cx, cy) }
+            ?: ((cx - bw / 2.0) to (cy - bh / 2.0))
+        items.map { SelectionOps.translate(it, ox - bounds.left, oy - bounds.top) }
+    } else if (external.isNotEmpty()) return else items.map {
+        SelectionOps.translate(it, DrawingSurfaceDefaults.PASTE_OFFSET_PT, DrawingSurfaceDefaults.PASTE_OFFSET_PT)
     }
     pasteOnto(target, elements)
 }

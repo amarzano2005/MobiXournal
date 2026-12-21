@@ -196,6 +196,7 @@ class DesktopImagePlacementTest {
     fun insertBytesRevealsACentredImageThatWasOutsideTheScrolledViewport() {
         val (state, tab) = newTab()
         val page = tab.document.page(0)
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.NONE
         tab.viewWidth = 1000f
         tab.viewHeight = 700f
         tab.viewport = Viewport(zoom = 2f, offsetX = 0f, offsetY = 0f)
@@ -215,6 +216,39 @@ class DesktopImagePlacementTest {
         assertTrue("the image is brought into view", top >= 0f && bottom <= tab.viewHeight)
         assertEquals("the image stays selected", 1, tab.selection?.refs?.size)
         assertEquals(DesktopTool.MARQUEE, state.tools.current)
+    }
+
+    @Test
+    fun insertBytesInFitPageWithStaleZeroOffsetCentersOnVisibleSheet() {
+        val (state, tab) = newTab()
+        val page = tab.document.page(0)
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.PAGE
+        tab.viewWidth = 1400f
+        tab.viewHeight = 800f
+        tab.chrome = com.mobixournal.desktop.sheet.ChromeInset(left = 32f, right = 32f, top = 16f)
+        tab.viewport = Viewport(zoom = 1f, offsetX = 0f, offsetY = 0f)
+
+        assertTrue(DesktopImagePlacement.insertBytes(state, tab, samplePng(200, 100)))
+        val image = tab.document.page(0).layers[0].elements.single() as ImageElement
+        assertEquals(page.width / 2.0, (image.left + image.right) / 2.0, 0.5)
+        assertEquals(page.height / 2.0, (image.top + image.bottom) / 2.0, 0.5)
+        assertEquals("already visible fitted sheet keeps its stored viewport", 0f, tab.viewport.offsetX, 0.01f)
+    }
+
+    @Test
+    fun insertBytesOnTallPageUsesVisibleCenterAndFitsVisibleHeight() {
+        val (state, tab) = newTab()
+        tab.document.editPage(0) { it.copy(width = 850.0, height = 2834.0) }
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.NONE
+        tab.viewWidth = 1000f
+        tab.viewHeight = 600f
+        tab.viewport = Viewport(zoom = 1f, offsetX = 0f, offsetY = -100f)
+
+        assertTrue(DesktopImagePlacement.insertBytes(state, tab, samplePng(1200, 1200)))
+        val image = tab.document.page(0).layers[0].elements.single() as ImageElement
+        // Visible center Y = (300 - (-100)) / 1 = 400 pt (NOT 1417 pt page center).
+        assertEquals(400.0, (image.top + image.bottom) / 2.0, 1.0)
+        assertTrue("image height fits inside the visible viewport", (image.bottom - image.top) <= 600.0 * 0.75 + 0.5)
     }
 
     @Test

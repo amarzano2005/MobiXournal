@@ -150,9 +150,12 @@ internal fun DrawingSurfaceView.dropExternal(event: DragEvent): Boolean {
         return false
     }
     val clip = event.clipData ?: return false
-    val box = layout.pageAt(event.x + scrollX, event.y + scrollY) ?: return false
-    val x = box.toPtX(event.x, scrollX)
-    val y = box.toPtY(event.y, scrollY)
+    val box = layout.pageAt(event.x + scrollX, event.y + scrollY)
+        ?: layout.nearestPage(event.x + scrollX, event.y + scrollY)
+        ?: return false
+    val page = box.page
+    val x = box.toPtX(event.x, scrollX).coerceIn(0.0, page.width)
+    val y = box.toPtY(event.y, scrollY).coerceIn(0.0, page.height)
 
     for (i in 0 until clip.itemCount) {
         val item = clip.getItemAt(i)

@@ -71,7 +71,7 @@ internal data class StackedLayout(
      */
     fun nearestPage(contentX: Float, contentY: Float): PageBox? =
         pageAt(contentX, contentY)
-            ?: bands.at(contentY)
+            ?: bands.nearest(contentY)
                 .minByOrNull { minOf(kotlin.math.abs(contentX - it.leftPx), kotlin.math.abs(contentX - it.rightPx)) }
 
     /** Boxes that intersect the visible window `[scrollY, scrollY + viewHeightPx)`. */

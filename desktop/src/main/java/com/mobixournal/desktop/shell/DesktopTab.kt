@@ -110,14 +110,27 @@ class DesktopTab(
      */
     var widthFitZoom: Float by mutableStateOf(0f)
 
-    /** Point in page space (pt) currently centered in this tab's visible viewport. */
+    /** Chrome insets published by the latest canvas layout pass, so viewport helpers match rendering. */
+    var chrome: com.mobixournal.desktop.sheet.ChromeInset by mutableStateOf(com.mobixournal.desktop.sheet.ChromeInset.NONE)
+
+    /** The rendered viewport for [page], resolving fit zoom and `inChrome` centring/clamping. */
+    fun effectiveViewport(page: com.mobixournal.format.model.Page): Viewport {
+        if (viewWidth <= 0f || viewHeight <= 0f) return viewport
+        val pageW = page.width.toFloat()
+        val pageH = page.height.toFloat()
+        val zoom = fit.zoomFor(pageW, pageH, viewWidth - chrome.width, viewHeight - chrome.height) ?: viewport.zoom
+        return viewport.copy(zoom = zoom).inChrome(chrome, pageW, pageH, viewWidth, viewHeight)
+    }
+
+    /** Point in page space (pt) currently centered in this tab's unobstructed visible viewport. */
     fun visiblePageCenter(page: com.mobixournal.format.model.Page): Pair<Double, Double> {
-        if (viewWidth <= 0f || viewHeight <= 0f || viewport.zoom <= 0f) {
-            return Pair(page.width / 2.0, page.height / 2.0)
-        }
-        val centerPtX = ((viewWidth / 2f - viewport.offsetX) / viewport.zoom).toDouble().coerceIn(0.0, page.width)
-        val centerPtY = ((viewHeight / 2f - viewport.offsetY) / viewport.zoom).toDouble().coerceIn(0.0, page.height)
-        return Pair(centerPtX, centerPtY)
+        if (viewWidth <= 0f || viewHeight <= 0f) return Pair(page.width / 2.0, page.height / 2.0)
+        val effective = effectiveViewport(page)
+        if (effective.zoom <= 0f) return Pair(page.width / 2.0, page.height / 2.0)
+        val cx = chrome.left + (viewWidth - chrome.width).coerceAtLeast(1f) / 2f
+        val cy = chrome.top + (viewHeight - chrome.height).coerceAtLeast(1f) / 2f
+        val (ptX, ptY) = effective.toPage(cx, cy)
+        return ptX.toDouble().coerceIn(0.0, page.width) to ptY.toDouble().coerceIn(0.0, page.height)
     }
 
     /**

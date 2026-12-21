@@ -84,20 +84,43 @@ class DesktopDragAndDropIngestTest {
         val state = DesktopShellState()
         state.newDocument()
         val tab = state.tabs.active!!
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.NONE
         tab.viewWidth = 800f
         tab.viewHeight = 600f
-        tab.viewport = Viewport(zoom = 2f, offsetX = 10f, offsetY = 20f)
+        tab.viewport = Viewport(zoom = 2f, offsetX = -10f, offsetY = -20f)
         tab.canvasOriginX = 100f
         tab.canvasOriginY = 50f
         tab.canvasDensity = 2f
 
         val imageFile = File(temp.root, "drop.png").apply { writeBytes(samplePng()) }
-        DesktopDropTarget.routeDroppedFiles(state, listOf(imageFile), Point(300, 250))
+        // AWT content-pane dp (150, 125) minus canvas origin dp (100/2=50, 50/2=25) -> local dp (100, 100)
+        // -> page ((100 - (-10))/2, (100 - (-20))/2) = (55, 60).
+        DesktopDropTarget.routeDroppedFiles(state, listOf(imageFile), Point(150, 125))
 
         val image = tab.document.page(0).layers[0].elements.single() as ImageElement
-        // (300-100, 250-50) px -> (100, 100) dp -> page ((100-10)/2, (100-20)/2) = (45, 40).
-        assertEquals(45.0, (image.left + image.right) / 2.0, 0.01)
-        assertEquals(40.0, (image.top + image.bottom) / 2.0, 0.01)
+        assertEquals(55.0, (image.left + image.right) / 2.0, 0.01)
+        assertEquals(60.0, (image.top + image.bottom) / 2.0, 0.01)
+    }
+
+    @Test
+    fun dropInFitPageWithZeroStoredOffsetMapsAgainstCenteredSheet() {
+        val state = DesktopShellState()
+        state.newDocument()
+        val tab = state.tabs.active!!
+        val page = tab.document.page(0)
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.PAGE
+        tab.viewWidth = 1400f
+        tab.viewHeight = 800f
+        tab.viewport = Viewport(zoom = 1f, offsetX = 0f, offsetY = 0f)
+        tab.canvasOriginX = 72f // 48 dp rail at 1.5x density
+        tab.canvasOriginY = 60f // 40 dp header at 1.5x density
+        tab.canvasDensity = 1.5f
+        val effective = tab.effectiveViewport(page)
+        val screen = effective.toScreen((page.width / 2.0).toFloat(), (page.height / 2.0).toFloat())
+        val drop = Point((screen.first + 48f).toInt(), (screen.second + 40f).toInt())
+        val pt = DesktopDropTarget.pageCenterForDrop(tab, drop)!!
+        assertEquals(page.width / 2.0, pt.first, 2.0)
+        assertEquals(page.height / 2.0, pt.second, 2.0)
     }
 
     @Test
@@ -105,9 +128,10 @@ class DesktopDragAndDropIngestTest {
         val state = DesktopShellState()
         state.newDocument()
         val tab = state.tabs.active!!
+        tab.fit = com.mobixournal.desktop.sheet.FitMode.NONE
         tab.viewWidth = 800f
         tab.viewHeight = 600f
-        tab.viewport = Viewport(zoom = 2f, offsetX = 10f, offsetY = 20f)
+        tab.viewport = Viewport(zoom = 2f, offsetX = -10f, offsetY = -20f)
         tab.canvasOriginX = 100f
         tab.canvasOriginY = 50f
         tab.canvasDensity = 2f
@@ -117,9 +141,9 @@ class DesktopDragAndDropIngestTest {
         DesktopDropTarget.routeDroppedFiles(state, listOf(imageFile), Point(10, 10))
 
         val image = tab.document.page(0).layers[0].elements.single() as ImageElement
-        // Visible centre: ((800/2 - 10)/2, (600/2 - 20)/2) = (195, 140).
-        assertEquals(195.0, (image.left + image.right) / 2.0, 0.01)
-        assertEquals(140.0, (image.top + image.bottom) / 2.0, 0.01)
+        // Visible centre: ((800/2 - (-10))/2, (600/2 - (-20))/2) = (205, 160).
+        assertEquals(205.0, (image.left + image.right) / 2.0, 0.01)
+        assertEquals(160.0, (image.top + image.bottom) / 2.0, 0.01)
     }
 
     @Test

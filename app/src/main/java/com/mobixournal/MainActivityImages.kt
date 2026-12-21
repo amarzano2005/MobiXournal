@@ -30,6 +30,7 @@ internal class ImageInsertController(private val activity: MainActivity) {
         val owner: EditorPane,
         val tabId: String?,
         val pageIndex: Int?,
+        val centerPt: Pair<Double, Double>? = null,
     )
 
     private var activeRequest: ActiveRequest? = null
@@ -43,19 +44,19 @@ internal class ImageInsertController(private val activity: MainActivity) {
         ActivityResultContracts.TakePicture(),
     ) { success -> finishCamera(success) }
 
-    /** A source was picked in the Image slot menu: open it now and insert its result centred. */
+    /** A source was picked in the Image slot menu: open it now and insert its result at the viewport centre. */
     fun start(source: ImageInsertSource) {
-        begin(source, pageIndex = null)
+        begin(source, pageIndex = null, centerPt = null)
     }
 
-    /** A page was tapped with the Image tool: open the gallery, then insert centred on that page. */
+    /** A page was tapped with the Image tool: open the gallery and insert centred at [placement]. */
     fun pickAt(placement: Placement) {
-        begin(DEFAULT_IMAGE_INSERT_SOURCE, placement.pageIndex)
+        begin(DEFAULT_IMAGE_INSERT_SOURCE, placement.pageIndex, placement.xPt to placement.yPt)
     }
 
-    private fun begin(source: ImageInsertSource, pageIndex: Int?) {
+    private fun begin(source: ImageInsertSource, pageIndex: Int?, centerPt: Pair<Double, Double>?) {
         val owner = activity.pane
-        activeRequest = ActiveRequest(owner, owner.tabs.active?.id, pageIndex)
+        activeRequest = ActiveRequest(owner, owner.tabs.active?.id, pageIndex, centerPt)
         when (source) {
             ImageInsertSource.GALLERY -> galleryLauncher.launch(arrayOf("image/*"))
             ImageInsertSource.CAMERA -> launchCamera()
@@ -114,7 +115,7 @@ internal class ImageInsertController(private val activity: MainActivity) {
 
     private fun deliver(request: ActiveRequest, bytes: ByteArray) {
         activity.admitImage(request.owner, request.tabId) { surface ->
-            surface.insertImageCentered(bytes, request.pageIndex)
+            surface.insertImageCentered(bytes, request.pageIndex, request.centerPt)
         }
     }
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-image-placement-viewport-coords"
+title = "Insert images, drops and pastes at visible viewport centre"
+description = "Android: PageBandIndex.nearest + StackedLayout.nearestPage resolve inter-page gaps; DrawingSurfaceView.visiblePageIndex/viewportCentrePt use usable viewport centre clamped to page; ElementEdits.imageOriginAround + TextEditController.insertImage/insertImageCentered + ImagePlacement.insertImageAt/insertImageCentered + MainActivityImages preserve tap points, clamp to page, select, and reveal; DrawingSurfaceSelection.pasteClipboard centres external/internal pastes on viewportCentrePt; SelectionTransfer.dropExternal falls back to nearestPage and clamps. Desktop: DesktopTab.chrome/effectiveViewport/visiblePageCenter align with sheetLayout; PageCanvas publishes chrome; Viewport.showing respects ChromeInset; DesktopImagePlacement caps tall-page inserts to 75% visible viewport and reveals from effectiveViewport; DesktopDropTarget converts AWT window points to content-pane logical dp and subtracts scaled canvasOrigin. Updated docs/images.md and docs/element-authoring.md. Tests: PageStackerTest, ElementEditsTest, SourceStructureTest, DocsGuardTest, DesktopImagePlacementTest, DesktopDragAndDropIngestTest, DesktopSelectionBarTest, ViewportTest all green."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-21
+completed = 2026-12-21
+tags = []
+design = "none: placement and viewport coordinate fix only, no chrome surface changed"
+
+[[task]]
 id = "selection-bar-paste-and-sidebar-hit-area"
 title = "Hide Paste in selection popup and widen Android sidebar page hit area"
 description = "Hid Paste while elements are selected on Android (EditorActionBars.kt:145, guarded by !hasSelection && canPaste) and Desktop (SelectionBar.kt:343, moved into else branch of ui.hasSelection and updated BAR_BUTTONS 8->7); bottom-centre paste-only stand-ins and Ctrl+V remain unchanged. Merged Android sidebar row page number and preview area into one continuous clickable Row (PageListPanel.kt:538-555) and made PageListPreview.onGoTo optional (PageListPanel.kt:577,615) to avoid a nested clickable/ripple; PickBox and PageDragHandle remain independent on the right. Updated docs/selection.md:222-226. Verified with scripts/verify.sh --ui-guards (todo validate, Android guards including DocsGuardTest/SourceStructureTest/InteractionContractGuardTest, Desktop UI guards, and :desktop:createDistributable all passed). Android APK rebuild and emulator check were not run (rebuild=false, ad-hoc polish)."

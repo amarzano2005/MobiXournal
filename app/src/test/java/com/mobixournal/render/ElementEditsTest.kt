@@ -137,4 +137,11 @@ class ElementEditsTest {
     @Test fun centeredImageOriginKeepsAnOversizedImageOnThePage() {
         assertEquals(0.0 to 0.0, ElementEdits.centeredImageOrigin(100.0, 100.0, 240.0, 240.0))
     }
+
+    @Test fun imageOriginAroundCentersAndClampsToAllPageEdges() {
+        assertEquals(50.0 to 80.0, ElementEdits.imageOriginAround(400.0, 600.0, 100.0, 80.0, 100.0, 120.0))
+        assertEquals(0.0 to 0.0, ElementEdits.imageOriginAround(400.0, 600.0, 100.0, 80.0, 10.0, 5.0))
+        assertEquals(300.0 to 520.0, ElementEdits.imageOriginAround(400.0, 600.0, 100.0, 80.0, 390.0, 595.0))
+        assertEquals(0.0 to 0.0, ElementEdits.imageOriginAround(80.0, 60.0, 120.0, 100.0, 40.0, 30.0))
+    }
 }

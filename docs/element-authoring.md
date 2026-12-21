@@ -17,10 +17,11 @@ the page-local point, which `EditorOverlays` turns into a keyboard dialog (text/
 an `onPickImage` callback up to `MainActivity`'s image insert path. On Android the **Image** slot is a
 pop-up button like Layers and Pages: a tap opens its two-cell icon grid at once and selects no tool,
 choosing **Gallery** (first) or **Camera** (second); tapping a choice opens that source immediately.
-The returned picture is normalised off the UI thread, inserted centred on the page as one undoable
-edit, then selected after switching the canvas to **Select** so it can be moved and resized at once;
-the viewport reveals it through the shared `ViewportReveal` arithmetic when zoom or scroll would leave
-it off-screen. A page tap with the Image placement tool active still opens the gallery on that page. Camera
+The returned picture is normalised off the UI thread, inserted centred in the visible viewport (or at the
+tapped/dropped page point, clamped inside the sheet) as one undoable edit, then selected after switching
+the canvas to **Select** so it can be moved and resized at once; the viewport reveals it through the shared
+`ViewportReveal` arithmetic when an explicit point would leave it off-screen. A page tap with the Image
+placement tool active opens the gallery and preserves the tapped point on that page. Camera
 permission is requested only when **Camera** is tapped; the capture writes a temporary JPEG under
 `cache/camera/`, reads and normalises it off the UI thread, and deletes it.
 The chosen content is inserted via

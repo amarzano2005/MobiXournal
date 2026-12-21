@@ -293,8 +293,8 @@ internal fun sheetLayout(
     val widthFitZoom = Viewport.fitWidthZoom(pageW, viewW - chrome.width)
     // A fitted page is re-centred every layout pass; a free one keeps its own offsets, clamped.
     val viewport = tab.viewport.copy(zoom = zoom).inChrome(chrome, pageW, pageH, viewW, viewH)
-    LaunchedEffect(zoom, viewW, viewH, tab.fit, widthFitZoom) {
-        tab.viewWidth = viewW; tab.viewHeight = viewH
+    LaunchedEffect(zoom, viewW, viewH, tab.fit, widthFitZoom, chrome) {
+        tab.viewWidth = viewW; tab.viewHeight = viewH; tab.chrome = chrome
         // Published even while the reader zooms freely: the reference is the window's, not the mode's.
         tab.widthFitZoom = widthFitZoom
         if (tab.fit != FitMode.NONE && tab.viewport.zoom != zoom) {

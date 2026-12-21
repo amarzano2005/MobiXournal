@@ -97,18 +97,20 @@ data class Viewport(
         viewW: Float,
         viewH: Float,
         margin: Float = REVEAL_MARGIN_DP,
+        chrome: ChromeInset = ChromeInset.NONE,
     ): Viewport {
-        val visibleLeft = -offsetX / zoom
-        val visibleRight = (viewW - offsetX) / zoom
-        val visibleTop = -offsetY / zoom
+        val visibleLeft = (chrome.left - offsetX) / zoom
+        val visibleRight = (viewW - chrome.right - offsetX) / zoom
+        val visibleTop = (chrome.top - offsetY) / zoom
         val visibleBottom = (viewH - offsetY) / zoom
         val marginPt = margin / zoom
         val shiftX = ViewportReveal.revealAxis(left, right, visibleLeft, visibleRight, marginPt)
         val shiftY = ViewportReveal.revealAxis(top, bottom, visibleTop, visibleBottom, marginPt)
+        if (shiftX == 0f && shiftY == 0f) return this
         return copy(
             offsetX = offsetX - shiftX * zoom,
             offsetY = offsetY - shiftY * zoom,
-        ).clamped(pageW, pageH, viewW, viewH)
+        ).inChrome(chrome, pageW, pageH, viewW, viewH)
     }
 
     /** The page-space point ([pageX], [pageY]) in dp on the canvas. */

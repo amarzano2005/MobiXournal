@@ -81,15 +81,11 @@ and no stale orientation tag. Android applies the pure affine transform with `Ma
 decoder already applies the EXIF origin on desktop. Camera captures on Android join this path: the
 Image slot pop-up opens **Camera** at once from the Image button (asking camera permission only on
 that tap), its result is
-normalised and inserted centred on the page, then the canvas switches to Select with the new image
+normalised and inserted centred in the visible viewport (or at the tapped page point), then the canvas switches to Select with the new image
 preselected so its handles resize and move it at once (the hand-off desktop `DesktopImagePlacement`
 uses); the temporary JPEG under `cache/camera/` is read, oriented and deleted. **Gallery** opens the
-picker immediately from the same two-cell grid and follows the same centred, preselected insertion.
-A centred insertion can land off-screen when the page is zoomed or panned: both shells then call the
-shared `ViewportReveal.revealAxis` arithmetic (`mobix-core`), which moves the viewport only enough to
-show the image with the 28 dp margin while leaving it selected. Android reveals the selected image after
-the Select hand-off; desktop reaches the same helper through `Viewport.showing` after
-`DesktopImagePlacement` places the image.
+picker immediately from the same two-cell grid and follows the same viewport-centred, preselected insertion.
+Both shells resolve the visible centre from their unobstructed viewport (`ViewportState` usable centre on Android; `DesktopTab.effectiveViewport` with `ChromeInset` on desktop), clamp placed bounds to the page, and reveal through the shared `ViewportReveal.revealAxis` arithmetic (`mobix-core`) with a 28 dp margin only if an explicit target lands off-screen. Desktop also caps inserted images to 75 % of the visible viewport extent on tall sheets.
 `DesktopImageCache` keeps
 decoded bitmaps under a byte budget as well as an entry cap, keyed by byte-array reference, and retries
 failed decodes after a back-off. Android's `ElementRenderer` uses `ImageElementCacheKey` (byte
@@ -101,8 +97,10 @@ read-only document refuses a drop with the read-only notice instead of reading t
 is handed to the host through `DrawingSurfaceView.onExternalImage`; its bytes are read and normalised
 off the UI thread (`MainActivity.inBackground`), then `EditAdmission.finishImageDrop` re-checks the
 source tab and read-only state before inserting at the drop point.
-Desktop drops map the AWT window point through the canvas window origin, density and `Viewport.toPage`
-(`DesktopDropTarget.pageCenterForDrop`), falling back to the visible page centre outside the canvas.
+Desktop drops convert the AWT window point into content-pane logical dp (`SwingUtilities.convertPoint`),
+subtract the density-scaled canvas origin (`canvasOriginX/Y / canvasDensity`), and map through
+`DesktopTab.effectiveViewport(page).toPage` (`DesktopDropTarget.pageCenterForDrop`), falling back to the
+visible page centre outside the canvas.
 SVG data URIs label PNG/JPEG/GIF/WebP from magic bytes (`PageSvgWriter.mimeOf`), and desktop PDF export
 decodes WebP via Skia when `ImageIO` cannot read the bytes.
 

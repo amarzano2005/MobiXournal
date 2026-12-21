@@ -72,6 +72,20 @@ class PageStackerTest {
         assertNull("the gap between two pages has no page", stack.pageAt(50f, 205f))
         // nearestPage resolves a probe beside a page to that page, so the viewport centre works.
         assertEquals(1, stack.nearestPage(2f, 250f)!!.index)
+        // Probes in gaps or outside top/bottom margins resolve to the nearest page instead of null.
+        assertEquals(0, stack.nearestPage(50f, -20f)!!.index)
+        assertEquals(0, stack.nearestPage(50f, 204f)!!.index)
+        assertEquals(1, stack.nearestPage(50f, 206f)!!.index)
+        assertEquals(2, stack.nearestPage(50f, 999f)!!.index)
+    }
+
+    @Test fun nearestPageInGapSkipsThousandsOfOtherPages() {
+        val stack = PageStacker.stack(List(10_000) { page(100.0, 200.0) }, 100, 10f)
+        // Gap between page 9000 (1890000..1890200) and page 9001 (1890210..1890410).
+        assertEquals(9000, stack.nearestPage(50f, 1_890_204f)!!.index)
+        assertTrue(stack.examinedBoxes <= 2)
+        assertEquals(9001, stack.nearestPage(50f, 1_890_206f)!!.index)
+        assertTrue(stack.examinedBoxes <= 2)
     }
 
     @Test fun zoomedOutPageIsCentredInTheViewWidth() {

@@ -1123,14 +1123,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Place a LaTeX image at the placement, switch to Select, and leave it selected. */
     fun insertTex(p: Placement, latex: String, colorArgb: Int) = insertTexAndSelect(p, latex, colorArgb)
 
-    /** Place an encoded image (PNG/JPEG/WebP bytes) at the placement, scaled to fit a default extent. */
-    fun insertImage(p: Placement, data: ByteArray) {
-        if (!EditAdmission.allowsElementEdit(isReadOnly)) {
-            notifyReadOnlyBlocked()
-            return
-        }
-        textEdits.insertImage(p, data)
-    }
+    /** Place an encoded image (PNG/JPEG/WebP bytes) centred at [p], clamped to the page, and select it. */
+    fun insertImage(p: Placement, data: ByteArray) = insertImageAt(p, data)
 
     /** Discard a pending text-edit target (the editor's dialog was dismissed without saving). */
     fun cancelTextEdit() = textEdits.cancel()
@@ -1171,19 +1165,20 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * re-selecting it lands back where you left off (see `com.mobixournal.tabs`).
      */
     fun visiblePageIndex(): Int {
-        return layout.nearestPage(scrollX + width / 2f, scrollY + height / 2f)?.index ?: ink.currentPage
+        val cx = if (viewport.usableWidth() > 0f) viewport.usableCenterX() else width / 2f
+        val cy = if (viewport.usableHeight() > 0f) viewport.usableCenterY() else height / 2f
+        return layout.nearestPage(scrollX + cx, scrollY + cy)?.index ?: ink.currentPage
     }
 
-    /**
-     * The page-local point (pt) at the middle of the viewport on page [index] — where a fresh insert
-     * should land so it appears under the user's eye rather than at the sheet's own centre. Before the
-     * canvas has been laid out there is no viewport to speak of, so the page's own middle stands in
-     * (the same fallback [placeGuide] uses).
-     */
+    /** Page-local point (pt) at the usable viewport centre on page [index], clamped to the sheet. */
     internal fun viewportCentrePt(index: Int): Pair<Double, Double> {
         val box = layout.boxes.getOrNull(index) ?: return 0.0 to 0.0
-        if (width <= 0 || height <= 0) return box.page.width / 2 to box.page.height / 2
-        return box.toPtX(width / 2f, scrollX) to box.toPtY(height / 2f, scrollY)
+        val page = box.page
+        if (width <= 0 || height <= 0) return page.width / 2.0 to page.height / 2.0
+        val cx = if (viewport.usableWidth() > 0f) viewport.usableCenterX() else width / 2f
+        val cy = if (viewport.usableHeight() > 0f) viewport.usableCenterY() else height / 2f
+        return box.toPtX(cx, scrollX).coerceIn(0.0, page.width) to
+            box.toPtY(cy, scrollY).coerceIn(0.0, page.height)
     }
 
     /**
@@ -1209,19 +1204,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         if (kind != GuideKind.NONE && (box == null || width <= 0 || height <= 0)) {
             pendingGuide = kind
         }
-        // Before the first layout there is no viewport to centre on, so fall back to the page's own
-        // middle — that way a guide restored at launch still lands somewhere sensible.
-        val laidOut = box != null && width > 0 && height > 0
-        val cx = when {
-            laidOut -> box!!.toPtX(width / 2f, scrollX)
-            box != null -> box.page.width / 2
-            else -> 0.0
-        }
-        val cy = when {
-            laidOut -> box!!.toPtY(height / 2f, scrollY)
-            box != null -> box.page.height / 2
-            else -> 0.0
-        }
+        val (cx, cy) = viewportCentrePt(index)
         guideDrag.page = index
         // The ruling snap needs the page it is ruling: its lattice is the page's own background, and
         // an isometric sheet's phase is derived from the page width too.

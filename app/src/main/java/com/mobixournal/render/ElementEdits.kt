@@ -152,6 +152,18 @@ internal object ElementEdits {
         return w * s to h * s
     }
 
+    /** Top-left point (pt) that centres a [boxWidth] × [boxHeight] image around ([centerX], [centerY]), clamped to the page. */
+    fun imageOriginAround(
+        pageWidth: Double,
+        pageHeight: Double,
+        boxWidth: Double,
+        boxHeight: Double,
+        centerX: Double = pageWidth / 2.0,
+        centerY: Double = pageHeight / 2.0,
+    ): Pair<Double, Double> =
+        (centerX - boxWidth / 2.0).coerceIn(0.0, (pageWidth - boxWidth).coerceAtLeast(0.0)) to
+            (centerY - boxHeight / 2.0).coerceIn(0.0, (pageHeight - boxHeight).coerceAtLeast(0.0))
+
     /** Top-left point (pt) that centres a [boxWidth] × [boxHeight] image on a [pageWidth] × [pageHeight] page. */
     fun centeredImageOrigin(
         pageWidth: Double,
@@ -159,8 +171,7 @@ internal object ElementEdits {
         boxWidth: Double,
         boxHeight: Double,
     ): Pair<Double, Double> =
-        ((pageWidth - boxWidth) / 2.0).coerceAtLeast(0.0) to
-            ((pageHeight - boxHeight) / 2.0).coerceAtLeast(0.0)
+        imageOriginAround(pageWidth, pageHeight, boxWidth, boxHeight)
 
     /** Default extent (pt) of a placed LaTeX image; it is resizable once on the page. */
     const val TEX_W_PT = 120.0

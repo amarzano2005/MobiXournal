@@ -1,25 +1,32 @@
 package com.mobixournal.render
 
 /**
- * Insert [data] centred on [pageIndex] (default: the visible page), then hand the canvas to Select
- * and leave the new image selected. The host installs the Select hand-off through
- * [setOnImageInserted], so the tool switch runs before the selection is made and the handles are
- * live at once for moving and resizing. The viewport then reveals the selected image with the shared
- * [ViewportReveal] arithmetic, moving only when the centred page position is off-screen. Read-only
- * documents still refuse the edit.
+ * Insert [data] centred around [centerPt] (or the visible viewport centre on the active page), then
+ * hand the canvas to Select and leave the new image selected. Read-only documents refuse the edit.
  */
-fun DrawingSurfaceView.insertImageCentered(data: ByteArray, pageIndex: Int? = null) {
+fun DrawingSurfaceView.insertImageCentered(
+    data: ByteArray,
+    pageIndex: Int? = null,
+    centerPt: Pair<Double, Double>? = null,
+) {
     if (!EditAdmission.allowsElementEdit(isReadOnly)) {
         notifyReadOnlyBlocked()
         return
     }
-    val target = pageIndex?.takeIf { it in doc.pages.indices } ?: visiblePageIndex()
+    val visible = visiblePageIndex()
+    val target = pageIndex?.takeIf { it in doc.pages.indices } ?: visible
     if (pageAt(target) == null) return
-    textEdits.insertImageCentered(target, data)
+    val center = centerPt ?: if (pageIndex == null || target == visible) viewportCentrePt(target) else null
+    textEdits.insertImageCentered(target, data, center)
     textEdits.onImageInserted?.invoke(target)
     selectInsertedElement(target)
     revealSelectionOnPage(target)
     render()
+}
+
+/** Insert [data] centred at [p] (clamped to the page), switch to Select, and leave it selected. */
+internal fun DrawingSurfaceView.insertImageAt(p: Placement, data: ByteArray) {
+    insertImageCentered(data, p.pageIndex, p.xPt to p.yPt)
 }
 
 /** Scroll the current selection into the usable viewport using the shared reveal arithmetic. */
