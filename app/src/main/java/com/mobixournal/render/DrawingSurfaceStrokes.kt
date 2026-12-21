@@ -175,11 +175,12 @@ fun DrawingSurfaceView.insertTable(
  */
 internal fun DrawingSurfaceView.eraseAtPointer(pointer: InkPointer) {
     if (!erasing) {
+        val box = gestureBoxAt(pointer.x, pointer.y) ?: return
         scroll.active = false
         erasing = true
         session.open(doc)
         session.pointerId = pointer.id
-        ink.currentPage = gestureBoxAt(pointer.x, pointer.y)?.index ?: return
+        ink.currentPage = box.index
     }
     val box = gestureBox() ?: return
     val mode = when {

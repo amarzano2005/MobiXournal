@@ -56,6 +56,10 @@ internal fun MainActivity.startAutoSaveLoop() {
         while (isActive) {
             delay(TICK_MS)
             val surface = pane.surface ?: continue
+            if (surface.isLiveGestureActive || surface.session.open || surface.ink.inProgress) {
+                quietMs = 0L
+                continue
+            }
             // The canvas's own count plus finalized audio takes: either changing restarts the quiet timer.
             val edits = surface.edits
             val audioVersion = finalizedAudioVersion

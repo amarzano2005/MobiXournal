@@ -227,4 +227,40 @@ class DesktopSaveWorkerTest {
             assertEquals(SaveFormat.MOBIX, state.saveState.request!!.format)
         } finally { state.tabs.closeAll() }
     }
+
+    @Test fun saveAsRefusesStaleReplaceWhenDocumentChangedDuringStaging() {
+        val originalFile = temp.newFile("origin.mobix")
+        val targetFile = File(temp.root, "save-as-target.mobix")
+        SyntheticNotebook.write(originalFile, SyntheticNotebook.pages(1))
+        val state = DesktopShellState()
+        try {
+            state.tabs.open(DocumentLoader.load(originalFile))
+            val tab = state.active!!
+            val req = SaveRequest(tab, targetFile, SaveFormat.MOBIX) {}
+            val staged = stageSaveRequest(req)
+            // Simulate an edit/erase occurring while staging ran on SAVE_IO.
+            tab.document.editPage(0) { it.copy(width = 777.0) }
+            val result = commitSaveRequest(req, staged)
+            assertTrue("stale Save As must not commit over newer edits", result.stale)
+            org.junit.Assert.assertNull(result.document)
+            org.junit.Assert.assertFalse("original document stays open", tab.document.isClosed)
+            assertEquals(777.0, tab.document.page(0).width, 0.0)
+            org.junit.Assert.assertFalse("stale target was not written", targetFile.exists())
+        } finally { state.tabs.closeAll() }
+    }
+
+    @Test fun noteSelectionFrameMarksMultiBiteEraseDirtyAfterInPlaceSave() {
+        val file = temp.newFile("erase-dirty.mobix")
+        SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
+        val state = DesktopShellState()
+        try {
+            state.tabs.open(DocumentLoader.load(file))
+            val tab = state.active!!
+            tab.record(tab.document.snapshot())
+            tab.notePublished(dirty = false)
+            org.junit.Assert.assertFalse("clean immediately after autosave", tab.isDirty)
+            tab.noteSelectionFrame()
+            assertTrue("subsequent erase bite marks tab dirty again", tab.isDirty)
+        } finally { state.tabs.closeAll() }
+    }
 }

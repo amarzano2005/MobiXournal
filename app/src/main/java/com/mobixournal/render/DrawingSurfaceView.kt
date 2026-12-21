@@ -69,6 +69,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
             if (value === docValue) return
             val outlineChanged = docValue.outline !== value.outline
             docValue = value
+            edits++
             if (outlineChanged) pageCommands.onOutlineChanged?.invoke()
             syncPageWindow(value)
             search.edited(midGesture = isLiveGestureActive)
@@ -765,22 +766,13 @@ class DrawingSurfaceView @JvmOverloads constructor(
     fun toDocument(): Document = doc
 
     /**
-     * Adopt the identity a `.mobix` write needs — an id on every page and element, and a document id —
-     * **without** touching the view: no undo entry (identity is not an edit the user made), no cleared
-     * selection, no scrolled-to-top, no `onDocumentLoaded`. A save must not throw away the undo stack,
-     * which is exactly what [load] does, so a save does not go through it.
-     *
-     * [identified] is **what the save resolved** ([DocumentIo.identifyForSave]), not a whole-document
-     * adoption: the identity is adopted over the pages that write will build, so a page the archive
-     * already holds is never asked for one — on a two-hundred-page notebook that is the difference
-     * between no page read at all and the notebook. An already identified document comes back *itself*,
-     * in which case this is a no-op and no pane is woken for a document that did not change.
-     *
-     * Assigning through [doc] is deliberate: that setter is the one place a mirrored pane hears that
-     * the document moved on, so both views of a document stay the same document.
+     * Adopt element identities resolved by a `.mobix` save without firing [onDocumentEdited],
+     * bumping [edits], clearing undo/selection, or notifying mirrored panes ([MirrorSync.adoptIdentity]).
      */
     fun adoptIdentity(identified: Document): Document {
-        doc = identified
+        if (identified === docValue) return identified
+        docValue = identified
+        syncPageWindow(identified)
         return identified
     }
 

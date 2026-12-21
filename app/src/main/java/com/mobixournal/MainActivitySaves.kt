@@ -124,6 +124,20 @@ internal fun MainActivity.saveDocument(uri: Uri, request: PendingSave? = capture
     }
 }
 
+/** Pure verdict deciding whether a completed save may adopt identities or clear dirty state. */
+internal data class AfterSaveDecision(val newer: Boolean, val adoptOnCanvas: Boolean)
+
+internal fun resolveAfterSave(
+    isShowing: Boolean,
+    editsChanged: Boolean,
+    liveBusy: Boolean,
+    docChanged: Boolean,
+    audioChanged: Boolean,
+): AfterSaveDecision {
+    val newer = (isShowing && editsChanged) || docChanged || audioChanged
+    return AfterSaveDecision(newer = newer, adoptOnCanvas = !newer && !liveBusy)
+}
+
 /** Commit a successful save only to the tab that requested it. */
 private fun MainActivity.afterSaved(
     owner: EditorPane,
@@ -136,21 +150,32 @@ private fun MainActivity.afterSaved(
 ) {
     io.persist(uri)
     val title = displayName(uri)
-    // A stroke or finalized audio take can land while the bytes are being written: the file then holds
-    // the snapshot, not the live state. The tab stays unsaved (the strip's dot) and keeps the newer state.
+    // Flush any queued mirrored-pane edits first so document identity checks see the latest state.
+    mirrors.flush()
     val showing = owner.surface?.takeIf { owner.tabs.active?.id == request.tabId }
-    val newer = (showing != null && showing.edits != revision) || finalizedAudioVersion != audioRevision
-    if (request.format == SaveFormat.MOBIX && identified !== snapshot && showing != null && showing.edits == revision) {
+    val currentDoc = showing?.toDocument()
+        ?: owner.tabs.tabs.firstOrNull { it.id == request.tabId }?.document
+    val decision = resolveAfterSave(
+        isShowing = showing != null,
+        editsChanged = showing != null && showing.edits != revision,
+        liveBusy = showing != null && (showing.isLiveGestureActive || showing.session.open),
+        docChanged = currentDoc != null && currentDoc !== snapshot,
+        audioChanged = finalizedAudioVersion != audioRevision,
+    )
+    if (request.format == SaveFormat.MOBIX && identified !== snapshot && decision.adoptOnCanvas && showing != null) {
         showing.adoptIdentity(identified)
+        mirrors.adoptIdentity(owner, snapshot, identified)
     }
-    owner.tabs.updateMatching({ it.id == request.tabId }) {
-        it.copy(
+    owner.tabs.updateMatching({ it.id == request.tabId }) { tab ->
+        val tabUnchanged = if (showing != null) decision.adoptOnCanvas
+        else (tab.document === snapshot && finalizedAudioVersion == audioRevision)
+        tab.copy(
             title = title,
             uri = uri.toString(),
             format = request.format,
-            document = if (!newer) identified else it.document,
-            unsavedEdits = newer,
-            savedAt = if (showing != null && !newer) showing.edits else it.savedAt,
+            document = if (tabUnchanged) identified else tab.document,
+            unsavedEdits = !tabUnchanged,
+            savedAt = if (showing != null && tabUnchanged) showing.edits else tab.savedAt,
         )
     }
     if (owner.tabs.active?.id == request.tabId) {

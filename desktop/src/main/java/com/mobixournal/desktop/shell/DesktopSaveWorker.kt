@@ -149,6 +149,8 @@ internal class Saved(
     val kept: Boolean = false,
     /** An edit landed after the snapshot: the file does not hold it, so the tab stays dirty. */
     val stillDirty: Boolean = false,
+    /** Another-file save refused to replace because concurrent edits advanced `original.edits`. */
+    val stale: Boolean = false,
 )
 
 /**
@@ -183,13 +185,18 @@ internal fun commitSaveRequest(request: SaveRequest, staged: DesktopSaves.Staged
         // Another file: the tab has to let its archive go before the move, so **this** is the one path that
         // holds the document still.
         original.withExclusive { synchronized(original) {
-            staged.commit()
-            val loaded = DocumentLoader.load(request.target).also { it.audioStore = request.audio }
-            original.close()
-            staged.close()
-            original.pageSource.takeIf { it.absoluteFile != original.file.absoluteFile }?.delete()
-            DesktopPdfIndexCache.forgetAll()
-            Saved(loaded, null)
+            if (original.edits != request.revision) {
+                staged.close()
+                Saved(null, null, stale = true)
+            } else {
+                staged.commit()
+                val loaded = DocumentLoader.load(request.target).also { it.audioStore = request.audio }
+                original.close()
+                staged.close()
+                original.pageSource.takeIf { it.absoluteFile != original.file.absoluteFile }?.delete()
+                DesktopPdfIndexCache.forgetAll()
+                Saved(loaded, null)
+            }
         } }
     } catch (failure: Throwable) {
         if (same && original.isClosed) {
@@ -208,36 +215,52 @@ internal fun commitSaveRequest(request: SaveRequest, staged: DesktopSaves.Staged
         // Let the editing canvas leave composition before any archive can be closed.
         withFrameNanos { }
         withContext(NonCancellable) {
-            val staged = runCatching { withContext(SAVE_IO) { stageSaveRequest(request) } }
-            val result = staged.fold(
-                onSuccess = { bytes -> withContext(SAVE_IO) { commitSaveRequest(request, bytes) } },
-                onFailure = { Saved(null, it) },
-            )
-            val ownsResult = request.tab.document === request.document
+            var active: SaveRequest = request
+            var result = Saved(null, null)
+            for (attempt in 0 until MAX_STALE_SAVE_RETRIES) {
+                val staged = runCatching { withContext(SAVE_IO) { stageSaveRequest(active) } }
+                result = staged.fold(
+                    onSuccess = { bytes -> withContext(SAVE_IO) { commitSaveRequest(active, bytes) } },
+                    onFailure = { Saved(null, it) },
+                )
+                if (!result.stale || active.tab.document !== active.document) break
+                if (attempt + 1 < MAX_STALE_SAVE_RETRIES) {
+                    active = SaveRequest(active.tab, active.target, active.format, active.completed)
+                }
+            }
+            val ownsResult = active.tab.document === active.document
             if (ownsResult) {
                 when {
                     result.document != null -> {
-                        state.noteSaved(request.tab)
-                        request.tab.adoptSaved(result.document, result.failure != null)
+                        state.noteSaved(active.tab)
+                        active.tab.adoptSaved(result.document, result.failure != null)
                     }
                     result.failure == null && result.kept -> {
-                        val dirty = result.stillDirty || request.document.edits != request.revision
-                        if (!dirty) state.noteSaved(request.tab)
-                        request.tab.notePublished(dirty = dirty)
+                        val dirty = result.stillDirty || active.document.edits != active.revision
+                        if (!dirty) state.noteSaved(active.tab)
+                        active.tab.notePublished(dirty = dirty)
                     }
                 }
             } else {
                 result.document?.close()
             }
             state.saveState.request = null
-            state.failure = result.failure?.let(::describeSaveFailure)
-            if (result.failure == null && ownsResult) request.completed()
+            state.failure = when {
+                result.stale -> OpenFailure(
+                    "Save paused",
+                    "The document changed while saving. Save again once you finish editing.",
+                )
+                else -> result.failure?.let(::describeSaveFailure)
+            }
+            if (result.failure == null && !result.stale && ownsResult) active.completed()
             // A close asked for during the write was kept, not refused: it is answered now that the lane
             // is free — and after a failure with the reason already on screen.
             state.flushPendingClose()
         }
     }
 }
+
+private const val MAX_STALE_SAVE_RETRIES = 3
 
 
 

@@ -88,4 +88,24 @@ class MirrorSync(
             }
         }
     }
+
+    /**
+     * Propagate identity-only `.mobix` adoption to tabs and mirrored canvases still showing [snapshot],
+     * without clobbering newer edits, bumping `edits`, or aborting any active gesture.
+     */
+    internal fun adoptIdentity(source: EditorPane, snapshot: Document, identified: Document) {
+        if (identified === snapshot) return
+        val key = source.tabs.active?.docKey ?: return
+        if (pendingDoc === snapshot) pendingDoc = identified
+        for (p in panes) {
+            p.tabs.updateMatching({ it.docKey == key && it.document === snapshot }) {
+                it.copy(document = identified)
+            }
+            if (p === source || p.tabs.active?.docKey != key) continue
+            val other = p.surface ?: continue
+            if (other.toDocument() === snapshot && !other.isLiveGestureActive && !other.session.open) {
+                other.adoptIdentity(identified)
+            }
+        }
+    }
 }

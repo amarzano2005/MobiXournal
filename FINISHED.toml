@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-autosave-state-rollback"
+title = "Prevent autosave and Save As from rolling back live edits and erases"
+description = "Android: DrawingSurfaceView.doc setter now increments edits immediately on live mutations (including erasing); adoptIdentity bypasses the setter to avoid spurious edits/mirror echoes; MirrorSync.adoptIdentity propagates identities only to snapshot-matching tabs/surfaces without clobbering pending edits; MainActivitySaves.afterSaved flushes mirrors and uses pure resolveAfterSave guard checking live gestures and document identity on both active and background tabs; AutoSaveWatch pauses during live gestures/sessions; DrawingSurfaceInput settles already-mutated gestures on abandon/cancel/beginScroll; DrawingSurfaceStrokes.eraseAtPointer validates box before opening a session. Desktop: PageInkGesture.eraseAt calls noteSelectionFrame() on subsequent bites so multi-bite erases after an in-place autosave stay dirty; DocumentLoader guards editPage/restore/replaceOutline/replacePages against isClosed; DesktopSaveWorker rejects stale !same Save As commits inside exclusive ownership and retries up to 3 times instead of overwriting newer edits. Updated docs/document-session.md and docs/desktop-documents.md. Tests: MirrorSyncTest, SaveIdentityTest, AutoSavePolicyTest, SourceStructureTest, PackageStructureTest, DocsGuardTest, DesktopSaveWorkerTest, DesktopSaveTest, EraseBatchTest all green."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-21
+completed = 2026-12-21
+tags = []
+design = "none: autosave state-synchronisation fix only, no interface surface changed"
+
+[[task]]
 id = "fix-image-placement-viewport-coords"
 title = "Insert images, drops and pastes at visible viewport centre"
 description = "Android: PageBandIndex.nearest + StackedLayout.nearestPage resolve inter-page gaps; DrawingSurfaceView.visiblePageIndex/viewportCentrePt use usable viewport centre clamped to page; ElementEdits.imageOriginAround + TextEditController.insertImage/insertImageCentered + ImagePlacement.insertImageAt/insertImageCentered + MainActivityImages preserve tap points, clamp to page, select, and reveal; DrawingSurfaceSelection.pasteClipboard centres external/internal pastes on viewportCentrePt; SelectionTransfer.dropExternal falls back to nearestPage and clamps. Desktop: DesktopTab.chrome/effectiveViewport/visiblePageCenter align with sheetLayout; PageCanvas publishes chrome; Viewport.showing respects ChromeInset; DesktopImagePlacement caps tall-page inserts to 75% visible viewport and reveals from effectiveViewport; DesktopDropTarget converts AWT window points to content-pane logical dp and subtracts scaled canvasOrigin. Updated docs/images.md and docs/element-authoring.md. Tests: PageStackerTest, ElementEditsTest, SourceStructureTest, DocsGuardTest, DesktopImagePlacementTest, DesktopDragAndDropIngestTest, DesktopSelectionBarTest, ViewportTest all green."

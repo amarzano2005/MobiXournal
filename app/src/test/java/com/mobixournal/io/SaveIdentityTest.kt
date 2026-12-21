@@ -95,4 +95,22 @@ class SaveIdentityTest {
             io.identifyForSave(first, target = null),
         )
     }
+
+    @Test
+    fun afterSaveRefusesAdoptionDuringLiveGestureOrWhenDocumentMovedOn() {
+        val clean = com.mobixournal.resolveAfterSave(
+            isShowing = true, editsChanged = false, liveBusy = false, docChanged = false, audioChanged = false,
+        )
+        assertTrue(!clean.newer && clean.adoptOnCanvas)
+
+        val liveErase = com.mobixournal.resolveAfterSave(
+            isShowing = true, editsChanged = false, liveBusy = true, docChanged = false, audioChanged = false,
+        )
+        assertTrue("live gesture blocks identity overwrite", !liveErase.adoptOnCanvas)
+
+        val bgEdited = com.mobixournal.resolveAfterSave(
+            isShowing = false, editsChanged = false, liveBusy = false, docChanged = true, audioChanged = false,
+        )
+        assertTrue("background tab with newer document stays dirty and keeps edits", bgEdited.newer && !bgEdited.adoptOnCanvas)
+    }
 }

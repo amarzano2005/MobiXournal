@@ -646,7 +646,7 @@ internal class PageInkGesture(
         if (before != null) {
             tab.record(before)
             recorded = true
-        }
+        } else tab.noteSelectionFrame()
         onEdited(index)
     }
 }

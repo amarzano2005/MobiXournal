@@ -361,10 +361,15 @@ internal fun DrawingSurfaceView.onPointerUp(event: MotionEvent) {
     }
 }
 
+private fun DrawingSurfaceView.settleInterruptedMutations() {
+    if (session.open && doc !== session.baseline) finishGesture() else session.abort()
+}
+
 /** Drop any in-progress draw/erase/place/band/move without committing (a stylus is taking over). */
 internal fun DrawingSurfaceView.abandonInProgress() {
     dismissRadialHud(commit = false)
     scroll.stopAutoScroll(); holdSnap.reset()
+    settleInterruptedMutations()
     ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); erasing = false; placing = false
     scroll.active = false; textSelecting = false; textHandleDrag.grab = null
     backgroundSelecting = false; vspace.reset()
@@ -386,8 +391,8 @@ internal fun DrawingSurfaceView.cancelGesture() {
     scroll.active = false; erasing = false; placing = false
     backgroundSelecting = false; gestures.reset()
     textSelecting = false; textHandleDrag.grab = null; vspace.reset()
-    // Nothing a cancelled gesture did is undoable, and it leaves no owner behind for the next one.
-    session.abort(); multiTap.reset()
+    // Commit already-mutated erase/transform changes so they stay undoable and bump save revision.
+    settleInterruptedMutations(); multiTap.reset()
     ink.pointerRouter.reset()
     if (wasPinching || wasScrolling) flushViewportReports()
     if (wasPinching) render()
@@ -431,6 +436,7 @@ internal fun DrawingSurfaceView.buttonKindOf(event: MotionEvent): PointerKind {
 
 /** A second finger (or the Hand tool) started panning: abandon any partial stroke/erase/place. */
 internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
+    if (erasing) settleInterruptedMutations()
     ink.current = null
     erasing = false
     placing = false

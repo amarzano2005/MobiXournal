@@ -279,8 +279,12 @@ The design decisions worth keeping:
   records the latest document and posts one `flush()` onto the main thread; a burst of edits fans out
   once, with the last one winning. Everything that *reads* the tab records — `snapshotActiveTab`,
   `persistTabs` — calls `mirrors.flush()` first, so the deferral is never observable and no session is
-  written that predates a pending edit. `MirrorSyncTest` covers the coalescing (the scheduler is
-  injected, so the test runs the pass inline).
+  written that predates a pending edit. `MirrorSyncTest` covers coalescing (inline scheduler) and
+  identity-only adoption (`MirrorSync.adoptIdentity`). `afterSaved` flushes first, checks document identity
+  and live-gesture state (`resolveAfterSave`), and adopts `.mobix` ids without firing `onDocumentEdited`,
+  bumping `edits`, or overwriting newer edits on active or background tabs; `DrawingSurfaceView.doc`'s
+  setter advances `edits` on live mutations (including erasing), `AutoSaveWatch` pauses while a
+  gesture/session is live, and interrupted gestures settle already-applied mutations before clearing state.
 - **Which tabs are the same document is shown, not inferred.** `tabs/DocColors.kt` assigns a palette
   colour to every `docKey` open more than once across *both* panes, and `TabStrip` draws it as a dot;
   titles are file names, so they cannot distinguish "open twice" from "two files, one name".

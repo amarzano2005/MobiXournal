@@ -187,7 +187,7 @@ class DesktopDocument(
     @Synchronized fun editPage(index: Int, transform: (Page) -> Page): Page? {
         // Every edit in the window funnels through here — ink, layers, the page setup, an insert — so the
         // gate's answer disables them all from one place instead of an affordance at a time.
-        if (readOnly) return null
+        if (readOnly || isClosed) return null
         val edited = window.edit(index, transform) ?: return null
         model = model.withPage(index, edited)
         pageRevisions[index] = ++nextPageRevision
@@ -215,6 +215,7 @@ class DesktopDocument(
      * undo never materialises the rest of a notebook either.
      */
     @Synchronized fun restore(snapshot: Snapshot) {
+        if (isClosed) return
 
         // A structural step (an added or removed page) changed the list itself, and an index over the
         // old list cannot answer the new one: the window is rebuilt from the snapshot's own pages.
@@ -235,11 +236,13 @@ class DesktopDocument(
      */
     /** The document's Contents tree replaced — a row added, renamed or removed ([OutlineEdits]). */
     @Synchronized fun replaceOutline(outline: com.mobixournal.format.model.OutlineTree) {
+        if (isClosed) return
         model = model.copy(outline = outline)
         edits++
     }
 
     @Synchronized fun replacePages(pages: List<Page>, outline: com.mobixournal.format.model.OutlineTree = model.outline) {
+        if (isClosed) return
         invalidatePageRevisions()
         // An import brings pages **and** a seeded Contents tree: one call, because they are one undo step.
         model = model.copy(pages = pages, outline = outline)

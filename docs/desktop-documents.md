@@ -125,6 +125,4 @@ Toolbar, keyboard, Save As and close-confirm saves use `SaveWorker`. The editor 
 unavailable while IO stages the bytes, drains document reader leases, replaces the destination and
 reopens it. A desk status uses existing theme tokens and English copy. Tab adoption and history/save
 point changes happen on the UI thread. A revision change aborts replacement and asks for another save.
-Search, export and recovery hold read leases; archive closure holds exclusive ownership. Failed
-same-path replacement retains the staged document as a dirty retry source. Synchronous APIs remain
-available to headless callers and tests.
+Search, export and recovery hold read leases; archive closure holds exclusive ownership. Save As (`!same`) checks `original.edits != request.revision` inside exclusive ownership before replacing, retrying up to three times on concurrent edits instead of rolling back to a stale snapshot, and `DesktopDocument` rejects mutations once closed. Multi-bite eraser drags invoke `noteSelectionFrame()` so bites landing after an in-place autosave keep the tab dirty. Failed same-path replacement retains the staged document as a dirty retry source. Synchronous APIs remain available to headless callers and tests.

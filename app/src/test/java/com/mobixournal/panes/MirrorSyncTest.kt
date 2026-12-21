@@ -102,4 +102,22 @@ class MirrorSyncTest {
 
         assertEquals(0, posted.size)
     }
+
+    @Test
+    fun `adoptIdentity updates snapshot tabs without overwriting newer edits`() {
+        val (left, right, posted) = mirroredPanes()
+        val sync = MirrorSync(listOf(left, right)) { posted += it }
+        val snapshot = left.tabs.active!!.document
+        val identified = doc(1.0)
+        val newer = doc(4.0)
+
+        right.tabs.updateMatching({ true }) { it.copy(document = newer) }
+        sync.propagate(left, newer)
+        sync.adoptIdentity(left, snapshot, identified)
+
+        assertSame("left tab holding snapshot adopts identified", identified, left.tabs.active!!.document)
+        assertSame("right tab with newer edit is preserved", newer, right.tabs.active!!.document)
+        posted.single().run()
+        assertSame("pending newer edit is not clobbered by adoptIdentity", newer, left.tabs.active!!.document)
+    }
 }
