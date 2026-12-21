@@ -67,6 +67,7 @@ fun CustomColorPickerDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     palette: List<Int> = emptyList(),
+    title: String = "Custom colour",
 ) {
     val hsv0 = remember { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
     var hue by remember { mutableStateOf(hsv0[0]) }
@@ -82,7 +83,7 @@ fun CustomColorPickerDialog(
 
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Custom colour") },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (palette.isNotEmpty()) {

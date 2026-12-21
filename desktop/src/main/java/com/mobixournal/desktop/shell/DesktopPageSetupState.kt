@@ -30,6 +30,7 @@ import com.mobixournal.render.Stationery
  */
 internal class DesktopPageSetupState(
     private val tabs: DesktopTabs,
+    private val stepMm: () -> Double = { PageSizeStep.DEFAULT_MM },
     private val edited: (DesktopTab, Int) -> Unit,
 ) {
 
@@ -107,6 +108,46 @@ internal class DesktopPageSetupState(
         }
     }
 
+    /** Apply buffered Page setup edits (size, solid background, optional Cornell layer) as one undo step. */
+    fun applySetup(
+        widthPt: Double,
+        heightPt: Double,
+        style: String,
+        rulingMm: Double,
+        colorArgb: Int,
+        addCornellLayer: Boolean = false,
+    ) {
+        if (widthPt <= 0.0 || heightPt <= 0.0) return
+        editActive { page ->
+            val bg = page.background
+            val nextBg = if (bg is Background.Solid) {
+                val cleanStyle = PageSetupSpecs.sanitizeStyle(style)
+                bg.copy(
+                    style = cleanStyle,
+                    config = PageSetupSpecs.rulingConfig(cleanStyle, rulingMm, bg.config),
+                    color = colorArgb or 0xFF000000.toInt(),
+                )
+            } else {
+                bg
+            }
+            val nextLayers = if (addCornellLayer) {
+                val rules = PageTemplates.strokesOf(Stationery.CORNELL, widthPt, heightPt)
+                if (rules.isEmpty()) {
+                    page.layers
+                } else {
+                    val templateInk = 0xFF000000.toInt() or BackgroundGrid.LINED_RGB
+                    val elements = rules.map { points ->
+                        Stroke(Tool.PEN, templateInk, "round", points, true, lineStyle = LineStyle.PLAIN)
+                    }
+                    page.layers + Layer(elements, PageTemplates.layerName(Stationery.CORNELL))
+                }
+            } else {
+                page.layers
+            }
+            page.copy(width = widthPt, height = heightPt, background = nextBg, layers = nextLayers)
+        }
+    }
+
     /** Restore default size and (for solid sheets) default paper background in one undo step. */
     fun applyDefaults(widthPt: Double, heightPt: Double, style: String, rulingMm: Double, colorArgb: Int) {
         if (widthPt <= 0.0 || heightPt <= 0.0) return
@@ -147,7 +188,7 @@ internal class DesktopPageSetupState(
     fun nudge(widthSteps: Int, heightSteps: Int) {
         if (widthSteps == 0 && heightSteps == 0) return
         val page = activePage() ?: return
-        val stepPt = PageSizeStep.pt(PageSizeStep.DEFAULT_MM)
+        val stepPt = PageSizeStep.pt(stepMm())
         val (width, height) = PageSizeStep.step(page.width, page.height, widthSteps, heightSteps, stepPt)
         setSize(width, height)
     }

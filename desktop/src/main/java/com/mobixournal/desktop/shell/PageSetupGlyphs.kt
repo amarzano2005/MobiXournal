@@ -1,23 +1,30 @@
 package com.mobixournal.desktop.shell
 
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.render.Stationery
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -29,22 +36,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.render.PageSetupSpecs
+import com.mobixournal.render.Stationery
 
-/** Short label for a [Stationery] tile so all six fit on one row cleanly. */
+/** Short label for a [Stationery] tile aligned across desktop and mobile. */
 internal fun templateShortLabel(kind: Stationery): String = when (kind) {
-    Stationery.MILLIMETRE -> "Millim."
-    Stationery.GRAPH_5MM -> "5 mm"
-    Stationery.RULED_7MM -> "7 mm"
+    Stationery.MILLIMETRE -> "1 mm"
+    Stationery.GRAPH_5MM -> "Graph 5"
+    Stationery.RULED_7MM -> "Ruled 7"
     Stationery.ISOMETRIC_10MM -> "Iso 10"
     Stationery.ISOMETRIC_5MM -> "Iso 5"
     Stationery.CORNELL -> "Cornell"
 }
 
-/** Visual tile for a paper ruling style (`plain`, `lined`, `ruled`, `graph`, `dotted`, `isograph`). */
+/** Visual tile for a paper ruling style painted on the active paper tint. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun PaperPatternTile(
@@ -53,29 +59,41 @@ internal fun PaperPatternTile(
     picked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tintArgb: Int = PageSetupSpecs.DEFAULT_COLOR,
 ) {
     var hovered by remember { mutableStateOf(false) }
+    val tint = PageSetupSpecs.tintForColor(tintArgb)
     val bg = when {
         picked -> DesktopTheme.accent.copy(alpha = 0.14f)
         hovered -> DesktopTheme.hoverSlot
-        else -> DesktopTheme.glass
+        else -> Color.Transparent
     }
-    val border = if (picked) DesktopTheme.accent else DesktopTheme.hairline
+    val border = if (picked) DesktopTheme.accent else if (hovered) DesktopTheme.borderStrong else Color.Transparent
     val textInk = if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary
     Column(
         modifier = modifier
+            .clip(DesktopTheme.controlShape)
             .background(bg, DesktopTheme.controlShape)
             .border(1.dp, border, DesktopTheme.controlShape)
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
             .semantics { contentDescription = label }
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 2.dp),
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Canvas(Modifier.size(18.dp)) {
-            drawPaperPatternGlyph(style, DesktopTheme.inkSecondary, DesktopTheme.danger)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .clip(DesktopTheme.controlShape)
+                .background(Color(tint.argb))
+                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawPaperPatternGlyph(style, Color(tint.lineArgb), DesktopTheme.danger)
+            }
         }
         Text(
             text = if (style == "isograph") "Iso" else label,
@@ -87,7 +105,7 @@ internal fun PaperPatternTile(
     }
 }
 
-/** Visual tile for a [Stationery] template with its mini-glyph and short label. */
+/** Visual tile for a [Stationery] template with optional `+ Layer` badge for Cornell. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TemplateMiniTile(
@@ -95,6 +113,7 @@ internal fun TemplateMiniTile(
     picked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badge: String? = null,
 ) {
     var hovered by remember { mutableStateOf(false) }
     val bg = when {
@@ -104,19 +123,20 @@ internal fun TemplateMiniTile(
     }
     val border = if (picked) DesktopTheme.accent else DesktopTheme.hairline
     val textInk = if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary
-    Column(
+    Row(
         modifier = modifier
+            .clip(DesktopTheme.controlShape)
             .background(bg, DesktopTheme.controlShape)
             .border(1.dp, border, DesktopTheme.controlShape)
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
             .semantics { contentDescription = kind.label }
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(vertical = 6.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Canvas(Modifier.size(16.dp)) {
+        Canvas(Modifier.size(14.dp)) {
             drawTemplateMiniGlyph(kind, DesktopTheme.accent, DesktopTheme.inkSecondary)
         }
         Text(
@@ -126,48 +146,54 @@ internal fun TemplateMiniTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (badge != null) {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (picked) DesktopTheme.accent else DesktopTheme.accent.copy(alpha = 0.16f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    badge,
+                    color = if (picked) DesktopTheme.onAccent else DesktopTheme.accent,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
-private fun DrawScope.drawPaperPatternGlyph(style: String, ink: Color, marginInk: Color) {
+private fun DrawScope.drawPaperPatternGlyph(style: String, line: Color, marginInk: Color) {
     val w = size.width
     val h = size.height
-    val stroke = 1.dp.toPx()
-    val line = ink.copy(alpha = 0.6f)
+    val stroke = 0.9.dp.toPx()
     when (style) {
-        "plain" -> drawRoundRect(
-            color = ink.copy(alpha = 0.35f),
-            topLeft = Offset(2f, 2f),
-            size = Size(w - 4f, h - 4f),
-            cornerRadius = CornerRadius(2f, 2f),
-            style = Stroke(stroke),
-        )
         "lined" -> {
-            drawLine(marginInk.copy(alpha = 0.7f), Offset(w * 0.28f, 2f), Offset(w * 0.28f, h - 2f), stroke)
-            for (i in 1..3) drawLine(line, Offset(2f, h * i / 4f), Offset(w - 2f, h * i / 4f), stroke)
+            for (i in 1..4) drawLine(line, Offset(0f, h * i / 5f), Offset(w, h * i / 5f), stroke)
         }
         "ruled" -> {
-            for (i in 1..3) drawLine(line, Offset(2f, h * i / 4f), Offset(w - 2f, h * i / 4f), stroke)
+            for (i in 1..4) drawLine(line, Offset(0f, h * i / 5f), Offset(w, h * i / 5f), stroke)
+            drawLine(marginInk.copy(alpha = 0.72f), Offset(w * 0.24f, 0f), Offset(w * 0.24f, h), stroke)
         }
         "graph" -> {
-            for (i in 1..2) {
-                val p = i / 3f
-                drawLine(line, Offset(w * p, 2f), Offset(w * p, h - 2f), stroke)
-                drawLine(line, Offset(2f, h * p), Offset(w - 2f, h * p), stroke)
-            }
+            for (i in 1..4) drawLine(line, Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), stroke * 0.85f)
+            for (i in 1..3) drawLine(line, Offset(0f, h * i / 4f), Offset(w, h * i / 4f), stroke * 0.85f)
         }
         "dotted" -> {
-            val r = 1.1.dp.toPx()
-            for (ix in 1..3) for (iy in 1..3) {
-                drawCircle(line, r, Offset(w * ix / 4f, h * iy / 4f))
+            val r = 0.9.dp.toPx()
+            for (ix in 1..4) for (iy in 1..3) {
+                drawCircle(line, r, Offset(w * ix / 5f, h * iy / 4f))
             }
         }
         "isograph" -> {
-            val p = Path().apply {
-                moveTo(w / 2f, 2f); lineTo(w - 2f, h / 2f); lineTo(w / 2f, h - 2f); lineTo(2f, h / 2f); close()
+            val d = w / 3f
+            var x = -h
+            while (x < w + h) {
+                drawLine(line, Offset(x, 0f), Offset(x + h * 0.58f, h), stroke * 0.8f)
+                drawLine(line, Offset(x, 0f), Offset(x - h * 0.58f, h), stroke * 0.8f)
+                x += d
             }
-            drawPath(p, line, style = Stroke(stroke))
-            drawLine(ink.copy(alpha = 0.35f), Offset(w * 0.28f, h * 0.28f), Offset(w * 0.72f, h * 0.72f), stroke)
         }
     }
 }
@@ -191,17 +217,13 @@ private fun DrawScope.drawTemplateMiniGlyph(kind: Stationery, accent: Color, mut
             for (i in 1..3) drawLine(line, Offset(2f, h * i / 4f), Offset(w - 2f, h * i / 4f), s)
         }
         Stationery.ISOMETRIC_5MM, Stationery.ISOMETRIC_10MM -> {
-            val p = Path().apply {
-                moveTo(w / 2f, 2f); lineTo(w - 2f, h / 2f); lineTo(w / 2f, h - 2f); lineTo(2f, h / 2f); close()
-            }
+            val p = Path().apply { moveTo(w / 2f, 2f); lineTo(w - 2f, h / 2f); lineTo(w / 2f, h - 2f); lineTo(2f, h / 2f); close() }
             drawPath(p, line, style = Stroke(s))
-            if (kind == Stationery.ISOMETRIC_5MM) {
-                drawLine(muted.copy(alpha = 0.4f), Offset(w * 0.28f, h * 0.28f), Offset(w * 0.72f, h * 0.72f), s)
-            }
+            if (kind == Stationery.ISOMETRIC_5MM) drawCircle(accent, 1.4.dp.toPx(), Offset(w / 2f, h / 2f))
         }
         Stationery.CORNELL -> {
-            drawLine(accent, Offset(2f, h * 0.28f), Offset(w - 2f, h * 0.28f), s)
-            drawLine(accent, Offset(w * 0.34f, h * 0.28f), Offset(w * 0.34f, h * 0.78f), s)
+            drawLine(accent, Offset(2f, h * 0.24f), Offset(w - 2f, h * 0.24f), s)
+            drawLine(accent, Offset(w * 0.34f, h * 0.24f), Offset(w * 0.34f, h * 0.78f), s)
             drawLine(accent, Offset(2f, h * 0.78f), Offset(w - 2f, h * 0.78f), s)
         }
     }

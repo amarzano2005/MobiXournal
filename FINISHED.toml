@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-page-setup-and-settings"
+title = "Redesign Page setup and page settings across Android and Desktop"
+description = "Added 1 mm ruling and contrasting custom tint support in PageSetupSpecs plus ChromeGlyph.SWAP_HORIZ and EYEDROPPER; redesigned Android PageSetupDialog/PageSettingsWidgets and Desktop PageSetup/PageSetupFormat/PageSetupGlyphs/DesktopPageSettingsStudio with open borderless stages, explicit mm|in|pt toggles, custom paper tint pickers, discrete 1..10 mm + Custom spacing chips dimmed on plain, buffered Cornell +Layer, wired Desktop stepMm in nudge and PageMenuPanel, and outlined danger Restore to defaults footers; updated pages-and-paper.md, chrome.md, and desktop-settings.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-21
+completed = 2026-12-21
+tags = []
+design = "material: frosted glass on Android and flat opaque studio on Desktop; tokens: DesignTokens and DesktopTheme with zero literal hexes; glyph: ChromeGlyph.LOOP and ChromeGlyph.SWAP_HORIZ; states: five interactive states preserved with outlined danger reset disabled at defaults; copy: English across all labels and notes; parity: matching open stage, unit toggle, tint dots with custom picker, tinted paper tiles, 1..10 mm spacing chips, and buffered Cornell +Layer"
+
+[[task]]
 id = "fix-autosave-state-rollback"
 title = "Prevent autosave and Save As from rolling back live edits and erases"
 description = "Android: DrawingSurfaceView.doc setter now increments edits immediately on live mutations (including erasing); adoptIdentity bypasses the setter to avoid spurious edits/mirror echoes; MirrorSync.adoptIdentity propagates identities only to snapshot-matching tabs/surfaces without clobbering pending edits; MainActivitySaves.afterSaved flushes mirrors and uses pure resolveAfterSave guard checking live gestures and document identity on both active and background tabs; AutoSaveWatch pauses during live gestures/sessions; DrawingSurfaceInput settles already-mutated gestures on abandon/cancel/beginScroll; DrawingSurfaceStrokes.eraseAtPointer validates box before opening a session. Desktop: PageInkGesture.eraseAt calls noteSelectionFrame() on subsequent bites so multi-bite erases after an in-place autosave stay dirty; DocumentLoader guards editPage/restore/replaceOutline/replacePages against isClosed; DesktopSaveWorker rejects stale !same Save As commits inside exclusive ownership and retries up to 3 times instead of overwriting newer edits. Updated docs/document-session.md and docs/desktop-documents.md. Tests: MirrorSyncTest, SaveIdentityTest, AutoSavePolicyTest, SourceStructureTest, PackageStructureTest, DocsGuardTest, DesktopSaveWorkerTest, DesktopSaveTest, EraseBatchTest all green."

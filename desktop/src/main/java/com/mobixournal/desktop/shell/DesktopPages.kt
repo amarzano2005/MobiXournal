@@ -103,6 +103,8 @@ data class PageMenuActions(
     val pageSize: Pair<Double, Double>? = null,
     /** The unit the page format was set to — what the quick size prints its measure and step in. */
     val sizeUnit: PageSizeUnit = PageSizeUnit.MM,
+    /** The configured quick-size step in millimetres (`DesktopPageDefaultsState.stepMm`). */
+    val sizeStepMm: Double = com.mobixournal.render.PageSizeStep.DEFAULT_MM,
     /**
      * The document's edit counter, read while this value was built.
      *
@@ -142,6 +144,8 @@ internal class DesktopPages(
     private val defaultSize: () -> Pair<Double, Double>,
     /** The unit the page format was set to (`DesktopSettings.pageSizeUnit`), read at menu time. */
     private val sizeUnit: () -> PageSizeUnit = { PageSizeUnit.MM },
+    /** The configured quick-size step in millimetres, read at menu time. */
+    private val sizeStepMm: () -> Double = { com.mobixournal.render.PageSizeStep.DEFAULT_MM },
     /** What a change to the page **list** invalidates: every thumbnail after the one that moved. */
     private val onStructure: (DesktopTab) -> Unit = {},
     /** Remaps cached thumbnails when pages are purely reordered without altering page contents. */
@@ -614,6 +618,7 @@ internal class DesktopPages(
             onSize = onSize,
             onNudge = onNudge,
             sizeUnit = sizeUnit(),
+            sizeStepMm = sizeStepMm(),
             pageEdits = edits,
             formatLabel = page?.let { pageFormatLabel(it.width, it.height, sizeUnit()) },
             backgroundLabel = page?.let { pageBackgroundLabel(it.background) },

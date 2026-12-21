@@ -173,4 +173,46 @@ class DesktopPageSetupTest {
         assertEquals(612.0 to 792.0, state.defaultPageSize)
         state.tabs.active?.document?.close()
     }
+
+    @Test
+    fun `applySetup commits size, paper, and optional Cornell layer as one undo step`() {
+        val state = DesktopShellState(settings = DesktopSettings(temp.newFile("buffered.properties")))
+        state.open(notebook())
+        val tab = state.tabs.active!!
+        val initialLayers = tab.document.page(0).layers.size
+        val undoBefore = tab.canUndo
+
+        state.pageSetupState.applySetup(
+            widthPt = 419.528,
+            heightPt = 595.276,
+            style = "ruled",
+            rulingMm = 1.0,
+            colorArgb = 0xFFE8F4EA.toInt(),
+            addCornellLayer = true,
+        )
+        val updated = tab.document.page(0)
+        assertEquals(419.528, updated.width, 0.01)
+        assertEquals(595.276, updated.height, 0.01)
+        val solid = updated.background as com.mobixournal.format.model.Background.Solid
+        assertEquals("ruled", solid.style)
+        assertEquals(0xFFE8F4EA.toInt(), solid.color)
+        assertEquals(initialLayers + 1, updated.layers.size)
+        assertTrue(tab.canUndo && !undoBefore)
+
+        assertTrue(state.apply(com.mobixournal.desktop.shell.ShellCommand.UNDO))
+        assertEquals(initialLayers, tab.document.page(0).layers.size)
+        tab.document.close()
+    }
+
+    @Test
+    fun `nudge honours the configured quick-size step`() {
+        val state = DesktopShellState(settings = DesktopSettings(temp.newFile("step.properties")))
+        state.open(notebook())
+        state.prefs.pageDefaults.pickStepMm(25.0)
+        val startWidth = state.activePage()!!.width
+        state.nudgePageSize(1, 0)
+        val expected = startWidth + com.mobixournal.render.PageSizeStep.pt(25.0)
+        assertEquals(expected, state.activePage()!!.width, 0.01)
+        state.tabs.active?.document?.close()
+    }
 }

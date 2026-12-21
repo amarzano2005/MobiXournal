@@ -7,8 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,19 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
@@ -66,20 +63,24 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mobixournal.design.ChromeGlyph
+import com.mobixournal.render.PageSetupSpecs
 import com.mobixournal.render.PageSizeStep
 import com.mobixournal.render.PageSizeUnit
+import com.mobixournal.ui.theme.DialogPresence
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.SmoothExpandVisibility
 import com.mobixournal.ui.theme.chromeIsDark
+import com.mobixournal.ui.theme.glassControlBorder
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * Open, borderless Sheet Studio: a floating live sheet preview alongside direct format,
- * paper pattern, ruling spacing, and quick-resize controls without nested sub-cards.
+ * paper pattern, ruling spacing, and quick-resize controls without nested sub-cards or rules.
  */
 @Composable
 internal fun PageSheetStudio(
@@ -88,26 +89,30 @@ internal fun PageSheetStudio(
     canReset: Boolean = false,
     onReset: () -> Unit = {},
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        if (maxWidth >= 520.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                OpenSheetStage(settings, onChange, Modifier.width(184.dp))
-                OpenSheetControls(settings, onChange, canReset, onReset, Modifier.weight(1f))
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                OpenSheetStage(settings, onChange, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(18.dp))
-                OpenSheetControls(settings, onChange, canReset, onReset, Modifier.fillMaxWidth())
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= 540.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    OpenSheetStage(settings, onChange, Modifier.width(232.dp))
+                    OpenSheetControls(settings, onChange, Modifier.weight(1f))
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    OpenSheetStage(settings, onChange, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(18.dp))
+                    OpenSheetControls(settings, onChange, Modifier.fillMaxWidth())
+                }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        SettingsResetFooter(enabled = canReset, onReset = onReset)
     }
 }
 
@@ -127,11 +132,13 @@ private fun OpenSheetStage(
             rulingMm = settings.defaultPageRulingMm,
             colorArgb = settings.defaultPageColor,
             dark = dark,
+            boxSize = 180.dp,
+            maxSheetSide = 158.dp,
         ) {
             onChange(settings.copy(defaultPageWidthPt = settings.defaultPageHeightPt, defaultPageHeightPt = settings.defaultPageWidthPt))
         }
         Spacer(Modifier.height(10.dp))
-        StageDimensionsRow(settings.defaultPageWidthPt, settings.defaultPageHeightPt, unit, dark) { nextUnit ->
+        StageDimensionsRow(settings.defaultPageWidthPt, settings.defaultPageHeightPt, unit) { nextUnit ->
             onChange(settings.copy(pageSizeUnit = nextUnit))
         }
         Spacer(Modifier.height(10.dp))
@@ -149,8 +156,9 @@ internal fun FloatingSheetPreview(
     rulingMm: Double,
     colorArgb: Int,
     dark: Boolean,
-    boxSize: androidx.compose.ui.unit.Dp = 168.dp,
-    maxSheetSide: androidx.compose.ui.unit.Dp = 148.dp,
+    boxSize: Dp = 168.dp,
+    maxSheetSide: Dp = 148.dp,
+    showCornellOverlay: Boolean = false,
     onRotate: () -> Unit,
 ) {
     val tint = pageTintForColor(colorArgb)
@@ -163,14 +171,13 @@ internal fun FloatingSheetPreview(
         Surface(
             shape = RoundedCornerShape(8.dp),
             color = if (style != null) Color(tint.argb) else MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 6.dp,
+            shadowElevation = 8.dp,
             border = BorderStroke(1.dp, ModernTheme.hairlineBorder(dark)),
             modifier = Modifier.size(animW, animH),
         ) {
-            if (style != null) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRulingPattern(style, Color(tint.lineArgb), rulingMm, size.width, size.height)
-                }
+            Canvas(Modifier.fillMaxSize()) {
+                if (style != null) drawRulingPattern(style, Color(tint.lineArgb), rulingMm, size.width, size.height)
+                if (showCornellOverlay) drawCornellPreviewOverlay(Color(tint.lineArgb).copy(alpha = 0.9f), size.width, size.height)
             }
         }
         Surface(
@@ -178,10 +185,20 @@ internal fun FloatingSheetPreview(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 2.dp,
             border = BorderStroke(1.dp, ModernTheme.hairlineBorder(dark)),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRotate),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(4.dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onRotate),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Rotate orientation", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+                Icon(
+                    ChromeGlyph.LOOP.imageVector(),
+                    contentDescription = "Rotate orientation",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }
@@ -192,52 +209,118 @@ internal fun StageDimensionsRow(
     widthPt: Double,
     heightPt: Double,
     unit: PageSizeUnit,
-    dark: Boolean,
     onUnit: (PageSizeUnit) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val preset = PageSetupSpecs.presetFor(widthPt, heightPt)?.name ?: "Custom"
+    val orientation = if (widthPt <= heightPt) "Portrait" else "Landscape"
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "${unit.print(widthPt)} × ${unit.print(heightPt)}",
-            style = MaterialTheme.typography.bodySmall,
+            "${unit.print(widthPt)} × ${unit.print(heightPt)} ${unit.label}",
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        val units = PageSizeUnit.entries
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, ModernTheme.hairlineBorder(dark)),
-            modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) {
-                onUnit(units[(units.indexOf(unit) + 1) % units.size])
-            },
+        Text(
+            "$preset · $orientation",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(2.dp))
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f))
+                .glassControlBorder(CircleShape)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(unit.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+            for (candidate in PageSizeUnit.entries) {
+                val active = candidate == unit
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable(role = Role.RadioButton) { onUnit(candidate) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        candidate.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 internal fun StageTintDots(selectedColor: Int, dark: Boolean, onSelect: (Int) -> Unit) {
+    var pickingCustom by remember { mutableStateOf(false) }
+    val opaqueSelected = selectedColor or 0xFF000000.toInt()
+    val isCustom = DEFAULT_PAGE_TINTS.none { it.argb == opaqueSelected }
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         for (t in DEFAULT_PAGE_TINTS) {
-            val active = selectedColor == t.argb
+            val active = opaqueSelected == t.argb
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .semantics { contentDescription = "Paper tint ${t.label}" }
-                    .clickable(role = Role.Button) { onSelect(t.argb) },
+                    .clickable(role = Role.RadioButton) { onSelect(t.argb) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(if (active) 24.dp else 22.dp)
+                        .size(if (active) 24.dp else 20.dp)
                         .clip(CircleShape)
                         .background(Color(t.argb))
-                        .border(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark), CircleShape),
+                        .border(
+                            if (active) 2.dp else 1.dp,
+                            if (active) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark),
+                            CircleShape,
+                        ),
                 )
             }
         }
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .semantics { contentDescription = "Custom paper tint" }
+                .clickable(role = Role.Button) { pickingCustom = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isCustom) 24.dp else 22.dp)
+                    .clip(CircleShape)
+                    .background(if (isCustom) Color(opaqueSelected) else MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(
+                        if (isCustom) 2.dp else 1.dp,
+                        if (isCustom) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    ChromeGlyph.ADD.imageVector(),
+                    contentDescription = null,
+                    tint = if (isCustom) Color(PageSetupSpecs.contrastingLineArgb(opaqueSelected)) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
+    }
+    DialogPresence(pickingCustom) {
+        CustomColorPickerDialog(
+            initial = opaqueSelected,
+            title = "Paper tint",
+            onConfirm = { picked -> pickingCustom = false; onSelect(picked) },
+            onDismiss = { pickingCustom = false },
+        )
     }
 }
 
@@ -245,12 +328,10 @@ internal fun StageTintDots(selectedColor: Int, dark: Boolean, onSelect: (Int) ->
 private fun OpenSheetControls(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
-    canReset: Boolean,
-    onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        FormatControl(settings, onChange, canReset, onReset)
+        FormatControl(settings, onChange)
         PaperPatternControl(settings, onChange, Modifier.padding(top = 18.dp))
         QuickResizeControl(settings, onChange, Modifier.padding(top = 18.dp))
     }
@@ -258,12 +339,7 @@ private fun OpenSheetControls(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FormatControl(
-    settings: AppSettings,
-    onChange: (AppSettings) -> Unit,
-    canReset: Boolean,
-    onReset: () -> Unit,
-) {
+private fun FormatControl(settings: AppSettings, onChange: (AppSettings) -> Unit) {
     val isPortrait = settings.defaultPageWidthPt <= settings.defaultPageHeightPt
     var customMode by remember {
         mutableStateOf(PAGE_PRESETS.none { matchesPageSize(settings.defaultPageWidthPt, settings.defaultPageHeightPt, it.widthPt, it.heightPt) })
@@ -274,28 +350,9 @@ private fun FormatControl(
         }
     }
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Format", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                "Reset",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = if (canReset) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = canReset, role = Role.Button, onClick = onReset)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            )
-        }
+        Text("Format", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (preset in PAGE_PRESETS) {
                 val selected = !customMode && matchesPageSize(settings.defaultPageWidthPt, settings.defaultPageHeightPt, preset.widthPt, preset.heightPt)
                 val w = if (isPortrait) min(preset.widthPt, preset.heightPt) else max(preset.widthPt, preset.heightPt)
@@ -305,9 +362,7 @@ private fun FormatControl(
                     onChange(settings.copy(defaultPageWidthPt = w, defaultPageHeightPt = h))
                 }
             }
-            StudioPill(label = "Custom…", selected = customMode, dashed = true) {
-                customMode = true
-            }
+            StudioPill(label = "Custom…", selected = customMode, dashed = true) { customMode = true }
         }
         SmoothExpandVisibility(visible = customMode) {
             CustomFormatInputs(settings, onChange, Modifier.padding(top = 12.dp))
@@ -342,40 +397,24 @@ private fun CustomFormatInputs(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        UnderlineNumericField(
-            prefix = "W",
-            value = widthText,
-            suffix = null,
-            onFocusChanged = { widthFocused = it },
-            onValueChange = { entered ->
-                widthText = entered
-                entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
-                    onChange(settings.copy(defaultPageWidthPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
-                }
-            },
-            modifier = Modifier.align(Alignment.CenterVertically),
-        )
+        UnderlineNumericField("W", widthText, null, { entered ->
+            widthText = entered
+            entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
+                onChange(settings.copy(defaultPageWidthPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
+            }
+        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { widthFocused = it })
         IconButton(
-            onClick = {
-                onChange(settings.copy(defaultPageWidthPt = settings.defaultPageHeightPt, defaultPageHeightPt = settings.defaultPageWidthPt))
-            },
-            modifier = Modifier.align(Alignment.CenterVertically).size(40.dp),
+            onClick = { onChange(settings.copy(defaultPageWidthPt = settings.defaultPageHeightPt, defaultPageHeightPt = settings.defaultPageWidthPt)) },
+            modifier = Modifier.align(Alignment.CenterVertically).size(36.dp),
         ) {
-            Icon(Icons.Outlined.SwapHoriz, contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(ChromeGlyph.SWAP_HORIZ.imageVector(), contentDescription = "Swap width and height", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        UnderlineNumericField(
-            prefix = "H",
-            value = heightText,
-            suffix = unit.label,
-            onFocusChanged = { heightFocused = it },
-            onValueChange = { entered ->
-                heightText = entered
-                entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
-                    onChange(settings.copy(defaultPageHeightPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
-                }
-            },
-            modifier = Modifier.align(Alignment.CenterVertically),
-        )
+        UnderlineNumericField("H", heightText, unit.label, { entered ->
+            heightText = entered
+            entered.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }?.let { v ->
+                onChange(settings.copy(defaultPageHeightPt = unit.toPt(v).coerceIn(72.0, 14400.0)))
+            }
+        }, Modifier.align(Alignment.CenterVertically), onFocusChanged = { heightFocused = it })
     }
 }
 
@@ -445,45 +484,63 @@ private fun PaperPatternControl(
         PaperPatternRow(selectedStyle = settings.defaultPageStyle, tint = activeTint, enabled = true) { style ->
             onChange(settings.copy(defaultPageStyle = style))
         }
-        SmoothExpandVisibility(visible = settings.defaultPageStyle != "plain") {
-            RuleSpacingSlider(settings.defaultPageRulingMm, Modifier.padding(top = 14.dp)) { mm ->
-                onChange(settings.copy(defaultPageRulingMm = mm))
-            }
-        }
+        Spacer(Modifier.height(14.dp))
+        RuleSpacingChips(
+            rulingMm = settings.defaultPageRulingMm,
+            enabled = settings.defaultPageStyle != "plain",
+            onChange = { mm -> onChange(settings.copy(defaultPageRulingMm = mm)) },
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RuleSpacingSlider(
+internal fun RuleSpacingChips(
     rulingMm: Double,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
     onChange: (Double) -> Unit,
 ) {
-    val activeIdx = PAGE_RULING_SPACINGS_MM.indices.minByOrNull { abs(PAGE_RULING_SPACINGS_MM[it] - rulingMm) } ?: 2
-    val spacingLabel = "${PAGE_RULING_SPACINGS_MM[activeIdx].toInt()} mm"
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Rule spacing", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(spacingLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
-        }
-        Slider(
-            value = activeIdx.toFloat(),
-            onValueChange = { raw ->
-                val snapped = raw.roundToInt().coerceIn(0, PAGE_RULING_SPACINGS_MM.lastIndex)
-                val target = PAGE_RULING_SPACINGS_MM[snapped]
-                if (abs(rulingMm - target) > 0.05) onChange(target)
-            },
-            valueRange = 0f..PAGE_RULING_SPACINGS_MM.lastIndex.toFloat(),
-            steps = PAGE_RULING_SPACINGS_MM.size - 2,
+    val isPreset = PAGE_RULING_SPACINGS_MM.any { abs(rulingMm - it) < 0.05 }
+    var customMode by remember { mutableStateOf(!isPreset) }
+    var customText by remember { mutableStateOf(formatStepMm(rulingMm)) }
+    LaunchedEffect(rulingMm) {
+        if (PAGE_RULING_SPACINGS_MM.any { abs(rulingMm - it) < 0.05 }) customMode = false
+        customText = formatStepMm(rulingMm)
+    }
+    Column(modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.42f)) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            PAGE_RULING_SPACINGS_MM.forEachIndexed { index, mm ->
-                Text(
-                    if (index == PAGE_RULING_SPACINGS_MM.lastIndex) "${mm.toInt()} mm" else "${mm.toInt()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Rule spacing", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "${formatStepMm(rulingMm)} mm",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (mm in PAGE_RULING_SPACINGS_MM) {
+                val selected = !customMode && abs(rulingMm - mm) < 0.05
+                StudioPill(label = "${mm.toInt()} mm", selected = selected, dashed = false, enabled = enabled) {
+                    customMode = false
+                    onChange(mm)
+                }
+            }
+            StudioPill(label = "Custom…", selected = customMode, dashed = true, enabled = enabled) { customMode = true }
+        }
+        SmoothExpandVisibility(visible = enabled && customMode) {
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+                UnderlineNumericField("Spacing", customText, "mm", { typed ->
+                    customText = typed.filter { it.isDigit() || it == '.' || it == ',' }.take(5)
+                    customText.replace(',', '.').toDoubleOrNull()?.let { mm ->
+                        onChange(PageSetupSpecs.sanitizeRulingMm(mm))
+                    }
+                })
             }
         }
     }
@@ -526,34 +583,30 @@ private fun QuickResizeControl(
                         onChange(settings.copy(pageSizeStepMm = mm))
                     }
                 }
-                StudioPill(label = "Custom…", selected = customStepMode, dashed = true) {
-                    customStepMode = true
-                }
+                StudioPill(label = "Custom…", selected = customStepMode, dashed = true) { customStepMode = true }
             }
         }
         SmoothExpandVisibility(visible = customStepMode) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                UnderlineNumericField(
-                    prefix = "Step",
-                    value = stepText,
-                    suffix = "mm",
-                    onValueChange = { typed ->
-                        stepText = typed.filter { it.isDigit() || it == '.' }.take(6)
-                        stepText.toDoubleOrNull()?.let { mm ->
-                            onChange(settings.copy(pageSizeStepMm = PageSizeStep.clampMm(mm)))
-                        }
-                    },
-                )
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+                UnderlineNumericField("Step", stepText, "mm", { typed ->
+                    stepText = typed.filter { it.isDigit() || it == '.' }.take(6)
+                    stepText.toDoubleOrNull()?.let { mm ->
+                        onChange(settings.copy(pageSizeStepMm = PageSizeStep.clampMm(mm)))
+                    }
+                })
             }
         }
     }
 }
 
 @Composable
-internal fun StudioPill(label: String, selected: Boolean, dashed: Boolean, onClick: () -> Unit) {
+internal fun StudioPill(
+    label: String,
+    selected: Boolean,
+    dashed: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     val dark = chromeIsDark()
     val border = if (selected) MaterialTheme.colorScheme.primary else ModernTheme.hairlineBorder(dark)
     val bg = when {
@@ -584,7 +637,7 @@ internal fun StudioPill(label: String, selected: Boolean, dashed: Boolean, onCli
                     Modifier.border(1.dp, border, CircleShape)
                 },
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(
@@ -621,10 +674,7 @@ internal fun UnderlineNumericField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                ),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(); keyboard?.hide() }),

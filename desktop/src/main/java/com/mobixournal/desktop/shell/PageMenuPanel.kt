@@ -193,7 +193,7 @@ private fun QuickSizeRow(actions: PageMenuActions, axis: PageMenuMetrics.Item) {
     val measure = if (isWidth) size.first else size.second
     val label = if (isWidth) "Width" else "Height"
     val unit = actions.sizeUnit
-    val stepLabel = PageSizeStep.label(PageSizeStep.DEFAULT_MM, unit)
+    val stepLabel = PageSizeStep.label(actions.sizeStepMm, unit)
     // The step is a **count of steps**, not a new size: the page is stepped where it is now
     // (`DesktopPageSetupState.nudge`), so a second tap before this panel recomposes still moves the sheet.
     fun nudge(steps: Int) = actions.onNudge(if (isWidth) steps else 0, if (isWidth) 0 else steps)

@@ -246,6 +246,12 @@ enum class ChromeGlyph {
     /** Two vertical arrows: swap or move a selection of pages. */
     SWAP_VERT,
 
+    /** Two horizontal arrows: swap width and height. */
+    SWAP_HORIZ,
+
+    /** A pipette: sample a colour from the page. */
+    EYEDROPPER,
+
     /** Left arrow into a start bar: place pages at the start of the document. */
     MOVE_TO_START,
 
@@ -490,6 +496,12 @@ object ChromeGlyphCatalogue {
                 "M11 7H13V9H11ZM11 11H13V17H11Z"
         ChromeGlyph.SWAP_VERT ->
             "M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"
+        ChromeGlyph.SWAP_HORIZ ->
+            "M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"
+        ChromeGlyph.EYEDROPPER ->
+            "M20.71 5.63l-2.34-2.34a0.996 0.996 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 " +
+                "1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12" +
+                "c0.4-0.4 0.4-1.03 0.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z"
         ChromeGlyph.MOVE_TO_START ->
             "M18.41 16.59L13.82 12l4.59-4.59L17 6l-6 6 6 6 1.41-1.41zM6 6h2v12H6V6z"
         ChromeGlyph.MOVE_TO_END ->

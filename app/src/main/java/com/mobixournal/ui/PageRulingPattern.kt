@@ -60,3 +60,14 @@ internal fun DrawScope.drawRulingPattern(
         }
     }
 }
+
+/** Preview overlay of the drawn Cornell rule layer before the user commits Page setup. */
+internal fun DrawScope.drawCornellPreviewOverlay(lineColor: Color, width: Float, height: Float) {
+    val stroke = 1.dp.toPx()
+    val topY = height * 0.14f
+    val bottomY = height * 0.80f
+    val cueX = width * 0.28f
+    drawLine(lineColor, Offset(0f, topY), Offset(width, topY), stroke)
+    drawLine(lineColor, Offset(cueX, topY), Offset(cueX, bottomY), stroke)
+    drawLine(lineColor, Offset(0f, bottomY), Offset(width, bottomY), stroke)
+}

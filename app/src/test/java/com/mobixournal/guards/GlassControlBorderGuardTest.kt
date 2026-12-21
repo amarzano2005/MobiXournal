@@ -96,8 +96,8 @@ class GlassControlBorderGuardTest {
 
         val pageSetup = read("app/src/main/java/com/mobixournal/ui/PageSetupDialog.kt")
         assertTrue(
-            "PageSetupDialog.kt HeaderPillAction must call glassControlBorder",
-            functionFrom(pageSetup, "private fun HeaderPillAction(").contains("glassControlBorder("),
+            "PageSetupDialog.kt FooterPillAction must call glassControlBorder",
+            functionFrom(pageSetup, "private fun FooterPillAction(").contains("glassControlBorder("),
         )
 
         val pageWidgets = read("app/src/main/java/com/mobixournal/ui/PageSettingsWidgets.kt")

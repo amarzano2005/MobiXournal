@@ -457,10 +457,10 @@ class DesktopShellState(
     val active: DesktopTab? get() = tabs.active
 
     /** The page setup's own piece of the state: which section is up, and the edits it makes. */
-    internal val pageSetupState = DesktopPageSetupState(tabs) { tab, index -> edited(tab, index) }
+    internal val pageSetupState = DesktopPageSetupState(tabs, { prefs.pageDefaults.stepMm }) { tab, index -> edited(tab, index) }
     /** The page **list**'s commands — add, remove, step (`DesktopPages.kt`). */
     internal val pagesSection = DesktopPages(
-        tabs, ::edited, { defaultPageSize }, sizeUnit = { prefs.pageSizeUnit },
+        tabs, ::edited, { defaultPageSize }, sizeUnit = { prefs.pageSizeUnit }, sizeStepMm = { prefs.pageDefaults.stepMm },
         onStructure = ::pagesChanged, onReorder = ::pagesReordered,
     )
 

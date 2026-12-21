@@ -82,8 +82,7 @@ step is a page size, and the same document must come out the same on a 320 dpi t
 both the sheet's own measure and its step through one notation (`PageSizeUnit.measure`, which is also what
 `PageSizeStep.label` prints). That notation is `mobix-core`'s `decimalText` — the one implementation of it, which the tablet's fields and the window's inspector call instead of repeating its arithmetic. A sheet kept in inches therefore reads `8.3 in` and steps by `3.9 in` — the
 same 100 mm of paper re-expressed, never a second, unrelated number — and a sheet kept in points steps by
-283.5 pt. Both shells read that one stored unit, and the window's Pages menu steps by
-`PageSizeStep.DEFAULT_MM` in it. A tap is a **step, not a size**: it is summed onto the sheet as it is now
+283.5 pt. Both shells read that one stored unit, and the window's Pages menu steps by the configured `stepMm` (`PageSizeStep.DEFAULT_MM` by default). A tap is a **step, not a size**: it is summed onto the sheet as it is now
 (`DesktopPageSetupState.nudge`), where handing the panel's own numbers back made a second tap step the sheet
 the menu opened on — so whether the third tap grew the page depended on when a frame happened to land. The
 result goes through the same `onPageSize` path as the Page format dialog, so the sheet and the stored format
@@ -104,7 +103,7 @@ buttons and the commands behind them cannot disagree.
 
 **The menu's shape** is the tablet's on both shells: a page **navigator** at the top (the sheet
 in view between the arrows that step it), a unified **Page setup** hero row onto the horizontal
-page-setup dialog (`DialogWidth.Studio` at 640 dp on desktop, with a centred clickable live preview, paper tint, format presets plus `Custom…` size toggle, orientation/unit row, visual paper-pattern tiles, spacing, and `Stationery` mini-glyph tiles from `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
+page-setup dialog (`DialogWidth.Studio` on desktop, divider-free open left preview stage with `ChromeGlyph.LOOP` rotate, explicit `mm | in | pt` toggle, 5 preset paper tints plus `+` custom tint picker, format presets plus `Custom…` and `W ⇄ H`, tinted paper-pattern tiles with corrected `ruled` margin line, discrete `1..10 mm` + `Custom…` rule spacing chips dimmed on `plain`, and `Stationery` tiles with Cornell `+ Layer` buffered until **Apply**, backed by `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
 that nudge the measure by the shared `PageSizeStep` without opening a dialog (each row gives its number
 a fixed, trailing-aligned slot in tabular figures — `TabularFiguresStyle` — so the two measures end on
 the same line and the arrows never touch the digits), and *Add page* / *Remove page*. Both shells keep

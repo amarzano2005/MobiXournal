@@ -286,4 +286,4 @@ the rows. **Export**, **Import** and **Reset all settings…** have equal height
 
 ## About
 
-Under **About** (`AboutSettings.kt`), the build card places app identity and version on the left with **Check for updates**, **Copy app details**, and the version/clipboard status line right-aligned beside it.
+Under **About** (`AboutSettings.kt`), the build card places app identity and version on the left with **Check for updates**, **Copy app details**, and the version/clipboard status line right-aligned beside it. Under **Canvas → Default sheet** (`DesktopPageSettingsStudio.kt`), an open preview stage (`mm | in | pt`, preset tints plus `+` custom tint) pairs with format, tinted paper tiles, `1..10 mm` + `Custom…` rule spacing, `25 / 50 / 100 mm` + `Custom…` quick-size step, and an outlined danger `Restore to defaults` footer.

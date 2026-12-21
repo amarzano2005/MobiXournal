@@ -45,4 +45,15 @@ class PageBackgroundSettingsTest {
         assertEquals(7.0, restored.defaultPageRulingMm, 0.0001)
         assertEquals(0xFFFAF6EE.toInt(), restored.defaultPageColor)
     }
+
+    @Test
+    fun `ruling spacings include 1 mm and custom tints compute contrasting lines`() {
+        assertEquals(listOf(1.0, 2.0, 3.0, 5.0, 7.0, 10.0), PAGE_RULING_SPACINGS_MM)
+        val darkTint = pageTintForColor(0xFF1A2230.toInt())
+        assertEquals("custom", darkTint.id)
+        assertEquals(0xFF394558.toInt(), darkTint.lineArgb)
+        val lightTint = pageTintForColor(0xFFE8F4EA.toInt())
+        assertEquals("custom", lightTint.id)
+        assertEquals(0xFFB0BECE.toInt(), lightTint.lineArgb)
+    }
 }

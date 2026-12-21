@@ -1,55 +1,41 @@
 package com.mobixournal.ui
 
 import android.content.SharedPreferences
-import com.mobixournal.render.BackgroundRuling
+import com.mobixournal.render.PageSetupSpecs
 import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.setDefaultPageBackground
 import com.mobixournal.render.setDefaultPageSize
 import kotlin.math.roundToInt
 
-internal const val DEFAULT_PAGE_STYLE = "graph"
-internal const val DEFAULT_PAGE_RULING_MM = 5.0
-internal const val DEFAULT_PAGE_COLOR = 0xFFFFFFFF.toInt()
+internal const val DEFAULT_PAGE_STYLE = PageSetupSpecs.DEFAULT_STYLE
+internal const val DEFAULT_PAGE_RULING_MM = PageSetupSpecs.DEFAULT_RULING_MM
+internal const val DEFAULT_PAGE_COLOR = PageSetupSpecs.DEFAULT_COLOR
 internal const val DEFAULT_RULED_MARGIN_ARGB = 0xFFE06C75.toInt()
 
-internal val PAGE_RULING_SPACINGS_MM = listOf(2.0, 3.0, 5.0, 7.0, 10.0)
-internal val QUICK_RESIZE_STEPS_MM = listOf(25.0, 50.0, 100.0)
+internal val PAGE_RULING_SPACINGS_MM = PageSetupSpecs.RULING_SPACINGS_MM
+internal val QUICK_RESIZE_STEPS_MM = PageSetupSpecs.QUICK_RESIZE_STEPS_MM
 
 /** Curated paper tint option for solid new-page backgrounds. */
-internal data class PageTint(
-    val id: String,
-    val label: String,
-    val argb: Int,
-    val lineArgb: Int,
-)
+internal typealias PageTint = com.mobixournal.render.PageTint
 
-internal val DEFAULT_PAGE_TINTS = listOf(
-    PageTint("white", "White", 0xFFFFFFFF.toInt(), 0xFFB9C6D8.toInt()),
-    PageTint("cream", "Cream", 0xFFFAF6EE.toInt(), 0xFFC9BFA8.toInt()),
-    PageTint("sepia", "Sepia", 0xFFF2E8D0.toInt(), 0xFFC4B392.toInt()),
-    PageTint("slate", "Slate", 0xFF1E242E.toInt(), 0xFF394558.toInt()),
-    PageTint("midnight", "Midnight", 0xFF12151C.toInt(), 0xFF2C3444.toInt()),
-)
+internal val DEFAULT_PAGE_TINTS = PageSetupSpecs.TINTS
 
 internal fun sanitizeDefaultPageStyle(style: String?): String =
-    if (style != null && BACKGROUND_STYLES.any { it.first == style }) style else DEFAULT_PAGE_STYLE
+    PageSetupSpecs.sanitizeStyle(style)
 
 internal fun sanitizeDefaultPageRulingMm(mm: Double): Double =
-    if (mm.isFinite()) mm.coerceIn(1.0, 20.0) else DEFAULT_PAGE_RULING_MM
+    PageSetupSpecs.sanitizeRulingMm(mm)
 
 /** Convert stored `.xopp` `r1` points back to mm rounded to 0.1 mm (avoids `4.999...` for 5 mm). */
 internal fun rulingMmFromPt(pt: Double): Double =
-    sanitizeDefaultPageRulingMm(((pt * 25.4 / 72.0) * 10.0).roundToInt() / 10.0)
+    PageSetupSpecs.rulingMmFromPt(pt)
 
 /** Format a `.xopp`-compatible `r1=<pt>` ruling config string, or `null` for plain sheets. */
-internal fun defaultPageRulingConfig(style: String, rulingMm: Double): String? {
-    if (style == "plain") return null
-    val pt = sanitizeDefaultPageRulingMm(rulingMm) * 72.0 / 25.4
-    return BackgroundRuling.parse(null).withPt(BackgroundRuling.KEY_SPACING, pt).text()
-}
+internal fun defaultPageRulingConfig(style: String, rulingMm: Double): String? =
+    PageSetupSpecs.rulingConfig(style, rulingMm)
 
 internal fun pageTintForColor(argb: Int): PageTint =
-    DEFAULT_PAGE_TINTS.firstOrNull { it.argb == argb } ?: DEFAULT_PAGE_TINTS.first()
+    PageSetupSpecs.tintForColor(argb)
 
 internal fun formatPageDimensionSummary(
     widthPt: Double,

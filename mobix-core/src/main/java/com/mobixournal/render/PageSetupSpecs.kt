@@ -40,7 +40,7 @@ object PageSetupSpecs {
         "isograph" to "Isometric",
     )
 
-    val RULING_SPACINGS_MM: List<Double> = listOf(2.0, 3.0, 5.0, 7.0, 10.0)
+    val RULING_SPACINGS_MM: List<Double> = listOf(1.0, 2.0, 3.0, 5.0, 7.0, 10.0)
 
     val QUICK_RESIZE_STEPS_MM: List<Double> = listOf(25.0, 50.0, 100.0)
 
@@ -77,6 +77,17 @@ object PageSetupSpecs {
         return BackgroundRuling.parse(existingConfig).withPt(BackgroundRuling.KEY_SPACING, pt).text()
     }
 
-    fun tintForColor(argb: Int): PageTint =
-        TINTS.firstOrNull { it.argb == argb } ?: TINTS.first()
+    fun contrastingLineArgb(argb: Int): Int {
+        val r = (argb ushr 16) and 0xFF
+        val g = (argb ushr 8) and 0xFF
+        val b = argb and 0xFF
+        val luminance = (r * 299 + g * 587 + b * 114) / 1000
+        return if (luminance < 128) 0xFF394558.toInt() else 0xFFB0BECE.toInt()
+    }
+
+    fun tintForColor(argb: Int): PageTint {
+        val opaque = argb or 0xFF000000.toInt()
+        return TINTS.firstOrNull { it.argb == opaque }
+            ?: PageTint("custom", "Custom", opaque, contrastingLineArgb(opaque))
+    }
 }
