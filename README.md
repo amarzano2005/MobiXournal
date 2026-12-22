@@ -11,15 +11,14 @@
 [![Android and desktop CI](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml/badge.svg)](https://github.com/amarzano2005/MobiXournal/actions/workflows/build.yml)
 [![Licence: GPL-2.0-or-later](https://img.shields.io/badge/Licence-GPL--2.0--or--later-374151?style=flat-square)](LICENSE)
 
+<a href="#google-play-closed-beta">
+  <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play (Closed Beta)" height="80" />
+</a>
 <a href="https://github.com/amarzano2005/MobiXournal/releases/latest">
   <img src="docs/assets/get-it-on-github.png" alt="Get it on GitHub Releases" height="80" />
 </a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">
   <img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" />
-</a>
-<br/>
-<a href="#google-play-closed-beta">
-  <img src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta%20(3%20easy%20steps)-01875F?style=for-the-badge&logo=google-play&logoColor=white" alt="Join MobiXournal Closed Beta on Google Play" />
 </a>
 
 [Android Setup](docs/guide-install-android.md) · [Windows 11 Setup](docs/guide-install-windows.md) · [User Guide](docs/guide-index.md) · [Changelog](docs/releases/index.md)
