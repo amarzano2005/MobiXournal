@@ -193,9 +193,9 @@ private fun OnboardingStepSupport(onStarOnGitHub: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
             Text("Star on GitHub")
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
             Icon(
                 imageVector = ChromeGlyph.GITHUB.imageVector(),
                 contentDescription = null,

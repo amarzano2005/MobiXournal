@@ -1,6 +1,8 @@
 package com.mobixournal.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.mobixournal.design.DesignTokens
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -103,11 +109,12 @@ internal fun SettingsDragAutoScroll(
 }
 
 /**
- * Single-tree deferred swap host for Settings destinations.
+ * Single-tree animated swap host for Settings destinations.
  *
  * Yields one frame on initial mount so `SettingsScreen`'s opening glass spring runs smoothly before
- * heavy preference cards compose, then swaps destinations instantaneously (`0 ms`) while keeping at
- * most one destination tree composed and preserving `SettingsScrollViewport`.
+ * heavy preference cards compose. On destination changes it fades and shifts out quickly, swaps the
+ * single composed tree while resetting scroll, then fades and settles in using
+ * [DesignTokens.SectionMotion] easing — keeping at most one destination tree in memory.
  */
 @Composable
 internal fun <T> SettingsTransitionHost(
@@ -119,26 +126,55 @@ internal fun <T> SettingsTransitionHost(
     val initialized = remember { mutableStateOf(false) }
     val displayed = remember { mutableStateOf(target) }
     val alpha = remember { Animatable(0f) }
+    val shiftPx = remember { Animatable(0f) }
     val latestOnSwap by rememberUpdatedState(onSwap)
+    val density = LocalDensity.current
+    val outShiftPx = with(density) { 4.dp.toPx() }
+    val inShiftPx = with(density) { 6.dp.toPx() }
+    val easing = remember {
+        CubicBezierEasing(
+            DesignTokens.SectionMotion.EASING_X1,
+            DesignTokens.SectionMotion.EASING_Y1,
+            DesignTokens.SectionMotion.EASING_X2,
+            DesignTokens.SectionMotion.EASING_Y2,
+        )
+    }
 
     LaunchedEffect(target) {
         if (!initialized.value) {
             withFrameNanos { }
             displayed.value = target
             initialized.value = true
+            shiftPx.snapTo(0f)
             alpha.snapTo(1f)
             return@LaunchedEffect
         }
-        if (displayed.value == target) return@LaunchedEffect
+        if (displayed.value == target) {
+            coroutineScope {
+                launch { alpha.animateTo(1f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+                launch { shiftPx.animateTo(0f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+            }
+            return@LaunchedEffect
+        }
+        coroutineScope {
+            launch { alpha.animateTo(0f, tween(110, easing = easing)) }
+            launch { shiftPx.animateTo(outShiftPx, tween(110, easing = easing)) }
+        }
         displayed.value = target
         latestOnSwap()
-        alpha.snapTo(1f)
+        shiftPx.snapTo(inShiftPx)
+        withFrameNanos { }
+        coroutineScope {
+            launch { alpha.animateTo(1f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+            launch { shiftPx.animateTo(0f, tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = easing)) }
+        }
     }
 
     Box(
         modifier = modifier.graphicsLayer {
             val a = alpha.value
             this.alpha = a
+            translationY = shiftPx.value
             compositingStrategy = if (a < 0.999f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         },
     ) {
