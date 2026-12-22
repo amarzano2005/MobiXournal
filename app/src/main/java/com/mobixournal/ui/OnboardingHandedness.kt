@@ -52,51 +52,36 @@ internal fun OnboardingStepHandedness(
     selected: ToolbarPosition,
     onSelect: (ToolbarPosition) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Which hand do you write with?",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        Text(
-            text = "The Main Toolbar docks to the edge opposite your writing hand: that keeps the tools " +
-                "under your free hand and out from under your palm. Pick your hand and watch the rail move " +
-                "behind this panel.",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Writing hand",
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         // One group, one answer: the cards are a radio set, so the choice is announced as such.
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             HandednessCard(
                 title = "Right-handed",
-                description = "You write with the right hand: the toolbar docks on the left edge, under " +
-                    "the free left hand.",
+                description = "Toolbar on left",
                 side = ToolbarPosition.LEFT,
                 selected = selected == ToolbarPosition.LEFT,
+                modifier = Modifier.weight(1f),
                 onClick = { onSelect(ToolbarPosition.LEFT) },
             )
 
             HandednessCard(
                 title = "Left-handed",
-                description = "You write with the left hand: the toolbar docks on the right edge, under " +
-                    "the free right hand.",
+                description = "Toolbar on right",
                 side = ToolbarPosition.RIGHT,
                 selected = selected == ToolbarPosition.RIGHT,
+                modifier = Modifier.weight(1f),
                 onClick = { onSelect(ToolbarPosition.RIGHT) },
             )
         }
-
-        Text(
-            text = "Changeable any time in Settings → Interface → Toolbar.",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -111,6 +96,7 @@ private fun HandednessCard(
     description: String,
     side: ToolbarPosition,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val container = if (selected) {
@@ -120,38 +106,41 @@ private fun HandednessCard(
     }
     val outline = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     val shape = RoundedCornerShape(ModernTheme.capsuleCornerRadiusDp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
+    Column(
+        modifier = modifier
             .clip(shape)
             .background(container)
             .border(if (selected) 2.dp else 1.dp, outline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ToolbarSidePreview(side = side, selected = selected)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            ToolbarSidePreview(side = side, selected = selected)
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (selected) {
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
             )
         }
     }

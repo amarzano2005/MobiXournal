@@ -25,27 +25,14 @@ internal fun OnboardingStepDocumentFormat(
     embedPdf: Boolean = true,
     onEmbedPdf: (Boolean) -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Default document format",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        Text(
-            text = "Choose a format for new documents:",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Default format",
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         DocumentFormatChoices(selected, onSelect, allowSideBySide = true)
         EmbedPdfBackgroundsSubOption(embedPdf, onEmbedPdf)
-
-        Text(
-            text = "Change this anytime under New documents in Settings.",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

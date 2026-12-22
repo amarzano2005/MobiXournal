@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "compact-onboarding-and-play-github-star"
+title = "Compact 2-step onboarding and Play Store GitHub Star button"
+description = "Combined handedness and default document format into Step 1 (Quick setup) of OnboardingDialog with side-by-side handedness cards and a single Settings caption, added Step 2 (Support MobiXournal) with a GitHub + Star button and Start writing CTA, and updated the Play flavor AboutSection/AppUpdates to omit 'Updates via Google Play' and show the GitHub + Star button with a 'Follow the project' caption. Updated docs/stylus.md and docs/updates.md. Gradle compilation/tests could not run in this network-restricted VM."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-22
+completed = 2026-12-22
+tags = []
+design = "material: FloatingDialog and SettingsCard with ModernTheme.capsuleCornerRadiusDp / SettingsActionShape; tokens: MaterialTheme.colorScheme primary/surfaceVariant/onSurfaceVariant; glyph: ChromeGlyph.GITHUB + Icons.Filled.Star; states: selected/unselected radio cards and enabled/pressed buttons; copy: English; parity: Android-only onboarding and Play flavor About card (desktop keeps FirstRunFormatDialog and desktop updater)"
+
+[[task]]
 id = "settings-0ms-slider-align-switch-contrast"
 title = "Make Settings switch instant (0ms), align AppSlider track with subtitles, and fix unchecked AppSwitch contrast"
 description = "2026-12-22"

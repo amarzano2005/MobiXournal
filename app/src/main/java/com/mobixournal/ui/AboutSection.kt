@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.Button
@@ -300,8 +301,9 @@ private fun BuildIdentity(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
+                        val subtitle = if (status.isBlank()) platform else "${status.trimEnd('.')} · $platform"
                         Text(
-                            "${status.trimEnd('.')} · $platform",
+                            subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -332,10 +334,13 @@ private fun BuildIdentity(
                             ) {
                                 Text(if (checking) "Checking…" else "Check for updates")
                             }
+                            GitHubIconButton(onOpenProject)
                         } else {
-                            Spacer(Modifier.weight(1f))
+                            StarOnGitHubButton(
+                                onClick = onOpenProject,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
-                        GitHubIconButton(onOpenProject)
                     }
                 }
             }
@@ -363,8 +368,48 @@ private fun BuildIdentityActions(
             ) {
                 Text(if (checking) "Checking…" else "Check for updates")
             }
+            GitHubIconButton(onOpenProject)
+        } else {
+            StarOnGitHubButton(onClick = onOpenProject)
         }
-        GitHubIconButton(onOpenProject)
+    }
+}
+
+@Composable
+private fun StarOnGitHubButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Button(
+            onClick = onClick,
+            shape = SettingsActionShape,
+            modifier = modifier.height(40.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        ) {
+            Icon(
+                ChromeGlyph.GITHUB.imageVector(),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("Star on GitHub")
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                Icons.Filled.Star,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Text(
+            text = "Follow the project",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

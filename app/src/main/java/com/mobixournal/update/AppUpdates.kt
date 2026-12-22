@@ -220,9 +220,9 @@ object AppUpdates {
         if (release != null) showDialog() else check(context)
     }
 
-    /** The one line About prints under its command — the same copy the card reads. */
+    /** The one line About prints under its command — empty on Play where updates are store-managed. */
     fun statusLine(): String = if (!BuildConfig.ENABLE_IN_APP_UPDATER) {
-        "Updates via Google Play"
+        ""
     } else {
         updateStatusLine(
             phase = phase,

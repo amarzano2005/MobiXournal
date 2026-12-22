@@ -114,9 +114,9 @@ streamed into `cacheDir/updates/`, which only the app's `FileProvider` exposes, 
 installer through a read grant. `REQUEST_INSTALL_PACKAGES` (declared only in
 `app/src/github/AndroidManifest.xml`) lets the app *ask*; Android still shows its own prompt the first
 time, and the reader answers it. Nothing is installed silently. The `play` flavor omits
-`REQUEST_INSTALL_PACKAGES`, hides **Check for updates** in `AboutSection`, and reports
-`Updates via Google Play`; the License disclosure in `AboutSection` also links the public Privacy Policy
-(`site/privacy.html`).
+`REQUEST_INSTALL_PACKAGES`, hides **Check for updates** in `AboutSection` (showing a **Star on GitHub**
+button and the platform line instead), and the License disclosure in `AboutSection` also links the
+public Privacy Policy (`site/privacy.html`).
 
 **Windows.** The executable setup (`MobiXournal-<version>-setup.exe`) is streamed beside the system's temporary
 files and started — the per-user executable setup `docs/tools.md` builds, which detects the installed build and updates it in place. The package stays there until the next

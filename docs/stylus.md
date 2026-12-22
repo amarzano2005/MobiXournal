@@ -231,18 +231,16 @@ their font size in both cases — letters are the figure there, not a stroke.
 ## First-launch onboarding
 
 **First-launch onboarding.** Fresh installs display `OnboardingDialog.kt` over `EditorScreen`, controlled
-by `AppSettings.hasSeenOnboarding`. It asks **two** questions — **handedness**, and the format a new
-document is written in (`.mobix` or `.xopp`) — because those are the two answers a person has to give;
-the stylus pressure, figure widths and ExpressKeys it once explained from there all belong to the
-Settings screen that owns those controls.
+by `AppSettings.hasSeenOnboarding`. Step 1 (**Quick setup**) combines the **two** setup choices in one
+compact screen — **handedness** (`OnboardingHandedness.kt`) and the default format for new documents
+(`.mobix` or `.xopp`, plus PDF embedding in `OnboardingDocumentFormat.kt`). Step 2 (**Support
+MobiXournal**) invites the user to star the open-source repository on GitHub and ends with **Start
+writing**.
 
-The handedness step (`OnboardingHandedness.kt`) asks the question the rail is really about — *which hand
-writes* — rather than which edge to dock to: two cards, a radio set, each carrying a miniature of the
+The handedness cards (`OnboardingHandedness.kt`) sit side by side, each carrying a miniature of the
 editor with the rail drawn on the edge that hand implies (right hand → **left** edge, the default; left
-hand → the **right** edge), so the answer is a hand rather than a coin flip. Both steps edit the setting
-they ask about — `AppSettings.toolbarPosition` and `AppSettings.newDocumentFormat`, through
-`onToolbarPosition` / `onDocumentFormat` — and because the editor is composed behind the panel, the rail
-is *seen* moving as a card is tapped rather than described.
+hand → the **right** edge). Both choices edit `AppSettings.toolbarPosition` and
+`AppSettings.newDocumentFormat` live through `onToolbarPosition` / `onDocumentFormat` as tapped.
 
 **A settings reset does not replay the tour.** Resetting the preferences puts every value back to its
 factory one except the flags that record something *has been shown*: `AppSettings.factoryDefaults()`
