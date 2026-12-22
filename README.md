@@ -20,7 +20,7 @@
 
 [Android Setup](docs/guide-install-android.md) · [Windows 11 Setup](docs/guide-install-windows.md) · [User Guide](docs/guide-index.md) · [Changelog](docs/releases/index.md)
 
-<img src="docs/assets/preview.jpg" alt="MobiXournal ink canvas with pressure-sensitive pen and STEM tools" width="820" />
+<img src="docs/assets/preview.jpg" alt="MobiXournal circuit schematic with floating Current source inspector" width="820" />
 
 </div>
 
@@ -44,12 +44,22 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/preview-plot.jpg" alt="Interactive STEM function plot on canvas" width="100%" /><br/>
+      <img src="docs/assets/preview-plot.jpg" alt="Interactive STEM function plot with live Plot inspector" width="100%" /><br/>
       <sub><b>Interactive Plots &amp; Geometry</b> — edit equations and axes directly on the page</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/preview-pdf.jpg" alt="PDF annotation with stylus ink and bookmarks" width="100%" /><br/>
-      <sub><b>PDF Annotation &amp; Voice Notes</b> — ink, highlight, and jump by bookmark</sub>
+      <img src="docs/assets/preview-pdf.jpg" alt="PDF annotation with nested outline bookmarks and highlight bar" width="100%" /><br/>
+      <sub><b>PDF Annotation &amp; Bookmarks</b> — highlight text, ink over pages, and jump by outline</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/preview.jpg" alt="Circuit schematic editor with floating Current source inspector" width="100%" /><br/>
+      <sub><b>Circuit Schematics</b> — edit values, labels, and rotation in a floating inspector</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/preview-canvas.jpg" alt="MobiXournal graph paper workspace and dark floating toolbar" width="100%" /><br/>
+      <sub><b>Clean Graph Canvas</b> — distraction-free toolbar for pen, shapes, and STEM tools</sub>
     </td>
   </tr>
   <tr>
