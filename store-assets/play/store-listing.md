@@ -1,4 +1,4 @@
-# Google Play Store Listing — MobiXournal (v2.7.0)
+# Google Play Store Listing — MobiXournal (v2.7.1)
 
 ## App Details
 
@@ -53,13 +53,14 @@ KEY FEATURES
   - Offline full-text search across typed notes, LaTeX, and handwriting (with optional on-device ML Kit handwriting model)
 ```
 
-### Release Notes — What's new in 2.7.0 (311 / 500 chars)
+### Release Notes — What's new in 2.7.1 (389 / 500 chars)
 ```text
 • Google Play release build targeting Android 15 (API 35) with 16 KB memory page support
 • R8 code optimization and smaller app download size
+• Streamlined two-step onboarding with quick setup and GitHub Star option
+• Smooth fade/slide transitions when switching Settings sections
 • Interactive STEM plots, tables, circuits, and LaTeX formulas on .mobix pages
 • Lossless bidirectional Xournal++ (.xopp) open and save
-• In-app Privacy Policy link in Settings → About
 ```
 
 ---
