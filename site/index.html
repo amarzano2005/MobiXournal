@@ -307,9 +307,14 @@
       padding: 3rem 2rem;
       display: flex;
       flex-direction: column;
+      gap: 2.25rem;
+    }
+    .download-top {
+      display: flex;
+      flex-direction: column;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 2rem;
+      gap: 1.75rem;
     }
     .download-copy { display: flex; flex-direction: column; gap: 0.75rem; max-width: 36rem; }
     .download-kicker {
@@ -331,6 +336,82 @@
     .btn-light:hover { opacity: 0.9; }
     .btn-outline-light { border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; }
     .btn-outline-light:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .play-beta {
+      border-radius: 1.15rem;
+      padding: 1.5rem;
+      background: linear-gradient(135deg, rgba(1, 135, 95, 0.18), rgba(16, 185, 129, 0.05) 60%, rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .play-beta-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
+    .play-brand { display: flex; align-items: center; gap: 0.85rem; }
+    .play-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.75rem;
+      background: rgba(1, 135, 95, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .play-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+    .play-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; }
+    .play-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #01875F;
+      color: #ffffff;
+    }
+    .play-beta-sub { color: rgba(255, 255, 255, 0.72); font-size: 0.88rem; margin-top: 0.15rem; }
+    .play-steps { display: grid; grid-template-columns: 1fr; gap: 0.85rem; }
+    .play-step {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.95rem 1rem;
+      border-radius: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 14, 13, 0.55);
+      color: #ffffff;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .play-step:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.08); border-color: rgba(52, 211, 153, 0.55); }
+    .play-step.is-primary { background: #01875F; border-color: #34d399; }
+    .play-step.is-primary:hover { background: #029c6f; }
+    .step-num {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .play-step.is-primary .step-num { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.45); color: #ffffff; }
+    .step-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+    .step-title { font-size: 0.95rem; font-weight: 700; color: #ffffff; white-space: nowrap; }
+    .step-desc { font-size: 0.8rem; color: rgba(255, 255, 255, 0.65); white-space: nowrap; }
+    .play-step.is-primary .step-desc { color: rgba(255, 255, 255, 0.88); }
+    .step-arrow { margin-left: auto; color: rgba(255, 255, 255, 0.6); font-size: 1.05rem; font-weight: 600; }
+    .play-step.is-primary .step-arrow { color: #ffffff; }
+    .play-note { font-size: 0.82rem; color: rgba(255, 255, 255, 0.6); line-height: 1.5; }
+    .play-note strong { color: rgba(255, 255, 255, 0.86); font-weight: 600; }
 
     .site-footer {
       padding: 1rem 1.5rem 3rem;
@@ -377,6 +458,7 @@
       .hero { padding-top: 4rem; }
       .stage { margin-top: 5rem; }
       .download-band { padding: 4rem 3.5rem; }
+      .play-beta { padding: 1.75rem 2rem; }
       .site-footer { flex-direction: row; }
     }
     @media (min-width: 768px) {
@@ -384,12 +466,13 @@
       .stagger-grid { grid-template-columns: repeat(2, 1fr); gap: 2.5rem; }
       .stagger-offset { margin-top: 6rem; }
       .formats-strip { grid-template-columns: repeat(3, 1fr); }
+      .play-steps { grid-template-columns: repeat(3, 1fr); }
     }
     @media (min-width: 1024px) {
       main { gap: 8rem; }
       .work { gap: 7rem; }
       .story-desktop { grid-template-columns: 5fr 7fr; gap: 3.5rem; }
-      .download-band { flex-direction: row; align-items: center; }
+      .download-top { flex-direction: row; align-items: center; }
     }
   </style>
 </head>
@@ -522,18 +605,67 @@
 
     <section id="download" class="container" aria-label="Download MobiXournal">
       <div class="download-band" data-reveal>
-        <div class="download-copy">
-          <p class="download-kicker">Release v2.7.2 · GPL-2.0-or-later</p>
-          <h2>Start taking notes your way.</h2>
-          <p>Free, open-source builds for Android 8.0+ tablets and Windows 11 — executable setup or portable zip.</p>
-          <p style="margin-top: 12px; font-size: 0.92rem; opacity: 0.9;"><strong>Google Play (Closed Beta — same Google account):</strong> 1. Join the testers group · 2. Opt in on the web · 3. Install from Google Play. Updating from an older GitHub build? Uninstall once first — files saved outside the app stay safe.</p>
+        <div class="download-top">
+          <div class="download-copy">
+            <p class="download-kicker">Release v2.7.2 · GPL-2.0-or-later</p>
+            <h2>Start taking notes your way.</h2>
+            <p>Free, open-source builds for Android 8.0+ tablets and Windows 11 — executable setup or portable zip.</p>
+          </div>
+          <div class="download-actions">
+            <a class="btn-pill btn-light" href="https://github.com/amarzano2005/MobiXournal/releases/latest">Download APK &amp; Setup</a>
+            <a class="btn-pill btn-outline-light" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Obtainium</a>
+          </div>
         </div>
-        <div class="download-actions">
-          <a class="btn-pill btn-light" href="https://github.com/amarzano2005/MobiXournal/releases/latest">Download APK &amp; Setup</a>
-          <a class="btn-pill btn-outline-light" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">Obtainium</a>
-          <a class="btn-pill btn-outline-light" href="https://groups.google.com/g/mobixournal-testers">1. Join Group</a>
-          <a class="btn-pill btn-outline-light" href="https://play.google.com/apps/testing/com.mobixournal">2. Opt In</a>
-          <a class="btn-pill btn-outline-light" href="https://play.google.com/store/apps/details?id=com.mobixournal">3. Google Play</a>
+
+        <div class="play-beta">
+          <div class="play-beta-header">
+            <div class="play-brand">
+              <span class="play-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M3.6 2.6c-.3.3-.5.8-.5 1.4v16c0 .6.2 1.1.5 1.4l.1.1 9-9v-.2l-9-9-.1.1z" fill="#34d399"/>
+                  <path d="M15.7 15.5l-3-3v-.2l3-3 .1.1 3.6 2c1 .6 1 1.5 0 2.1l-3.6 2-.1 0z" fill="#fbbf24"/>
+                  <path d="M15.8 15.4l-3.1-3.1L3.6 21.4c.3.4.9.4 1.6 0l10.6-6z" fill="#60a5fa"/>
+                  <path d="M15.8 8.6L5.2 2.6c-.7-.4-1.3-.3-1.6 0l9.1 9.1 3.1-3.1z" fill="#f87171"/>
+                </svg>
+              </span>
+              <div>
+                <div class="play-title-row">
+                  <span class="play-title">Get it on Google Play</span>
+                  <span class="play-badge">Closed Beta</span>
+                </div>
+                <p class="play-beta-sub">Join in 3 quick steps using the same Google account.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="play-steps">
+            <a class="play-step" href="https://groups.google.com/g/mobixournal-testers">
+              <span class="step-num">1</span>
+              <span class="step-text">
+                <span class="step-title">Join group</span>
+                <span class="step-desc">Google Groups</span>
+              </span>
+              <span class="step-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="play-step" href="https://play.google.com/apps/testing/com.mobixournal">
+              <span class="step-num">2</span>
+              <span class="step-text">
+                <span class="step-title">Opt in</span>
+                <span class="step-desc">Become a tester</span>
+              </span>
+              <span class="step-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="play-step is-primary" href="https://play.google.com/store/apps/details?id=com.mobixournal">
+              <span class="step-num">3</span>
+              <span class="step-text">
+                <span class="step-title">Google Play</span>
+                <span class="step-desc">Install the app</span>
+              </span>
+              <span class="step-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          <p class="play-note"><strong>Updating from an older GitHub build?</strong> Uninstall once first — files saved outside the app stay safe.</p>
         </div>
       </div>
     </section>
