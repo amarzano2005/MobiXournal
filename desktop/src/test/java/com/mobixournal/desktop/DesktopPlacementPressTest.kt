@@ -375,7 +375,7 @@ class DesktopPlacementPressTest {
                 tab.selection?.refs,
             )
             assertTrue("and it is the formula", drawn.single() is MathBlockElement)
-            assertEquals("with the slot still in hand", DesktopTool.MATH, state.tools.current)
+            assertEquals("auto-select hands the placed formula to the marquee", DesktopTool.MARQUEE, state.tools.current)
         } finally {
             scene.close()
             tab.document.close()

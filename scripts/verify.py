@@ -16,6 +16,7 @@ import sys
 PREFERRED_JDKS = (21, 17, 22, 20, 23, 19, 18, 24)
 GUARD_CLASSES = (
     "com.mobixournal.guards.AgentInstructionsTest",
+    "com.mobixournal.guards.AnimationPerfGuardTest",
     "com.mobixournal.guards.CanvasFluidityGuardTest",
     "com.mobixournal.guards.ChromeGeometryGuardTest",
     "com.mobixournal.guards.CiCoverageTest",
@@ -23,6 +24,7 @@ GUARD_CLASSES = (
     "com.mobixournal.guards.DialogWidthGuardTest",
     "com.mobixournal.guards.DocClaimsTest",
     "com.mobixournal.guards.DocsGuardTest",
+    "com.mobixournal.guards.FloatingBarDividerGuardTest",
     "com.mobixournal.guards.GlassControlBorderGuardTest",
     "com.mobixournal.guards.InstallerFileAssociationsTest",
     "com.mobixournal.guards.InteractionContractGuardTest",

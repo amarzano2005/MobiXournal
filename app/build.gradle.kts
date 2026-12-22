@@ -43,6 +43,7 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            versionCode = 25
             buildConfigField("boolean", "ENABLE_IN_APP_UPDATER", "false")
         }
     }

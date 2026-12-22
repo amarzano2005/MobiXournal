@@ -642,6 +642,9 @@ internal fun hitsActiveSelection(
 
 private fun activeHandle(page: Page, selection: PageSelection, x: Double, y: Double, scale: Float, density: Float): SelectionHandle {
     val element = singleElementOf(page, selection)
+    if (com.mobixournal.desktop.tools.pressesOwnPin(element, x, y, CircuitSnapping.thresholdFor(scale))) {
+        return SelectionHandle.BODY
+    }
     val shaft = shaftOf(element)
     val handlePx = HANDLE_PX * density
     val movePadPt = com.mobixournal.render.ElementInteraction.pickPadPt(scale, PointerPrecision.DESKTOP, density)
