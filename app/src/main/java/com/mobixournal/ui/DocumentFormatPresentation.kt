@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -96,11 +97,13 @@ internal fun DocumentFormatChoices(
     selected: NewDocumentFormat,
     onSelect: (NewDocumentFormat) -> Unit,
     allowSideBySide: Boolean = false,
+    topPadding: Dp = 12.dp,
+    bottomPadding: Dp = 4.dp,
 ) {
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 4.dp)
+            .padding(top = topPadding, bottom = bottomPadding)
             .selectableGroup(),
     ) {
         if (allowSideBySide && maxWidth >= 320.dp) {

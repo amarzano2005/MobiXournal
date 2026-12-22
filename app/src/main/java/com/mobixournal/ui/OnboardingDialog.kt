@@ -188,18 +188,18 @@ private fun OnboardingStepSupport(onStarOnGitHub: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Icon(
-                imageVector = ChromeGlyph.GITHUB.imageVector(),
+                imageVector = Icons.Filled.Star,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text("Star on GitHub")
             Spacer(Modifier.width(8.dp))
             Icon(
-                imageVector = Icons.Filled.Star,
+                imageVector = ChromeGlyph.GITHUB.imageVector(),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }

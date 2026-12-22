@@ -392,17 +392,17 @@ private fun StarOnGitHubButton(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         ) {
             Icon(
-                ChromeGlyph.GITHUB.imageVector(),
+                Icons.Filled.Star,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text("Star on GitHub")
             Spacer(Modifier.width(8.dp))
             Icon(
-                Icons.Filled.Star,
+                ChromeGlyph.GITHUB.imageVector(),
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
         Text(
