@@ -9,12 +9,12 @@ val pdfboxAar: Configuration by configurations.creating { isTransitive = false }
 
 android {
     namespace = "com.mobixournal"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mobixournal"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // The tablet app's own line, at 2.0.0. The Windows window numbers itself separately
         // (desktop/build.gradle.kts, from 1.0.0): no version is derived from the other, and
         // `scripts/todo.sh versions` reads both.
