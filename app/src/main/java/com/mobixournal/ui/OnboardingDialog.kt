@@ -184,8 +184,8 @@ private fun OnboardingStepSupport(onStarOnGitHub: () -> Unit) {
         OutlinedButton(
             onClick = onStarOnGitHub,
             shape = RoundedCornerShape(ModernTheme.capsuleCornerRadiusDp),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(top = 4.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.Star,
