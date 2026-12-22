@@ -17,6 +17,15 @@ object ProjectLinks {
     /** The repository this app is developed in — source, releases and issue tracker. */
     const val GITHUB = "https://github.com/amarzano2005/MobiXournal"
 
+    /** Google Group that grants access to the Google Play closed beta track. */
+    const val PLAY_TESTERS_GROUP = "https://groups.google.com/g/mobixournal-testers"
+
+    /** Google Play closed beta web opt-in link (requires joining [PLAY_TESTERS_GROUP] first). */
+    const val PLAY_OPT_IN = "https://play.google.com/apps/testing/com.mobixournal"
+
+    /** Google Play listing for MobiXournal on Android. */
+    const val PLAY_STORE = "https://play.google.com/store/apps/details?id=com.mobixournal"
+
     /**
      * The **bug report form** in `.github/ISSUE_TEMPLATE`, named by the file GitHub asks for.
      *

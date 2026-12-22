@@ -1,5 +1,6 @@
 package com.mobixournal.ui
 
+import com.mobixournal.update.PlayBetaNoticeDialog
 import com.mobixournal.update.UpdateAvailableDialog
 
 import androidx.compose.animation.AnimatedVisibility
@@ -370,6 +371,7 @@ fun EditorScreen(
 
     // The launch check's answer: the popup belongs to the whole screen, not to About.
     UpdateAvailableDialog()
+    PlayBetaNoticeDialog()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(

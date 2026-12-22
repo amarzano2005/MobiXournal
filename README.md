@@ -17,6 +17,10 @@
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal">
   <img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" />
 </a>
+<br/>
+<a href="#google-play-closed-beta">
+  <img src="https://img.shields.io/badge/Google%20Play-Join%20Closed%20Beta%20(3%20easy%20steps)-01875F?style=for-the-badge&logo=google-play&logoColor=white" alt="Join MobiXournal Closed Beta on Google Play" />
+</a>
 
 [Android Setup](docs/guide-install-android.md) · [Windows 11 Setup](docs/guide-install-windows.md) · [User Guide](docs/guide-index.md) · [Changelog](docs/releases/index.md)
 
@@ -82,6 +86,16 @@
 |---|---|
 | **Android 8.0+** | Download the signed `MobiXournal-<version>.apk` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases/latest) (or track updates via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/amarzano2005/MobiXournal)). See [Android Setup](docs/guide-install-android.md). |
 | **Windows 11 (64-bit)** | Download `MobiXournal-<version>-setup.exe` from [GitHub Releases](https://github.com/amarzano2005/MobiXournal/releases/latest) and run it — no separate JDK required. Or take `MobiXournal-<version>-portable.zip` and run it without installing. See [Windows 11 Setup](docs/guide-install-windows.md). |
+
+### Google Play (Closed Beta)
+
+Use the **same Google account** for all 3 steps:
+
+1. [**Join the testers group**](https://groups.google.com/g/mobixournal-testers) and click **Join group**.
+2. [**Opt in on the web**](https://play.google.com/apps/testing/com.mobixournal) and click **Become a tester**.
+3. [**Install from Google Play**](https://play.google.com/store/apps/details?id=com.mobixournal).
+
+> **Updating from v2.7.1 or earlier on GitHub?** Because `v2.7.2` switched to a release signing key for Google Play compatibility, uninstall the old app **once** before installing `v2.7.2` (your `.mobix` and `.xopp` files saved outside the app stay safe). From `v2.7.2` onward, updates work normally across both GitHub and Google Play.
 
 ## Documentation
 

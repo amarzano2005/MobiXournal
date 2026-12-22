@@ -24,7 +24,16 @@ internal class UpdatePreferences(context: Context) {
         prefs.edit().putString(KEY_SKIPPED, version).apply()
     }
 
+    /** Whether the one-time Google Play closed beta notice has already been dismissed. */
+    fun playBetaNoticeSeen(): Boolean = prefs.getBoolean(KEY_PLAY_BETA_SEEN, false)
+
+    /** Remember that the reader dismissed the Google Play closed beta notice. */
+    fun markPlayBetaNoticeSeen() {
+        prefs.edit().putBoolean(KEY_PLAY_BETA_SEEN, true).apply()
+    }
+
     private companion object {
         const val KEY_SKIPPED = "skippedVersion"
+        const val KEY_PLAY_BETA_SEEN = "playBetaNoticeSeen"
     }
 }
