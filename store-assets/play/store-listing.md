@@ -55,54 +55,12 @@ KEY FEATURES
 
 ### Release Notes — What's new in 2.7.2 (389 / 500 chars)
 ```text
-• Google Play release build targeting Android 15 (API 35) with 16 KB memory page support
+• Google Play release build targeting Android 16 (API 36) with 16 KB memory page support
 • R8 code optimization and smaller app download size
 • Streamlined two-step onboarding with quick setup and GitHub Star option
 • Smooth fade/slide transitions when switching Settings sections
 • Interactive STEM plots, tables, circuits, and LaTeX formulas on .mobix pages
 • Lossless bidirectional Xournal++ (.xopp) open and save
-```
-
----
-
-## Italiano (`it-IT` — opzionale)
-
-### Descrizione breve (75 / 80 chars)
-```text
-Appunti STEM a mano libera, annotazione PDF e compatibilità con Xournal++
-```
-
-### Descrizione completa
-```text
-MobiXournal è un'app open-source e offline-first per prendere appunti a mano libera, annotare PDF e redigere bozze scientifiche su tablet Android con stilo — con compatibilità bidirezionale lossless con Xournal++ (.xopp).
-
-A differenza delle normali app di note che appiattiscono i diagrammi in immagini statiche, MobiXournal mantiene modificabili tratti, PDF, grafici di funzioni, tabelle, circuiti, forme geometriche e formule LaTeX.
-
-FUNZIONALITÀ PRINCIPALI
-
-• Inchiostro reale e curva di pressione
-  Penna sensibile alla pressione, evidenziatore, gomma, righello e riconoscimento forme con zoom fluido, palm rejection, anteprima hover dello stilo, menu radiale rapido e curva di pressione personalizzabile.
-
-• Elementi STEM interattivi
-  - Grafici di funzioni (y = f(x) e curve parametriche) modificabili sulla pagina
-  - Tabelle modificabili e griglie strutturate
-  - Schemi circuitali e porte logiche
-  - Forme geometriche, poligoni e spline di Bézier
-  - Formule LaTeX renderizzate dal vivo
-
-• Annotazione PDF, segnalibri e note vocali
-  - Importa PDF multipagina (incorporati nel file .mobix o collegati)
-  - Navigatore pagine con miniature e segnalibri
-  - Note vocali sincronizzate con gli appunti
-  - Esporta in PDF, PNG o SVG
-
-• Due formati aperti — Zero lock-in
-  - .mobix (nativo): contenitore aperto ZIP + JSON con elementi STEM, PDF e audio
-  - .xopp (Xournal++): compatibilità bidirezionale lossless con Xournal++ desktop
-
-• Offline-first e privato
-  - Nessun account, nessuna pubblicità, nessuna telemetria
-  - Ricerca full-text offline su testo, LaTeX e scrittura a mano
 ```
 
 ---
