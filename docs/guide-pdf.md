@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: importing, highlighting, bookmarking, and exporting PDFs. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.7.2** and desktop **1.7.1**.
+This page is true for Android **2.7.2** and desktop **1.7.2**.
 
 ![PDF annotation with stylus ink and bookmarks](assets/preview-pdf.jpg)
 
