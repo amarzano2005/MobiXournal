@@ -20,7 +20,7 @@
 
 [Android Setup](docs/guide-install-android.md) · [Windows 11 Setup](docs/guide-install-windows.md) · [User Guide](docs/guide-index.md) · [Changelog](docs/releases/index.md)
 
-<img src="docs/assets/preview.jpg" alt="MobiXournal circuit schematic with floating Current source inspector" width="820" />
+<img src="docs/assets/preview.jpg" alt="MobiXournal graph paper workspace and dark floating toolbar" width="820" />
 
 </div>
 
@@ -53,13 +53,9 @@
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
-      <img src="docs/assets/preview.jpg" alt="Circuit schematic editor with floating Current source inspector" width="100%" /><br/>
+    <td colspan="2" align="center">
+      <img src="docs/assets/preview-circuit.jpg" alt="Circuit schematic editor with floating Current source inspector" width="720" /><br/>
       <sub><b>Circuit Schematics</b> — edit values, labels, and rotation in a floating inspector</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/assets/preview-canvas.jpg" alt="MobiXournal graph paper workspace and dark floating toolbar" width="100%" /><br/>
-      <sub><b>Clean Graph Canvas</b> — distraction-free toolbar for pen, shapes, and STEM tools</sub>
     </td>
   </tr>
   <tr>

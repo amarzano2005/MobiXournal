@@ -113,9 +113,9 @@ FUNZIONALITÀ PRINCIPALI
 |---|---|---|---|
 | App icon | `icon-512x512.png` | `512 × 512` px PNG | 512×512 PNG, max 1 MB |
 | Feature graphic | `feature-graphic-1024x500.png` | `1024 × 500` px PNG | 1024×500 PNG/JPG, max 15 MB |
-| Tablet 10" screenshots | `screenshots/tablet/01-circuit-inspector.jpg` … `04-blank-canvas.jpg` | `2000 × ~1200` px JPG | High-res native landscape (4 files) |
-| Tablet 7" screenshots | `screenshots/tablet-7/01-circuit-inspector.jpg` … `04-blank-canvas.jpg` | `1920 × 1080` px JPG | Exact 16:9, zero crop (4 files) |
-| Phone screenshots | `screenshots/phone/01-circuit-inspector.jpg` … `04-blank-canvas.jpg` | `1920 × 1080` px JPG | Exact 16:9, zero crop (4 files) |
+| Tablet 10" screenshots | `screenshots/tablet/01-canvas.jpg` … `04-circuit-inspector.jpg` | `2000 × ~1200` px JPG | High-res native landscape (4 files) |
+| Tablet 7" screenshots | `screenshots/tablet-7/01-canvas.jpg` … `04-circuit-inspector.jpg` | `1920 × 1080` px JPG | Exact 16:9, zero crop (4 files) |
+| Phone screenshots | `screenshots/phone/01-canvas.jpg` … `04-circuit-inspector.jpg` | `1920 × 1080` px JPG | Exact 16:9, zero crop (4 files) |
 
 ---
 
