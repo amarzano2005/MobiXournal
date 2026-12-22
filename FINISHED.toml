@@ -17,7 +17,7 @@ kind = "finished"
 purpose = "The archive of completed work for this project."
 documentation_map = "AGENTS.md"
 order = "newest first"
-latest_release = "2.7.1"
+latest_release = "2.7.2"
 
 [meta.rules]
 finish_work = "Tasks arrive here via `todo.py done <id> --shipped`, which replaces the plan with what actually shipped; newest first, append-only."
@@ -33,6 +33,7 @@ level = "task"
 category = "feature"
 created = 2026-12-22
 completed = 2026-12-22
+release = "2.7.2"
 tags = []
 design = "material: FloatingDialog and SettingsCard with ModernTheme.capsuleCornerRadiusDp / SettingsActionShape; tokens: MaterialTheme.colorScheme primary/surfaceVariant/onSurfaceVariant; glyph: ChromeGlyph.GITHUB + Icons.Filled.Star; states: selected/unselected radio cards and enabled/pressed buttons; copy: English; parity: Android-only onboarding and Play flavor About card (desktop keeps FirstRunFormatDialog and desktop updater)"
 
@@ -45,6 +46,7 @@ level = "task"
 category = "bug"
 created = 2026-12-22
 completed = 2026-12-22
+release = "2.7.2"
 tags = []
 design = "material: AppSwitch dark/light unchecked contrast using onSurfaceVariant/outline over surfaceContainerHighest; states: instant 0ms SettingsTransitionHost swap; tokens: AppSlider 18dp thumb / 9dp track-inset compensation; glyph: unchanged; copy: unchanged; docs: docs/chrome.md updated"
 
@@ -57,6 +59,7 @@ level = "task"
 category = "bug"
 created = 2026-12-22
 completed = 2026-12-22
+release = "2.7.2"
 tags = []
 design = "material: compact 4dp/18dp AppSlider matching pre-expressive proportions; states: classic eraser shows neutral size badge and SizeOnlyPopup, non-inking tools are readout-only, Settings switches in 50ms out / 90ms in; tokens: shared AppSlider wrapper; glyph: existing tool glyphs unchanged; copy: English hint Long-press size to adjust; docs: docs/chrome.md updated"
 
@@ -69,6 +72,7 @@ level = "task"
 category = "feature"
 created = 2026-12-22
 completed = 2026-12-22
+release = "2.7.2"
 tags = []
 design = "material: popup glass Command Sheet surface using rememberSheetSurfaceColor() and soft primary accent fill (alpha 0.14f) with 1dp border (alpha 0.32f) when Split view is active; states: idle, active Split view selected, hidden when unavailable; tokens: uses MaterialTheme.colorScheme.primary and shipped Medium/Bold weights verified by TypeContractGuardTest; glyph: Icons.Outlined.VerticalSplit for Split view and Icons.Outlined.Tune for Tune; copy: English labels 'Pen presets', 'Tune', 'Split view', 'Settings'; docs: updated docs/chrome.md."
 
@@ -81,6 +85,7 @@ level = "task"
 category = "bug"
 created = 2026-12-22
 completed = 2026-12-22
+release = "2.7.2"
 tags = []
 design = "none: pure selection geometry, hit-testing, and pointer precision change with no new visual surface, copy, glyph, or material"
 
@@ -93,6 +98,7 @@ level = "task"
 category = "feature"
 created = 2026-12-21
 completed = 2026-12-21
+release = "2.7.2"
 tags = []
 design = "material: frosted glass on Android and flat opaque panels on Desktop; tokens: DesignTokens and DesktopTheme with zero literal hexes; glyph: ChromeGlyph.EYEDROPPER, EDIT, ADD, and CLOSE; states: five interactive states preserved with validated Hex disabling confirm when invalid; copy: English across all hints, labels, and captions; parity: matching [swatches] [Eyedropper] [+] popovers without dividers, long-press/right-click edit and remove, unified Pick colour dialog with rainbow hue bar, Old/New preview, Save to palette, and live smooth-loupe Eyedropper (shortcut I on Desktop)"
 
@@ -105,6 +111,7 @@ level = "task"
 category = "feature"
 created = 2026-12-21
 completed = 2026-12-21
+release = "2.7.2"
 tags = []
 design = "material: frosted glass on Android and flat opaque studio on Desktop; tokens: DesignTokens and DesktopTheme with zero literal hexes; glyph: ChromeGlyph.LOOP and ChromeGlyph.SWAP_HORIZ; states: five interactive states preserved with outlined danger reset disabled at defaults; copy: English across all labels and notes; parity: matching open stage, unit toggle, tint dots with custom picker, tinted paper tiles, 1..10 mm spacing chips, and buffered Cornell +Layer"
 
@@ -117,6 +124,7 @@ level = "task"
 category = "bug"
 created = 2026-12-21
 completed = 2026-12-21
+release = "2.7.2"
 tags = []
 design = "none: autosave state-synchronisation fix only, no interface surface changed"
 
@@ -129,6 +137,7 @@ level = "task"
 category = "bug"
 created = 2026-12-21
 completed = 2026-12-21
+release = "2.7.2"
 tags = []
 design = "none: placement and viewport coordinate fix only, no chrome surface changed"
 
@@ -141,6 +150,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "states: Paste only appears in the no-selection stand-in pill, and Android sidebar row tap targets cover number + preview air + card continuously; parity: both Android and Desktop selection bars hide Paste when elements are selected; material: existing FloatingSurface/glassSurface and ripple preserved with no nested inner ripple inside PageListPreview; copy: unchanged English labels."
 
@@ -153,6 +163,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "none: shared mobix-core selection hit-testing fix with no visual UI change"
 
@@ -165,6 +176,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "none: format codec, lazy PageSource, and state-sync bug fix with no visual UI change"
 
@@ -177,6 +189,7 @@ level = "task"
 category = "test"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "none: JVM guard tests and docs/guards.md only, no production UI changes"
 
@@ -189,6 +202,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged glass/rim tokens (floatingRim converted to drawWithCache); states: unchanged five states; parity: Android-only animation/render/build optimization, no desktop UI changes"
 
@@ -201,6 +215,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "tokens: 16.dp top and bottom padding matching ToolbarMenu + OverflowSheetBody; tests: ChromeGeometryGuardTest and DocsGuardTest passed"
 
@@ -213,6 +228,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: truly opaque ModernTheme.glassSurface.copy(alpha = 1f); tokens: 10dp corner, 6dp verticalGap, 30dp rows, 16dp icons, bodyMedium; glyph: wider twin-pane MIRROR_PANE path in ChromeGlyphs; tests: UI guard tests passed (34/35, pre-existing long-function ceilings only)"
 
@@ -225,6 +241,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "parity: both Android and Windows desktop switch to Select and keep the new math block selected; tests: Android unit/guard tests and desktop createDistributable succeeded"
 
@@ -237,6 +254,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: opaque ModernTheme.glassSurface matching TabChip; tokens: 14dp corner radius, 28dp rows, 16dp icons, bodySmall; glyph: open MOVE_TO_PANE and MIRROR_PANE paths in ChromeGlyphs; copy: Move to split / Mirror in split; tests: TabTransferLabelsTest and UI guard tests passed"
 
@@ -249,6 +267,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: preserved glass ToolbarMenu panel; tokens: bodyMedium with Normal weight and onSurfaceVariant tint; glyph: ChromeGlyph.MOVE_TO_PANE and MIRROR_PANE redrawn on integer 24x24 grid for crisp rendering at 20dp; states: unchanged rounded clip-before-click row feedback; copy: unchanged English labels; tests: 73/74 unit guard tests pass (ChromeGeometryGuardTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, TypeContractGuardTest, ShapeFeedbackTest, DocsGuardTest)"
 
@@ -261,6 +280,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: frosted ToolbarMenu (tight=true, rememberPopupPanelColor); tokens: MaterialTheme colorScheme onSurface/onSurfaceVariant and DesignTokens spacing; glyph: new shared ChromeGlyph.MOVE_TO_PANE and ChromeGlyph.MIRROR_PANE (monochromatic, flipped for pane 2 -> 1); states: RoundedCornerShape(8.dp) clipped before clickable ripple; copy: English preserved; tests: 8/8 UI, docs, and structure guard suites passed."
 
@@ -273,6 +293,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: composited existing TabChipFillDark/TabChipFillLight tokens over rememberGlassSurfaceColor(); tokens: reused TabChipFillDark, TabChipFillLight, TopBarToolDivider(air=4.dp); glyph: unchanged; states: smooth alpha fade on AudioMiniCapsule and split divider during search open; copy: unchanged; keyboard: unchanged; parity: Android-only header overlay; docs: no doc contract changed; tests: 8/8 UI guard, docs, and structure unit tests pass"
 
@@ -285,6 +306,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "tokens: replaced SemiBold with Medium in EditorExportSheet/EditorOverlays; states: symmetric split divider spacing and vertical centering; tests: TypeContractGuardTest, ShapeFeedbackTest, ChromeGeometryGuardTest, DocsGuardTest, SourceStructureTest, GlassControlBorderGuardTest, ColorContractGuardTest, MotionContractGuardTest passed"
 
@@ -297,6 +319,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "states: pane-exit merges tabs into single strip and keeps focused tab active; docs: updated docs/document-session.md; tests: TabSessionsTest, SplitLayoutTest, DocsGuardTest, SourceStructureTest, DocClaimsTest passed"
 
@@ -309,6 +332,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: Unified split-view tabs on full-view TabChip/AddTabButton glass pill with 1dp hairline/primary accent border and draw-phase bandClosingEdge/frameClosingEdge fade; states: Focused vs unfocused active tab border, ink, dirty dot, and + tint animate smoothly on DesignTokens.FADE_TRANSITION_MS while preserving TabCloseButton CircleShape clip before clickable; parity: Android-only split chrome follow-up leaving desktop unchanged; docs: Updated docs/chrome.md (296 lines) and docs/document-session.md (287 lines); tests: SplitLayoutTest, PageCounterTest, SourceStructureTest, ChromeGeometryGuardTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, CanvasFluidityGuardTest passed (pre-existing HEAD failures in EditorExportSheet.kt, EditorOverlays.kt, EditorOverflowViews.kt untouched)."
 
@@ -321,6 +345,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: borderless monolithic slab for header/rail/split tabs with 4dp closing-edge fade, 6dp open desk gap, frosted ToolbarMenu/GlassFilterChip grip popover and CompactViewportPill; tokens: shared DesignTokens fade/corner/dot/shadow tokens with zero raw hex; glyph: ChromeGlyph.SWAP_VERT (rotated 90 deg), CLOSE, ADD reused; states: animated focus colors, hover/press clipped to shape, magnetic drag detents and ratio HUD; copy: English labels (Swap panes, Exit split view, Resize split, Reset split); docs: updated docs/chrome.md and docs/document-session.md within 300-line ceiling; tests: SplitLayoutTest, PageCounterTest, SourceStructureTest, ChromeGeometryGuardTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest, GlassControlBorderGuardTest, MotionContractGuardTest, CanvasFluidityGuardTest pass"
 
@@ -333,6 +358,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged; tokens: existing padding tokens; glyph: unchanged; states: unchanged; copy: unchanged; parity: android-only overflow menu; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable PASS"
 
@@ -345,6 +371,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: FloatingSurface + floatingRim; tokens: RoundedCornerShape(18.dp), ModalScrim token, DesignTokens.GlassMotion.SurfaceRole.DIALOG; glyph: existing Back chevron nudged flush left; states: animating enter/exit, long/short filename ellipsis; copy: verb + stripped filename; parity: android-only editor overlay/menu; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable PASS"
 
@@ -357,6 +384,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged overflow sheet floating surface; tokens: existing spacing tokens; glyph: removed trailing chevron from Save As rows; states: enabled/disabled unchanged; copy: unchanged; parity: android-only overflow menu; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable PASS"
 
@@ -369,6 +397,7 @@ level = "task"
 category = "chore"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "none: Gradle build configuration only, no UI change"
 
@@ -381,6 +410,7 @@ level = "task"
 category = "chore"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "none: build tooling and Gradle properties only, no UI change"
 
@@ -393,6 +423,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged grouped sheet surface; tokens: MaterialTheme typography and rememberChromeInk; states: preserves disabled read-only dimming; copy: concise English labels without redundant format words or trailing periods; tests: DocsGuardTest and SourceStructureTest pass"
 
@@ -405,6 +436,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged flat header on sheet glass surface; tokens: unchanged MaterialTheme and rememberChromeInk tokens; states: preserves unsaved dot and read-only Share tint; copy: concise title and format/page metadata without duplicate extension or PDF label; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest pass"
 
@@ -417,6 +449,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: flat header directly on existing sheet glass surface; tokens: uses MaterialTheme typography and rememberChromeInk tokens; states: preserves unsaved dot and read-only Share tint; copy: concise English PDF and X/Y metadata; tests: NewDocumentFormatTest, DocsGuardTest, SourceStructureTest pass"
 
@@ -429,6 +462,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "tokens: primary accent restored for Share action and transparent background on SaveControl; states: disabled alpha preserved on Share and CompactSwitchPill."
 
@@ -441,6 +475,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "tokens: neutral ink/surface monochrome badges replacing DocumentRed and accent-tinted boxes; copy: concise English labels (PDF Document, PNG Image, SVG Vector, Embed PDF) with no truncation; states: disabled alpha preserved for read-only mode; glyph: ChromeGlyph.PDF/NEW/OPEN/SAVE_AS/EXPORT reused."
 
@@ -453,6 +488,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: naked header glyph with primaryContainer active plate and standard SheetSwitchRow; tokens: reused existing 36/32dp sizing and chrome ink; copy: English labels Sidebar and Split view; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, FloatingBarDividerGuardTest passed"
 
@@ -465,6 +501,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: preserved frameless header band; tokens: derived from SideToolbarModernTotalWidth and SideToolbarModernSlot; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest pass."
 
@@ -477,6 +514,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: preserved frameless header band; tokens: reused SideToolbarModernTotalWidth; tests: DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest pass."
 
@@ -489,6 +527,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unified header band fill with no extra rims; tokens: added DesignTokens.TOOL_DIVIDER_DOT_SIZE_DP (3 dp) read by both shells; parity: matching dot separators in Android and desktop tool strips and toolbar-order settings; docs: updated docs/interface-contract.md; tests: mobix-core:test, ToolStripsTest, ToolSlotClickTest, ToolbarOrderTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, ChromeGeometryGuardTest, FloatingBarDividerGuardTest pass."
 
@@ -501,6 +540,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "states: active width slot and line-style highlight refresh immediately after restyle and match pressure-sensitive strokes; parity: both Android and Desktop consume SelectionStyleSummary.matchWidthSlot; tests: SelectionStyleSummaryTest, Android guard suite (139), desktop tests pass."
 
@@ -513,6 +553,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: unchanged; tokens: activeSlot/accent hairline & glassControlBorder; glyph: unchanged; copy: unchanged; tests: SelectionStyleSummaryTest, desktop test suite, Android guards"
 
@@ -525,6 +566,7 @@ level = "task"
 category = "feature"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: floating panel/capsule unchanged; tokens: shared PenPalette + hairline glassControlBorder/DesktopTheme.hairline on choice chips; glyph: 4 LineStyle vector glyphs; copy: UK English tooltips/descriptions; tests: SelectionRestyleLineStyleTest, desktop test suite, Android guards incl. FloatingBarDividerGuardTest & InteractionContractGuardTest"
 
@@ -537,6 +579,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "material: flat desktop bands and Android glass tokens aligned (PageCounter/ZoomBadge tonalElevation=0.dp, hairlineBorder, CAPSULE_CORNER_RADIUS_DP); tokens: TextFormattingFlyouts uses DesktopTheme.label/numeric and INK_MATRIX[0][0], drag ghosts use ReorderTokens.LIFT_ELEVATION_DP; glyph: ChromeGlyph.CHEVRON_* replaces Material Filled/Outlined KeyboardArrow* in AboutSection, SettingsScreen, and WorkspaceSection; copy: concise English sentence case with UK spelling across desktop and Android; tests: 1311/1311 desktop tests, StatusBandTest, DocsGuardTest, SourceStructureTest, ColorContractGuardTest, GlassControlBorderGuardTest, ChromeGeometryGuardTest, PageCounterTest, :desktop:createDistributable, signed release APK updated on Google Drive."
 
@@ -549,6 +592,7 @@ level = "task"
 category = "bug"
 created = 2026-12-20
 completed = 2026-12-20
+release = "2.7.2"
 tags = []
 design = "parity: Android and Desktop floating selection bars both clamp to safe chrome insets and measured size with edge-aware flip; states: selection bar, paste-only pill, and Recolour/Width submenus stay fully visible and scrollable/flipped near all four edges"
 

@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: twelve answers and a pointer each. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.7.1** and desktop **1.7.1**.
+This page is true for Android **2.7.2** and desktop **1.7.1**.
 
 - **Can I open my notebook in Xournal++?** Yes, if saved as `.xopp`. Saving as `.mobix` preserves living STEM objects, which Xournal++ cannot read ([Migration guide](guide-xournalpp-migration.md)).
 - **Can I sync between devices?** No built-in sync exists. If a cloud folder creates a conflict copy, MobiXournal runs a silent three-way merge when opening ([Capabilities & Limitations](guide-limitations.md)).

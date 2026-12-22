@@ -4,7 +4,7 @@
 
 _A guide page for Android and Windows: recording voice notes and playing them back from strokes. The internal map is [architecture.md](architecture.md)._
 
-This page is true for Android **2.7.1** and desktop **1.7.1**.
+This page is true for Android **2.7.2** and desktop **1.7.1**.
 
 ## Record a voice note
 
