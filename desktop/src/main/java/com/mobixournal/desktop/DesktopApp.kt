@@ -10,6 +10,7 @@ import com.mobixournal.desktop.ink.dialWheelZoom
 import com.mobixournal.desktop.io.askExportPdfPages
 import com.mobixournal.desktop.io.askImportPdf
 import com.mobixournal.desktop.ink.DesktopTablet
+import com.mobixournal.desktop.ink.TabletEventLog
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.audio.DesktopAudioSettings
 import com.mobixournal.desktop.io.DesktopDropTarget
@@ -347,9 +348,29 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
                 }
             },
             onClick = { EventQueue.invokeLater { notches.reset(); state.dialFit() } },
-            log = { println("MobiXournal tablet: $it") },
+            log = { message ->
+                println("MobiXournal tablet: $message")
+                TabletEventLog.log(message)
+            },
             prefer = penStream,
             area = windowArea,
+            onReconnect = {
+                EventQueue.invokeLater {
+                    val hadPan = state.panMode
+                    val hadRingOpen = state.ring.open != null
+                    val hadRingHeld = state.ring.pressHeld
+                    state.panMode = false
+                    state.ring.release()
+                    state.ring.dismiss()
+                    notches.reset()
+                    if (hadPan || hadRingOpen || hadRingHeld) {
+                        TabletEventLog.log(
+                            "tablet: reset stale state panMode=$hadPan ringOpen=$hadRingOpen " +
+                                "ringHeld=$hadRingHeld tool=${state.tools.current}",
+                        )
+                    }
+                }
+            },
         )
         onDispose { notches.reset(); tablet.close() }
     }

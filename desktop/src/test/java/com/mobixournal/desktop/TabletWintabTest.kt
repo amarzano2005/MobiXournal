@@ -6,7 +6,9 @@ import com.mobixournal.desktop.ink.WintabApi
 import com.mobixournal.desktop.ink.WintabButtons
 import com.mobixournal.desktop.ink.WintabLogContext
 import com.mobixournal.desktop.ink.WintabPacket
+import com.mobixournal.desktop.ink.effectivePressureMax
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.ink.reopenDelayMs
 import com.mobixournal.desktop.tools.Field
 
 import org.junit.Assert.assertEquals
@@ -143,6 +145,22 @@ class TabletWintabTest {
     fun `the inverted cursor is the eraser end`() {
         assertTrue(contact(pressure = 500, pressureMax = 16383, status = WintabApi.TPS_INVERT).eraser)
         assertFalse(contact(pressure = 500, pressureMax = 16383, status = 0).eraser)
+    }
+
+    @Test
+    fun `a pressure reading above the declared range expands the range instead of amplifying`() {
+        assertEquals(16383, effectivePressureMax(declaredMax = 16383, observedPressure = 8000))
+        assertEquals(16383, effectivePressureMax(declaredMax = 8191, observedPressure = 16383))
+        assertEquals(0, effectivePressureMax(declaredMax = 0, observedPressure = 0))
+    }
+
+    @Test
+    fun `reconnect backoff retries and then stops`() {
+        assertEquals(400, reopenDelayMs(0))
+        assertEquals(1000, reopenDelayMs(1))
+        assertEquals(2000, reopenDelayMs(2))
+        assertEquals(4000, reopenDelayMs(3))
+        assertNull(reopenDelayMs(4))
     }
 
     private fun contact(

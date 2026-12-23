@@ -2,6 +2,7 @@ package com.mobixournal.desktop.io
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.shell.PickerType
 import com.mobixournal.desktop.shell.SaveAnswer
+import com.mobixournal.desktop.tools.PointerOwnership
 
 import java.awt.Frame
 import java.io.File
@@ -23,13 +24,14 @@ import java.io.File
 internal object DesktopFilePicker {
 
     /** A document (or anything else) to read: the shell's Open dialog, or Java's. */
-    fun openFile(window: Frame?, title: String, types: List<PickerType>, startIn: File? = null): File? {
-        if (DesktopFilePickerWindows.available) {
-            val native = DesktopFilePickerWindows.open(title, types, startIn)
-            if (native.isSuccess) return native.getOrNull()
+    fun openFile(window: Frame?, title: String, types: List<PickerType>, startIn: File? = null): File? =
+        withPointerHeld {
+            if (DesktopFilePickerWindows.available) {
+                val native = DesktopFilePickerWindows.open(title, types, startIn)
+                if (native.isSuccess) return@withPointerHeld native.getOrNull()
+            }
+            DesktopFilePickerJava.open(window, title, types, startIn)
         }
-        return DesktopFilePickerJava.open(window, title, types, startIn)
-    }
 
     /**
      * A destination to write: `proposedName` sits in the name field, `types` are the rows of the type box,
@@ -42,20 +44,29 @@ internal object DesktopFilePicker {
         proposedName: String,
         startIn: File? = null,
         initialType: Int = 0,
-    ): SaveAnswer? {
+    ): SaveAnswer? = withPointerHeld {
         if (DesktopFilePickerWindows.available) {
             val native = DesktopFilePickerWindows.save(title, types, startIn, proposedName, initialType)
-            if (native.isSuccess) return native.getOrNull()
+            if (native.isSuccess) return@withPointerHeld native.getOrNull()
         }
-        return DesktopFilePickerJava.save(window, title, types, proposedName, startIn, initialType)
+        DesktopFilePickerJava.save(window, title, types, proposedName, startIn, initialType)
     }
 
     /** A **folder** to write a set of files into — the one question AWT could not ask at all. */
-    fun chooseFolder(window: Frame?, title: String, startIn: File? = null): File? {
+    fun chooseFolder(window: Frame?, title: String, startIn: File? = null): File? = withPointerHeld {
         if (DesktopFilePickerWindows.available) {
             val native = DesktopFilePickerWindows.folder(title, startIn)
-            if (native.isSuccess) return native.getOrNull()
+            if (native.isSuccess) return@withPointerHeld native.getOrNull()
         }
-        return DesktopFilePickerJava.folder(window, title, startIn)
+        DesktopFilePickerJava.folder(window, title, startIn)
+    }
+
+    private inline fun <T> withPointerHeld(block: () -> T): T {
+        PointerOwnership.take()
+        try {
+            return block()
+        } finally {
+            PointerOwnership.release()
+        }
     }
 }

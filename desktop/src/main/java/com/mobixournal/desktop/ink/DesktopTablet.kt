@@ -63,6 +63,7 @@ internal class DesktopTablet {
         val onEvent: ((String) -> Unit)?,
         val prefer: PenStream,
         val area: TabletWindowArea?,
+        val onReconnect: (() -> Unit)?,
     )
 
     /** The open request, or null once [close] ran (a queued reopen then has nothing to rebuild). */
@@ -76,6 +77,12 @@ internal class DesktopTablet {
      * unplugged state.
      */
     private var reopenTimer: Timer? = null
+    private var reopenAttempt = 0
+    private var pressureRefreshTimer: Timer? = null
+
+    /** True while the owning window has keyboard/active focus; false while behind a native modal dialog. */
+    @Volatile
+    private var windowFocused = true
 
     /**
      * Windows Ink's reader — also the window procedure Wintab's packets arrive through.
@@ -154,8 +161,9 @@ internal class DesktopTablet {
         onEvent: ((String) -> Unit)? = null,
         prefer: PenStream = PenStream.DEFAULT,
         area: TabletWindowArea? = null,
+        onReconnect: (() -> Unit)? = null,
     ) {
-        val next = Request(window, onRotation, onClick, log, onSample, onEvent, prefer, area)
+        val next = Request(window, onRotation, onClick, log, onSample, onEvent, prefer, area, onReconnect)
         request = next
         attach(next)
     }
@@ -186,7 +194,9 @@ internal class DesktopTablet {
                 // A tablet plugged in after this window opened has no context yet: the driver declared
                 // no pressure axis, so `wintab` is null and every reading would stay the mouse's.
                 if (message == InkUser32.WM_DEVICECHANGE && wParam in DEVICE_CHANGES) {
-                    wanted.onEvent?.invoke("device change w=0x${wParam.toString(16)}")
+                    val event = "device change w=0x${wParam.toString(16)} source=$source wintab=${wintab != null}"
+                    log(event)
+                    wanted.onEvent?.invoke(event)
                     scheduleReopen()
                 }
             },
@@ -202,6 +212,7 @@ internal class DesktopTablet {
                 onSample = wanted.onSample,
                 onEvent = wanted.onEvent,
                 area = wanted.area,
+                windowActive = { windowFocused },
             )
         }
         source = when {
@@ -211,28 +222,35 @@ internal class DesktopTablet {
         }
         dialReader = TabletDial.open(wanted.window, wanted.onRotation, wanted.onClick, log)
         dial = dialReader?.attached == true
-        attachDialFocus(wanted.window)
+        windowFocused = wanted.window.isFocused
+        attachWindowFocus(wanted.window)
+        if (wintab != null) {
+            schedulePressureRefresh()
+        }
     }
 
     /**
-     * Re-assert the dial's own tool whenever this window takes the focus.
-     *
-     * The custom tool is per *context*, not per window: a built-in tool that the reader picked up
-     * elsewhere stays active, and Windows then sends this window no rotation at all. Asking the menu
-     * whether its active tool is still ours — and selecting ours only when it is not — costs one COM call
-     * on a focus change and never fights a tool the reader has just chosen on purpose.
+     * Re-assert the dial's own tool whenever this window takes the focus, and retry Wintab if a previous
+     * reconnect left the window on a fallback stream.
      */
-    private fun attachDialFocus(window: Window) {
+    private fun attachWindowFocus(window: Window) {
         dialFocus?.let { (held, listener) -> held.removeWindowFocusListener(listener) }
         dialFocus = null
-        if (dialReader == null) return
         val listener = object : WindowFocusListener {
             override fun windowGainedFocus(event: WindowEvent?) {
-                val reader = dialReader ?: return
-                if (!reader.isToolActive()) reader.selectTool()
+                windowFocused = true
+                dialReader?.let { reader ->
+                    if (!reader.isToolActive()) reader.selectTool()
+                }
+                val wanted = request ?: return
+                if (wintab == null && wanted.prefer != PenStream.INK) {
+                    scheduleReopen(resetBackoff = true)
+                }
             }
 
-            override fun windowLostFocus(event: WindowEvent?) = Unit
+            override fun windowLostFocus(event: WindowEvent?) {
+                windowFocused = false
+            }
         }
         window.addWindowFocusListener(listener)
         dialFocus = window to listener
@@ -247,28 +265,103 @@ internal class DesktopTablet {
      * returned and on the thread the readers were opened on, so the status the bar shows is written where
      * it always was.
      */
-    private fun scheduleReopen() {
-        val timer = reopenTimer ?: Timer(REOPEN_DEBOUNCE_MS) {
+    private fun scheduleReopen(resetBackoff: Boolean = true) {
+        if (resetBackoff) reopenAttempt = 0
+        val delay = reopenDelayMs(reopenAttempt) ?: return
+        reopenTimer?.stop()
+        val timer = Timer(delay) {
             reopenTimer = null
             val current = request ?: return@Timer
-            detach()
-            attach(current)
+            reopenWintab(current)
+            if (wintab == null && current.prefer != PenStream.INK) {
+                reopenAttempt++
+                scheduleReopen(resetBackoff = false)
+            } else {
+                reopenAttempt = 0
+            }
         }.also {
             it.isRepeats = false
             reopenTimer = it
         }
-        timer.restart()
+        timer.start()
+    }
+
+    /**
+     * Reopen only the Wintab context (and dial if missing), keeping the Win32 `WndProc` subclass,
+     * `TabletInk` and `TabletWheel` alive so device-change bursts never rip out the message hook mid-event.
+     */
+    private fun reopenWintab(wanted: Request) {
+        if (ink == null) {
+            wanted.log("tablet: ink window procedure missing, doing full re-attach")
+            detach()
+            attach(wanted)
+            wanted.onReconnect?.invoke()
+            return
+        }
+        pressureRefreshTimer?.stop()
+        pressureRefreshTimer = null
+        val previousWintab = wintab
+        val hadWintab = previousWintab != null
+        wintab = null
+        previousWintab?.close()
+        wintab = if (wanted.prefer == PenStream.INK) {
+            null
+        } else {
+            TabletWintab.open(
+                wanted.window,
+                wanted.log,
+                onSample = wanted.onSample,
+                onEvent = wanted.onEvent,
+                area = wanted.area,
+                windowActive = { windowFocused },
+            )
+        }
+        val previousSource = source
+        source = when {
+            wintab != null -> PenSource.WINTAB
+            ink != null -> PenSource.INK
+            else -> PenSource.MOUSE
+        }
+        if (dialReader == null) {
+            dialReader = TabletDial.open(wanted.window, wanted.onRotation, wanted.onClick, wanted.log)
+            dial = dialReader?.attached == true
+        }
+        wanted.log(
+            "tablet: reopen attempt=$reopenAttempt hadWintab=$hadWintab " +
+                "hasWintab=${wintab != null} source=$previousSource->$source",
+        )
+        if (wintab != null) {
+            schedulePressureRefresh()
+        }
+        wanted.onReconnect?.invoke()
+    }
+
+    /** Re-query `DVC_NPRESSURE` shortly after opening in case the driver finished enumerating late. */
+    private fun schedulePressureRefresh() {
+        pressureRefreshTimer?.stop()
+        pressureRefreshTimer = Timer(PRESSURE_REFRESH_MS) {
+            pressureRefreshTimer = null
+            wintab?.refreshPressureMax()
+        }.also {
+            it.isRepeats = false
+            it.start()
+        }
     }
 
     fun close() {
         request = null
         reopenTimer?.stop()
         reopenTimer = null
+        reopenAttempt = 0
+        pressureRefreshTimer?.stop()
+        pressureRefreshTimer = null
         detach()
     }
 
     /** Close every reader and forget what they had read. */
     private fun detach() {
+        pressureRefreshTimer?.stop()
+        pressureRefreshTimer = null
         dialFocus?.let { (window, listener) -> window.removeWindowFocusListener(listener) }
         dialFocus = null
         dialReader?.close()
@@ -284,8 +377,8 @@ internal class DesktopTablet {
     }
 
     private companion object {
-        /** A plug-in raises two or three messages; one rebuild is what the window needs. */
-        const val REOPEN_DEBOUNCE_MS = 400
+        /** Follow-up pressure range check after opening a Wintab context. */
+        const val PRESSURE_REFRESH_MS = 1000
 
         /** The device-tree messages that mean the readers should be rebuilt. */
         val DEVICE_CHANGES = setOf(
@@ -295,3 +388,13 @@ internal class DesktopTablet {
         )
     }
 }
+
+/** Backoff delays in ms after a device-tree change while a driver finishes initializing. */
+internal fun reopenDelayMs(attempt: Int): Int? =
+    when (attempt) {
+        0 -> 400
+        1 -> 1000
+        2 -> 2000
+        3 -> 4000
+        else -> null
+    }

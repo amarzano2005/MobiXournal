@@ -64,11 +64,33 @@ class DesktopSidebarTest {
         state.open(pages("single.mobix", 2))
         assertTrue("another document starts on its own rule, not on the last choice", state.sidebarVisible)
 
+        state.toggleSidebar()
+        assertFalse("Ctrl+B hides the second document's pages too", state.sidebarVisible)
+
         state.tabs.activate(0)
-        assertFalse("and the notebook still remembers what was asked of it", state.sidebarVisible)
+        assertFalse("and the first notebook still remembers what was asked of it", state.sidebarVisible)
 
         state.toggleSidebar()
         assertTrue("which is a decision the user can take back", state.sidebarVisible)
+
+        state.tabs.activate(1)
+        assertFalse("without forgetting the second document's own choice", state.sidebarVisible)
+    }
+
+    @Test
+    fun `a manual sidebar choice survives saving the tab to a new file`() {
+        val state = DesktopShellState()
+        val original = pages("draft.mobix", 3)
+        val savedAs = temp.newFile("renamed.mobix")
+        SyntheticNotebook.write(savedAs, SyntheticNotebook.pages(3))
+
+        state.open(original)
+        assertTrue(state.sidebarVisible)
+        state.toggleSidebar()
+        assertFalse(state.sidebarVisible)
+
+        state.active!!.rehome(savedAs)
+        assertFalse("renaming the tab's file must not reset its sidebar choice", state.sidebarVisible)
     }
 
     private fun pages(name: String, count: Int): File = temp.newFile(name).also { file ->

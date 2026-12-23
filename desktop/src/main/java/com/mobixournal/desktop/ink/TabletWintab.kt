@@ -267,7 +267,8 @@ internal class TabletWintab private constructor(
     /** How the driver's system y maps onto Windows screen pixels. */
     private val screenY: ScreenYMapping,
     /** The driver's full-scale pressure reading, 0 when it declares pressure but no range. */
-    private val pressureMax: Int,
+    @Volatile
+    private var pressureMax: Int,
     /**
      * Whether the context is the **system** one, whose coordinates are screen pixels.
      *
@@ -279,6 +280,8 @@ internal class TabletWintab private constructor(
     private val log: (String) -> Unit,
     private val onSample: ((PenContact) -> Unit)?,
     private val onEvent: ((String) -> Unit)?,
+    /** True while the owning window is focused; unfocused packets clear contact without starting strokes. */
+    private val windowActive: () -> Boolean = { true },
 ) : PenContactStream, PenPacketSource, AutoCloseable {
 
     @Volatile
@@ -338,9 +341,42 @@ internal class TabletWintab private constructor(
         }
     }
 
+    /** Re-read `DVC_NPRESSURE.axMax` from the driver; updates [pressureMax] when the range changed. */
+    fun refreshPressureMax(): Int {
+        val axis = WintabAxis()
+        val bytes = runCatching {
+            api.WTInfoA(WintabApi.WTI_DEVICES, WintabApi.DVC_NPRESSURE, axis.pointer)
+        }.getOrDefault(0)
+        if (bytes <= 0) return pressureMax
+        axis.read()
+        val previous = pressureMax
+        if (axis.axMax > 0 && axis.axMax != previous) {
+            pressureMax = axis.axMax
+            log("wintab: pressure range updated 0..$previous -> 0..${axis.axMax}")
+        }
+        return pressureMax
+    }
+
     private fun consume(packet: WintabPacket) {
         val word = packet.buttons and WintabApi.BUTTON_WORD_MASK
         val buttons = WintabButtons.of(packet.buttons)
+        if (!windowActive()) {
+            latest = null
+            if (wasTip) {
+                val lift = PenContact.of(packet, pressureMax, System.nanoTime())
+                emit(packet, lift, tip = false, near = false, barrel = false)
+            }
+            lastButtons = -1
+            return
+        }
+        if (packet.pressure > pressureMax && pressureMax > 0) {
+            val refreshed = refreshPressureMax()
+            val adjusted = effectivePressureMax(refreshed, packet.pressure)
+            if (adjusted > refreshed) {
+                pressureMax = adjusted
+                log("wintab: pressure reading ${packet.pressure} exceeded range, raised to 0..$adjusted")
+            }
+        }
         val onGlass = buttons.tip || packet.pressure > 0
         val inProximity = packet.status and WintabApi.TPS_PROXIMITY != 0
         if (inProximity) sawProximity = true
@@ -431,6 +467,8 @@ internal class TabletWintab private constructor(
     override fun close() {
         runCatching { api.WTClose(context) }
         latest = null
+        wasTip = false
+        lastButtons = -1
     }
 
     companion object {
@@ -454,6 +492,8 @@ internal class TabletWintab private constructor(
             onEvent: ((String) -> Unit)? = null,
             /** The part of the surface to map, or null for the driver's system context. */
             area: TabletWindowArea? = null,
+            /** True while the owning window is focused; unfocused packets do not draw. */
+            windowActive: () -> Boolean = { true },
         ): TabletWintab? {
             val api = runCatching {
                 Native.load("wintab32", WintabApi::class.java) as WintabApi
@@ -496,6 +536,8 @@ internal class TabletWintab private constructor(
                 log("wintab: WTOpenA refused")
                 return null
             }
+            val discarded = flushStalePackets(api, handle)
+            if (discarded > 0) log("wintab: flushed $discarded stale queued packet(s) on open")
             val systemSpace = narrow == null
             if (!systemSpace) log("wintab: ${area?.describe()}, mapped onto the window's client area")
             val user32 = runCatching {
@@ -523,8 +565,26 @@ internal class TabletWintab private constructor(
             }.onFailure { log("wintab: window geometry unavailable (${it.message})") }
             return TabletWintab(
                 api, user32, hwnd, handle, screenY, pressure.axMax, systemSpace, log, onSample, onEvent,
+                windowActive = windowActive,
             )
         }
+
+        /** Drain any leftover packets queued by the driver immediately after opening a context. */
+        private fun flushStalePackets(api: WintabApi, context: Pointer): Int {
+            val size = WintabPacket().size()
+            val buffer = com.sun.jna.Memory((size * MAX_BATCH).toLong())
+            var total = 0
+            repeat(MAX_FLUSH_PASSES) {
+                val read = runCatching { api.WTPacketsGet(context, MAX_BATCH, buffer) }.getOrDefault(0)
+                if (read <= 0) return total
+                total += read
+                if (read < MAX_BATCH) return total
+            }
+            return total
+        }
+
+        /** Maximum drain passes on open so a noisy driver cannot stall the UI thread. */
+        private const val MAX_FLUSH_PASSES = 8
 
         /**
          * Narrow [context] to [area] and answer true, or answer false with the reason logged.
@@ -582,6 +642,9 @@ internal class TabletWintab private constructor(
  * held upright — and `TPS_INVERT` is the eraser end. Azimuth 0 is `away from the user`, the same
  * convention as Windows Ink's, so a stroke drawn under either reader leans the same way.
  */
+internal fun effectivePressureMax(declaredMax: Int, observedPressure: Int): Int =
+    maxOf(declaredMax, observedPressure)
+
 internal fun PenContact.Companion.of(
     packet: WintabPacket,
     pressureMax: Int,

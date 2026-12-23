@@ -332,21 +332,23 @@ internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): Selecti
 }
 
 internal class DesktopSidebar {
-    private var choice by mutableStateOf<Choice?>(null)
+    private val choices = java.util.WeakHashMap<DesktopTab, Boolean>()
+    private var revision by mutableStateOf(0)
 
     fun shows(tab: DesktopTab?, policy: SidebarPolicy = SidebarPolicy.DEFAULT): Boolean {
         if (policy == SidebarPolicy.NEVER) return false
-        val chosen = choice
-        if (tab != null && chosen?.key == tab.key) return chosen.visible
+        @Suppress("UNUSED_EXPRESSION")
+        revision
+        val chosen = if (tab != null) choices[tab] else null
+        if (chosen != null) return chosen
         return if (policy == SidebarPolicy.ALWAYS) true else pageListWorthShowing(tab?.pageCount)
     }
 
     fun toggle(tab: DesktopTab?, policy: SidebarPolicy = SidebarPolicy.DEFAULT) {
-        val visible = !shows(tab, policy)
-        choice = if (tab == null) null else Choice(tab.key, visible)
+        if (tab == null) return
+        choices[tab] = !shows(tab, policy)
+        revision++
     }
-
-    private data class Choice(val key: String, val visible: Boolean)
 }
 
 internal fun pageListWorthShowing(pageCount: Int?): Boolean = (pageCount ?: 0) > 1
