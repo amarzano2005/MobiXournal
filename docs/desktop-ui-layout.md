@@ -15,24 +15,21 @@ scaling a mobile touch interface up produces clumsy, oversized controls. The win
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ [≡] [Notebook 1 ×] [Notebook 2 ×] [+]           [⌕] [↶] [↷] [Save] [Export PDF]    │  header band
+│ File  Edit  View  Page  Help                                                          │  menu bar (24 dp)
+├───────────────────────────────────────────────────────────────────────────────────────┤
+│ [Notebook 1 ×] [Notebook 2 ×] [+]           [Pages][Layers] [⌕] [↶] [↷] [Save] [PDF] │  header band (40 dp)
 ├─────────┬─────────────────────────────────────────────────────────────────────────────┤
 │ Sidebar │                                CANVAS                                       │
 │ Pages   │                                                                             │
 │ [Ctrl+B]│                                                                             │
 ├─────────┴─────────────────────────────────────────────────────────────────────────────┤
-│ Page 1 / 6    100%    fit width                                 notebook.mobix        │  status bar
+│ Page 1 / 6    100%    fit width                                 notebook.mobix        │  status bar (24 dp)
 └───────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 1. Window layout & workspace panes
-- **Header band, 40 dp** (the token: it carries the tabs *and* the file commands): one flat 28 dp tab per
-  open document (each keeps its page, zoom and fit) in a list that scrolls sideways, the `+` outside it, and
-  right of them the document's two doors — **Pages** and **Layers** —, the 200 dp search field, **undo,
-  redo, Save, PDF**. Every command is a 28 dp icon button with an English tooltip and its accelerator; the
-  groups are separated by a 1 dp hairline with 8 dp of air either side, never by a capsule (§1 of the
-  contract). **Pages** is the tablet's page section — add, remove, step, format, paper — **Layers** the page's
-  stack with the manager's edits ([search.md](search.md), [desktop-workstation.md](desktop-workstation.md)).
+- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits directly above the 40 dp header as an opaque band with a 1 dp bottom hairline, offering **File / Edit / View / Page / Help** dropdowns via `GlassPopup` (`MenuSurface`) reusing `MenuRow` / `MenuDivider` / `MenuMetrics`. `F10` or an isolated `Alt` tap arms the bar (underlining `F/E/V/P/H`), arrow keys/`Enter`/`Esc` navigate menus and enabled rows, and conflict-free `Alt+F / Alt+V / Alt+P` open File/View/Page directly after `ShortcutTable` lookup so `Alt+E` (`TOGGLE_ERASER`) and `Alt+H` (`TOGGLE_HAND`) keep their tool-toggle defaults.
+- **Header band, 40 dp** (tabs *and* file commands, no hamburger button now that the menu bar owns global commands): one flat 28 dp tab per open document (each keeps its page, zoom and fit; right-click opens `TabContextMenu.kt` with Close, Close others, Rename, Save, Save As, Export PDF, Copy path) in a list that scrolls sideways, the `+` outside it, and right of them **Pages** and **Layers**, the 200 dp search field, **undo, redo, Save, PDF**. Every command is a 28 dp icon button with an English tooltip and its accelerator; groups are separated by a 1 dp hairline with 8 dp of air either side. **Pages** holds the page menu, **Layers** the layer stack ([search.md](search.md), [desktop-workstation.md](desktop-workstation.md)).
 - **Collapsible navigation sidebar (`Ctrl+B`)**: one sidebar, two views chosen by a persistent **Pages /
   Bookmarks** switch that each tab remembers, with the **Manage pages** button (`ChromeGlyph.SWAP_VERT`) beside
   the switch while **Pages** is active on multi-page documents. **Pages** holds the thumbnails, the current page's layers (with an

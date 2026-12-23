@@ -1,0 +1,220 @@
+package com.mobixournal.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.ShortcutTable
+import com.mobixournal.desktop.shell.DesktopMenuBar
+import com.mobixournal.desktop.shell.DesktopMenuBarActions
+import com.mobixournal.desktop.shell.DesktopMenuBarState
+import com.mobixournal.desktop.shell.DesktopMenuId
+import com.mobixournal.desktop.shell.MenuBarDropdownPanel
+import com.mobixournal.desktop.shell.MenuBarEntry
+import com.mobixournal.desktop.shell.MenuBarMetrics
+import com.mobixournal.desktop.shell.MenuMetrics
+import com.mobixournal.desktop.shell.PageMenuActions
+import com.mobixournal.desktop.shell.ShellCommand
+import com.mobixournal.desktop.shell.buildMenuItems
+import com.mobixournal.desktop.shell.mnemonicLabel
+import com.mobixournal.desktop.shell.shellCommand
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalComposeUiApi::class)
+class DesktopMenuBarTest {
+
+    @Test
+    fun `alt E and alt H stay with shortcut table while F V P allow direct alt fallback`() {
+        val defaults = ShortcutTable.defaults()
+        assertEquals(ShellCommand.TOGGLE_ERASER, shellCommand(defaults, Key.E, ctrl = false, shift = false, alt = true))
+        assertEquals(ShellCommand.TOGGLE_HAND, shellCommand(defaults, Key.H, ctrl = false, shift = false, alt = true))
+        assertNull(DesktopMenuId.EDIT.directAltKey)
+        assertNull(DesktopMenuId.HELP.directAltKey)
+        assertEquals(Key.F, DesktopMenuId.FILE.directAltKey)
+        assertEquals(Key.V, DesktopMenuId.VIEW.directAltKey)
+        assertEquals(Key.P, DesktopMenuId.PAGE.directAltKey)
+    }
+
+    @Test
+    fun `F10 and isolated Alt tap arm the menu bar while Alt chord does not`() {
+        val state = DesktopMenuBarState()
+        assertTrue(state.handleKey(Key.F10, KeyEventType.KeyDown))
+        assertTrue(state.armed)
+        assertEquals(0, state.focusedIndex)
+        assertTrue(state.handleKey(Key.Escape, KeyEventType.KeyDown))
+        assertFalse(state.isActive)
+
+        // Isolated Alt tap arms the bar on KeyUp.
+        assertFalse(state.handleKey(Key.AltLeft, KeyEventType.KeyDown))
+        assertTrue(state.handleKey(Key.AltLeft, KeyEventType.KeyUp))
+        assertTrue(state.armed)
+
+        // Pressing another key while Alt is held cancels the tap.
+        assertTrue(state.handleKey(Key.Escape, KeyEventType.KeyDown))
+        assertFalse(state.handleKey(Key.AltLeft, KeyEventType.KeyDown))
+        assertFalse(state.handleKey(Key.B, KeyEventType.KeyDown, alt = true))
+        assertFalse(state.handleKey(Key.AltLeft, KeyEventType.KeyUp))
+        assertFalse(state.isActive)
+    }
+
+    @Test
+    fun `armed menu bar opens menus via bare F E V P H and navigates enabled items`() {
+        var undoCalls = 0
+        var aboutCalls = 0
+        val actions = DesktopMenuBarActions(
+            hasTab = true,
+            canUndo = false,
+            canRedo = true,
+            onUndo = { undoCalls++ },
+            onAbout = { aboutCalls++ },
+        )
+        val itemsFor: (DesktopMenuId) -> List<MenuBarEntry> = { id -> buildMenuItems(id, actions) }
+        val state = DesktopMenuBarState()
+
+        state.handleKey(Key.F10, KeyEventType.KeyDown, itemsFor = itemsFor)
+        assertTrue(state.handleKey(Key.E, KeyEventType.KeyDown, itemsFor = itemsFor))
+        assertEquals(DesktopMenuId.EDIT, state.openMenu)
+        // Undo (index 0) is disabled, so highlight lands on Redo (index 1).
+        assertEquals(1, state.highlightedItem)
+
+        // Moving right wraps across top-level menus.
+        assertTrue(state.handleKey(Key.DirectionRight, KeyEventType.KeyDown, itemsFor = itemsFor))
+        assertEquals(DesktopMenuId.VIEW, state.openMenu)
+        assertTrue(state.handleKey(Key.DirectionLeft, KeyEventType.KeyDown, itemsFor = itemsFor))
+        assertEquals(DesktopMenuId.EDIT, state.openMenu)
+
+        // Enter on disabled Undo does nothing; opening Help and stepping to About runs it.
+        state.highlight(0)
+        state.handleKey(Key.Enter, KeyEventType.KeyDown, itemsFor = itemsFor)
+        assertEquals(0, undoCalls)
+
+        state.dismiss()
+        state.handleKey(Key.F10, KeyEventType.KeyDown, itemsFor = itemsFor)
+        state.handleKey(Key.H, KeyEventType.KeyDown, itemsFor = itemsFor)
+        assertEquals(DesktopMenuId.HELP, state.openMenu)
+        // Shortcuts (0) -> Pen params (1) -> Updates (2) -> About (3)
+        repeat(3) { state.handleKey(Key.DirectionDown, KeyEventType.KeyDown, itemsFor = itemsFor) }
+        state.handleKey(Key.Enter, KeyEventType.KeyDown, itemsFor = itemsFor)
+        assertEquals(1, aboutCalls)
+        assertFalse(state.isActive)
+    }
+
+    @Test
+    fun `direct Alt fallback opens File View and Page only`() {
+        val state = DesktopMenuBarState()
+        assertFalse(state.handleDirectAlt(Key.E, KeyEventType.KeyDown, alt = true))
+        assertFalse(state.handleDirectAlt(Key.H, KeyEventType.KeyDown, alt = true))
+        assertTrue(state.handleDirectAlt(Key.F, KeyEventType.KeyDown, alt = true))
+        assertEquals(DesktopMenuId.FILE, state.openMenu)
+        assertTrue(state.handleDirectAlt(Key.V, KeyEventType.KeyDown, alt = true))
+        assertEquals(DesktopMenuId.VIEW, state.openMenu)
+        assertTrue(state.handleDirectAlt(Key.P, KeyEventType.KeyDown, alt = true))
+        assertEquals(DesktopMenuId.PAGE, state.openMenu)
+    }
+
+    @Test
+    fun `menu availability tracks document and page state`() {
+        val empty = buildMenuItems(DesktopMenuId.FILE, DesktopMenuBarActions())
+            .filterIsInstance<MenuBarEntry.Item>()
+            .associateBy { it.id }
+        assertTrue(empty.getValue("new").enabled)
+        assertTrue(empty.getValue("open").enabled)
+        assertFalse(empty.getValue("save").enabled)
+        assertFalse(empty.getValue("export_pdf").enabled)
+        assertFalse(empty.getValue("close_tab").enabled)
+
+        val pageItems = buildMenuItems(
+            DesktopMenuId.PAGE,
+            DesktopMenuBarActions(
+                hasTab = true,
+                pages = PageMenuActions(canManage = true, canStep = true, canRemove = true, page = 0, pageCount = 2),
+            ),
+        ).filterIsInstance<MenuBarEntry.Item>().associateBy { it.id }
+        assertFalse(pageItems.getValue("prev_page").enabled)
+        assertTrue(pageItems.getValue("next_page").enabled)
+        assertTrue(pageItems.getValue("manage_pages").enabled)
+    }
+
+    @Test
+    fun `mnemonic label underlines only when active`() {
+        assertTrue(mnemonicLabel("File", 'F', underline = false).spanStyles.isEmpty())
+        val underlined = mnemonicLabel("Edit", 'E', underline = true)
+        assertEquals(1, underlined.spanStyles.size)
+        assertEquals(0, underlined.spanStyles.first().start)
+        assertEquals(1, underlined.spanStyles.first().end)
+    }
+
+    @Test
+    fun `menu bar and dropdown panel render cleanly`() {
+        val state = DesktopMenuBarState()
+        val actions = DesktopMenuBarActions(hasTab = true, canSave = true, canExport = true, canUndo = true)
+        val barScene = ImageComposeScene(900, MenuBarMetrics.height.value.toInt(), Density(1f)) {
+            Box(Modifier.size(900.dp, MenuBarMetrics.height).background(DesktopTheme.desk)) {
+                DesktopMenuBar(state, actions)
+            }
+        }
+        val barBytes = try {
+            Snapshot.sendApplyNotifications()
+            requireNotNull(barScene.render().encodeToData()?.bytes)
+        } finally {
+            barScene.close()
+        }
+        File("build/desktop-render/desktop-menu-bar.png").apply { parentFile?.mkdirs() }.writeBytes(barBytes)
+        assertTrue(barBytes.isNotEmpty())
+
+        var activated = 0
+        val fileItems = buildMenuItems(
+            DesktopMenuId.FILE,
+            actions.copy(onNew = { activated++ }),
+            documentRed = DesktopTheme.documentRed,
+        )
+        val panelHeight = 400
+        val dropScene = ImageComposeScene(MenuMetrics.width.value.toInt(), panelHeight, Density(1f)) {
+            Box(Modifier.size(MenuMetrics.width, panelHeight.dp).background(DesktopTheme.desk)) {
+                MenuBarDropdownPanel(items = fileItems, highlightedItem = 0, onActivate = { it.onClick() })
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            val bytes = requireNotNull(dropScene.render().encodeToData()?.bytes)
+            File("build/desktop-render/desktop-menu-bar-file.png").apply { parentFile?.mkdirs() }.writeBytes(bytes)
+            val y = MenuMetrics.rowHeight.value / 2f
+            dropScene.sendPointerEvent(
+                PointerEventType.Press,
+                listOf(ComposeScenePointer(PointerId(1), Offset(60f, y), true, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(isPrimaryPressed = true),
+                timeMillis = 1000L,
+            )
+            dropScene.sendPointerEvent(
+                PointerEventType.Release,
+                listOf(ComposeScenePointer(PointerId(1), Offset(60f, y), false, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(),
+                timeMillis = 1032L,
+            )
+            Snapshot.sendApplyNotifications()
+            dropScene.render()
+            assertEquals(1, activated)
+        } finally {
+            dropScene.close()
+        }
+    }
+}

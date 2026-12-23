@@ -12,6 +12,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -52,15 +54,20 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
+import com.mobixournal.desktop.tools.GlassPopup
+import com.mobixournal.desktop.tools.MenuSurface
 import kotlin.math.roundToInt
 
 /**
@@ -89,9 +96,15 @@ fun TabStrip(
     onMove: (Int, Int) -> Unit,
     onNew: () -> Unit,
     modifier: Modifier = Modifier,
+    onCloseOthers: (Int) -> Unit = {},
+    onSaveTab: (Int) -> Unit = {},
+    onSaveAsTab: (Int) -> Unit = {},
+    onExportPdfTab: (Int) -> Unit = {},
 ) {
     val widths = remember { mutableMapOf<String, Float>() }
     var renamingKey by remember { mutableStateOf<String?>(null) }
+    var contextMenuKey by remember { mutableStateOf<String?>(null) }
+    var contextMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     var dragFrom by remember { mutableStateOf(-1) }
     var dragX by remember { mutableStateOf(0f) }
     fun currentLanding(): Int {
@@ -129,6 +142,23 @@ fun TabStrip(
                     onRename = { renamingKey = tab.key },
                     onRenameDone = { renamingKey = null },
                     onClose = { onClose(index) },
+                    contextMenuOpen = contextMenuKey == tab.key,
+                    contextMenuOffset = contextMenuOffset,
+                    onOpenContextMenu = { offset ->
+                        contextMenuKey = tab.key
+                        contextMenuOffset = offset
+                    },
+                    onDismissContextMenu = { contextMenuKey = null },
+                    contextActions = TabContextActions(
+                        onClose = { onClose(index) },
+                        onCloseOthers = { onCloseOthers(index) },
+                        onRename = { renamingKey = tab.key },
+                        onSave = { onSaveTab(index) },
+                        onSaveAs = { onSaveAsTab(index) },
+                        onExportPdf = { onExportPdfTab(index) },
+                        onCopyPath = { copyTabPath(tab) },
+                    ),
+                    tabCount = tabs.size,
                     onDragStart = { dragFrom = index; dragX = 0f },
                     onDrag = { dragX += it },
                     onDragEnd = {
@@ -170,6 +200,12 @@ private fun TabItem(
     onRename: () -> Unit,
     onRenameDone: () -> Unit,
     onClose: () -> Unit,
+    contextMenuOpen: Boolean = false,
+    contextMenuOffset: IntOffset = IntOffset.Zero,
+    onOpenContextMenu: (IntOffset) -> Unit = {},
+    onDismissContextMenu: () -> Unit = {},
+    contextActions: TabContextActions = TabContextActions(),
+    tabCount: Int = 1,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
@@ -192,12 +228,27 @@ private fun TabItem(
                 onMeasure = onMeasure,
                 onActivate = onActivate,
                 onRename = onRename,
+                onContextMenu = onOpenContextMenu,
                 onDragStart = onDragStart,
                 onDrag = onDrag,
                 onDragEnd = onDragEnd,
                 onDragCancel = onDragCancel,
             ),
     ) {
+        if (contextMenuOpen) {
+            GlassPopup(
+                offset = contextMenuOffset,
+                onDismissRequest = onDismissContextMenu,
+                properties = MenuSurface,
+            ) {
+                TabContextMenuPanel(
+                    tab = tab,
+                    tabCount = tabCount,
+                    actions = contextActions,
+                    onDismiss = onDismissContextMenu,
+                )
+            }
+        }
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -243,6 +294,7 @@ private fun Modifier.tabItemReorderModifier(
     onMeasure: (Float) -> Unit,
     onActivate: () -> Unit,
     onRename: () -> Unit,
+    onContextMenu: (IntOffset) -> Unit,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
@@ -258,6 +310,7 @@ private fun Modifier.tabItemReorderModifier(
     val liftScale = if (activeDrag) animScale else 1f
     val latestActivate by rememberUpdatedState(onActivate)
     val latestRename by rememberUpdatedState(onRename)
+    val latestContextMenu by rememberUpdatedState(onContextMenu)
     val latestDragStart by rememberUpdatedState(onDragStart)
     val latestDrag by rememberUpdatedState(onDrag)
     val latestDragEnd by rememberUpdatedState(onDragEnd)
@@ -296,6 +349,16 @@ private fun Modifier.tabItemReorderModifier(
             drawRect(DesktopTheme.accent, Offset(x, 0f), Size(linePx, size.height))
         }
         .hoverable(pointer)
+        .pointerInput(tabKey) {
+            awaitEachGesture {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.buttons.isSecondaryPressed) {
+                    val change = event.changes.firstOrNull() ?: return@awaitEachGesture
+                    change.consume()
+                    latestContextMenu(IntOffset(change.position.x.roundToInt(), change.position.y.roundToInt()))
+                }
+            }
+        }
         .pointerInput(tabKey) { detectTapGestures(onPress = { latestActivate() }, onDoubleTap = { latestRename() }) }
         .pointerInput(tabKey) {
             detectDragGestures(

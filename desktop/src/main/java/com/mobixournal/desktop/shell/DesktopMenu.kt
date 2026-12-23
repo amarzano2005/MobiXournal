@@ -261,12 +261,13 @@ private fun MenuWorkspaceRows(
  * two PDF rows use to keep their glyph red while their word stays the ink a reader scans.
  */
 @Composable
-private fun MenuRow(
+internal fun MenuRow(
     label: String,
     glyph: ChromeGlyph? = null,
     enabled: Boolean = true,
     shortcut: String? = null,
     iconTone: Color? = null,
+    highlighted: Boolean = false,
     onClick: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
 ) {
@@ -275,6 +276,10 @@ private fun MenuRow(
         Modifier
             .fillMaxWidth()
             .height(MenuMetrics.rowHeight)
+            .then(
+                if (highlighted && enabled) Modifier.background(DesktopTheme.hoverSlot, RectangleShape)
+                else Modifier,
+            )
             .hoverFill(RectangleShape)
             .pointerInput(label, enabled) { if (enabled) detectTapGestures { onClick() } }
             .padding(horizontal = MenuMetrics.rowInset),
@@ -285,6 +290,7 @@ private fun MenuRow(
                 drawChromeGlyph(glyph, if (enabled) iconTone ?: DesktopTheme.ink else DesktopTheme.inkMuted)
             }
             icon != null -> icon()
+            else -> Spacer(Modifier.size(MenuMetrics.glyph))
         }
         Spacer(Modifier.width(MenuMetrics.glyphGap))
         Text(
@@ -302,7 +308,7 @@ private fun MenuRow(
 
 /** The rule between two groups: a 1 dp hairline flush with the adjacent rows so hover fills meet it cleanly. */
 @Composable
-private fun MenuDivider() {
+internal fun MenuDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
 }
 

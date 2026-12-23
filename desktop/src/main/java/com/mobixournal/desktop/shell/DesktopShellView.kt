@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,8 @@ internal fun DesktopShell(
     modifier: Modifier = Modifier,
     /** The window's devices, or null in a test that has none — the canvas then keeps the mouse path. */
     tablet: DesktopTablet? = null,
+    menuBarState: DesktopMenuBarState = remember { DesktopMenuBarState() },
+    onExit: () -> Unit = {},
 ) {
     SaveWorker(state)
     ThumbnailRefresh(state); AutoSave(state)   // the third quiet job (DesktopQuiet.kt)
@@ -86,6 +89,15 @@ internal fun DesktopShell(
     ExportWorker(state)
     androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
     Column(modifier.fillMaxSize().background(DesktopTheme.desk)) {
+        val menuActions = buildShellMenuBarActions(
+            state = state,
+            onOpenPicker = onOpenPicker,
+            onSavePicker = onSavePicker,
+            onImportPdfPicker = onImportPdfPicker,
+            onExportPdfPicker = onExportPdfPicker,
+            onExit = onExit,
+        )
+        DesktopMenuBar(menuState = menuBarState, actions = menuActions)
         Header(
             tabs = state.tabs,
             // The Save glyph is the window's answer to "is it saved?", so it is the one that turns while
@@ -94,6 +106,19 @@ internal fun DesktopShell(
             sidebarVisible = state.sidebarVisible,
             onActivate = { index -> state.tabs.activate(index) },
             onClose = { index -> state.requestCloseTab(index) },
+            onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
+            onSaveTab = { index ->
+                state.tabs.activate(index)
+                state.saveOrPick(onSavePicker)
+            },
+            onSaveAsTab = { index ->
+                state.tabs.activate(index)
+                onSavePicker()
+            },
+            onExportPdfTab = { index ->
+                state.tabs.activate(index)
+                onExportPdfPicker()
+            },
             onMove = { from, to -> state.tabs.move(from, to) },
             onNew = { state.newDocument() },
             onOpen = onOpenPicker,
@@ -287,4 +312,62 @@ private fun exportPages(title: String, request: (File?) -> ExportRequest) {
         return
     }
     picker(title)?.let { folder -> DesktopExportQueue.request(request(folder)) }
+}
+
+internal fun buildShellMenuBarActions(
+    state: DesktopShellState,
+    onOpenPicker: () -> Unit,
+    onSavePicker: () -> Unit,
+    onImportPdfPicker: () -> Unit,
+    onExportPdfPicker: () -> Unit,
+    onExit: () -> Unit,
+): DesktopMenuBarActions {
+    val tab = state.active
+    val hasDocSelection = tab?.selection != null || tab?.pdfTextSelection != null
+    val hasPageSelection = tab?.pickedPages?.isEmpty == false
+    val canCutCopy = hasDocSelection || hasPageSelection
+    val canPaste = state.clipboard.elements.isNotEmpty() || !state.pagesSection.pageClipboard.isEmpty
+    val canWrite = tab != null && !tab.document.readOnly
+    return DesktopMenuBarActions(
+        hasTab = tab != null,
+        canSave = tab?.canSave == true,
+        canExport = canWrite,
+        canUndo = tab?.canUndo == true,
+        canRedo = tab?.canRedo == true,
+        canCutCopy = canCutCopy,
+        canPaste = canPaste,
+        canDuplicate = tab?.selection != null,
+        canDelete = canCutCopy,
+        sidebarVisible = state.sidebarVisible,
+        fullScreen = state.prefs.fullScreen,
+        pages = state.stripState.pages,
+        onNew = { state.newDocument() },
+        onOpen = onOpenPicker,
+        onSave = { state.saveOrPick(onSavePicker) },
+        onSaveAs = onSavePicker,
+        onImportPdf = onImportPdfPicker,
+        onExportPdf = onExportPdfPicker,
+        onExportAs = { state.openExportAs() },
+        onCloseTab = { state.apply(ShellCommand.CLOSE_TAB) },
+        onSettings = { state.apply(ShellCommand.OPEN_SETTINGS) },
+        onExit = onExit,
+        onUndo = { state.apply(ShellCommand.UNDO) },
+        onRedo = { state.apply(ShellCommand.REDO) },
+        onCut = { state.apply(ShellCommand.CUT_SELECTION) },
+        onCopy = { state.apply(ShellCommand.COPY_SELECTION) },
+        onPaste = { state.apply(ShellCommand.PASTE_CLIPBOARD) },
+        onDuplicate = { state.apply(ShellCommand.DUPLICATE_SELECTION) },
+        onDelete = { state.apply(ShellCommand.DELETE_SELECTION) },
+        onSearch = { state.apply(ShellCommand.FIND) },
+        onToggleSidebar = { state.toggleSidebar() },
+        onZoomIn = { state.apply(ShellCommand.ZOOM_IN) },
+        onZoomOut = { state.apply(ShellCommand.ZOOM_OUT) },
+        onFitPage = { state.apply(ShellCommand.FIT_PAGE) },
+        onFitWidth = { state.apply(ShellCommand.FIT_WIDTH) },
+        onToggleFullScreen = { state.apply(ShellCommand.TOGGLE_FULLSCREEN) },
+        onShortcuts = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.SHORTCUTS) },
+        onPenParameters = { state.penParametersOpen = true },
+        onCheckUpdates = { com.mobixournal.desktop.settings.DesktopUpdates.check() },
+        onAbout = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.ABOUT) },
+    )
 }

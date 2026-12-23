@@ -1,4 +1,8 @@
 package com.mobixournal.desktop
+import com.mobixournal.desktop.shell.DesktopMenuBarState
+import com.mobixournal.desktop.shell.buildMenuItems
+import com.mobixournal.desktop.shell.buildShellMenuBarActions
+import com.mobixournal.desktop.shell.requestExit
 import com.mobixournal.desktop.shell.requestSave
 import com.mobixournal.desktop.shell.WindowKeys
 
@@ -51,6 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.FrameWindowScope
 import java.awt.EventQueue
 import java.awt.Frame
@@ -82,6 +91,8 @@ fun FrameWindowScope.DesktopApp(
     // The scope an open reads on: the picker hands back a file, and the read must not run inside the frame.
     val scope = rememberCoroutineScope()
     val dialogs = remember { DocumentDialogs(window, state, scope) }
+    val menuBarState = remember { DesktopMenuBarState() }
+    val exitWindow: () -> Unit = { if (state.requestExit()) onExit() }
     // Whether anything in the window holds the keyboard. A panel that closes takes its text field with
     // it, and Compose is then left with **no** focused element — the shortcuts would be dead until the
     // page was clicked. The window hands the keyboard back to its root instead, so `Ctrl+Z` or `G` works
@@ -119,35 +130,13 @@ fun FrameWindowScope.DesktopApp(
     DisposableEffect(Unit) { onDispose { FullScreenMode.leave(window) } }
     // The window's X asked the shell first (`Main`), and the shell says when every answer is in.
     LaunchedEffect(state.exitAllowed) { if (state.exitAllowed) onExit() }
-    installWindowKeys(state, dialogs)
+    installWindowKeys(state, dialogs, menuBarState, exitWindow)
     // A tab holds a reader's file handle (a `.mobix` archive); closing the window closes them all.
     DisposableEffect(Unit) { onDispose { state.tabs.closeAll() } }
 
     // The pen and the dial, opened after the window exists and closed with it ([rememberTablet]).
     val tablet = rememberTablet(window, state)
-    // `Ctrl+E` arrives at the shell, which has no window to hang a dialog on: the window lends it one for
-    // as long as it is up.
-    DisposableEffect(Unit) {
-        DesktopExportQueue.pickPdfDestination = dialogs::exportPdf
-        // The page exports ask where their one file per page goes — a folder, which is the question the
-        // native picker can put and AWT could not.
-        DesktopExportQueue.pickFolder = dialogs::exportFolder
-        onDispose {
-            DesktopExportQueue.pickPdfDestination = null
-            DesktopExportQueue.pickFolder = null
-        }
-    }
-    // The Backup section's two rows need the same thing the PDF export does: a window to hang a native
-    // dialog on. The state has none, so the window lends it one for as long as it is up.
-    DisposableEffect(Unit) {
-        state.prefs.pickBackupFile = dialogs::backup
-        onDispose { state.prefs.pickBackupFile = null }
-    }
-    // The Audio page's folder row needs the same loan: a settings screen has no `Frame`.
-    DisposableEffect(Unit) {
-        state.prefs.audio.pickAudioFolder = dialogs::chooseAudioFolder
-        onDispose { state.prefs.audio.pickAudioFolder = null }
-    }
+    loanWindowDialogs(state, dialogs)
     DisposableEffect(window) {
         val dropTarget = DesktopDropTarget.install(window, state)
         onDispose { dropTarget.component = null }
@@ -164,6 +153,8 @@ fun FrameWindowScope.DesktopApp(
             onInsertImagePicker = dialogs::insertImage,
             onExportPdfPicker = dialogs::exportPdf,
             tablet = tablet,
+            menuBarState = menuBarState,
+            onExit = exitWindow,
             modifier = Modifier
                 .focusRequester(focus)
                 .focusable()
@@ -178,14 +169,78 @@ fun FrameWindowScope.DesktopApp(
  * window's own dialogs, which is why this is installed here rather than in the shell.
  */
 @Composable
-private fun installWindowKeys(state: DesktopShellState, dialogs: DocumentDialogs) {
+private fun loanWindowDialogs(state: DesktopShellState, dialogs: DocumentDialogs) {
     DisposableEffect(state, dialogs) {
+        DesktopExportQueue.pickPdfDestination = dialogs::exportPdf
+        DesktopExportQueue.pickFolder = dialogs::exportFolder
+        state.prefs.pickBackupFile = dialogs::backup
+        state.prefs.audio.pickAudioFolder = dialogs::chooseAudioFolder
+        onDispose {
+            DesktopExportQueue.pickPdfDestination = null
+            DesktopExportQueue.pickFolder = null
+            state.prefs.pickBackupFile = null
+            state.prefs.audio.pickAudioFolder = null
+        }
+    }
+}
+
+@Composable
+private fun installWindowKeys(
+    state: DesktopShellState,
+    dialogs: DocumentDialogs,
+    menuBarState: DesktopMenuBarState,
+    onExit: () -> Unit,
+) {
+    DisposableEffect(state, dialogs, menuBarState, onExit) {
+        fun menuItemsFor(id: com.mobixournal.desktop.shell.DesktopMenuId) = buildMenuItems(
+            id = id,
+            actions = buildShellMenuBarActions(
+                state = state,
+                onOpenPicker = dialogs::openDocument,
+                onSavePicker = dialogs::saveAs,
+                onImportPdfPicker = dialogs::importPdf,
+                onExportPdfPicker = state::askExportPdfPages,
+                onExit = onExit,
+            ),
+            documentRed = DesktopTheme.documentRed,
+        )
+        fun menuBarBlocked(): Boolean =
+            state.textBox.box != null ||
+                state.prefs.armedShortcut != null ||
+                state.prefs.open ||
+                state.closeRequest != null ||
+                state.importRequest != null ||
+                state.pageSetup != null ||
+                state.penParametersOpen
+        WindowKeys.onMenuBarKey = { event ->
+            if (menuBarBlocked()) {
+                if (menuBarState.isActive) menuBarState.dismiss()
+                false
+            } else {
+                menuBarState.handleKey(event, ::menuItemsFor)
+            }
+        }
+        WindowKeys.onMenuBarDirectAlt = { event ->
+            if (menuBarBlocked()) false
+            else menuBarState.handleDirectAlt(
+                key = event.key,
+                type = event.type,
+                ctrl = event.isCtrlPressed,
+                shift = event.isShiftPressed,
+                alt = event.isAltPressed,
+                itemsFor = ::menuItemsFor,
+            )
+        }
         WindowKeys.onKey = { event ->
             // Export PDF asks *which pages* in the window's own card before the system asks where — the
             // command is the same one the menu and Ctrl+E run, so the question is asked on every door.
             state.onKey(event, dialogs::openDocument, dialogs::saveAs, state::askExportPdfPages)
         }
-        onDispose { WindowKeys.onKey = null }
+        onDispose {
+            WindowKeys.onMenuBarKey = null
+            WindowKeys.onMenuBarDirectAlt = null
+            WindowKeys.onKey = null
+        }
     }
 }
 

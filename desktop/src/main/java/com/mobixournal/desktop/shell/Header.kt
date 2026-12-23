@@ -111,6 +111,10 @@ internal fun Header(
     pages: PageMenuActions = PageMenuActions(),
     /** The **Layers** door beside Pages: the tablet's layer manager ([LayersPanel]), one click away. */
     layers: LayerMenuActions = LayerMenuActions(),
+    onCloseOthers: (Int) -> Unit = {},
+    onSaveTab: (Int) -> Unit = {},
+    onSaveAsTab: (Int) -> Unit = {},
+    onExportPdfTab: (Int) -> Unit = {},
 ) {
     val tab = tabs.active
     Row(
@@ -122,16 +126,18 @@ internal fun Header(
             .padding(horizontal = HEADER_EDGE),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HeaderMenu(
-            sidebarVisible = sidebarVisible, canSave = tab?.canSave == true, canExport = tab != null,
-            onNew = onNew, onOpen = onOpen, onSave = onSave, onSaveAs = onSaveAs,
-            onPortableCopy = onPortableCopy, onExportAs = onExportAs, onExportPdf = onExportPdf,
-            onExportSvg = onExportSvg, onExportPng = onExportPng, onImportPdf = onImportPdf,
-            onToggleSidebar = onToggleSidebar, onSettings = onSettings,
-            onPenParameters = onPenParameters,
+        TabStrip(
+            tabs = tabs,
+            onActivate = onActivate,
+            onClose = onClose,
+            onMove = onMove,
+            onNew = onNew,
+            modifier = Modifier.weight(1f),
+            onCloseOthers = onCloseOthers,
+            onSaveTab = onSaveTab,
+            onSaveAsTab = onSaveAsTab,
+            onExportPdfTab = onExportPdfTab,
         )
-        HeaderDivider()
-        TabStrip(tabs = tabs, onActivate = onActivate, onClose = onClose, onMove = onMove, onNew = onNew, modifier = Modifier.weight(1f))
         HeaderTrailingControls(
             tab = tab, tabs = tabs, saving = saving, audio = audio, pages = pages, layers = layers,
             onSave = onSave, onExportPdf = onExportPdf, onUndo = onUndo, onRedo = onRedo,

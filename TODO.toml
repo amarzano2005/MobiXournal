@@ -589,17 +589,3 @@ depends_on = ["desktop-word-text-ribbon-and-box", "android-inline-text-and-float
 targets = ["mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt", "mobix-core/src/main/java/com/mobixournal/render/PdfPagePlan.kt", "mobix-core/src/main/java/com/mobixournal/render/PageSvgWriter.kt", "docs/element-authoring.md"]
 rebuild = false
 emulator_debug = false
-
-[[task]]
-id = "desktop-menu-bar-scope"
-title = "Scope classic desktop menu bar and context menus"
-description = "Investigate and break into atomic tasks step 4 of the desktop UX audit: evaluate adding a compact classic menu bar (File / Edit / View / Page / Help) with Alt mnemonics and richer right-click context menus on desktop alongside existing Ctrl+, and keyboard shortcuts, defining impact on the 40 dp Header band, TabStrip width, Windows caption bar and HeaderMenu."
-status = "active"
-level = "scope"
-category = "feature"
-urgency = "normal"
-order = 2220
-created = 2026-12-23
-tags = []
-rebuild = false
-emulator_debug = false

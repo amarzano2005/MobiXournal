@@ -60,6 +60,29 @@ fun DesktopShellState.requestCloseTab(index: Int): Boolean {
 fun DesktopShellState.requestCloseActive(): Boolean = requestCloseTab(tabs.activeIndex)
 
 /**
+ * Ask to close every tab except [keepIndex]. Clean tabs close immediately; the first dirty tab
+ * opens the standard Save / Discard / Cancel prompt instead of dropping edits silently.
+ */
+fun DesktopShellState.requestCloseOtherTabs(keepIndex: Int): Boolean {
+    if (closeRequest != null || tabs.size <= 1) return false
+    val keep = tabs.all.getOrNull(keepIndex) ?: return false
+    val others = tabs.all.filter { it !== keep }
+    if (isSaving) return false
+    var closedAll = true
+    for (other in others) {
+        if (other.isDirty) {
+            tabs.activate(other)
+            closeRequest = CloseRequest(other, exit = false)
+            closedAll = false
+            break
+        }
+        settle(other)
+    }
+    if (closedAll) tabs.activate(keep)
+    return closedAll
+}
+
+/**
  * Ask to close the **window** — what its X button calls.
  *
  * Answers true when it may go now (nothing dirty), false when a question is up. It activates the tab it

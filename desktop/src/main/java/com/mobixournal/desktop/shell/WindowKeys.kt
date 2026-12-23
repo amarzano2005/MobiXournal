@@ -29,6 +29,15 @@ internal object WindowKeys {
     /** True while the hamburger menu is open — the one popup whose field needs the keys for itself. */
     var menuOpen: Boolean = false
 
+    /** True while the classic menu bar is armed or has a dropdown open. */
+    var menuBarActive: Boolean = false
+
+    /** Intercepts F10, isolated Alt taps, and navigation while the classic menu bar is active. */
+    var onMenuBarKey: ((KeyEvent) -> Boolean)? = null
+
+    /** Fallback for conflict-free Alt+F/V/P after ShortcutTable, ink keys, and tool bindings. */
+    var onMenuBarDirectAlt: ((KeyEvent) -> Boolean)? = null
+
     private val controls = mutableSetOf<Any>()
     /** Focused controls that also own the arrow keys (sliders, dialog radio rows, handles). */
     private val navigationControls = mutableSetOf<Any>()
@@ -73,11 +82,13 @@ internal object WindowKeys {
             if (event.type == KeyEventType.KeyUp) onKey?.invoke(event)
             return false
         }
+        if (onMenuBarKey?.invoke(event) == true) return true
         if (defersControlKey(event.key)) {
             // Release held shell modifiers too, while letting the focused control see its key-up.
             if (event.type == KeyEventType.KeyUp) onKey?.invoke(event)
             return false
         }
-        return onKey?.invoke(event) == true
+        if (onKey?.invoke(event) == true) return true
+        return onMenuBarDirectAlt?.invoke(event) == true
     }
 }

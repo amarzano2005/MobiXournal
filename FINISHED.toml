@@ -25,6 +25,54 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-tab-context-menu"
+title = "Add right-click context menu to TabStrip tabs"
+description = "Added TabContextMenu.kt reusing MenuRow/MenuDivider/MenuMetrics and GlassPopup (Close, Close others, Rename, Save, Save As, Export PDF, Copy path), added requestCloseOtherTabs in DesktopClosing.kt, and wired secondary-click handling in TabStrip.kt, Header.kt, and DesktopShellView.kt without modifying DesktopShell.kt (741/742). Verified via DesktopTabContextMenuTest, GlassPopupGuardTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: opaque popupSurface with 1 dp hairline via GlassPopup and MenuSurface; tokens: hoverSlot/ink/inkMuted/documentRed/hairline; glyph: ChromeGlyph entries with 16 dp aligned slot; states: rest/hover/disabled; copy: English labels and shortcuts; parity: desktop-only tab context menu reusing shared close/save/export commands"
+
+[[task]]
+id = "desktop-menu-bar-keyboard"
+title = "Wire F10, tap-Alt and conflict-free menu bar mnemonics"
+description = "Wired DesktopMenuBarState key handling in WindowKeys.kt and DesktopApp.kt (extracted loanWindowDialogs to stay within SourceStructureTest function ceiling): F10 and isolated Alt tap arm the menu bar with underlined mnemonics, bare F/E/V/P/H open menus while armed, arrows/Enter/Esc navigate enabled rows, and conflict-free Alt+F/V/P fallback runs after ShortcutTable/ink/tool lookup so Alt+E (TOGGLE_ERASER) and Alt+H (TOGGLE_HAND) stay untouched. Verified via DesktopMenuBarTest and ShortcutTableTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: activeSlot highlight and underlined mnemonic text on armed menu bar; tokens: activeSlot/hoverSlot/chromeInk/ink; glyph: none added; states: armed/open/highlighted/disabled skipped; copy: English; parity: desktop keyboard convention preserving shared ShortcutTable defaults"
+
+[[task]]
+id = "desktop-menu-bar-band"
+title = "Add classic 24 dp desktop menu bar above Header"
+description = "Added DesktopMenuBarModel.kt and DesktopMenuBar.kt (24 dp flat opaque File/Edit/View/Page/Help menu bar above Header, reusing MenuRow/MenuDivider/MenuMetrics and GlassPopup without GlassPresence), reserved 16 dp glyph slot for iconless MenuRow items for vertical alignment, removed redundant hamburger button from Header.kt, wired buildShellMenuBarActions in DesktopShellView.kt, updated docs/desktop-ui-layout.md, docs/desktop-workstation.md, docs/interface-contract.md. Verified via DesktopMenuBarTest, DesktopHeaderTest, DesktopMenuTest, GlassPopupGuardTest, DesktopMotionContractGuardTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: opaque flat band and popupSurface with 1 dp hairline and no GlassPresence; tokens: bandSurface/activeSlot/hoverSlot/chromeInk/ink/inkMuted/documentRed/label/numeric; glyph: ChromeGlyph and SettingsGlyph with 16 dp slot reservation; states: rest/hover/focused/open/disabled; copy: English labels and shortcuts; parity: desktop-only menu bar reusing shared catalogue glyphs"
+
+[[task]]
+id = "desktop-menu-bar-scope"
+title = "Scope classic desktop menu bar and context menus"
+description = "broke into desktop-menu-bar-band, desktop-menu-bar-keyboard, and desktop-tab-context-menu after auditing Header (40 dp), DesktopMenu, TabStrip, ShortcutTable Alt+E/Alt+H collisions, and DesktopShell line ceiling (741/742)."
+status = "finished"
+level = "scope"
+category = "feature"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "none: scope item only, interface verification recorded on child tasks"
+
+[[task]]
 id = "desktop-compact-floating-widgets"
 title = "Compact SelectionBar, TextEditor Move pill and drop raw sp"
 description = "In SelectionBar.kt set BAR_BUTTON=28.dp, BAR_GLYPH=16.dp, spacer 4.dp, and derived barHeight from BAR_BUTTON; in TextEditor.kt switched EdgeMark and TopMovePillHandle from CircleShape to DesktopTheme.controlShape (4 dp), compacted Move grip to 20 dp flush above the frame (MOVE_PILL_LIFT=20.dp), revealed it on frame hover or drag, replaced raw 11.sp/12.sp with DesktopTheme.handleLabel, and extracted rememberTextBoxStyle so TextBoxHost fits under SourceStructureTest's 100-line ceiling; in PdfContentsRow.kt replaced raw sp literals with DesktopTheme.numeric/field/heading and tightened row vertical padding; cleared legacyRawSpAllowlist in DesktopSettingsStyleTest; added CircleShape guard for SettingsRows.kt and TextEditor.kt in DesktopShapeContractTest; updated DesktopTextPaintTest and docs/desktop-ui-layout.md. Verified with DesktopTextPaintTest, DesktopShapeContractTest, DesktopSettingsStyleTest, DocsGuardTest, and :desktop:createDistributable."

@@ -72,7 +72,7 @@ Every surface is one of three objects. Pick the class from what the element *doe
 
 | Measure | Value | Token |
 |---|---|---|
-| Header / status bar | 40 dp / 24 dp, both shells (the window's header is the token) | `HEADER_HEIGHT_DP`, `STATUS_HEIGHT_DP` |
+| Header / status / menu bar | 40 dp / 24 dp / 24 dp (`MenuBarMetrics.height`) | `HEADER_HEIGHT_DP`, `STATUS_HEIGHT_DP` |
 | Rail / ribbon band | 40 dp wide / 40 dp tall, 30 dp slots, 5 dp of air | `DESKTOP_RAIL_WIDTH_DP`, `DESKTOP_RIBBON_HEIGHT_DP` |
 | Tool slot | window 30 dp on a 4 dp corner; tablet 40 dp squircle | `COMPACT_BUTTON_SIZE_DP`, `RAIL_SLOT_CORNER_RADIUS_DP` |
 | Header control | 28 dp icon command | `DESKTOP_HEADER_BUTTON_DP` |
