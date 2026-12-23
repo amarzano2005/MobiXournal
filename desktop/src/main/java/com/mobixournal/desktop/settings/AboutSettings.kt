@@ -1,11 +1,6 @@
 package com.mobixournal.desktop.settings
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -152,11 +147,7 @@ private fun AboutBuildActions(
                 modifier = Modifier.reportHelp("Version, Windows build and supported formats."),
             )
         }
-        AnimatedVisibility(
-            visible = statusText != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(100)) + fadeOut(tween(100)),
-        ) {
+        SmoothExpandVisibility(visible = statusText != null) {
             statusText?.let {
                 Text(
                     text = it,

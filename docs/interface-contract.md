@@ -141,7 +141,7 @@ and a focused control wears an accent ring — 1 dp on a glyph control, 2 dp on 
 
 The state layer **follows the shape**: an indication is drawn by the node that owns it, and a rounded control clips to its own shape **before** the click (`FavoriteSwatch`'s `DotCellShape`, `ZoomBadge`, the menu's panes whose click `GlassPane` takes inside its clip), so a tap or hover lights the capsule, circle or squircle the reader sees and not the rectangle around it. `ShapeFeedbackTest` holds the shared controls to that order, because a clip one modifier too late still compiles and reads correctly.
 
-**Desktop commands (owner rule, 2026-11-19, superseding 2026-11-17):** `DesktopButton` uses **Primary**, **Secondary**, **Ghost** and the **Destructive** styles (tinted, outlined and filled) at the 4 dp corner (hover/press steps, 45 % disabled ink, 2 dp focus ring). `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `StripPill`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
+**Desktop commands (owner rule, 2026-11-19, superseding 2026-11-17):** `DesktopButton` uses **six variants** (`Primary`, `Secondary`, `Ghost`, `Destructive`, `DestructiveOutline`, `DestructiveFilled`) at the 4 dp corner (hover/press steps, 45 % disabled ink, 2 dp focus ring). `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `StripPill`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
 `DesktopTextFeedbackContractTest` pins the factories, forbids a Material button and forbids a capsule state layer on a command; `DesktopGlobalTextFeedbackTest` reads command, field and label states out of real pixels.
 
 The main hamburger menu, entry-screen commands and document tabs retain their original capsule/glass presentation (owner-requested exceptions, checked by `DesktopTextFeedbackContractTest`). Other distinct cases: icon tools and switches retain shaped slot feedback; popup menu choices retain the full-width rounded feedback checked by `SidebarTextFeedbackTest`; selection in document text, thumbnails, layers and search results remains content selection. Editable fields retain their caret, native text-selection highlight and bounded focus marker. These are not text-command state layers.
@@ -172,23 +172,13 @@ actions **Cancel** and **Reset all settings**, with the reset in danger red.
 
 ## 7. Motion
 
-Native desktop popup windows appear and disappear immediately at full scale and opacity (`GlassPopupGuardTest`); scaling or fading content inside the window would expose underlying controls. In-shell surfaces may retain their arrival motion. The following shared spring recipe applies to Android and those in-shell surfaces.
+**Native desktop popup windows** appear and disappear immediately at full scale and opacity (`GlassPopupGuardTest`); never wrap `GlassPopup` in `GlassPresence` or scale/fade content inside the window. **Docked bands** (sidebar, rails, ribbons, inspector lane) snap without layout animation. In-shell surfaces (dialogs, Settings modal, selection bar, entry switch) use `DesignTokens.GlassMotion` / `SectionMotion` without overshoot (`DesktopMotionContractGuardTest`).
 
 Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fade across `POPOVER`,
 `SHEET` and `DIALOG`, all critically or near-critically damped with no splash overshoot). No bespoke
 `tween`, no `animateFloatAsState` with hand-picked durations, and no animation on a band.
 
-- **Android and in-shell floating surfaces arrive *and* leave** on that spring — a pop-up, a flyout, a list, a dialog, a
-  toast, on both shells. A surface that animates one way only is a defect, not a simplification; the
-  numbers and their reasoning live in [`ui-modernization.md`](ui-modernization.md).
-- **The surface is held composed for the exit.** A dialog's window and a pop-up's window are torn down
-  between two frames the instant the flag clears, so a bare `if (open) { … }` cannot animate out: gate it
-  with `DialogPresence(visible)` on the tablet (including `PaneSelectionBars` and `PenDiagnosticsPanel`) or `GlassPresence(visible)` in the window, and open the
-  window's native pop-up through `GlassPopup`, which preserves visibility and input policy without that spring.
-  `GlassPopupGuardTest` fails the build on a raw `Popup(`. A closing popup keeps its controls in place
-  for the whole exit. The Android layer grips stop accepting drag input while their slots and glyphs
-  continue to animate with the surface. The Android Layers popup uses `smoothContainerSize` so its
-  fill and rim resize with the list when rows or selection actions change.
+- **Both shells share one motion language adapted to their surface model**: Android floating surfaces arrive *and* leave on `DesignTokens.GlassMotion` via `DialogPresence(visible)` (including `PaneSelectionBars` and `PenDiagnosticsPanel`; Android Layers popup uses `smoothContainerSize`). Desktop in-shell surfaces (`SettingsSurface`, `DesktopDialogFrame`, `SelectionBar`) do the same via `GlassPresence(visible)`, while native desktop popups open immediately through `GlassPopup` without `GlassPresence` (`GlassPopupGuardTest` forbids raw `Popup(` and `GlassPresence` around `GlassPopup`).
 - **The spring goes outside the fill**: the animation modifier comes *before* the `background` /
   `glassSurface()` / `glassPanel()` in a surface's chain. Written after it, the layer owns only the
   panel's children — the glass lands opaque and full-size while the rows inside move.

@@ -41,9 +41,10 @@ import org.junit.rules.TemporaryFolder
  * setting — and on a desktop that read as four bands of buttons per card with a thousand pixels of empty
  * card beside each. A comment cannot stop that coming back, so the claims are measured here:
  *
- *  - a row is a **row**: 40 dp tall, with a control no taller than 30 dp and no wider than its words;
- *  - the index is a **list**, not a column: 232 dp, so the page keeps the width;
- *  - the page is a **page**: capped at 720 dp, so an ultrawide window does not stretch a label;
+ *  - a row is a **row**: currently 48 dp min (tracked for desktop tightening in Step 3), with a
+ *    control no taller than 32 dp and no wider than its words;
+ *  - the index is a **list**, not a column: 224 dp, so the page keeps the width;
+ *  - the page is a **page**: capped at 600 dp, so an ultrawide window does not stretch a label;
  *  - every Interface setting is visible in a 700 px window without scrolling.
  *
  * The material rule is the contract's first one: the surface is a band, its rows take tokens, and a colour
@@ -212,12 +213,8 @@ class DesktopSettingsStyleTest {
     }
 
     /**
-     * The selected section carries **one** indicator: the stripe on its left edge.
-     *
-     * The picked state also wore the text recipe's underline, so a selected section drew an L — a 2 dp bar
-     * down one edge and a rule across the row for the same selection. A rule is a horizontal run of accent,
-     * so the measurement is the longest one in the index column: the stripe is 2 px, a glyph's stroke is a
-     * few, and the underline spanned the row's whole width. The quiet steel under the row is not the accent.
+     * The selected section carries **one** indicator: its quiet `activeSlot` fill with accented glyph
+     * and primary ink label — no underline ruling across the row.
      */
     @Test
     fun `the selected section carries one indicator, not two`() {
@@ -250,30 +247,41 @@ class DesktopSettingsStyleTest {
     @Test
     fun `the settings add no colour and no type size of their own`() {
         val offenders = mutableListOf<String>()
-        val files = listOf("SettingsRows.kt", "SettingsSections.kt", "SettingsSurface.kt")
-        for (name in files) {
-            val file = desktopSource(name)
-            file.readLines().forEachIndexed { index, line ->
-                // A size is `12.sp`; `spacedBy` is not a font. The patterns are exact on purpose, so the
-                // guard can be read as the rule it enforces.
-                val offence = listOf(
-                    Regex("Color\\(0x"),
-                    Regex("\\d+(\\.\\d+)?\\.sp\\b"),
-                    Regex("fontSize\\s*="),
-                    Regex("uppercase\\("),
-                ).firstOrNull { it.containsMatchIn(line) }
-                if (offence != null) offenders += "$name:${index + 1} ${offence.pattern}"
+        val legacyRawSpAllowlist = setOf(
+            "PdfContentsRow.kt",
+            "TextEditor.kt",
+            "ToolStrips.kt",
+        )
+        val settingsFiles = setOf("SettingsRows.kt", "SettingsSections.kt", "SettingsSurface.kt")
+        val desktopRoot = File(repoRoot(), "desktop/src/main/java/com/mobixournal/desktop")
+        desktopRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && it.name != "DesktopTheme.kt" }
+            .forEach { file ->
+                val checks = if (file.name in settingsFiles) {
+                    listOf(
+                        Regex("Color\\(0x"),
+                        Regex("\\d+(\\.\\d+)?\\.sp\\b"),
+                        Regex("fontSize\\s*="),
+                        Regex("uppercase\\("),
+                    )
+                } else if (file.name !in legacyRawSpAllowlist) {
+                    listOf(Regex("\\d+(\\.\\d+)?\\.sp\\b"))
+                } else {
+                    emptyList()
+                }
+                if (checks.isEmpty()) return@forEach
+                file.readLines().forEachIndexed { index, line ->
+                    val code = line.substringBefore("//")
+                    val offence = checks.firstOrNull { it.containsMatchIn(code) }
+                    if (offence != null) offenders += "${file.name}:${index + 1} ${offence.pattern}"
+                }
             }
-        }
         assertTrue("tokens only, on the contract's own surfaces: ${offenders.joinToString("; ")}", offenders.isEmpty())
     }
 
     /**
-     * No section may reach for a Material card or a Material glyph: both shells wear one material.
-     *
-     * The panel is a **floating surface** — the glass at `floatingPanelAlpha`, the family's rim, the 20 dp
-     * corner — and it lies over the page, which is the class the contract gives a surface that comes and
-     * goes. A band it is not: a band borders the canvas and may never lie on it.
+     * No section may reach for a Material card or a Material glyph: Settings wears the flat opaque
+     * desktop panel tone (`DesktopTheme.settingsPanel`), never a band over the canvas.
      */
     @Test
     fun `the surface is the window's floating material`() {

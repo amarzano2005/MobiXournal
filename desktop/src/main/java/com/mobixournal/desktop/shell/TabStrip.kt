@@ -255,9 +255,7 @@ private fun Modifier.tabItemReorderModifier(
     )
     val glide = rememberDesktopReorderGlide(activeDrag, dragging, neighborShift)
     val animScale by animateFloatAsState(if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f, springSpec, label = "desktopTabScale")
-    val animElevation by animateFloatAsState(if (dragging) ReorderTokens.LIFT_ELEVATION_DP else 0f, springSpec, label = "desktopTabElevation")
     val liftScale = if (activeDrag) animScale else 1f
-    val liftElevation = if (activeDrag) animElevation else 0f
     val latestActivate by rememberUpdatedState(onActivate)
     val latestRename by rememberUpdatedState(onRename)
     val latestDragStart by rememberUpdatedState(onDragStart)
@@ -270,7 +268,6 @@ private fun Modifier.tabItemReorderModifier(
             translationX = if (dragging) dragOffset else glide
             scaleX = liftScale
             scaleY = liftScale
-            shadowElevation = liftElevation.dp.toPx()
         }
         .onGloballyPositioned { onMeasure(it.size.width.toFloat()) }
         .padding(end = TAB_GAP)

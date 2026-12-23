@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.settings
 
-import androidx.compose.animation.AnimatedVisibility
+import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -54,7 +54,7 @@ internal fun BackupActions(onExport: () -> Unit, onImport: () -> Unit, onReset: 
                 }
             }
         }
-        AnimatedVisibility(visible = notice != null) {
+        SmoothExpandVisibility(visible = notice != null) {
             notice?.let { SettingsAnswer(it) }
         }
     }

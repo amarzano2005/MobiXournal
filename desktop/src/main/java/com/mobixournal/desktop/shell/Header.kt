@@ -12,7 +12,6 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.tools.GlassPopup
-import com.mobixournal.desktop.tools.GlassPresence
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -259,7 +258,7 @@ private fun HeaderDoor(
         }
         // The rename card is an in-window modal. Keep the door open and set its native popup aside.
         if (suspended) return@Box
-        GlassPresence(open) {
+        if (open) {
             GlassPopup(
                 offset = IntOffset(0, drop),
                 onDismissRequest = {

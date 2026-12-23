@@ -129,6 +129,21 @@ The authoritative values live in **`com.mobixournal.design.DesignTokens`** (`mob
         "dialogStartScale": 0.96, "dialogSlideDp": 0, "dialogOpenDamping": 0.96, "dialogOpenStiffness": 800, "dialogFadeInMs": 100,
         "dialogCloseDamping": 1.0, "dialogCloseStiffness": 1400, "dialogFadeOutMs": 90
       }
+    },
+    "desktop": {
+      "desktopRailWidthDp": 48,
+      "desktopRibbonHeightDp": 44,
+      "desktopHeaderButtonDp": 28,
+      "desktopControlCornerDp": 4,
+      "desktopPopupCornerRadiusDp": 8,
+      "desktopPopupRowHeightDp": 28,
+      "desktopHoverDarkAlpha": 0.08
+    },
+    "sectionMotion": {
+      "sizeMs": 260,
+      "collapseMs": 220,
+      "sectionFadeInMs": 220,
+      "sectionFadeOutMs": 180
     }
   }
 }

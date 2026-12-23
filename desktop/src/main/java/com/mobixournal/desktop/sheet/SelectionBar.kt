@@ -348,7 +348,7 @@ internal fun SelectionBar(
         val menuGapPx = with(menuDensity) { 6.dp.roundToPx() }
         val menuMarginPx = with(menuDensity) { 6.dp.roundToPx() }
         val menuPosition = remember(menuGapPx, menuMarginPx) { ClampedDropPositionProvider(menuGapPx, menuMarginPx) }
-        GlassPresence(recolourOpen && ui.hasSelection && !closing) {
+        if (recolourOpen && ui.hasSelection && !closing) {
             GlassPopup(
                 popupPositionProvider = menuPosition,
                 onDismissRequest = { recolourGuard.closed(Unit); recolourOpen = false },
@@ -362,7 +362,7 @@ internal fun SelectionBar(
                 }
             }
         }
-        GlassPresence(widthOpen && ui.hasSelection && !closing) {
+        if (widthOpen && ui.hasSelection && !closing) {
             GlassPopup(
                 popupPositionProvider = menuPosition,
                 onDismissRequest = { widthGuard.closed(Unit); widthOpen = false },

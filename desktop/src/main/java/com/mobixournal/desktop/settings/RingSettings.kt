@@ -1,8 +1,6 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.tools.GlassPopup
-import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.rememberClosingValue
 
 import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.sheet.RingContents
@@ -150,16 +148,11 @@ private fun RingDrawing(policy: DesktopSettingsState) {
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            // The **face** is what is held, not just its index: removing a position shortens the list, and
-            // an index kept past the end read one place beyond it — the chooser threw `Index 13 out of
-            // bounds for length 13` while it was drawing back. A face is a value; it cannot go stale.
-            val shown = rememberClosingValue(picked?.let { at -> faces.getOrNull(at)?.let { at to it } })
-            // The **presence is the pick**, never the held face: [rememberClosingValue] keeps the last
-            // picked face for the exit spring and never clears it, so gating on it left the chooser up
-            // after an answer had already dismissed it — every later pick then landed on the face that
-            // had opened the menu, which read as "it always replaces the same position".
-            GlassPresence(picked != null) {
-                val (faceIndex, face) = shown ?: return@GlassPresence
+            // Native desktop popups dismiss immediately, so the chooser gates directly on the live pick
+            // and never on a held face that could outlive removal or selection.
+            val faceIndex = picked
+            val face = faceIndex?.let { faces.getOrNull(it) }
+            if (faceIndex != null && face != null) {
                 GlassPopup(
                     offset = IntOffset(
                         with(density) { popupX.roundToPx() },

@@ -6,17 +6,13 @@ import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.glassSpring
 import com.mobixournal.desktop.tools.glassSurface
+import com.mobixournal.desktop.tools.smoothSectionTransform
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.tools.LaneClose
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -111,10 +107,7 @@ internal fun SettingsSurface(
                         Column(Modifier.fillMaxWidth().widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
                             AnimatedContent(
                                 targetState = policy.shownSection,
-                                transitionSpec = {
-                                    (fadeIn(tween(120)) + slideInVertically(tween(120)) { 8 }) togetherWith
-                                        fadeOut(tween(80)) using SizeTransform(clip = false)
-                                },
+                                transitionSpec = { smoothSectionTransform(animateSize = false) },
                             ) { section ->
                                 Column(Modifier.fillMaxWidth()) {
                                     DesktopSettingPage(policy, palette, highlighterPalette, section)

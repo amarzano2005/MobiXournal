@@ -1,9 +1,9 @@
 package com.mobixournal.desktop.settings
 
+import com.mobixournal.desktop.tools.desktopStateTween
 import com.mobixournal.desktop.tools.hoverFill
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -197,7 +197,7 @@ internal fun SettingsSchematicTile(
 ) {
     val fill by animateColorAsState(
         if (selected) DesktopTheme.activeSlot else DesktopTheme.panelField,
-        tween(120),
+        desktopStateTween(),
     )
     val rim = if (selected) DesktopTheme.accent else DesktopTheme.hairline
     val base = modifier

@@ -7,15 +7,10 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
-import androidx.compose.animation.AnimatedVisibility
+import com.mobixournal.desktop.tools.SmoothHorizontalExpandVisibility
+import com.mobixournal.desktop.tools.desktopStateTween
+import com.mobixournal.desktop.tools.smoothContentSize
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,7 +172,7 @@ internal fun PdfAnnotationEditBar(
                 .then(barrier)
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .blockPassThrough()
-                .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 420f))
+                .smoothContentSize()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -290,7 +285,7 @@ private fun PdfTextCopyBarRow(
             .then(barrier)
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
             .blockPassThrough()
-            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 420f))
+            .smoothContentSize()
             .horizontalScroll(rememberScrollState())
             .semantics {
                 customActions = listOf(
@@ -413,7 +408,7 @@ private fun StyleSlot(
     var focused by remember { mutableStateOf(false) }
     val bg by animateColorAsState(
         targetValue = if (selected) DesktopTheme.activeSlot else Color.Transparent,
-        animationSpec = tween(160),
+        animationSpec = desktopStateTween(),
     )
     val tint by animateColorAsState(
         targetValue = when {
@@ -421,7 +416,7 @@ private fun StyleSlot(
             selected -> DesktopTheme.accent
             else -> DesktopTheme.ink
         },
-        animationSpec = tween(160),
+        animationSpec = desktopStateTween(),
     )
     Box(
         modifier = Modifier
@@ -471,11 +466,11 @@ private fun ActiveColourDotTrigger(
     var focused by remember { mutableStateOf(false) }
     val ring by animateColorAsState(
         targetValue = if (expanded || focused) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = tween(160),
+        animationSpec = desktopStateTween(),
     )
     val dotColor by animateColorAsState(
         targetValue = Color(argb).copy(alpha = if (enabled) 1f else 0.40f),
-        animationSpec = tween(160),
+        animationSpec = desktopStateTween(),
     )
     Box(
         modifier = Modifier
@@ -513,11 +508,7 @@ private fun ExpandableQuickColourDrawer(
     blockedReason: String?,
     onPickColour: (Int) -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(150)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = tween(180)),
-        exit = fadeOut(tween(110)) + shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = tween(150)),
-    ) {
+    SmoothHorizontalExpandVisibility(visible = visible) {
         Row(
             modifier = Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -551,7 +542,7 @@ private fun QuickColourDot(
     val name = quickColourName(argb)
     val ring by animateColorAsState(
         targetValue = if (selected || focused) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = tween(150),
+        animationSpec = desktopStateTween(),
     )
     val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
     Box(

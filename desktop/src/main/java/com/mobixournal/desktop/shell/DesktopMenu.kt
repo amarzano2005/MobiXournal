@@ -13,7 +13,6 @@ import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.MenuSurface
 import com.mobixournal.desktop.tools.GlassPopup
-import com.mobixournal.desktop.tools.GlassPresence
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -111,7 +110,7 @@ internal fun HeaderMenu(
                 drawChromeGlyph(ChromeGlyph.MENU, if (open) DesktopTheme.accent else DesktopTheme.chromeInk)
             }
         }
-        GlassPresence(open) {
+        if (open) {
             GlassPopup(
                 // Air under the **glyph**, not under the band: `headerHeight` left the menu hanging a
                 // whole control's worth of space below the button (the band is taller than the button).

@@ -10,6 +10,7 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 - **Boolean and choice controls follow interaction semantics:**
   - **Deferred-commit forms & modals (`DesktopDialogFrame`):** boolean options use **`DesktopCheckboxRow`** (a square `4 dp` checkbox) and mutually exclusive options **`DesktopRadioRow`** (never `SettingsSwitch` or ad-hoc `capsuleShape` circles); both live in `tools/DesktopButtons.kt`.
   - **Immediate-effect preferences (Settings & live Inspector):** boolean toggles use `SettingsSwitch` / `SwitchRow`, and groups stay flat with hairlines (no `12 dp` mobile cards or `56 dp` oversized buttons).
+- **Six button variants & crisp motion:** `DesktopButtonVariant` defines `Primary`, `Secondary`, `Ghost`, `Destructive`, `DestructiveOutline` and `DestructiveFilled`. Docked bands snap without layout animations, native popups open immediately without `GlassPresence`, and in-shell transitions use `GlassMotion.kt` helpers backed by `DesignTokens` (`DesktopMotionContractGuardTest`).
 - **One group heading, and no group folds.** A group's name is `tools/GroupHeading.kt`: neutral `DesktopTheme.ink` (or `inkSecondary` in the compact inspector lane) at `13 sp` Medium (`DesktopTheme.heading`), with an optional summary line in muted ink and an optional trailing action slot.
   Settings, the inspector lane, the Pages menu, the Layers panel, the page sidebar, dialogs and the entry screen all read it, keeping content visible without fold chevrons.
   `DesktopTextFeedbackContractTest` holds every surface to this.

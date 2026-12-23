@@ -111,6 +111,19 @@ class DesktopThemeTest {
         assertEquals(DesignTokens.SPRING_DAMPING, number("springDamping").toFloat(), 1e-4f)
         assertEquals(DesignTokens.FADE_TRANSITION_MS, number("fadeTransitionMs").toInt())
 
+        // Shared desktop flat-workstation and section-motion tokens.
+        assertEquals(DesignTokens.DESKTOP_RAIL_WIDTH_DP, number("desktopRailWidthDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_RIBBON_HEIGHT_DP, number("desktopRibbonHeightDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_HEADER_BUTTON_DP, number("desktopHeaderButtonDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_CONTROL_CORNER_DP, number("desktopControlCornerDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_POPUP_CORNER_RADIUS_DP, number("desktopPopupCornerRadiusDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_POPUP_ROW_HEIGHT_DP, number("desktopPopupRowHeightDp").toInt())
+        assertEquals(DesignTokens.DESKTOP_HOVER_DARK_ALPHA, number("desktopHoverDarkAlpha").toFloat(), 1e-4f)
+        assertEquals(DesignTokens.SectionMotion.SIZE_MS, number("sizeMs").toInt())
+        assertEquals(DesignTokens.SectionMotion.COLLAPSE_MS, number("collapseMs").toInt())
+        assertEquals(DesignTokens.SectionMotion.FADE_IN_MS, number("sectionFadeInMs").toInt())
+        assertEquals(DesignTokens.SectionMotion.FADE_OUT_MS, number("sectionFadeOutMs").toInt())
+
         // The glass' arrival: the same numbers the tablet's panels move by.
         assertEquals(DesignTokens.GlassMotion.START_SCALE, number("startScale").toFloat(), 1e-4f)
         assertEquals(DesignTokens.GlassMotion.POPOVER_SLIDE_DP, number("popoverSlideDp").toFloat(), 1e-4f)
@@ -251,33 +264,17 @@ class DesktopThemeTest {
 
     /**
      * No chrome colour of its own — the sweep [ColorContractGuardTest] runs on the Android side, over
-     * the files this window actually draws with.
+     * **every** desktop source file except `DesktopTheme.kt`.
      */
     @Test
     fun `no chrome file paints a colour of its own`() {
-        val chrome = listOf(
-            "DesktopShell.kt",
-            "DesktopApp.kt",
-            "TabStrip.kt",
-            "PageSidebar.kt",
-            "PageCanvas.kt",
-            "OpenFailureCard.kt",
-            "PageView.kt",
-            "ToolStrips.kt",
-            "ToolGlyphs.kt",
-            "ColourFlyouts.kt",
-            "DesktopInk.kt",
-            "ColourPickerPanel.kt",
-            "ColourPickerModel.kt",
-        )
         val offenders = mutableListOf<String>()
-        for (name in chrome) {
-            val file = desktopSource(name)
-            assertTrue("File must exist: $name", file.isFile)
+        for (file in desktopSources()) {
+            if (file.name == "DesktopTheme.kt") continue
             for ((index, line) in file.readLines().withIndex()) {
                 val code = line.substringBefore("//")
                 if (code.contains("Color(0x") || code.contains("Color(0f")) {
-                    offenders += "$name:${index + 1} ${line.trim()}"
+                    offenders += "${file.name}:${index + 1} ${line.trim()}"
                 }
             }
         }

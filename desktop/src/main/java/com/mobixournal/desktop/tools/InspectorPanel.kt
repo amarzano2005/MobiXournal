@@ -17,10 +17,6 @@ import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.Header
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,15 +80,12 @@ internal fun InspectorLane(
         if (state.editingLiving != null && editing == null) state.closeLivingEditor()
     }
     // Text boxes are formatted inline via TextFormattingRibbon, never in the inspector lane.
-    val open = pending != null || live != null
-    val lastTarget = rememberClosingValue(if (open) Pair(pending, live) else null)
-
-    AnimatedVisibility(
-        visible = open,
-        enter = fadeIn(tween(140)),
-        exit = fadeOut(tween(110)),
-    ) {
-        val (shownPending, shownLive) = lastTarget ?: return@AnimatedVisibility
+    // The inspector is a docked lane beside the canvas, so it opens and closes cleanly without fading
+    // content while snapping the column width (`docs/interface-contract.md` §7).
+    if (pending == null && live == null) return
+    val shownPending = pending
+    val shownLive = live
+    run {
         InspectorFrame(state.prefs.inspectorSizing, modifier) {
             LaneHeader(
                 title = shownPending?.let { "New ${it.slot.label().lowercase()}" }

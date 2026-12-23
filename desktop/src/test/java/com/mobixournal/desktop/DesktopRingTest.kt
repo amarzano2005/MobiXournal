@@ -369,12 +369,12 @@ class DesktopRingTest {
             "desktop/src/main/java/com/mobixournal/desktop/settings/RingSettings.kt",
         ).readText()
         assertTrue(
-            "the chooser's presence must be the pick",
-            source.contains("GlassPresence(picked != null)"),
+            "the chooser must gate directly on the live pick",
+            source.contains("val faceIndex = picked") && source.contains("if (faceIndex != null && face != null)"),
         )
         assertFalse(
-            "a held face outlives the dismissal, so it cannot be the presence flag",
-            source.contains("GlassPresence(shown != null)"),
+            "native popup chooser must not be wrapped in GlassPresence or rememberClosingValue",
+            source.contains("GlassPresence(") || source.contains("rememberClosingValue("),
         )
     }
 

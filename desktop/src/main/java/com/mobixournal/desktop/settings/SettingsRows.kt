@@ -11,10 +11,10 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.search.find
 
+import com.mobixournal.desktop.tools.desktopStateTween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
@@ -589,9 +589,9 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
 internal fun SettingsSwitch(on: Boolean) {
     val trackColor by animateColorAsState(
         if (on) DesktopTheme.accent else DesktopTheme.activeSlot,
-        tween(140),
+        desktopStateTween(),
     )
-    val thumbOffset by animateDpAsState(if (on) 17.dp else 3.dp, tween(140))
+    val thumbOffset by animateDpAsState(if (on) 17.dp else 3.dp, desktopStateTween())
     val thumbColor = if (on) DesktopTheme.previewPaper else DesktopTheme.inkSecondary
     Box(
         modifier = Modifier

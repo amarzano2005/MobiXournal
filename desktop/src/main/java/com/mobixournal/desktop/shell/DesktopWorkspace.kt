@@ -31,14 +31,6 @@ import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.resized
 import com.mobixournal.desktop.tools.selectTool
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -81,28 +73,18 @@ import com.mobixournal.desktop.shell.search.showSearchHit
 internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: DesktopTablet?) {
     CompositionLocalProvider(LocalNavigationState provides state.prefs.navigation) {
         Row(Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = state.sidebarVisible,
-                enter = expandHorizontally(tween(150)) + fadeIn(tween(150)),
-                exit = shrinkHorizontally(tween(120)) + fadeOut(tween(120)),
-            ) {
+            // Docked bands snap without layout animations (`docs/interface-contract.md` §7), avoiding
+            // continuous canvas reflow and refit churn on every toggle.
+            if (state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
             val placement = state.prefs.stripPlacement
             val railOnLeft = state.prefs.railSide == RailSide.LEFT
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                AnimatedVisibility(
-                    visible = placement.showsRibbon,
-                    enter = expandVertically(tween(150)) + fadeIn(tween(150)),
-                    exit = shrinkVertically(tween(120)) + fadeOut(tween(120)),
-                ) {
+                if (placement.showsRibbon) {
                     StripRibbon(state)
                 }
-                AnimatedVisibility(
-                    visible = state.tools.current == DesktopTool.TEXT || state.textBox.box != null,
-                    enter = expandVertically(tween(150)) + fadeIn(tween(150)),
-                    exit = shrinkVertically(tween(120)) + fadeOut(tween(120)),
-                ) {
+                if (state.tools.current == DesktopTool.TEXT || state.textBox.box != null) {
                     TextFormattingRibbon(
                         textBox = state.textBox,
                         fallbackInk = state.ink.colour,
@@ -111,19 +93,11 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
                     )
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    AnimatedVisibility(
-                        visible = placement.showsRail && railOnLeft,
-                        enter = expandHorizontally(tween(150)) + fadeIn(tween(150)),
-                        exit = shrinkHorizontally(tween(120)) + fadeOut(tween(120)),
-                    ) {
+                    if (placement.showsRail && railOnLeft) {
                         StripRail(state, canvasEdge = BandEdge.END)
                     }
                     WorkspaceCanvas(state, tab, tablet)
-                    AnimatedVisibility(
-                        visible = placement.showsRail && !railOnLeft,
-                        enter = expandHorizontally(tween(150)) + fadeIn(tween(150)),
-                        exit = shrinkHorizontally(tween(120)) + fadeOut(tween(120)),
-                    ) {
+                    if (placement.showsRail && !railOnLeft) {
                         StripRail(state, canvasEdge = BandEdge.START)
                     }
                 }

@@ -82,8 +82,15 @@ class DesktopTextFeedbackContractTest {
         val buttons = File(source, "tools/DesktopButtons.kt").readText()
         val variants = Regex("enum class DesktopButtonVariant\\s*\\{([^}]*)\\}")
             .find(buttons)?.groupValues?.get(1) ?: ""
-        listOf("Primary", "Secondary", "Ghost", "Destructive").forEach { variant ->
-            assertTrue("$variant is one of the four variants", variants.contains(variant))
+        listOf(
+            "Primary",
+            "Secondary",
+            "Ghost",
+            "Destructive",
+            "DestructiveOutline",
+            "DestructiveFilled",
+        ).forEach { variant ->
+            assertTrue("$variant is one of the six desktop button variants", variants.contains(variant))
         }
         assertTrue("the primitive paints its states in one place", buttons.contains("DesktopTheme.hoverSlot"))
         assertTrue("a focused command wears the accent ring", buttons.contains("border = DesktopTheme.accent") && buttons.contains("borderWidth = 2.dp"))

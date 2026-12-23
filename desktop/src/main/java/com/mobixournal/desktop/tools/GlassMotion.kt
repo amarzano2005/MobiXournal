@@ -4,15 +4,19 @@ import com.mobixournal.desktop.ink.of
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
@@ -246,6 +250,44 @@ internal fun <S> AnimatedContentTransitionScope<S>.smoothSectionTransform(
         }
     } else {
         crossfade using null
+    }
+}
+
+/** Crisp desktop state-tint transition curve and duration backed by shared motion tokens. */
+internal fun <T> desktopStateTween() = tween<T>(
+    durationMillis = DesignTokens.GlassMotion.FADE_OUT_MS,
+    easing = SectionEasing,
+)
+
+/** Crossfade with no outgoing fade for heavy lists such as page thumbnails. */
+internal fun <S> AnimatedContentTransitionScope<S>.heavyListSectionTransform(): ContentTransform =
+    fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing)) togetherWith
+        ExitTransition.None using null
+
+/** Non-bouncing size animation using the shared section motion curve. */
+internal fun Modifier.smoothContentSize(): Modifier =
+    animateContentSize(tween(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing))
+
+/** Shared horizontal expand/shrink with balanced fade for inline expandable strips. */
+@Composable
+internal fun SmoothHorizontalExpandVisibility(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(DesignTokens.SectionMotion.FADE_IN_MS, easing = SectionEasing)) +
+            expandHorizontally(
+                tween(DesignTokens.SectionMotion.SIZE_MS, easing = SectionEasing),
+                expandFrom = Alignment.Start,
+            ),
+        exit = fadeOut(tween(DesignTokens.SectionMotion.FADE_OUT_MS, easing = SectionEasing)) +
+            shrinkHorizontally(
+                tween(DesignTokens.SectionMotion.COLLAPSE_MS, easing = SectionEasing),
+                shrinkTowards = Alignment.Start,
+            ),
+    ) {
+        content()
     }
 }
 

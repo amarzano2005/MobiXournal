@@ -1,12 +1,7 @@
 package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DesktopTextField
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -244,11 +239,7 @@ internal fun ContentsPanel(
             onAdd = { editing.adding(tab.page) },
         )
         val deleting = editing.deleting
-        AnimatedVisibility(
-            visible = deleting != null,
-            enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-            exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
-        ) {
+        SmoothExpandVisibility(visible = deleting != null) {
             deleting?.let { target ->
                 ContentsDeleteQuestion(
                     row = target.row,
@@ -308,11 +299,7 @@ private fun ContentsAddSection(
     adding: Boolean,
     contentsEdits: ContentsEdits,
 ) {
-    AnimatedVisibility(
-        visible = adding,
-        enter = expandVertically(tween(140)) + fadeIn(tween(140)),
-        exit = shrinkVertically(tween(140)) + fadeOut(tween(140)),
-    ) {
+    SmoothExpandVisibility(visible = adding) {
         ContentsAddDraft(
             page = editing.addPage,
             title = editing.title,

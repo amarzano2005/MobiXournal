@@ -2,8 +2,8 @@ package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.tools.hoverFill
 
+import com.mobixournal.desktop.tools.desktopStateTween
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +44,7 @@ internal fun SettingsSectionRow(
     var hovered by remember { mutableStateOf(false) }
     val rowFill by animateColorAsState(
         if (selected) DesktopTheme.activeSlot else Color.Transparent,
-        tween(120),
+        desktopStateTween(),
     )
     val glyphInk by animateColorAsState(
         when {
@@ -52,11 +52,11 @@ internal fun SettingsSectionRow(
             hovered -> DesktopTheme.ink
             else -> DesktopTheme.inkSecondary
         },
-        tween(120),
+        desktopStateTween(),
     )
     val labelInk by animateColorAsState(
         if (selected || hovered) DesktopTheme.ink else DesktopTheme.inkSecondary,
-        tween(120),
+        desktopStateTween(),
     )
     Row(
         Modifier

@@ -179,7 +179,7 @@ internal fun StrokeSlot(
         if (hovered && !open) {
             StripPill(label = "Stroke", accent = colourKeyLabel(favourites, ink.colour), offset = anchor)
         }
-        GlassPresence(open) {
+        if (open) {
             GlassPopup(
                 offset = anchor,
                 onDismissRequest = {

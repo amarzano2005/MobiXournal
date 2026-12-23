@@ -41,4 +41,35 @@ class GlassPopupGuardTest {
         assertTrue("the body must open a native Popup", body.contains("Popup(offset"))
         assertTrue("no transparent or undersized opening frame", !body.contains("glassSpring(") && !body.contains("GlassPresence("))
     }
+
+    @Test
+    fun `no GlassPresence wrapper surrounds a native GlassPopup`() {
+        val offenders = mutableListOf<String>()
+        val call = Regex("""\bGlassPresence\s*(?:\([^)]*\))?\s*\{""")
+        for (file in sources()) {
+            val text = file.readText()
+            call.findAll(text).forEach { match ->
+                val body = blockBody(text, match.range.last)
+                if (body.contains("GlassPopup(") || body.contains("ToolGroupPicker(") || body.contains("FigureKindPicker(") || body.contains("CircuitKindPicker(")) {
+                    offenders += file.name
+                }
+            }
+        }
+        assertTrue(
+            "GlassPopup dismisses immediately; remove dead GlassPresence exit holds around: $offenders",
+            offenders.isEmpty(),
+        )
+    }
+
+    private fun blockBody(text: String, openBrace: Int): String {
+        var depth = 1
+        var at = openBrace + 1
+        while (at < text.length && depth > 0) {
+            when (text[at++]) {
+                '{' -> depth++
+                '}' -> depth--
+            }
+        }
+        return text.substring(openBrace + 1, (at - 1).coerceAtLeast(openBrace + 1))
+    }
 }
