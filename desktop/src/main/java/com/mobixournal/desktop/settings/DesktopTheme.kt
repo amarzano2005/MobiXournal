@@ -87,10 +87,8 @@ object DesktopTheme {
         if (light) DesignTokens.DESKTOP_SIDEBAR_LIGHT_RGB else DesignTokens.DESKTOP_SIDEBAR_DARK_RGB,
     )
 
-    /** Active document tab surface: crisp elevated chip inside [headerBand]. */
-    val tabActive: Color get() = tokenColour(
-        if (light) DesignTokens.GLASS_LIGHT_RGB else DesignTokens.DESKTOP_CONTROL_DARK_RGB,
-    )
+    /** Active document tab surface: shares the elevated plane with [propBar] and popups. */
+    val tabActive: Color get() = floating
 
     /**
      * The fill a chrome **control** wears — a header button, an input, a menu chip: one tone above the

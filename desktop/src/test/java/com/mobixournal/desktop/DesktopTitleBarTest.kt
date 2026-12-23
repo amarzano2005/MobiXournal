@@ -27,7 +27,7 @@ class DesktopTitleBarTest {
         // is no alpha left to composite (`docs/interface-contract.md` §1).
         assertEquals("the caption takes the band's tone", DesignTokens.DESKTOP_BAND_DARK_RGB, band)
         assertEquals("its red channel", 0x14, (band shr 16) and 0xFF)
-        assertEquals("its blue channel", 0x17, band and 0xFF)
+        assertEquals("its blue channel", 0x16, band and 0xFF)
         assertEquals(
             "an opaque band with no alpha is the glass itself",
             DesignTokens.GLASS_DARK_RGB,

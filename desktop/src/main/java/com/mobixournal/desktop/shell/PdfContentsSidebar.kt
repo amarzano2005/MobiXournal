@@ -113,7 +113,7 @@ internal fun SidebarViewSwitch(
                 .weight(1f)
                 .height(28.dp)
                 .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.glass, DesktopTheme.controlShape)
+                .background(DesktopTheme.desk, DesktopTheme.controlShape)
                 .padding(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,

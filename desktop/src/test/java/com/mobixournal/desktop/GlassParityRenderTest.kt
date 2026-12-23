@@ -150,7 +150,11 @@ class GlassParityRenderTest {
 
         val tablet = image.getRGB(leftX, middleY) and 0xFFFFFF
         val desktop = image.getRGB(rightX, middleY) and 0xFFFFFF
-        val tabletFill = compositeOf(DesignTokens.GLASS_DARK_RGB, DesignTokens.FLOATING_PANEL_ALPHA, DesignTokens.DESK_RGB)
+        val tabletFill = compositeOf(
+            DesignTokens.GLASS_DARK_RGB,
+            DesignTokens.FLOATING_PANEL_ALPHA,
+            DesignTokens.DESKTOP_DESK_DARK_RGB,
+        )
         assertEquals(
             "the tablet's fill is its glass over the desk: ${Integer.toHexString(tablet)}",
             tabletFill,

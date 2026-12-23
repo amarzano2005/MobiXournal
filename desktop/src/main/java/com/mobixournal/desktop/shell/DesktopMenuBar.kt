@@ -176,7 +176,7 @@ private fun FindTriggerPill(onClick: () -> Unit) {
     Row(
         Modifier
             .height(MenuBarMetrics.itemHeight)
-            .background(DesktopTheme.control.copy(alpha = 0.72f), DesktopTheme.controlShape)
+            .background(DesktopTheme.floating, DesktopTheme.controlShape)
             .hoverFill(DesktopTheme.controlShape)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -216,7 +216,7 @@ private fun MenuBarTopItem(
             Modifier
                 .height(MenuBarMetrics.itemHeight)
                 .then(
-                    if (active) Modifier.background(DesktopTheme.control, DesktopTheme.controlShape)
+                    if (active) Modifier.background(DesktopTheme.floating, DesktopTheme.controlShape)
                     else Modifier,
                 )
                 .hoverFill(DesktopTheme.controlShape, active = active)
@@ -244,6 +244,7 @@ private fun MenuBarTopItem(
 }
 
 /** Shared flat dropdown surface used by both [DesktopMenuBar] and headless tests. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun MenuBarDropdownPanel(
     items: List<MenuBarEntry>,
@@ -256,7 +257,10 @@ internal fun MenuBarDropdownPanel(
         Modifier
             .glassSurface()
             .width(MenuMetrics.width)
-            .padding(vertical = 4.dp)
+            .then(
+                if (onHighlightItem != null) Modifier.onPointerEvent(PointerEventType.Exit) { onHighlightItem(-1) }
+                else Modifier,
+            )
             .then(
                 if (onPreviewKey != null) Modifier.onPreviewKeyEvent(onPreviewKey)
                 else Modifier,

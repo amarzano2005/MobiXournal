@@ -54,7 +54,8 @@ class LightMaterialTest {
             val hovered = onPaper(DesktopTheme.hoverSlot)
             val picked = onPaper(DesktopTheme.activeSlot)
             assertTrue("the pointer is a shade on it ($hovered)", hovered < band - 0.01f)
-            assertTrue("and the picked slot deeper still ($picked)", picked < hovered)
+            assertTrue("and the picked slot sits cleanly below the band ($picked)", picked < band - 0.01f)
+            assertTrue("and carries the accent tint over the white surface", DesktopTheme.activeSlot.blue > DesktopTheme.activeSlot.red)
             assertEquals(
                 "a flat band carries no canvas edge shade",
                 0f,
@@ -148,14 +149,14 @@ class LightMaterialTest {
         0.2126f * colour.red + 0.7152f * colour.green + 0.0722f * colour.blue
 
     /**
-     * [colour] as it lands **on the light band**, which is white: an alpha fill is not a tone until
+     * [colour] as it lands on the light band ([DesktopTheme.glass]): an alpha fill is not a tone until
      * something is behind it, and [luminance] alone read resting and hover as the same colour.
      */
     private fun onPaper(colour: Color): Float = luminance(
         Color(
-            red = colour.red * colour.alpha + (1f - colour.alpha),
-            green = colour.green * colour.alpha + (1f - colour.alpha),
-            blue = colour.blue * colour.alpha + (1f - colour.alpha),
+            red = colour.red * colour.alpha + DesktopTheme.glass.red * (1f - colour.alpha),
+            green = colour.green * colour.alpha + DesktopTheme.glass.green * (1f - colour.alpha),
+            blue = colour.blue * colour.alpha + DesktopTheme.glass.blue * (1f - colour.alpha),
         ),
     )
 }

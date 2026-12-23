@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-neutral-4-plane-palette"
+title = "Simplify desktop palette to 4 neutral planes and unify menu popups"
+description = "Collapsed 10 blue-tinted dark desktop RGBs in DesignTokens.kt and DesktopTheme.kt into 4 neutral planes (#09090B desk, #141416 unified frame, #1F1F22 elevated surface shared by active tab, property bar, popups and Settings, #2A2A2E controls/groups), updated light twins, dropped ContextualPropertyBar bottom hairline, set SidebarViewSwitch recessed track to desk, unified FindTriggerPill and active MenuBarTopItem onto floating, removed 4dp top/bottom sliver and cleared hover on exit in MenuBarDropdownPanel, switched glassSurface border to borderStrong, updated DesktopThemeTest, DesktopTitleBarTest, GlassParityRenderTest, LightMaterialTest and docs (ui-modernization.md, interface-contract.md, desktop-workstation.md), and refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: collapsed to 4 opaque neutral planes with borderStrong popup edge; tokens: updated DesignTokens DESKTOP_*_RGB and DesktopTheme.tabActive with doc parity; states: active MenuBarTopItem matches dropdown, FindTriggerPill solid, hover clears on panel exit; tests: 84 desktop tests plus DocsGuardTest, ModernThemeTest and SourceStructureTest passing"
+
+[[task]]
 id = "desktop-classic-workstation"
 title = "Adopt Classic Workstation desktop layout and tonal hierarchy"
 description = "Updated desktop-only DESKTOP_* tonal tokens in mobix-core/src/main/java/com/mobixournal/design/DesignTokens.kt and DesktopTheme.kt (desk #0B0B0E < outer frame #121216 < sidebar #131319 < header #17171D < propBar #1D1D24 < popups #24242E; softer hairlines 0.055f and borders 0.10f). Fixed DesktopMenuBar.kt and DesktopMenuBarModel.kt to open on pointer press, avoid hover-then-click dismiss, sync hover with highlightedItem, clamp dropdowns to window bounds, host compact Undo/Redo and Find Ctrl+F trigger, and disarm on outside press. Rebuilt Header.kt as a pure tab bar with sidebar toggle and saving spinner; fixed TabStrip.kt secondary press edge detection, removed resting tab borders, and drew the 2 dp bottom accent bar on active tabs. Added ContextualPropertyBar.kt (36 dp dynamic bar for ink/eraser/select/hand/text/shapes/STEM/guides + conditional audio controls), extracted PrimaryToolRail.kt (10 primary slots + Insert Image, zero vertical clipping, outer 2 dp active marker), updated PageSidebar.kt/PdfContentsSidebar.kt with Pages/Layers/Outline switch, mounted floating Find bar in DesktopShellView.kt, quieted DesktopStatus.kt (default display.frameTime = false), updated DesktopThemeTest, DesktopHeaderTest, DesktopMenuBarTest, DesktopSettingsStyleTest, DesktopStatusTest, DesktopTextFeedbackContractTest, ToolStripsTest, docs/ui-modernization.md, docs/interface-contract.md, docs/desktop-ui-layout.md, docs/desktop-workstation.md, and rebuilt :desktop:createDistributable."

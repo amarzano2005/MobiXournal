@@ -95,7 +95,6 @@ internal fun ContextualPropertyBar(
             .fillMaxWidth()
             .height(PROP_BAR_HEIGHT)
             .bandSurface(DesktopTheme.propBar)
-            .bandDivider(BandEdge.BOTTOM, DesktopTheme.hairline)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

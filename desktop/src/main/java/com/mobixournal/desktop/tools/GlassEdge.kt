@@ -119,7 +119,7 @@ internal fun Modifier.glassSurface(
     fill: Color = DesktopTheme.popupSurface,
     cornerRadius: Dp = DesktopTheme.popupRadius,
 ): Modifier = clip(RoundedCornerShape(cornerRadius)).background(fill)
-    .border(DesignTokens.RIM_WIDTH_DP.dp, DesktopTheme.hairline, RoundedCornerShape(cornerRadius))
+    .border(DesignTokens.RIM_WIDTH_DP.dp, DesktopTheme.borderStrong, RoundedCornerShape(cornerRadius))
 
 /**
  * The **hover step** of a chrome surface: the steel at [DesktopTheme.hoverSlot] while the pointer rests
