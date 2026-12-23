@@ -29,7 +29,7 @@ What it does today:
   one page**, with `Ctrl + B` remembered per document (`DesktopSidebar`) — the page alone on the
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
   display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is
-  the app's **Classic Workstation tones** (`DesktopTheme`) over a `#09090B` desk (4 neutral planes: `#09090B` desk < `#141416` unified frame < `#1F1F22` active tab, property bar, popups & Settings < `#2A2A2E` controls): a 24 dp classic **menu bar**
+  the app's **Classic Workstation tones** (`DesktopTheme`) using strictly 3 neutral colours (`#000000` desk < `#161616` unified frame < `#282828` active tab, property bar, popups, controls & Settings): a 24 dp classic **menu bar**
   (`File / Edit / View / Page / Help`, right-aligned `Undo/Redo` and `Find Ctrl+F`; `DesktopMenuBar.kt`)
   above a lifted 40 dp **tab bar** (sidebar toggle, pure borderless tabs with a 2 dp bottom accent bar and
   right-click context menu via `TabContextMenu.kt`), a 36 dp **contextual property bar**

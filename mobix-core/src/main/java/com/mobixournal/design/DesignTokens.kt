@@ -95,51 +95,51 @@ object DesignTokens {
     // tablet never reads these, and none of its tokens move — the two shells are one product with two
     // materials, and this block is the window's.
 
-    /** The desk around the sheet on desktop: deep neutral black so white paper pops with contrast. */
-    const val DESKTOP_DESK_DARK_RGB: Int = 0x09090B
-    const val DESKTOP_DESK_LIGHT_RGB: Int = 0xDDE1E6
+    /** The desk around the sheet on desktop: pure black so white paper pops cleanly. */
+    const val DESKTOP_DESK_DARK_RGB: Int = 0x000000
+    const val DESKTOP_DESK_LIGHT_RGB: Int = 0xD6DAE0
 
     /** The unified outer chrome frame: title bar, menu bar, tab strip, rail, sidebar and status bar. */
-    const val DESKTOP_BAND_DARK_RGB: Int = 0x141416
+    const val DESKTOP_BAND_DARK_RGB: Int = 0x161616
     const val DESKTOP_BAND_LIGHT_RGB: Int = 0xECEEF1
 
     /** Document tab bar shares the outer frame so active tabs lift cleanly into the property bar. */
-    const val DESKTOP_HEADER_DARK_RGB: Int = 0x141416
+    const val DESKTOP_HEADER_DARK_RGB: Int = 0x161616
     const val DESKTOP_HEADER_LIGHT_RGB: Int = 0xECEEF1
 
-    /** The elevated workspace plane: contextual property bar, active tab, popups, dropdowns and Settings. */
-    const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x1F1F22
+    /** The single elevated plane: active tab, property bar, popups, dropdowns, controls and Settings. */
+    const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x282828
     const val DESKTOP_PROP_BAR_LIGHT_RGB: Int = 0xFFFFFF
 
-    /** The unified sidebar shares the outer frame beside the canvas without adding another near-black grey. */
-    const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x141416
+    /** The unified sidebar shares the outer frame beside the canvas with zero extra intermediate grey. */
+    const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x161616
     const val DESKTOP_SIDEBAR_LIGHT_RGB: Int = 0xECEEF1
 
     /** An elevated surface that floats above the frame: popups, dropdowns, dialogs and Find bar. */
-    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x1F1F22
+    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x282828
 
-    /** Settings content pane shares the single elevated surface plane with popups and the property bar. */
-    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x1F1F22
+    /** Settings content pane shares the single elevated plane with popups and the property bar. */
+    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x282828
 
-    /** Tonal group container inside Settings: one clear neutral step above [DESKTOP_SETTINGS_PANEL_DARK_RGB]. */
-    const val DESKTOP_GROUP_DARK_RGB: Int = 0x2A2A2E
-    const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xF3F4F6
+    /** Tonal group container inside Settings: reuses the frame tone to keep strictly 3 neutral colours. */
+    const val DESKTOP_GROUP_DARK_RGB: Int = 0x161616
+    const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xECEEF1
 
-    /** A control's fill: one clear neutral step above elevated surfaces, for inputs and buttons. */
-    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x2A2A2E
+    /** A control's fill: reuses the single elevated plane, separated by [borderStrong] where needed. */
+    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x282828
 
     /** A picked slot's restrained accent tint, and its paper twin. */
-    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x233044
+    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x2F4158
     const val DESKTOP_ACTIVE_SLOT_LIGHT_RGB: Int = 0xDCE8FC
 
     /** The ink a filled accent surface writes in. */
     const val DESKTOP_ON_ACCENT_DARK_RGB: Int = 0x0B1220
     const val DESKTOP_ON_ACCENT_LIGHT_RGB: Int = 0xFFFFFF
 
-    /** Soft structural hairline inside menus/lists and crisper border for popup edges and focus rings. */
-    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.07f
-    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.12f
-    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.14f
+    /** Soft structural hairline inside menus/lists and crisp border for popup edges and controls. */
+    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.08f
+    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.16f
+    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.16f
 
     /** Strict 4 dp desktop spacing scale shared across Settings and Inspector surfaces. */
     object DesktopSpacing {
@@ -151,8 +151,8 @@ object DesignTokens {
     }
 
     /** The hover step: neutral white/ink lift shared uniformly across frame and surface planes. */
-    const val DESKTOP_HOVER_DARK_ALPHA: Float = 0.08f
-    const val DESKTOP_HOVER_LIGHT_ALPHA: Float = 0.06f
+    const val DESKTOP_HOVER_DARK_ALPHA: Float = 0.10f
+    const val DESKTOP_HOVER_LIGHT_ALPHA: Float = 0.07f
 
     /** The scrim under a modal: the desk, or the slate the light theme dims with. */
     const val DESKTOP_SCRIM_DARK_ALPHA: Float = 0.45f

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-3-color-palette"
+title = "Apply Option B strict 3-color neutral desktop palette"
+description = "Applied Option B strict 3-colour neutral desktop palette in DesignTokens.kt (#000000 desk, #161616 unified frame & Settings groups, #282828 active tab, property bar, popups, controls & Settings; light #D6DAE0 / #ECEEF1 / #FFFFFF; active slot #2F4158; borderStrong 0.16f; hover 0.10f dark / 0.07f light), added crisp borderStrong edge on LineStyleCycleButton in ContextualPropertyBar.kt, updated DesktopThemeTest, DesktopTitleBarTest, docs (ui-modernization.md, interface-contract.md, desktop-workstation.md), inspected rendered PNGs, and refreshed :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: strictly 3 opaque neutral planes with borderStrong edges on popups and LineStyleCycleButton; tokens: updated DesignTokens DESKTOP_*_RGB and docs parity; states: active tab, menu trigger, dropdown and Find share #282828; tests: 84 desktop tests plus DocsGuardTest, ModernThemeTest and SourceStructureTest passing"
+
+[[task]]
 id = "desktop-neutral-4-plane-palette"
 title = "Simplify desktop palette to 4 neutral planes and unify menu popups"
 description = "Collapsed 10 blue-tinted dark desktop RGBs in DesignTokens.kt and DesktopTheme.kt into 4 neutral planes (#09090B desk, #141416 unified frame, #1F1F22 elevated surface shared by active tab, property bar, popups and Settings, #2A2A2E controls/groups), updated light twins, dropped ContextualPropertyBar bottom hairline, set SidebarViewSwitch recessed track to desk, unified FindTriggerPill and active MenuBarTopItem onto floating, removed 4dp top/bottom sliver and cleared hover on exit in MenuBarDropdownPanel, switched glassSurface border to borderStrong, updated DesktopThemeTest, DesktopTitleBarTest, GlassParityRenderTest, LightMaterialTest and docs (ui-modernization.md, interface-contract.md, desktop-workstation.md), and refreshed :desktop:createDistributable."

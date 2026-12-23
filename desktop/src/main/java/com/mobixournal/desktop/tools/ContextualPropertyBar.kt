@@ -346,6 +346,7 @@ private fun LineStyleCycleButton(style: LineStyle, onPick: (LineStyle) -> Unit) 
             .height(24.dp)
             .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.control, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)
             .hoverFill(DesktopTheme.controlShape)
             .clickable { onPick(next) }
             .padding(horizontal = 8.dp),
