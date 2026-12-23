@@ -80,7 +80,7 @@ internal fun SheetOverlays(
         onEdgeScroll = { winX, winY, dtMs ->
             stepTextEdgeScroll(
                 edgeScroll, overlayCoords, currentViewport, winX, winY, dtMs,
-                viewW, viewH, pageW, pageH, density, zoom, onViewport,
+                viewW, viewH, pageW, pageH, density, zoom, chrome, onViewport,
             )
         },
     )
@@ -158,19 +158,21 @@ private fun stepTextEdgeScroll(
     pageH: Float,
     density: Float,
     zoom: Float,
+    chrome: ChromeInset,
     onViewport: (Viewport) -> Unit,
 ): Pair<Double, Double> {
-    if (dtMs <= 0f) {
-        edgeScroll.reset()
-        return 0.0 to 0.0
-    }
     if (coords == null || vp == null) return 0.0 to 0.0
     val local = coords.windowToLocal(Offset(winX, winY))
-    val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW * density, viewH * density)
+    if (dtMs <= 0f) {
+        edgeScroll.begin(local.x, local.y, viewW, viewH, density, chrome)
+        return 0.0 to 0.0
+    }
+    val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW, viewH, density, chrome)
     if (dxPx == 0f && dyPx == 0f) return 0.0 to 0.0
     val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH)
     val actualDxDp = next.offsetX - vp.offsetX
     val actualDyDp = next.offsetY - vp.offsetY
+    edgeScroll.notifyClamped(kotlin.math.abs(actualDxDp) > 1e-4f, kotlin.math.abs(actualDyDp) > 1e-4f)
     if (actualDxDp == 0f && actualDyDp == 0f) return 0.0 to 0.0
     onViewport(next)
     return (-actualDxDp / zoom).toDouble() to (-actualDyDp / zoom).toDouble()

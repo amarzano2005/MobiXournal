@@ -62,7 +62,7 @@ internal fun Modifier.sheetGestures(
     onEdge: (EdgeHit) -> Unit = {},
 ): Modifier = pointerInput(
     tab, panMode, tool, ink, shapeInk, pen,
-    sheet.pageW, sheet.pageH, sheet.zoom, sheet.viewW, sheet.viewH,
+    sheet.pageW, sheet.pageH, sheet.zoom, sheet.viewW, sheet.viewH, sheet.chrome,
     // The press's own answers travel inside [targets], and the block below captures that instance: a
     // variant, a side count or a component picked while the canvas is up is therefore a key of its own,
     // so the handler that reads it is the one started after the answer changed — and never a drag still
@@ -83,6 +83,7 @@ internal fun Modifier.sheetGestures(
         pageH = sheet.pageH,
         viewW = sheet.viewW,
         viewH = sheet.viewH,
+        chrome = sheet.chrome,
         draft = draft,
         pen = pen,
         penActive = { pointer.owns.value },

@@ -216,7 +216,12 @@ private fun MoveBoxHandle(
                 onDrag = { dx, dy -> latestOnDrag(dx, dy) },
                 onDragState = { active, win ->
                     dragging = active
-                    if (active) pointerWin = win
+                    if (active) {
+                        pointerWin = win
+                        latestEdgeScroll(win.x, win.y, 0f)
+                    } else {
+                        latestEdgeScroll(win.x, win.y, -1f)
+                    }
                 },
             ),
         verticalAlignment = Alignment.CenterVertically,

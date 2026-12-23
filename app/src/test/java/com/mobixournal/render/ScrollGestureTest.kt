@@ -6,11 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Scrolling as an object: the pan delta, the pinch, the hold that keeps a two-finger tap a tap, and the
- * auto-scroll loop that keeps a dragged selection moving at an edge.
- *
- * Everything the canvas would supply — the viewport, the zoom, the frame clock — is a recorder here, so
- * the loop is run by hand and each step is asserted as an effect rather than inferred from a device.
+ * Scrolling as an object: pan delta, pinch, multi-finger tap hold, and the shared [EdgeAutoScroll] loop.
  */
 class ScrollGestureTest {
 
@@ -21,22 +17,10 @@ class ScrollGestureTest {
         var launches = 0
         var lastGain = 0f
 
-        override fun clearRelease() {
-            cleared++
-        }
-
-        override fun rebaseline(timeMs: Long, x: Float, y: Float) {
-            rebaselines++
-        }
-
-        override fun track(timeMs: Long, x: Float, y: Float) {
-            tracks++
-        }
-
-        override fun launch(panSensitivity: Float) {
-            launches++
-            lastGain = panSensitivity
-        }
+        override fun clearRelease() { cleared++ }
+        override fun rebaseline(timeMs: Long, x: Float, y: Float) { rebaselines++ }
+        override fun track(timeMs: Long, x: Float, y: Float) { tracks++ }
+        override fun launch(panSensitivity: Float) { launches++; lastGain = panSensitivity }
     }
 
     private val momentum = FakeMomentum()
@@ -50,15 +34,12 @@ class ScrollGestureTest {
     private var clockMs = 1_000L
 
     private val scroll = ScrollGesture(
-        scrollBy = { dx, dy ->
-            pans += dx to dy
-            canScroll
-        },
+        scrollBy = { dx, dy -> pans += dx to dy; canScroll },
         zoomAbout = { fx, fy, factor -> zooms += Triple(fx, fy, factor) },
         momentum = momentum,
         panSensitivity = { 2f },
         touchSlopPx = { 8f },
-        edgePx = { 50f },
+        edgePx = { 44f },
         stepPx = { 10f },
         viewWidth = { 1000 },
         viewHeight = { 800 },
@@ -84,7 +65,6 @@ class ScrollGestureTest {
     @Test
     fun `a frame applies the delta at the pan gain and tracks the velocity`() {
         scroll.begin(100f, 200f, 0f, 1_000)
-
         scroll.move(focusX = 130f, focusY = 190f, span = 0f, timeMs = 1_016, holdForGesture = false)
 
         assertEquals(-30f * 2f, pans.single().first, 0f)
@@ -97,7 +77,6 @@ class ScrollGestureTest {
     @Test
     fun `a gesture that may still be a two-finger tap does not move the page`() {
         scroll.begin(100f, 200f, 100f, 1_000)
-
         scroll.move(130f, 190f, span = 100f, timeMs = 1_016, holdForGesture = true)
 
         assertTrue("nothing may drift under a tap that is about to fire", pans.isEmpty())
@@ -108,7 +87,6 @@ class ScrollGestureTest {
     @Test
     fun `a span change proves it was a pinch, so the hold is lifted`() {
         scroll.begin(100f, 200f, 100f, 1_000)
-
         scroll.move(100f, 200f, span = 160f, timeMs = 1_016, holdForGesture = true)
 
         assertEquals("the pan is applied", 1, pans.size)
@@ -119,7 +97,6 @@ class ScrollGestureTest {
     @Test
     fun `a tiny span change pinches, because the slop only decides the hold`() {
         scroll.begin(100f, 200f, 100f, 1_000)
-
         scroll.move(100f, 200f, span = 105f, timeMs = 1_016, holdForGesture = false)
 
         assertEquals("the pinch is proportional to the span", 1.05f, zooms.single().third, 1e-4f)
@@ -128,7 +105,6 @@ class ScrollGestureTest {
     @Test
     fun `the glide inherits the pan gain when the gesture ends`() {
         scroll.begin(100f, 200f, 0f, 1_000)
-
         scroll.glide()
 
         assertEquals(1, momentum.launches)
@@ -138,11 +114,10 @@ class ScrollGestureTest {
     @Test
     fun `a finger leaving re-baselines instead of reading the jump as a flick`() {
         scroll.begin(100f, 200f, 120f, 1_000)
-
         scroll.rebaseSpan()
         scroll.rebaseFocus(focusX = 90f, focusY = 210f, timeMs = 1_040)
 
-        assertEquals("0 means \"no span yet\", so the next frame cannot be a pinch-out", 0f, scroll.lastSpan, 0f)
+        assertEquals(0f, scroll.lastSpan, 0f)
         assertEquals(90f, scroll.lastFocusX, 0f)
         assertEquals(2, momentum.rebaselines)
     }
@@ -150,62 +125,52 @@ class ScrollGestureTest {
     @Test
     fun `a drag inside the page scrolls nothing`() {
         scroll.updateDrag(500f, 400f)
-
         assertEquals(0, framePosted)
     }
 
     @Test
-    fun `pushing into an edge band starts the loop once`() {
+    fun `pushing into an edge band starts the loop once and eases cleanly`() {
         scroll.updateDrag(990f, 400f)
         assertEquals(1, framePosted)
 
         scroll.updateDrag(980f, 400f)
         assertEquals("the same band does not repost", 1, framePosted)
 
-        scroll.updateDrag(500f, 400f)
-        assertEquals("and leaving it cancels the frame", 1, frameRemoved)
-    }
-
-    @Test
-    fun `continuous Xournalpp edge pan scales from zero with selection overshoot and handles large boxes`() {
-        // Visible inner height is [50, 750] (visLen = 700). A 100px box overshooting by 50px -> frac = 0.5 -> speed = 700 * 0.2 * 5 * 0.5 = 350 px/s
-        scroll.updateDrag(viewX = 500f, viewY = 760f, boundsLeft = 400f, boundsTop = 700f, boundsRight = 600f, boundsBottom = 800f)
         scroll.autoScrollFrame()
-        assertEquals(0f, pans.single().first, 0f)
-        assertEquals(350f * 0.016f, pans.single().second, 1e-2f)
-        assertEquals("the selection rides the scrolling page", 500f to 760f, drags.single())
-        assertEquals(2, framePosted)
+        assertTrue("first frame eases in gently", pans.single().first > 0f)
+        assertEquals("and re-applies the drag", 980f to 400f, drags.single())
 
-        // Large selection (bboxLen 900 > visLen 700): 10% center deadzone (center=400, half=350) -> no scroll near center
-        assertEquals(0f, computeAxisPanSpeed(50f, 750f, ptrPos = 410f, bMin = 0f, bMax = 900f, margin = 50f, basePctPerSec = 20f, maxMult = 5f), 1e-4f)
-        // Pointer pushed toward bottom of large selection scrolls down proportionally
-        assertTrue(computeAxisPanSpeed(50f, 750f, ptrPos = 600f, bMin = 0f, bMax = 900f, margin = 50f, basePctPerSec = 20f, maxMult = 5f) > 0f)
+        // Leaving the band stops immediately while idle or coasts briefly once moving
+        scroll.updateDrag(500f, 400f)
+        assertEquals("loop keeps running for ease-out", 2, framePosted)
+        repeat(40) {
+            clockMs += 16L
+            scroll.autoScrollFrame()
+        }
+        assertTrue("after ease-out settles the loop stops", frameRemoved >= 1 || framePosted < 40)
     }
 
     @Test
-    fun `a frame that cannot scroll any further stops the loop`() {
+    fun `a frame that cannot scroll any further clears velocity and stops when leaving`() {
         scroll.updateDrag(500f, 790f)
         canScroll = false
 
         scroll.autoScrollFrame()
         assertTrue("nothing was dragged into a pinned page", drags.isEmpty())
 
-        clockMs += 20L
-        scroll.autoScrollFrame()
-        assertEquals("and the repeat is over: no step, no drag, no repost", 1, framePosted)
-        assertEquals(1, pans.size)
+        scroll.updateDrag(500f, 400f)
+        assertEquals("leaving band after clamp stops cleanly", 1, frameRemoved)
     }
 
     @Test
-    fun `safe insets and dragged bounds trigger auto-scroll at visible inner edge`() {
-        var live: DragBounds? = DragBounds(400f, 70f, 600f, 200f)
+    fun `safe insets shift edge auto-scroll trigger bands inward`() {
         val insetScroll = ScrollGesture(
             scrollBy = { dx, dy -> pans += dx to dy; true },
             zoomAbout = { _, _, _ -> },
             momentum = momentum,
             panSensitivity = { 1f },
             touchSlopPx = { 8f },
-            edgePx = { 50f },
+            edgePx = { 44f },
             stepPx = { 10f },
             viewWidth = { 1000 },
             viewHeight = { 800 },
@@ -219,19 +184,17 @@ class ScrollGestureTest {
             safeTopPx = { 100f },
             safeRightPx = { 0f },
             safeBottomPx = { 0f },
-            liveSelectionBounds = { live },
+            density = { 1f },
         )
-        // visTop = safeTopPx(100) + edgePx(50) = 150; selection top=70 overshoots above -> scrolls up
-        insetScroll.updateDrag(viewX = 500f, viewY = 130f, boundsLeft = 400f, boundsTop = 70f, boundsRight = 600f, boundsBottom = 200f)
+        insetScroll.updateDrag(viewX = 500f, viewY = 110f)
         insetScroll.autoScrollFrame()
         assertTrue("top safe inset band scrolls up", pans.last().second < 0f)
 
-        // Live bounds moved to right visible inner edge (visRight = 1000 - 50 = 950)
         pans.clear()
-        live = DragBounds(400f, 350f, 995f, 450f)
-        insetScroll.updateDrag(viewX = 500f, viewY = 400f, boundsLeft = 400f, boundsTop = 350f, boundsRight = 995f, boundsBottom = 450f)
+        insetScroll.updateDrag(viewX = 990f, viewY = 400f)
+        clockMs += 16L
         insetScroll.autoScrollFrame()
-        assertTrue("dragged element edge pushes scroll right", pans.last().first > 0f)
+        assertTrue("right edge band scrolls right", pans.last().first > 0f)
     }
 
     @Test

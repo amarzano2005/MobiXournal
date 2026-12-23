@@ -108,26 +108,31 @@ fun DrawingSurfaceView.edgeScrollForTextBox(
     getLocationInWindow(loc)
     val viewX = winX - loc[0]
     val viewY = winY - loc[1]
-    val margin = DrawingSurfaceDefaults.DRAG_AUTOSCROLL_EDGE_DP * resources.displayMetrics.density
-    val visL = viewport.insetLeftPx + margin
-    val visT = viewport.insetTopPx + margin
-    val visR = (width - viewport.insetRightPx - margin).coerceAtLeast(visL + 1f)
-    val bottomEdge = minOf(height - viewport.insetBottomPx, visibleBottomPx)
-    val visB = (bottomEdge - margin).coerceAtLeast(visT + 1f)
-    val sx = computeAxisPanSpeed(
-        visL, visR, viewX, viewX, viewX, margin,
-        DrawingSurfaceDefaults.DRAG_AUTOSCROLL_BASE_PCT_PER_SEC,
-        DrawingSurfaceDefaults.DRAG_AUTOSCROLL_MAX_MULT,
+    val bottomEdge = minOf(height - viewport.insetBottomPx, visibleBottomPx).coerceAtLeast(viewport.insetTopPx)
+    val vp = EdgeScrollViewport(
+        leftPx = viewport.insetLeftPx,
+        topPx = viewport.insetTopPx,
+        rightPx = (width - viewport.insetRightPx).coerceAtLeast(viewport.insetLeftPx),
+        bottomPx = bottomEdge,
+        density = resources.displayMetrics.density,
     )
-    val sy = computeAxisPanSpeed(
-        visT, visB, viewY, viewY, viewY, margin,
-        DrawingSurfaceDefaults.DRAG_AUTOSCROLL_BASE_PCT_PER_SEC,
-        DrawingSurfaceDefaults.DRAG_AUTOSCROLL_MAX_MULT,
-    )
-    if (sx == 0f && sy == 0f) return 0f to 0f
+    if (dtSec == 0f) {
+        textEdgeScroll.begin(viewX, viewY, vp)
+        return 0f to 0f
+    }
+    if (dtSec < 0f) {
+        textEdgeScroll.reset()
+        return 0f to 0f
+    }
+    val delta = textEdgeScroll.step(dtSec * 1000f, viewX, viewY, vp)
+    if (delta.dxPx == 0f && delta.dyPx == 0f) return 0f to 0f
     val oldX = scrollX
     val oldY = scrollY
-    if (!scrollViewportBy(sx * dtSec, sy * dtSec)) return 0f to 0f
+    scrollViewportBy(delta.dxPx, delta.dyPx)
+    val movedX = scrollX != oldX
+    val movedY = scrollY != oldY
+    textEdgeScroll.notifyClamped(movedX, movedY)
+    if (!movedX && !movedY) return 0f to 0f
     render()
     return (scrollX - oldX) to (scrollY - oldY)
 }

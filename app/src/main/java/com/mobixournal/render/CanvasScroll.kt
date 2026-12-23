@@ -1,78 +1,15 @@
 /**
  * The canvas's **scrolling**: the two-finger pan and its pinch, the glide a released pan leaves behind,
- * and the auto-scroll that keeps a dragged selection moving when the finger reaches an edge band.
+ * and the auto-scroll that keeps a dragged selection, resize, vertex, vertical-space reflow or marquee
+ * moving when the pointer reaches an edge band.
  *
- * Scrolling is not one gesture but three that share a small amount of state, and that state used to be
- * nine members of `DrawingSurfaceView`:
- *
- *  - the **pan's baseline** — the mean pointer position and the mean span of the previous frame, from
- *    which each frame's delta (and its pinch ratio) is measured. They are the same numbers a two-finger
- *    tap is judged by, which is why moving inside the slop is held back rather than applied: a hold must
- *    not drift the page out from under a tap that is about to fire;
- *  - the **glide**, handed to [MomentumDriver] at lift-off with the velocity the pan was tracking;
- *  - the **auto-scroll loop** — the direction the dragged finger is pushing, the last drag position, and
- *    the frame callback that re-applies the drag as the page moves under it. It runs on the
- *    choreographer, so it scrolls even while the finger is held still in the band.
- *
- * Everything it needs from the canvas is a lambda: how to scroll, how to pinch-zoom, how big the view is,
- * the pan gain, the platform slop, and how to re-apply the drag. That is what makes the whole thing —
- * including the loop — drivable on the JVM by hand (`ScrollGestureTest`), with no `View`, no frame clock
- * and no `MotionEvent`.
+ * Edge auto-scroll arithmetic (quadratic ramp, chrome-safe viewport, diagonal speed normalization,
+ * exponential ease-in/ease-out, overshoot boost, and arm delay) lives in the shared [EdgeAutoScroll]
+ * engine in `mobix-core` so Android and Windows Desktop share one physical feel.
  */
 package com.mobixournal.render
 
 import kotlin.math.abs
-
-/** View-px bounding box of a dragged selection, re-read live on each auto-scroll frame. */
-internal data class DragBounds(val left: Float, val top: Float, val right: Float, val bottom: Float)
-
-/**
- * Xournal++-style continuous edge panning speed (px/s) along a single axis:
- * zero while inside `[visMin, visMax]`, continuous linear ramp from zero proportional to the
- * overshoot fraction (with a ramp floor so tiny items don't jump), or pointer-offset control
- * when the dragged selection is larger than the visible viewport.
- */
-internal fun computeAxisPanSpeed(
-    visMin: Float,
-    visMax: Float,
-    ptrPos: Float,
-    bMin: Float,
-    bMax: Float,
-    margin: Float,
-    basePctPerSec: Float,
-    maxMult: Float,
-): Float {
-    val visLen = (visMax - visMin).coerceAtLeast(1f)
-    val bboxLen = (bMax - bMin).coerceAtLeast(0f)
-    val dir: Int
-    val frac: Float
-    when {
-        bboxLen < 1f -> {
-            val denom = margin.coerceAtLeast(24f)
-            when {
-                ptrPos > visMax -> { dir = 1; frac = ((ptrPos - visMax) / denom).coerceIn(0f, 1f) }
-                ptrPos < visMin -> { dir = -1; frac = ((visMin - ptrPos) / denom).coerceIn(0f, 1f) }
-                else -> return 0f
-            }
-        }
-        bboxLen > visLen -> {
-            val half = visLen * 0.5f
-            val diff = ptrPos - (visMin + half)
-            if (abs(diff) <= 0.1f * half) return 0f
-            dir = if (diff > 0f) 1 else -1
-            frac = (abs(diff) / half).coerceIn(0f, 1f)
-        }
-        else -> {
-            val denom = maxOf(bboxLen, margin * 1.5f)
-            when {
-                bMax > visMax && bMin >= visMin -> { dir = 1; frac = ((bMax - visMax) / denom).coerceIn(0f, 1f) }
-                bMin < visMin && bMax <= visMax -> { dir = -1; frac = ((visMin - bMin) / denom).coerceIn(0f, 1f) }
-                else -> return 0f
-            }
-        }
-    }
-    return dir * visLen * (basePctPerSec / 100f) * (maxMult * frac)
-}
 
 /**
  * The four things scrolling asks of the momentum driver — an interface so that this object, and the
@@ -103,9 +40,9 @@ internal class ScrollGesture(
     private val panSensitivity: () -> Float,
     /** The platform touch slop (px) — how far a span must change to count as a pinch. */
     private val touchSlopPx: () -> Float,
-    /** The band at each edge (px) that starts the auto-scroll. */
+    /** Legacy edge band hook kept for call-site clarity; [edgeConfig] owns the shared band width. */
     private val edgePx: () -> Float,
-    /** How far one auto-scroll frame moves the page (px) when speed lambdas are omitted. */
+    /** Legacy per-frame step hook kept for call-site clarity; [edgeConfig] owns the shared speed. */
     private val stepPx: () -> Float,
     private val viewWidth: () -> Int,
     private val viewHeight: () -> Int,
@@ -116,15 +53,16 @@ internal class ScrollGesture(
     private val postFrame: () -> Unit,
     /** Drop a scheduled frame (the drag left the band, or the gesture ended). */
     private val removeFrame: () -> Unit,
-    private val delayMs: Long = DrawingSurfaceDefaults.DRAG_AUTOSCROLL_DELAY_MS,
+    private val delayMs: Long = EdgeScrollConfig.DEFAULT_ARM_DELAY_MS,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val safeLeftPx: () -> Float = { 0f },
     private val safeTopPx: () -> Float = { 0f },
     private val safeRightPx: () -> Float = { 0f },
     private val safeBottomPx: () -> Float = { 0f },
-    private val liveSelectionBounds: () -> DragBounds? = { null },
-    private val basePctPerSec: Float = DrawingSurfaceDefaults.DRAG_AUTOSCROLL_BASE_PCT_PER_SEC,
-    private val maxMult: Float = DrawingSurfaceDefaults.DRAG_AUTOSCROLL_MAX_MULT,
+    private val density: () -> Float = { 1f },
+    private val edgeConfig: EdgeScrollConfig = EdgeScrollConfig(armDelayMs = delayMs),
+    /** Optional per-axis scroll callback returning `(movedX, movedY)` so pinned axes stop independently. */
+    private val scrollAxis: ((Float, Float) -> Pair<Boolean, Boolean>)? = null,
 ) {
 
     /**
@@ -151,21 +89,15 @@ internal class ScrollGesture(
     var lastSpan = 0f
         private set
 
-    /** Where the dragged selection or marquee was last seen, in view px — the auto-scroll re-applies it. */
+    /** Where the active drag pointer was last seen, in view px — auto-scroll re-applies here. */
     var dragX = 0f
         private set
     var dragY = 0f
         private set
-    private var dragBoundsL = 0f
-    private var dragBoundsT = 0f
-    private var dragBoundsR = 0f
-    private var dragBoundsB = 0f
 
-    /** The band the drag is pushing into: -1, 0 or +1 per axis. */
-    private var dirX = 0
-    private var dirY = 0
+    private val edgeScroll = EdgeAutoScroll(edgeConfig)
+    private var edgeActive = false
     private var posted = false
-    private var edgeEnterTimeMs = 0L
     private var lastFrameTimeMs = 0L
 
     /**
@@ -199,7 +131,6 @@ internal class ScrollGesture(
         scrollBy((lastFocusX - focusX) * gain, (lastFocusY - focusY) * gain)
         lastFocusX = focusX
         lastFocusY = focusY
-        // Two fingers also pinch: a change in span since the last frame scales zoom about the focus.
         if (lastSpan > DrawingSurfaceDefaults.PINCH_MIN_SPAN_PX &&
             span > DrawingSurfaceDefaults.PINCH_MIN_SPAN_PX
         ) {
@@ -229,56 +160,41 @@ internal class ScrollGesture(
         momentum.rebaseline(timeMs, focusX, focusY)
     }
 
-    // --- drag auto-scroll: keep scrolling while a selection is dragged into an edge band -----------
+    // --- drag auto-scroll: shared EdgeAutoScroll driven by the view's choreographer --------------
 
-    /**
-     * Update the auto-scroll direction from a drag's pointer ([viewX], [viewY]) and optional
-     * dragged element bounds relative to the visible canvas area (clear of overlaid toolbars).
-     */
-    fun updateDrag(
-        viewX: Float,
-        viewY: Float,
-        boundsLeft: Float = viewX,
-        boundsTop: Float = viewY,
-        boundsRight: Float = viewX,
-        boundsBottom: Float = viewY,
-    ) {
+    /** Record the start of a drag so the hold delay arms only when pressing already inside an edge band. */
+    fun beginEdgeDrag(viewX: Float, viewY: Float) {
         dragX = viewX
         dragY = viewY
-        dragBoundsL = boundsLeft
-        dragBoundsT = boundsTop
-        dragBoundsR = boundsRight
-        dragBoundsB = boundsBottom
-        val margin = edgePx()
-        val visL = safeLeftPx() + margin
-        val visT = safeTopPx() + margin
-        val visR = (viewWidth() - safeRightPx() - margin).coerceAtLeast(visL + 1f)
-        val visB = (viewHeight() - safeBottomPx() - margin).coerceAtLeast(visT + 1f)
-        val sx = computeAxisPanSpeed(visL, visR, viewX, boundsLeft, boundsRight, margin, basePctPerSec, maxMult)
-        val sy = computeAxisPanSpeed(visT, visB, viewY, boundsTop, boundsBottom, margin, basePctPerSec, maxMult)
-        val nextX = if (sx > 0f) 1 else if (sx < 0f) -1 else 0
-        val nextY = if (sy > 0f) 1 else if (sy < 0f) -1 else 0
-        if (nextX == dirX && nextY == dirY) return
-        val wasIdle = dirX == 0 && dirY == 0
-        dirX = nextX
-        dirY = nextY
-        if (dirX != 0 || dirY != 0) {
-            if (wasIdle) {
-                edgeEnterTimeMs = nowMs()
+        lastFrameTimeMs = 0L
+        edgeScroll.begin(viewX, viewY, edgeViewport())
+    }
+
+    /**
+     * Update the active drag's pointer position ([viewX], [viewY]) in view px.
+     * Auto-scroll starts when entering an edge band and keeps running through ease-out after leaving.
+     */
+    fun updateDrag(viewX: Float, viewY: Float) {
+        dragX = viewX
+        dragY = viewY
+        val vp = edgeViewport()
+        val inBand = edgeScroll.inTriggerBand(viewX, viewY, vp)
+        if (inBand || edgeScroll.isMoving) {
+            if (!edgeActive) {
+                edgeActive = true
                 lastFrameTimeMs = 0L
             }
             postAutoScroll()
-        } else {
+        } else if (edgeActive) {
             stopAutoScroll()
         }
     }
 
-    /** Stop the auto-scroll repeat (a released/cancelled gesture, or the drag left the edge band). */
+    /** Stop the auto-scroll repeat and clear inertia (a released/cancelled gesture or settled brake). */
     fun stopAutoScroll() {
-        dirX = 0
-        dirY = 0
-        edgeEnterTimeMs = 0L
+        edgeActive = false
         lastFrameTimeMs = 0L
+        edgeScroll.reset()
         if (posted) {
             removeFrame()
             posted = false
@@ -286,39 +202,44 @@ internal class ScrollGesture(
     }
 
     /**
-     * One auto-scroll frame: re-reads live selection bounds, computes continuous Xournal++-style
-     * edge pan speed for elapsed `dt`, scrolls viewport, re-applies drag, and reposts.
+     * One auto-scroll frame: advances the shared [EdgeAutoScroll] controller for elapsed `dt`,
+     * scrolls the viewport, stops pinned axes cleanly, re-applies the active drag, and reposts while active.
      */
     fun autoScrollFrame() {
         posted = false
-        if (dirX == 0 && dirY == 0) return
+        if (!edgeActive) return
         val now = nowMs()
-        if (now - edgeEnterTimeMs < delayMs) {
-            postAutoScroll()
-            return
+        val dtMs = if (lastFrameTimeMs == 0L) {
+            16f
+        } else {
+            (now - lastFrameTimeMs).toFloat().coerceIn(edgeConfig.minTickMs, edgeConfig.maxTickMs)
         }
-        val dtSec = if (lastFrameTimeMs == 0L) 0.016f else ((now - lastFrameTimeMs).coerceIn(1L, 50L) / 1000f)
         lastFrameTimeMs = now
-        liveSelectionBounds()?.let { live ->
-            dragBoundsL = live.left; dragBoundsT = live.top; dragBoundsR = live.right; dragBoundsB = live.bottom
+        val vp = edgeViewport()
+        val delta = edgeScroll.step(dtMs, dragX, dragY, vp)
+        if (delta.dxPx != 0f || delta.dyPx != 0f) {
+            val (movedX, movedY) = scrollAxis?.invoke(delta.dxPx, delta.dyPx) ?: run {
+                val moved = scrollBy(delta.dxPx, delta.dyPx)
+                (moved && delta.dxPx != 0f) to (moved && delta.dyPx != 0f)
+            }
+            edgeScroll.notifyClamped(movedX, movedY)
+            if (movedX || movedY) {
+                dragAt(dragX, dragY)
+            }
         }
-        val margin = edgePx()
-        val visL = safeLeftPx() + margin
-        val visT = safeTopPx() + margin
-        val visR = (viewWidth() - safeRightPx() - margin).coerceAtLeast(visL + 1f)
-        val visB = (viewHeight() - safeBottomPx() - margin).coerceAtLeast(visT + 1f)
-        val sx = computeAxisPanSpeed(visL, visR, dragX, dragBoundsL, dragBoundsR, margin, basePctPerSec, maxMult)
-        val sy = computeAxisPanSpeed(visT, visB, dragY, dragBoundsT, dragBoundsB, margin, basePctPerSec, maxMult)
-        if (sx == 0f && sy == 0f) {
+        if (delta.active && (edgeScroll.isMoving || edgeScroll.inTriggerBand(dragX, dragY, vp))) {
+            postAutoScroll()
+        } else {
             stopAutoScroll()
-            return
         }
-        if (!scrollBy(sx * dtSec, sy * dtSec)) {
-            stopAutoScroll() // pinned at a bound in both axes: nothing left to scroll into
-            return
-        }
-        dragAt(dragX, dragY)
-        postAutoScroll()
+    }
+
+    private fun edgeViewport(): EdgeScrollViewport {
+        val left = safeLeftPx().coerceIn(0f, viewWidth().toFloat().coerceAtLeast(0f))
+        val top = safeTopPx().coerceIn(0f, viewHeight().toFloat().coerceAtLeast(0f))
+        val right = (viewWidth() - safeRightPx()).coerceAtLeast(left)
+        val bottom = (viewHeight() - safeBottomPx()).coerceAtLeast(top)
+        return EdgeScrollViewport(left, top, right, bottom, density())
     }
 
     private fun postAutoScroll() {

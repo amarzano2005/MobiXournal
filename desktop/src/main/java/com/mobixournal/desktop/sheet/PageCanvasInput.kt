@@ -41,6 +41,7 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.withFrameNanos
 import com.mobixournal.render.ActiveTool
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkEvent
@@ -60,7 +61,6 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.render.eraserRadiusPt
 import kotlin.math.exp
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -94,6 +94,7 @@ internal suspend fun PointerInputScope.pageGestures(
     pageH: Float,
     viewW: Float,
     viewH: Float,
+    chrome: ChromeInset = ChromeInset.NONE,
     draft: SnapshotStateList<InkSample>,
     pen: PenContactStream? = null,
     /**
@@ -132,7 +133,7 @@ internal suspend fun PointerInputScope.pageGestures(
     onEdge: (EdgeHit) -> Unit = {},
 ) {
     // The drags' shared view: the live mapping, and the eased edge scroll each of them may ask for.
-    val dragView = DragView(viewport, pageW, pageH, viewW, viewH, density, onViewport)
+    val dragView = DragView(viewport, pageW, pageH, viewW, viewH, density, onViewport, chrome = chrome)
     // One tracker per canvas, so two clicks on the same element are a double-click even across gestures.
     val taps = TapTracker()
     // The PDF text's own pairing: a click with the marquee must not pair with one on a word (`PageCanvasPress.kt`).
@@ -152,8 +153,9 @@ internal suspend fun PointerInputScope.pageGestures(
     coroutineScope {
         launch {
             while (true) {
-                delay(EDGE_PAN_TICK_MS)
-                dragView.tick()
+                withFrameNanos { now ->
+                    dragView.tick(now)
+                }
             }
         }
         pageGestureLoop(
@@ -629,6 +631,7 @@ internal suspend fun AwaitPointerEventScope.verticalSpaceDrag(
         while (true) {
             val change = awaitPointerEvent().changes.firstOrNull() ?: break
             lastY = change.position.y
+            view.moved(change.position.x, lastY)
             track(lastY)
             if (change.changedToUpIgnoreConsumed() || !change.pressed) {
                 commit(lastY)

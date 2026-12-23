@@ -25,6 +25,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
     when (event.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
             momentum.stop()
+            scroll.beginEdgeDrag(event.x, event.y)
             // The open ring takes the touch. Held (a hover gesture) it is cancelled by a tip that
             // lands, and writes nothing — the task's "no stroke was written" is that branch, not a
             // promise. Opened by a double-click it is a **picker**, and the touch is how a slot is
@@ -67,15 +68,26 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
                 CanvasGesture.BACKGROUND_SELECT -> backgroundSelectMove(event)
                 CanvasGesture.SLIDE_PARAM -> gestures.slideParam(event)
                 CanvasGesture.DIVIDER -> gestures.dragDivider(event)
-                CanvasGesture.VERTEX -> gestures.dragVertex(event)
-                CanvasGesture.RESIZE -> gestures.resizeSelect(event)
-                CanvasGesture.ROTATE -> gestures.rotateSelect(event)
+                CanvasGesture.VERTEX -> {
+                    gestures.dragVertex(event)
+                    scroll.updateDrag(event.x, event.y)
+                }
+                CanvasGesture.RESIZE -> {
+                    gestures.resizeSelect(event)
+                    scroll.updateDrag(event.x, event.y)
+                }
+                CanvasGesture.ROTATE -> {
+                    gestures.rotateSelect(event)
+                    scroll.updateDrag(event.x, event.y)
+                }
                 CanvasGesture.MOVE -> {
                     gestures.moveSelect(event)
-                    val r = selectionScreenRect()
-                    scroll.updateDrag(event.x, event.y, r?.left ?: event.x, r?.top ?: event.y, r?.right ?: event.x, r?.bottom ?: event.y)
+                    scroll.updateDrag(event.x, event.y)
                 }
-                CanvasGesture.VERTICAL_SPACE -> vspace.move(event.y)
+                CanvasGesture.VERTICAL_SPACE -> {
+                    vspace.move(event.y)
+                    scroll.updateDrag(event.x, event.y)
+                }
                 CanvasGesture.BAND -> {
                     // Dragging the marquee itself into an edge band scrolls the page too, so a
                     // selection can reach past the viewport without letting go and panning first.

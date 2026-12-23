@@ -657,12 +657,34 @@ class DrawingSurfaceView @JvmOverloads constructor(
         viewWidth = { width },
         viewHeight = { height },
         // A drag rides the scrolling page: the marquee re-applies itself, and so does a moved selection.
-        dragAt = { x, y -> if (gestures.banding) gestures.bandTo(x, y) else gestures.moveSelectTo(x, y) },
+        dragAt = { x, y ->
+            when {
+                gestures.banding -> gestures.bandTo(x, y)
+                gestures.moving -> gestures.moveSelectTo(x, y)
+                gestures.resizing -> gestures.resizeSelectTo(x, y)
+                gestures.rotating -> gestures.rotateSelectTo(x, y)
+                gestures.draggingVertex -> gestures.dragVertexTo(x, y)
+                vspace.active -> vspace.move(y)
+            }
+        },
         render = { render() },
         postFrame = { choreographer.postFrameCallback(autoScrollCallback) },
         removeFrame = { choreographer.removeFrameCallback(autoScrollCallback) },
-        safeLeftPx = { viewport.insetLeftPx }, safeTopPx = { viewport.insetTopPx }, safeRightPx = { viewport.insetRightPx }, safeBottomPx = { viewport.insetBottomPx }, liveSelectionBounds = { if (gestures.moving) selectionScreenRect()?.let { DragBounds(it.left, it.top, it.right, it.bottom) } else null },
+        safeLeftPx = { viewport.insetLeftPx },
+        safeTopPx = { viewport.insetTopPx },
+        safeRightPx = { viewport.insetRightPx },
+        safeBottomPx = { viewport.insetBottomPx },
+        density = { resources.displayMetrics.density },
+        scrollAxis = { dx, dy ->
+            val prevX = viewport.scrollX
+            val prevY = viewport.scrollY
+            scrollViewportBy(dx, dy)
+            (viewport.scrollX != prevX) to (viewport.scrollY != prevY)
+        },
     )
+
+    /** Shared [EdgeAutoScroll] state for dragging inline text boxes. */
+    internal val textEdgeScroll = EdgeAutoScroll()
 
     /** The auto-scroll frame: the loop itself lives in [ScrollGesture], this is only its clock. */
     private val autoScrollCallback: Choreographer.FrameCallback =

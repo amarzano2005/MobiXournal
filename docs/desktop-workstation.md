@@ -38,8 +38,10 @@ What it does today:
   (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — and with the tablet's own glyphs — monoline tools and the chrome's filled marks, one catalogue each — Inter
   with tabular figures, a 1 dp hairline on each band (no band shadow) and one screen-space halo under the sheet (chrome scale, so zoom does not scale it and thumbnail rasters omit it). The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).
   Wheel scrolls, `Ctrl` + wheel zooms **at the cursor**, middle-drag or `Space` + drag pans, and each has a
-  key too (`docs/ui-modernization.md` owns the table). A drag at the canvas's border **scrolls the view**,
-  eased rather than stepped (`EdgePan.kt`), so a marquee, a figure or a reflow reaches past one screenful.
+  key too (`docs/ui-modernization.md` owns the table). A drag at the canvas's border **scrolls the view**
+  via the shared `EdgeAutoScroll` engine in `mobix-core` (wrapped by `EdgePan.kt`), synchronized to
+  `withFrameNanos`, respecting floating-toolbar `ChromeInset` and display `density` so HiDPI scales
+  never shift trigger bands inward.
   A tab opens in **`AUTO` fit**, which asks what the page *is*: a sheet (A4 is 1.41 high) is shown whole, and
   a long strip — the tablet writes one 850 × 2976 pt page for a lecture that fills the sheet — is fitted to
   its **width**, because the whole page lands at 27 %, where a 12 pt hand is three pixels tall. The status

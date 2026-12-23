@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "unify-edge-auto-scroll-core"
+title = "Unify EdgeAutoScroll across mobix-core, desktop and Android"
+description = "Added mobix-core EdgeAutoScroll.kt (EdgeScrollConfig, EdgeScrollViewport, EdgeScrollDelta, computeEdgeTargetVelocityDp, EdgeAutoScroll) with dp-based 44dp band capped at 12% of visible span, quadratic ramp, 1.5x overshoot boost, diagonal normalization, 110ms/40ms exponential easing, 80ms arm delay when pressing inside a band, and per-axis notifyClamped. Desktop EdgePan.kt, SheetGestures.kt, PageCanvasInput.kt and PageOverlays.kt wrap EdgeAutoScroll with explicit density + ChromeInset, sync ticks to withFrameNanos (0L epoch sentinel), skip no-op clamped viewport updates, and fix missing view.moved in verticalSpaceDrag. Android CanvasScroll.kt, SelectionGestureController.kt, DrawingSurfaceView.kt, DrawingSurfaceInput.kt, InlineTextSurfaceBridge.kt and InlineTextHandles.kt adopt EdgeAutoScroll and extend auto-scroll to RESIZE, ROTATE, VERTEX and VERTICAL_SPACE with beginEdgeDrag on ACTION_DOWN. Updated docs/selection.md and docs/desktop-workstation.md. Verified via EdgeAutoScrollTest, EdgePanTest, EdgeScrollTest, DesktopEdgePanTest (6/6), ScrollGestureTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable deployed to MobiXournal.exe."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "none: pointer gesture physics and scroll-controller refactor reusing existing canvas, marquee, and handle surfaces without changing chrome layout, tokens, or English copy."
+
+[[task]]
+id = "fix-desktop-dialogs-sidebar-tablet-reconnect"
+title = "Fix desktop dialog click-through, sidebar override and tablet reconnect"
+description = "DesktopFilePicker.kt wraps openFile/saveFile/chooseFolder in PointerOwnership.take()/release(); DesktopWorkspace.kt tracks manual sidebar overrides per DesktopTab via WeakHashMap so tab switches and Save As keep state; TabletWintab.kt refreshes DVC_NPRESSURE.axMax, ignores packets when window is inactive, resets state on close, and flushes stale queued packets on open; DesktopTablet.kt gates packets on window focus, adds backoff retries and targeted Wintab reopen without tearing down GWLP_WNDPROC; TabletEventLog.kt adds rotating %APPDATA%/MobiXournal/tablet-events.log; DesktopApp.kt logs tablet events and resets panMode/ring/notches on reconnect. Verified via DesktopSidebarTest, TabletWintabTest, TabletEventLogTest, TabletReaderStateTest, DocsGuardTest, SourceStructureTest, and deployed to desktop exe."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "none: internal pointer ownership, per-tab state persistence, and Wintab reconnect hardening with no visual surface changes."
+
+[[task]]
 id = "compact-onboarding-and-play-github-star"
 title = "Compact 2-step onboarding and Play Store GitHub Star button"
 description = "Combined handedness and default document format into Step 1 (Quick setup) of OnboardingDialog with side-by-side handedness cards and a single Settings caption, added Step 2 (Support MobiXournal) with a GitHub + Star button and Start writing CTA, and updated the Play flavor AboutSection/AppUpdates to omit 'Updates via Google Play' and show the GitHub + Star button with a 'Follow the project' caption. Updated docs/stylus.md and docs/updates.md. Gradle compilation/tests could not run in this network-restricted VM."

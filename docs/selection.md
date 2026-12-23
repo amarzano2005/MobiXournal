@@ -53,10 +53,14 @@ shape's corners, a raw element left alone — is `ElementShift` in `mobix-core`,
 calls and the vertical-space tool (in both shells) uses too, so a reflow cannot disagree with a drag. Dragging inside
 the selection outline translates the elements live (recomputing from the gesture-start document each
 frame so there's no drift) and commits as **one undoable edit**. Dragging into the top or bottom
-edge band starts a **drag auto-scroll** (`updateDragAutoScroll` + the `autoScrollCallback` frame
-loop): the page scrolls one step per frame and the move is re-applied at the finger's last
-position (`SelectionGestureController.moveSelectTo`), so the element rides the scrolling sheet even
-under a held finger; a floating **Cut / Copy / Duplicate / Recolour / Width / Delete** bar
+edge band starts a **drag auto-scroll** driven by the shared `EdgeAutoScroll` engine in `mobix-core`
+(`ScrollGesture.updateDrag` + the `autoScrollCallback` frame loop): pointer-only targeting inside
+the chrome-safe viewport, quadratic `t²` ramp, diagonal speed normalization, controlled overshoot
+boost, exponential ease-in/ease-out, and a brief hold delay only when pressing already inside a
+band. The same loop covers **Move, Band/Marquee, Resize, Rotate, Vertex/Spline handles, and
+Vertical Space** (plus inline text boxes via `edgeScrollForTextBox`), re-applying the active drag at
+the pointer's last position so the element rides the scrolling sheet under a held finger; a floating
+**Cut / Copy / Duplicate / Recolour / Width / Delete** bar
 (`SelectionActionBar` in `ui/EditorActionBars.kt`, placed by `ui/SelectionActionAnchor.kt`) acts on the
 selection (all undoable). **Recolour** opens the shared palette as the *compact* form — one horizontally
 scrolling row of smaller swatches, no hint line, **no heading**, width-capped at about seven swatches — not

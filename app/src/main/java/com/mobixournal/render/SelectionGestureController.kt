@@ -347,12 +347,15 @@ internal class SelectionGestureController(
      * Move the dragged corner to the pointer (snapping sides to 0/30/45/90° when [snapVertices] holds).
      * Re-applied from the live base each frame so the drag accumulates no rounding drift.
      */
-    fun dragVertex(event: MotionEvent) {
+    fun dragVertex(event: MotionEvent) = dragVertexTo(event.x, event.y)
+
+    /** Re-apply a live corner/spline handle drag at a view-px position (shared with edge auto-scroll). */
+    fun dragVertexTo(viewX: Float, viewY: Float) {
         val sel = selection ?: return
         val box = layout().boxes.getOrNull(sel.pageIndex) ?: return
         val page = pageAt(sel.pageIndex) ?: return
-        val rawX = box.toPtX(event.x, viewport.scrollX)
-        val rawY = box.toPtY(event.y, viewport.scrollY)
+        val rawX = box.toPtX(viewX, viewport.scrollX)
+        val rawY = box.toPtY(viewY, viewport.scrollY)
         splineGrab?.let { grab ->
             val updated = moveSplineHandle(grab, rawX, rawY)
             val edited = ElementEdits.replaceElementOn(page, grab.spline, updated) ?: return
@@ -546,9 +549,12 @@ internal class SelectionGestureController(
      * for a single figure — and an edge drag scales **only its own axis**. Either way the transform is recomputed from
      * the gesture-start snapshot each frame, so a long drag accumulates no rounding drift.
      */
-    fun resizeSelect(event: MotionEvent) = transform { sel, start, box ->
-        livePointerPtX = box.toPtX(event.x, viewport.scrollX)
-        livePointerPtY = box.toPtY(event.y, viewport.scrollY)
+    fun resizeSelect(event: MotionEvent) = resizeSelectTo(event.x, event.y)
+
+    /** Re-apply a live resize at a view-px position (shared with edge auto-scroll). */
+    fun resizeSelectTo(viewX: Float, viewY: Float) = transform { sel, start, box ->
+        livePointerPtX = box.toPtX(viewX, viewport.scrollX)
+        livePointerPtY = box.toPtY(viewY, viewport.scrollY)
         if (resizeAxis == ResizeAxis.SHAFT) {
             // A line's or an arrow's end follows the hand's own travel from where the end was — not from the
             // press, which lands up to a fingertip off the ink — and lands on the pin it is aimed at
@@ -570,8 +576,11 @@ internal class SelectionGestureController(
     }
 
     /** Rotate the selection's strokes by the angle swept around the pivot since the gesture start. */
-    fun rotateSelect(event: MotionEvent) = transform { sel, start, box ->
-        val swept = atan2(box.toPtY(event.y, viewport.scrollY) - rotatePivotY, box.toPtX(event.x, viewport.scrollX) - rotatePivotX) - rotateStartAngle
+    fun rotateSelect(event: MotionEvent) = rotateSelectTo(event.x, event.y)
+
+    /** Re-apply a live rotation at a view-px position (shared with edge auto-scroll). */
+    fun rotateSelectTo(viewX: Float, viewY: Float) = transform { sel, start, box ->
+        val swept = atan2(box.toPtY(viewY, viewport.scrollY) - rotatePivotY, box.toPtX(viewX, viewport.scrollX) - rotatePivotX) - rotateStartAngle
         // Snapping the swept angle (not the absolute one) keeps the steps relative to where the
         // selection started, so a snapped drag returns exactly to the original orientation at rest.
         val angle = if (snapRotation()) Snapping.snapAngle(swept) else swept
