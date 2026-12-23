@@ -41,8 +41,7 @@ import org.junit.rules.TemporaryFolder
  * setting — and on a desktop that read as four bands of buttons per card with a thousand pixels of empty
  * card beside each. A comment cannot stop that coming back, so the claims are measured here:
  *
- *  - a row is a **row**: currently 48 dp min (tracked for desktop tightening in Step 3), with a
- *    control no taller than 32 dp and no wider than its words;
+ *  - a row is a **row**: 40 dp min, with a control no taller than 32 dp and no wider than its words;
  *  - the index is a **list**, not a column: 224 dp, so the page keeps the width;
  *  - the page is a **page**: capped at 600 dp, so an ultrawide window does not stretch a label;
  *  - every Interface setting is visible in a 700 px window without scrolling.
@@ -136,7 +135,7 @@ class DesktopSettingsStyleTest {
         val control = SettingsMetrics.CONTROL_HEIGHT.value
         val page = SettingsMetrics.PAGE_MAX_WIDTH.value
         assertEquals("the index carries navigation names cleanly", 224.0, index.toDouble(), 0.0)
-        assertEquals("one setting is one 48 dp row", 48.0, row.toDouble(), 0.0)
+        assertEquals("one setting is one 40 dp row", 40.0, row.toDouble(), 0.0)
         assertTrue("a control sits inside its row: $control dp", control in 24f..32f && control < row)
         assertEquals("the page column is capped at 600 dp", 600.0, page.toDouble(), 0.0)
     }
@@ -247,11 +246,7 @@ class DesktopSettingsStyleTest {
     @Test
     fun `the settings add no colour and no type size of their own`() {
         val offenders = mutableListOf<String>()
-        val legacyRawSpAllowlist = setOf(
-            "PdfContentsRow.kt",
-            "TextEditor.kt",
-            "ToolStrips.kt",
-        )
+        val legacyRawSpAllowlist = emptySet<String>()
         val settingsFiles = setOf("SettingsRows.kt", "SettingsSections.kt", "SettingsSurface.kt")
         val desktopRoot = File(repoRoot(), "desktop/src/main/java/com/mobixournal/desktop")
         desktopRoot.walkTopDown()

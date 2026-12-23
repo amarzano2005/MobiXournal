@@ -203,7 +203,7 @@ class ToolStripsTest {
         val erasers = DESKTOP_TOOL_GROUPS.single { it.face == DesktopTool.ERASER }
         val selection = mutableStateOf(ToolSelection())
         val opened = mutableListOf<Int?>()
-        val scene = ImageComposeScene(180, 44, Density(1f)) {
+        val scene = ImageComposeScene(180, ToolStripMetrics.ribbonHeight.value.toInt(), Density(1f)) {
             ToolRibbon(
                 state = ToolStripState(
                     selection = selection.value,
@@ -217,22 +217,26 @@ class ToolStripsTest {
             scene.render()
             val left = ToolStripMetrics.ribbonSlotLeft.value
             val top = ToolStripMetrics.ribbonSlotTop.value
+            val slot = ToolStripMetrics.slotSize.value
             fun click(x: Float, y: Float, time: Long) {
                 pointer(scene, PointerEventType.Press, left + x, top + y, true, time)
                 pointer(scene, PointerEventType.Release, left + x, top + y, false, time + 10)
             }
 
-            click(24f, 29f, 100)
+            // Margin beside the bottom-right chevron (chevron spans [slot-12 .. slot-2] on both axes).
+            click(slot - 14f, slot - 7f, 100)
             assertEquals(DesktopTool.ERASER, selection.value.current)
             assertTrue("the margin beside the chevron selects the tool", opened.isEmpty())
 
-            click(18f, 18f, 500)
+            // Second click on the selected slot opens its submenu.
+            click(slot / 2f, slot / 2f, 500)
             assertEquals(listOf(0), opened)
 
             selection.value = ToolSelection()
             Snapshot.sendApplyNotifications()
             scene.render()
-            click(28f, 29f, 900)
+            // Direct click on the chevron opens the unselected slot menu immediately.
+            click(slot - 7f, slot - 7f, 900)
             assertEquals(DesktopTool.PEN, selection.value.current)
             assertEquals(listOf(0, 0), opened)
         } finally {

@@ -516,6 +516,12 @@ object DesktopTheme {
     /** A card's eyebrow, and a section's: 11 sp Medium, 0.8 sp tracking, so a label reads as a mark. */
     val eyebrow = desktopStyle(11, FontWeight.Medium, 14).copy(letterSpacing = 0.8.sp)
 
+    /** A micro corner badge inside compact tool slots (e.g. polygon side count): 9 sp Medium tabular. */
+    val slotBadge = desktopStyle(9, FontWeight.Medium, 10, tabular = true)
+
+    /** Compact label inside floating handles such as the text-box Move grip: 11 sp Medium at 12 sp leading. */
+    val handleLabel = desktopStyle(11, FontWeight.Medium, 12)
+
     /** A group's heading: 13 sp Medium at 18 sp leading in neutral ink. Not a panel's title — that is [title]. */
     val heading = desktopStyle(13, FontWeight.Medium, 18)
 

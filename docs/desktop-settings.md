@@ -32,7 +32,7 @@ request a section, such as **Stylus** from the pen menu. Switching sections star
 
 ### Labels and explanations
 
-Rows keep a 48 dp hit area, the name and its note on the left and the control at the right edge hugging its
+Rows keep a 40 dp minimum height, the name and its note on the left and the control at the right edge hugging its
 own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
 visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts with its unified header title and summary, while the sidebar footer shows the full sentence on pointer hover. A **group** may carry one summary sentence (`Pen palette`) under its neutral heading. Rows sit inside the group's `8 dp` `groupSurface` container with automatic `1 dp` dividers between consecutive rows.
 

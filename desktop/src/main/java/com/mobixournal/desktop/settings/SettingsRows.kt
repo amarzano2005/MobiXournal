@@ -11,10 +11,6 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.search.find
 
-import com.mobixournal.desktop.tools.desktopStateTween
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
@@ -117,8 +113,8 @@ internal object SettingsMetrics {
     /** The index column: clean section glyphs and names without truncation. */
     val INDEX_WIDTH = 224.dp
 
-    /** One setting is one row: 48 dp minimum hit target. */
-    val ROW_HEIGHT = 48.dp
+    /** One setting is one compact desktop row: 40 dp minimum height. */
+    val ROW_HEIGHT = 40.dp
 
     /** The standard desktop compact control height inside a row. */
     val CONTROL_HEIGHT = 28.dp
@@ -258,7 +254,7 @@ internal fun SettingsRow(
                         else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { press.value?.invoke() })
                 },
             )
-            .padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space3),
+            .padding(horizontal = ROW_INSET, vertical = DesktopSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -534,7 +530,7 @@ internal fun SettingsSliderTrack(
  */
 private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed: Boolean) {
     val centreY = size.height / 2f
-    val trackHeight = 4.dp.toPx()
+    val trackHeight = 3.dp.toPx()
     val radius = trackHeight / 2f
     drawRoundRect(
         DesktopTheme.activeSlot,
@@ -548,7 +544,7 @@ private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed
         size = Size(size.width * fraction, trackHeight),
         cornerRadius = CornerRadius(radius),
     )
-    val knob = if (pressed) 7.dp.toPx() else 6.dp.toPx()
+    val knob = if (pressed) 6.dp.toPx() else 5.dp.toPx()
     val knobCenter = Offset((size.width * fraction).coerceIn(knob, (size.width - knob).coerceAtLeast(knob)), centreY)
     drawCircle(
         color = if (focused || pressed) DesktopTheme.accent else DesktopTheme.borderStrong,
@@ -557,7 +553,7 @@ private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed
     )
     drawCircle(
         color = DesktopTheme.previewPaper,
-        radius = knob - 2.dp.toPx(),
+        radius = knob - 1.5.dp.toPx(),
         center = knobCenter,
     )
 }
@@ -584,31 +580,10 @@ internal fun SettingsPill(text: String, selected: Boolean, onPick: () -> Unit) {
     )
 }
 
-/** Mobile-style pill toggle; SettingsRow owns the hit target and checked semantics. */
+/** Desktop square 16 dp checkbox; SettingsRow owns the hit target and checked semantics. */
 @Composable
 internal fun SettingsSwitch(on: Boolean) {
-    val trackColor by animateColorAsState(
-        if (on) DesktopTheme.accent else DesktopTheme.activeSlot,
-        desktopStateTween(),
-    )
-    val thumbOffset by animateDpAsState(if (on) 17.dp else 3.dp, desktopStateTween())
-    val thumbColor = if (on) DesktopTheme.previewPaper else DesktopTheme.inkSecondary
-    Box(
-        modifier = Modifier
-            .width(36.dp)
-            .height(20.dp)
-            .clip(CircleShape)
-            .background(trackColor),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(start = thumbOffset)
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(thumbColor),
-        )
-    }
+    PropertyCheckmark(on)
 }
 
 /** A textual command uses ink and a narrow underline rather than a filled state layer. */

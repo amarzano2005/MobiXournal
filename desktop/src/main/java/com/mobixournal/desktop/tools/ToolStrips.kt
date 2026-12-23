@@ -57,7 +57,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DesignTokens
@@ -93,21 +92,21 @@ import kotlinx.coroutines.delay
  */
 object ToolStripMetrics {
 
-    /** The rail's lane: one band down an edge, 48 dp (`DESKTOP_RAIL_WIDTH_DP`). */
+    /** The rail's lane: one band down an edge, 40 dp (`DESKTOP_RAIL_WIDTH_DP`). */
     val railWidth = DesignTokens.DESKTOP_RAIL_WIDTH_DP.dp
 
-    /** The ribbon's band under the header: 44 dp (`DESKTOP_RIBBON_HEIGHT_DP`). */
+    /** The ribbon's band under the header: 40 dp (`DESKTOP_RIBBON_HEIGHT_DP`). */
     val ribbonHeight = DesignTokens.DESKTOP_RIBBON_HEIGHT_DP.dp
 
-    /** One tool slot. 36 dp in a 48 dp lane leaves 6 dp of air on each side. */
-    val slotSize = 36.dp
+    /** One tool slot. 30 dp in a 40 dp lane leaves 5 dp of air on each side. */
+    val slotSize = 30.dp
 
     /** The glyph drawn inside a slot: monoline art at a size that keeps the strokes apart. */
-    val glyphSize = 20.dp
+    val glyphSize = 18.dp
 
     /** The gap between slots, and every strip's own padding: what centres a slot in its lane. */
     val gap = 4.dp
-    val stripPadding = 6.dp
+    val stripPadding = 5.dp
 
     /** How far the hover pill sits from the slot it names. */
     val tooltipGap = 6.dp
@@ -547,23 +546,22 @@ private fun SlotFace(
             Text(
                 text = badge,
                 color = if (active) DesktopTheme.accent else DesktopTheme.chromeInk,
-                style = DesktopTheme.numeric,
-                fontSize = 8.5.sp,
+                style = DesktopTheme.slotBadge,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 2.dp, top = 1.dp),
             )
         }
         if (onEditFigure != null) {
-            // The scalene edit: 16 dp of target in a 36 dp slot, so it is a button and not a hairline.
+            // The scalene edit: 14 dp of target in the corner of a 30 dp slot.
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .size(16.dp)
+                    .size(14.dp)
                     .pointerInput(onEditFigure) { detectTapGestures { onEditFigure() } },
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(10.dp)) {
+                Canvas(Modifier.size(9.dp)) {
                     drawChromeGlyph(ChromeGlyph.EDIT, DesktopTheme.accent)
                 }
             }

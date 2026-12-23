@@ -268,15 +268,24 @@ class DesktopTextPaintTest {
                 "the frame's top border is 8 dp above the text point",
                 anyAccent(image, frameLeft + 80, frameTop - 1, frameLeft + 120, frameTop + 2),
             )
-            assertTrue(
-                "the Move pill is painted above the frame",
-                anyAccent(image, frameLeft + 110, frameTop - 34, frameLeft + 160, frameTop - 10),
-            )
+            // At rest the Move grip stays hidden until the frame is hovered or dragged.
             assertFalse(
-                "an 8 dp clear band separates the pill from the frame",
-                anyAccent(image, frameLeft + 110, frameTop - 6, frameLeft + 160, frameTop - 2),
+                "the Move grip stays hidden at rest",
+                anyAccent(image, frameLeft + 110, frameTop - 22, frameLeft + 160, frameTop - 2),
             )
-            assertMoveLabelCentered(image, frameTop, boxX.toInt())
+            // Hover the frame to reveal the Move grip flush above the top border.
+            scene.sendPointerEvent(
+                androidx.compose.ui.input.pointer.PointerEventType.Enter,
+                androidx.compose.ui.geometry.Offset(frameLeft + 40f, frameTop + 20f),
+            )
+            val hoveredPng = scene.render().encodeToData()?.bytes ?: error("Skia produced no image")
+            out.writeBytes(hoveredPng)
+            val hoveredImage = ImageIO.read(ByteArrayInputStream(hoveredPng))
+            assertTrue(
+                "the Move grip is painted flush above the frame on hover",
+                anyAccent(hoveredImage, frameLeft + 110, frameTop - 21, frameLeft + 160, frameTop - 1),
+            )
+            assertMoveLabelCentered(hoveredImage, frameTop, boxX.toInt())
         } finally {
             scene.close()
             DesktopTheme.use(previousLight)
@@ -284,14 +293,13 @@ class DesktopTextPaintTest {
     }
 
     /**
-     * The Move label's ink is centered in its 22 dp pill, level with the glyph. The window's own type
-     * scale carries a 24 sp leading, which pushed the label low against the pill's bottom border.
+     * The Move label's ink is centered in its 20 dp grip, level with the glyph.
      */
     private fun assertMoveLabelCentered(image: BufferedImage, frameTop: Int, boxX: Int) {
-        val pillTop = frameTop - 30
-        val pillCenter = pillTop + 11
+        val pillTop = frameTop - 20
+        val pillCenter = pillTop + 10
         val inkRows = mutableListOf<Int>()
-        for (y in pillTop + 1 until pillTop + 21) {
+        for (y in pillTop + 1 until pillTop + 19) {
             for (x in boxX + 130..boxX + 158) {
                 val argb = image.getRGB(x, y)
                 val luma = ((argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)) / 3

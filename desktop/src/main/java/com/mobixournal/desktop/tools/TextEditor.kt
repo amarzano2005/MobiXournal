@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -78,7 +77,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
@@ -117,6 +115,7 @@ data class TextBoxUi(
  * The Text tool's **field, drawn on the page**: a real text box where the press landed, in the ink's own
  * colour and size, with no fill slab over the sheet (`DesktopTextPaintTest`).
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TextBoxHost(
     box: TextBoxDraft?,
@@ -137,31 +136,8 @@ internal fun TextBoxHost(
     val topPx = ((box.y.toFloat() * zoom + offsetY) * density).roundToInt()
     val face = textFace(box.font)
     val measurer = rememberTextMeasurer()
-    val composeAlign = when (box.align) {
-        TextAlign.LEFT -> ComposeTextAlign.Start
-        TextAlign.CENTER -> ComposeTextAlign.Center
-        TextAlign.RIGHT -> ComposeTextAlign.End
-        TextAlign.JUSTIFY -> ComposeTextAlign.Justify
-    }
     val densityObj = LocalDensity.current
-    val fontSizeSp = with(densityObj) { (box.size.toFloat() * zoom * density).toSp() }
-    val lineHeightSp = if (box.lineSpacing == 1.0) {
-        TextUnit.Unspecified
-    } else {
-        with(densityObj) {
-            (box.size.toFloat() * zoom * density * RichTextLayout.naturalLineHeightRatio(box.font).toFloat() * box.lineSpacing.toFloat()).toSp()
-        }
-    }
-    val style = TextStyle(
-        color = Color(box.colour),
-        fontSize = fontSizeSp,
-        fontFamily = face.family,
-        fontWeight = face.weight,
-        fontStyle = face.style,
-        textAlign = composeAlign,
-        lineHeight = lineHeightSp,
-        lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top, trim = LineHeightStyle.Trim.None),
-    )
+    val style = rememberTextBoxStyle(box, face, zoom, density)
 
     LaunchedEffect(box.tabKey, box.page, box.editing, box.pressX, box.pressY) {
         runCatching { focus.requestFocus() }
@@ -184,11 +160,14 @@ internal fun TextBoxHost(
     val minHMod = Modifier.requiredHeightIn(min = textFrameMinHeight(box, zoom).dp)
     val frameBorderMod = if (hasFrame) textFrameModifier() else Modifier
 
+    var frameHovered by remember { mutableStateOf(false) }
     Box(
         modifier
             .then(barrier)
             .wrapContentSize(align = Alignment.TopStart, unbounded = true)
-            .offset { IntOffset(leftPx - padPx, topPx - padPx) },
+            .offset { IntOffset(leftPx - padPx, topPx - padPx) }
+            .onPointerEvent(PointerEventType.Enter) { frameHovered = true }
+            .onPointerEvent(PointerEventType.Exit) { frameHovered = false },
     ) {
         Box(frameBorderMod) {
             val selectionColors = remember(DesktopTheme.accent) {
@@ -211,9 +190,38 @@ internal fun TextBoxHost(
         // The handles sit on the outer edge of the frame, as on mobile. The matched box keeps
         // their measured size out of the frame's own layout, so the border stays its true width.
         Box(Modifier.matchParentSize()) {
-            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, onDragCursor, onEdgeScroll)
+            TextBoxHandles(box, box.widthPt ?: box.width, scalePx, textUi, frameHovered, onDragCursor, onEdgeScroll)
         }
     }
+}
+
+@Composable
+private fun rememberTextBoxStyle(box: TextBoxDraft, face: TextFace, zoom: Float, density: Float): TextStyle {
+    val composeAlign = when (box.align) {
+        TextAlign.LEFT -> ComposeTextAlign.Start
+        TextAlign.CENTER -> ComposeTextAlign.Center
+        TextAlign.RIGHT -> ComposeTextAlign.End
+        TextAlign.JUSTIFY -> ComposeTextAlign.Justify
+    }
+    val densityObj = LocalDensity.current
+    val fontSizeSp = with(densityObj) { (box.size.toFloat() * zoom * density).toSp() }
+    val lineHeightSp = if (box.lineSpacing == 1.0) {
+        TextUnit.Unspecified
+    } else {
+        with(densityObj) {
+            (box.size.toFloat() * zoom * density * RichTextLayout.naturalLineHeightRatio(box.font).toFloat() * box.lineSpacing.toFloat()).toSp()
+        }
+    }
+    return TextStyle(
+        color = Color(box.colour),
+        fontSize = fontSizeSp,
+        fontFamily = face.family,
+        fontWeight = face.weight,
+        fontStyle = face.style,
+        textAlign = composeAlign,
+        lineHeight = lineHeightSp,
+        lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Top, trim = LineHeightStyle.Trim.None),
+    )
 }
 
 @Composable
@@ -294,8 +302,8 @@ private val HANDLE_HIT = 18.dp
 private val HANDLE_BORDER = Color.White.copy(alpha = 0.9f)
 private val TEXT_FRAME_PAD = 8.dp
 private val TEXT_FRAME_MIN_HEIGHT = 28.dp
-private val MOVE_PILL_HEIGHT = 22.dp
-private val MOVE_PILL_LIFT = 30.dp
+private val MOVE_PILL_HEIGHT = 20.dp
+private val MOVE_PILL_LIFT = 20.dp
 
 private fun textFrameModifier(): Modifier = Modifier
     .border(1.dp, DesktopTheme.accent.copy(alpha = 0.78f), DesktopTheme.controlShape)
@@ -311,6 +319,7 @@ private fun BoxScope.TextBoxHandles(
     widthPt: Double,
     scalePx: Float,
     textUi: TextBoxUi,
+    frameHovered: Boolean,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
 ) {
@@ -343,6 +352,7 @@ private fun BoxScope.TextBoxHandles(
     TopMovePillHandle(
         box = box,
         scalePx = scalePx,
+        frameHovered = frameHovered,
         onMoveBy = latestOnMoveBy,
         onDragCursor = latestOnDragCursor,
         onEdgeScroll = onEdgeScroll,
@@ -433,11 +443,12 @@ private fun CornerMark() {
 
 @Composable
 private fun EdgeMark(horizontal: Boolean) {
+    val shape = DesktopTheme.controlShape
     Box(
         Modifier
             .size(width = if (horizontal) 14.dp else 5.dp, height = if (horizontal) 5.dp else 14.dp)
-            .background(DesktopTheme.accent, CircleShape)
-            .border(0.75.dp, HANDLE_BORDER, CircleShape),
+            .background(DesktopTheme.accent, shape)
+            .border(0.75.dp, HANDLE_BORDER, shape),
     )
 }
 
@@ -446,6 +457,7 @@ private fun EdgeMark(horizontal: Boolean) {
 private fun BoxScope.TopMovePillHandle(
     box: TextBoxDraft,
     scalePx: Float,
+    frameHovered: Boolean,
     onMoveBy: (Double, Double) -> Unit,
     onDragCursor: (Int?) -> Unit,
     onEdgeScroll: (winX: Float, winY: Float, dtMs: Float) -> Pair<Double, Double>,
@@ -472,15 +484,17 @@ private fun BoxScope.TopMovePillHandle(
         }
     }
 
+    if (!frameHovered && !dragging) return
+
     Row(
         modifier = Modifier
             .then(barrier)
             .align(Alignment.TopCenter)
             .offset(y = -MOVE_PILL_LIFT)
             .height(MOVE_PILL_HEIGHT)
-            .clip(CircleShape)
-            .background(DesktopTheme.accent, CircleShape)
-            .border(1.dp, HANDLE_BORDER, CircleShape)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.accent, DesktopTheme.controlShape)
+            .border(1.dp, HANDLE_BORDER, DesktopTheme.controlShape)
             .onGloballyPositioned { moveCoords = it }
             .semantics { contentDescription = "Move text box" }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
@@ -508,19 +522,15 @@ private fun BoxScope.TopMovePillHandle(
                     },
                 )
             }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Canvas(Modifier.size(13.dp)) { drawChromeGlyph(ChromeGlyph.MOVE, DesktopTheme.onAccent) }
+        Canvas(Modifier.size(12.dp)) { drawChromeGlyph(ChromeGlyph.MOVE, DesktopTheme.onAccent) }
         Text(
             text = "Move",
             color = DesktopTheme.onAccent,
-            style = TextStyle(
-                fontFamily = DesktopTheme.inter,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                lineHeight = 12.sp,
+            style = DesktopTheme.handleLabel.copy(
                 lineHeightStyle = LineHeightStyle(
                     alignment = LineHeightStyle.Alignment.Center,
                     trim = LineHeightStyle.Trim.Both,

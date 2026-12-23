@@ -591,20 +591,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "desktop-density-widgets-scope"
-title = "Scope desktop density and touch-widget cleanup"
-description = "Investigate and break into atomic tasks step 3 of the desktop UX audit: tighten Settings ROW_HEIGHT (48 dp -> 36-40 dp) and replace mobile pill SettingsSwitch with desktop checkbox/compact toggle, cap EntryScreen card size across ultrawide viewports instead of scaling up, tighten PageSidebar (280 dp), PdfContentsSidebar (40 dp rows), InspectorLane (340 dp) and optional compact ToolRail metrics, simplify touch-first floating SelectionBar / TextEditor Move pill, and eliminate remaining raw .sp literals in PdfContentsRow.kt, TextEditor.kt and ToolStrips.kt. Confirm exact UX choices with owner before coding."
-status = "active"
-level = "scope"
-category = "refactor"
-urgency = "normal"
-order = 2210
-created = 2026-12-23
-tags = []
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "desktop-menu-bar-scope"
 title = "Scope classic desktop menu bar and context menus"
 description = "Investigate and break into atomic tasks step 4 of the desktop UX audit: evaluate adding a compact classic menu bar (File / Edit / View / Page / Help) with Alt mnemonics and richer right-click context menus on desktop alongside existing Ctrl+, and keyboard shortcuts, defining impact on the 40 dp Header band, TabStrip width, Windows caption bar and HeaderMenu."

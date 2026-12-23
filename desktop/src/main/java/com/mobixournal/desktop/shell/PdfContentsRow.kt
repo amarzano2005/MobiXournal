@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
 import com.mobixournal.design.ToolGlyph
@@ -111,8 +110,8 @@ internal fun OutlineRowView(
             }
             .padding(
                 start = startIndent.dp,
-                top = if (heading) 6.dp else 5.dp,
-                bottom = if (heading) 6.dp else 5.dp,
+                top = if (heading) 4.dp else 3.dp,
+                bottom = if (heading) 4.dp else 3.dp,
                 end = 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +130,7 @@ internal fun OutlineRowView(
                 Text(
                     text = "$number",
                     color = if (row.current) DesktopTheme.accent else DesktopTheme.inkMuted,
-                    style = DesktopTheme.numeric.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                    style = DesktopTheme.numeric,
                     maxLines = 1,
                 )
             }
@@ -225,11 +224,7 @@ private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: 
                 heading -> DesktopTheme.ink
                 else -> DesktopTheme.inkSecondary
             },
-            style = DesktopTheme.field.copy(
-                fontSize = if (heading) 13.sp else 12.5.sp,
-                lineHeight = if (heading) 18.sp else 17.sp,
-                fontWeight = if (heading) FontWeight.Medium else FontWeight.Normal,
-            ),
+            style = if (heading) DesktopTheme.heading else DesktopTheme.field,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),

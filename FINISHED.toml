@@ -25,6 +25,54 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-compact-floating-widgets"
+title = "Compact SelectionBar, TextEditor Move pill and drop raw sp"
+description = "In SelectionBar.kt set BAR_BUTTON=28.dp, BAR_GLYPH=16.dp, spacer 4.dp, and derived barHeight from BAR_BUTTON; in TextEditor.kt switched EdgeMark and TopMovePillHandle from CircleShape to DesktopTheme.controlShape (4 dp), compacted Move grip to 20 dp flush above the frame (MOVE_PILL_LIFT=20.dp), revealed it on frame hover or drag, replaced raw 11.sp/12.sp with DesktopTheme.handleLabel, and extracted rememberTextBoxStyle so TextBoxHost fits under SourceStructureTest's 100-line ceiling; in PdfContentsRow.kt replaced raw sp literals with DesktopTheme.numeric/field/heading and tightened row vertical padding; cleared legacyRawSpAllowlist in DesktopSettingsStyleTest; added CircleShape guard for SettingsRows.kt and TextEditor.kt in DesktopShapeContractTest; updated DesktopTextPaintTest and docs/desktop-ui-layout.md. Verified with DesktopTextPaintTest, DesktopShapeContractTest, DesktopSettingsStyleTest, DocsGuardTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
+
+[[task]]
+id = "desktop-compact-panes-settings"
+title = "Tighten Settings, Sidebar, Inspector and EntryScreen density"
+description = "In SettingsRows.kt lowered ROW_HEIGHT 48->40 dp with space2 vertical padding, tightened slider track/knob to 3 dp/5-6 dp, and switched SettingsSwitch to PropertyCheckmark(on) (16 dp square checkbox, zero CircleShape); in PageSidebar.kt set SIDEBAR_WIDTH=240.dp and THUMB_WIDTH=124.dp; in InspectorControls.kt set INSPECTOR_WIDTH=296.dp; in EntryScreen.kt kept fixed 100 dp recent and 236 dp hero card dimensions on wide monitors while widening recents grid to 5 columns; updated DesktopSettingsStyleTest, docs/desktop-controls.md, docs/desktop-settings.md. Verified with DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopShellTest, DesktopInspectorLaneTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
+
+[[task]]
+id = "desktop-compact-strip-tokens"
+title = "Tighten desktop strip tokens and ToolStrips metrics"
+description = "Lowered DESKTOP_RAIL_WIDTH_DP 48->40 and DESKTOP_RIBBON_HEIGHT_DP 44->40 in DesignTokens.kt and docs/ui-modernization.md JSON mirror; set ToolStripMetrics slotSize=30.dp, glyphSize=18.dp, stripPadding=5.dp; tightened scalene edit badge to 14 dp/9 dp; added DesktopTheme.slotBadge and DesktopTheme.handleLabel and removed raw 8.5.sp from ToolStrips.kt; updated ToolStripsTest to derive click targets from ToolStripMetrics; updated docs/interface-contract.md, docs/desktop-ui-layout.md, docs/desktop-workstation.md. Verified with DesktopThemeTest, ModernThemeTest, ToolStripsTest, DocsGuardTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
+
+[[task]]
+id = "desktop-density-widgets-scope"
+title = "Scope desktop density and touch-widget cleanup"
+description = "Broke Step 3 desktop density and touch-widget cleanup into 3 atomic tasks: desktop-compact-strip-tokens, desktop-compact-panes-settings, and desktop-compact-floating-widgets."
+status = "finished"
+level = "scope"
+category = "refactor"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "none: scope breakdown into atomic child tasks"
+
+[[task]]
 id = "desktop-motion-guards-audit"
 title = "Align desktop animations, remove dead popup holds and tighten UI guards"
 description = "Removed dead GlassPresence wrappers around native GlassPopup call sites in Header.kt, DesktopMenu.kt, SettingsSelect.kt, ColourFlyouts.kt, RingSettings.kt, SlotPickerStack.kt and SelectionBar.kt (updating DesktopRingTest.kt). Removed layout animations from docked bands in DesktopWorkspace.kt and InspectorPanel.kt, removed drag shadowElevation in TabStrip.kt, and unified desktop transitions via GlassMotion.kt (desktopStateTween, heavyListSectionTransform, smoothContentSize, SmoothHorizontalExpandVisibility, SmoothExpandVisibility, smoothSectionTransform) across ScreenEntrance.kt, SettingsSurface.kt, AboutSettings.kt, BackupSettings.kt, PdfContentsSidebar.kt, PageSidebar.kt, SettingsRows.kt, SettingsSectionRow.kt, SettingsInteractiveControls.kt and PdfTextCopyBar.kt. Added DesktopMotionContractGuardTest and tightened GlassPopupGuardTest, DesktopShapeContractTest (cleared dead allowlist), DesktopTextFeedbackContractTest (all 6 variants), DesktopThemeTest (full desktop Color(0x sweep + desktop/sectionMotion JSON verification) and DesktopSettingsStyleTest (updated stale KDoc + repo-wide raw .sp sweep with shrinking allowlist). Updated docs/interface-contract.md, docs/ui-modernization.md and docs/desktop-controls.md. Verified 90/90 targeted desktop tests, DocsGuardTest, ModernThemeTest, MotionContractGuardTest and :desktop:createDistributable. Pre-existing unrelated Android failure noted in SourceStructureTest (render/DrawingSurfaceInput.kt#handleTouch is 112 lines)."

@@ -55,7 +55,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 /** Default width of the right-hand desktop Inspector dock. */
-internal val INSPECTOR_WIDTH = 340.dp
+internal val INSPECTOR_WIDTH = 296.dp
 
 /** Header height (`56 dp`), aligned on the strict 4 dp scale. */
 internal val LANE_HEADER_HEIGHT = 56.dp

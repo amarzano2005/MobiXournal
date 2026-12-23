@@ -104,12 +104,8 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // The block grows with the desk: a 3440 px monitor is not a reason to read laptop-sized
-                // cards in the middle of it, and a 1100 px window is not a reason to overflow.
+                // Keep desktop card density constant across wide monitors and spend extra width on columns.
                 val wide = deskWidth > WIDE_DESK_DP.dp
-                val gap = if (wide) WIDE_GAP_DP else COLUMN_GAP_DP
-                val hero = if (wide) WIDE_HERO_WIDTH_DP else HERO_WIDTH_DP
-                val recent = if (wide) WIDE_RECENT_WIDTH_DP else RECENT_WIDTH_DP
                 val start = @Composable { modifier: Modifier ->
                     StartColumn(
                         modifier = modifier,
@@ -121,17 +117,17 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
                 val heroCard = @Composable { modifier: Modifier ->
                     SheetCard(
                         key = "new-sheet:${sheet.width}x${sheet.height}",
-                        widthDp = hero,
+                        widthDp = HERO_WIDTH_DP,
                         caption = "New sheet",
                         modifier = modifier,
-                        load = { renderPageBitmap(sheet, hero / sheet.width.toFloat()) },
+                        load = { renderPageBitmap(sheet, HERO_WIDTH_DP / sheet.width.toFloat()) },
                         onClick = { state.startFreshSession() },
                     )
                 }
                 val recents = @Composable {
                     EntryColumn(
                         cards,
-                        cardWidthDp = recent,
+                        cardWidthDp = RECENT_WIDTH_DP,
                         columns = if (wide) WIDE_RECENT_COLUMNS else RECENT_COLUMNS,
                         onOpenCard = { card -> state.openEntry(card, scope) },
                         onRemoveCard = { card -> state.forgetEntry(card) },
@@ -153,10 +149,10 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
                         modifier = Modifier.widthIn(max = if (wide) WIDE_MAX_WIDTH_DP.dp else ENTRY_MAX_WIDTH_DP.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        start(Modifier.width((if (wide) WIDE_START_COLUMN_DP else START_COLUMN_WIDTH_DP).dp))
-                        Spacer(Modifier.width(gap.dp))
+                        start(Modifier.width(START_COLUMN_WIDTH_DP.dp))
+                        Spacer(Modifier.width(COLUMN_GAP_DP.dp))
                         heroCard(Modifier)
-                        Spacer(Modifier.width(gap.dp))
+                        Spacer(Modifier.width(COLUMN_GAP_DP.dp))
                         recents()
                     }
                 }
@@ -470,27 +466,14 @@ private const val RECENT_COLUMNS = 3
 
 private const val RECENT_GAP_DP = 12f
 
-/**
- * Above this the block steps up a size: the 21:9 desk, not the laptop.
- *
- * In **dp**, not pixels — a 3440 px monitor at Windows' 175 % is ~1965 dp, and a threshold written in pixels
- * would have stepped up on a scaled laptop and not on the monitor it was chosen for.
- */
+/** Above this the recents grid shows more columns while card dimensions stay fixed at desktop density. */
 private const val WIDE_DESK_DP = 1400f
 
-/** The wide block's bound: wide enough to fill a 21:9 desk, narrow enough not to read as a stretched row. */
-private const val WIDE_MAX_WIDTH_DP = 1600f
+/** The wide block's bound so extra columns sit comfortably without stretching cards. */
+private const val WIDE_MAX_WIDTH_DP = 1280f
 
-private const val WIDE_GAP_DP = 72f
-
-private const val WIDE_START_COLUMN_DP = 340f
-
-private const val WIDE_HERO_WIDTH_DP = 340f
-
-private const val WIDE_RECENT_WIDTH_DP = 148f
-
-/** One more card to the line when the desk has the room. */
-private const val WIDE_RECENT_COLUMNS = 4
+/** Additional recent cards per line when the desk has room. */
+private const val WIDE_RECENT_COLUMNS = 5
 
 /** Paper's proportions, so a card is the shape of the page it previews. */
 private const val SHEET_ASPECT = 0.707f

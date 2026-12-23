@@ -86,8 +86,8 @@ keep theirs, and Save As still switches.
 
 **Desktop decisions (2026-10-21, updated 2026-11-19):**
 - **The chrome uses the app's own flat opaque tones on a `#000000` true-black desk — not Mica.** Windows 11 Mica is excluded so wallpaper tint never drifts from the tablet; since 2026-11-19 (superseding 2026-10-25), desktop chrome uses opaque tones (`DESKTOP_BAND_DARK_RGB` `#141417` bands, `DESKTOP_SURFACE_DARK_RGB` panels/popups, `DESKTOP_CONTROL_DARK_RGB` controls) with no shadow and one hairline while Android retains frosted glass.
-- **Tool placements ship as docked bands**: the 48 dp vertical rail (default, Left/Right) or 44 dp horizontal ribbon under the header are drawn beside the sheet, never overlapping it and never as a capsule in a lane; `stripPlacement` in settings holds the choice.
-- **Contextual Word-style text ribbon (`TextFormattingRibbon`)**: when the Text tool or an inline `TextBoxHost` is active, a 44 dp docked formatting band opens above the canvas with searchable Font, Size, `B/I/U/S`, split Ink Color (8×5 matrix + Recent + `ColourPickerPanel`), split Highlight, alignment, lists, line spacing, Clear Formatting, and `Done` via `GlassPopup` flyouts (supporting pre-box defaults and cursor `typingStyle`), paired with a selection mini-toolbar, text-box handles matching the tablet on the outer edge of an 8 dp-padded frame (four corner squares, left/right/bottom edge pills, and a centered top **Move** pill 30 dp above the frame, 8 dp clear of the border, with `ChromeGlyph.MOVE` and an 11 sp Inter label vertically centered on the glyph), click-outside-to-finish, and `Ctrl+B/I/U/L/E/R/J` shortcuts.
+- **Tool placements ship as docked bands**: the 40 dp vertical rail (default, Left/Right) or 40 dp horizontal ribbon under the header are drawn beside the sheet, never overlapping it and never as a capsule in a lane; `stripPlacement` in settings holds the choice.
+- **Contextual Word-style text ribbon (`TextFormattingRibbon`)**: when the Text tool or an inline `TextBoxHost` is active, a 40 dp docked formatting band opens above the canvas with searchable Font, Size, `B/I/U/S`, split Ink Color (8×5 matrix + Recent + `ColourPickerPanel`), split Highlight, alignment, lists, line spacing, Clear Formatting, and `Done` via `GlassPopup` flyouts (supporting pre-box defaults and cursor `typingStyle`), paired with a selection mini-toolbar, text-box handles on the outer edge of an 8 dp-padded frame (four corner squares, left/right/bottom `4 dp`-corner edge bars, and a centered top **Move** grip shown on hover or drag with `4 dp` corners, flush 20 dp above the frame, `ChromeGlyph.MOVE` and `DesktopTheme.handleLabel`), click-outside-to-finish, and `Ctrl+B/I/U/L/E/R/J` shortcuts.
 - **Text-box drag cursors stay locked for the whole gesture**: from the press on a resize handle or the Move pill until release, the page root overrides descendant hover icons so that drag's cursor remains across the page even when the pointer leaves the handle.
 
 **The shell as built (2026-10-22).** `desktop/` has the header, tab strip, sidebar, workspace, status bar
@@ -95,8 +95,8 @@ and both tool strips ([`desktop-workstation.md`](desktop-workstation.md) owns it
 spoke it takes four rules, and the parity work of 2026-10-22 put them all in the window:
 
 - **A band is chrome, a capsule is an object.** The header, status bar, sidebar, the inspector lane that
-mirrors it across the canvas, and both strips take the opaque band tone and **no shadow**; the rail is 48 dp wide and the ribbon 44 dp tall, with 36 dp slots
-standing straight in that fill (6 dp of air, 4 between them) — one material, one hairline
+mirrors it across the canvas, and both strips take the opaque band tone and **no shadow**; the rail is 40 dp wide and the ribbon 40 dp tall, with 30 dp slots
+standing straight in that fill (5 dp of air, 4 between them) — one material, one hairline
   — and a header command is a 28 dp icon in that band's row, the box the sidebar's page `×` and the lane's close also wear, so the two lanes' icon commands are that one measure. Separation is tone plus
   `Modifier.bandDivider`'s 1 dp hairline — a flat workstation has no lift to lose to eight-bit rounding. The
   ink is the shared tokens' (`interface-contract.md` §2 owns the colours). The native Windows caption is the
@@ -174,12 +174,12 @@ Two decisions taken while building it:
 The drawing and STEM tools are always on screen, in whichever strip the window's saved placement selects
 (`toolPlacement` in its settings file; the Interface section will own the control):
 
-- **Rail (default)**: one 48 dp band down an edge (`DESKTOP_RAIL_WIDTH_DP`), its hairline on the canvas
+- **Rail (default)**: one 40 dp band down an edge (`DESKTOP_RAIL_WIDTH_DP`), its hairline on the canvas
   side, which leaves the sheet its full height on 16:9 and 21:9 monitors.
-- **Ribbon**: one 44 dp band under the header (`DESKTOP_RIBBON_HEIGHT_DP`), its hairline beneath it, for a
+- **Ribbon**: one 40 dp band under the header (`DESKTOP_RIBBON_HEIGHT_DP`), its hairline beneath it, for a
   window that is short or narrow.
 - **Both**: the ribbon above the rail, each with its own slots.
-- **Five families, four rules**: 36 dp slots on a 4 dp corner stand straight in that band, grouped as the
+- **Five families, four rules**: 30 dp slots on a 4 dp corner stand straight in that band, grouped as the
   ink (Pen, Highlighter, the erasers, the stroke settings), the page commands (Hand, Marquee/Lasso,
   Text/Formula, Vertical space, Insert image), the figures, the STEM elements and the guides, with a 24 dp
   hairline between the runs and a 3 dp thumb on the canvas edge when the strip overflows.

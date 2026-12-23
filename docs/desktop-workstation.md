@@ -156,8 +156,8 @@ previewed while it is drawn and committed on lift as **one edit** through the ta
   table on the PC is the table on the tablet; an entity this build cannot draw is reported, not drawn blank.
 - **Paints page pictures**: a pixmap background from the file the page names, and an annotated **PDF page**
   rasterised with PDFBox (about 144 dpi) under the ink; a `.mobix`'s bundled bytes win over the original.
-- **Shows the strips where the Settings say**: one **48 dp band** beside the page or a **44 dp band**
-  across the top, its slots 36 dp on a 4 dp corner — **Left**, **Right** or **Top** (`stripPlacement`),
+- **Shows the strips where the Settings say**: one **40 dp band** beside the page or a **40 dp band**
+  across the top, its slots 30 dp on a 4 dp corner — **Left**, **Right** or **Top** (`stripPlacement`),
   re-laid live. Both **take a lane** and both share one tone: the band is the
   header's own material, the canvas is handed what is left, and no bar lies on the sheet.
   `Ctrl+,` opens the panel that sets it — [`desktop-settings.md`](desktop-settings.md)

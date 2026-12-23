@@ -477,14 +477,14 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
     BarButton(ChromeGlyph.DUPLICATE, ui.enabled(SelectionAction.DUPLICATE), "Duplicate", "Ctrl+D") {
         ui.onAction(SelectionAction.DUPLICATE)
     }
-    Spacer(Modifier.width(8.dp))
+    Spacer(Modifier.width(4.dp))
     BarButton(ChromeGlyph.RECOLOUR, ui.enabled(SelectionAction.RECOLOUR), "Recolour", "", active = recolourOpen) {
         onRecolour()
     }
     BarButton(ChromeGlyph.WIDTH, ui.enabled(SelectionAction.WIDTH), "Width and line style", "", active = widthOpen) {
         onWidth()
     }
-    Spacer(Modifier.width(8.dp))
+    Spacer(Modifier.width(4.dp))
     ui.aspectLocked?.let { locked ->
         val glyph = if (locked) ChromeGlyph.ASPECT_LOCK else ChromeGlyph.ASPECT_UNLOCK
         val label = if (locked) "Unlock proportions" else "Lock proportions"
@@ -522,7 +522,7 @@ private fun androidx.compose.foundation.layout.RowScope.SplineSelectionCommands(
     Spacer(Modifier.width(8.dp))
 }
 
-/** One square control: 32 dp, hover fill, the accent when it is the open menu, dimmed when unavailable. */
+/** One square control: 28 dp, hover fill, the accent when it is the open menu, dimmed when unavailable. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun BarButton(
@@ -579,11 +579,11 @@ internal fun BarButton(
     }
 }
 
-/** The bar's square, in dp — the tablet's `SelectionBarButton`. */
-internal val BAR_BUTTON = 32.dp
+/** The bar's compact desktop square, in dp (matches header controls). */
+internal val BAR_BUTTON = 28.dp
 
-/** The glyph inside it, in dp — the tablet's `SelectionBarIcon`. */
-private val BAR_GLYPH = 18.dp
+/** The glyph inside it, in dp. */
+private val BAR_GLYPH = 16.dp
 
 /** The bar's squares and dividers: seven squares (Paste is stand-in only) and zero dividers. */
 internal const val BAR_BUTTONS = 7
@@ -691,5 +691,5 @@ internal fun barWidth(buttons: Int, dividers: Int, density: Float): Float {
     return buttons * buttonPx + dividers * dividerPx + gaps + padding
 }
 
-/** A comfortably-sized bar box for the placement arithmetic — 32 dp tall plus its padding. */
-internal fun barHeight(density: Float): Float = 32f * density + 6f * density
+/** A comfortably-sized bar box for the placement arithmetic — [BAR_BUTTON] tall plus its padding. */
+internal fun barHeight(density: Float): Float = BAR_BUTTON.value * density + 6f * density

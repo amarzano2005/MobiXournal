@@ -131,8 +131,8 @@ The authoritative values live in **`com.mobixournal.design.DesignTokens`** (`mob
       }
     },
     "desktop": {
-      "desktopRailWidthDp": 48,
-      "desktopRibbonHeightDp": 44,
+      "desktopRailWidthDp": 40,
+      "desktopRibbonHeightDp": 40,
       "desktopHeaderButtonDp": 28,
       "desktopControlCornerDp": 4,
       "desktopPopupCornerRadiusDp": 8,

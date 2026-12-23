@@ -147,8 +147,8 @@ object DesignTokens {
     const val DESKTOP_CONTROL_CORNER_DP: Int = 4
 
     /** The rail's lane, the ribbon's band and a header button's slot, in dp. */
-    const val DESKTOP_RAIL_WIDTH_DP: Int = 48
-    const val DESKTOP_RIBBON_HEIGHT_DP: Int = 44
+    const val DESKTOP_RAIL_WIDTH_DP: Int = 40
+    const val DESKTOP_RIBBON_HEIGHT_DP: Int = 40
     const val DESKTOP_HEADER_BUTTON_DP: Int = 28
 
     /** Backdrop blur radius behind the glass, in dp. */

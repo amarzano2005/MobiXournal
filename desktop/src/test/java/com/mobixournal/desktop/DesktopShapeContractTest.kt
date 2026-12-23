@@ -81,4 +81,19 @@ class DesktopShapeContractTest {
             offenders.isEmpty(),
         )
     }
+
+    @Test
+    fun noMobilePillHandlesOrSwitchesInDesktopControls() {
+        val guarded = listOf(
+            "settings/SettingsRows.kt",
+            "tools/TextEditor.kt",
+        )
+        val offenders = guarded.filter { rel ->
+            File(source, rel).readText().contains("CircleShape")
+        }
+        assertTrue(
+            "Desktop Settings toggles and TextEditor handles must use DesktopTheme.controlShape (4 dp), not CircleShape: $offenders",
+            offenders.isEmpty(),
+        )
+    }
 }
