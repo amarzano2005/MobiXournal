@@ -414,7 +414,9 @@ class ToolStripsTest {
         }
         val windowW = 1000
         val windowH = 700
-        val header = DesktopTheme.headerHeight.value.toInt()
+        val header = com.mobixournal.desktop.shell.MenuBarMetrics.height.value.toInt() +
+            DesktopTheme.headerHeight.value.toInt() +
+            com.mobixournal.desktop.tools.PROP_BAR_HEIGHT.value.toInt()
         val lane = ToolStripMetrics.railWidth.value.toInt()
         val slot = ToolStripMetrics.slotSize.value.toInt()
 

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-classic-workstation"
+title = "Adopt Classic Workstation desktop layout and tonal hierarchy"
+description = "Updated desktop-only DESKTOP_* tonal tokens in mobix-core/src/main/java/com/mobixournal/design/DesignTokens.kt and DesktopTheme.kt (desk #0B0B0E < outer frame #121216 < sidebar #131319 < header #17171D < propBar #1D1D24 < popups #24242E; softer hairlines 0.055f and borders 0.10f). Fixed DesktopMenuBar.kt and DesktopMenuBarModel.kt to open on pointer press, avoid hover-then-click dismiss, sync hover with highlightedItem, clamp dropdowns to window bounds, host compact Undo/Redo and Find Ctrl+F trigger, and disarm on outside press. Rebuilt Header.kt as a pure tab bar with sidebar toggle and saving spinner; fixed TabStrip.kt secondary press edge detection, removed resting tab borders, and drew the 2 dp bottom accent bar on active tabs. Added ContextualPropertyBar.kt (36 dp dynamic bar for ink/eraser/select/hand/text/shapes/STEM/guides + conditional audio controls), extracted PrimaryToolRail.kt (10 primary slots + Insert Image, zero vertical clipping, outer 2 dp active marker), updated PageSidebar.kt/PdfContentsSidebar.kt with Pages/Layers/Outline switch, mounted floating Find bar in DesktopShellView.kt, quieted DesktopStatus.kt (default display.frameTime = false), updated DesktopThemeTest, DesktopHeaderTest, DesktopMenuBarTest, DesktopSettingsStyleTest, DesktopStatusTest, DesktopTextFeedbackContractTest, ToolStripsTest, docs/ui-modernization.md, docs/interface-contract.md, docs/desktop-ui-layout.md, docs/desktop-workstation.md, and rebuilt :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-23
+completed = 2026-12-23
+tags = []
+design = "material: flat opaque tonal hierarchy (desk #0B0B0E through popup #24242E, no wireframe bandDivider grid or idle control borders, Android glass untouched); tokens: updated DESKTOP_* RGB/alpha constants in DesignTokens.kt and docs/ui-modernization.md; states: default/hover/picked/disabled/focus preserved across menu bar, tab strip, contextual bar, primary rail, and unified sidebar with 2 dp accent indicator on active tab and active rail tool; copy: English labels and shortcuts throughout; tests: 76/76 targeted desktop tests plus DocsGuardTest and ModernThemeTest passed, renders inspected"
+
+[[task]]
 id = "desktop-tab-context-menu"
 title = "Add right-click context menu to TabStrip tabs"
 description = "Added TabContextMenu.kt reusing MenuRow/MenuDivider/MenuMetrics and GlassPopup (Close, Close others, Rename, Save, Save As, Export PDF, Copy path), added requestCloseOtherTabs in DesktopClosing.kt, and wired secondary-click handling in TabStrip.kt, Header.kt, and DesktopShellView.kt without modifying DesktopShell.kt (741/742). Verified via DesktopTabContextMenuTest, GlassPopupGuardTest, and :desktop:createDistributable."

@@ -226,39 +226,47 @@ internal fun ToolRail(
     modifier: Modifier = Modifier,
     /** The edge the canvas is on, which is the edge the band's one hairline is drawn against. */
     canvasEdge: BandEdge = BandEdge.END,
+    /** When true, collapses shape/STEM families into 10 calm primary slots (Classic Workstation). */
+    primaryOnly: Boolean = false,
 ) {
     val scroll = rememberScrollState()
     Box(
         modifier
             .width(ToolStripMetrics.railWidth)
             .fillMaxHeight()
-            .bandSurface()
-            .bandDivider(canvasEdge),
+            .bandSurface(DesktopTheme.glass),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scroll)
-                .padding(ToolStripMetrics.stripPadding),
+                .padding(
+                    horizontal = if (primaryOnly) 0.dp else ToolStripMetrics.stripPadding,
+                    vertical = ToolStripMetrics.stripPadding,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ToolStripMetrics.gap),
         ) {
-            for (item in stripItems(state.groups, state.imageAfter, state.toolOrder)) {
-                when (item) {
-                    is StripItem.Tools -> ToolSlot(
-                        group = item.group, selection = state.selection,
-                        pickerOpen = state.openGroup == item.index, onSelect = onSelect,
-                        onOpenPicker = { state.onOpenGroup(item.index) },
-                        onClosePicker = { state.onOpenGroup(null) },
-                        circuitKinds = state.circuitKinds, circuitPickerOpen = state.circuitPickerOpen,
-                        onCircuitKind = state.onCircuitKind, onCircuitPicker = state.onCircuitPicker,
-                        figures = state.figures, guides = state.guides, side = StripSide.RIGHT,
-                    )
+            if (primaryOnly) {
+                PrimaryRailSlots(state, onSelect)
+            } else {
+                for (item in stripItems(state.groups, state.imageAfter, state.toolOrder)) {
+                    when (item) {
+                        is StripItem.Tools -> ToolSlot(
+                            group = item.group, selection = state.selection,
+                            pickerOpen = state.openGroup == item.index, onSelect = onSelect,
+                            onOpenPicker = { state.onOpenGroup(item.index) },
+                            onClosePicker = { state.onOpenGroup(null) },
+                            circuitKinds = state.circuitKinds, circuitPickerOpen = state.circuitPickerOpen,
+                            onCircuitKind = state.onCircuitKind, onCircuitPicker = state.onCircuitPicker,
+                            figures = state.figures, guides = state.guides, side = StripSide.RIGHT,
+                        )
 
-                    StripItem.Divider -> StripDivider(vertical = true)
+                        StripItem.Divider -> StripDivider(vertical = true)
 
-                    else -> StripCommand(item, state, ink, StripSide.RIGHT)
+                        else -> StripCommand(item, state, ink, StripSide.RIGHT)
+                    }
                 }
             }
         }
@@ -363,7 +371,7 @@ private fun BoxScope.StripScrollCue(scroll: ScrollState, vertical: Boolean, alig
  * the strip's axis so tool families read apart without rigid lines.
  */
 @Composable
-private fun StripDivider(vertical: Boolean) {
+internal fun StripDivider(vertical: Boolean) {
     val padding = if (vertical) Modifier.padding(vertical = 2.dp) else Modifier.padding(horizontal = 2.dp)
     Box(
         padding

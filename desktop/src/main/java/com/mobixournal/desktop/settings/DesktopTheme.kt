@@ -56,18 +56,40 @@ object DesktopTheme {
         light = lightTheme
     }
 
-    /** The desk the sheet lies on: true OLED black, never a charcoal. */
-    val desk: Color get() = tokenColour(if (light) DesignTokens.DESK_LIGHT_RGB else DesignTokens.DESK_RGB)
+    /** The desk the sheet lies on: deep graphite-obsidian on dark, cool paper-slate on light. */
+    val desk: Color get() = tokenColour(
+        if (light) DesignTokens.DESKTOP_DESK_LIGHT_RGB else DesignTokens.DESKTOP_DESK_DARK_RGB,
+    )
 
     /**
-     * The bands' fill — the header, the sidebar, the status bar, the rail and the ribbon.
+     * The outer chrome bands' fill — menu bar, title bar, left rail and status bar.
      *
-     * Flat and **opaque**: the flat-workstation contract separates surfaces with a tonal step and one
-     * crisp hairline, never with a translucent pane and a rim (`docs/interface-contract.md` §1). The
-     * tablet keeps its frosted glass and never reads the `DESKTOP_*` tokens.
+     * Flat and **opaque**: the Classic Workstation hierarchy separates planes by tonal elevation instead
+     * of wrapping every edge in wireframe hairlines (`docs/interface-contract.md` §1). The tablet keeps
+     * its frosted glass and never reads the `DESKTOP_*` tokens.
      */
     val glass: Color get() = tokenColour(
         if (light) DesignTokens.DESKTOP_BAND_LIGHT_RGB else DesignTokens.DESKTOP_BAND_DARK_RGB,
+    )
+
+    /** The document tab bar / header band: one quiet step above the outer frame. */
+    val headerBand: Color get() = tokenColour(
+        if (light) DesignTokens.DESKTOP_HEADER_LIGHT_RGB else DesignTokens.DESKTOP_HEADER_DARK_RGB,
+    )
+
+    /** The contextual tool-properties bar: one quiet step above the tab bar. */
+    val propBar: Color get() = tokenColour(
+        if (light) DesignTokens.DESKTOP_PROP_BAR_LIGHT_RGB else DesignTokens.DESKTOP_PROP_BAR_DARK_RGB,
+    )
+
+    /** The unified sidebar pane (Pages / Layers / Outline): calm recessed tone beside the sheet. */
+    val sidebarBand: Color get() = tokenColour(
+        if (light) DesignTokens.DESKTOP_SIDEBAR_LIGHT_RGB else DesignTokens.DESKTOP_SIDEBAR_DARK_RGB,
+    )
+
+    /** Active document tab surface: crisp elevated chip inside [headerBand]. */
+    val tabActive: Color get() = tokenColour(
+        if (light) DesignTokens.GLASS_LIGHT_RGB else DesignTokens.DESKTOP_CONTROL_DARK_RGB,
     )
 
     /**

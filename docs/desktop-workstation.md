@@ -29,14 +29,16 @@ What it does today:
   one page**, with `Ctrl + B` remembered per document (`DesktopSidebar`) — the page alone on the
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
   display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is
-  the app's **own tones** (`DesktopTheme`) over a `#000000` desk: a 24 dp classic **menu bar** (`File / Edit /
-  View / Page / Help`, `F10` / tap-`Alt`, `Alt+F/V/P` fallback; `DesktopMenuBar.kt`) above a 40 dp header
-  carrying one 28 dp flat tab per document (right-click context menu via `TabContextMenu.kt`; active tab on
-  elevated panel tone with a 1 dp hairline border and fixed `+`), the search field (`Ctrl + F` focuses it,
-  [search.md](search.md)), and **undo, redo, Save and Export PDF** as 28 dp icon commands under the **system
-  caption**: the window names the document in front and DWM paints that caption in the band's tone and chrome
+  the app's **Classic Workstation tones** (`DesktopTheme`) over a `#0B0B0E` desk: a 24 dp classic **menu bar**
+  (`File / Edit / View / Page / Help`, right-aligned `Undo/Redo` and `Find Ctrl+F`; `DesktopMenuBar.kt`)
+  above a lifted 40 dp **tab bar** (sidebar toggle, pure borderless tabs with a 2 dp bottom accent bar and
+  right-click context menu via `TabContextMenu.kt`), a 36 dp **contextual property bar**
+  (`ContextualPropertyBar.kt`, adapting to the active tool with Shapes/STEM grouped cleanly and conditional
+  audio controls), a slim non-overflowing primary tool rail (`primaryOnly = true`), a unified
+  **Pages / Layers / Outline** sidebar, and a quiet 24 dp status bar (`display.frameTime` off by default).
+  The window names the document in front and DWM paints that caption in the band's tone and chrome
   ink (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — Inter with tabular
-  figures, a 1 dp hairline on each band (no band shadow) and one screen-space halo under the sheet. The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).
+  figures and one screen-space halo under the sheet. The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).
   Wheel scrolls, `Ctrl` + wheel zooms **at the cursor**, middle-drag or `Space` + drag pans, and each has a
   key too (`docs/ui-modernization.md` owns the table). A drag at the canvas's border **scrolls the view**
   via the shared `EdgeAutoScroll` engine in `mobix-core` (wrapped by `EdgePan.kt`), synchronized to

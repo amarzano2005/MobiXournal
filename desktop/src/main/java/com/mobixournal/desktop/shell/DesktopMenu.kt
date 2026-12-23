@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -268,10 +270,19 @@ internal fun MenuRow(
     shortcut: String? = null,
     iconTone: Color? = null,
     highlighted: Boolean = false,
+    onHover: (() -> Unit)? = null,
     onClick: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val ink = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted
+    val hoverMod = if (onHover != null) {
+        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+        Modifier.onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Enter) {
+            if (enabled) onHover()
+        }
+    } else {
+        Modifier.hoverFill(RectangleShape)
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -280,7 +291,7 @@ internal fun MenuRow(
                 if (highlighted && enabled) Modifier.background(DesktopTheme.hoverSlot, RectangleShape)
                 else Modifier,
             )
-            .hoverFill(RectangleShape)
+            .then(hoverMod)
             .pointerInput(label, enabled) { if (enabled) detectTapGestures { onClick() } }
             .padding(horizontal = MenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,

@@ -95,35 +95,51 @@ object DesignTokens {
     // tablet never reads these, and none of its tokens move — the two shells are one product with two
     // materials, and this block is the window's.
 
-    /** The bands' tone: the header, the sidebar, the status bar, the rail and the ribbon. */
-    const val DESKTOP_BAND_DARK_RGB: Int = 0x141417
-    const val DESKTOP_BAND_LIGHT_RGB: Int = 0xF3F4F6
+    /** The desk around the sheet on desktop: deep graphite-obsidian so white paper pops with depth. */
+    const val DESKTOP_DESK_DARK_RGB: Int = 0x0B0B0E
+    const val DESKTOP_DESK_LIGHT_RGB: Int = 0xDFE4EB
 
-    /** A surface that stands on a band: panels, popups, settings, floating bars. */
-    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x1C1C20
+    /** The outer chrome frame: menu bar, title bar, left rail and status bar. */
+    const val DESKTOP_BAND_DARK_RGB: Int = 0x121216
+    const val DESKTOP_BAND_LIGHT_RGB: Int = 0xE9EDF2
+
+    /** The document tab bar / header: lifted one tonal step above the outer frame. */
+    const val DESKTOP_HEADER_DARK_RGB: Int = 0x17171D
+    const val DESKTOP_HEADER_LIGHT_RGB: Int = 0xF2F4F7
+
+    /** The contextual tool-properties bar: one step above the tab bar so active options lead cleanly. */
+    const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x1D1D24
+    const val DESKTOP_PROP_BAR_LIGHT_RGB: Int = 0xFAFBFD
+
+    /** The unified sidebar (Pages / Layers / Outline): calm recessed tone beside the sheet. */
+    const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x131319
+    const val DESKTOP_SIDEBAR_LIGHT_RGB: Int = 0xEFF2F6
+
+    /** An elevated surface that floats above bands: popups, dropdowns, dialogs, Find bar. */
+    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x24242E
 
     /** Settings content pane: opaque panel tone one step below popups so tonal groups separate cleanly. */
-    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x18181C
+    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x18181F
 
     /** Tonal group container inside Settings: one quiet step above [DESKTOP_SETTINGS_PANEL_DARK_RGB]. */
-    const val DESKTOP_GROUP_DARK_RGB: Int = 0x1E1E24
+    const val DESKTOP_GROUP_DARK_RGB: Int = 0x202029
     const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xF8F9FB
 
-    /** A control's fill: one tone above the band, for inputs, buttons and tab chips. */
-    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x232329
+    /** A control's fill: one tone above the band, for inputs, buttons and active tab. */
+    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x23232D
 
-    /** A picked slot's steel, and its paper twin. */
-    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x2E2E36
-    const val DESKTOP_ACTIVE_SLOT_LIGHT_RGB: Int = 0xDFE4EA
+    /** A picked slot's subtle accent-tinted steel, and its paper twin. */
+    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x263347
+    const val DESKTOP_ACTIVE_SLOT_LIGHT_RGB: Int = 0xDCE8FC
 
     /** The ink a filled accent surface writes in. */
     const val DESKTOP_ON_ACCENT_DARK_RGB: Int = 0x0B1220
     const val DESKTOP_ON_ACCENT_LIGHT_RGB: Int = 0xFFFFFF
 
-    /** The hairline that separates two surfaces, and the stronger border a control or field wears. */
-    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.08f
-    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.14f
-    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.18f
+    /** Soft structural hairline (used sparingly inside menus/popups) and stronger border for focus/popups. */
+    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.055f
+    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.10f
+    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.12f
 
     /** Strict 4 dp desktop spacing scale shared across Settings and Inspector surfaces. */
     object DesktopSpacing {
@@ -135,8 +151,8 @@ object DesignTokens {
     }
 
     /** The hover step: the hairline's own ink, barely there. */
-    const val DESKTOP_HOVER_DARK_ALPHA: Float = 0.08f
-    const val DESKTOP_HOVER_LIGHT_ALPHA: Float = 0.06f
+    const val DESKTOP_HOVER_DARK_ALPHA: Float = 0.065f
+    const val DESKTOP_HOVER_LIGHT_ALPHA: Float = 0.05f
 
     /** The scrim under a modal: the desk, or the slate the light theme dims with. */
     const val DESKTOP_SCRIM_DARK_ALPHA: Float = 0.45f

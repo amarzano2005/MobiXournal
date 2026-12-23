@@ -329,20 +329,21 @@ private fun Modifier.tabItemReorderModifier(
         .clip(shape)
         .background(
             when {
-                active || dragging -> DesktopTheme.control
-                else -> DesktopTheme.control.copy(alpha = 0.32f)
+                active || dragging -> DesktopTheme.tabActive
+                else -> Color.Transparent
             },
             shape,
         )
         .then(
-            when {
-                dragging -> Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
-                active -> Modifier.border(1.dp, DesktopTheme.hairline, shape)
-                else -> Modifier.border(1.dp, DesktopTheme.hairline.copy(alpha = 0.55f), shape)
-            },
+            if (dragging) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
+            else Modifier,
         )
         .then(if (active || dragging) Modifier else Modifier.hoverFill(shape))
         .drawBehind {
+            if (active && !dragging) {
+                val barH = 2.dp.toPx()
+                drawRect(DesktopTheme.accent, Offset(0f, size.height - barH), Size(size.width, barH))
+            }
             if (!landing) return@drawBehind
             val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
             val x = if (landingAfter) size.width - linePx else 0f
@@ -352,8 +353,13 @@ private fun Modifier.tabItemReorderModifier(
         .pointerInput(tabKey) {
             awaitEachGesture {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.buttons.isSecondaryPressed) {
-                    val change = event.changes.firstOrNull() ?: return@awaitEachGesture
+                val isFreshSecondaryPress =
+                    event.type == androidx.compose.ui.input.pointer.PointerEventType.Press &&
+                        event.buttons.isSecondaryPressed &&
+                        event.changes.any { it.pressed && !it.previousPressed }
+                if (isFreshSecondaryPress) {
+                    val change = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                        ?: return@awaitEachGesture
                     change.consume()
                     latestContextMenu(IntOffset(change.position.x.roundToInt(), change.position.y.roundToInt()))
                 }

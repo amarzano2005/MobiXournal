@@ -171,9 +171,8 @@ fun PageSidebar(
     Column(
         modifier
             .width(SIDEBAR_WIDTH).fillMaxHeight()
-            .bandSurface(DesktopTheme.glass)
-            .bandDivider(BandEdge.END)
-            .padding(top = 12.dp),
+            .bandSurface(DesktopTheme.sidebarBand)
+            .padding(top = 6.dp),
     ) {
         // Pages or Contents: one persistent switch, and the view it names fills the sidebar. The choice lives
         // on the tab, so two tabs can read two different views and neither loses its own.
@@ -195,6 +194,11 @@ fun PageSidebar(
                     contentsEdits = contentsEdits,
                     modifier = Modifier.fillMaxSize(),
                 )
+                DesktopSidebarView.LAYERS -> Column(
+                    Modifier.fillMaxSize().padding(top = 4.dp),
+                ) {
+                    LayersSection(tab)
+                }
                 DesktopSidebarView.PAGES -> Column(Modifier.fillMaxSize()) {
                     PageThumbnailList(
                         tab = tab,
@@ -287,9 +291,7 @@ private fun SidebarSections(
     onSearchHit: (Int) -> Unit,
 ) {
     Spacer(Modifier.height(6.dp))
-    if (selection.isEmpty) {
-        LayersSection(tab)
-    } else {
+    if (!selection.isEmpty) {
         PageSelectionBar(
             count = selection.pages.size,
             onDelete = {
@@ -302,8 +304,7 @@ private fun SidebarSections(
             canPaste = canPastePages,
         )
     }
-    // The search's own list: while a query is up, the matches are what the reader is looking for. The
-    // Contents are their own view now ([ContentsPanel]), not a section under these three.
+    // The search's own list: while a query is up, the matches are what the reader is looking for.
     SearchResultsSection(tab, onSearchHit)
 }
 

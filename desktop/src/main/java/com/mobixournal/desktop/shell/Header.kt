@@ -121,11 +121,25 @@ internal fun Header(
         Modifier
             .fillMaxWidth()
             .height(DesktopTheme.headerHeight)
-            .bandSurface()
-            .bandDivider(BandEdge.BOTTOM)
+            .bandSurface(DesktopTheme.headerBand)
             .padding(horizontal = HEADER_EDGE),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        DesktopIconButton(
+            description = if (sidebarVisible) "Hide sidebar" else "Show sidebar",
+            onClick = onToggleSidebar,
+            size = HEADER_CONTROL,
+            picked = sidebarVisible,
+            shortcut = "Ctrl+B",
+        ) {
+            Canvas(Modifier.size(HEADER_GLYPH)) {
+                drawChromeGlyph(
+                    ChromeGlyph.DESCRIPTION,
+                    if (sidebarVisible) DesktopTheme.accent else DesktopTheme.chromeInk,
+                )
+            }
+        }
+        Spacer(Modifier.width(HEADER_ITEM_GAP))
         TabStrip(
             tabs = tabs,
             onActivate = onActivate,
@@ -138,61 +152,18 @@ internal fun Header(
             onSaveAsTab = onSaveAsTab,
             onExportPdfTab = onExportPdfTab,
         )
-        HeaderTrailingControls(
-            tab = tab, tabs = tabs, saving = saving, audio = audio, pages = pages, layers = layers,
-            onSave = onSave, onExportPdf = onExportPdf, onUndo = onUndo, onRedo = onRedo,
-            onAudioTap = onAudioTap, onRecordingFinalized = onRecordingFinalized,
-            onSearch = onSearch, onSearchNext = onSearchNext, onSearchPrevious = onSearchPrevious, onSearchClose = onSearchClose,
-        )
+        if (saving) {
+            val turn = rememberSavingTurn(true)
+            Spacer(Modifier.width(HEADER_ITEM_GAP))
+            Canvas(Modifier.size(HEADER_GLYPH)) {
+                drawSavingArc(DesktopTheme.accent, turn.value)
+            }
+        }
     }
-}
-
-@Composable
-private fun HeaderTrailingControls(
-    tab: DesktopTab?,
-    tabs: DesktopTabs,
-    saving: Boolean,
-    audio: DesktopAudioSession?,
-    pages: PageMenuActions,
-    layers: LayerMenuActions,
-    onSave: () -> Unit,
-    onExportPdf: () -> Unit,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    onAudioTap: () -> Unit,
-    onRecordingFinalized: () -> Unit,
-    onSearch: (String) -> Unit,
-    onSearchNext: () -> Unit,
-    onSearchPrevious: () -> Unit,
-    onSearchClose: () -> Unit,
-) {
-    if (tab != null) {
-        HeaderDivider()
-        HeaderDocumentDoors(pages, layers)
-        HeaderDivider()
-        HeaderSearchField(tab, onSearch, onSearchNext, onSearchPrevious, onSearchClose)
-    }
-    HeaderDivider()
-    HeaderHistory(tab, onUndo, onRedo)
-    if (audio != null) {
-        HeaderDivider()
-        HeaderAudioPill(
-            audio = audio,
-            tab = { tabs.active },
-            onAudioTap = onAudioTap,
-            onRecordingFinalized = onRecordingFinalized,
-        )
-    }
-    HeaderDivider()
-    HeaderFileCommands(tab, saving, onSave, onExportPdf)
 }
 
 /**
- * The **one line** between two groups of the band: a 1 dp hairline in the band's own ink, standing the
- * height of a glyph, with the same air on either side.
- *
- * It replaces the capsule that used to hold a pair together: a group is a seam of the band now, and a
- * box around it was a second surface the flat contract does not have (`docs/interface-contract.md` §1).
+ * The **one line** between two groups of a bar, retained for callers inside the shell package.
  */
 @Composable
 private fun HeaderDivider() {

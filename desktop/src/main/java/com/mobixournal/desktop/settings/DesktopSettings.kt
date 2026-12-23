@@ -300,9 +300,9 @@ class DesktopSettings(val file: File = defaultFile()) {
         save()
     }
 
-    /** Whether the status bar reports the paint frame time (display.frameTime). */
+    /** Whether the status bar reports pen source, display refresh, and frame time (display.frameTime). */
     var frameTime: Boolean
-        get() = properties.getProperty(KEY_FRAME_TIME)?.trim()?.equals("true", ignoreCase = true) ?: true
+        get() = properties.getProperty(KEY_FRAME_TIME)?.trim()?.equals("true", ignoreCase = true) ?: false
         set(value) {
             properties.setProperty(KEY_FRAME_TIME, value.toString())
             save()

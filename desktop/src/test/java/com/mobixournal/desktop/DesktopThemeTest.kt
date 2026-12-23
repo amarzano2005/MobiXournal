@@ -155,21 +155,27 @@ class DesktopThemeTest {
     @Test
     fun `the window's colours are the tokens, not colours of their own`() {
         val tolerance = 0.005f
-        assertEquals(0x14 / 255f, DesktopTheme.glass.red, tolerance)
-        assertEquals(0x14 / 255f, DesktopTheme.glass.green, tolerance)
-        assertEquals(0x17 / 255f, DesktopTheme.glass.blue, tolerance)
+        assertEquals(0x12 / 255f, DesktopTheme.glass.red, tolerance)
+        assertEquals(0x12 / 255f, DesktopTheme.glass.green, tolerance)
+        assertEquals(0x16 / 255f, DesktopTheme.glass.blue, tolerance)
         assertEquals("a flat band is opaque", 1f, DesktopTheme.glass.alpha, tolerance)
 
-        assertEquals("the desk is true OLED black", 0f, DesktopTheme.desk.red, 0f)
-        assertEquals(0f, DesktopTheme.desk.green, 0f)
-        assertEquals(0f, DesktopTheme.desk.blue, 0f)
+        assertEquals(0x0B / 255f, DesktopTheme.desk.red, tolerance)
+        assertEquals(0x0B / 255f, DesktopTheme.desk.green, tolerance)
+        assertEquals(0x0E / 255f, DesktopTheme.desk.blue, tolerance)
 
-        // A floating surface is the surface tone: opaque, one step above the band.
-        assertEquals(0x1C / 255f, DesktopTheme.floating.red, tolerance)
-        assertEquals(0x1C / 255f, DesktopTheme.floating.green, tolerance)
-        assertEquals(0x20 / 255f, DesktopTheme.floating.blue, tolerance)
+        // Elevated popup surface sits cleanly above the header/tab/property bands.
+        assertEquals(0x24 / 255f, DesktopTheme.floating.red, tolerance)
+        assertEquals(0x24 / 255f, DesktopTheme.floating.green, tolerance)
+        assertEquals(0x2E / 255f, DesktopTheme.floating.blue, tolerance)
         assertEquals("a floating surface is opaque too", 1f, DesktopTheme.floating.alpha, tolerance)
         assertEquals("and the panel is that same tone", DesktopTheme.panel, DesktopTheme.floating)
+        // Distinct tonal ladder: desk < outer frame < sidebar < header < propBar < popup.
+        assertTrue(DesktopTheme.desk.red < DesktopTheme.glass.red)
+        assertTrue(DesktopTheme.glass.red < DesktopTheme.sidebarBand.red)
+        assertTrue(DesktopTheme.sidebarBand.red < DesktopTheme.headerBand.red)
+        assertTrue(DesktopTheme.headerBand.red < DesktopTheme.propBar.red)
+        assertTrue(DesktopTheme.propBar.red < DesktopTheme.floating.red)
         // A flat band is opaque: the tablet's resting chip is never thinned to 45 % over one.
         assertEquals("the resting chip is opaque too", 1f, DesktopTheme.tabFillResting.alpha, tolerance)
         assertEquals("and it is the tab's own fill", DesktopTheme.tabFill, DesktopTheme.tabFillResting)

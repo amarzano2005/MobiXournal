@@ -155,6 +155,23 @@ class DesktopMenuBarTest {
     }
 
     @Test
+    fun `hovering across open menus does not make the following click close the new menu`() {
+        val state = DesktopMenuBarState()
+        state.pressTopLevel(DesktopMenuId.FILE, nowNanos = 1_000_000_000L)
+        assertEquals(DesktopMenuId.FILE, state.openMenu)
+
+        // Hover onto Edit switches immediately; clicking Edit shortly after keeps it open.
+        state.hoverTopLevel(DesktopMenuId.EDIT, nowNanos = 1_100_000_000L)
+        assertEquals(DesktopMenuId.EDIT, state.openMenu)
+        state.pressTopLevel(DesktopMenuId.EDIT, nowNanos = 1_250_000_000L)
+        assertEquals(DesktopMenuId.EDIT, state.openMenu)
+
+        // A later deliberate press on the same open menu closes it cleanly.
+        state.pressTopLevel(DesktopMenuId.EDIT, nowNanos = 2_000_000_000L)
+        assertNull(state.openMenu)
+    }
+
+    @Test
     fun `mnemonic label underlines only when active`() {
         assertTrue(mnemonicLabel("File", 'F', underline = false).spanStyles.isEmpty())
         val underlined = mnemonicLabel("Edit", 'E', underline = true)

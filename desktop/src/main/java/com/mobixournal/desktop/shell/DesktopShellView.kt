@@ -35,7 +35,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.tools.ContextualPropertyBar
+import com.mobixournal.desktop.tools.glassSurface
 import java.io.File
 import com.mobixournal.desktop.shell.search.setSearchQuery
 import com.mobixournal.desktop.shell.search.stepSearch
@@ -88,7 +93,25 @@ internal fun DesktopShell(
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
     androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
-    Column(modifier.fillMaxSize().background(DesktopTheme.desk)) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(DesktopTheme.desk)
+            .pointerInput(menuBarState) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (
+                            event.type == PointerEventType.Press &&
+                            menuBarState.armed &&
+                            menuBarState.openMenu == null
+                        ) {
+                            menuBarState.dismiss()
+                        }
+                    }
+                }
+            },
+    ) {
         val menuActions = buildShellMenuBarActions(
             state = state,
             onOpenPicker = onOpenPicker,
@@ -159,14 +182,14 @@ internal fun DesktopShell(
             // The Layers door, inside that same capsule and to the right of Pages: the page's stack, and
             // every edit the tablet's own manager offers (`DesktopLayers`).
             layers = state.layersSection.menuActions(),
-            // The menu's Search row still runs `Ctrl+F`'s command; the field itself is always on the band.
+            // The menu's Search row still runs `Ctrl+F`'s command; the field itself floats on demand.
         )
+        state.active?.let { activeTab ->
+            ShellContextBar(state, activeTab, onInsertImagePicker)
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            // The page is always drawn: Settings is a **floating surface** over it, not a second window
-            // and not a page of its own. The reader keeps the document in view while a preference is
-            // changed — which is the point of changing it (`docs/interface-contract.md` — a surface that
-            // comes and goes may lie over the page; only a band may not).
             WorkspaceBody(state, tablet, onOpenPicker)
+            FloatingFindHost(state)
             GlassPresence(state.prefs.open) {
         SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor)
     }
@@ -370,4 +393,49 @@ internal fun buildShellMenuBarActions(
         onCheckUpdates = { com.mobixournal.desktop.settings.DesktopUpdates.check() },
         onAbout = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.ABOUT) },
     )
+}
+
+@Composable
+private fun ShellContextBar(
+    state: DesktopShellState,
+    activeTab: DesktopTab,
+    onInsertImagePicker: () -> Unit,
+) {
+    val tool = state.tools.current
+    ContextualPropertyBar(
+        tool = tool,
+        ink = state.ink,
+        palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette,
+        onSelectTool = state::selectTool,
+        inkActions = state.inkActions(onLineStyle = state::pickLineStyle),
+        guides = state.stripState.guides,
+        onInsertImage = onInsertImagePicker,
+        onFitWidth = { state.apply(ShellCommand.FIT_WIDTH) },
+        onFitPage = { state.apply(ShellCommand.FIT_PAGE) },
+        audio = DesktopAudioSession,
+        tab = activeTab,
+        onAudioTap = { state.selectTool(DesktopTool.AUDIO) },
+        onRecordingFinalized = { state.noteEdit() },
+    )
+}
+
+@Composable
+private fun BoxScope.FloatingFindHost(state: DesktopShellState) {
+    val currentTab = state.active ?: return
+    if (!currentTab.searchOpen) return
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .padding(top = 12.dp, end = 16.dp)
+            .glassSurface()
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        HeaderSearchField(
+            tab = currentTab,
+            onQuery = { query -> state.setSearchQuery(query) },
+            onNext = { state.stepSearch(forward = true) },
+            onPrevious = { state.stepSearch(forward = false) },
+            onClose = { state.closeSearch() },
+        )
+    }
 }

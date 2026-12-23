@@ -70,8 +70,9 @@ class DesktopStatusTest {
     @Test
     fun `the band is flat, unrepeated, and a refusal does not end it`() {
         val source = File(root(), "shell/DesktopStatus.kt").readText()
-        assertTrue("the band is closed by one hairline", source.contains("bandDivider(BandEdge.TOP)"))
+        assertTrue("the band uses tonal surface separation", source.contains("bandSurface(DesktopTheme.glass)"))
         assertFalse("and casts no shadow", source.contains("shadow("))
+        assertFalse("and skips wireframe bandDivider lines", source.contains("bandDivider("))
         assertFalse("the search count lives in the header field", source.contains("SearchCount"))
         assertFalse("and the take lives on the pill", source.contains("AudioStatus"))
         val refusal = body(source, "refusal?.let { sentence ->")

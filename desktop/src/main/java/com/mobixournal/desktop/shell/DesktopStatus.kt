@@ -151,9 +151,7 @@ internal fun StatusBar(
         Modifier
             .fillMaxWidth()
             .height(DesktopTheme.statusHeight)
-            .bandSurface()
-            // The band is closed against the canvas by its own hairline, not by a shadow (`§1`).
-            .bandDivider(BandEdge.TOP)
+            .bandSurface(DesktopTheme.glass)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -194,8 +192,10 @@ internal fun StatusBar(
         }
         BandGap()
         BandReading(fitLabel(fit), fitTip(fit))
-        BandGap()
-        PenReading(tablet, frameTime)
+        if (frameTime) {
+            BandGap()
+            PenReading(tablet, frameTime = true)
+        }
         Spacer(Modifier.weight(1f))
         // The PDF text slot's own sentence — `Copied 4 words`, or the reason it could select nothing — in
         // the secondary ink: it is news (`DesktopPdfTextNotice`), and the accent is the one **door** on
@@ -207,9 +207,14 @@ internal fun StatusBar(
             Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
             Spacer(Modifier.width(14.dp))
         }
+        Text(
+            text = if (tab.isDirty) "Unsaved changes" else "Saved",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(10.dp))
         FileReading(tab)
-        Spacer(Modifier.width(12.dp))
-        ProgressReading(tab)
     }
 }
 

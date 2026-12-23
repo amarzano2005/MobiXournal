@@ -200,6 +200,7 @@ class DesktopMenuBarState {
         private set
 
     private var altDownAlone: Boolean = false
+    private var hoveredOpenAtNanos: Long = 0L
 
     val isActive: Boolean get() = armed || openMenu != null
 
@@ -208,6 +209,7 @@ class DesktopMenuBarState {
         openMenu = null
         focusedIndex = index.coerceIn(0, DesktopMenuId.entries.lastIndex)
         highlightedItem = -1
+        hoveredOpenAtNanos = 0L
     }
 
     fun open(id: DesktopMenuId, selectFirst: Boolean = false, items: List<MenuBarEntry> = emptyList()) {
@@ -215,15 +217,34 @@ class DesktopMenuBarState {
         openMenu = id
         focusedIndex = DesktopMenuId.entries.indexOf(id)
         highlightedItem = if (selectFirst) firstEnabledItemIndex(items) else -1
+        hoveredOpenAtNanos = 0L
     }
 
     fun toggle(id: DesktopMenuId) {
         if (openMenu == id) dismiss() else open(id, selectFirst = false)
     }
 
-    fun hoverTopLevel(id: DesktopMenuId) {
+    /**
+     * Press handler for a top-level menu button: opens on mouse down like a native menu bar,
+     * and avoids immediately dismissing a menu that was just switched into by pointer hover.
+     */
+    fun pressTopLevel(id: DesktopMenuId, nowNanos: Long = System.nanoTime()) {
+        if (openMenu == id) {
+            val justHovered = hoveredOpenAtNanos != 0L && (nowNanos - hoveredOpenAtNanos) < HOVER_CLICK_GRACE_NANOS
+            if (justHovered) {
+                hoveredOpenAtNanos = 0L
+            } else {
+                dismiss()
+            }
+        } else {
+            open(id, selectFirst = false)
+        }
+    }
+
+    fun hoverTopLevel(id: DesktopMenuId, nowNanos: Long = System.nanoTime()) {
         if (openMenu != null && openMenu != id) {
             open(id, selectFirst = false)
+            hoveredOpenAtNanos = nowNanos
         }
     }
 
@@ -236,6 +257,11 @@ class DesktopMenuBarState {
         openMenu = null
         highlightedItem = -1
         altDownAlone = false
+        hoveredOpenAtNanos = 0L
+    }
+
+    private companion object {
+        const val HOVER_CLICK_GRACE_NANOS = 450_000_000L
     }
 
     /**

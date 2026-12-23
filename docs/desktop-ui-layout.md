@@ -15,29 +15,26 @@ scaling a mobile touch interface up produces clumsy, oversized controls. The win
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ File  Edit  View  Page  Help                                                          │  menu bar (24 dp)
+│ File  Edit  View  Page  Help                                      [↶][↷] [Find Ctrl+F]│  menu bar (24 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
-│ [Notebook 1 ×] [Notebook 2 ×] [+]           [Pages][Layers] [⌕] [↶] [↷] [Save] [PDF] │  header band (40 dp)
-├─────────┬─────────────────────────────────────────────────────────────────────────────┤
-│ Sidebar │                                CANVAS                                       │
-│ Pages   │                                                                             │
-│ [Ctrl+B]│                                                                             │
-├─────────┴─────────────────────────────────────────────────────────────────────────────┤
-│ Page 1 / 6    100%    fit width                                 notebook.mobix        │  status bar (24 dp)
+│ [▤] [Notebook 1 ● ×] [Notebook 2 ×] [+]                                               │  tab bar (40 dp)
+├───────────────────────────────────────────────────────────────────────────────────────┤
+│ Pen | ● ● ● ● ●  • S  • M  • L  | — Solid                                        [🎙] │  contextual bar (36 dp)
+├──┬─────────┬──────────────────────────────────────────────────────────────────────────┤
+│  │ Sidebar │                                CANVAS                                    │
+│  │ P│L│O   │                          (floating Find Ctrl+F)                          │
+├──┴─────────┴──────────────────────────────────────────────────────────────────────────┤
+│ Page 1 / 6    100%    fit width                            Saved   notebook.mobix     │  status bar (24 dp)
 └───────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 1. Window layout & workspace panes
-- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits directly above the 40 dp header as an opaque band with a 1 dp bottom hairline, offering **File / Edit / View / Page / Help** dropdowns via `GlassPopup` (`MenuSurface`) reusing `MenuRow` / `MenuDivider` / `MenuMetrics`. `F10` or an isolated `Alt` tap arms the bar (underlining `F/E/V/P/H`), arrow keys/`Enter`/`Esc` navigate menus and enabled rows, and conflict-free `Alt+F / Alt+V / Alt+P` open File/View/Page directly after `ShortcutTable` lookup so `Alt+E` (`TOGGLE_ERASER`) and `Alt+H` (`TOGGLE_HAND`) keep their tool-toggle defaults.
-- **Header band, 40 dp** (tabs *and* file commands, no hamburger button now that the menu bar owns global commands): one flat 28 dp tab per open document (each keeps its page, zoom and fit; right-click opens `TabContextMenu.kt` with Close, Close others, Rename, Save, Save As, Export PDF, Copy path) in a list that scrolls sideways, the `+` outside it, and right of them **Pages** and **Layers**, the 200 dp search field, **undo, redo, Save, PDF**. Every command is a 28 dp icon button with an English tooltip and its accelerator; groups are separated by a 1 dp hairline with 8 dp of air either side. **Pages** holds the page menu, **Layers** the layer stack ([search.md](search.md), [desktop-workstation.md](desktop-workstation.md)).
-- **Collapsible navigation sidebar (`Ctrl+B`)**: one sidebar, two views chosen by a persistent **Pages /
-  Bookmarks** switch that each tab remembers, with the **Manage pages** button (`ChromeGlyph.SWAP_VERT`) beside
-  the switch while **Pages** is active on multi-page documents. **Pages** holds the thumbnails, the current page's layers (with an
-  eye per layer that hides it without writing to the document) and the search results; it opens itself only
-  when the document has **more than one page**. **Bookmarks** is the outline at the sidebar's full height — Add
-  bookmark, a filter and the outline, with the row naming the page in view moving with the page without
-  re-reading the outline — not a folded section under the thumbnails; a row the notebook owns wears an unfilled **⋯**
-  glyph with equal-width, rounded Rename/Delete menu entries whose hover fills the whole entry (the PDF's own rows leave that gutter empty). Text navigation follows the global [text-feedback rule](interface-contract.md#6-states-five-all-of-them-drawn); only **Add bookmark** remains above the flat filter. Add and rename use a full-width title field with the page label and stable Cancel/Add or Cancel/Save actions below it.
+- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits directly above the tab bar on the outer frame tone (`DesktopTheme.glass`, no bottom divider), offering **File / Edit / View / Page / Help** dropdowns via clamped `GlassPopup` (`MenuSurface`) reusing `MenuRow` / `MenuDivider` / `MenuMetrics`. Dropdowns open on pointer **press**, hover-switching avoids closing on immediate click, mouse hover syncs with keyboard `highlightedItem`, and outside canvas presses disarm an armed bar. Right-aligned compact **Undo / Redo** and **Find Ctrl+F** trigger the floating in-canvas find bar. `F10` / isolated `Alt` tap arms the bar; `Alt+F / Alt+V / Alt+P` remain conflict-free fallbacks after `ShortcutTable`.
+- **Tab bar / header band, 40 dp** (`Header.kt`, `TabStrip.kt`): lifted tonal surface (`DesktopTheme.headerBand`) carrying only the **Sidebar toggle** (`Ctrl+B`), pure document tabs (active tab elevated on `DesktopTheme.tabActive` with a **2 dp bottom accent bar**, resting tabs borderless until hover, single-edge right-click opening `TabContextMenu.kt`), `+`, and a save spinner when actively writing.
+- **Contextual property bar, 36 dp** (`ContextualPropertyBar.kt`): lifted surface (`DesktopTheme.propBar`) showing only the controls for the active tool (ink swatches/widths/line style for Pen/Highlighter, modes for Eraser/Select/Text, all 9 Shapes, all 6 STEM/Living tools, Guides, Hand zoom presets) plus conditional audio recording/playback controls on the right.
+- **Slim primary tool rail, 40 dp** (`ToolRail` with `primaryOnly = true` in `PageWorkspace`): collapses Shapes and STEM into 10 calm primary slots + Insert Image so every slot fits cleanly without vertical clipping on laptop heights, with a 2 dp outer accent marker on the active tool. (`ToolRibbon` and `StripPlacement.TOP` retain full customizable order.)
+- **Collapsible unified sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PdfContentsSidebar.kt`): recessed tonal surface (`DesktopTheme.sidebarBand`, no wireframe edge divider) with a segmented **Pages / Layers / Outline** switch per tab, plus **Manage pages** (`ChromeGlyph.SWAP_VERT`) while **Pages** is active on multi-page documents. **Pages** holds thumbnails and search hits; **Layers** gives the full layer stack its own tab; **Outline** holds PDF bookmarks at full height with Add/Filter/Rename/Delete.
+- **Quiet status bar, 24 dp** (`DesktopStatus.kt`): outer frame tone (`DesktopTheme.glass`, no top divider) showing page counter, clickable zoom (`Ctrl+1`), fit mode, `Saved / Unsaved changes`, and container/filename. Pen source, refresh rate, and frame time are hidden by default (`display.frameTime = false`).
 - **The sheet alone on the desk**: one page at a time, opened at **100 % — the page's width filling the
   window**, the scale the tablet opens a page at (`FitOnOpen.DEFAULT` is fit width), with the fit mode named
   in the status bar.

@@ -84,7 +84,7 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
                 if (placement.showsRibbon) {
                     StripRibbon(state)
                 }
-                if (state.tools.current == DesktopTool.TEXT || state.textBox.box != null) {
+                if (state.textBox.box != null) {
                     TextFormattingRibbon(
                         textBox = state.textBox,
                         fallbackInk = state.ink.colour,
@@ -259,11 +259,12 @@ private fun StripRail(
         ink = state.inkActions(onLineStyle = state::pickLineStyle),
         modifier = modifier,
         canvasEdge = canvasEdge,
+        primaryOnly = true,
     )
 }
 
 /** The colour capsule's verbs, as the strips' one action set — built from the shell, not from a copy. */
-private fun DesktopShellState.inkActions(
+internal fun DesktopShellState.inkActions(
     onLineStyle: (LineStyle) -> Unit = {},
 ): InkActions = InkActions(
     onColour = ::pickColour,

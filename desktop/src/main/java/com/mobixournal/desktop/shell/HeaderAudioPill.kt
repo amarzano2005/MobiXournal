@@ -104,7 +104,6 @@ internal fun HeaderAudioPill(
         modifier
             .height(HEADER_CONTROL)
             .background(DesktopTheme.control, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -404,7 +403,7 @@ private val TRANSPORT_BUTTON = 24.dp
 private fun iconStroke(size: Float) =
     Stroke(width = size * ICON_STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
-private fun DrawScope.drawMicrophone(colour: Color, size: Float) {
+internal fun DrawScope.drawMicrophone(colour: Color, size: Float) {
     val stroke = iconStroke(size)
     drawRoundRect(
         color = colour,

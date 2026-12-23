@@ -133,11 +133,10 @@ class DesktopTextFeedbackContractTest {
             "and the entry screen paints no capsule of its own",
             !entry.contains("tabFillResting") && !entry.contains("capsuleShape"),
         )
-        // The strip is the flat band's now: a tab is a control with the panel tone and the 4 dp corner, not
-        // a chip of the tablet's glass with an accent rim (`docs/desktop-ui-layout.md` section 1).
+        // The strip uses the lifted tabActive surface and 4 dp corner, with no wireframe border on resting tabs.
         assertTrue(
-            "document tabs wear the flat control surface",
-            tabs.contains("DesktopTheme.control") && tabs.contains("DesktopTheme.controlShape"),
+            "document tabs wear the flat elevated surface",
+            tabs.contains("DesktopTheme.tabActive") && tabs.contains("DesktopTheme.controlShape"),
         )
         assertTrue(
             "and no longer the tablet's chip glass",

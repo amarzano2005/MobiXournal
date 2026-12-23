@@ -105,7 +105,9 @@ class DesktopSettingsStyleTest {
      */
     private fun pillBands(pixels: IntArray): List<IntRange> {
         val pill = pillRgb
-        val top = DesktopTheme.headerHeight.value.toInt() + 1
+        val top = com.mobixournal.desktop.shell.MenuBarMetrics.height.value.toInt() +
+            DesktopTheme.headerHeight.value.toInt() +
+            com.mobixournal.desktop.tools.PROP_BAR_HEIGHT.value.toInt() + 1
         val bottom = height - DesktopTheme.statusHeight.value.toInt() - 1
         // A row belongs to a chip when the steel is on it at all — the answer's own letters are drawn
         // **over** the fill, so a row through the word has no long unbroken run. The narrow specks a

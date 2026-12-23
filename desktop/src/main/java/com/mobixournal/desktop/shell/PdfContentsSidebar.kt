@@ -85,16 +85,16 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
 import com.mobixournal.render.PdfOutlineView
 
-/** Which view a tab's navigation sidebar shows: the page thumbnails, or the document's Contents. */
+/** Which view a tab's navigation sidebar shows: page thumbnails, layers, or the document's Outline. */
 enum class DesktopSidebarView {
     PAGES,
+    LAYERS,
     CONTENTS,
 }
 
 /**
- * The sidebar's **Pages / Bookmarks** switch: one persistent control above either list, so the two navigation
- * views are a choice rather than a section folded under three others. The choice belongs to the tab
- * ([DesktopTab.contentsView]), so switching tabs and coming back finds the view where it was left.
+ * The sidebar's **Pages / Layers / Outline** switch: one recessed tonal control above each list, so
+ * navigation and layer management share one calm home instead of scattering doors across the header.
  */
 @Composable
 internal fun SidebarViewSwitch(
@@ -104,8 +104,8 @@ internal fun SidebarViewSwitch(
     onView: (DesktopSidebarView) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -113,22 +113,25 @@ internal fun SidebarViewSwitch(
                 .weight(1f)
                 .height(28.dp)
                 .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.panel, DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape),
+                .background(DesktopTheme.glass, DesktopTheme.controlShape)
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DesktopSidebarView.entries.forEachIndexed { idx, option ->
-                if (idx > 0) {
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(DesktopTheme.hairline))
-                }
+            DesktopSidebarView.entries.forEach { option ->
                 val picked = option == view
-                val label = if (option == DesktopSidebarView.PAGES) "Pages" else "Bookmarks"
+                val label = when (option) {
+                    DesktopSidebarView.PAGES -> "Pages"
+                    DesktopSidebarView.LAYERS -> "Layers"
+                    DesktopSidebarView.CONTENTS -> "Outline"
+                }
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .background(if (picked) DesktopTheme.accent.copy(alpha = 0.18f) else Color.Transparent)
-                        .then(if (picked) Modifier else Modifier.hoverFill(androidx.compose.ui.graphics.RectangleShape))
+                        .clip(DesktopTheme.controlShape)
+                        .background(if (picked) DesktopTheme.tabActive else Color.Transparent, DesktopTheme.controlShape)
+                        .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
                         .clickable(role = Role.Tab) { onView(option) }
                         .semantics {
                             contentDescription = label
@@ -138,7 +141,7 @@ internal fun SidebarViewSwitch(
                 ) {
                     Text(
                         text = label,
-                        color = if (picked) DesktopTheme.accent else DesktopTheme.inkSecondary,
+                        color = if (picked) DesktopTheme.ink else DesktopTheme.inkSecondary,
                         style = DesktopTheme.label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
