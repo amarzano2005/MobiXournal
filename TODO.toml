@@ -112,19 +112,71 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-android-tabs-split-view-and-lifecycle-bugs"
-title = "Scope (Wave 2): Tabs, Split View, EditHistory isolation, and MainActivity lifecycle bugs"
-description = "Investigate exact call sites and state invariants, then break into atomic child tasks covering: (1) EditHistory cross-tab clear and hijack on surface.load(doc) during open/PDF-replace/image-adopt in MainActivityDocuments and DrawingSurfaceView, plus openDocument .onFailure snapshot loss, corrupt LoadedFile.Image handling, confirmPdfImport tab format mismatch, and pendingNewerAppConsent/Split-toggle races; (2) RememberRecentNotebook right-pane rotation drop of left-pane tabs, MainActivity savedInstanceState incoming-intent duplication, initSubsystems vs reopenPreviousSession ordering, leaked panes[1].surface on Split exit, overlapping busy TransferOverlay overwrites, ImageInsertController state loss, commitSettings audioFolder refresh, restartForTheme ThemeMode.SYSTEM dark mapping, TabIndex persistence of unsavedEdits and embedPdf, MirrorSync/afterSaved stale tab sync, and AutoSaveWatch per-tab tracking; (3) Split View paneIndex gating for living-element dialogs (Plot, Table, MathBlock, Shape, Circuit) and InlineTextEditor pane/tab/exit-split cleanup. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."
+id = "fix-edithistory-isolation-and-open-document-races"
+title = "Fix EditHistory cross-tab isolation and openDocument/PDF/image races"
+description = "Replace history.clear() with EditHistory() in DrawingSurfaceView.kt load() and applyMirroredDocument() without increasing the 1366-line ceiling. Move openDocument, applyLoadedDoc, loadDocument, and adoptImage into MainActivityOpen.kt with ownerPaneForTab resolution, no activePane mutation on completion, no show() reload when placeholder was not active, throw on unreadable LoadedFile.Image, safer PendingConsent replacement/confirmation, and tab-specific history binding. Update confirmPdfImport, applyPdfImport, and MainActivityPdfRelink to resolve ownerPaneForTab and compute format from targetTab.format. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.panes.DocumentSessionsTest --tests com.mobixournal.ui.PdfImportPromptTest and a release APK rebuild."
 status = "active"
-level = "scope"
+level = "task"
 category = "bug"
 urgency = "critical"
-order = 70
-created = 2026-12-25
-tags = ["android", "tabs", "split-view", "lifecycle", "audit"]
+order = 71
+created = 2026-12-26
+tags = []
 epic = "android-stabilization-and-audit-fixes"
-reviewed = 2026-12-25
-rebuild = false
+targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/MainActivityDocuments.kt", "app/src/main/java/com/mobixournal/MainActivityPdfRelink.kt", "app/src/test/java/com/mobixournal/panes/DocumentSessionsTest.kt", "app/src/test/java/com/mobixournal/ui/PdfImportPromptTest.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-activity-lifecycle-split-surface-and-recents-bugs"
+title = "Fix MainActivity lifecycle ordering, Split surface cleanup, busy tracker, and recents restore"
+description = "Anchor RememberRecentNotebook primary session operations to panes.first() so rotation while right pane is focused never drops left-pane tabs. Add concurrent/BackgroundWorkTracker.kt and wire into MainActivity.inBackground to prevent overlapping TransferOverlay clobber. In MainActivity.onCreate call applySettingsToLayers and initSubsystems before session restore and only takeIncoming when savedInstanceState == null. Refresh audioFolder in applySettingsToLayers. Persist and restore ImageInsertController state with pendingDelivery flush on surface creation. Wire AndroidView onRelease onSurfaceDisposed to null pane.surface and clear its PDF source. Add shouldUseLightLauncherAlias in MobiXournalApp and use it in restartForTheme and syncIfMainActivityLeaving. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.concurrent.BackgroundWorkTrackerTest --tests com.mobixournal.ui.theme.ThemeTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "critical"
+order = 72
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/RememberRecentNotebook.kt", "app/src/main/java/com/mobixournal/MainActivity.kt", "app/src/main/java/com/mobixournal/MainActivityDocuments.kt", "app/src/main/java/com/mobixournal/MainActivityImages.kt", "app/src/main/java/com/mobixournal/MobiXournalApp.kt", "app/src/main/java/com/mobixournal/ui/EditorScreen.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/test/java/com/mobixournal/ui/theme/ThemeTest.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave"
+title = "Persist unsavedEdits/embedPdf in TabIndex and fix MirrorSync, afterSaved, and AutoSave tracking"
+description = "Encode and decode unsavedEdits (field 12, default false) and embedPdf (field 13, default true) in TabIndex, and sync embedPdf in MainActivityTabs showTab and snapshotActiveTab. Key MirrorSync pending map by docKey, mark mirrored tabs unsavedEdits = true on flush, and accept explicit docKey in adoptIdentity. In MainActivitySaves.afterSaved adopt identity using savedDocKey even if showing is null, propagate saved metadata/clean state across all panes matching savedDocKey, and sync saveFormat/pendingSaveName/persist on mirrored active panes. Add pure io/AutoSaveTracker.kt tracking per-tabId quiet timers, deduplicating mirrored docKey, resetting on live gestures, and clearing failed submissions; wire into MainActivityAutoSave across visible panes. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.TabIndexTest --tests com.mobixournal.panes.MirrorSyncTest --tests com.mobixournal.io.AutoSaveTrackerTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "critical"
+order = 73
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/tabs/TabIndex.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/panes/MirrorSync.kt", "app/src/main/java/com/mobixournal/MainActivitySaves.kt", "app/src/main/java/com/mobixournal/MainActivityAutoSave.kt", "app/src/test/java/com/mobixournal/tabs/TabIndexTest.kt", "app/src/test/java/com/mobixournal/panes/MirrorSyncTest.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"
+title = "Gate Split View living-element editors by paneIndex and clean up InlineTextEditor across tab/split transitions"
+description = "Add livingEditorPaneIndex, openMathBlockEditor, dismissLivingEditors, and isEditingLivingInPane to EditorUiState and pass paneIndex through LivingEditors, EditorRegions, SelectionActionAnchor, and SelectionBars. Gate all five living-element DialogPresence hosts in EditorRegions on ui.livingEditorPaneIndex == index. Resolve ui.pane(session.paneIndex) in EditorOverlays and commitAndCloseInlineText, clear stale ui.inlineTextSession inside InlineTextBoxOverlay onDispose, and add commitActiveInlineText. Add activeTabId to TabsUiState from MainActivityTabs and wire EditorPaneEditorsLifecycleEffect plus pre-toggle/pre-swap/pre-tab-switch inline text commit from EditorScreen. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.ui.LivingEditorsPaneGatingTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "critical"
+order = 74
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/ui/EditorUiState.kt", "app/src/main/java/com/mobixournal/ui/LivingEditors.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/main/java/com/mobixournal/ui/SelectionActionAnchor.kt", "app/src/main/java/com/mobixournal/ui/SelectionBars.kt", "app/src/main/java/com/mobixournal/ui/EditorOverlays.kt", "app/src/main/java/com/mobixournal/ui/InlineTextEditor.kt", "app/src/main/java/com/mobixournal/ui/TabStrip.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/ui/EditorScreen.kt"]
+reviewed = 2026-12-26
+rebuild = true
 emulator_debug = false
 
 [[task]]
@@ -203,7 +255,7 @@ order = 95
 created = 2026-12-25
 tags = ["android", "updates", "verification", "audit"]
 epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs"]
+depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"]
 reviewed = 2026-12-25
 rebuild = false
 emulator_debug = false

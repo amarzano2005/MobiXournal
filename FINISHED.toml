@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-android-tabs-split-view-and-lifecycle-bugs"
+title = "Scope (Wave 2): Tabs, Split View, EditHistory isolation, and MainActivity lifecycle bugs"
+description = "Investigated all Wave 2 tab, Split View, EditHistory, and MainActivity lifecycle defects and broke the scope into 4 atomic child tasks: fix-edithistory-isolation-and-open-document-races, fix-activity-lifecycle-split-surface-and-recents-bugs, fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave, and fix-split-view-living-editor-pane-gating-and-inline-text-cleanup."
+status = "finished"
+level = "scope"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "tabs", "split-view", "lifecycle", "audit"]
+design = "none: scope expansion produced atomic TODO tasks with no code or UI changes"
+
+[[task]]
 id = "persist-keep-screen-on-and-fix-embedded-pdf-relink"
 title = "Fix #25 persist Keep screen on globally, resolve zipped XOPP PDFs, and re-link missing PDFs"
 description = "Fixed GitHub #25 and its follow-up PDF bugs: (1) Persisted keepScreenOn globally in AppSettings.kt and AppSettingsBackup.kt, removed ephemeral EditorUiState.keepScreenOn, bound EditorScreen.kt and EditorOverflowMenu.kt to AppSettings.keepScreenOn, exposed Keep screen on and Hide navigation bar switches under a new Display group in AppearanceSection.kt, and updated SettingsScreen.kt keywords; (2) XoppZip.kt open() now collects .pdf entries and resolves the embedded PDF by matching content.xml Background.Pdf.filename (exact or basename, checking pdfCandidates and images) before falling back to bg.pdf or a sole .pdf entry, deleting unselected scratch files; (3) Added missingPdfBackground/relinkMissingPdf to PdfImportPrompt.kt, Re-link missing PDF radio flow to PdfImportDialog.kt, relinkPdfReference() to PageCommands.kt/DrawingSurfaceView.kt, and confirmPdfRelink() in MainActivityPdfRelink.kt wired from MainActivityDocuments.kt so missing PDFs re-link onto existing pages without doubling page count; (4) Updated docs/xopp-bridge.md. Added XoppZipTest (mobix-core) and extended AppSettingsBackupTest and PdfImportPromptTest. Verified :mobix-core:test, :desktop:test (including updated DesktopEditingTest), :app:testGithubDebugUnitTest (1879 tests: only pre-existing unrelated failure render/DrawingSurfaceInput.kt#handleTouch 112 lines in SourceStructureTest), :desktop:createDistributable, and scripts/release-apk.sh --fast."
