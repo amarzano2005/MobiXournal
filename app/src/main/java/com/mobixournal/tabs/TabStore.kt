@@ -28,6 +28,10 @@ class TabStore(
     private val snapshots: TabSnapshots,
 ) {
     private val checkpoints = java.util.concurrent.ConcurrentHashMap<String, TabCheckpoint>()
+    private val ioLock = Any()
+    private val activeTemps = HashSet<String>()
+    private val pendingAdopted = HashSet<String>()
+    private val tempCounter = java.util.concurrent.atomic.AtomicLong(0)
 
     /**
      * Write [session] out, replacing whatever was there.
@@ -41,17 +45,30 @@ class TabStore(
      * accumulate the documents of closed tabs.
      */
     fun save(session: TabSession, sources: SnapshotSources = SnapshotSources()) = runCatching {
-        dir.mkdirs()
-        // A snapshot belongs to a tab by its **id**, whatever suffix it carries: an install that
-        // upgraded holds `<id>.xopp` for a `.mobix` tab until that tab is written natively, and it is
-        // still that tab's own file. Sweeping by suffix alone would delete it before the write that
-        // replaces it — which for a tab left unhydrated below is never.
-        val live = session.tabs.map { it.id }.toSet()
-        checkpoints.keys.retainAll(live)
-        dir.listFiles()?.forEach { file ->
-            val owner = ownerOf(file.name)
-            // Stray half-writes left behind by a kill are swept too; nothing may ever reference them.
-            if ((owner != null && owner !in live) || file.name.endsWith(TEMP_SUFFIX)) file.delete()
+        synchronized(ioLock) {
+            dir.mkdirs()
+            // A snapshot belongs to a tab by its **id**, whatever suffix it carries: an install that
+            // upgraded holds `<id>.xopp` for a `.mobix` tab until that tab is written natively, and it is
+            // still that tab's own file. Sweeping by suffix alone would delete it before the write that
+            // replaces it — which for a tab left unhydrated below is never.
+            val sessionIds = session.tabs.map { it.id }.toSet()
+            pendingAdopted.removeAll(sessionIds)
+            val live = sessionIds + pendingAdopted
+            checkpoints.keys.retainAll(live)
+            val tabsById = session.tabs.associateBy { it.id }
+            dir.listFiles()?.forEach { file ->
+                if (file.name in activeTemps) return@forEach
+                val owner = ownerOf(file.name)
+                if (file.name.endsWith(TEMP_SUFFIX)) {
+                    file.delete()
+                } else if (!snapshots.isFileRetained(file)) {
+                    val staleOwner = owner != null && owner !in live
+                    val staleFormat = owner != null && tabsById[owner]?.let { tab ->
+                        tab.hydrated && !tab.opening && file.name != fileFor(tab).name && fileFor(tab).isFile
+                    } == true
+                    if (staleOwner || staleFormat) file.delete()
+                }
+            }
         }
         for (tab in session.tabs) {
             // A tab whose document is not the one on the canvas must never be written:
@@ -69,7 +86,9 @@ class TabStore(
             writeSnapshotAtomically(tab, assets)
             if (reusable) checkpoints[tab.id] = checkpoint
         }
-        indexFile().writeText(TabIndex.encode(session))
+        synchronized(ioLock) {
+            writeIndexAtomically(TabIndex.encode(session))
+        }
     }.isSuccess
 
     /**
@@ -80,20 +99,60 @@ class TabStore(
      */
     private fun writeSnapshotAtomically(tab: OpenTab, sources: SnapshotSources) {
         val file = fileFor(tab)
-        val tmp = File(dir, file.name + TEMP_SUFFIX)
-        runCatching {
-            snapshots.write(tmp, tab, sources)
-            try {
-                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        val tmp = synchronized(ioLock) {
+            dir.mkdirs()
+            File(dir, "${file.name}.${tempCounter.incrementAndGet()}$TEMP_SUFFIX").also {
+                activeTemps.add(it.name)
             }
-            // The tab has one snapshot, not two: the file under the other suffix is what this tab's
-            // snapshot used to be (an upgrade, or a Save As that switched its format), and leaving it
-            // would make the read depend on which of the two the sweep happened to leave behind.
-            otherFilesFor(tab).forEach { it.delete() }
-        }.onFailure { tmp.delete() }.getOrThrow()
+        }
+        try {
+            snapshots.write(tmp, tab, sources)
+            synchronized(ioLock) {
+                atomicMove(tmp, file)
+                // The tab has one snapshot, not two: remove the previous suffix once replaced,
+                // unless an open `.mobix` session is still reading deferred payloads from it.
+                otherFilesFor(tab).forEach { other ->
+                    if (!snapshots.isFileRetained(other)) other.delete()
+                }
+            }
+        } catch (failure: Throwable) {
+            tmp.delete()
+            throw failure
+        } finally {
+            synchronized(ioLock) { activeTemps.remove(tmp.name) }
+        }
+    }
+
+    private fun writeIndexAtomically(content: String) {
+        dir.mkdirs()
+        val tmp = File(dir, "$INDEX_NAME.${tempCounter.incrementAndGet()}$TEMP_SUFFIX")
+        activeTemps.add(tmp.name)
+        try {
+            tmp.writeText(content)
+            atomicMove(tmp, indexFile())
+        } catch (failure: Throwable) {
+            tmp.delete()
+            throw failure
+        } finally {
+            activeTemps.remove(tmp.name)
+        }
+    }
+
+    private fun atomicMove(src: File, dst: File) {
+        try {
+            java.nio.file.Files.move(
+                src.toPath(),
+                dst.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                src.toPath(),
+                dst.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
+        }
     }
 
     /**
@@ -106,13 +165,15 @@ class TabStore(
      * whole restore. Returns null when there is no session on disk (first launch) or nothing survived,
      * and the caller should start with a fresh blank tab.
      */
-    fun load(): TabSession? = runCatching {
-        val index = indexFile().takeIf(File::isFile) ?: return@runCatching null
-        val parsed = TabIndex.decode(index.readText()) { blankDocument() }
-        val present = parsed.tabs.filter { existingFileFor(it) != null }
-        if (present.isEmpty()) null
-        else TabSession(present, parsed.activeIndex.coerceIn(0, present.lastIndex))
-    }.getOrNull()
+    fun load(): TabSession? = synchronized(ioLock) {
+        runCatching {
+            val index = indexFile().takeIf(File::isFile) ?: return@runCatching null
+            val parsed = TabIndex.decode(index.readText()) { blankDocument() }
+            val present = parsed.tabs.filter { existingFileFor(it) != null }
+            if (present.isEmpty()) null
+            else TabSession(present, parsed.activeIndex.coerceIn(0, present.lastIndex))
+        }.getOrNull()
+    }
 
     /**
      * Copy the snapshot of [sourceId] in [from] to a tab called [newId] here, so a tab handed to the
@@ -120,13 +181,41 @@ class TabStore(
      * it is the same document, and the reader decides by the file's own shape. Returns false when
      * there was nothing to copy.
      */
-    fun adopt(from: TabStore, sourceId: String, newId: String): Boolean = runCatching {
-        checkpoints.remove(newId)
-        val src = from.existingFileById(sourceId) ?: return@runCatching false
-        dir.mkdirs()
-        src.copyTo(File(dir, newId + src.name.removePrefix(sourceId)), overwrite = true)
-        true
-    }.getOrDefault(false)
+    fun adopt(from: TabStore, sourceId: String, newId: String): Boolean {
+        val copy = {
+            runCatching {
+                val src = from.existingFileById(sourceId) ?: return@runCatching false
+                dir.mkdirs()
+                val dst = File(dir, newId + src.name.removePrefix(sourceId))
+                val tmp = File(dir, "${dst.name}.${tempCounter.incrementAndGet()}$TEMP_SUFFIX")
+                activeTemps.add(tmp.name)
+                try {
+                    src.copyTo(tmp, overwrite = true)
+                    atomicMove(tmp, dst)
+                } catch (failure: Throwable) {
+                    tmp.delete()
+                    throw failure
+                } finally {
+                    activeTemps.remove(tmp.name)
+                }
+                checkpoints.remove(newId)
+                pendingAdopted.add(newId)
+                true
+            }.getOrDefault(false)
+        }
+        return if (from === this) {
+            synchronized(ioLock) { copy() }
+        } else if (dir.absolutePath <= from.dir.absolutePath) {
+            synchronized(ioLock) { synchronized(from.ioLock) { copy() } }
+        } else {
+            synchronized(from.ioLock) { synchronized(ioLock) { copy() } }
+        }
+    }
+
+    /** Forget an adopted tab id if it is closed before a session persist claims it. */
+    fun forgetAdopted(id: String) {
+        synchronized(ioLock) { pendingAdopted.remove(id) }
+    }
 
     /**
      * Parse [tab]'s snapshot and return the tab holding its real document — and the state that document
@@ -160,31 +249,39 @@ class TabStore(
     }
 
     /** Throw the whole cached session away (used when the user closes the last tab). */
-    fun clear() {
+    fun clear() = synchronized(ioLock) {
         checkpoints.clear()
-        dir.listFiles()?.forEach { it.delete() }
+        pendingAdopted.clear()
+        dir.listFiles()?.forEach { file ->
+            if (!snapshots.isFileRetained(file)) file.delete()
+        }
     }
 
     /**
      * Drop tab [id] from the **stored** session and delete its snapshot — a card the reader removed
      * from the entry screen must not come back on the next launch.
      *
-     * The index is rewritten directly, with every other tab's snapshot left where it is: this runs on
-     * a session nobody has opened yet, so nothing can be lost by not going through [save]. An empty
+     * The index is rewritten atomically, with every other tab's snapshot left where it is. An empty
      * session leaves no index at all, exactly as closing the last tab would.
      */
-    fun dropTab(id: String) {
+    fun dropTab(id: String) = synchronized(ioLock) {
         runCatching {
+            pendingAdopted.remove(id)
+            checkpoints.remove(id)
             val index = indexFile().takeIf(File::isFile) ?: return@runCatching
             val parsed = TabIndex.decode(index.readText()) { blankDocument() }
-            TabSnapshots.SUFFIXES.forEach { File(dir, id + it).delete() }
+            TabSnapshots.SUFFIXES.forEach { suffix ->
+                val f = File(dir, id + suffix)
+                if (!snapshots.isFileRetained(f)) f.delete()
+            }
             val activeId = parsed.tabs.getOrNull(parsed.activeIndex)?.id
             val remaining = parsed.tabs.filterNot { it.id == id }
             if (remaining.isEmpty()) index.delete()
-            else index.writeText(
+            else writeIndexAtomically(
                 TabIndex.encode(TabSession(remaining, remaining.indexOfFirst { it.id == activeId }.coerceAtLeast(0))),
             )
         }
+        Unit
     }
 
     private fun indexFile() = File(dir, INDEX_NAME)
@@ -220,8 +317,8 @@ class TabStore(
          * A fresh tab id. Time-based and counter-salted so ids stay unique within a run and across
          * runs, and never collide with a snapshot left behind by a previous session.
          */
-        fun newId(): String = "tab-${System.currentTimeMillis()}-${counter++}"
+        fun newId(): String = "tab-${System.currentTimeMillis()}-${counter.getAndIncrement()}"
 
-        private var counter = 0
+        private val counter = java.util.concurrent.atomic.AtomicInteger(0)
     }
 }

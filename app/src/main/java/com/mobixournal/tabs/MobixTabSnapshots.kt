@@ -46,6 +46,8 @@ class MobixTabSnapshots(
 
     override fun canReuse(tab: OpenTab): Boolean = tab.format != SaveFormat.MOBIX || !audioIsRecording()
 
+    override fun isFileRetained(file: File): Boolean = io.retainsStaged(file)
+
     override fun suffixFor(tab: OpenTab): String =
         if (tab.format == SaveFormat.MOBIX) TabSnapshots.MOBIX_SUFFIX else TabSnapshots.XOPP_SUFFIX
 

@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-tabstore-atomicity-and-adopt-save-race"
-title = "Fix TabStore atomic index writes and adopt/save/format-switch races"
-description = "Add TabSnapshots.isFileRetained(file) defaulting to false and override in MobixTabSnapshots via io.retainsStaged(file). In TabStore, add ioLock, activeTemps, pendingAdopted, AtomicInteger counter, AtomicLong tempCounter, atomicMove(), and writeIndexAtomically(). Protect save(), adopt() (canonical dir.absolutePath lock ordering), load(), dropTab(), and clear() with ioLock while keeping snapshots.write(tmp) outside ioLock. Skip deleting retained files during sweeps, format switches, dropTab, and clear. Add forgetAdopted(id) and invoke it in MainActivityTabs.closeTab(). Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.*."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 77
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/tabs/TabStore.kt", "app/src/main/java/com/mobixournal/tabs/TabSnapshots.kt", "app/src/main/java/com/mobixournal/tabs/MobixTabSnapshots.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-mobix-open-sessions-and-prune-gate-coordination"
 title = "Fix MobixOpenSessions duplicate-open clobber and coordinate PruneGate"
 description = "Change MobixOpenSessions.sources to HashMap<String, MutableList<OpenMobix>> and track multiple opened Document weak refs so duplicate opens and snapshot hydrates never clobber staged archives or unedited verbatim snapshot eligibility; prune deletes owned staged files only when no surviving entry retains that path. Add optional onStart lease hook to LatestWriteQueue and EditorPane, add app/src/main/java/com/mobixournal/concurrent/PruneGate.kt, and wire pruneGate into MainActivity.kt (staying <= 700 lines), MainActivityTabs.kt (show, previewTabPage, prunePdfCache), RememberRecentNotebook.kt (rememberFaceOf), MainActivityAudioPreview.kt, and MainActivityAudioSidecars.kt. Verify with :mobix-core:test and :app:testGithubDebugUnitTest --tests com.mobixournal.io.MobixOpenSessionsTest --tests com.mobixournal.concurrent.PruneGateTest --tests com.mobixournal.tabs.VerbatimSnapshotTest --tests com.mobixournal.io.PagedMobixOpenTest."

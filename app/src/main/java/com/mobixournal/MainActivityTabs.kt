@@ -362,7 +362,8 @@ internal fun MainActivity.closeTab(index: Int, p: EditorPane = pane) {
     // strokes it stamps has no tab to belong to (`docs/audio.md`).
     if (p.tabs.tabs.getOrNull(index)?.id == recordingTabId) stopRecordingTake()
     val showing = p.tabs.active?.id
-    p.tabs.close(index) ?: return
+    val closed = p.tabs.close(index) ?: return
+    p.store.forgetAdopted(closed.id)
     // A half of a split closes into a sheet of its own (see this function's note).
     if (splitView.value && p.tabs.isEmpty) p.tabs.open(blankTab(p))
     if (p.tabs.isEmpty) {

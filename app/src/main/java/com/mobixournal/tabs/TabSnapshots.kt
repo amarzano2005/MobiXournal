@@ -53,6 +53,12 @@ interface TabSnapshots {
     fun reuseToken(tab: OpenTab): Any? = null
 
     /**
+     * True while [file] is still actively backing an open document (for example an open `.mobix`
+     * archive's deferred audio or repack source) and must not be deleted by sweeps or format switches.
+     */
+    fun isFileRetained(file: File): Boolean = false
+
+    /**
      * Parse [file] back into a document, or null when it cannot be read — a truncated snapshot is
      * left **unhydrated** by [TabStore.hydrate] rather than replaced by a blank placeholder, so the
      * bytes stay recoverable.

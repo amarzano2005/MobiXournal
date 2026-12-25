@@ -192,4 +192,69 @@ class TabStoreTest {
         val tab = OpenTab("gone", "x", doc(1.0), hydrated = false)
         assertEquals(true, store.hydrate(tab).hydrated)
     }
+
+    @Test fun saveAndDropTabLeaveNoTempFilesAndKeepIndexIntact() {
+        val dir = tmp.newFolder()
+        val store = xoppStore(dir)
+        val s = TabSession(listOf(OpenTab("t1", "a.xopp", doc(100.0)), OpenTab("t2", "b.xopp", doc(200.0))), 1)
+        assertTrue(store.save(s))
+        assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        store.dropTab("t1")
+        assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        val loaded = store.load()!!
+        assertEquals(listOf("t2"), loaded.tabs.map { it.id })
+    }
+
+    @Test fun adoptedSnapshotSurvivesConcurrentStaleSaveUntilClaimed() {
+        val leftDir = tmp.newFolder()
+        val rightDir = tmp.newFolder()
+        val left = xoppStore(leftDir)
+        val right = xoppStore(rightDir)
+        val t1 = OpenTab("t1", "a.xopp", doc(111.0))
+        val t2 = OpenTab("t2", "b.xopp", doc(222.0))
+        assertTrue(left.save(TabSession(listOf(t1), 0)))
+        assertTrue(right.save(TabSession(listOf(t2), 0)))
+
+        // Right adopts t1 as t9, then a stale save containing only t2 runs before t9 is persisted.
+        assertTrue(right.adopt(left, "t1", "t9"))
+        assertTrue(right.save(TabSession(listOf(t2), 0)))
+        assertTrue("pending adopted snapshot must survive stale save", java.io.File(rightDir, "t9.xopp").isFile)
+
+        // Once t9 is claimed by a session save, a later save without t9 sweeps it normally.
+        assertTrue(right.save(TabSession(listOf(t2, OpenTab("t9", "a.xopp", doc(111.0), hydrated = false)), 0)))
+        assertTrue(right.save(TabSession(listOf(t2), 0)))
+        assertTrue("claimed then closed snapshot must be swept", !java.io.File(rightDir, "t9.xopp").exists())
+    }
+
+    @Test fun formatSwitchDoesNotDeleteRetainedPreviousSnapshot() {
+        val dir = tmp.newFolder()
+        val retained = mutableSetOf<String>()
+        val seam = object : TabSnapshots {
+            override fun suffixFor(tab: OpenTab) =
+                if (tab.format == SaveFormat.MOBIX) TabSnapshots.MOBIX_SUFFIX else TabSnapshots.XOPP_SUFFIX
+            override fun write(file: java.io.File, tab: OpenTab, sources: SnapshotSources) {
+                file.writeText("${tab.format.name}:${tab.document.pages[0].width}")
+            }
+            override fun read(file: java.io.File, tab: OpenTab): SnapshotRead? = null
+            override fun isFileRetained(file: java.io.File): Boolean = file.absolutePath in retained
+        }
+        val store = TabStore(dir, seam)
+        val mobixFile = java.io.File(dir, "t1.mobix")
+        val xoppFile = java.io.File(dir, "t1.xopp")
+
+        assertTrue(store.save(TabSession(listOf(OpenTab("t1", "a.mobix", doc(111.0), format = SaveFormat.MOBIX)), 0)))
+        assertTrue(mobixFile.isFile)
+        retained.add(mobixFile.absolutePath)
+
+        // Switching format to ORIGINAL (.xopp) must keep the retained .mobix archive alive.
+        assertTrue(store.save(TabSession(listOf(OpenTab("t1", "a.xopp", doc(111.0), format = SaveFormat.ORIGINAL)), 0)))
+        assertTrue(xoppFile.isFile)
+        assertTrue("retained .mobix snapshot must not be deleted on format switch", mobixFile.isFile)
+
+        // Once no longer retained, the next save removes the stale .mobix sibling.
+        retained.clear()
+        assertTrue(store.save(TabSession(listOf(OpenTab("t1", "a.xopp", doc(111.0), format = SaveFormat.ORIGINAL)), 0)))
+        assertTrue("unretained stale .mobix snapshot should be deleted", !mobixFile.exists())
+        assertTrue(xoppFile.isFile)
+    }
 }

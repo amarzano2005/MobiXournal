@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-tabstore-atomicity-and-adopt-save-race"
+title = "Fix TabStore atomic index writes and adopt/save/format-switch races"
+description = "Added TabSnapshots.isFileRetained(file) (default false) and overrode it in MobixTabSnapshots via io.retainsStaged(file). Hardened TabStore with ioLock, activeTemps, pendingAdopted, AtomicInteger counter, AtomicLong tempCounter, atomicMove(), and atomic session.index writes while keeping snapshots.write(tmp) outside ioLock. Protected save(), adopt() (canonical dir.absolutePath lock order), load(), dropTab(), and clear(), preserved retained files across sweeps/format-switches/dropTab/clear, and wired forgetAdopted(closed.id) in MainActivityTabs.closeTab(). Added atomic index, pending-adopt vs stale-save, and format-switch retention tests in TabStoreTest; all com.mobixournal.tabs.* tests passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal TabStore atomicity and concurrency fixes with no UI surface changes"
+
+[[task]]
 id = "fix-mobix-paged-reader-and-store-atomicity"
 title = "Fix MobixPagedReader synchronization and PdfStore/ImageStore atomicity"
 description = "Restored @Synchronized on MobixPagedReader.getPage(), synchronized assetSource assetBytes accounting, added @Synchronized on close(), and switched TrackedEntrySource maps to ConcurrentHashMap.merge(). Added lock + inFlight tracking and atomic temp+move writeAtomically() for index.tsv and pinned.tsv in PdfStore (running cached write callbacks outside lock with partial-file cleanup on failure), and added lock + inFlight tracking in ImageStore.copyIn()/prune(). Added concurrency and failure-cleanup tests in MobixPagedReaderTest and PdfStoreTest; all passed."
