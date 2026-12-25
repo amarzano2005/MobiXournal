@@ -304,11 +304,19 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
                 width = saved.lastWidth
             }
             // Between figures the width stays in sync with the unified figure slot; arriving
-            // from a non-figure adopts the figure slot's width.
-            target in SHAPE_TOOLS -> width = saved.shapeWidth
+            // from a non-figure adopts the figure slot's width. Leaving the highlighter restores
+            // the pen's colour so highlighter ink never leaks onto a shape.
+            target in SHAPE_TOOLS -> {
+                if (previous == EditorTool.HIGHLIGHTER) color = saved.lastColor
+                width = saved.shapeWidth
+            }
             // Eraser/hand/select/insert don't ink: they keep the live pen's colour and width, which
-            // is what they hand back when the pen is picked again.
-            else -> Unit
+            // is what they hand back when the pen is picked again. Leaving the highlighter restores
+            // the pen's pair so highlighter ink/width never leaks to LaTeX/Text or classic Eraser.
+            else -> if (previous == EditorTool.HIGHLIGHTER) {
+                color = saved.lastColor
+                width = saved.lastWidth
+            }
         }
         return saved
     }

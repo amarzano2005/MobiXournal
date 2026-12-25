@@ -70,7 +70,7 @@ fun BackupSection(
 
                 when (val check = AppSettingsBackup.validate(json)) {
                     is BackupCheck.Ok -> {
-                        onChange(check.settings)
+                        onChange(check.settings.copy(hasSeenOnboarding = settings.hasSeenOnboarding || check.settings.hasSeenOnboarding))
                         showToast("Settings imported successfully")
                     }
                     // Anything that isn't a compatible backup is refused outright, with the reason.

@@ -348,4 +348,14 @@ class AppSettingsBackupTest {
         val restored = AppSettingsBackup.fromJson("{ this is not valid json :;;;", fallback)
         assertEquals(fallback, restored)
     }
+
+    @Test
+    fun `missing gestureVariants in backup preserves fallback variants`() {
+        val customVariants = mapOf(
+            GestureTrigger.TWO_FINGERS to GestureVariants(wholeStroke = true),
+        )
+        val fallback = AppSettings(gestureVariants = customVariants)
+        val restored = AppSettingsBackup.fromJson("""{"version": 1, "fingerDraws": true}""", fallback)
+        assertEquals(customVariants, restored.gestureVariants)
+    }
 }

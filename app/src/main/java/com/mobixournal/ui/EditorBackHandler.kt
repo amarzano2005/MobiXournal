@@ -38,7 +38,8 @@ fun EditorBackHandler(
         val surface = pane.surface
 
         when {
-            // An open table, circuit or shape editor is the most transient surface: back discards it.
+            // An open plot, table, circuit or shape editor is the most transient surface: back discards it.
+            ui.editingPlot != null -> ui.editingPlot = null
             ui.editingTableCell != null -> ui.editingTableCell = null
             ui.editingCircuit != null -> ui.editingCircuit = null
             ui.editingShape != null -> ui.editingShape = null

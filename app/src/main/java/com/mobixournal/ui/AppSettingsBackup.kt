@@ -413,7 +413,11 @@ object AppSettingsBackup {
                 QuickAction.values(),
                 if (legacyFingerTaps) fallback.threeFingerTapAction else QuickAction.NONE,
             ),
-            gestureVariants = decodeGestureVariants(root.getStr("gestureVariants", "")),
+            gestureVariants = if (root.map.containsKey("gestureVariants")) {
+                decodeGestureVariants(root.getStr("gestureVariants", ""))
+            } else {
+                fallback.gestureVariants
+            },
             touchDoubleTapEnabled = root.getBool("touchDoubleTapEnabled", fallback.touchDoubleTapEnabled),
             hasSeenOnboarding = root.getBool("hasSeenOnboarding", fallback.hasSeenOnboarding),
             focusBarSlots = root.getStrList("focusBarSlots") ?: fallback.focusBarSlots,

@@ -138,4 +138,32 @@ class ToolSwitchTest {
         assertEquals(4.0f, settings.shapeWidth, 0f)
         assertEquals(2, settings.defaultShapeSlot)
     }
+
+    @Test
+    fun `leaving the highlighter for a shape restores the pen colour`() {
+        val ui = state(EditorTool.HIGHLIGHTER, 8.5f).apply { color = 0xFFFFFF00.toInt() }
+        val settings = AppSettings(lastColor = 0xFF112233.toInt(), lastWidth = 1.5f, shapeWidth = 2.6f)
+
+        ui.switchToolTo(EditorTool.RECTANGLE, settings)
+
+        assertEquals(0xFF112233.toInt(), ui.color)
+        assertEquals(2.6f, ui.width, 0f)
+    }
+
+    @Test
+    fun `leaving the highlighter for eraser or latex restores the pen colour and width`() {
+        val ui = state(EditorTool.HIGHLIGHTER, 8.5f).apply { color = 0xFFFFFF00.toInt() }
+        val settings = AppSettings(lastColor = 0xFF112233.toInt(), lastWidth = 1.5f)
+
+        val saved = ui.switchToolTo(EditorTool.ERASER, settings)
+        assertEquals(0xFF112233.toInt(), ui.color)
+        assertEquals(1.5f, ui.width, 0f)
+        assertEquals(0xFFFFFF00.toInt(), saved.highlighterColor)
+        assertEquals(8.5f, saved.highlighterWidth, 0f)
+
+        ui.switchToolTo(EditorTool.HIGHLIGHTER, saved)
+        ui.switchToolTo(EditorTool.TEXIMAGE, saved)
+        assertEquals(0xFF112233.toInt(), ui.color)
+        assertEquals(1.5f, ui.width, 0f)
+    }
 }

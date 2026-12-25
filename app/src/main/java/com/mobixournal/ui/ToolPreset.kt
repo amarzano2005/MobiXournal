@@ -67,7 +67,11 @@ fun ToolPreset.applyToState(ui: EditorUiState) {
  */
 fun ToolPreset.applyToSettings(settings: AppSettings): AppSettings {
     val withWidth = settings.withWidthFor(tool, widthPt)
-    return withWidth.withColorUsed(colorArgb)
+    return if (tool == EditorTool.HIGHLIGHTER) {
+        withWidth.copy(highlighterColor = colorArgb)
+    } else {
+        withWidth.withColorUsed(colorArgb)
+    }
 }
 
 /**

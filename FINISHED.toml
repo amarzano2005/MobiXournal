@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-tool-preset-color-leak-back-handler-and-backup-import"
+title = "Fix ToolPreset highlighter color leak, switchToolTo leaks, Plot back handler, and backup import"
+description = "Fixed four Android UI state and settings backup bugs: (1) ToolPreset.kt applyToSettings now updates highlighterColor instead of lastColor for Highlighter presets; (2) EditorUiState.kt switchToolTo restores pen color when moving from Highlighter to shape tools and restores pen color and width when moving from Highlighter to non-ink tools (Eraser, LaTeX, Text); (3) EditorBackHandler.kt dismisses ui.editingPlot on Back; (4) BackupSection.kt preserves hasSeenOnboarding on backup import and AppSettingsBackup.kt preserves fallback.gestureVariants when absent from JSON. Extended ToolPresetTest, ToolSwitchTest, and AppSettingsBackupTest; all passed alongside DocsGuardTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "ui", "settings"]
+design = "states: highlighter presets and tool switching keep pen and highlighter color/width isolated, and backup import preserves onboarding and fallback gestureVariants; keyboard: Back dismisses editingPlot before exiting; tests: ToolPresetTest, ToolSwitchTest, AppSettingsBackupTest, and DocsGuardTest passed"
+
+[[task]]
 id = "fix-color-picker-and-width-slot-dialog-crash"
 title = "Fix #26 color picker reversion, WidthSlotSliderDialog OOB crash, and FocusFloatingBar drag"
 description = "Fixed GitHub #26 and Compose dialog/drag bugs: (1) ColorPicker.kt keys CustomColorPickerDialog HSV/hex/save state on initial (and initialSaveToPalette) and wraps onChange in rememberUpdatedState in RainbowHueBar and SatValSquare so Hue and Sat/Val drags do not revert to stale values; (2) ColorPalette.kt adds editAndSelectPaletteSwatchSettings, EditorRegions.kt adds editAndSelectSwatch wired through rememberToolbarStyleCallbacks, and ToolbarColorPopup.kt/FocusBarSlots.kt confirm swatch edits with a single atomic call instead of calling onEditSwatch then onColor; (3) ToolbarColorPopup.kt (ColorSizePopup and SizeOnlyPopup) and FocusBarSlots.kt (FocusStrokeDialogs) guard editingSwatchIndex and editingSlot inside DialogPresence with rememberClosingArgument to prevent IndexOutOfBoundsException during closing animation; (4) FocusFloatingBar.kt wraps metrics and drag callbacks with rememberUpdatedState inside focusBarDragModifier. Added JVM unit test in PaletteColorsTest; PaletteColorsTest and DocsGuardTest passed (pre-existing unrelated failure in SourceStructureTest: render/DrawingSurfaceInput.kt#handleTouch is 112 lines). Deferred full APK/distributable build to the end of Wave 1."

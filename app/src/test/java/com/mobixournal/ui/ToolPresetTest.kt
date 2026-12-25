@@ -67,11 +67,13 @@ class ToolPresetTest {
     fun `a highlighter preset writes the highlighter's slot, not the pen's`() {
         val preset = ToolPreset("m", "Fat marker", EditorTool.HIGHLIGHTER, 0xFFFFFF00.toInt(), 8.5f)
 
-        val next = preset.applyToSettings(AppSettings(lastWidth = 1.5f))
+        val next = preset.applyToSettings(AppSettings(lastColor = 0xFF112233.toInt(), lastWidth = 1.5f))
 
-        // The pen keeps its own medium width: a fat marker preset must not make the pen fat.
+        // The pen keeps its own colour and medium width: a fat marker preset must not touch the pen.
         assertEquals(1.5f, next.lastWidth, 0f)
+        assertEquals(0xFF112233.toInt(), next.lastColor)
         assertEquals(8.5f, next.highlighterWidth, 0f)
+        assertEquals(0xFFFFFF00.toInt(), next.highlighterColor)
     }
 
     @Test

@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-tool-preset-color-leak-back-handler-and-backup-import"
-title = "Fix ToolPreset highlighter color leak, switchToolTo leaks, Plot back handler, and backup import"
-description = "Fix four Android UI state and settings persistence bugs. (1) In app/src/main/java/com/mobixournal/ui/ToolPreset.kt (applyToSettings), when applying a Highlighter preset update highlighterColor instead of overwriting settings.lastColor. (2) In app/src/main/java/com/mobixournal/ui/EditorUiState.kt (switchToolTo), prevent Highlighter color from leaking into Shapes/LaTeX and Highlighter width from leaking into Eraser. (3) In app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt, dismiss ui.editingPlot when non-null before navigating away. (4) In app/src/main/java/com/mobixournal/ui/BackupSection.kt and app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt, preserve onboardingDone when importing a settings backup and retain fallback.gestureVariants when absent in imported payloads. Verify with JVM unit tests covering ToolPreset.applyToSettings, EditorUiState.switchToolTo, and AppSettingsBackup round-trip in :app:testDebugUnitTest, plus DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 55
-created = 2026-12-25
-tags = ["android", "ui", "settings"]
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/ui/ToolPreset.kt", "app/src/main/java/com/mobixournal/ui/EditorUiState.kt", "app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt", "app/src/main/java/com/mobixournal/ui/BackupSection.kt", "app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt"]
-reviewed = 2026-12-25
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-stationary-stylus-dot-taps"
 title = "Fix #27 stationary stylus DOWN-UP dot taps dropped without MOVE"
 description = "Fix GitHub #27 where stationary stylus taps (ACTION_DOWN followed by ACTION_UP with zero MOVE events) drop 1-point strokes and draw or save nothing. (1) In app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt (commitCurrent) and app/src/main/java/com/mobixournal/render/DrawingSurfaceRouter.kt, when a completed pen or highlighter stroke has exactly one point from a stationary tap, synthesize a 2-point coincident stroke listOf(pt, pt) matching Xournal++ round-cap dot representation instead of discarding finalPts.size < 2, and ensure InkEvent.StrokeEnd commits and renders the dot. (2) In desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvasInput.kt, emit a 2-point coincident stroke for stationary pen taps instead of dropping zero-length strokes so Android and Desktop match. (3) Update docs/stylus.md to document stationary dot-tap storage. Verify with JVM unit tests for 2-point coincident dots across .mobix/.xopp round-trip and SVG/PDF export in :mobix-core:test plus :app:testDebugUnitTest, :desktop:test, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."
