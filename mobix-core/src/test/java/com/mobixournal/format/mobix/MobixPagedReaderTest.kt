@@ -172,4 +172,47 @@ class MobixPagedReaderTest {
             tempFile.delete()
         }
     }
+
+    @Test
+    fun concurrentPageReadsAndWindowUpdatesAreThreadSafe() {
+        val tempFile = File.createTempFile("mobix_conc_test_", ".mobix")
+        tempFile.deleteOnExit()
+        try {
+            createSyntheticNotebookArchive(tempFile, 40)
+            val reader = MobixPagedReader(TrackedEntrySource(MobixEntrySource.fromFile(tempFile)), cacheBudget = 5)
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+            val start = java.util.concurrent.CountDownLatch(1)
+            val errors = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+            val futures = (0 until 8).map { worker ->
+                pool.submit {
+                    try {
+                        start.await()
+                        repeat(50) { step ->
+                            val idx = (worker * 7 + step * 3) % 40
+                            val expectedId = "pg_%03d".format(idx + 1)
+                            val page = reader.getPage(idx)
+                            assertEquals(expectedId, page.id)
+                            reader.cachedPage((idx + 1) % 40)?.let { cached ->
+                                assertEquals("pg_%03d".format(((idx + 1) % 40) + 1), cached.id)
+                            }
+                            reader.isPageMaterialized(idx)
+                            if (step % 5 == 0) {
+                                val window = reader.ensureWindow(idx, radius = 1)
+                                assertTrue(window.any { it.id == expectedId })
+                            }
+                        }
+                    } catch (t: Throwable) {
+                        errors.add(t)
+                    }
+                }
+            }
+            start.countDown()
+            futures.forEach { it.get() }
+            pool.shutdown()
+            reader.close()
+            assertTrue("Expected zero concurrency errors, got: ${errors.toList()}", errors.isEmpty())
+        } finally {
+            tempFile.delete()
+        }
+    }
 }

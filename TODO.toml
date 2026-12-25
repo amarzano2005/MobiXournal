@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-mobix-paged-reader-and-store-atomicity"
-title = "Fix MobixPagedReader synchronization and PdfStore/ImageStore atomicity"
-description = "Restore @Synchronized on MobixPagedReader.getPage() (with KDoc directly above it), synchronize assetSource reads/updates to assetBytes, add @Synchronized on close(), and switch TrackedEntrySource maps to ConcurrentHashMap.merge(). In PdfStore, add lock + inFlight set, atomic temp+move writeAtomically() for index.tsv and pinned.tsv, protect prune()/pin()/unpin()/cached() under lock (keeping write(file) outside lock with cleanup on failure), and exclude .tmp sidecars in prune. In ImageStore, add lock + inFlight set around copyIn() and prune(). Verify with :mobix-core:test --tests com.mobixournal.format.mobix.MobixPagedReaderTest and :app:testGithubDebugUnitTest --tests com.mobixournal.io.PdfStoreTest --tests com.mobixournal.io.ImageStoreTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 76
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["mobix-core/src/main/java/com/mobixournal/format/mobix/MobixPagedReader.kt", "app/src/main/java/com/mobixournal/io/PdfStore.kt", "app/src/main/java/com/mobixournal/io/ImageStore.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-tabstore-atomicity-and-adopt-save-race"
 title = "Fix TabStore atomic index writes and adopt/save/format-switch races"
 description = "Add TabSnapshots.isFileRetained(file) defaulting to false and override in MobixTabSnapshots via io.retainsStaged(file). In TabStore, add ioLock, activeTemps, pendingAdopted, AtomicInteger counter, AtomicLong tempCounter, atomicMove(), and writeIndexAtomically(). Protect save(), adopt() (canonical dir.absolutePath lock ordering), load(), dropTab(), and clear() with ioLock while keeping snapshots.write(tmp) outside ioLock. Skip deleting retained files during sweeps, format switches, dropTab, and clear. Add forgetAdopted(id) and invoke it in MainActivityTabs.closeTab(). Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.*."

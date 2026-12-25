@@ -118,20 +118,20 @@ private class MapEntrySource(private val entries: Map<String, ByteArray>) : Mobi
  * (`MobixPageReuse`).
  */
 internal class TrackedEntrySource(val delegate: MobixEntrySource) : MobixEntrySource {
-    private val counts = Collections.synchronizedMap(mutableMapOf<String, Int>())
-    private val inflates = Collections.synchronizedMap(mutableMapOf<String, Int>())
+    private val counts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val inflates = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     override val entryNames: Set<String> get() = delegate.entryNames
 
     override fun openEntry(name: String): InputStream? {
-        counts[name] = (counts[name] ?: 0) + 1
-        inflates[name] = (inflates[name] ?: 0) + 1
+        counts.merge(name, 1, Int::plus)
+        inflates.merge(name, 1, Int::plus)
         return delegate.openEntry(name)
     }
 
     /** A raw copy is still a read of that entry, so it is counted like any other. */
     override fun rawEntry(name: String): MobixRawEntry? =
-        delegate.rawEntry(name)?.also { counts[name] = (counts[name] ?: 0) + 1 }
+        delegate.rawEntry(name)?.also { counts.merge(name, 1, Int::plus) }
 
     /** How many times [name] was opened/inflated. */
     fun openCount(name: String): Int = counts[name] ?: 0
@@ -181,11 +181,13 @@ class MobixPagedReader(
     /** The asset resolver for binary payloads bundled in `assets/`. */
     val assetSource: MobixAssetSource = MobixAssetSource { name ->
         val path = if (name.startsWith(MobixFormat.ASSETS_DIR)) name else "${MobixFormat.ASSETS_DIR}$name"
-        caps.read(source, path, caps.maxAssetBytes)?.also {
-            // An asset is addressed by its content, so its own name is the digest to check.
-            MobixDigests.verifyAsset(path, it)
-            caps.refuseBeyondAssetBytes(assetBytes + it.size)
-            assetBytes += it.size
+        synchronized(this@MobixPagedReader) {
+            caps.read(source, path, caps.maxAssetBytes)?.also {
+                // An asset is addressed by its content, so its own name is the digest to check.
+                MobixDigests.verifyAsset(path, it)
+                caps.refuseBeyondAssetBytes(assetBytes + it.size)
+                assetBytes += it.size
+            }
         }
     }
 
@@ -263,15 +265,16 @@ class MobixPagedReader(
     @Synchronized
     fun materializedIndices(): Set<Int> = cache.keys.toSet()
 
+    /** Return the cached page at [pageIndex] without inflating from the archive, or null if not loaded. */
+    @Synchronized
+    fun cachedPage(pageIndex: Int): Page? = cache[pageIndex]
+
     /**
      * Retrieve the materialised [Page] at [pageIndex] (0-based).
      * If the page is already cached, it is returned immediately. Otherwise, its JSON entry is
      * inflated and decoded on demand, updating the LRU cache.
      */
     @Synchronized
-    /** Return the cached page at [pageIndex] without inflating from the archive, or null if not loaded. */
-    fun cachedPage(pageIndex: Int): Page? = cache[pageIndex]
-
     fun getPage(pageIndex: Int): Page {
         require(pageIndex in 0 until pageCount) { "page index $pageIndex out of bounds (0..${pageCount - 1})" }
         cache[pageIndex]?.let { return it }
@@ -327,6 +330,7 @@ class MobixPagedReader(
         cache.clear()
     }
 
+    @Synchronized
     override fun close() {
         clearCache()
         source.close()

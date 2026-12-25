@@ -33,6 +33,8 @@ class PdfStore(private val dir: File) {
 
     /** Hands out this store's unique names; see [ScratchDir] for why allocation has to be atomic. */
     private val scratch = ScratchDir(dir)
+    private val lock = Any()
+    private val inFlight = HashSet<String>()
 
     /** A fresh, never-before-used PDF file in this store. The caller writes the bytes. */
     fun newFile(): File = scratch.newFile("pdf", ".pdf")
@@ -47,10 +49,23 @@ class PdfStore(private val dir: File) {
      * after a tab closes simply regenerates.
      */
     fun cached(key: String, write: (File) -> Unit): File {
-        index()[key]?.let { name -> File(dir, name).takeIf(File::isFile)?.let { return it } }
-        val file = newFile()
-        write(file)
-        writeIndex(index() + (key to file.name))
+        val file = synchronized(lock) {
+            index()[key]?.let { name -> File(dir, name).takeIf(File::isFile)?.let { return it } }
+            newFile().also { inFlight.add(it.absolutePath) }
+        }
+        try {
+            write(file)
+        } catch (failure: Throwable) {
+            synchronized(lock) {
+                inFlight.remove(file.absolutePath)
+                file.delete()
+            }
+            throw failure
+        }
+        synchronized(lock) {
+            inFlight.remove(file.absolutePath)
+            writeIndex(index() + (key to file.name))
+        }
         return file
     }
 
@@ -65,16 +80,16 @@ class PdfStore(private val dir: File) {
      * files are never evicted, whatever the budget says, so a store whose open documents alone exceed
      * it simply stays over. Anything the budget drops costs at most one regeneration.
      */
-    fun prune(keep: Collection<String?>, maxBytes: Long = UNLIMITED) {
-        val live = keep.filterNotNull().toSet()
+    fun prune(keep: Collection<String?>, maxBytes: Long = UNLIMITED) = synchronized(lock) {
+        val live = keep.filterNotNull().toSet() + inFlight
         val cached = index().values.map { File(dir, it).absolutePath }.toSet()
         // A saved document's dependency is neither live nor cached: no tab refers to it any more and no
         // cache key regenerates it, but a file on disk names it — so it is kept like a live file, and
         // the budget may no more take it than it may take one an open tab is drawing.
         val pinned = pinnedNames().map { File(dir, it) }.filter(File::isFile)
         val pinnedPaths = pinned.map { it.absolutePath }.toSet()
-        // The two lists are bookkeeping, not backgrounds: never sweep them away with the PDFs.
-        val lists = setOf(INDEX_FILE, PINNED_FILE)
+        // The two lists (and their temp siblings) are bookkeeping, not backgrounds: never sweep them away.
+        val lists = setOf(INDEX_FILE, "$INDEX_FILE.tmp", PINNED_FILE, "$PINNED_FILE.tmp")
         dir.pruneUnreferenced(live + cached + pinnedPaths, except = lists)
         dir.trimOldestTo(maxBytes, live + pinnedPaths, except = lists)
         val surviving = index().filterValues { File(dir, it).isFile }
@@ -91,18 +106,18 @@ class PdfStore(private val dir: File) {
      * Answers false for a file outside this store: the store sweeps its own folder and has no business
      * pinning a reader's own PDF in somebody else's.
      */
-    fun pin(file: File): Boolean {
-        val name = nameIn(file) ?: return false
-        if (!file.isFile) return false
+    fun pin(file: File): Boolean = synchronized(lock) {
+        val name = nameIn(file) ?: return@synchronized false
+        if (!file.isFile) return@synchronized false
         val names = pinnedNames()
-        if (name in names) return true
+        if (name in names) return@synchronized true
         writePinned(names + name)
-        return true
+        true
     }
 
     /** Forget a [pin]. The file itself is left to [prune], which drops it once nothing refers to it. */
-    fun unpin(file: File) {
-        val name = nameIn(file) ?: return
+    fun unpin(file: File): Unit = synchronized(lock) {
+        val name = nameIn(file) ?: return@synchronized
         val names = pinnedNames()
         if (name in names) writePinned(names - name)
     }
@@ -121,12 +136,9 @@ class PdfStore(private val dir: File) {
     }.getOrDefault(emptySet())
 
     private fun writePinned(names: Set<String>) {
-        runCatching {
-            dir.mkdirs()
-            // A lost pin costs a link from one saved document, never the document itself, so failing
-            // to persist it is not fatal.
-            File(dir, PINNED_FILE).writeText(names.sorted().joinToString("\n"))
-        }
+        // A lost pin costs a link from one saved document, never the document itself, so failing
+        // to persist it is not fatal.
+        writeAtomically(File(dir, PINNED_FILE), names.sorted().joinToString("\n"))
     }
 
     /** The content-key → file-name map, as last written. Missing or corrupt reads as empty. */
@@ -139,11 +151,30 @@ class PdfStore(private val dir: File) {
     }.getOrDefault(emptyMap())
 
     private fun writeIndex(entries: Map<String, String>) {
+        // A lost index only costs a regeneration, so failing to persist it is never fatal.
+        writeAtomically(File(dir, INDEX_FILE), entries.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+    }
+
+    private fun writeAtomically(target: File, content: String) {
+        val tmp = File(dir, "${target.name}.tmp")
         runCatching {
             dir.mkdirs()
-            // A lost index only costs a regeneration, so failing to persist it is never fatal.
-            File(dir, INDEX_FILE).writeText(entries.entries.joinToString("\n") { "${it.key}\t${it.value}" })
-        }
+            tmp.writeText(content)
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+        }.onFailure { tmp.delete() }
     }
 
     companion object {

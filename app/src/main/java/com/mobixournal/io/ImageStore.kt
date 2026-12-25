@@ -23,12 +23,27 @@ class ImageStore(private val dir: File) {
 
     /** Hands out this store's unique names; see [ScratchDir] for why allocation has to be atomic. */
     private val scratch = ScratchDir(dir)
+    private val lock = Any()
+    private val inFlight = HashSet<String>()
 
     /** A fresh, never-before-used image file in this store. The caller writes the bytes. */
     fun newFile(): File = scratch.newFile("img", suffix = "")
 
     /** Copy [stream] (closed here) into a fresh file in this store and return it. */
-    fun copyIn(stream: java.io.InputStream): File = UriStaging.copyIn(dir, stream)
+    fun copyIn(stream: java.io.InputStream): File {
+        val out = synchronized(lock) {
+            newFile().also { inFlight.add(it.absolutePath) }
+        }
+        return try {
+            stream.use { input -> out.outputStream().use { input.copyTo(it) } }
+            out
+        } catch (failure: Throwable) {
+            out.delete()
+            throw failure
+        } finally {
+            synchronized(lock) { inFlight.remove(out.absolutePath) }
+        }
+    }
 
     /**
      * Delete the copies in this store that no live document refers to any more, then hold the folder
@@ -36,8 +51,8 @@ class ImageStore(private val dir: File) {
      * oldest-first trim [PdfStore.prune] does. Live copies are never evicted, whatever the budget
      * says, so a session whose open documents alone exceed it simply stays over.
      */
-    fun prune(keep: Collection<String?>, maxBytes: Long = UNLIMITED) {
-        val live = keep.filterNotNull().toSet()
+    fun prune(keep: Collection<String?>, maxBytes: Long = UNLIMITED) = synchronized(lock) {
+        val live = keep.filterNotNull().toSet() + inFlight
         dir.pruneUnreferenced(live)
         dir.trimOldestTo(maxBytes, live)
     }

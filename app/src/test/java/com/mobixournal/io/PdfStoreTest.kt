@@ -140,4 +140,66 @@ class PdfStoreTest {
         store.prune(emptyList())
         assertTrue(elsewhere.isFile)
     }
+
+    @Test fun failingCachedWriteDeletesPartialFileAndLeavesIndexClean() {
+        val dir = tmp.newFolder()
+        val store = PdfStore(dir)
+        val error = runCatching {
+            store.cached("broken") { target ->
+                target.writeText("partial")
+                error("boom")
+            }
+        }.exceptionOrNull()
+        assertTrue(error is IllegalStateException)
+        val leftovers = dir.listFiles().orEmpty().filter { it.name.endsWith(".pdf") }
+        assertTrue("partial pdf must be deleted on failure: $leftovers", leftovers.isEmpty())
+        var regenerated = false
+        val recovered = store.cached("broken") { target ->
+            regenerated = true
+            target.writeText("complete")
+        }
+        assertTrue(regenerated)
+        assertEquals("complete", recovered.readText())
+    }
+
+    @Test fun concurrentCachedPinUnpinAndPruneLoseNoEntriesAndLeaveNoTemps() {
+        val dir = tmp.newFolder()
+        val store = PdfStore(dir)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val errors = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+        val created = java.util.concurrent.ConcurrentHashMap<String, java.io.File>()
+        val futures = (0 until 8).map { worker ->
+            pool.submit {
+                try {
+                    start.await()
+                    repeat(15) { i ->
+                        val key = "k-$worker-$i"
+                        val file = store.cached(key) { target ->
+                            Thread.sleep(2)
+                            target.writeText("pdf-$key")
+                        }
+                        created[key] = file
+                        assertTrue(store.pin(file))
+                        if (i % 3 == 0) store.prune(created.values.map { it.absolutePath })
+                        if (i % 5 == 0) store.unpin(file)
+                    }
+                } catch (t: Throwable) {
+                    errors.add(t)
+                }
+            }
+        }
+        start.countDown()
+        futures.forEach { it.get() }
+        pool.shutdown()
+        assertTrue("Expected zero concurrency errors, got: ${errors.toList()}", errors.isEmpty())
+        assertTrue("No .tmp sidecars may remain", dir.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        created.forEach { (key, file) ->
+            assertTrue("Cached file for $key must survive", file.isFile)
+            var hit = true
+            val resolved = store.cached(key) { hit = false; it.writeText("rewritten") }
+            assertTrue("Entry $key must remain indexed", hit)
+            assertEquals(file.absolutePath, resolved.absolutePath)
+        }
+    }
 }
