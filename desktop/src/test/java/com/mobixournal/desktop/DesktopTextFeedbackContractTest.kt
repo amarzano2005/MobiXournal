@@ -78,7 +78,7 @@ class DesktopTextFeedbackContractTest {
         )
     }
 
-    @Test fun theTwoCommandsDelegateToTheFourVariantPrimitive() {
+    @Test fun theButtonPrimitiveDefinesAllSixVariants() {
         val buttons = File(source, "tools/DesktopButtons.kt").readText()
         val variants = Regex("enum class DesktopButtonVariant\\s*\\{([^}]*)\\}")
             .find(buttons)?.groupValues?.get(1) ?: ""
@@ -94,22 +94,8 @@ class DesktopTextFeedbackContractTest {
         }
         assertTrue("the primitive paints its states in one place", buttons.contains("DesktopTheme.hoverSlot"))
         assertTrue("a focused command wears the accent ring", buttons.contains("border = DesktopTheme.accent") && buttons.contains("borderWidth = 2.dp"))
-
-        val panel = File(source, "tools/PanelButton.kt").readText()
-        assertTrue("a dialog's answer is the primitive", panel.contains("DesktopButton("))
-        assertTrue("its destructive answer is the refusal red", panel.contains("DesktopButtonVariant.Destructive"))
-        assertTrue("the document red is not a destructive button", !panel.contains("documentRed"))
-
-        val inspector = File(source, "tools/InspectorButton.kt").readText()
-        assertTrue("the lane's answer is the primitive", inspector.contains("DesktopButton("))
-        assertTrue("no label-specific copy is rewritten in the factory", !inspector.contains("if (label =="))
-
-        listOf(panel, inspector).forEachIndexed { index, text ->
-            val name = if (index == 0) "PanelButton" else "InspectorButton"
-            listOf(".background(", ".border(", ".hoverFill(", ".hoverCapsule(").forEach { forbidden ->
-                assertTrue("$name re-paints the primitive's own state: $forbidden", !text.contains(forbidden))
-            }
-        }
+        assertTrue("retired PanelButton wrapper is gone", !File(source, "tools/PanelButton.kt").exists())
+        assertTrue("retired InspectorButton wrapper is gone", !File(source, "tools/InspectorButton.kt").exists())
     }
 
     @Test fun requestedChromeExceptionsKeepTheirOriginalRecipes() {
@@ -198,8 +184,6 @@ class DesktopTextFeedbackContractTest {
         listOf(
             "tools/DesktopButtons.kt",
             "tools/DesktopInputs.kt",
-            "tools/PanelButton.kt",
-            "tools/InspectorButton.kt",
         ).forEach { file ->
             val text = File(source, file).readText()
             assertTrue("$file paints a capsule state layer", !text.contains(".hoverCapsule("))

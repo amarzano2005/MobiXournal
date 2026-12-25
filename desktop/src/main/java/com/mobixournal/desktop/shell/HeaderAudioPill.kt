@@ -1,6 +1,6 @@
 package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.tools.StripPill
+import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.audio.DesktopTabAudio
@@ -323,14 +323,6 @@ private fun PillButton(
     draw: DrawScope.(Color, Float) -> Unit,
 ) {
     var hovered by remember { mutableStateOf(false) }
-    var tooltipUp by remember { mutableStateOf(false) }
-    LaunchedEffect(hovered) {
-        tooltipUp = false
-        if (hovered) {
-            delay(TOOLTIP_DELAY_MS)
-            tooltipUp = true
-        }
-    }
     val background = when {
         fill != Color.Transparent -> fill
         hovered && enabled -> DesktopTheme.hoverSlot
@@ -352,10 +344,7 @@ private fun PillButton(
                 draw(if (enabled) tint else DesktopTheme.inkMuted, size.minDimension)
             }
         }
-        if (tooltipUp && hovered) {
-            val gap = with(LocalDensity.current) { TRANSPORT_BUTTON.roundToPx() } + TOOLTIP_OFFSET_PX
-            StripPill(label = description, accent = "", offset = IntOffset(0, gap))
-        }
+        DesktopTooltip(label = description, visible = hovered)
     }
 }
 

@@ -30,10 +30,17 @@ import com.mobixournal.desktop.io.exportPdf
 import com.mobixournal.desktop.io.importPdf
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.io.saveAs
+import com.mobixournal.design.ThemeMode
 import com.mobixournal.desktop.settings.DesktopSettingsBackup
+import com.mobixournal.desktop.settings.DesktopSystemTheme
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.DesktopUpdates
 import com.mobixournal.desktop.settings.light
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.awt.event.WindowEvent
+import java.awt.event.WindowFocusListener
 import com.mobixournal.desktop.shell.BACKUP_TYPES
 import com.mobixournal.desktop.shell.DOCUMENT_OPEN_TYPES
 import com.mobixournal.desktop.shell.DesktopShell
@@ -113,10 +120,7 @@ fun FrameWindowScope.DesktopApp(
     windowKeyboard(focus, keyboardHeld, typing = state.textBox.box != null)
     // The system's title bar cannot be translucent, so it is painted the band's composited colour:
     // one surface from the top of the window down (`DesktopTitleBar`).
-    LaunchedEffect(state.prefs.appearance.theme) {
-        DesktopTheme.use(state.prefs.appearance.theme.light)
-        applyDarkTitleBar(window)
-    }
+    syncWindowTheme(window, scope, state.prefs.appearance.theme)
     // `F11` and the Display row only set a flag: taking the whole screen, and asking the panel for the
     // target rate, is the window's own business (`DesktopDisplay`). Keyed on the rate as well, so picking
     // another target while full screen asks the display again without leaving and re-entering the mode.
@@ -256,6 +260,40 @@ private fun installWindowKeys(
 @Composable
 private fun windowKeyboard(focus: FocusRequester, held: Boolean, typing: Boolean) {
     LaunchedEffect(held, typing) { if (!held && !typing) runCatching { focus.requestFocus() } }
+}
+
+@Composable
+private fun syncWindowTheme(
+    window: java.awt.Window,
+    scope: kotlinx.coroutines.CoroutineScope,
+    themeMode: ThemeMode,
+) {
+    LaunchedEffect(themeMode) {
+        val isLight = if (themeMode == ThemeMode.SYSTEM) {
+            withContext(Dispatchers.IO) { DesktopSystemTheme.refresh() }
+        } else {
+            themeMode.light
+        }
+        DesktopTheme.use(isLight)
+        applyDarkTitleBar(window)
+    }
+    DisposableEffect(window, themeMode) {
+        if (themeMode != ThemeMode.SYSTEM) return@DisposableEffect onDispose { }
+        val listener = object : WindowFocusListener {
+            override fun windowGainedFocus(e: WindowEvent?) {
+                scope.launch {
+                    val isLight = withContext(Dispatchers.IO) { DesktopSystemTheme.refresh() }
+                    if (isLight != DesktopTheme.isLight) {
+                        DesktopTheme.use(isLight)
+                        applyDarkTitleBar(window)
+                    }
+                }
+            }
+            override fun windowLostFocus(e: WindowEvent?) = Unit
+        }
+        window.addWindowFocusListener(listener)
+        onDispose { window.removeWindowFocusListener(listener) }
+    }
 }
 
 /**

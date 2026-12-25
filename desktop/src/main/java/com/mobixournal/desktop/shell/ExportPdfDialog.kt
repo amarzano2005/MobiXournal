@@ -8,7 +8,8 @@ import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.GroupHeading
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.render.ExportPageScope
 import com.mobixournal.render.ExportPages
@@ -109,8 +110,8 @@ internal fun ExportPdfDialog(
         },
         onDismiss = onCancel,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(label = "Export", primary = true, enabled = usable, onClick = onConfirm)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(label = "Export", variant = DesktopButtonVariant.Primary, enabled = usable, onClick = onConfirm)
         },
     ) {
         GroupHeading("Pages")

@@ -109,10 +109,10 @@ internal fun InspectorLane(
             LaneFooter {
                 when {
                     shownPending != null -> {
-                        InspectorButton("Cancel", primary = false, enabled = true, onClick = { state.cancelPlacement() })
-                        InspectorButton("Place", primary = true, enabled = shownPending.ready, onClick = { state.confirmPlacement() })
+                        DesktopButton("Cancel", variant = DesktopButtonVariant.Secondary, onClick = { state.cancelPlacement() })
+                        DesktopButton("Place", variant = DesktopButtonVariant.Primary, enabled = shownPending.ready, onClick = { state.confirmPlacement() })
                     }
-                    else -> InspectorButton("Close", primary = false, enabled = true, onClick = { state.closeLivingEditor() })
+                    else -> DesktopButton("Close", variant = DesktopButtonVariant.Secondary, onClick = { state.closeLivingEditor() })
                 }
             }
         }
@@ -324,9 +324,9 @@ private fun SplineBody(
         }
     }
     SectionCard("Nodes") {
-        InspectorButton(
+        DesktopButton(
             label = "Add midpoint node",
-            primary = false,
+            variant = DesktopButtonVariant.Secondary,
             enabled = nodeCount >= 2,
             onClick = {
                 val n = spline.nodes.size
@@ -339,15 +339,15 @@ private fun SplineBody(
                 commit(spline.copy(nodes = spline.nodes.toMutableList().apply { add(insertAt, mid) }))
             },
         )
-        InspectorButton(
+        DesktopButton(
             label = if (selectedNode?.smooth != false) "Make corner knot" else "Make smooth knot",
-            primary = false,
+            variant = DesktopButtonVariant.Secondary,
             enabled = selectedNode != null,
             onClick = { commit(com.mobixournal.render.SplineInk.toggleNodeSmooth(spline, selectedIdx)) },
         )
-        InspectorButton(
+        DesktopButton(
             label = "Remove selected node",
-            primary = false,
+            variant = DesktopButtonVariant.Secondary,
             enabled = nodeCount > 2,
             onClick = {
                 com.mobixournal.render.SplineInk.removeNode(spline, selectedIdx)?.let { updated ->

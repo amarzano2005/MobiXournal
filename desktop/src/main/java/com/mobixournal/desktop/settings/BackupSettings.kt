@@ -15,11 +15,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
 
 @Composable
 internal fun BackupSettings(policy: DesktopSettingsState) {
@@ -82,12 +82,12 @@ internal fun GlobalResetConfirmation(show: Boolean, onCancel: () -> Unit, onRese
             onDismiss = onCancel,
             initialFocus = cancel,
             footer = {
-                PanelButton(
-                    "Cancel", primary = false, enabled = show, onClick = onCancel,
+                DesktopButton(
+                    "Cancel", variant = DesktopButtonVariant.Secondary, enabled = show, onClick = onCancel,
                     modifier = Modifier.focusRequester(cancel).focusProperties { next = reset; previous = reset },
                 )
-                PanelButton(
-                    "Reset all settings", primary = false, enabled = show, destructive = true, onClick = onReset,
+                DesktopButton(
+                    "Reset all settings", variant = DesktopButtonVariant.Destructive, enabled = show, onClick = onReset,
                     modifier = Modifier.focusRequester(reset).focusProperties { next = cancel; previous = cancel },
                 )
             },

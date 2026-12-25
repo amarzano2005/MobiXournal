@@ -26,8 +26,13 @@ class DesktopTitleBarTest {
         // The flat contract's band, opaque: the caption is the band's own tone, not a composite — there
         // is no alpha left to composite (`docs/interface-contract.md` §1).
         assertEquals("the caption takes the band's tone", DesignTokens.DESKTOP_BAND_DARK_RGB, band)
-        assertEquals("its red channel", 0x16, (band shr 16) and 0xFF)
-        assertEquals("its blue channel", 0x16, band and 0xFF)
+        assertEquals("its red channel", 0x2E, (band shr 16) and 0xFF)
+        assertEquals("its blue channel", 0x2E, band and 0xFF)
+        assertEquals(
+            "the window border matches the desktop desk",
+            DesktopTheme.colourRef(DesignTokens.DESKTOP_DESK_DARK_RGB),
+            DesktopTheme.deskColourRef,
+        )
         assertEquals(
             "an opaque band with no alpha is the glass itself",
             DesignTokens.GLASS_DARK_RGB,

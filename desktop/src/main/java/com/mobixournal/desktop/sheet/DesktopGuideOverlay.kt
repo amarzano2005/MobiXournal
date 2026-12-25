@@ -1,5 +1,5 @@
 package com.mobixournal.desktop.sheet
-import com.mobixournal.desktop.tools.glassCapsule
+import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.shell.DesktopTab
@@ -148,10 +148,9 @@ internal fun GuideAimPill(
             modifier = Modifier
                 // The floating material, not the band: a band's alpha is thinned for the desk and turned
                 // this pill grey over white paper (its own `FloatingSurface` siblings' fill).
-                .glassCapsule(
-                    cornerRadius = DesktopTheme.capsuleRadius,
-                    fill = DesktopTheme.floating,
-                    shadow = DesktopTheme.bandShadow,
+                .glassSurface(
+                    fill = DesktopTheme.popupSurface,
+                    cornerRadius = DesktopTheme.controlRadius,
                 )
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )

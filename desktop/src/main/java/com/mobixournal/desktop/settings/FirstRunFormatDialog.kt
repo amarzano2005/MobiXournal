@@ -5,7 +5,8 @@ import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,10 +52,11 @@ internal fun FirstRunFormatDialog(
         title = "Which format do new documents use?",
         width = DialogWidth.Standard,
         subtitle = "Opened notebooks always keep their own format, and Save As switches either way at any time.",
+        dismissOnEscape = false,
         onDismiss = onConfirm,
         modifier = modifier,
         footer = {
-            PanelButton(label = "Start writing", primary = true, enabled = true, onClick = onConfirm)
+            DesktopButton(label = "Start writing", variant = DesktopButtonVariant.Primary, onClick = onConfirm)
         },
     ) {
         Column(

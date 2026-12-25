@@ -83,63 +83,104 @@ object DesignTokens {
     /** The corner every floating surface and panel is cut with, in dp. */
     const val PANEL_CORNER_RADIUS_DP: Int = 20
 
-    /** Desktop popups are compact, opaque menus rather than the tablet's translucent floating cards. */
-    const val DESKTOP_POPUP_CORNER_RADIUS_DP: Int = 8
+    /** Desktop popups and controls share the single Classic GTK3 4 dp corner radius. */
+    const val DESKTOP_POPUP_CORNER_RADIUS_DP: Int = 4
     const val DESKTOP_POPUP_ROW_CORNER_RADIUS_DP: Int = 4
     const val DESKTOP_POPUP_ROW_HEIGHT_DP: Int = 28
     const val DESKTOP_POPUP_INSET_DP: Int = 4
 
-    // --- The desktop flat workstation (`docs/interface-contract.md` §1-§3) ----------------------
+    // --- Classic GTK3 desktop palette (Xournal++-inspired, dark-first + light parity) ----------
     //
-    // The window's own palette and geometry: opaque tonal surfaces, one hairline, and two corners. The
-    // tablet never reads these, and none of its tokens move — the two shells are one product with two
-    // materials, and this block is the window's.
+    // The tablet never reads these `DESKTOP_*` tokens, and none of the tablet's tokens move.
 
-    /** The desk around the sheet on desktop: pure black so white paper pops cleanly. */
-    const val DESKTOP_DESK_DARK_RGB: Int = 0x000000
-    const val DESKTOP_DESK_LIGHT_RGB: Int = 0xD6DAE0
+    /** The desk around the sheet on desktop: mid-dark charcoal on dark, cool slate on light. */
+    const val DESKTOP_DESK_DARK_RGB: Int = 0x222222
+    const val DESKTOP_DESK_LIGHT_RGB: Int = 0xC8CCD2
 
-    /** The unified outer chrome frame: title bar, menu bar, tab strip, rail, sidebar and status bar. */
-    const val DESKTOP_BAND_DARK_RGB: Int = 0x161616
-    const val DESKTOP_BAND_LIGHT_RGB: Int = 0xECEEF1
+    /** Primary chrome surface: toolbars, dialogs and Settings window body. */
+    const val DESKTOP_BAND_DARK_RGB: Int = 0x2E2E2E
+    const val DESKTOP_BAND_LIGHT_RGB: Int = 0xF0F0F0
 
-    /** Document tab bar shares the outer frame so active tabs lift cleanly into the property bar. */
-    const val DESKTOP_HEADER_DARK_RGB: Int = 0x161616
-    const val DESKTOP_HEADER_LIGHT_RGB: Int = 0xECEEF1
+    /** Secondary chrome surface: menu bar, inactive tab strip, status bar. */
+    const val DESKTOP_BAND_ALT_DARK_RGB: Int = 0x252525
+    const val DESKTOP_BAND_ALT_LIGHT_RGB: Int = 0xE4E4E4
 
-    /** The single elevated plane: active tab, property bar, popups, dropdowns, controls and Settings. */
-    const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x282828
-    const val DESKTOP_PROP_BAR_LIGHT_RGB: Int = 0xFFFFFF
+    /** Document tab bar / menu bar plane. */
+    const val DESKTOP_HEADER_DARK_RGB: Int = 0x252525
+    const val DESKTOP_HEADER_LIGHT_RGB: Int = 0xE4E4E4
 
-    /** The unified sidebar shares the outer frame beside the canvas with zero extra intermediate grey. */
-    const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x161616
-    const val DESKTOP_SIDEBAR_LIGHT_RGB: Int = 0xECEEF1
+    /** Active toolbar / property bar plane. */
+    const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x2E2E2E
+    const val DESKTOP_PROP_BAR_LIGHT_RGB: Int = 0xF0F0F0
 
-    /** An elevated surface that floats above the frame: popups, dropdowns, dialogs and Find bar. */
-    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x282828
+    /** Docked sidebars (Pages / Layers / Outline / Inspector). */
+    const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x2A2A2A
+    const val DESKTOP_SIDEBAR_LIGHT_RGB: Int = 0xEAEAEA
 
-    /** Settings content pane shares the single elevated plane with popups and the property bar. */
-    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x282828
+    /** Popups, menus, and dropdowns. */
+    const val DESKTOP_SURFACE_DARK_RGB: Int = 0x2E2E2E
+    const val DESKTOP_SURFACE_LIGHT_RGB: Int = 0xFFFFFF
 
-    /** Tonal group container inside Settings: reuses the frame tone to keep strictly 3 neutral colours. */
-    const val DESKTOP_GROUP_DARK_RGB: Int = 0x161616
-    const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xECEEF1
+    /** Settings dialog body. */
+    const val DESKTOP_SETTINGS_PANEL_DARK_RGB: Int = 0x2E2E2E
+    const val DESKTOP_SETTINGS_PANEL_LIGHT_RGB: Int = 0xF0F0F0
 
-    /** A control's fill: reuses the single elevated plane, separated by [borderStrong] where needed. */
-    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x282828
+    /** Group box / inset section surface inside Settings and Inspector. */
+    const val DESKTOP_GROUP_DARK_RGB: Int = 0x2B2B2B
+    const val DESKTOP_GROUP_LIGHT_RGB: Int = 0xEAEAEA
 
-    /** A picked slot's restrained accent tint, and its paper twin. */
-    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x2F4158
-    const val DESKTOP_ACTIVE_SLOT_LIGHT_RGB: Int = 0xDCE8FC
+    /** Raised GTK button / combo trigger fill, plus hover and pressed states. */
+    const val DESKTOP_CONTROL_DARK_RGB: Int = 0x3A3A3A
+    const val DESKTOP_CONTROL_HOVER_DARK_RGB: Int = 0x454545
+    const val DESKTOP_CONTROL_PRESSED_DARK_RGB: Int = 0x232323
+    const val DESKTOP_CONTROL_LIGHT_RGB: Int = 0xF8F8F8
+    const val DESKTOP_CONTROL_HOVER_LIGHT_RGB: Int = 0xFFFFFF
+    const val DESKTOP_CONTROL_PRESSED_LIGHT_RGB: Int = 0xDCDCDC
 
-    /** The ink a filled accent surface writes in. */
-    const val DESKTOP_ON_ACCENT_DARK_RGB: Int = 0x0B1220
+    /** Recessed input / spin box / slider groove fill. */
+    const val DESKTOP_FIELD_DARK_RGB: Int = 0x212121
+    const val DESKTOP_FIELD_LIGHT_RGB: Int = 0xFFFFFF
+
+    /** Recessed toggled toolbar slot fill. */
+    const val DESKTOP_RECESSED_DARK_RGB: Int = 0x232323
+    const val DESKTOP_RECESSED_LIGHT_RGB: Int = 0xD8D8D8
+
+    /** Picked/active slot tint: restrained steel-blue in dark, pale blue in light. */
+    const val DESKTOP_ACTIVE_SLOT_DARK_RGB: Int = 0x2F4666
+    const val DESKTOP_ACTIVE_SLOT_LIGHT_RGB: Int = 0xD4E3F8
+
+    /** Desktop restrained accent and its readable ink. */
+    const val DESKTOP_ACCENT_DARK_RGB: Int = 0x4A86D4
+    const val DESKTOP_ACCENT_LIGHT_RGB: Int = 0x2563EB
+    const val DESKTOP_ON_ACCENT_DARK_RGB: Int = 0xFFFFFF
     const val DESKTOP_ON_ACCENT_LIGHT_RGB: Int = 0xFFFFFF
 
-    /** Soft structural hairline inside menus/lists and crisp border for popup edges and controls. */
-    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.08f
-    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.16f
-    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.16f
+    /** Crisp GTK structural borders and subtle top bevel highlight on raised controls. */
+    const val DESKTOP_BORDER_DARK_RGB: Int = 0x1B1B1B
+    const val DESKTOP_BORDER_SUBTLE_DARK_RGB: Int = 0x3F3F3F
+    const val DESKTOP_BEVEL_HIGHLIGHT_DARK_RGB: Int = 0x4D4D4D
+    const val DESKTOP_BORDER_LIGHT_RGB: Int = 0xB8BCC2
+    const val DESKTOP_BORDER_SUBTLE_LIGHT_RGB: Int = 0xD0D3D8
+    const val DESKTOP_BEVEL_HIGHLIGHT_LIGHT_RGB: Int = 0xFFFFFF
+
+    /** Desktop ink ramp (muted ink clears WCAG AA >= 4.5:1 on both dark and light surfaces). */
+    const val DESKTOP_INK_DARK_RGB: Int = 0xE6E6E6
+    const val DESKTOP_INK_SECONDARY_DARK_RGB: Int = 0xB5B5B5
+    const val DESKTOP_INK_MUTED_DARK_RGB: Int = 0x969696
+    const val DESKTOP_CHROME_INK_DARK_RGB: Int = 0xE2E2E2
+    const val DESKTOP_INK_LIGHT_RGB: Int = 0x222222
+    const val DESKTOP_INK_SECONDARY_LIGHT_RGB: Int = 0x52565E
+    const val DESKTOP_INK_MUTED_LIGHT_RGB: Int = 0x666B73
+    const val DESKTOP_CHROME_INK_LIGHT_RGB: Int = 0x262626
+
+    /** Page drop shadow colour on desktop desks. */
+    const val DESKTOP_PAGE_SHADOW_DARK_RGB: Int = 0x0B0B0B
+    const val DESKTOP_PAGE_SHADOW_LIGHT_RGB: Int = 0x8F959E
+
+    /** Soft structural hairline alpha and strong border alpha (retained for token parity checks). */
+    const val DESKTOP_HAIRLINE_ALPHA: Float = 0.12f
+    const val DESKTOP_BORDER_STRONG_ALPHA: Float = 0.24f
+    const val DESKTOP_BORDER_STRONG_LIGHT_ALPHA: Float = 0.20f
 
     /** Strict 4 dp desktop spacing scale shared across Settings and Inspector surfaces. */
     object DesktopSpacing {

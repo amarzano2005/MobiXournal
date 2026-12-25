@@ -611,27 +611,10 @@ private fun TooltipPill(tool: DesktopTool, offset: IntOffset) {
  */
 @Composable
 internal fun StripPill(label: String, accent: String, offset: IntOffset) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(ToolStripMetrics.tooltipDelayMs)
-        shown = true
-    }
-    if (!shown) return
-    Popup(offset = offset, properties = FloatingSurface) {
-        Row(
-            Modifier
-                .background(DesktopTheme.popupSurface, DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, color = DesktopTheme.ink, style = DesktopTheme.label)
-            // A command has no accelerator: the gap and the empty accent are dropped rather than
-            // printed as a space before nothing.
-            if (accent.isNotEmpty()) {
-                Spacer(Modifier.width(6.dp))
-                Text(accent, color = DesktopTheme.accent, style = DesktopTheme.numeric)
-            }
-        }
-    }
+    DesktopTooltip(
+        label = label,
+        shortcut = accent,
+        visible = true,
+        preferRight = offset.x > offset.y,
+    )
 }

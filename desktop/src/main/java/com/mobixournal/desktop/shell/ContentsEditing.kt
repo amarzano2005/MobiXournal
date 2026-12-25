@@ -35,7 +35,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopTextField
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.render.OutlineEdits
 import com.mobixournal.render.OutlineRow
 
@@ -181,8 +182,8 @@ internal fun ContentsTitleField(
                 softWrap = false,
                 modifier = Modifier.weight(1f),
             )
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(label = saveLabel, primary = true, enabled = value.isNotBlank(), onClick = onSave)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(label = saveLabel, variant = DesktopButtonVariant.Primary, enabled = value.isNotBlank(), onClick = onSave)
         }
     }
 }
@@ -239,8 +240,8 @@ internal fun ContentsDeleteQuestion(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(label = "Delete", primary = false, enabled = true, destructive = true, onClick = onDelete)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(label = "Delete", variant = DesktopButtonVariant.Destructive, onClick = onDelete)
         }
     }
 }

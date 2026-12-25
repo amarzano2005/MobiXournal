@@ -62,10 +62,9 @@ private fun ConicGeometrySection(shape: ParametricShapeElement, commit: (Element
             )
             if (shape.shape == ParametricShapes.ELLIPSE) {
                 val avgR = (frame.rx + frame.ry) / 2.0
-                InspectorButton(
+                DesktopButton(
                     label = "Make circle",
-                    primary = false,
-                    enabled = true,
+                    variant = DesktopButtonVariant.Secondary,
                     onClick = { commit(ParametricShapes.setConicRadii(shape, rxPt = avgR, ryPt = avgR)) },
                 )
             }

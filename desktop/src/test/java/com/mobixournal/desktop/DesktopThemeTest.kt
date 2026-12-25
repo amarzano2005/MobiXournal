@@ -76,8 +76,7 @@ class DesktopThemeTest {
         assertEquals(DesignTokens.CAPSULE_SHADOW_DP, number("capsuleShadowDp").toInt())
         assertEquals(DesignTokens.CHROME_INK_DARK_RAW, string("chromeInkDark"))
         assertEquals(DesignTokens.HOVER_SLOT_ALPHA, number("hoverSlotAlpha").toFloat(), 1e-4f)
-        // The window's hover step is the flat contract's own — the hairline's ink at 8 %, not the
-        // tablet's 45 % steel (`docs/interface-contract.md` §6).
+        // The hover step is neutral ink lift over the Classic GTK3 chrome.
         assertEquals(DesignTokens.DESKTOP_HOVER_DARK_ALPHA, DesktopTheme.hoverSlot.alpha, 0.005f)
         assertEquals(0xFF / 255f, DesktopTheme.hoverSlot.red, 1e-4f)
 
@@ -155,41 +154,53 @@ class DesktopThemeTest {
     @Test
     fun `the window's colours are the tokens, not colours of their own`() {
         val tolerance = 0.005f
-        assertEquals(0x16 / 255f, DesktopTheme.glass.red, tolerance)
-        assertEquals(0x16 / 255f, DesktopTheme.glass.green, tolerance)
-        assertEquals(0x16 / 255f, DesktopTheme.glass.blue, tolerance)
-        assertEquals("a flat band is opaque", 1f, DesktopTheme.glass.alpha, tolerance)
+        assertEquals(0x2E / 255f, DesktopTheme.glass.red, tolerance)
+        assertEquals(0x2E / 255f, DesktopTheme.glass.green, tolerance)
+        assertEquals(0x2E / 255f, DesktopTheme.glass.blue, tolerance)
+        assertEquals("chrome surface is opaque", 1f, DesktopTheme.glass.alpha, tolerance)
 
-        assertEquals(0x00 / 255f, DesktopTheme.desk.red, tolerance)
-        assertEquals(0x00 / 255f, DesktopTheme.desk.green, tolerance)
-        assertEquals(0x00 / 255f, DesktopTheme.desk.blue, tolerance)
+        assertEquals(0x22 / 255f, DesktopTheme.desk.red, tolerance)
+        assertEquals(0x22 / 255f, DesktopTheme.desk.green, tolerance)
+        assertEquals(0x22 / 255f, DesktopTheme.desk.blue, tolerance)
 
-        // Elevated surface plane is shared across active tab, property bar, popups, controls, and Settings.
-        assertEquals(0x28 / 255f, DesktopTheme.floating.red, tolerance)
-        assertEquals(0x28 / 255f, DesktopTheme.floating.green, tolerance)
-        assertEquals(0x28 / 255f, DesktopTheme.floating.blue, tolerance)
+        assertEquals(0x25 / 255f, DesktopTheme.bandAlt.red, tolerance)
+        assertEquals(0x25 / 255f, DesktopTheme.headerBand.red, tolerance)
+        assertEquals(0x2E / 255f, DesktopTheme.floating.red, tolerance)
         assertEquals("a floating surface is opaque too", 1f, DesktopTheme.floating.alpha, tolerance)
         assertEquals("and the panel is that same tone", DesktopTheme.panel, DesktopTheme.floating)
-        // Strict 3-colour neutral ladder: pure black desk < unified frame < single elevated surface.
-        assertTrue(DesktopTheme.desk.red < DesktopTheme.glass.red)
-        assertEquals("sidebar shares the unified frame", DesktopTheme.glass, DesktopTheme.sidebarBand)
-        assertEquals("header shares the unified frame", DesktopTheme.glass, DesktopTheme.headerBand)
-        assertTrue(DesktopTheme.headerBand.red < DesktopTheme.propBar.red)
-        assertEquals("property bar matches popups", DesktopTheme.floating, DesktopTheme.propBar)
-        assertEquals("active tab matches property bar", DesktopTheme.propBar, DesktopTheme.tabActive)
-        assertEquals("settings panel matches popups", DesktopTheme.floating, DesktopTheme.settingsPanel)
-        assertEquals("controls reuse the single elevated surface", DesktopTheme.floating, DesktopTheme.control)
-        assertEquals("settings groups reuse the unified frame", DesktopTheme.glass, DesktopTheme.groupSurface)
-        // A flat band is opaque: the tablet's resting chip is never thinned to 45 % over one.
+
+        // Classic GTK3 surface ladder: field < desk < alt < band <= raised control.
+        assertTrue(DesktopTheme.panelField.red < DesktopTheme.desk.red)
+        assertTrue(DesktopTheme.desk.red < DesktopTheme.bandAlt.red)
+        assertTrue(DesktopTheme.bandAlt.red < DesktopTheme.glass.red)
+        assertTrue(DesktopTheme.glass.red < DesktopTheme.control.red)
+        assertEquals(0x3A / 255f, DesktopTheme.control.red, tolerance)
+        assertEquals(0x21 / 255f, DesktopTheme.panelField.red, tolerance)
+        assertEquals("property bar matches primary chrome", DesktopTheme.glass, DesktopTheme.propBar)
+        assertEquals("active tab matches primary chrome", DesktopTheme.glass, DesktopTheme.tabActive)
+        assertEquals("settings panel matches primary chrome", DesktopTheme.glass, DesktopTheme.settingsPanel)
         assertEquals("the resting chip is opaque too", 1f, DesktopTheme.tabFillResting.alpha, tolerance)
         assertEquals("and it is the tab's own fill", DesktopTheme.tabFill, DesktopTheme.tabFillResting)
 
-        assertEquals(0x60 / 255f, DesktopTheme.accent.red, tolerance)
-        assertEquals(0xA5 / 255f, DesktopTheme.accent.green, tolerance)
-        assertEquals(0xFA / 255f, DesktopTheme.accent.blue, tolerance)
+        assertEquals(0x4A / 255f, DesktopTheme.accent.red, tolerance)
+        assertEquals(0x86 / 255f, DesktopTheme.accent.green, tolerance)
+        assertEquals(0xD4 / 255f, DesktopTheme.accent.blue, tolerance)
+        assertEquals(0xFF / 255f, DesktopTheme.onAccent.red, tolerance)
+        assertEquals(0xE2 / 255f, DesktopTheme.chromeInk.red, tolerance)
 
-        assertEquals(0xFF / 255f, DesktopTheme.hairline.red, tolerance)
-        assertEquals(DesignTokens.DESKTOP_HAIRLINE_ALPHA, DesktopTheme.hairline.alpha, tolerance)
+        // WCAG AA contrast for muted ink on primary dark surface (#8F8F8F on #2E2E2E >= 4.5:1).
+        val mutedLum = relativeLuminance(DesktopTheme.inkMuted)
+        val bandLum = relativeLuminance(DesktopTheme.glass)
+        val contrast = (maxOf(mutedLum, bandLum) + 0.05) / (minOf(mutedLum, bandLum) + 0.05)
+        assertTrue("dark muted ink contrast ($contrast) must be >= 4.5", contrast >= 4.5)
+    }
+
+    private fun relativeLuminance(color: androidx.compose.ui.graphics.Color): Double {
+        fun lin(c: Float): Double {
+            val v = c.toDouble()
+            return if (v <= 0.03928) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(color.red) + 0.7152 * lin(color.green) + 0.0722 * lin(color.blue)
     }
 
     @Test
@@ -218,10 +229,10 @@ class DesktopThemeTest {
         assertEquals(DesignTokens.RAIL_OUTER_PADDING_DP.dp, DesktopTheme.railOuterPadding)
         assertEquals(DesignTokens.RAIL_SLOT_CORNER_RADIUS_DP.dp, DesktopTheme.railSlotRadius)
         assertEquals(DesignTokens.HEADER_CONTROL_SIZE_DP.dp, DesktopTheme.headerControlSize)
-        assertEquals("the chrome ink is white, as on the tablet", 1f, DesktopTheme.chromeInk.alpha, 1e-4f)
-        assertEquals(1f, DesktopTheme.chromeInk.red, 1e-4f)
-        assertEquals(1f, DesktopTheme.chromeInk.green, 1e-4f)
-        assertEquals(1f, DesktopTheme.chromeInk.blue, 1e-4f)
+        assertEquals("desktop glyph ink is calm #E2E2E2", 1f, DesktopTheme.chromeInk.alpha, 1e-4f)
+        assertEquals(0xE2 / 255f, DesktopTheme.chromeInk.red, 0.005f)
+        assertEquals(0xE2 / 255f, DesktopTheme.chromeInk.green, 0.005f)
+        assertEquals(0xE2 / 255f, DesktopTheme.chromeInk.blue, 0.005f)
     }
 
     /** The window sets Inter, and the three weights travel with the module (no OS font guess). */
@@ -303,11 +314,18 @@ class DesktopThemeTest {
      * picture would be a copy-paste bug the eye might not catch.
      */
     @Test
-    fun `every tool draws a shared glyph of its own`() {
-        val glyphs = DesktopTool.entries.map { it.glyph }
-        assertEquals("two tools draw the same glyph", glyphs.size, glyphs.toSet().size)
-        for (glyph in glyphs) {
-            assertTrue("$glyph has no art in the shared catalogue", ToolGlyphCatalogue.parts(glyph).isNotEmpty())
+    fun `every tool draws a dedicated desktop glyph of its own`() {
+        val glyphs = DesktopTool.entries.map {
+            with(com.mobixournal.desktop.glyphs.DesktopToolGlyph::class) {
+                com.mobixournal.desktop.glyphs.desktopToolGlyphArt(it.glyph.let { g ->
+                    com.mobixournal.desktop.glyphs.DesktopToolGlyph.valueOf(g.name)
+                })
+            }
+        }
+        val names = DesktopTool.entries.map { it.glyph }
+        assertEquals("two tools draw the same glyph", names.size, names.toSet().size)
+        for (art in glyphs) {
+            assertTrue("every desktop tool glyph has art", art.parts.isNotEmpty())
         }
     }
 

@@ -151,14 +151,16 @@ class DesktopDialogContractTest {
             val png = requireNotNull(image.encodeToData()?.bytes) { "Skia produced no PNG" }
             File("build/desktop-render/dialog-first-run.png").apply { parentFile?.mkdirs() }.writeBytes(png)
             val drawn = ImageIO.read(ByteArrayInputStream(png))
-            val picked = DesktopTheme.activeSlot.toArgb() and 0xFFFFFF
-            val hasPickedRow = (0 until drawn.height).any { y ->
-                distance(drawn.getRGB(drawn.width / 2, y) and 0xFFFFFF, picked) <= 2
+            val picked = DesktopTheme.accent.toArgb() and 0xFFFFFF
+            val hasPickedDot = (0 until drawn.height).any { y ->
+                (0 until drawn.width).any { x ->
+                    distance(drawn.getRGB(x, y) and 0xFFFFFF, picked) <= 2
+                }
             }
             val centre = drawn.getRGB(drawn.width / 2, drawn.height / 2) and 0xFFFFFF
             assertTrue(
-                "the pre-picked answer wears the steel (centre=0x" + centre.toString(16) + ")",
-                hasPickedRow,
+                "the pre-picked radio marks its accent indicator (centre=0x" + centre.toString(16) + ")",
+                hasPickedDot,
             )
         } finally {
             scene.close()

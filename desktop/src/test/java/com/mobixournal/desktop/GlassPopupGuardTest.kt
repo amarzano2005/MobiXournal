@@ -7,8 +7,8 @@ import org.junit.Test
 /** All native popup windows use the shared immediate desktop presentation and input policy. */
 class GlassPopupGuardTest {
 
-    /** The pointer's readout, and `GlassPopup`'s own window: the two places a raw `Popup(` may live. */
-    private val allowedRawPopups = setOf("ToolStrips.kt", "GlassMotion.kt")
+    /** The pointer's tooltip readout, and `GlassPopup`'s own window: where raw `Popup(` may live. */
+    private val allowedRawPopups = setOf("DesktopTooltip.kt", "ToolStrips.kt", "GlassMotion.kt")
 
     private fun sources(): List<File> = File("src/main/java/com/mobixournal/desktop")
         .walkTopDown()

@@ -7,7 +7,8 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.GroupHeading
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.rememberClosingValue
 
 import androidx.compose.foundation.Canvas
@@ -271,8 +272,8 @@ internal fun LayerRenamePanel(
         subtitle = "Leave it empty to go back to the layer's number.",
         onDismiss = onCancel,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(label = "Rename", primary = true, enabled = true, onClick = onCommit)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(label = "Rename", variant = DesktopButtonVariant.Primary, onClick = onCommit)
         },
     ) {
         DesktopTextField(

@@ -4,7 +4,8 @@ import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,11 +50,10 @@ internal fun ExportAsDialog(
         subtitle = "Format",
         onDismiss = onCancel,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(
                 label = "Export",
-                primary = true,
-                enabled = true,
+                variant = DesktopButtonVariant.Primary,
                 onClick = { if (picked == ExportAsFormat.PNG) onPng() else onSvg() },
             )
         },

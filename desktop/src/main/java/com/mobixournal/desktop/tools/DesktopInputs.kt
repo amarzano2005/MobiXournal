@@ -111,7 +111,7 @@ internal fun DesktopTextField(
     height: Dp = 28.dp,
     singleLine: Boolean = true,
     enabled: Boolean = true,
-    typing: Boolean = false,
+    typing: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
     prefix: String? = null,
     suffix: String? = null,
@@ -141,15 +141,15 @@ internal fun DesktopTextField(
                 when {
                     error -> DesktopTheme.danger
                     focused -> DesktopTheme.accent
-                    else -> DesktopTheme.borderStrong
+                    else -> DesktopTheme.border
                 },
                 DesktopTheme.controlShape,
             )
             .onFocusChanged {
-                focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
-                if (typing) WindowKeys.focusField(owner, it.isFocused)
-                onFocusChange?.invoke(it.isFocused)
+                focused = it.hasFocus
+                WindowKeys.focusControl(owner, it.hasFocus)
+                if (typing) WindowKeys.focusField(owner, it.hasFocus)
+                onFocusChange?.invoke(it.hasFocus)
             }
             .padding(horizontal = DesktopSpacing.space2),
         horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space1),
@@ -176,7 +176,7 @@ internal fun DesktopTextField(
             Text(suffix, color = DesktopTheme.inkMuted, style = DesktopTheme.field, maxLines = 1)
         }
         trailing?.invoke(this)
-        if (onClear != null && value.isNotEmpty()) {
+        if (enabled && onClear != null && value.isNotEmpty()) {
             DesktopIconButton(description = clearDescription, onClick = onClear, size = 16.dp, tooltip = null) {
                 Canvas(Modifier.size(10.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.inkSecondary) }
             }

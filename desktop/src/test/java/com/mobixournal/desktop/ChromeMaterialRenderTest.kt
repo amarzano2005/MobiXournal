@@ -1,9 +1,9 @@
 package com.mobixournal.desktop
 
-import com.mobixournal.desktop.tools.bandSurface
-import com.mobixournal.desktop.tools.glassCapsule
-import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.bandSurface
+import com.mobixournal.desktop.tools.glassSurface
+import com.mobixournal.desktop.tools.gtkBevelBorder
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,22 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The raised glass, **as pixels** — the half of "the PC looks like the tablet" that a token test cannot
- * see.
- *
- * `DesktopThemeTest` proves the numbers are the documented ones; this file proves the window *uses*
- * them. Over the true-black desk the glass' alpha is invisible, so the only depth cues are the lift
- * under a band and a capsule, the lit edge along their top, and the rim. Each one has a pixel
- * consequence, and each consequence is asserted here:
- *
- *  1. a band darkens what lies under it — a cast shadow, not a flat rectangle;
- *  2. a capsule is brighter along its top edge than in its fill — the drawn rim;
- *  3. and both keep the shared fill: no gradient of the window's own, which is what made the PC's
- *     bands a shade lighter than the tablet's.
- *
- * The renders are written to `build/desktop-render/` so the claim can be looked at as well as checked.
- */
+/** Pixel checks for Classic GTK3 opaque bands, surface borders, and raised bevel controls. */
 class ChromeMaterialRenderTest {
 
     private val width = 220
@@ -69,100 +54,63 @@ class ChromeMaterialRenderTest {
         return ImageIO.read(ByteArrayInputStream(png))
     }
 
-    /**
-     * A band casts **no** shadow: a flat workstation separates its surfaces by tone and a hairline.
-     *
-     * The band is drawn over **white** on purpose: a shadow would be unmistakable there, which is what
-     * makes the absence of one a measurement rather than a claim.
-     */
     @Test
     fun aBandCastsNoShadow() {
         val image = render("chrome-band-shadow") {
-            Box(
-                Modifier
-                    .width(220.dp)
-                    .height(40.dp)
-                    .bandSurface(),
-            )
+            Box(Modifier.width(220.dp).height(40.dp).bandSurface())
         }
-        // The band's own bottom row carries the fill; the rows under it must still be the underlay.
         val justBelow = luminance(image.getRGB(width / 2, 41))
         val farBelow = luminance(image.getRGB(width / 2, height - 4))
-        assertEquals(
-            "a flat band must not darken the surface under it: $justBelow vs $farBelow",
-            farBelow,
-            justBelow,
-        )
+        assertEquals("a flat band must not darken the surface under it: $justBelow vs $farBelow", farBelow, justBelow)
     }
 
-    /**
-     * A band's face is the **shared glass fill**, flat: the tablet's bands have no gradient, and a sheen
-     * here made the same material a shade lighter on the PC.
-     */
     @Test
     fun aBandIsTheFlatSharedFill() {
         val image = render("chrome-band-flat") {
-            Box(
-                Modifier
-                    .width(220.dp)
-                    .height(40.dp)
-                    .bandSurface(),
-            )
+            Box(Modifier.width(220.dp).height(40.dp).bandSurface())
         }
-        // The face is one tone — no gradient of the window's own — and that tone is the band token
-        // exactly, because a flat fill is opaque and cannot be tinted by what lies under it.
         val upper = image.getRGB(width / 2, 10) and 0xFFFFFF
         val lower = image.getRGB(width / 2, 34) and 0xFFFFFF
         assertEquals("a band must not carry a gradient of its own", upper, lower)
-        assertEquals(
-            "the fill is the flat band token, not the glass over the underlay",
-            DesignTokens.DESKTOP_BAND_DARK_RGB,
-            upper,
-        )
+        assertEquals("the fill is the Classic GTK3 band token", DesignTokens.DESKTOP_BAND_DARK_RGB, upper)
     }
 
-    /** A capsule wears the family's edge: brighter at its top than its own fill. */
     @Test
-    fun aCapsuleWearsALitRim() {
-        val image = render("chrome-capsule-rim") {
+    fun aGtkSurfaceIsOpaqueWithACrispBorder() {
+        val image = render("chrome-gtk-surface", under = Color.White) {
             Box(
                 Modifier
                     .offset(60.dp, 40.dp)
                     .width(100.dp)
                     .height(80.dp)
-                    .glassCapsule(),
+                    .glassSurface(),
             )
         }
-        // The rim is one hairline on the capsule's top edge, so take the brightest of its first rows;
-        // sampling two pixels in lands on the fill, which is what the first version of this test did.
-        val rim = (40..44).maxOf { y -> luminance(image.getRGB(width / 2, y)) }
-        val fill = luminance(image.getRGB(width / 2, 80))
-        assertTrue("the rim is the lit edge of the capsule: rim $rim, fill $fill", rim > fill + 8)
+        val centre = image.getRGB(width / 2, 80) and 0xFFFFFF
+        val topEdge = image.getRGB(width / 2, 40) and 0xFFFFFF
+        assertEquals("opaque popup surface", DesignTokens.DESKTOP_SURFACE_DARK_RGB, centre)
+        assertEquals("crisp GTK outer border", DesignTokens.DESKTOP_BORDER_DARK_RGB, topEdge)
     }
 
-    /** The capsule casts one too — a smaller one than a band, but visible over a light backdrop. */
     @Test
-    fun aCapsuleCastsItsOwnShadow() {
-        val image = render("chrome-capsule-shadow") {
+    fun aRaisedBevelControlLightsItsTopInnerEdge() {
+        val image = render("chrome-gtk-bevel", under = DesktopTheme.glass) {
             Box(
                 Modifier
                     .offset(60.dp, 40.dp)
                     .width(100.dp)
-                    .height(80.dp)
-                    .glassCapsule(),
+                    .height(32.dp)
+                    .background(DesktopTheme.control, DesktopTheme.controlShape)
+                    .gtkBevelBorder(),
             )
         }
-        val darkest = (121..130).minOf { y -> luminance(image.getRGB(width / 2, y)) }
-        val farBelow = luminance(image.getRGB(width / 2, height - 3))
-        assertTrue(
-            "a capsule must lift off the surface: $darkest vs $farBelow",
-            darkest < farBelow - 10,
-        )
+        val bevel = luminance(image.getRGB(width / 2, 41))
+        val fill = luminance(image.getRGB(width / 2, 56))
+        assertTrue("top bevel highlight ($bevel) must be brighter than fill ($fill)", bevel > fill + 4)
     }
 
-    /** The desk is untouched outside the surfaces: no shadow leaks across the whole window. */
     @Test
-    fun theDeskStaysBlackAroundTheChrome() {
+    fun theDeskStaysUntouchedAroundTheChrome() {
         val image = render("chrome-desk-clean", under = DesktopTheme.desk) {
             Box(Modifier.width(220.dp).height(40.dp).bandSurface())
         }
@@ -196,11 +144,4 @@ class ChromeMaterialRenderTest {
         } finally {
             close()
         }
-
-    /** The lift is the token's, so a test can say what "raised" means. */
-    @Test
-    fun theLiftIsTheDocumentedOne() {
-        assertTrue(DesignTokens.BAND_SHADOW_DP in 1..8)
-        assertTrue(DesignTokens.CAPSULE_SHADOW_DP in DesignTokens.BAND_SHADOW_DP..10)
-    }
 }

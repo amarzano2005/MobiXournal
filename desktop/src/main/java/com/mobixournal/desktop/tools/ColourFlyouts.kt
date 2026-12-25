@@ -263,42 +263,6 @@ internal fun StrokeFlyout(
     }
 }
 
-/**
- * The palette as one scrolling row: stored swatches, breathing gap, live **Eyedropper**, and **`+`**.
- * Right-click any swatch to edit or remove it.
- */
-@Composable
-internal fun PaletteFlyout(
-    palette: List<Int>,
-    current: Int,
-    custom: Int? = null,
-    lineStyle: LineStyle = LineStyle.PLAIN,
-    onPick: (Int) -> Unit,
-    onLineStyle: (LineStyle) -> Unit = {},
-    onEditCustom: () -> Unit = {},
-    onEditSwatch: (Int) -> Unit = {},
-    onEyedropper: () -> Unit = {},
-    onAddColour: () -> Unit,
-) {
-    Column(Modifier.glassSurface().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SwatchRow(
-            palette = palette,
-            current = current,
-            onPick = onPick,
-            onEditSwatch = onEditSwatch,
-            onEyedropper = onEyedropper,
-            onAddColour = onAddColour,
-        )
-        Text(
-            text = "Right-click swatch to edit or remove",
-            color = DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
-        LineStylePicker(lineStyle = lineStyle, onPick = onLineStyle)
-    }
-}
-
 @Composable
 private fun SwatchRow(
     palette: List<Int>,
@@ -447,43 +411,6 @@ private val LINE_STYLE_LABELS: List<Pair<LineStyle, String>> = listOf(
     LineStyle.DASH_DOT to "Dash-dot",
     LineStyle.DOTTED to "Dotted",
 )
-
-/**
- * The editable custom slot: filled with the colour the user defined, or an empty ring carrying the pencil
- * when it holds nothing. A tap on a set slot picks it, a tap on the empty one opens the panel — and a
- * long press redefines it either way, the same gesture the tablet's palette teaches.
- */
-@Composable
-private fun CustomSwatch(custom: Int?, onPick: (Int) -> Unit, onEdit: () -> Unit) {
-    val side = InkSlotMetrics.swatchSize + InkSlotMetrics.swatchRing * 2
-    Box(
-        Modifier
-            .size(side)
-            // The same 22 dp disc inside the same 2 dp ring a stored swatch wears, so the custom slot is
-            // one of the row rather than a bigger circle beside it.
-            .hoverFill(CircleShape)
-            .padding(InkSlotMetrics.swatchRing)
-            .background(custom?.let(::Color) ?: Color.Transparent, CircleShape)
-            .border(
-                1.dp,
-                if (custom == null) DesktopTheme.hairline else DesktopTheme.inkMuted,
-                CircleShape,
-            )
-            .pointerInput(custom) {
-                detectTapGestures(
-                    onTap = { if (custom == null) onEdit() else onPick(custom) },
-                    onLongPress = { onEdit() },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (custom == null) {
-            Canvas(Modifier.size(12.dp)) {
-                drawToolGlyph(DesktopTool.PEN, DesktopTheme.inkSecondary)
-            }
-        }
-    }
-}
 
 /** Live on-canvas eyedropper trigger swatch. */
 @Composable

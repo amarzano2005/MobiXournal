@@ -19,7 +19,6 @@ import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DesktopTextField
-import com.mobixournal.desktop.tools.PanelButton
 import org.junit.After
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -45,15 +44,15 @@ class DesktopGlobalTextFeedbackTest {
         compose.setContent {
             DesktopTheme.Apply {
                 Column(Modifier.width(320.dp).background(DesktopTheme.desk)) {
-                    PanelButton("Commit", primary = true, enabled = true, onClick = {})
+                    DesktopButton("Commit", {}, variant = DesktopButtonVariant.Primary)
                     Spacer(Modifier.height(6.dp))
-                    PanelButton("Cancel", primary = false, enabled = true, onClick = {})
+                    DesktopButton("Cancel", {}, variant = DesktopButtonVariant.Secondary)
                     Spacer(Modifier.height(6.dp))
                     DesktopButton("Discard", {}, variant = DesktopButtonVariant.Ghost)
                     Spacer(Modifier.height(6.dp))
-                    PanelButton("Delete", primary = false, enabled = true, destructive = true, onClick = {})
+                    DesktopButton("Delete", {}, variant = DesktopButtonVariant.Destructive)
                     Spacer(Modifier.height(6.dp))
-                    PanelButton("Unavailable", primary = true, enabled = false, onClick = {})
+                    DesktopButton("Unavailable", {}, variant = DesktopButtonVariant.Primary, enabled = false)
                     Spacer(Modifier.height(6.dp))
                     DesktopIconButton("Close", {}, tooltip = null) {}
                     Spacer(Modifier.height(6.dp))

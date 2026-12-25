@@ -48,9 +48,9 @@ internal fun CloseConfirmDialog(
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(label = "Discard", primary = false, enabled = true, destructive = true, onClick = onDiscard)
-            PanelButton(label = "Save", primary = true, enabled = true, onClick = onSave)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(label = "Discard", variant = DesktopButtonVariant.Destructive, onClick = onDiscard)
+            DesktopButton(label = "Save", variant = DesktopButtonVariant.Primary, onClick = onSave)
         },
     ) {}
 }

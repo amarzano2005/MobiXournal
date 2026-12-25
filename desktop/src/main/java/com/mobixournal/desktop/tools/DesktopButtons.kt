@@ -1,8 +1,5 @@
 package com.mobixournal.desktop.tools
 
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.shell.WindowKeys
-
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,10 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,63 +34,41 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import kotlinx.coroutines.delay
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.shell.WindowKeys
 
-/**
- * The window's **one command**, in the four variants a flat workstation needs.
- *
- * The desktop used to answer the same question three ways — a text button with an underline, a filled
- * Material button, a capsule chip — so two dialogs in the same window could disagree about what a commit
- * looks like. `docs/interface-contract.md` §2 and §6 now name these variants, and
- * [DesktopButton] is where every filled command lands: a dialog's answer, the inspector's commit, a page
- * operation. A label that is *navigation* rather than a command (a tab, a preset name, a status link)
- * stays a [DesktopTextAction].
- *
- * Every variant keeps one arrangement of the five states (§6): a pointer resting on the control is one
- * step past its rest fill, a press is two, a picked control keeps the steel, a disabled one keeps its
- * shape at 45 %, and the keyboard's focus is a 2 dp accent ring. The state is **one background**, never a
- * wash laid over another fill: two layers let a light and the shape it lights disagree.
- */
+/** Classic GTK3 desktop button variants. */
 internal enum class DesktopButtonVariant {
-    /** The commit: opaque accent, the on-colour's ink. */
+    /** Primary commit: restrained accent fill, crisp white ink, subtle top bevel. */
     Primary,
 
-    /** The ordinary answer: the control tone with a strong hairline. */
+    /** Raised standard button: GTK control surface, outer border, subtle top highlight bevel. */
     Secondary,
 
-    /** An answer that must not read as a box: transparent until the pointer arrives. */
+    /** Toolbar / inline flat button: transparent at rest, hairline border on hover, recessed when picked. */
     Ghost,
 
-    /** The answer that takes something away: the refusal red, never the document red. */
+    /** Destructive action: subtle refusal red wash + border. */
     Destructive,
 
-    /** Opens a settings reset or restores numeric values, with a danger hairline. */
+    /** Outlined destructive trigger inside Settings. */
     DestructiveOutline,
 
-    /** Confirms that settings customizations will be removed. */
+    /** Filled destructive confirmation button. */
     DestructiveFilled,
 }
 
-/**
- * A filled desktop command — dialog answers, the lane's commits, page operations.
- *
- * [minHeight] is 32 dp by default: one flat control, with the air that lets a dialog row breathe, and the
- * 4 dp [DesktopTheme.controlShape] corner the contract allows every control (§3). [picked] is the steel of
- * a held control, which the Ghost variant needs and a commit rarely does.
- */
+/** Raised Classic GTK3 button shared by dialogs, inspector, Settings, and toolbars. */
 @Composable
 internal fun DesktopButton(
     label: String,
@@ -102,7 +77,7 @@ internal fun DesktopButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     picked: Boolean = false,
-    minHeight: Dp = 32.dp,
+    minHeight: Dp = 28.dp,
     style: TextStyle = DesktopTheme.body,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -110,17 +85,27 @@ internal fun DesktopButton(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
-    // The lane's keyboard owns Enter, Space and the arrows while a control has focus, so every command
-    // registers itself: a dialog walked with Tab must not have its keys taken by a page command.
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+
     val face = buttonFace(variant, enabled, hovered, pressed, picked, focused)
+    val borderMod = when {
+        face.showBevel -> Modifier.gtkBevelBorder(
+            border = face.border,
+            bevelHighlight = DesktopTheme.bevelHighlight,
+            cornerRadius = DesktopTheme.controlRadius,
+            borderWidth = face.borderWidth,
+        )
+        face.borderWidth > 0.dp -> Modifier.border(face.borderWidth, face.border, DesktopTheme.controlShape)
+        else -> Modifier
+    }
+
     Row(
         modifier
             .heightIn(min = minHeight)
             .clip(DesktopTheme.controlShape)
             .background(face.fill, DesktopTheme.controlShape)
-            .then(if (face.borderWidth > 0.dp) Modifier.border(face.borderWidth, face.border, DesktopTheme.controlShape) else Modifier)
+            .then(borderMod)
             .onFocusChanged { WindowKeys.focusControl(owner, it.isFocused) }
             .clickable(
                 interactionSource = interactions,
@@ -129,8 +114,8 @@ internal fun DesktopButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingIcon?.invoke()
@@ -145,15 +130,7 @@ internal fun DesktopButton(
     }
 }
 
-/**
- * One **boolean answer** in a deferred-commit form: the window's square checkbox on the control corner.
- *
- * `docs/interface-contract.md` §3 splits the two kinds of answer. A preference that applies at once is a
- * `SettingsSwitch` on its page; a question a dialog **commits** (import, export, the first run's format)
- * marks its booleans with this row and its exclusive choices with [DesktopRadioRow] — never a `Switch`,
- * never a capsule circle. The row keeps [DesktopButton]'s five states: one background for hover and press,
- * the steel while held, the accent ring for the keyboard, and 45 % ink when it cannot be answered.
- */
+/** Left-aligned Classic GTK3 checkbox row with proper `onAccent` checkmark contrast. */
 @Composable
 internal fun DesktopCheckboxRow(
     label: String,
@@ -175,14 +152,7 @@ internal fun DesktopCheckboxRow(
     )
 }
 
-/**
- * One **choice** among mutually exclusive answers: the shared radio row of a deferred-commit form.
- *
- * The caller puts the group in a `selectableGroup()`, so a dialog's answers are one group to the keyboard
- * and to a screen reader. The mark is the same 16 dp box the checkbox draws, on
- * [DesktopTheme.controlShape] (`4 dp`) — never the tablet's capsule, so a dialog cannot disagree with the
- * checkbox beside it about what an answer looks like.
- */
+/** Left-aligned Classic GTK3 radio button row (classic circular indicator with centered dot). */
 @Composable
 internal fun DesktopRadioRow(
     label: String,
@@ -204,12 +174,6 @@ internal fun DesktopRadioRow(
     )
 }
 
-/**
- * The row both dialog options share: the label, an optional sentence under it, and the mark at the end.
- *
- * [radio] selects the interaction role — `selectable` for a group, `toggleable` for a boolean — because the
- * semantics tree, not the paint, is what tells a screen reader and the Tab walk what the row answers.
- */
 @Composable
 private fun DialogOptionRow(
     label: String,
@@ -229,16 +193,12 @@ private fun DialogOptionRow(
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     Row(
         modifier
-            // A dialog row is one control, 32 dp tall like the commit beside it, with air above and below.
             .fillMaxWidth()
-            .heightIn(min = 32.dp)
+            .heightIn(min = 28.dp)
             .clip(DesktopTheme.controlShape)
-            // One background, as in [DesktopButton]: a stacked press fill under a hover overlay leaves a
-            // held row looking merely hovered. The picked answer keeps the steel, which is the mark the
-            // window's dialogs have always worn on the row that is in hand.
             .background(
                 when {
-                    pressed || picked -> DesktopTheme.activeSlot
+                    pressed -> DesktopTheme.hoverSlot.copy(alpha = 0.20f)
                     hovered -> DesktopTheme.hoverSlot
                     else -> Color.Transparent
                 },
@@ -278,65 +238,57 @@ private fun DialogOptionRow(
                 contentDescription = if (note == null) label else "$label. $note"
             }
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        mark()
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                label,
-                color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
-                style = DesktopTheme.body,
-            )
+            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
             if (note != null) Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         }
-        Spacer(Modifier.width(10.dp))
-        mark()
     }
 }
 
-/**
- * The 16 dp box both marks share: the 4 dp corner, a 1 dp rim, and the accent once the answer is picked.
- *
- * A picked radio lights a centred 8 dp square inside the rim; a picked checkbox fills the box and draws
- * the catalogue's own check in the desk ink, the same mark the property panels use.
- */
 @Composable
 private fun OptionMark(picked: Boolean, radio: Boolean) {
-    Box(
-        Modifier
-            .size(16.dp)
-            .clip(DesktopTheme.controlShape)
-            .background(
-                if (picked && !radio) DesktopTheme.accent else Color.Transparent,
-                DesktopTheme.controlShape,
-            )
-            .border(
-                1.dp,
-                if (picked) DesktopTheme.accent else DesktopTheme.inkMuted,
-                DesktopTheme.controlShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        when {
-            !picked -> Unit
-            radio -> Box(
-                Modifier
-                    .size(8.dp)
-                    .background(DesktopTheme.accent, DesktopTheme.controlShape),
-            )
-            else -> Canvas(Modifier.size(12.dp)) {
-                drawChromeGlyph(ChromeGlyph.CHECK, DesktopTheme.desk)
+    if (radio) {
+        Box(
+            Modifier
+                .size(15.dp)
+                .clip(CircleShape)
+                .background(DesktopTheme.panelField, CircleShape)
+                .border(1.dp, if (picked) DesktopTheme.accent else DesktopTheme.border, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picked) Box(Modifier.size(7.dp).background(DesktopTheme.accent, CircleShape))
+        }
+    } else {
+        Box(
+            Modifier
+                .size(15.dp)
+                .clip(DesktopTheme.controlShape)
+                .background(
+                    if (picked) DesktopTheme.accent else DesktopTheme.panelField,
+                    DesktopTheme.controlShape,
+                )
+                .border(
+                    1.dp,
+                    if (picked) DesktopTheme.accent else DesktopTheme.border,
+                    DesktopTheme.controlShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picked) Canvas(Modifier.size(11.dp)) {
+                drawDesktopChromeGlyph(DesktopChromeGlyph.CHECK, DesktopTheme.onAccent)
             }
         }
     }
 }
 
 /**
- * A glyph command: the header's controls, a strip's commands, a field's clear.
- *
- * Transparent at rest so the band behind it is the object; [DesktopTheme.hoverSlot] under the pointer,
- * [DesktopTheme.activeSlot] while picked, and a 1 dp accent hairline for the keyboard. The tooltip is the
- * delayed pill the strips already speak — 350 ms, so a pointer crossing a row of icons is not narrated at.
+ * Toolbar / inline icon button with GTK3 hover/recessed states and a single 350 ms DPI-safe
+ * clamped [DesktopTooltip].
  */
 @Composable
 internal fun DesktopIconButton(
@@ -356,29 +308,31 @@ internal fun DesktopIconButton(
     val focused by interactions.collectIsFocusedAsState()
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    var tooltipUp by remember { mutableStateOf(false) }
-    LaunchedEffect(hovered, tooltip) {
-        tooltipUp = false
-        if (hovered && tooltip != null) {
-            delay(TOOLTIP_DELAY_MS)
-            tooltipUp = true
-        }
+
+    val fill = when {
+        picked || (pressed && enabled) -> DesktopTheme.recessed
+        hovered && enabled -> DesktopTheme.hoverSlot
+        else -> Color.Transparent
     }
+    val borderColor = when {
+        focused && enabled -> DesktopTheme.accent
+        picked || (pressed && enabled) -> DesktopTheme.border
+        hovered && enabled -> DesktopTheme.borderSubtle
+        else -> Color.Transparent
+    }
+
     Box {
         Box(
             modifier
                 .size(size)
                 .clip(DesktopTheme.controlShape)
-                .background(
-                    when {
-                        picked -> DesktopTheme.activeSlot
-                        hovered || pressed -> DesktopTheme.hoverSlot
-                        else -> Color.Transparent
-                    },
-                    DesktopTheme.controlShape,
-                )
+                .background(fill, DesktopTheme.controlShape)
                 .then(
-                    if (focused) Modifier.border(1.dp, DesktopTheme.accent, DesktopTheme.controlShape) else Modifier,
+                    if (borderColor != Color.Transparent) {
+                        Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
+                    } else {
+                        Modifier
+                    },
                 )
                 .onFocusChanged { WindowKeys.focusControl(owner, it.isFocused) }
                 .semantics { contentDescription = description }
@@ -394,26 +348,24 @@ internal fun DesktopIconButton(
         ) {
             content()
         }
-        if (tooltipUp && hovered && tooltip != null) {
-            val gap = with(LocalDensity.current) { size.roundToPx() } + TOOLTIP_OFFSET_PX
-            StripPill(label = tooltip, accent = shortcut ?: "", offset = IntOffset(0, gap))
+        if (tooltip != null) {
+            DesktopTooltip(
+                label = tooltip,
+                shortcut = shortcut ?: "",
+                visible = hovered,
+            )
         }
     }
 }
 
-/** A variant's colours for one state, so the recipe is one expression and not four call sites. */
 private class ButtonFace(
     val fill: Color,
     val ink: Color,
     val border: Color,
     val borderWidth: Dp,
+    val showBevel: Boolean,
 )
 
-/**
- * The variant's answer to the pointer: rest, hover, press, picked, disabled and focus, in that order of
- * precedence. Disabled is applied last, so a disabled Ghost is the same transparent box as a resting one
- * with dimmed ink, and a disabled commit is the accent at 45 %.
- */
 private fun buttonFace(
     variant: DesktopButtonVariant,
     enabled: Boolean,
@@ -426,30 +378,33 @@ private fun buttonFace(
     var ink: Color
     var border: Color = Color.Transparent
     var borderWidth = 0.dp
+    var showBevel = false
     when (variant) {
         DesktopButtonVariant.Primary -> {
-            // A tint of the on-colour: an opaque accent that answers the pointer must not turn grey, so
-            // the step is toward its own ink rather than toward black or white.
             fill = when {
                 pressed -> lerp(DesktopTheme.accent, DesktopTheme.onAccent, PRESSED_LIFT)
                 hovered -> lerp(DesktopTheme.accent, DesktopTheme.onAccent, HOVER_LIFT)
                 else -> DesktopTheme.accent
             }
             ink = DesktopTheme.onAccent
+            border = DesktopTheme.border
+            borderWidth = 1.dp
+            showBevel = enabled && !pressed
         }
         DesktopButtonVariant.Secondary -> {
             fill = when {
-                pressed || picked -> DesktopTheme.activeSlot
-                hovered -> DesktopTheme.hoverSlot.compositeOver(DesktopTheme.control)
+                pressed || picked -> DesktopTheme.controlPressed
+                hovered -> DesktopTheme.controlHover
                 else -> DesktopTheme.control
             }
             ink = DesktopTheme.ink
-            border = DesktopTheme.borderStrong
+            border = DesktopTheme.border
             borderWidth = 1.dp
+            showBevel = enabled && !pressed && !picked
         }
         DesktopButtonVariant.Ghost -> {
             fill = when {
-                pressed || picked -> DesktopTheme.activeSlot
+                pressed || picked -> DesktopTheme.recessed
                 hovered -> DesktopTheme.hoverSlot
                 else -> Color.Transparent
             }
@@ -458,6 +413,12 @@ private fun buttonFace(
                 hovered || pressed -> DesktopTheme.ink
                 else -> DesktopTheme.inkSecondary
             }
+            border = when {
+                pressed || picked -> DesktopTheme.border
+                hovered -> DesktopTheme.borderSubtle
+                else -> Color.Transparent
+            }
+            borderWidth = if (border != Color.Transparent) 1.dp else 0.dp
         }
         DesktopButtonVariant.DestructiveFilled -> {
             val onDanger = if (DesktopTheme.isLight) Color.White else Color.Black
@@ -467,6 +428,8 @@ private fun buttonFace(
                 else -> DesktopTheme.danger
             }
             ink = onDanger
+            border = DesktopTheme.border
+            borderWidth = 1.dp
         }
         DesktopButtonVariant.Destructive, DesktopButtonVariant.DestructiveOutline -> {
             fill = DesktopTheme.danger.copy(
@@ -484,34 +447,21 @@ private fun buttonFace(
     if (focused && enabled) {
         border = DesktopTheme.accent
         borderWidth = 2.dp
+        showBevel = false
     }
     if (!enabled) {
         fill = fill.copy(alpha = fill.alpha * DISABLED_ALPHA)
         ink = ink.copy(alpha = ink.alpha * DISABLED_ALPHA)
         if (border.alpha > 0f) border = border.copy(alpha = border.alpha * DISABLED_ALPHA)
+        showBevel = false
     }
-    return ButtonFace(fill, ink, border, borderWidth)
+    return ButtonFace(fill, ink, border, borderWidth, showBevel)
 }
 
-/** How long a glyph control waits under the pointer before its pill speaks (`docs/interface-contract.md` §6). */
-private const val TOOLTIP_DELAY_MS = 350L
-
-/** The air between a glyph control and its pill, in pixels. */
-private const val TOOLTIP_OFFSET_PX = 6
-
-/** A disabled control keeps its shape and loses 55 % of its ink. */
 private const val DISABLED_ALPHA = 0.45f
-
-/** The Primary's hover step toward its own ink. */
 private const val HOVER_LIFT = 0.10f
-
-/** The Primary's press step: one further, so a commit answers before the dialog closes. */
 private const val PRESSED_LIFT = 0.18f
-
-/** The destructive answer's wash at rest, under the pointer, and held down. */
 private const val DESTRUCTIVE_REST = 0.14f
 private const val DESTRUCTIVE_HOVER = 0.22f
 private const val DESTRUCTIVE_PRESSED = 0.30f
-
-/** The destructive answer's hairline. */
 private const val DESTRUCTIVE_BORDER = 0.40f

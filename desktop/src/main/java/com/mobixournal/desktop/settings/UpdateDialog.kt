@@ -25,11 +25,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
 import com.mobixournal.desktop.tools.glassSpring
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.update.UpdateAction
@@ -45,7 +45,7 @@ import com.mobixournal.update.updateProgressLine
  * the same ones the tablet wears, so the two shells cannot say two things about one update. This file only
  * puts them in the window's material: a modal like every other question ([DesktopDialogFrame], the scrim,
  * the opaque popup surface), the notes as a **Ghost** command because they open the release's own page, and
- * the answers as [PanelButton]s — the commit filled, **Cancel** an ordinary answer while a transfer runs.
+ * the answers as [DesktopButton]s — the commit filled, **Cancel** an ordinary answer while a transfer runs.
  *
  * A download is drawn as a **bar and a number**: determinate with the bytes the server declared, sliding
  * without a percentage when it declared no length. It cannot be walked away from: the frame's scrim is the
@@ -94,17 +94,15 @@ private fun UpdateDialog(release: UpdateRelease) {
         onDismiss = { if (!downloading) DesktopUpdates.dismiss() },
         footer = {
             copy.secondary?.let { label ->
-                PanelButton(
+                DesktopButton(
                     label = label,
-                    primary = false,
-                    enabled = true,
+                    variant = DesktopButtonVariant.Secondary,
                     onClick = { DesktopUpdates.dismiss() },
                 )
             }
-            PanelButton(
+            DesktopButton(
                 label = copy.primary.label,
-                primary = !downloading,
-                enabled = true,
+                variant = if (!downloading) DesktopButtonVariant.Primary else DesktopButtonVariant.Secondary,
                 onClick = { perform(copy.primary) },
             )
         },

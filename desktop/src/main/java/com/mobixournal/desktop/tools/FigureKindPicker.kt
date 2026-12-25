@@ -2,9 +2,8 @@ package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import com.mobixournal.desktop.glyphs.drawGlyphParts
+import com.mobixournal.desktop.glyphs.drawDesktopRegularPolygon
 import com.mobixournal.desktop.glyphs.drawToolGlyph
-import com.mobixournal.design.ToolGlyphCatalogue
 import com.mobixournal.desktop.sheet.FigureShape
 
 import androidx.compose.foundation.Canvas
@@ -121,7 +120,7 @@ private fun FigureOptionCell(
                 } else {
                     // A side count wears the polygon of its own count, from the shared catalogue, so
                     // the tablet's Polygons menu and this one draw one heptagon.
-                    drawGlyphParts(ToolGlyphCatalogue.regularPolygon(option.shape.polygonSides), inkColour)
+                    drawDesktopRegularPolygon(option.shape.polygonSides, inkColour)
                 }
             }
             Text(option.label, color = DesktopTheme.ink, style = DesktopTheme.label)

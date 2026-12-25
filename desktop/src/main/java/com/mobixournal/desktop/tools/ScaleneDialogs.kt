@@ -139,8 +139,8 @@ private fun ScaleneDialogFrame(
         dismissOnOutside = true,
         onDismiss = onDismiss,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onDismiss)
-            PanelButton(label = "Save", primary = true, enabled = isValid, onClick = onSave)
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onDismiss)
+            DesktopButton(label = "Save", variant = DesktopButtonVariant.Primary, enabled = isValid, onClick = onSave)
         },
         content = content,
     )

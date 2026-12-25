@@ -39,7 +39,8 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.io.ImportPdfRequest
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.shell.WindowKeys
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.render.ImportPageSelection
 
 /** The height the grid is given: four rows of previews, then it scrolls on its own. */
@@ -72,17 +73,15 @@ internal fun ImportPdfPagesGrid(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(countLabel(chosen.size), color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             Spacer(Modifier.weight(1f))
-            PanelButton(
+            DesktopButton(
                 label = "Select all",
-                primary = false,
-                enabled = true,
+                variant = DesktopButtonVariant.Secondary,
                 onClick = { onEdit { it.copy(pages = ImportPageSelection.text(ImportPageSelection.all(request.pageCount))) } },
             )
             Spacer(Modifier.width(6.dp))
-            PanelButton(
+            DesktopButton(
                 label = "Clear",
-                primary = false,
-                enabled = true,
+                variant = DesktopButtonVariant.Secondary,
                 onClick = { onEdit { it.copy(pages = "") } },
             )
         }

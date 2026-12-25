@@ -5,6 +5,7 @@ import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.LANE_GROUP_GAP
+import com.mobixournal.desktop.tools.drawGtkSlider
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
@@ -512,9 +513,19 @@ internal fun SettingsSliderTrack(
                 if (enabled) detectTapGestures { pickAt(it.x) }
             },
     ) {
+        val groove = DesktopTheme.panelField
+        val accent = DesktopTheme.accent
+        val border = DesktopTheme.border
+        val bevel = DesktopTheme.bevelHighlight
+        val thumbFill = if (pressed) DesktopTheme.controlPressed else DesktopTheme.control
         Canvas(Modifier.fillMaxSize()) {
-            drawSliderTrack(
+            drawGtkSlider(
                 fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f),
+                groove = groove,
+                accent = accent,
+                border = border,
+                thumbFill = thumbFill,
+                bevel = bevel,
                 focused = focused && keyboard,
                 pressed = pressed,
             )
@@ -522,41 +533,7 @@ internal fun SettingsSliderTrack(
     }
 }
 
-/**
- * The track, the accent fill and the knob.
- *
- * The knob's centre stops short of both ends by its own radius: at 0 % and 100 % it used to hang half
- * outside the track, cut by the row it sits in.
- */
-private fun DrawScope.drawSliderTrack(fraction: Float, focused: Boolean, pressed: Boolean) {
-    val centreY = size.height / 2f
-    val trackHeight = 3.dp.toPx()
-    val radius = trackHeight / 2f
-    drawRoundRect(
-        DesktopTheme.activeSlot,
-        topLeft = Offset(0f, centreY - radius),
-        size = Size(size.width, trackHeight),
-        cornerRadius = CornerRadius(radius),
-    )
-    drawRoundRect(
-        DesktopTheme.accent,
-        topLeft = Offset(0f, centreY - radius),
-        size = Size(size.width * fraction, trackHeight),
-        cornerRadius = CornerRadius(radius),
-    )
-    val knob = if (pressed) 6.dp.toPx() else 5.dp.toPx()
-    val knobCenter = Offset((size.width * fraction).coerceIn(knob, (size.width - knob).coerceAtLeast(knob)), centreY)
-    drawCircle(
-        color = if (focused || pressed) DesktopTheme.accent else DesktopTheme.borderStrong,
-        radius = knob,
-        center = knobCenter,
-    )
-    drawCircle(
-        color = DesktopTheme.previewPaper,
-        radius = knob - 1.5.dp.toPx(),
-        center = knobCenter,
-    )
-}
+
 
 /**
  * A **preset name** inside a preset chip: unfilled text action so the enclosing chip container owns

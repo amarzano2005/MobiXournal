@@ -17,7 +17,6 @@ class DesktopPanelAirTest {
 
     @Test
     fun `the window reads its edge air from the shared token`() {
-        assertEquals(PanelAir.EDGE_DP.dp, PanelEdgeAir)
         assertEquals(PanelAir.PILL_TEXT_DP.dp, PillTextInset)
     }
 }

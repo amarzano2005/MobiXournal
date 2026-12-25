@@ -57,7 +57,8 @@ import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.ValueField
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
@@ -161,19 +162,19 @@ private fun PageSetupPanel(
         width = DialogWidth.Studio,
         onDismiss = onDone,
         footer = {
-            PanelButton(label = "Use defaults", primary = false, enabled = !isDefault, onClick = {
+            DesktopButton(label = "Use defaults", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
                 widthPt = defaults.widthPt; heightPt = defaults.heightPt
                 customMode = PageSetup.PRESETS.none { matchesSize(defaults.widthPt, defaults.heightPt, it.widthPt, it.heightPt) }
                 selectedTemplate = null; addCornellLayer = false
                 if (solid != null) { style = defaults.style; rulingMm = defaults.rulingMm; colorArgb = defaults.colorArgb }
             })
-            PanelButton(label = "Save as default", primary = false, enabled = !isDefault, onClick = {
+            DesktopButton(label = "Save as default", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
                 defaults.setSize(widthPt, heightPt)
                 if (solid != null) defaults.setBackground(style, rulingMm, colorArgb)
             })
             Spacer(Modifier.weight(1f))
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onDone)
-            PanelButton(label = "Apply", primary = true, enabled = true, onClick = {
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onDone)
+            DesktopButton(label = "Apply", variant = DesktopButtonVariant.Primary, onClick = {
                 state.pageSetupState.applySetup(widthPt, heightPt, style, rulingMm, colorArgb, addCornellLayer)
                 onDone()
             })

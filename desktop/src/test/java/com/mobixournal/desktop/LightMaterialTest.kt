@@ -47,9 +47,13 @@ class LightMaterialTest {
                 DesktopTheme.bandRgb,
             )
             assertEquals(
-                "a surface is the sheet's white",
-                DesktopTheme.tokenColour(DesignTokens.GLASS_LIGHT_RGB),
+                "a surface is the crisp light popup white",
+                DesktopTheme.tokenColour(DesignTokens.DESKTOP_SURFACE_LIGHT_RGB),
                 DesktopTheme.panel,
+            )
+            assertTrue(
+                "input fields contrast cleanly with groupSurface in light mode",
+                luminance(DesktopTheme.panelField) > luminance(DesktopTheme.groupSurface) + 0.05f,
             )
             val hovered = onPaper(DesktopTheme.hoverSlot)
             val picked = onPaper(DesktopTheme.activeSlot)
@@ -93,11 +97,15 @@ class LightMaterialTest {
         DesktopTheme.use(false)
         try {
             assertEquals(
-                "a control is one tone above the band",
+                "a control is the raised GTK control tone",
                 DesktopTheme.tokenColour(DesignTokens.DESKTOP_CONTROL_DARK_RGB),
                 DesktopTheme.control,
             )
-            assertEquals("and a field wears that control tone", DesktopTheme.control, DesktopTheme.panelField)
+            assertEquals(
+                "and a field is the recessed dark input tone",
+                DesktopTheme.tokenColour(DesignTokens.DESKTOP_FIELD_DARK_RGB),
+                DesktopTheme.panelField,
+            )
             assertEquals(DesignTokens.RIM_ALPHA_TOP, DesktopTheme.rimAlphaTop, 1e-4f)
             assertEquals(DesignTokens.RIM_ALPHA_BOTTOM, DesktopTheme.rimAlphaBottom, 1e-4f)
             assertEquals(DesktopTheme.activeSlot.copy(alpha = DesktopTheme.CARD_ALPHA), DesktopTheme.card)

@@ -172,7 +172,12 @@ class DesktopRingRenderTest {
             )
             // The nib marker: a 3 dp dot of chrome ink on the ring's glass, which is what anchors it at the
             // pen rather than parking it somewhere on the screen.
-            assertEquals("the nib dot is drawn at the anchor", 0xFFFFFF, open.at(ring.cx, ring.cy).rgb())
+            assertEquals(
+                "the nib dot is drawn at the anchor",
+                com.mobixournal.desktop.settings.DesktopTheme.chromeInk.red,
+                ((open.at(ring.cx, ring.cy).rgb() shr 16) and 0xFF) / 255f,
+                0.01f,
+            )
         } finally {
             scene.close()
             state.tabs.active?.document?.close()

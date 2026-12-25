@@ -135,7 +135,7 @@ The authoritative values live in **`com.mobixournal.design.DesignTokens`** (`mob
       "desktopRibbonHeightDp": 40,
       "desktopHeaderButtonDp": 28,
       "desktopControlCornerDp": 4,
-      "desktopPopupCornerRadiusDp": 8,
+      "desktopPopupCornerRadiusDp": 4,
       "desktopPopupRowHeightDp": 28,
       "desktopHoverDarkAlpha": 0.10
     },

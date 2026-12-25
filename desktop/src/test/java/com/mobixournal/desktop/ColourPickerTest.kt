@@ -8,7 +8,8 @@ import com.mobixournal.desktop.shell.settle
 import com.mobixournal.desktop.tools.ColourDraft
 import com.mobixournal.desktop.tools.ColourPicker
 import com.mobixournal.desktop.tools.ColourPickerPanel
-import com.mobixournal.desktop.tools.PaletteFlyout
+import com.mobixournal.desktop.tools.StrokeFlyout
+import com.mobixournal.desktop.ink.DesktopInk
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -186,10 +187,14 @@ class ColourPickerTest {
         assertTrue("the preview swatch is the colour being edited ($preview px)", preview > 200)
 
         val flyout = ImageIO.read(ByteArrayInputStream(render("colour-flyout") {
-            PaletteFlyout(
+            StrokeFlyout(
+                ink = DesktopInk(colour = PenPalette.GREEN),
                 palette = PenPalette.COLORS,
-                current = PenPalette.GREEN,
+                custom = null,
                 onPick = {},
+                onWidth = {},
+                onLineStyle = {},
+                onEditCustom = {},
                 onEditSwatch = {},
                 onEyedropper = {},
                 onAddColour = {},

@@ -9,7 +9,8 @@ import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.PanelButton
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.rememberClosingValue
 
 import com.mobixournal.render.ImportPdfMode
@@ -73,10 +74,10 @@ internal fun ImportPdfDialog(
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
-            PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
-            PanelButton(
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            DesktopButton(
                 label = confirmLabel(effectiveMode, request.chosen?.size),
-                primary = true,
+                variant = DesktopButtonVariant.Primary,
                 enabled = request.chosen != null,
                 onClick = { onConfirm(effectiveMode) },
             )

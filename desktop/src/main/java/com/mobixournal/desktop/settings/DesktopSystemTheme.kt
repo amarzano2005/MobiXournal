@@ -3,21 +3,22 @@ package com.mobixournal.desktop.settings
 import java.util.Locale
 
 /**
- * What **Windows** is set to, read once and remembered — the answer behind [DesktopThemeMode.SYSTEM].
+ * Live Windows app theme detector backing [DesktopThemeMode.SYSTEM].
  *
- * The window is dark-first and this is the one question it asks the operating system: whether the desktop
- * is on its light app theme (`AppsUseLightTheme` under the personalisation key). The read is a `reg query`,
- * which is a process, so it happens **once per window** and everything after it is a boolean.
- *
- * Everything here is best effort: a host that is not Windows, a key that is missing, a refused process —
- * each answers dark, which is the window's own default and never a reason for it to fail to open.
+ * Reads `AppsUseLightTheme` under Windows personalisation settings and caches the last answer so
+ * composition reads remain allocation-free; call [refresh] when the window regains focus or when the
+ * user switches to [DesktopThemeMode.SYSTEM].
  */
 internal object DesktopSystemTheme {
 
-    private val cached: Boolean by lazy { read() }
+    @Volatile
+    private var cached: Boolean? = null
 
-    /** Whether Windows is on the light app theme; false on every host that cannot say. */
-    fun isLight(): Boolean = cached
+    /** Last known answer whether Windows is using the light app theme (defaults to dark). */
+    fun isLight(): Boolean = cached ?: read().also { cached = it }
+
+    /** Re-queries Windows personalisation state and updates the cached answer. */
+    fun refresh(): Boolean = read().also { cached = it }
 
     private fun read(): Boolean = runCatching {
         val os = System.getProperty("os.name").orEmpty().lowercase(Locale.ROOT)

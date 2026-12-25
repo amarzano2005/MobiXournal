@@ -182,9 +182,9 @@ private fun PickerFooter(
             DesktopButton(label = "Remove", variant = DesktopButtonVariant.DestructiveOutline, onClick = onRemove)
         }
         Spacer(Modifier.weight(1f))
-        PanelButton(label = "Cancel", primary = false, enabled = true, onClick = onCancel)
+        DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
         Spacer(Modifier.width(8.dp))
-        PanelButton(label = confirmLabel, primary = true, enabled = confirmEnabled, onClick = onConfirm)
+        DesktopButton(label = confirmLabel, variant = DesktopButtonVariant.Primary, enabled = confirmEnabled, onClick = onConfirm)
     }
 }
 

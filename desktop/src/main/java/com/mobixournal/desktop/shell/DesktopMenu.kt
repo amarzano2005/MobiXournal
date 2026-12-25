@@ -1,25 +1,9 @@
 package com.mobixournal.desktop.shell
-import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.hoverFill
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.io.DesktopPngExport
-import com.mobixournal.desktop.io.ImportPdfDialog
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import com.mobixournal.desktop.glyphs.drawSettingsGlyph
-import com.mobixournal.desktop.glyphs.glyph
-import com.mobixournal.desktop.sheet.number
-import com.mobixournal.desktop.tools.DismissGuard
-import com.mobixournal.desktop.tools.MenuSurface
-import com.mobixournal.desktop.tools.GlassPopup
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,239 +13,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.SettingsGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.hoverFill
 
 /**
- * The window's **overflow menu**: one flat list of commands, grouped by what they act on.
- *
- * The menu used to be a collage — four 64 dp tiles of art over a word, two rows of embossed red and blue
- * chips, and plain rows under them — so the same popup asked a reader to learn five looks for one idea.
- * `docs/interface-contract.md` §1 and §6 settle on the flat workstation: a menu is a surface with one
- * hairline, and every command in it is the **same row** — a 16 dp catalogue glyph, its name, its
- * accelerator in the muted ink — lighting a 4 dp corner under the pointer. What changes between the
- * groups is the hairline between them and nothing else.
- *
- * The groups are the document's bytes (New, Open, Save, Save As), the PDFs and exports, and the pen and
- * the window. The **Pen** block folds: its pressure answers are reached mid-drawing, not every time a
- * reader wants Hide page list, so the row opens them and stays shut at rest.
- *
- * The panel is [MenuPanel] rather than this `Popup`'s body, because a popup cannot be rendered in a
- * headless scene: the panel is what a test draws, clicks and files as a PNG, and this wrapper only adds
- * the button that opens it and the offset it opens at.
+ * Shared Classic GTK3 menu row, divider, and metrics used by the menu bar, tab context menu, and
+ * page menu. The legacy hamburger `HeaderMenu` / `MenuPanel` were purged.
  */
-@Composable
-internal fun HeaderMenu(
-    sidebarVisible: Boolean,
-    canSave: Boolean,
-    /** Whether a document is open at all — what makes the two export rows available. */
-    canExport: Boolean,
-    onNew: () -> Unit,
-    onOpen: () -> Unit,
-    onSave: () -> Unit,
-    onSaveAs: () -> Unit,
-    onExportPdf: () -> Unit,
-    /** The **Export As** row: the card it raises owns the three answers (`ExportAsDialog`). */
-    onExportAs: () -> Unit = {},
-    onExportSvg: () -> Unit,
-    onExportPng: () -> Unit = {},
-    /**
-     * **Import PDF**: a picked `.pdf` becomes pages to write on (`ImportPdfDialog` asks where). Its row
-     * wears the document red on its glyph, as on the tablet: the same file, coming in rather than out.
-     */
-    onImportPdf: () -> Unit = {},
-    onToggleSidebar: () -> Unit,
-    onSettings: () -> Unit,
-    onPenParameters: () -> Unit = {},
-    /** The row that writes a copy carrying what this notebook only references ([MenuPanel]). */
-    onPortableCopy: () -> Unit = {},
-) {
-    var open by remember { mutableStateOf(false) }
-    // The menu is the one popup that takes the keyboard (`MenuSurface`).
-    SideEffect { WindowKeys.menuOpen = open }
-    DisposableEffect(Unit) { onDispose { WindowKeys.menuOpen = false } }
-    // The guard that lets a second click on the hamburger put the menu away (see [DismissGuard]).
-    val guard = remember { DismissGuard() }
-    val density = LocalDensity.current
-    Box {
-        // The band's flat command, not a capsule: the menu is the first icon of the header's row
-        // (`Header`), so it wears the same 28 dp box and answers the pointer the same way.
-        DesktopIconButton(
-            description = "Menu",
-            onClick = { open = !open && guard.mayOpen(MENU_TRIGGER) },
-            size = HEADER_CONTROL,
-            picked = open,
-        ) {
-            Canvas(Modifier.size(HEADER_GLYPH)) {
-                drawChromeGlyph(ChromeGlyph.MENU, if (open) DesktopTheme.accent else DesktopTheme.chromeInk)
-            }
-        }
-        if (open) {
-            GlassPopup(
-                // Air under the **glyph**, not under the band: `headerHeight` left the menu hanging a
-                // whole control's worth of space below the button (the band is taller than the button).
-                offset = with(density) { IntOffset(0, (HEADER_CONTROL + 4.dp).roundToPx()) },
-                onDismissRequest = {
-                    guard.closed(MENU_TRIGGER)
-                    open = false
-                },
-                properties = MenuSurface,
-            ) {
-                // Every command closes the menu first: the panel is a set of commands, not a toolbox.
-                MenuPanel(
-                    sidebarVisible = sidebarVisible,
-                    canSave = canSave,
-                    canExport = canExport,
-                    onNew = { open = false; onNew() },
-                    onOpen = { open = false; onOpen() },
-                    onSave = { open = false; onSave() },
-                    onSaveAs = { open = false; onSaveAs() },
-                    onPortableCopy = { open = false; onPortableCopy() },
-                    onExportAs = { open = false; onExportAs() },
-                    onExportPdf = { open = false; onExportPdf() },
-                    onExportSvg = { open = false; onExportSvg() },
-                    onExportPng = { open = false; onExportPng() },
-                    onImportPdf = { open = false; onImportPdf() },
-                    onToggleSidebar = { open = false; onToggleSidebar() },
-                    onSettings = { open = false; onSettings() },
-                    onPenParameters = { open = false; onPenParameters() },
-                )
-            }
-        }
-    }
-}
-
-/**
- * The menu's **panel**: one column of rows, three groups and two rules.
- *
- * The panel owns no look of its own beyond the flat surface: every row is [MenuRow], so the only
- * difference between "Save" and "Settings" is the word and the glyph — which is the point.
- */
-@Composable
-internal fun MenuPanel(
-    sidebarVisible: Boolean,
-    canSave: Boolean,
-    canExport: Boolean,
-    onNew: () -> Unit,
-    onOpen: () -> Unit,
-    onSave: () -> Unit,
-    onSaveAs: () -> Unit,
-    onExportPdf: () -> Unit,
-    /** **Export As**: raises the card over the sheet, where the three answers are asked. */
-    onExportAs: () -> Unit = {},
-    onExportSvg: () -> Unit,
-    /** **Export As ▸ PNG**: one raster file per page, into a folder you pick (`DesktopPngExport`). */
-    onExportPng: () -> Unit = {},
-    /** **Import PDF**: a picked `.pdf` becomes pages to write on (`ImportPdfDialog` asks where). */
-    onImportPdf: () -> Unit = {},
-    onToggleSidebar: () -> Unit,
-    onSettings: () -> Unit,
-    onPenParameters: () -> Unit = {},
-    /** **Export As ▸ .pmobix**: one file carrying the bytes this notebook only names. */
-    onPortableCopy: () -> Unit = {},
-) {
-    Column(
-        Modifier
-            .glassSurface()
-            .width(MenuMetrics.width),
-    ) {
-        MenuFileRows(canSave, onNew, onOpen, onSave, onSaveAs)
-        MenuDivider()
-        MenuPdfRows(canExport, onImportPdf, onExportPdf, onExportAs)
-        MenuDivider()
-        MenuWorkspaceRows(sidebarVisible, onPenParameters, onToggleSidebar, onSettings)
-    }
-}
-
-/** The document's own four commands: the top group of the flat list. */
-@Composable
-private fun MenuFileRows(
-    canSave: Boolean,
-    onNew: () -> Unit,
-    onOpen: () -> Unit,
-    onSave: () -> Unit,
-    onSaveAs: () -> Unit,
-) {
-    MenuRow("New", ChromeGlyph.NEW, shortcut = "Ctrl+N", onClick = onNew)
-    MenuRow("Open\u2026", ChromeGlyph.OPEN, shortcut = "Ctrl+T", onClick = onOpen)
-    MenuRow("Save", ChromeGlyph.SAVE, enabled = canSave, shortcut = "Ctrl+S", onClick = onSave)
-    MenuRow("Save As\u2026", ChromeGlyph.SAVE_AS, shortcut = "Ctrl+Shift+S", onClick = onSaveAs)
-}
-
-/**
- * The PDFs and the exports: the group whose two PDF rows wear the **document red on their glyph alone**.
- *
- * A red label would make the row read as a warning; the mark is enough to say "this row is about a PDF",
- * and the word keeps the same ink a reader scans in every other row (`docs/interface-contract.md` §2).
- */
-@Composable
-private fun MenuPdfRows(
-    canExport: Boolean,
-    onImportPdf: () -> Unit,
-    onExportPdf: () -> Unit,
-    onExportAs: () -> Unit,
-) {
-    MenuRow("Import PDF\u2026", ChromeGlyph.PDF, iconTone = DesktopTheme.documentRed, onClick = onImportPdf)
-    MenuRow(
-        "Export PDF\u2026",
-        ChromeGlyph.PDF,
-        enabled = canExport,
-        shortcut = "Ctrl+E",
-        iconTone = DesktopTheme.documentRed,
-        onClick = onExportPdf,
-    )
-    MenuRow("Export As\u2026", ChromeGlyph.EXPORT, enabled = canExport, onClick = onExportAs)
-}
-
-/** The pen and the window: Pen parameters modal, page list toggle, and Settings. */
-@Composable
-private fun MenuWorkspaceRows(
-    sidebarVisible: Boolean,
-    onPenParameters: () -> Unit,
-    onToggleSidebar: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    MenuRow(
-        label = "Pen parameters\u2026",
-        onClick = onPenParameters,
-    ) {
-        Canvas(Modifier.size(MenuMetrics.glyph)) {
-            drawSettingsGlyph(SettingsGlyph.STYLUS, DesktopTheme.ink)
-        }
-    }
-    MenuRow(
-        label = if (sidebarVisible) "Hide page list" else "Show page list",
-        glyph = ChromeGlyph.DESCRIPTION,
-        shortcut = "Ctrl+B",
-        onClick = onToggleSidebar,
-    )
-    MenuRow("Settings", ChromeGlyph.SETTINGS, shortcut = "Ctrl+,", onClick = onSettings)
-}
-
-/**
- * **One command of the menu**, and the only shape a command has in it: a 16 dp glyph slot, the name, and
- * the accelerator at the end in the **muted** ink.
- *
- * The accelerator is a reminder, not a control — it never takes the accent, because the accent on this
- * surface means "this row is picked or is the one door" and a menu row is neither. [iconTone] is what the
- * two PDF rows use to keep their glyph red while their word stays the ink a reader scans.
- */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun MenuRow(
     label: String,
@@ -276,8 +46,7 @@ internal fun MenuRow(
 ) {
     val ink = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted
     val hoverMod = if (onHover != null) {
-        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-        Modifier.onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Enter) {
+        Modifier.onPointerEvent(PointerEventType.Enter) {
             if (enabled) onHover()
         }
     } else {
@@ -317,34 +86,20 @@ internal fun MenuRow(
     }
 }
 
-/** The rule between two groups: a 1 dp hairline flush with the adjacent rows so hover fills meet it cleanly. */
+/** Crisp 1 dp menu separator flush with adjacent rows. */
 @Composable
 internal fun MenuDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
 }
 
-/** What the hamburger's own [DismissGuard] remembers: the one menu, so one key. */
-private val MENU_TRIGGER = Any()
-
-/**
- * The panel's numbers, in one place: the layout reads them and so does `DesktopMenuTest`, which clicks
- * the panel by the same arithmetic the panel was laid out with. A test that guesses a coordinate is a
- * test that fails the day a gap changes for a good reason.
- */
+/** Shared geometry constants for desktop popup menus. */
 internal object MenuMetrics {
-    /** The panel's own width: a menu, not a page — one command per line reads at 272. */
     val width = 272.dp
-
-    /** No outer inset: rows sit flush inside the clipped surface so top/bottom/divider edges have no gap. */
     val inset = 0.dp
     val rowInset = 12.dp
-
-    /** One command's line, its glyph slot and the gap between the two. */
-    val rowHeight = 32.dp
+    val rowHeight = 28.dp
     val glyph = 16.dp
     val glyphGap = 8.dp
-
-    /** A group's rule: a 1 dp hairline with zero extra vertical gap. */
     val dividerAir = 0.dp
     val dividerHeight = 1.dp
 }

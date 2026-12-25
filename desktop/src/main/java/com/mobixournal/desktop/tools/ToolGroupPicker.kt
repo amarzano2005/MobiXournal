@@ -2,6 +2,8 @@ package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.glyphs.glyph
 
@@ -145,22 +147,7 @@ internal fun SlotChevron(active: Boolean, onClick: () -> Unit) {
         },
     ) {
         val colour = if (active) DesktopTheme.accent else DesktopTheme.chromeInk
-        val stroke = size.height * 0.16f
-        // A shallow V: a downward caret reads as "a list opens here" at six dp, where an arrow would not.
-        drawLine(
-            color = colour,
-            start = Offset(0f, size.height * 0.3f),
-            end = Offset(size.width / 2, size.height * 0.7f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = colour,
-            start = Offset(size.width / 2, size.height * 0.7f),
-            end = Offset(size.width, size.height * 0.3f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
+        drawDesktopChromeGlyph(DesktopChromeGlyph.CHEVRON_DOWN, colour)
     }
 }
 
