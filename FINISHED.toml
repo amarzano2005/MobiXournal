@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-android-io-storage-and-mobix-concurrency-bugs"
+title = "Scope (Wave 3): I/O atomicity, storage locking, and .mobix session concurrency bugs"
+description = "Expanded Wave 3 scope into 4 atomic child tasks: fix-mobix-paged-reader-and-store-atomicity, fix-tabstore-atomicity-and-adopt-save-race, fix-mobix-open-sessions-and-prune-gate-coordination, and fix-conflict-sibling-merge-and-staging-cleanup."
+status = "finished"
+level = "scope"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "mobix-core", "io", "concurrency", "audit"]
+design = "none: scope breakdown into concrete I/O and concurrency tasks with no UI surface changes"
+
+[[task]]
 id = "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"
 title = "Gate Split View living-element editors by paneIndex and clean up InlineTextEditor across tab/split transitions"
 description = "Added livingEditorPaneIndex, openMathBlockEditor, dismissLivingEditors, and isEditingLivingInPane to EditorUiState and threaded paneIndex through LivingEditors, EditorRegions, SelectionActionAnchor, and SelectionBars. Gated all five living-element DialogPresence hosts in EditorRegions on ui.livingEditorPaneIndex == index. Updated EditorOverlays and commitAndCloseInlineText to always resolve ui.pane(session.paneIndex), cleared stale ui.inlineTextSession inside InlineTextBoxOverlay onDispose, and added commitActiveInlineText. Added activeTabId to TabsUiState (from MainActivityTabs) and wired EditorPaneEditorsLifecycleEffect plus wrapTabsWithInlineCommit and pre-toggle/pre-swap inline text commits from EditorScreen (700/700 lines). Added LivingEditorsPaneGatingTest; targeted :app:testGithubDebugUnitTest passed."

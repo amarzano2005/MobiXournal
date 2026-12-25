@@ -112,19 +112,71 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-android-io-storage-and-mobix-concurrency-bugs"
-title = "Scope (Wave 3): I/O atomicity, storage locking, and .mobix session concurrency bugs"
-description = "Investigate exact thread ownership and file locking invariants, then break into atomic child tasks covering: (1) missing @Synchronized on MobixPagedReader.getPage() (currently placed on cachedPage) racing on access-ordered LinkedHashMap; (2) TabStore UI-thread adopt() racing with EditorPane.writer save() sweep and non-atomic session.index writeText(); (3) PdfStore unsynchronized non-atomic index.tsv and pinned.tsv writes; (4) prunePdfCache() checking only backgroundWorkCount and racing with show() hydration, EditorPane.writer, previewWorker, and audio Dispatchers.IO; (5) MobixOpenSessions duplicate-open sources[docId] clobber deleting active staged files and Save As .xopp deleting live .mobix snapshots; (6) DocumentIo dead SAF conflict-sibling probe and pre-merge .bak snapshot copy; (7) UriStaging, DocumentIo, and MainActivityPortableCopy staging temp-file cleanup on failure. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."
+id = "fix-mobix-paged-reader-and-store-atomicity"
+title = "Fix MobixPagedReader synchronization and PdfStore/ImageStore atomicity"
+description = "Restore @Synchronized on MobixPagedReader.getPage() (with KDoc directly above it), synchronize assetSource reads/updates to assetBytes, add @Synchronized on close(), and switch TrackedEntrySource maps to ConcurrentHashMap.merge(). In PdfStore, add lock + inFlight set, atomic temp+move writeAtomically() for index.tsv and pinned.tsv, protect prune()/pin()/unpin()/cached() under lock (keeping write(file) outside lock with cleanup on failure), and exclude .tmp sidecars in prune. In ImageStore, add lock + inFlight set around copyIn() and prune(). Verify with :mobix-core:test --tests com.mobixournal.format.mobix.MobixPagedReaderTest and :app:testGithubDebugUnitTest --tests com.mobixournal.io.PdfStoreTest --tests com.mobixournal.io.ImageStoreTest."
 status = "active"
-level = "scope"
+level = "task"
 category = "bug"
 urgency = "high"
-order = 75
-created = 2026-12-25
-tags = ["android", "mobix-core", "io", "concurrency", "audit"]
+order = 76
+created = 2026-12-26
+tags = []
 epic = "android-stabilization-and-audit-fixes"
-reviewed = 2026-12-25
-rebuild = false
+targets = ["mobix-core/src/main/java/com/mobixournal/format/mobix/MobixPagedReader.kt", "app/src/main/java/com/mobixournal/io/PdfStore.kt", "app/src/main/java/com/mobixournal/io/ImageStore.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-tabstore-atomicity-and-adopt-save-race"
+title = "Fix TabStore atomic index writes and adopt/save/format-switch races"
+description = "Add TabSnapshots.isFileRetained(file) defaulting to false and override in MobixTabSnapshots via io.retainsStaged(file). In TabStore, add ioLock, activeTemps, pendingAdopted, AtomicInteger counter, AtomicLong tempCounter, atomicMove(), and writeIndexAtomically(). Protect save(), adopt() (canonical dir.absolutePath lock ordering), load(), dropTab(), and clear() with ioLock while keeping snapshots.write(tmp) outside ioLock. Skip deleting retained files during sweeps, format switches, dropTab, and clear. Add forgetAdopted(id) and invoke it in MainActivityTabs.closeTab(). Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.*."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 77
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/tabs/TabStore.kt", "app/src/main/java/com/mobixournal/tabs/TabSnapshots.kt", "app/src/main/java/com/mobixournal/tabs/MobixTabSnapshots.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-mobix-open-sessions-and-prune-gate-coordination"
+title = "Fix MobixOpenSessions duplicate-open clobber and coordinate PruneGate"
+description = "Change MobixOpenSessions.sources to HashMap<String, MutableList<OpenMobix>> and track multiple opened Document weak refs so duplicate opens and snapshot hydrates never clobber staged archives or unedited verbatim snapshot eligibility; prune deletes owned staged files only when no surviving entry retains that path. Add optional onStart lease hook to LatestWriteQueue and EditorPane, add app/src/main/java/com/mobixournal/concurrent/PruneGate.kt, and wire pruneGate into MainActivity.kt (staying <= 700 lines), MainActivityTabs.kt (show, previewTabPage, prunePdfCache), RememberRecentNotebook.kt (rememberFaceOf), MainActivityAudioPreview.kt, and MainActivityAudioSidecars.kt. Verify with :mobix-core:test and :app:testGithubDebugUnitTest --tests com.mobixournal.io.MobixOpenSessionsTest --tests com.mobixournal.concurrent.PruneGateTest --tests com.mobixournal.tabs.VerbatimSnapshotTest --tests com.mobixournal.io.PagedMobixOpenTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 78
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/io/MobixOpenSessions.kt", "mobix-core/src/main/java/com/mobixournal/concurrent/LatestWriteQueue.kt", "app/src/main/java/com/mobixournal/panes/EditorPane.kt", "app/src/main/java/com/mobixournal/MainActivity.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/MainActivityAudioPreview.kt", "app/src/main/java/com/mobixournal/MainActivityAudioSidecars.kt", "app/src/main/java/com/mobixournal/RememberRecentNotebook.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-conflict-sibling-merge-and-staging-cleanup"
+title = "Fix conflict-sibling merge and staging/temp file cleanup on failure"
+description = "Add DocumentReferences.listSiblingDocuments(source) for file:// and SAF tree URIs and clean up copyIntoStore() on failure. In DocumentIo.mobix(), call openSessions.opened(it) only when conflictNote == null so merged docs are not snapshotted as pre-merge bytes; in checkForConflictSiblingAndMerge(), guard PAGINATED on both sides, probe source parent dir for file:// opens, replace dead SAF listOf(name) probe with listSiblingDocuments(source), and archive conflict files with unique .conflict-merged.bak fallback. Mark merged opens unsaved in MainActivityOpen.kt. Clean up temp/scratch files on failure in UriStaging (stageIn, copyIn), DocumentIo (encode, adoptPdf, merge), MainActivitySaves.kt (wrap validate + stageOut in finally), and MainActivityPortableCopy.kt (stageArchive, savePortableCopy, sharePortableCopy). Sweep unretained staging files in DocumentIo.prune() and pass pendingPdfImport path from MainActivityTabs.kt. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.io.*."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 79
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/io/DocumentIo.kt", "app/src/main/java/com/mobixournal/io/DocumentReferences.kt", "app/src/main/java/com/mobixournal/io/UriStaging.kt", "app/src/main/java/com/mobixournal/MainActivityOpen.kt", "app/src/main/java/com/mobixournal/MainActivitySaves.kt", "app/src/main/java/com/mobixournal/MainActivityPortableCopy.kt"]
+reviewed = 2026-12-26
+rebuild = true
 emulator_debug = false
 
 [[task]]
@@ -187,7 +239,7 @@ order = 95
 created = 2026-12-25
 tags = ["android", "updates", "verification", "audit"]
 epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"]
+depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup"]
 reviewed = 2026-12-25
 rebuild = false
 emulator_debug = false
