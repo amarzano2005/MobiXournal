@@ -17,7 +17,7 @@ internal fun MainActivity.syncAudioSidecars(export: Boolean) {
     audioWork.sidecars = lifecycleScope.launch {
         val job = currentCoroutineContext()
         try {
-            val message = withContext(Dispatchers.IO) {
+            val message = withPruneLease {
               audioWork.sidecarLock.withLock {
                 if (!export && !audioWork.owns(owner)) return@withLock null
                 val refs = readAudioPreview(document, io.openSessions.stagedOf(document), AudioReferenceIndex(),

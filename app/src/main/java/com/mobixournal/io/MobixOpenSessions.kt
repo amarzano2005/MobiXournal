@@ -24,8 +24,8 @@ import java.io.File
  */
 internal class MobixOpenSessions {
 
-    /** Where each open `.mobix` was read from, by document id. */
-    private val sources = HashMap<String, OpenMobix>()
+    /** Where each open `.mobix` was read from, by document id (multiple opens may share an id). */
+    private val sources = HashMap<String, MutableList<OpenMobix>>()
 
     /**
      * An open `.mobix`'s own bytes: the staged copy the session keeps, and the URI it came in through.
@@ -70,32 +70,40 @@ internal class MobixOpenSessions {
     /** Record that [documentId] was read from [staged], through [uri] when the caller knows it. */
     @Synchronized
     fun remember(documentId: String, staged: File, uri: String?, owned: Boolean = false) {
-        sources[documentId] = OpenMobix(staged, uri, owned)
+        val list = sources.getOrPut(documentId) { mutableListOf() }
+        val path = staged.absolutePath
+        val existingIdx = list.indexOfFirst { it.staged.absolutePath == path }
+        if (existingIdx >= 0) {
+            val prev = list.removeAt(existingIdx)
+            list.add(OpenMobix(staged, uri ?: prev.uri, prev.owned || owned))
+        } else {
+            list.add(OpenMobix(staged, uri, owned))
+        }
     }
 
     /**
-     * The **instance** a document was opened as, before any edit — weak, because it is the caller's.
-     *
-     * "Unedited" is identity, not equality: committing a stroke replaces the document, so the record
-     * stops matching by itself and a snapshot goes back to being an encode. What it is for: an opened
-     * `.mobix` *is* its archive, so a snapshot of it can copy those bytes instead of rebuilding them
-     * (`MobixTabSnapshots.uneditedArchive`).
+     * The **instances** documents were opened as, before any edit — weak, because they are the
+     * caller's. Multiple simultaneously opened `.mobix` tabs each keep verbatim-snapshot eligibility.
      */
-    private var openedAs: java.lang.ref.WeakReference<Document>? = null
+    private val openedInstances = ArrayList<java.lang.ref.WeakReference<Document>>()
 
     @Synchronized
     fun opened(document: Document) {
-        openedAs = java.lang.ref.WeakReference(document)
+        openedInstances.removeAll { val ref = it.get(); ref == null || ref === document }
+        openedInstances.add(java.lang.ref.WeakReference(document))
     }
 
     /** Whether [document] is still the very instance its file was opened as. */
     @Synchronized
-    fun openedUnedited(document: Document): Boolean = openedAs?.get() === document
+    fun openedUnedited(document: Document): Boolean {
+        openedInstances.removeAll { it.get() == null }
+        return openedInstances.any { it.get() === document }
+    }
 
     /** The staged copy [document] was read from, or null when this session does not hold one. */
     @Synchronized
     fun stagedOf(document: Document): File? =
-        document.documentId?.let { sources[it] }?.takeIf { it.staged.isFile }?.staged
+        document.documentId?.let { sources[it] }?.asReversed()?.firstOrNull { it.staged.isFile }?.staged
 
     /**
      * Whether [file] is an open document's own archive — the staging copy the session keeps for it.
@@ -105,8 +113,10 @@ internal class MobixOpenSessions {
      * The caller that staged them may therefore not sweep the file while this session holds it.
      */
     @Synchronized
-    fun retains(file: File): Boolean =
-        sources.values.any { it.staged.absolutePath == file.absolutePath }
+    fun retains(file: File): Boolean {
+        val path = file.absolutePath
+        return sources.values.any { list -> list.any { it.staged.absolutePath == path } }
+    }
 
     /**
      * The archive a save of [document] to [target] repacks over, or null when there is none: a `.mobix`
@@ -119,9 +129,12 @@ internal class MobixOpenSessions {
      * what SAF hands back for the same file.
      */
     @Synchronized
-    fun sourceFor(document: Document, target: Uri?): OpenMobix? =
-        document.documentId?.let { sources[it] }
-            ?.takeIf { it.staged.isFile && it.uri != null && it.uri == target?.toString() }
+    fun sourceFor(document: Document, target: Uri?): OpenMobix? {
+        val targetStr = target?.toString() ?: return null
+        return document.documentId?.let { sources[it] }
+            ?.asReversed()
+            ?.firstOrNull { it.staged.isFile && it.uri != null && it.uri == targetStr }
+    }
 
     /** Keep [reader] alive for as long as the session holds [documentId] — it is what its pages read. */
     @Synchronized
@@ -188,10 +201,19 @@ internal class MobixOpenSessions {
             readers.remove(id)?.forEach { reader -> runCatching { reader.close() } }
         }
         // An open `.mobix`'s own bytes are the session's staged copy: a deferred recording payload and
-        // a repack save both read it after the open returned, so it is released with the document.
+        // a repack save both read it after the open returned, so it is released with the document only
+        // when no other surviving document entry still references the same path.
+        val removed = mutableListOf<OpenMobix>()
         for (id in sources.keys.filterNot { it in live }) {
-            val gone = sources.remove(id) ?: continue
-            if (gone.owned) runCatching { gone.staged.delete() }
+            sources.remove(id)?.let { removed.addAll(it) }
+        }
+        val stillRetainedPaths = sources.values
+            .flatMap { list -> list.map { it.staged.absolutePath } }
+            .toSet()
+        for (gone in removed) {
+            if (gone.owned && gone.staged.absolutePath !in stillRetainedPaths) {
+                runCatching { gone.staged.delete() }
+            }
         }
         // The mode and the chunk grid are per-document facts of an open, so they are let go with it:
         // an id the session no longer holds cannot be saved again ([canvasModeOf]).

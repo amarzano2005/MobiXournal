@@ -30,6 +30,7 @@ class EditorPane(
      * that owns a chunked document's shape, and the canvas that holds the imported sources.
      */
     private val sourcesOf: (DrawingSurfaceView) -> SnapshotSources = { SnapshotSources() },
+    private val onWriteStart: () -> AutoCloseable? = { null },
 ) {
     /** The live canvas, once Compose has created it. Null before the first composition. */
     var surface: DrawingSurfaceView? = null
@@ -93,7 +94,7 @@ class EditorPane(
     }
 
     private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private val writes = com.mobixournal.concurrent.LatestWriteQueue<Pair<com.mobixournal.tabs.TabSession, SnapshotSources>>(writer) {
+    private val writes = com.mobixournal.concurrent.LatestWriteQueue<Pair<com.mobixournal.tabs.TabSession, SnapshotSources>>(writer, onWriteStart) {
         (session, sources) -> store.save(session, sources)
     }
 }

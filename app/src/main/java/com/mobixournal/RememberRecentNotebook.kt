@@ -314,7 +314,17 @@ internal fun MainActivity.rememberRecentNotebook(uri: Uri, name: String) {
  */
 internal fun MainActivity.rememberFaceOf(uri: Uri, page: Page) {
     val key = uri.toString()
-    previewWorker.execute {
-        runCatching { EntryPreviews.save(this@rememberFaceOf, key, page) }
+    val lease = pruneGate.acquire()
+    try {
+        previewWorker.execute {
+            try {
+                runCatching { EntryPreviews.save(this@rememberFaceOf, key, page) }
+            } finally {
+                lease.close()
+            }
+        }
+    } catch (failure: Throwable) {
+        lease.close()
+        throw failure
     }
 }

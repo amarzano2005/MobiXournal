@@ -80,11 +80,9 @@ class MainActivity : ComponentActivity() {
                 // with it. Both are asked at snapshot time, for the document that is actually on the
                 // canvas.
                 sourcesOf = { view ->
-                    SnapshotSources(
-                        pdf = view.pdfSourceFile(),
-                        images = view.imageSources(),
-                    )
+                    SnapshotSources(pdf = view.pdfSourceFile(), images = view.imageSources())
                 },
+                onWriteStart = { pruneGate.acquire() },
             )
         }
     }
@@ -119,6 +117,7 @@ class MainActivity : ComponentActivity() {
 
     internal var savePickerState = com.mobixournal.tabs.SavePickerState()
     internal val workTracker = com.mobixournal.concurrent.BackgroundWorkTracker()
+    internal val pruneGate = com.mobixournal.concurrent.PruneGate { runOnUiThread { prunePdfCache() } }
     internal val backgroundWorkCount: Int get() = workTracker.inFlightCount
     internal var pendingSaveUri: Uri?
         get() = savePickerState.uri?.let(Uri::parse)

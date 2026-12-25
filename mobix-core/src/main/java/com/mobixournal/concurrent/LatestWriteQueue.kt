@@ -4,7 +4,11 @@ import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
 /** Serial automatic checkpoints: one running write and at most one replaceable pending request. */
-class LatestWriteQueue<T>(private val executor: Executor, private val write: (T) -> Boolean) {
+class LatestWriteQueue<T>(
+    private val executor: Executor,
+    private val onStart: () -> AutoCloseable? = { null },
+    private val write: (T) -> Boolean,
+) {
     private data class Request<T>(val generation: Long, val value: T)
     private val lock = Object()
     private var pending: Request<T>? = null
@@ -13,14 +17,32 @@ class LatestWriteQueue<T>(private val executor: Executor, private val write: (T)
     private var completed = 0L
     private var durable = 0L
 
-    fun submit(value: T): Long = synchronized(lock) {
-        val generation = ++requested
-        pending = Request(generation, value)
-        if (!running) {
-            running = true
-            executor.execute(::drain)
+    fun submit(value: T): Long {
+        var leaseToRun: AutoCloseable? = null
+        var shouldStart = false
+        val generation = synchronized(lock) {
+            val gen = ++requested
+            pending = Request(gen, value)
+            if (!running) {
+                running = true
+                shouldStart = true
+            }
+            gen
         }
-        generation
+        if (shouldStart) {
+            leaseToRun = runCatching { onStart() }.getOrNull()
+            try {
+                executor.execute { drain(leaseToRun) }
+            } catch (failure: Throwable) {
+                synchronized(lock) {
+                    running = false
+                    lock.notifyAll()
+                }
+                runCatching { leaseToRun?.close() }
+                throw failure
+            }
+        }
+        return generation
     }
 
     fun awaitLatest(timeoutMs: Long): Boolean = synchronized(lock) {
@@ -34,20 +56,24 @@ class LatestWriteQueue<T>(private val executor: Executor, private val write: (T)
         durable >= target
     }
 
-    private fun drain() {
-        while (true) {
-            val request = synchronized(lock) {
-                val next = pending
-                if (next == null) { running = false; lock.notifyAll(); return }
-                pending = null
-                next
+    private fun drain(lease: AutoCloseable?) {
+        try {
+            while (true) {
+                val request = synchronized(lock) {
+                    val next = pending
+                    if (next == null) { running = false; lock.notifyAll(); return }
+                    pending = null
+                    next
+                }
+                val success = runCatching { write(request.value) }.getOrDefault(false)
+                synchronized(lock) {
+                    completed = request.generation
+                    if (success) durable = request.generation
+                    lock.notifyAll()
+                }
             }
-            val success = runCatching { write(request.value) }.getOrDefault(false)
-            synchronized(lock) {
-                completed = request.generation
-                if (success) durable = request.generation
-                lock.notifyAll()
-            }
+        } finally {
+            runCatching { lease?.close() }
         }
     }
 }

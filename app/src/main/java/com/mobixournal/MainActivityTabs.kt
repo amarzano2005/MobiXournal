@@ -195,26 +195,37 @@ internal fun MainActivity.show(tab: OpenTab, p: EditorPane = pane, then: () -> U
         then()
         return
     }
-    Thread {
-        val full = p.store.hydrate(tab)
-        runOnUiThread {
-            if (p.tabs.active?.id != full.id) {
-                then()
-                return@runOnUiThread
+    val lease = pruneGate.acquire()
+    try {
+        Thread {
+            val full = runCatching { p.store.hydrate(tab) }.getOrNull()
+            runOnUiThread {
+                try {
+                    if (full == null || p.tabs.active?.id != full.id) {
+                        if (full != null) pruneGate.deferPrune()
+                        then()
+                        return@runOnUiThread
+                    }
+                    if (!full.hydrated) {
+                        // The snapshot exists but couldn't be parsed. Say so and leave it on disk untouched —
+                        // the tab stays unhydrated so no later persist can overwrite it with a blank page.
+                        toast(getString(R.string.restore_failed, tab.title))
+                        then()
+                        return@runOnUiThread
+                    }
+                    p.tabs.updateActive { if (it.id == full.id) full else it }
+                    showTab(full, p)
+                    tabsTick.value++
+                    then()
+                } finally {
+                    lease.close()
+                }
             }
-            if (!full.hydrated) {
-                // The snapshot exists but couldn't be parsed. Say so and leave it on disk untouched —
-                // the tab stays unhydrated so no later persist can overwrite it with a blank page.
-                toast(getString(R.string.restore_failed, tab.title))
-                then()
-                return@runOnUiThread
-            }
-            p.tabs.updateActive { if (it.id == full.id) full else it }
-            showTab(full, p)
-            tabsTick.value++
-            then()
-        }
-    }.start()
+        }.start()
+    } catch (failure: Throwable) {
+        lease.close()
+        throw failure
+    }
 }
 
 /** Load [tab] onto [p]'s canvas: its document, background PDF, save format and page. */
@@ -297,11 +308,22 @@ internal fun MainActivity.previewTabPage(
     onReady: (Bitmap?) -> Unit,
 ) {
     val tab = p.tabs.tabs.getOrNull(index) ?: return onReady(null)
-    previewWorker.execute {
-        val full = if (tab.hydrated) tab else runCatching { p.store.hydrate(tab) }.getOrNull()
-        val page = full?.document?.pages?.getOrNull(full.page)
-        val bitmap = page?.let { runCatching { PageThumbnail.render(it, widthPx) }.getOrNull() }
-        runOnUiThread { onReady(bitmap) }
+    val lease = pruneGate.acquire()
+    try {
+        previewWorker.execute {
+            try {
+                val full = if (tab.hydrated) tab else runCatching { p.store.hydrate(tab) }.getOrNull()
+                if (!tab.hydrated && full != null) pruneGate.deferPrune()
+                val page = full?.document?.pages?.getOrNull(full.page)
+                val bitmap = page?.let { runCatching { PageThumbnail.render(it, widthPx) }.getOrNull() }
+                runOnUiThread { onReady(bitmap) }
+            } finally {
+                lease.close()
+            }
+        }
+    } catch (failure: Throwable) {
+        lease.close()
+        throw failure
     }
 }
 
@@ -450,7 +472,11 @@ internal fun MainActivity.persistTabs() {
  * the canvas is precisely the bug this store exists to prevent.
  */
 internal fun MainActivity.prunePdfCache() {
-    if (backgroundWorkCount > 0) return // A worker may hold assets not attached to its tab yet.
+    if (backgroundWorkCount > 0 || !pruneGate.isIdle) {
+        pruneGate.deferPrune()
+        return
+    }
+    pruneGate.clearPending()
     val live = panes.flatMap { p ->
         p.tabs.tabs.map(OpenTab::pdfPath) + listOf(p.surface?.pdfSourceFile()?.absolutePath)
     }

@@ -7,6 +7,16 @@ import com.mobixournal.format.model.Document
 import kotlinx.coroutines.*
 import com.mobixournal.render.scrollToContentBounds
 
+/** Run an IO coroutine block while holding a [PruneGate] lease so active reads are never pruned. */
+internal suspend fun <T> MainActivity.withPruneLease(block: suspend CoroutineScope.() -> T): T {
+    val lease = pruneGate.acquire()
+    return try {
+        withContext(Dispatchers.IO, block)
+    } finally {
+        lease.close()
+    }
+}
+
 /** Never let Compose's structural key comparison enumerate a lazy document. */
 internal class AudioIdentity(private val value: Any?) {
     override fun equals(other: Any?) = other is AudioIdentity && value === other.value
@@ -30,7 +40,7 @@ internal class AudioPreview(val owner: String?, val document: Document?, val cli
         } else {
             val job = currentCoroutineContext()
             try {
-                value = withContext(Dispatchers.IO) {
+                value = withPruneLease {
                     // A clip that is already **on** is the clip, whatever reading the page says: the
                     // name comes from the session, and a page that cannot be read at this instant (a
                     // reader between two views, a tab closing) must not take the waveform of a
@@ -79,7 +89,7 @@ internal class AudioPreview(val owner: String?, val document: Document?, val cli
         if (shown && clip != null) {
             val job = currentCoroutineContext()
             try {
-                value = withContext(Dispatchers.IO) {
+                value = withPruneLease {
                     audio.recordingFile(clip)?.let {
                         AudioWaveformExtractor.extract(it, checkCancelled = job::ensureActive)
                     }.orEmpty()
@@ -105,7 +115,7 @@ internal fun MainActivity.withAudioCandidate(preparePlayer: Boolean = false, dee
     audioWork.request = lifecycleScope.launch {
         val job = currentCoroutineContext()
         val ref = try {
-            withContext(Dispatchers.IO) {
+            withPruneLease {
                 val playable = { ref: AudioRef -> job.ensureActive(); audio.recordingFile(ref.filename) != null }
                 audioReferencesOn(document, page, job::ensureActive).firstOrNull(playable)
                     ?: fallback?.takeIf(playable)
@@ -160,7 +170,7 @@ internal fun MainActivity.withPreparedAudio(ref: AudioRef, action: () -> Unit) {
     audioWork.seek?.cancel()
     audioWork.request = lifecycleScope.launch {
         try {
-            withContext(Dispatchers.IO) { audio.recordingFile(fromStart.filename) }
+            withPruneLease { audio.recordingFile(fromStart.filename) }
             if (pane.tabs.active?.id == owner) {
                 val ready = audio.preparePlayback(fromStart)
                 if (pane.tabs.active?.id != owner || pane.tabs.active?.opening != false || !audioWork.owns(owner)) return@launch
@@ -186,7 +196,7 @@ internal fun MainActivity.requestAudioScroll(ms: Int) {
             // same drag answers from it: a step is a filter over a few hundred records, not a walk of the
             // notebook. The walk is deliberately not cancelled mid-way — one that finishes is what makes
             // the next ninety steps free, and it holds one page at a time.
-            withContext(Dispatchers.IO) {
+            withPruneLease {
                 AudioSeekIndex.timelineOf(document, clip) {
                     withAudioPreviewPages(document, io.openSessions.stagedOf(document), {}) { safe ->
                         AudioInkAligner.timeline(safe, clip)

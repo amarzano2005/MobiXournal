@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-mobix-open-sessions-and-prune-gate-coordination"
+title = "Fix MobixOpenSessions duplicate-open clobber and coordinate PruneGate"
+description = "Changed MobixOpenSessions.sources to HashMap<String, MutableList<OpenMobix>> and tracked multiple opened Document weak references so duplicate opens and snapshot hydrates never clobber retained staged archives or verbatim-snapshot eligibility; prune() deletes owned staged files only when no surviving entry retains that path. Added optional onStart lease hook to LatestWriteQueue and EditorPane, created app/src/main/java/com/mobixournal/concurrent/PruneGate.kt, and wired pruneGate into MainActivity (695/700 lines), MainActivityTabs (show, previewTabPage, prunePdfCache), RememberRecentNotebook (rememberFaceOf), MainActivityAudioPreview (withPruneLease), and MainActivityAudioSidecars. Extended MobixOpenSessionsTest and added PruneGateTest; :mobix-core:test and targeted app tests passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal session retention and prune-coordination fixes with no UI surface changes"
+
+[[task]]
 id = "fix-tabstore-atomicity-and-adopt-save-race"
 title = "Fix TabStore atomic index writes and adopt/save/format-switch races"
 description = "Added TabSnapshots.isFileRetained(file) (default false) and overrode it in MobixTabSnapshots via io.retainsStaged(file). Hardened TabStore with ioLock, activeTemps, pendingAdopted, AtomicInteger counter, AtomicLong tempCounter, atomicMove(), and atomic session.index writes while keeping snapshots.write(tmp) outside ioLock. Protected save(), adopt() (canonical dir.absolutePath lock order), load(), dropTab(), and clear(), preserved retained files across sweeps/format-switches/dropTab/clear, and wired forgetAdopted(closed.id) in MainActivityTabs.closeTab(). Added atomic index, pending-adopt vs stale-save, and format-switch retention tests in TabStoreTest; all com.mobixournal.tabs.* tests passed."
