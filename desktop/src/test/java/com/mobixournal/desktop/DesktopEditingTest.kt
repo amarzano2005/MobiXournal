@@ -435,7 +435,9 @@ class DesktopEditingTest {
         assertTrue("a highlighter band has one width", highlighter.uniformWidth)
         assertEquals(12.0, highlighter.points[0].width, 0.0)
 
-        assertNull("one sample is not a stroke", strokeOf(Tool.PEN, 0, 4f, samples.take(1)))
+        val dot = strokeOf(Tool.PEN, 0, 4f, samples.take(1))
+        assertEquals("a single pen sample expands to a 2-point dot stroke", 2, dot?.points?.size)
+        assertNull("empty samples are not a stroke", strokeOf(Tool.PEN, 0, 4f, emptyList()))
     }
 
     @Test
