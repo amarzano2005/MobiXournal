@@ -70,6 +70,7 @@ internal object ShortcutFamilies {
     private val GUIDES = listOf(DesktopTool.SETSQUARE, DesktopTool.COMPASS)
 
     private val DOCUMENT = listOf(
+        ShellCommand.NEW,
         ShellCommand.OPEN,
         ShellCommand.SAVE,
         ShellCommand.SAVE_AS,

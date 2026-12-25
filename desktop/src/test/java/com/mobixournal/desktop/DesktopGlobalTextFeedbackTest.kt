@@ -66,10 +66,20 @@ class DesktopGlobalTextFeedbackTest {
         assertTrue("the commit is a filled accent", near(fill("Commit"), DesktopTheme.accent))
         assertTrue("the ordinary answer takes the control tone", near(fill("Cancel"), DesktopTheme.control))
         assertTrue("a ghost rests on nothing", none(fill("Discard")))
-        // The wash the contract names: the refusal red at 14 % over the desk it stands on.
-        val wash = DesktopTheme.danger.copy(alpha = 0.14f).compositeOver(DesktopTheme.desk)
-        assertTrue("a destructive answer is the refusal wash, not the accent", near(fill("Delete"), wash))
+        assertTrue("a destructive answer rests on the GTK control surface", near(fill("Delete"), DesktopTheme.control))
+        assertTrue("a destructive answer never wears the primary accent", !near(fill("Delete"), DesktopTheme.accent))
         assertTrue("a disabled commit is the accent thinned", !near(fill("Unavailable"), DesktopTheme.accent))
+
+        val deleteRest = fill("Delete")
+        compose.onNodeWithText("Delete").performMouseInput { enter(); moveTo(center); press() }
+        compose.waitForIdle()
+        val deletePressed = fill("Delete")
+        assertNotEquals("a pressed destructive answer shifts from rest", deleteRest, deletePressed)
+        assertTrue(
+            "a pressed destructive answer tints toward the refusal red",
+            deletePressed.red > deletePressed.blue,
+        )
+        compose.onNodeWithText("Delete").performMouseInput { release(); exit() }
 
         val resting = fill("Cancel")
         compose.onNodeWithText("Cancel").performMouseInput { enter(); moveTo(center) }

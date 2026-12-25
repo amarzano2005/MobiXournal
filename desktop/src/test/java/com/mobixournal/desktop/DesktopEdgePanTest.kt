@@ -87,7 +87,7 @@ class DesktopEdgePanTest {
         try {
             // Press, then hold: not one further pointer event is sent, which is the whole point — the
             // sheet has to come to the pointer.
-            event(scene, PointerEventType.Press, viewW - 6f, viewH / 2f, pressed = true, at = 1_000L)
+            event(scene, PointerEventType.Press, viewW - 20f, viewH / 2f, pressed = true, at = 1_000L)
             repeat(24) {
                 Thread.sleep(8)
                 Snapshot.sendApplyNotifications()
@@ -103,7 +103,7 @@ class DesktopEdgePanTest {
                 state.liveDrag != null,
             )
 
-            event(scene, PointerEventType.Release, viewW - 6f, viewH / 2f, pressed = false, at = 2_000L)
+            event(scene, PointerEventType.Release, viewW - 20f, viewH / 2f, pressed = false, at = 2_000L)
             assertEquals("the gesture ends on the lift", null, state.liveDrag)
         } finally {
             scene.close()
@@ -115,10 +115,10 @@ class DesktopEdgePanTest {
     fun `an element dragged against the edge travels with the sheet`() {
         val state = state()
         val tab = state.tabs.active!!
-        // A plot at the page's own right border, so the press that grabs its body is already inside the
-        // canvas's band. The page list is the only lane left — the tool strips float over the page since
-        // 2026-10-26 — so at 200 % the page's x 380 is window x 1 000: the plot runs under the window's
-        // edge and a press at 990 lands on its body, a handle's width away from its border.
+        // A plot at the page's own right border, so the press that grabs its body is inside the canvas's
+        // 44 dp edge-pan band while clearing the 10 dp right canvas scrollbar. With the 2-row Classic GTK3
+        // header (~124 dp tall) and zoom = 2f, y in [140..260] maps to window y in [404..644]; 500f hits
+        // the middle of the body, and viewW - 20f lands inside [200..380] clear of the scrollbar and handles.
         state.selectTool(DesktopTool.PLOT)
         state.placeOrAsk(tab, LivingSlot.PLOT, Bounds(200.0, 140.0, 380.0, 260.0))
         state.confirmPlacement()
@@ -129,14 +129,14 @@ class DesktopEdgePanTest {
             DesktopShell(state = state, onOpenPicker = {})
         }
         try {
-            // Inside the selection's outline, against the edge: this grabs the body, not a handle.
-            event(scene, PointerEventType.Press, viewW - 10f, 400f, pressed = true, at = 1_000L)
+            // Inside the selection's outline, in the edge band clear of the 10 dp canvas scrollbar.
+            event(scene, PointerEventType.Press, viewW - 20f, 500f, pressed = true, at = 1_000L)
             repeat(16) {
                 Thread.sleep(8)
                 Snapshot.sendApplyNotifications()
                 scene.render()
             }
-            event(scene, PointerEventType.Release, viewW - 10f, 400f, pressed = false, at = 2_000L)
+            event(scene, PointerEventType.Release, viewW - 20f, 500f, pressed = false, at = 2_000L)
 
             assertTrue(
                 "the sheet scrolled under the pointer ($startX → ${tab.viewport.offsetX})",
@@ -165,7 +165,7 @@ class DesktopEdgePanTest {
         }
         try {
             // A figure is not a selection: this is the drag that used to stop at the border.
-            event(scene, PointerEventType.Press, viewW - 10f, 300f, pressed = true, at = 1_000L)
+            event(scene, PointerEventType.Press, viewW - 20f, 300f, pressed = true, at = 1_000L)
             repeat(20) {
                 Thread.sleep(8)
                 Snapshot.sendApplyNotifications()
@@ -176,7 +176,7 @@ class DesktopEdgePanTest {
                 tab.viewport.offsetX < startX - 0.5f,
             )
 
-            event(scene, PointerEventType.Release, viewW - 10f, 300f, pressed = false, at = 2_000L)
+            event(scene, PointerEventType.Release, viewW - 20f, 300f, pressed = false, at = 2_000L)
             assertTrue(
                 "and the figure it was opening is on the page",
                 tab.document.page(tab.page).layers.sumOf { it.elements.size } > strokesBefore,
@@ -202,7 +202,7 @@ class DesktopEdgePanTest {
             // Against the canvas's bottom-right corner — the status bar owns the last 24 dp of the window,
             // so the corner is a little above it. The reflow walks down the page, so the page has to come
             // with it for a block longer than the window to be openable at all.
-            event(scene, PointerEventType.Press, viewW - 10f, viewH - 50f, pressed = true, at = 1_000L)
+            event(scene, PointerEventType.Press, viewW - 20f, viewH - 50f, pressed = true, at = 1_000L)
             repeat(20) {
                 Thread.sleep(8)
                 Snapshot.sendApplyNotifications()
@@ -210,7 +210,7 @@ class DesktopEdgePanTest {
             }
             val offsetX = tab.viewport.offsetX
             val offsetY = tab.viewport.offsetY
-            event(scene, PointerEventType.Release, viewW - 10f, viewH - 50f, pressed = false, at = 2_000L)
+            event(scene, PointerEventType.Release, viewW - 20f, viewH - 50f, pressed = false, at = 2_000L)
 
             assertTrue("the sheet scrolled right ($startX → $offsetX)", offsetX < startX - 0.5f)
             assertTrue("and down ($startY → $offsetY)", offsetY < startY - 0.5f)

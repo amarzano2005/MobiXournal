@@ -59,7 +59,7 @@ class DesktopSettingsTest {
         policy.chooseFitOnOpen(FitOnOpen.WIDTH)
         policy.chooseSidebarPolicy(SidebarPolicy.ALWAYS)
         policy.chooseInspectorPolicy(InspectorPolicy.NEVER)
-        policy.chooseFrameTime(false)
+        policy.chooseFrameTime(true)
         policy.choosePenStream(PenStream.INK)
 
         val reopened = DesktopSettings(file)
@@ -68,7 +68,7 @@ class DesktopSettingsTest {
         assertEquals(FitOnOpen.WIDTH, reopened.fitOnOpen)
         assertEquals(SidebarPolicy.ALWAYS, reopened.sidebarPolicy)
         assertEquals(InspectorPolicy.NEVER, reopened.inspectorPolicy)
-        assertFalse("a readout switched off stays off", reopened.frameTime)
+        assertTrue("a readout switched on stays on", reopened.frameTime)
         assertEquals(PenStream.INK, reopened.penStream)
 
         // And the state a second window builds over the same file opens on those answers.
@@ -78,7 +78,7 @@ class DesktopSettingsTest {
         assertEquals(FitOnOpen.WIDTH, second.fitOnOpen)
         assertEquals(SidebarPolicy.ALWAYS, second.sidebarPolicy)
         assertEquals(InspectorPolicy.NEVER, second.inspectorPolicy)
-        assertFalse(second.frameTime)
+        assertTrue(second.frameTime)
         assertEquals(PenStream.INK, second.penStream)
     }
 
@@ -166,7 +166,7 @@ class DesktopSettingsTest {
         assertEquals(FitOnOpen.WIDTH, fresh.fitOnOpen)
         assertEquals(SidebarPolicy.AUTOMATIC, fresh.sidebarPolicy)
         assertEquals(InspectorPolicy.AUTOMATIC, fresh.inspectorPolicy)
-        assertTrue("the frame time is reported until it is switched off", fresh.frameTime)
+        assertFalse("the diagnostics readout is off until switched on", fresh.frameTime)
         assertEquals(PenStream.AUTOMATIC, fresh.penStream)
     }
 

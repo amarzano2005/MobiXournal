@@ -284,27 +284,30 @@ private fun SidebarBody(
                         onMovePages = onMovePages,
                         onInsertPage = onInsertPage,
                     )
-                    SidebarSelectionBarSection(
-                        tab = tab,
-                        selection = selection,
-                        onRemovePages = onRemovePages,
-                        onCopyPages = onCopyPages,
-                        onCutPages = onCutPages,
-                        onPastePages = onPastePages,
-                        canPastePages = canPastePages,
-                    )
-                    SidebarPagesActionBar(
-                        canMoveUp = tab.pageCount > 1 && current > 0,
-                        canMoveDown = tab.pageCount > 1 && current < tab.pageCount - 1,
-                        canDuplicate = tab.pageCount > 0,
-                        canAdd = tab.pageCount > 0,
-                        canDelete = tab.pageCount > 1,
-                        onMoveUp = { onMovePage(current, current - 1) },
-                        onMoveDown = { onMovePage(current, current + 1) },
-                        onDuplicate = { onDuplicatePage(current) },
-                        onAdd = { onInsertPage(current) },
-                        onDelete = { onRemovePage(current) },
-                    )
+                    if (selection.pages.size > 1) {
+                        SidebarSelectionBarSection(
+                            tab = tab,
+                            selection = selection,
+                            onRemovePages = onRemovePages,
+                            onCopyPages = onCopyPages,
+                            onCutPages = onCutPages,
+                            onPastePages = onPastePages,
+                            canPastePages = canPastePages,
+                        )
+                    } else {
+                        SidebarPagesActionBar(
+                            canMoveUp = tab.pageCount > 1 && current > 0,
+                            canMoveDown = tab.pageCount > 1 && current < tab.pageCount - 1,
+                            canDuplicate = tab.pageCount > 0,
+                            canAdd = tab.pageCount > 0,
+                            canDelete = tab.pageCount > 1,
+                            onMoveUp = { onMovePage(current, current - 1) },
+                            onMoveDown = { onMovePage(current, current + 1) },
+                            onDuplicate = { onDuplicatePage(current) },
+                            onAdd = { onInsertPage(current) },
+                            onDelete = { onRemovePage(current) },
+                        )
+                    }
                 }
             }
         }
