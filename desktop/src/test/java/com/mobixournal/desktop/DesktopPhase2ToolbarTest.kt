@@ -173,10 +173,10 @@ class DesktopPhase2ToolbarTest {
             val bytes = requireNotNull(scene.render().encodeToData()?.bytes)
             assertNotNull(bytes)
             val img = ImageIO.read(ByteArrayInputStream(bytes))
-            // Directly below the 24 dp MenuBar sits the EntryScreen background (glass), NOT a toolbar divider/tab bar.
+            // Directly below the 24 dp MenuBar sits the EntryScreen desk surface, NOT a toolbar divider/tab bar.
             val belowMenuY = MenuBarMetrics.height.value.toInt() + 18
             assertEquals(
-                DesktopTheme.glass.toArgb() and 0xFFFFFF,
+                DesktopTheme.desk.toArgb() and 0xFFFFFF,
                 img.getRGB(500, belowMenuY) and 0xFFFFFF,
             )
         } finally {

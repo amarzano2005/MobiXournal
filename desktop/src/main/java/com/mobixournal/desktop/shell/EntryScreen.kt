@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,124 +35,108 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.desktop.io.DesktopDocuments
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopGroupBox
+import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the window shows with **nothing open** — at startup, and after the last tab is closed.
+ * Classic GTK3 centered workstation entry card shown when no document is open.
  *
- * Three doors in **three columns**: the commands (start a sheet, open one), the sheet itself drawn as the
- * page it will be — the reader's own size and ruling, through the painter the page list uses — and the
- * notebooks opened lately as a grid of cards whose face is their first page. A single centred stack left a
- * 3440 px desk as three small objects in the middle of a hole; the columns are what spreads them across the
- * width while staying one block on a laptop's 1100. Below [NARROW_DESK_DP] the three columns become one, so
- * a small window scrolls instead of clipping.
- *
- * The cards are **surfaces of this window** — the 8 dp [DesktopTheme.surfaceShape], the panel's own fill and
- * one hairline — not a picture floating in a halo. Twenty-six concentric white rings around every thumbnail
- * read as a sticker rather than a lift (`docs/desktop-ui-layout.md` §1), and they cost the paper 12 dp of its
- * own preview on every side.
+ * Keeps primary actions (`New Notebook`, `Open File…`, `Import PDF…`, optional `Recovery`) in a
+ * crisp left sidebar column and structured `Recent documents` rows on the right, stacking cleanly
+ * on narrow windows.
  */
 @Composable
-internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
+internal fun EntryScreen(
+    state: DesktopShellState,
+    onOpen: () -> Unit,
+    onImportPdf: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
-    // The recents live in the settings file, which is not Compose state: the counter a landed open bumps is
-    // what tells this screen that the list it remembers has changed.
     val revision = DesktopOpens.recentsRevision
     val cards = remember(revision, state) { state.entryCards() }
-    // The last run's unsaved documents are **offered**, never adopted behind the reader's back: one
-    // badged card each, and *Restore last session* under the button that starts a fresh sheet.
-    val pendingSession = cards.any { it.fromPreviousSession }
-    val (pageW, pageH) = state.defaultPageSize
-    val sheet = remember(pageW, pageH) {
-        DesktopDocuments.blankPage(pageW, pageH)
-    }
-    // The screen wears the **band's own fill**: with nothing open there is no page and no desk to show, so
-    // the window is one surface from the header to the status bar, and only the cards sit on it. A black
-    // floor there read as a hole between two bands.
-    Box(Modifier.fillMaxSize().background(DesktopTheme.glass)) {
+    val pendingCards = remember(cards) { cards.filter { it.fromPreviousSession } }
+
+    Box(Modifier.fillMaxSize().background(DesktopTheme.desk)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // The block scrolls as a whole and is centred while it fits: a 700 dp-tall window could not
-            // reach the third row of cards, because the grid's own overflow was clipped by the window.
             val room = maxHeight
-            // Read once, outside the column's own scope: `maxWidth` there would be the column's name, not the
-            // window's, and the two are not the same question.
             val deskWidth = maxWidth
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = room)
-                    .padding(horizontal = 32.dp, vertical = 32.dp),
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Keep desktop card density constant across wide monitors and spend extra width on columns.
-                val wide = deskWidth > WIDE_DESK_DP.dp
-                val start = @Composable { modifier: Modifier ->
-                    StartColumn(
-                        modifier = modifier,
-                        onNew = { state.startFreshSession() },
-                        onOpen = onOpen,
-                        onRestore = if (pendingSession) ({ state.restoreLastSession() }) else null,
-                    )
-                }
-                val heroCard = @Composable { modifier: Modifier ->
-                    SheetCard(
-                        key = "new-sheet:${pageW}x${pageH}",
-                        widthDp = HERO_WIDTH_DP,
-                        caption = "New sheet",
-                        modifier = modifier,
-                        load = { renderPageBitmap(sheet, HERO_WIDTH_DP / sheet.width.toFloat()) },
-                        onClick = { state.startFreshSession() },
-                    )
-                }
-                val recents = @Composable {
-                    EntryColumn(
-                        cards,
-                        cardWidthDp = RECENT_WIDTH_DP,
-                        columns = if (wide) WIDE_RECENT_COLUMNS else RECENT_COLUMNS,
-                        onOpenCard = { card -> state.openEntry(card, scope) },
-                        onRemoveCard = { card -> state.forgetEntry(card) },
-                    )
-                }
-                if (deskWidth < NARROW_DESK_DP.dp) {
-                    Column(
-                        modifier = Modifier.widthIn(max = ENTRY_MAX_WIDTH_DP.dp).fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        start(Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(24.dp))
-                        heroCard(Modifier)
-                        Spacer(Modifier.height(24.dp))
-                        recents()
+                val cardModifier = Modifier
+                    .widthIn(max = ENTRY_CARD_MAX_WIDTH_DP.dp)
+                    .fillMaxWidth()
+                    .glassSurface(fill = DesktopTheme.glass, cornerRadius = DesktopTheme.surfaceRadius)
+                val dividerColor = DesktopTheme.borderSubtle
+                if (deskWidth < NARROW_CARD_DP.dp) {
+                    Column(cardModifier) {
+                        EntryActionsPane(
+                            modifier = Modifier.fillMaxWidth(),
+                            pendingCards = pendingCards,
+                            onNew = { state.startFreshSession() },
+                            onOpen = onOpen,
+                            onImportPdf = onImportPdf,
+                            onRestore = { state.restoreLastSession() },
+                            onDiscardRecovery = { pendingCards.forEach { state.forgetEntry(it) } },
+                        )
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(dividerColor))
+                        RecentDocumentsPane(
+                            cards = cards,
+                            modifier = Modifier.fillMaxWidth(),
+                            onOpenCard = { card -> state.openEntry(card, scope) },
+                            onRemoveCard = { card -> state.forgetEntry(card) },
+                        )
                     }
                 } else {
                     Row(
-                        modifier = Modifier.widthIn(max = if (wide) WIDE_MAX_WIDTH_DP.dp else ENTRY_MAX_WIDTH_DP.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        cardModifier.drawBehind {
+                            val x = ACTIONS_WIDTH_DP.dp.toPx()
+                            val stroke = 1.dp.toPx()
+                            drawLine(dividerColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+                        },
                     ) {
-                        start(Modifier.width(START_COLUMN_WIDTH_DP.dp))
-                        Spacer(Modifier.width(COLUMN_GAP_DP.dp))
-                        heroCard(Modifier)
-                        Spacer(Modifier.width(COLUMN_GAP_DP.dp))
-                        recents()
+                        EntryActionsPane(
+                            modifier = Modifier.width(ACTIONS_WIDTH_DP.dp),
+                            pendingCards = pendingCards,
+                            onNew = { state.startFreshSession() },
+                            onOpen = onOpen,
+                            onImportPdf = onImportPdf,
+                            onRestore = { state.restoreLastSession() },
+                            onDiscardRecovery = { pendingCards.forEach { state.forgetEntry(it) } },
+                        )
+                        RecentDocumentsPane(
+                            cards = cards,
+                            modifier = Modifier.weight(1f),
+                            onOpenCard = { card -> state.openEntry(card, scope) },
+                            onRemoveCard = { card -> state.forgetEntry(card) },
+                        )
                     }
                 }
             }
@@ -162,105 +144,124 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
     }
 }
 
-/**
- * The first column: what the reader can do, above the keys that do it.
- *
- * The commands are the window's one button ([DesktopButton]), full width so the stack reads as one column
- * and not as three chips of three widths — the entry screen used to grow its own capsule `EntryButton`,
- * which was the only place in the app where a commit wore the tablet's glass.
- */
 @Composable
-private fun StartColumn(
+private fun EntryActionsPane(
     modifier: Modifier,
+    pendingCards: List<EntryCard>,
     onNew: () -> Unit,
     onOpen: () -> Unit,
-    onRestore: (() -> Unit)?,
+    onImportPdf: () -> Unit,
+    onRestore: () -> Unit,
+    onDiscardRecovery: () -> Unit,
 ) {
-    Column(modifier) {
-        Text("MobiXournal", color = DesktopTheme.ink, style = DesktopTheme.title)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Start a sheet, or pick up a notebook where you left it.",
-            color = DesktopTheme.inkSecondary,
-            style = DesktopTheme.body,
-        )
-        Spacer(Modifier.height(14.dp))
-        DesktopGroupBox("Start", itemSpacing = 8.dp) {
-            EntryCommand("New sheet", ChromeGlyph.NEW, DesktopButtonVariant.Primary, onNew)
-            if (onRestore != null) {
-                EntryCommand("Restore last session", ChromeGlyph.RESTORE, DesktopButtonVariant.Secondary, onRestore)
+    Column(
+        modifier = modifier.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("MobiXournal", color = DesktopTheme.ink, style = DesktopTheme.title)
+            Text(
+                "Note-taking & PDF Annotation",
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.label,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EntryActionButton("New Notebook", "Ctrl+N", DesktopChromeGlyph.NEW, DesktopButtonVariant.Primary, onNew)
+            EntryActionButton("Open File\u2026", "Ctrl+O", DesktopChromeGlyph.OPEN, DesktopButtonVariant.Secondary, onOpen)
+            EntryActionButton("Import PDF\u2026", null, DesktopChromeGlyph.PDF, DesktopButtonVariant.Secondary, onImportPdf)
+        }
+        if (pendingCards.isNotEmpty()) {
+            val noun = if (pendingCards.size == 1) "document" else "documents"
+            DesktopGroupBox("Recovery", itemSpacing = 8.dp) {
+                Text(
+                    "${pendingCards.size} unsaved $noun from the previous session.",
+                    color = DesktopTheme.inkSecondary,
+                    style = DesktopTheme.label,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DesktopButton(
+                        label = "Restore",
+                        variant = DesktopButtonVariant.Secondary,
+                        minHeight = 26.dp,
+                        style = DesktopTheme.label,
+                        modifier = Modifier.weight(1f),
+                        onClick = onRestore,
+                    )
+                    DesktopButton(
+                        label = "Discard",
+                        variant = DesktopButtonVariant.Destructive,
+                        minHeight = 26.dp,
+                        style = DesktopTheme.label,
+                        modifier = Modifier.weight(1f),
+                        onClick = onDiscardRecovery,
+                    )
+                }
             }
-            EntryCommand("Open…", ChromeGlyph.OPEN, DesktopButtonVariant.Secondary, onOpen)
-            Text("Ctrl+N · Ctrl+O", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         }
     }
 }
 
-/** A door of the first column: the header's own glyph for the command, then the words. */
 @Composable
-private fun EntryCommand(
+private fun EntryActionButton(
     label: String,
-    glyph: ChromeGlyph,
+    shortcut: String?,
+    glyph: DesktopChromeGlyph,
     variant: DesktopButtonVariant,
     onClick: () -> Unit,
 ) {
-    val ink = if (variant == DesktopButtonVariant.Primary) DesktopTheme.onAccent else DesktopTheme.inkSecondary
+    val primary = variant == DesktopButtonVariant.Primary
+    val glyphColor = if (primary) DesktopTheme.onAccent else DesktopTheme.chromeInk
+    val hintColor = if (primary) DesktopTheme.onAccent.copy(alpha = 0.80f) else DesktopTheme.inkMuted
     DesktopButton(
         label = label,
-        onClick = onClick,
         variant = variant,
         modifier = Modifier.fillMaxWidth(),
-        minHeight = 36.dp,
-        style = DesktopTheme.tab,
+        minHeight = 32.dp,
+        style = DesktopTheme.body,
+        onClick = onClick,
         leadingIcon = {
-            Canvas(Modifier.size(16.dp)) { drawChromeGlyph(glyph, ink) }
+            Canvas(Modifier.size(15.dp)) { drawDesktopChromeGlyph(glyph, glyphColor) }
+        },
+        trailing = shortcut?.let {
+            {
+                Text(
+                    text = it,
+                    color = hintColor,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         },
     )
 }
 
-/**
- * The third column: the documents the last run left unsaved, then the notebooks opened lately, three to a
- * line.
- *
- * The session's cards come **first** because they carry the newest work there is, and a recent the same
- * snapshot already stands for is left out ([entryCards]). With none, the column is one sentence rather
- * than an empty grid: a heading over nothing reads as a list that failed to load, and the reader's next
- * move is the Open button either way.
- */
 @Composable
-private fun EntryColumn(
+private fun RecentDocumentsPane(
     cards: List<EntryCard>,
-    cardWidthDp: Float,
-    columns: Int,
+    modifier: Modifier,
     onOpenCard: (EntryCard) -> Unit,
     onRemoveCard: (EntryCard) -> Unit,
 ) {
-    val perLine = minOf(columns, cards.size).coerceAtLeast(1)
-    val contentWidth = (cardWidthDp * perLine + RECENT_GAP_DP * (perLine - 1)).dp + 26.dp
-    DesktopGroupBox(
-        title = "Recent Notebooks",
-        modifier = Modifier.width(contentWidth.coerceAtLeast(240.dp)),
-        itemSpacing = 12.dp,
-    ) {
-        if (cards.isEmpty()) {
-            Text(
-                "No notebooks yet. Use Open… to pick a .xopp or .mobix file.",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.body,
-            )
-            return@DesktopGroupBox
-        }
-        cards.chunked(perLine).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(RECENT_GAP_DP.dp)) {
-                line.forEach { card ->
-                    SheetCard(
-                        key = "${card.id}:${card.file.lastModified()}:$cardWidthDp",
-                        widthDp = cardWidthDp,
-                        caption = card.title,
-                        fromSession = card.fromPreviousSession,
+    Box(modifier.padding(20.dp)) {
+        DesktopGroupBox("Recent documents", itemSpacing = 2.dp) {
+            if (cards.isEmpty()) {
+                Text(
+                    "No recent documents yet. Create a new notebook or open an existing .mobix or .xopp file.",
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.body,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            } else {
+                cards.forEachIndexed { index, card ->
+                    if (index > 0) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.borderSubtle.copy(alpha = 0.55f)))
+                    }
+                    RecentDocumentRow(
+                        card = card,
+                        onOpen = { onOpenCard(card) },
                         onRemove = { onRemoveCard(card) },
-                        load = { firstPageOf(card, cardWidthDp) },
-                        onClick = { onOpenCard(card) },
                     )
                 }
             }
@@ -268,125 +269,139 @@ private fun EntryColumn(
     }
 }
 
-/**
- * One card: the sheet's own picture, its name, and the window's surface under both.
- *
- * The preview is painted **off the UI thread** and kept — a card is a full page render, and six of them
- * inside composition would be six page paints on the frame the screen appears in. Until one lands the card
- * keeps the bare panel fill, which is what an empty sheet of a tile looks like, not a hole.
- *
- * The `×` is **not** painted until the pointer or the keyboard arrives: a red badge on every card made the
- * grid read as a row of errors, and the remove mark is not what a notebook is. Hovering lifts the rim to
- * [DesktopTheme.borderStrong] over a [DesktopTheme.hoverSlot] step, the same two states a control has.
- */
 @Composable
-private fun SheetCard(
-    key: String,
-    widthDp: Float,
-    caption: String,
-    /** A document the last run left unsaved: it wears the restore badge in its top-left corner. */
-    fromSession: Boolean = false,
-    /** The card's `×`, or null for the sheet to start — there is nothing to remove there. */
-    onRemove: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    load: suspend () -> ImageBitmap?,
-    onClick: () -> Unit,
+private fun RecentDocumentRow(
+    card: EntryCard,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
 ) {
-    var preview by remember(key) { mutableStateOf(PREVIEWS[key]) }
-    LaunchedEffect(key) {
+    val previewKey = "${card.id}:${card.file.lastModified()}:row"
+    var preview by remember(previewKey) { mutableStateOf(PREVIEWS[previewKey]) }
+    LaunchedEffect(previewKey) {
         if (preview != null) return@LaunchedEffect
-        val painted = withContext(PREVIEW_PAINT) { runCatching { load() }.getOrNull() }
+        val painted = withContext(PREVIEW_PAINT) { runCatching { firstPageOf(card, 52f) }.getOrNull() }
         if (painted != null) {
-            PREVIEWS[key] = painted
+            PREVIEWS[previewKey] = painted
             preview = painted
         }
     }
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
-    val rim = if (hovered || focused) DesktopTheme.borderStrong else DesktopTheme.hairline
-    Column(modifier.width(widthDp.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .width(widthDp.dp)
-                .aspectRatio(SHEET_ASPECT)
-                .clip(DesktopTheme.surfaceShape)
-                .background(DesktopTheme.popupSurface, DesktopTheme.surfaceShape)
-                .background(
-                    if (hovered) DesktopTheme.hoverSlot else Color.Transparent,
-                    DesktopTheme.surfaceShape,
-                )
-                .border(1.dp, rim, DesktopTheme.surfaceShape)
-                .hoverable(interactions)
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            // The paper fills the card: no inset for a halo, so a 100 dp recent shows a 100 dp page.
-            preview?.let { bitmap ->
-                Canvas(Modifier.fillMaxSize()) {
-                    drawImage(
-                        image = bitmap,
-                        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                    )
-                }
-            }
-            // The two marks that sit **on** the card: the session badge at the top-left, the remove mark at
-            // the top-right. The badge stays put under the pointer — it says *this card is the last run's
-            // work*, which hovering does not change — and the remove mark answers the pointer alone.
-            if (fromSession) {
-                SessionBadge(Modifier.align(Alignment.TopStart).padding(6.dp))
-            }
-            if (onRemove != null && (hovered || focused)) {
-                RemoveButton(onRemove, Modifier.align(Alignment.TopEnd).padding(2.dp))
-            }
-        }
-        Spacer(Modifier.height(6.dp))
+    val ext = card.file.extension.lowercase(Locale.ROOT)
+    val folderPath = remember(card.file) { abbreviateFolderPath(card.file.parentFile) }
+    val relativeDate = remember(card.file.lastModified()) { formatRelativeModified(card.file.lastModified()) }
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(DesktopTheme.controlShape)
+            .hoverFill(DesktopTheme.controlShape)
+            .hoverable(interactions)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onOpen,
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        RecentDocumentThumbnail(preview = preview, highlighted = hovered || focused)
+        RecentDocumentMeta(card = card, ext = ext, folderPath = folderPath, modifier = Modifier.weight(1f))
         Text(
-            text = caption,
-            color = DesktopTheme.inkSecondary,
+            text = relativeDate,
+            color = DesktopTheme.inkMuted,
             style = DesktopTheme.label,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // Left-aligned with the paper's own left edge, which is the card's: there is no spread to clear.
-            modifier = Modifier.width(widthDp.dp),
+            softWrap = false,
         )
-    }
-}
-
-/**
- * The mark on a document the last run left unsaved: a clock turned back in floating glass, in the card's
- * top-left corner. It is the picture *Restore last session* wears — one mark, one idea.
- */
-@Composable
-private fun SessionBadge(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(SESSION_BADGE_DP.dp)
-            .background(DesktopTheme.floating, CircleShape)
-            .border(1.dp, DesktopTheme.hairline, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(SESSION_BADGE_GLYPH_DP.dp)) {
-            drawChromeGlyph(ChromeGlyph.RESTORE, DesktopTheme.ink)
+        Box(Modifier.size(REMOVE_TOUCH_DP.dp), contentAlignment = Alignment.Center) {
+            if (hovered || focused) {
+                RemoveButton(onRemove)
+            }
         }
     }
 }
 
-/**
- * A card's `×` on the sheet's top-right corner: the notebook leaves the entry screen.
- *
- * Invisible until the card is hovered or focused, so nothing on this screen is red at rest; then it is one
- * 22 dp control with the 4 dp hover step, in the chrome's own ink rather than a warning colour.
- */
 @Composable
-private fun RemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun RecentDocumentMeta(
+    card: EntryCard,
+    ext: String,
+    folderPath: String,
+    modifier: Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = card.title,
+                color = DesktopTheme.ink,
+                style = DesktopTheme.body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (ext.isNotEmpty()) {
+                Text(
+                    text = ".$ext",
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                        .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+            if (card.fromPreviousSession) {
+                Text(
+                    text = "Recovered",
+                    color = DesktopTheme.guide,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        if (folderPath.isNotEmpty()) {
+            Text(
+                text = folderPath,
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentDocumentThumbnail(preview: ImageBitmap?, highlighted: Boolean) {
     Box(
-        modifier = modifier
+        Modifier
+            .width(26.dp)
+            .height(34.dp)
+            .background(DesktopTheme.popupSurface)
+            .border(1.dp, if (highlighted) DesktopTheme.border else DesktopTheme.borderSubtle),
+    ) {
+        preview?.let { bitmap ->
+            Canvas(Modifier.fillMaxSize()) {
+                drawImage(bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoveButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
             .size(REMOVE_TOUCH_DP.dp)
             .clip(DesktopTheme.controlShape)
             .hoverFill(DesktopTheme.controlShape)
@@ -394,15 +409,38 @@ private fun RemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(REMOVE_GLYPH_DP.dp)) {
-            drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+            drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
         }
     }
 }
 
-/**
- * The card's first page, at [widthDp] wide — the **snapshot** for a document the last run left unsaved,
- * so the card shows the page as those edits left it. The archive is opened, rendered and closed again.
- */
+private fun abbreviateFolderPath(folder: File?): String {
+    if (folder == null) return ""
+    val raw = folder.path
+    val home = System.getProperty("user.home").orEmpty()
+    return if (home.isNotEmpty() && raw.startsWith(home, ignoreCase = true)) {
+        "~" + raw.substring(home.length)
+    } else {
+        raw
+    }
+}
+
+private fun formatRelativeModified(lastModifiedMs: Long): String {
+    if (lastModifiedMs <= 0L) return ""
+    val diffMs = (System.currentTimeMillis() - lastModifiedMs).coerceAtLeast(0L)
+    val minutes = diffMs / 60_000L
+    val hours = minutes / 60L
+    val days = hours / 24L
+    return when {
+        minutes < 2L -> "Just now"
+        minutes < 60L -> "${minutes}m ago"
+        hours < 24L -> "${hours}h ago"
+        days == 1L -> "Yesterday"
+        days < 7L -> "${days}d ago"
+        else -> SimpleDateFormat("MMM d", Locale.ENGLISH).format(Date(lastModifiedMs))
+    }
+}
+
 private suspend fun firstPageOf(card: EntryCard, widthDp: Float): ImageBitmap? {
     val pending = card.recovery
     val document = runCatching {
@@ -418,14 +456,9 @@ private suspend fun firstPageOf(card: EntryCard, widthDp: Float): ImageBitmap? {
     }
 }
 
-/**
- * The lane previews are painted on: one, because a page render walks the document it shares with whatever
- * else asks, and a card does not need two at once (`PageSidebar`'s thumbnails narrow the same pool).
- */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 private val PREVIEW_PAINT = Dispatchers.Default.limitedParallelism(1)
 
-/** Bounded LRU cache of painted preview cards (max 32 entries) to avoid unbounded heap growth. */
 private const val MAX_PREVIEW_CACHE_ENTRIES = 32
 private val PREVIEWS: MutableMap<String, ImageBitmap> = java.util.Collections.synchronizedMap(
     object : java.util.LinkedHashMap<String, ImageBitmap>(MAX_PREVIEW_CACHE_ENTRIES, 0.75f, true) {
@@ -434,46 +467,8 @@ private val PREVIEWS: MutableMap<String, ImageBitmap> = java.util.Collections.sy
     },
 )
 
-/** The badge a previous-session card carries, and the mark inside it. */
-private const val SESSION_BADGE_DP = 20f
-
-private const val SESSION_BADGE_GLYPH_DP = 12f
-
-/** A card's remove mark: one 22 dp control, and the glyph inside it. */
 private const val REMOVE_TOUCH_DP = 22f
-
-private const val REMOVE_GLYPH_DP = 12f
-
-/** The block's own bound: three columns that stay one block on a laptop and do not stretch on a 3440 px desk. */
-private const val ENTRY_MAX_WIDTH_DP = 1000f
-
-/** Below this the three columns become one: a 976 dp window is where the block stops fitting side by side. */
-private const val NARROW_DESK_DP = 976f
-
-/** Between the commands and the sheet, and between the sheet and the grid. */
-private const val COLUMN_GAP_DP = 44f
-
-/** The commands' column: a title, one sentence and two buttons, so it is read as one paragraph. */
-private const val START_COLUMN_WIDTH_DP = 264f
-
-/** The sheet to start: the widest card on the screen, because it is the thing to click first. */
-private const val HERO_WIDTH_DP = 236f
-
-/** A recent notebook's card, and how many fit on a line of the third column. */
-private const val RECENT_WIDTH_DP = 100f
-
-private const val RECENT_COLUMNS = 3
-
-private const val RECENT_GAP_DP = 12f
-
-/** Above this the recents grid shows more columns while card dimensions stay fixed at desktop density. */
-private const val WIDE_DESK_DP = 1400f
-
-/** The wide block's bound so extra columns sit comfortably without stretching cards. */
-private const val WIDE_MAX_WIDTH_DP = 1280f
-
-/** Additional recent cards per line when the desk has room. */
-private const val WIDE_RECENT_COLUMNS = 5
-
-/** Paper's proportions, so a card is the shape of the page it previews. */
-private const val SHEET_ASPECT = 0.707f
+private const val REMOVE_GLYPH_DP = 11f
+private const val ENTRY_CARD_MAX_WIDTH_DP = 800f
+private const val NARROW_CARD_DP = 680f
+private const val ACTIONS_WIDTH_DP = 248f

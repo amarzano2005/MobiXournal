@@ -6,9 +6,18 @@ import com.mobixournal.desktop.shell.cancelClose
 import com.mobixournal.desktop.shell.confirmCloseDiscard
 import com.mobixournal.desktop.shell.requestCloseSave
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -17,21 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.settings.DesktopTheme
 
 /**
- * The one question the window asks before it can lose work: **save, discard or cancel**.
+ * GNOME HIG / Classic GTK3 confirmation dialog before closing a tab with unsaved edits.
  *
- * It is a modal like every other ([DesktopDialogFrame]) — the window's scrim, the opaque popup surface,
- * the compact width — with the accent on Save, because Save is the answer that keeps the work; a dialog
- * that made destruction the bright button would be a dialog that deletes notebooks. `Discard` is the
- * refusal red, never the document red: it takes the edits away, which is what that colour is for
- * (`docs/interface-contract.md` §2). The three labels are the same three words everywhere in the product,
- * in English, and the body names the tab so the reader knows which document is at stake when the window is
- * closing and several are open.
- *
- * [CloseDialogHost] is the shell's half: it answers the state's [DesktopShellState.closeRequest] while the
- * window is asking and holds the card for its exit on the family's spring — the state clears the request
- * the instant a button is pressed, and without the hold the card would vanish between two frames.
+ * Isolates `Discard` on the far left (neutral bevel at rest, danger accent on hover/press) and
+ * groups `Cancel` + primary `Save` on the right.
  */
 @Composable
 internal fun CloseConfirmDialog(
@@ -42,17 +46,40 @@ internal fun CloseConfirmDialog(
     modifier: Modifier = Modifier,
 ) {
     DesktopDialogFrame(
-        title = "Save your changes?",
-        width = DialogWidth.Compact,
-        subtitle = "“$tabTitle” has edits that are not in the file yet.",
+        title = "Save changes?",
+        width = DialogWidth.Standard,
+        subtitle = null,
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
-            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
             DesktopButton(label = "Discard", variant = DesktopButtonVariant.Destructive, onClick = onDiscard)
+            Spacer(Modifier.weight(1f))
+            DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
             DesktopButton(label = "Save", variant = DesktopButtonVariant.Primary, onClick = onSave)
         },
-    ) {}
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Canvas(Modifier.padding(top = 2.dp).size(24.dp)) {
+                drawDesktopChromeGlyph(DesktopChromeGlyph.WARNING, DesktopTheme.guide)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Save changes to \u201C$tabTitle\u201D before closing?",
+                    color = DesktopTheme.ink,
+                    style = DesktopTheme.heading,
+                )
+                Text(
+                    text = "Your unsaved edits will be lost if you close without saving.",
+                    color = DesktopTheme.inkSecondary,
+                    style = DesktopTheme.body,
+                )
+            }
+        }
+    }
 }
 
 /** The shell's overlay: the card, held for the exit the spring draws — the frame draws its own scrim. */

@@ -38,6 +38,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -75,6 +77,7 @@ internal fun <T> DesktopComboBox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 28.dp,
+    linked: Boolean = false,
     alignMenuEnd: Boolean = false,
     maxMenuHeight: Dp = 240.dp,
     minMenuWidth: Dp = 150.dp,
@@ -101,6 +104,7 @@ internal fun <T> DesktopComboBox(
             open = open,
             enabled = enabled,
             height = height,
+            linked = linked,
             onToggle = { if (enabled) open = !open && guard.mayOpen(Unit) },
             onStep = { delta ->
                 if (enabled && options.isNotEmpty()) {
@@ -147,6 +151,7 @@ private fun DesktopComboTrigger(
     open: Boolean,
     enabled: Boolean,
     height: Dp,
+    linked: Boolean,
     onToggle: () -> Unit,
     onStep: (Int) -> Unit,
     onSize: (IntSize) -> Unit,
@@ -165,20 +170,35 @@ private fun DesktopComboTrigger(
     }
     val borderColor = if (focused && enabled) DesktopTheme.accent else DesktopTheme.border
     val showBevel = enabled && !open && !pressed
+    val bevelColor = DesktopTheme.bevelHighlight
+    val shapeMod = if (linked) {
+        Modifier
+            .background(fill)
+            .drawBehind {
+                if (showBevel) {
+                    val stroke = 1.dp.toPx()
+                    drawLine(bevelColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), strokeWidth = stroke)
+                }
+            }
+            .then(if (focused && enabled) Modifier.border(1.dp, DesktopTheme.accent) else Modifier)
+    } else {
+        Modifier
+            .clip(DesktopTheme.controlShape)
+            .background(fill, DesktopTheme.controlShape)
+            .then(
+                if (showBevel) {
+                    Modifier.gtkBevelBorder(borderColor, bevelColor, DesktopTheme.controlRadius)
+                } else {
+                    Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
+                },
+            )
+    }
 
     Row(
         Modifier
             .height(height)
             .onSizeChanged(onSize)
-            .clip(DesktopTheme.controlShape)
-            .background(fill, DesktopTheme.controlShape)
-            .then(
-                if (showBevel) {
-                    Modifier.gtkBevelBorder(borderColor, DesktopTheme.bevelHighlight, DesktopTheme.controlRadius)
-                } else {
-                    Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
-                },
-            )
+            .then(shapeMod)
             .focusable(enabled)
             .onFocusChanged {
                 focused = it.isFocused
@@ -201,18 +221,21 @@ private fun DesktopComboTrigger(
                 onClick = onToggle,
             )
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(start = 10.dp, end = 7.dp),
+            .padding(
+                start = if (linked) 7.dp else 10.dp,
+                end = if (linked) 5.dp else 7.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             color = DesktopTheme.ink,
-            style = DesktopTheme.body,
+            style = if (height <= 24.dp) DesktopTheme.label else DesktopTheme.body,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(8.dp))
-        Canvas(Modifier.size(12.dp)) {
+        Spacer(Modifier.width(if (linked) 5.dp else 8.dp))
+        Canvas(Modifier.size(if (linked) 10.dp else 12.dp)) {
             drawDesktopChromeGlyph(DesktopChromeGlyph.CHEVRON_DOWN, DesktopTheme.inkSecondary)
         }
     }

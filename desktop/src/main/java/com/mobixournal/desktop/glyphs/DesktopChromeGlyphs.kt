@@ -34,6 +34,7 @@ internal enum class DesktopChromeGlyph {
     CLOSE,
     CHECK,
     INFO,
+    WARNING,
     SEARCH,
     CLEAR,
     ADD,

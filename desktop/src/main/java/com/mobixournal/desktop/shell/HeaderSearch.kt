@@ -1,16 +1,26 @@
 package com.mobixournal.desktop.shell
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -166,3 +176,118 @@ private fun SearchStepButton(glyph: ChromeGlyph, label: String, enabled: Boolean
  * leave the tabs room (200 dp, down from the 284 dp capsule the band used to carry).
  */
 private val SEARCH_FIELD_WIDTH = 200.dp
+
+/**
+ * Full-width Classic GTK3 docked find bar rendered directly below the tab strip and above the
+ * canvas viewport so search never floats over the top edge of the page.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun DockedFindBar(
+    tab: DesktopTab,
+    onQuery: (String) -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val focus = remember(tab) { FocusRequester() }
+    val search = tab.search
+    val canStep = !tab.isSearchPending && search.total > 0
+    Column(Modifier.fillMaxWidth().background(DesktopTheme.glass)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(33.dp)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DesktopTextField(
+                value = tab.searchQuery,
+                onValueChange = onQuery,
+                placeholder = "Search document\u2026",
+                height = 24.dp,
+                typing = true,
+                modifier = Modifier
+                    .width(260.dp)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when {
+                            event.key == Key.Escape -> { onClose(); true }
+                            event.key == Key.Enter && event.isShiftPressed -> { onPrevious(); true }
+                            event.key == Key.Enter || event.key == Key.NumPadEnter -> { onNext(); true }
+                            else -> false
+                        }
+                    },
+                leadingIcon = {
+                    Canvas(Modifier.size(13.dp)) {
+                        drawDesktopChromeGlyph(
+                            DesktopChromeGlyph.SEARCH,
+                            if (tab.searchQuery.isNotBlank()) DesktopTheme.accent else DesktopTheme.inkMuted,
+                        )
+                    }
+                },
+                focusRequester = focus,
+                onClear = { onQuery("") },
+                clearDescription = "Clear search",
+            )
+            if (tab.searchQuery.isNotEmpty()) {
+                DockedFindMatchReadout(tab)
+            }
+            GtkLinkedGroup(height = 24.dp) {
+                GtkLinkedButton(
+                    width = 26.dp,
+                    glyph = DesktopChromeGlyph.CHEVRON_UP,
+                    tooltip = "Previous match",
+                    shortcut = "Shift+Enter",
+                    enabled = canStep,
+                    onClick = onPrevious,
+                )
+                GtkLinkedDivider()
+                GtkLinkedButton(
+                    width = 26.dp,
+                    glyph = DesktopChromeGlyph.CHEVRON_DOWN,
+                    tooltip = "Next match",
+                    shortcut = "Enter",
+                    enabled = canStep,
+                    onClick = onNext,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Esc", color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
+            DesktopIconButton(
+                description = "Close search",
+                tooltip = "Close",
+                shortcut = "Esc",
+                size = 24.dp,
+                onClick = onClose,
+            ) {
+                Canvas(Modifier.size(12.dp)) {
+                    drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.borderSubtle))
+    }
+    LaunchedEffect(tab, tab.searchOpen) {
+        if (tab.searchOpen) focus.requestFocus()
+    }
+}
+
+@Composable
+private fun DockedFindMatchReadout(tab: DesktopTab) {
+    val search = tab.search
+    val statusText = when {
+        tab.isSearchPending -> "Searching\u2026"
+        search.total == 0 -> "No matches"
+        else -> "${search.position} of ${search.total}"
+    }
+    val quiet = tab.isSearchPending || search.total == 0
+    Text(
+        text = statusText,
+        color = if (quiet) DesktopTheme.inkMuted else DesktopTheme.inkSecondary,
+        style = if (quiet) DesktopTheme.label else DesktopTheme.numeric,
+        maxLines = 1,
+        softWrap = false,
+    )
+}

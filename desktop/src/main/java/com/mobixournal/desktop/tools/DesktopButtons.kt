@@ -80,6 +80,7 @@ internal fun DesktopButton(
     minHeight: Dp = 28.dp,
     style: TextStyle = DesktopTheme.body,
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -126,7 +127,9 @@ internal fun DesktopButton(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
+            modifier = if (trailing != null) Modifier.weight(1f) else Modifier,
         )
+        trailing?.invoke()
     }
 }
 
@@ -432,16 +435,20 @@ private fun buttonFace(
             borderWidth = 1.dp
         }
         DesktopButtonVariant.Destructive, DesktopButtonVariant.DestructiveOutline -> {
-            fill = DesktopTheme.danger.copy(
-                alpha = when {
-                    pressed -> DESTRUCTIVE_PRESSED
-                    hovered -> DESTRUCTIVE_HOVER
-                    else -> if (variant == DesktopButtonVariant.DestructiveOutline) 0f else DESTRUCTIVE_REST
-                },
-            )
-            ink = DesktopTheme.danger
-            border = DesktopTheme.danger.copy(alpha = DESTRUCTIVE_BORDER)
+            val active = hovered || pressed
+            fill = when {
+                pressed -> DesktopTheme.danger.copy(alpha = DESTRUCTIVE_PRESSED)
+                hovered -> DesktopTheme.controlHover
+                else -> DesktopTheme.control
+            }
+            ink = if (active || variant == DesktopButtonVariant.DestructiveOutline) {
+                DesktopTheme.danger
+            } else {
+                DesktopTheme.ink
+            }
+            border = if (active) DesktopTheme.danger else DesktopTheme.border
             borderWidth = 1.dp
+            showBevel = enabled && !active
         }
     }
     if (focused && enabled) {
@@ -461,7 +468,4 @@ private fun buttonFace(
 private const val DISABLED_ALPHA = 0.45f
 private const val HOVER_LIFT = 0.10f
 private const val PRESSED_LIFT = 0.18f
-private const val DESTRUCTIVE_REST = 0.14f
-private const val DESTRUCTIVE_HOVER = 0.22f
 private const val DESTRUCTIVE_PRESSED = 0.30f
-private const val DESTRUCTIVE_BORDER = 0.40f

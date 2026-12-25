@@ -23,17 +23,13 @@ import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -43,14 +39,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
-import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.Viewport
-import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.DesktopToolbar
-import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.pointerBarrier
 import java.io.File
 import com.mobixournal.desktop.shell.search.setSearchQuery
 import com.mobixournal.desktop.shell.search.stepSearch
@@ -163,10 +154,18 @@ internal fun DesktopShell(
                 onMove = { from, to -> state.tabs.move(from, to) },
                 onNew = { state.newDocument() },
             )
+            if (activeTab.searchOpen) {
+                DockedFindBar(
+                    tab = activeTab,
+                    onQuery = { query -> state.setSearchQuery(query) },
+                    onNext = { state.stepSearch(forward = true) },
+                    onPrevious = { state.stepSearch(forward = false) },
+                    onClose = { state.closeSearch() },
+                )
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            WorkspaceBody(state, tablet, onOpenPicker)
-            FloatingFindHost(state)
+            WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker)
         }
         StatusBar(
             tab = state.active,
@@ -207,6 +206,7 @@ private fun BoxScope.WorkspaceBody(
     state: DesktopShellState,
     tablet: DesktopTablet?,
     onOpen: () -> Unit,
+    onImportPdf: () -> Unit,
 ) {
     val tab = state.active
     // Whichever of the two owns the window **arrives** rather than replaces: opening a document springs
@@ -219,7 +219,7 @@ private fun BoxScope.WorkspaceBody(
             tab == null && state.failure != null -> Notice(state.failure!!.title, state.failure!!.detail)
             // Nothing open is the window's **entry screen**: a sheet to start, the Open command, and the
             // notebooks opened lately ([EntryScreen]).
-            tab == null -> EntryScreen(state, onOpen)
+            tab == null -> EntryScreen(state, onOpen, onImportPdf)
             // The strips in their lanes, the sidebar and the page: `DesktopWorkspace.kt`.
             else -> PageWorkspace(state, tab, tablet)
         }
@@ -381,40 +381,4 @@ internal fun buildShellMenuBarActions(
         onCheckUpdates = { com.mobixournal.desktop.settings.DesktopUpdates.check() },
         onAbout = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.ABOUT) },
     )
-}
-
-@Composable
-private fun BoxScope.FloatingFindHost(state: DesktopShellState) {
-    val currentTab = state.active ?: return
-    if (!currentTab.searchOpen) return
-    val barrier = pointerBarrier()
-    Row(
-        Modifier
-            .align(Alignment.TopEnd)
-            .padding(top = 12.dp, end = 16.dp)
-            .then(barrier)
-            .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        HeaderSearchField(
-            tab = currentTab,
-            onQuery = { query -> state.setSearchQuery(query) },
-            onNext = { state.stepSearch(forward = true) },
-            onPrevious = { state.stepSearch(forward = false) },
-            onClose = { state.closeSearch() },
-        )
-        DesktopIconButton(
-            description = "Close search",
-            tooltip = "Close",
-            shortcut = "Esc",
-            size = 24.dp,
-            onClick = { state.closeSearch() },
-        ) {
-            Canvas(Modifier.size(12.dp)) {
-                drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
-            }
-        }
-    }
 }

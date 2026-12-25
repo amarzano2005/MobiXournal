@@ -256,6 +256,16 @@ private fun MutableMap<DesktopChromeGlyph, DesktopGlyphArt>.putPageAndWorkspaceG
         ),
     )
     put(
+        DesktopChromeGlyph.WARNING,
+        DesktopGlyphArt(
+            listOf(
+                poly(12f to 3f, 21f to 19.5f, 3f to 19.5f, closed = true),
+                Line(12f, 9f, 12f, 14f),
+                Circle(12f, 17f, 0.9f, filled = true),
+            ),
+        ),
+    )
+    put(
         DesktopChromeGlyph.GITHUB,
         DesktopGlyphArt(
             listOf(

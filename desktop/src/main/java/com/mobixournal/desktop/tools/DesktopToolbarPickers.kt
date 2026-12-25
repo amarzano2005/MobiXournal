@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
@@ -39,6 +40,7 @@ import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.ShapeKind
 import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
+import kotlin.math.roundToInt
 
 internal val TOOLBAR_SHAPE_TOOLS = listOf(
     DesktopTool.LINE,
@@ -69,7 +71,7 @@ internal fun rememberToolbarPopupProvider(): ClampedPopupPositionProvider {
     }
 }
 
-/** Shapes dropdown picker: all 9 shape tools + Triangle/Trapezoid variants (with Scalene Angles dialog) + Polygon sides. */
+/** Shapes dropdown picker: 3x3 tool grid with contextual sub-options for Triangle, Trapezoid, and Polygon. */
 @Composable
 internal fun ShapesToolbarPicker(
     current: DesktopTool,
@@ -78,30 +80,46 @@ internal fun ShapesToolbarPicker(
     onDismiss: () -> Unit,
 ) {
     val provider = rememberToolbarPopupProvider()
+    val hasOptions = current == DesktopTool.TRIANGLE ||
+        current == DesktopTool.TRAPEZOID ||
+        current == DesktopTool.POLYGON
     GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = FloatingSurface) {
         Column(
             Modifier
-                .width(296.dp)
+                .width(304.dp)
                 .glassSurface()
                 .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Shapes", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             TOOLBAR_SHAPE_TOOLS.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { shape ->
+                        val shapeHasOptions = shape == DesktopTool.TRIANGLE ||
+                            shape == DesktopTool.TRAPEZOID ||
+                            shape == DesktopTool.POLYGON
                         ShapePickerCell(shape, shape == current, Modifier.weight(1f)) {
-                            onSelect(shape)
-                            onDismiss()
+                            if (shapeHasOptions && shape != current) {
+                                onSelect(shape)
+                            } else if (shapeHasOptions) {
+                                onDismiss()
+                            } else {
+                                onSelect(shape)
+                                onDismiss()
+                            }
                         }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-            TriangleVariantSection(figures, onSelect, onDismiss)
-            TrapezoidVariantSection(figures, onSelect, onDismiss)
-            PolygonSidesSection(figures, onSelect, onDismiss)
+            if (hasOptions) {
+                when (current) {
+                    DesktopTool.TRIANGLE -> TriangleVariantSection(figures, onSelect, onDismiss)
+                    DesktopTool.TRAPEZOID -> TrapezoidVariantSection(figures, onSelect, onDismiss)
+                    DesktopTool.POLYGON -> PolygonSidesSection(figures, onSelect, onDismiss)
+                    else -> Unit
+                }
+            }
         }
     }
 }
@@ -113,20 +131,32 @@ private fun ShapePickerCell(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val tint = if (active) DesktopTheme.accent else DesktopTheme.chromeInk
+    val tint = if (active) DesktopTheme.ink else DesktopTheme.chromeInk
     Row(
         modifier
             .height(28.dp)
-            .clip(DesktopTheme.popupRowShape)
-            .background(if (active) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.popupRowShape)
-            .hoverFill(DesktopTheme.popupRowShape, active = active)
+            .clip(DesktopTheme.controlShape)
+            .background(if (active) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.controlShape)
+            .border(
+                1.dp,
+                if (active) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.controlShape,
+            )
+            .hoverFill(DesktopTheme.controlShape, active = active)
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Canvas(Modifier.size(14.dp)) { drawToolGlyph(tool.glyph, tint) }
-        Text(tool.label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, style = DesktopTheme.label, maxLines = 1)
+        val shortLabel = if (tool == DesktopTool.DOUBLE_ARROW) "Double" else tool.label
+        Text(
+            text = shortLabel,
+            color = DesktopTheme.ink,
+            style = DesktopTheme.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -136,25 +166,32 @@ private fun TriangleVariantSection(
     onSelect: (DesktopTool) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Triangle", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            SmallLinkAction("Angles…") {
+    DesktopGroupBox("Triangle options", itemSpacing = 6.dp) {
+        TriangleKind.entries.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { kind ->
+                    val picked = figures.shape.triangleKind == kind
+                    CompactVariantChip(kind.label, picked, Modifier.weight(1f)) {
+                        figures.onShape(figures.shape.copy(triangleKind = kind))
+                        onSelect(DesktopTool.TRIANGLE)
+                        onDismiss()
+                    }
+                }
+                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        DesktopButton(
+            label = "Configure angles\u2026",
+            variant = DesktopButtonVariant.Secondary,
+            minHeight = 26.dp,
+            style = DesktopTheme.label,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
                 onSelect(DesktopTool.TRIANGLE)
                 onDismiss()
                 figures.onOpenDialog(DesktopTool.TRIANGLE)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            TriangleKind.entries.forEach { kind ->
-                val picked = figures.shape.triangleKind == kind
-                CompactVariantChip(kind.label, picked, Modifier.weight(1f)) {
-                    figures.onShape(figures.shape.copy(triangleKind = kind))
-                    onSelect(DesktopTool.TRIANGLE)
-                    onDismiss()
-                }
-            }
-        }
+            },
+        )
     }
 }
 
@@ -164,25 +201,30 @@ private fun TrapezoidVariantSection(
     onSelect: (DesktopTool) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Trapezoid", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            SmallLinkAction("Angles…") {
-                onSelect(DesktopTool.TRAPEZOID)
-                onDismiss()
-                figures.onOpenDialog(DesktopTool.TRAPEZOID)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    DesktopGroupBox("Trapezoid options", itemSpacing = 6.dp) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TrapezoidKind.entries.forEach { kind ->
+                val shortLabel = if (kind == TrapezoidKind.RIGHT) "Right" else kind.label
                 val picked = figures.shape.trapezoidKind == kind
-                CompactVariantChip(kind.label, picked, Modifier.weight(1f)) {
+                CompactVariantChip(shortLabel, picked, Modifier.weight(1f)) {
                     figures.onShape(figures.shape.copy(trapezoidKind = kind))
                     onSelect(DesktopTool.TRAPEZOID)
                     onDismiss()
                 }
             }
         }
+        DesktopButton(
+            label = "Configure angles\u2026",
+            variant = DesktopButtonVariant.Secondary,
+            minHeight = 26.dp,
+            style = DesktopTheme.label,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                onSelect(DesktopTool.TRAPEZOID)
+                onDismiss()
+                figures.onOpenDialog(DesktopTool.TRAPEZOID)
+            },
+        )
     }
 }
 
@@ -192,19 +234,35 @@ private fun PolygonSidesSection(
     onSelect: (DesktopTool) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sidesList = (ShapeBuilder.MIN_POLYGON_SIDES..ShapeBuilder.MAX_POLYGON_SIDES).toList()
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("Polygon sides", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        sidesList.chunked(5).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                row.forEach { sides ->
-                    CompactVariantChip(sides.toString(), figures.shape.polygonSides == sides, Modifier.weight(1f)) {
-                        figures.onShape(figures.shape.withPolygonSides(sides))
-                        onSelect(DesktopTool.POLYGON)
-                        onDismiss()
-                    }
+    val quickPresets = listOf(3, 4, 5, 6, 8)
+    DesktopGroupBox("Polygon options", itemSpacing = 6.dp) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Sides", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+            Spacer(Modifier.weight(1f))
+            DesktopSpinBox(
+                value = figures.shape.polygonSides.toDouble(),
+                onValueChange = { next ->
+                    val clamped = next.roundToInt().coerceIn(
+                        ShapeBuilder.MIN_POLYGON_SIDES,
+                        ShapeBuilder.MAX_POLYGON_SIDES,
+                    )
+                    figures.onShape(figures.shape.withPolygonSides(clamped))
+                    onSelect(DesktopTool.POLYGON)
+                },
+                range = ShapeBuilder.MIN_POLYGON_SIDES.toDouble()..ShapeBuilder.MAX_POLYGON_SIDES.toDouble(),
+                step = 1.0,
+                decimals = 0,
+                height = 24.dp,
+                modifier = Modifier.width(72.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            quickPresets.forEach { sides ->
+                CompactVariantChip(sides.toString(), figures.shape.polygonSides == sides, Modifier.weight(1f)) {
+                    figures.onShape(figures.shape.withPolygonSides(sides))
+                    onSelect(DesktopTool.POLYGON)
+                    onDismiss()
                 }
-                repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -212,35 +270,30 @@ private fun PolygonSidesSection(
 
 @Composable
 private fun CompactVariantChip(label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val borderMod = if (active) {
+        Modifier.border(1.dp, DesktopTheme.accent, DesktopTheme.controlShape)
+    } else {
+        Modifier.gtkBevelBorder(DesktopTheme.border, DesktopTheme.bevelHighlight, DesktopTheme.controlRadius)
+    }
     Box(
         modifier
-            .height(24.dp)
+            .height(26.dp)
             .clip(DesktopTheme.controlShape)
             .background(if (active) DesktopTheme.activeSlot else DesktopTheme.control, DesktopTheme.controlShape)
-            .border(1.dp, if (active) DesktopTheme.accent else DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+            .then(borderMod)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (active) DesktopTheme.accent else DesktopTheme.ink,
+            color = DesktopTheme.ink,
             style = DesktopTheme.label,
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun SmallLinkAction(label: String, onClick: () -> Unit) {
-    DesktopTextAction(
-        label = label,
-        onClick = onClick,
-        tone = DesktopTheme.accent,
-        style = DesktopTheme.label,
-        minHeight = 20.dp,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 1.dp),
-    )
 }
 
 /** STEM dropdown picker: Axes, Plot, and Table. */
@@ -325,13 +378,18 @@ internal fun CircuitToolbarPicker(
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     row.forEach { kind ->
                         val picked = kind == currentKind
-                        val tint = if (picked) DesktopTheme.accent else DesktopTheme.chromeInk
+                        val tint = if (picked) DesktopTheme.ink else DesktopTheme.chromeInk
                         Column(
                             Modifier
                                 .width(84.dp)
-                                .clip(DesktopTheme.popupRowShape)
-                                .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.popupRowShape)
-                                .hoverFill(DesktopTheme.popupRowShape, active = picked)
+                                .clip(DesktopTheme.controlShape)
+                                .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.controlShape)
+                                .border(
+                                    1.dp,
+                                    if (picked) DesktopTheme.accent else Color.Transparent,
+                                    DesktopTheme.controlShape,
+                                )
+                                .hoverFill(DesktopTheme.controlShape, active = picked)
                                 .pointerInput(family, kind) {
                                     detectTapGestures {
                                         onPickPart(family, kind)
@@ -344,7 +402,7 @@ internal fun CircuitToolbarPicker(
                             Canvas(Modifier.size(24.dp)) { drawCircuitSymbol(kind, tint) }
                             Text(
                                 text = circuitKindLabel(kind),
-                                color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
+                                color = DesktopTheme.ink,
                                 style = DesktopTheme.label,
                                 maxLines = 1,
                             )

@@ -167,7 +167,7 @@ private fun SpinTextInput(
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.field,
                 maxLines = 1,
-                modifier = Modifier.padding(start = 3.dp),
+                modifier = Modifier.padding(start = 1.dp),
             )
         }
     }
