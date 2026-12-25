@@ -97,14 +97,20 @@ internal fun HeaderAudioPill(
     // The **tab's** audio, not the window's: a take or a clip belongs to the document it was started in.
     val sound = audio.of(tab())
 
+    val engaged = sound.recording || sound.playing || sound.clipName != null || sound.recordingPaused
     Row(
-        // A flat control (`docs/interface-contract.md` §1, §6): the `control` tone, the 4 dp corner and
-        // **one hairline** as its whole edge. The glass capsule's rim and lift are gone — on this band a
-        // second surface around the transport was the last box left over from the capsule header.
         modifier
-            .height(HEADER_CONTROL)
-            .background(DesktopTheme.control, DesktopTheme.controlShape)
-            .padding(horizontal = 4.dp),
+            .height(26.dp)
+            .then(
+                if (engaged) {
+                    Modifier
+                        .background(DesktopTheme.recessed, DesktopTheme.controlShape)
+                        .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(horizontal = if (engaged) 3.dp else 0.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -139,13 +145,13 @@ private fun TransportButtons(
             PillButton(
                 description = "Stop recording",
                 fill = DesktopTheme.danger,
-                tint = Color.White,
+                tint = DesktopTheme.onAccent,
                 onClick = { if (audio.toggleRecord(tab())) onRecordingFinalized() },
             ) { colour, size -> drawRecordStop(colour, size) }
             PillButton(
                 description = if (paused) "Resume recording" else "Pause recording",
                 fill = if (!paused) DesktopTheme.danger else Color.Transparent,
-                tint = Color.White,
+                tint = if (!paused) DesktopTheme.onAccent else DesktopTheme.chromeInk,
                 onClick = { audio.toggleRecordPause(tab()) },
             ) { colour, size ->
                 if (paused) drawPlayTriangle(colour, size) else drawPauseBars(colour, size)
@@ -154,7 +160,7 @@ private fun TransportButtons(
         clipOn -> {
             PillButton(
                 description = if (playing) "Pause playback" else "Play audio",
-                fill = if (playing) DesktopTheme.accent.copy(alpha = 0.25f) else Color.Transparent,
+                fill = if (playing) DesktopTheme.recessed else Color.Transparent,
                 tint = if (playing) DesktopTheme.accent else DesktopTheme.chromeInk,
                 onClick = {
                     onAudioTap()
@@ -163,8 +169,8 @@ private fun TransportButtons(
             ) { colour, size ->
                 if (playing) drawPauseBars(colour, size) else drawPlayTriangle(colour, size)
             }
-            PillButton(description = "Close the audio", onClick = { audio.stopPlayback() }) { colour, _ ->
-                drawChromeGlyph(ChromeGlyph.CLOSE, colour)
+            PillButton(description = "Stop audio", onClick = { audio.stopPlayback() }) { colour, size ->
+                drawRecordStop(colour, size)
             }
         }
         else -> {
@@ -379,13 +385,7 @@ internal fun formatTime(ms: Int): String {
 /** The transport's pen: 1.5 dp of a 16 dp box, the weight the catalogue's chrome paths carry. */
 private const val ICON_STROKE = 0.09f
 
-/** How long a transport button waits under the pointer before its tooltip speaks. */
-private const val TOOLTIP_DELAY_MS = 350L
-
-/** How far under a transport button its tooltip hangs, in pixels. */
-private const val TOOLTIP_OFFSET_PX = 6
-
-/** One transport button's own box: 24 dp inside the 28 dp pill. */
+/** One transport button's own box: 24 dp inside the 26 dp toolbar transport. */
 private val TRANSPORT_BUTTON = 24.dp
 
 /** The one stroke every monoline mark wears. */
@@ -417,10 +417,6 @@ internal fun DrawScope.drawMicrophone(colour: Color, size: Float) {
         strokeWidth = size * ICON_STROKE,
         cap = StrokeCap.Round,
     )
-}
-
-private fun DrawScope.drawRecordDot(colour: Color, size: Float) {
-    drawCircle(colour, radius = size * 0.26f, center = Offset(size / 2f, size / 2f))
 }
 
 private fun DrawScope.drawRecordStop(colour: Color, size: Float) {

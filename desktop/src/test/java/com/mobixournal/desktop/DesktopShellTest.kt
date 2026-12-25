@@ -122,9 +122,9 @@ class DesktopShellTest {
         val source = File(sourceRoot(), "shell/TabStrip.kt").readText()
         val row = source.substring(source.indexOf("fun TabStrip("))
         val scroll = row.indexOf("horizontalScroll(rememberScrollState()")
-        assertTrue("the tabs live in a horizontal scroll", scroll >= 0)
+        assertTrue("the tabs live in a horizontal scroll", scroll >= 0 || row.contains("horizontalScroll(scroll,"))
         assertTrue("and share the band with the +", row.contains("weight(1f, fill = false)"))
-        assertTrue("the + stands after the scroll row, not inside it", row.indexOf("AddTabButton(onNew)") > scroll)
+        assertTrue("the + stands after the scroll row, not inside it", row.indexOf("AddTabButton(onNew)") > row.indexOf("horizontalScroll("))
     }
 
     @Test
@@ -317,13 +317,13 @@ class DesktopShellTest {
         assertEquals("Ctrl+W closes it", 1, state.tabs.size)
 
         state.apply(ShellCommand.TOGGLE_SIDEBAR)
-        assertFalse("Ctrl+B hides the sidebar", state.sidebarVisible)
+        assertFalse("F12 hides the sidebar", state.sidebarVisible)
 
         state.tabs.closeAll()
 
         var picked = false
         assertTrue(
-            "Ctrl+T opens the picker with nothing open — the shortcut that gets a first document on screen",
+            "Ctrl+O opens the picker with nothing open — the shortcut that gets a first document on screen",
             state.apply(ShellCommand.OPEN, onOpenPicker = { picked = true }),
         )
         assertTrue("and it really asked for the picker", picked)
@@ -460,8 +460,11 @@ class DesktopShellTest {
                 }
             }
 
-            // The page is in the canvas: a row below the header holds paper.
-            val row = header + 120
+            // The page is in the canvas: a row below the top chrome holds paper.
+            val topChrome = com.mobixournal.desktop.shell.MenuBarMetrics.height.value.toInt() +
+                com.mobixournal.desktop.tools.TOOLBAR_TWO_ROW_HEIGHT.value.toInt() +
+                com.mobixournal.desktop.shell.TAB_BAR_HEIGHT.value.toInt()
+            val row = topChrome + 120
             var paper = 0
             var edge = -1
             for (x in 0 until image.width) {

@@ -4,11 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,14 +40,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.MenuSurface
+import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
@@ -65,11 +62,10 @@ internal object MenuBarMetrics {
 }
 
 /**
- * The classic desktop menu bar (`File / Edit / View / Page / Help`) sitting directly above the tab bar.
+ * The classic GTK3 menu bar (`File / Edit / View / Page / Tools / Help`) at the top of the window.
  *
- * Uses the outer frame tone with no wireframe divider (separating cleanly from the lifted tab bar by
- * tone alone), opens dropdowns on pointer **press**, syncs mouse hover with keyboard highlight, clamps
- * dropdowns inside the window, and hosts compact `Undo / Redo / Find` actions on the right.
+ * Opens dropdowns on pointer **press**, syncs mouse hover with keyboard highlight, highlights the open
+ * top-level item with the accent, and clamps dropdowns inside the window.
  */
 @Composable
 internal fun DesktopMenuBar(
@@ -89,6 +85,7 @@ internal fun DesktopMenuBar(
             .fillMaxWidth()
             .height(MenuBarMetrics.height)
             .bandSurface(DesktopTheme.glass)
+            .bandDivider(BandEdge.BOTTOM)
             .padding(horizontal = MenuBarMetrics.edgePadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -133,67 +130,6 @@ internal fun DesktopMenuBar(
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        MenuBarTrailingUtilities(actions)
-    }
-}
-
-@Composable
-private fun MenuBarTrailingUtilities(actions: DesktopMenuBarActions) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        DesktopIconButton(
-            description = "Undo",
-            onClick = actions.onUndo,
-            size = MenuBarMetrics.actionButton,
-            enabled = actions.canUndo,
-            shortcut = "Ctrl+Z",
-        ) {
-            Canvas(Modifier.size(MenuBarMetrics.actionGlyph)) {
-                drawChromeGlyph(ChromeGlyph.UNDO, if (actions.canUndo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
-            }
-        }
-        DesktopIconButton(
-            description = "Redo",
-            onClick = actions.onRedo,
-            size = MenuBarMetrics.actionButton,
-            enabled = actions.canRedo,
-            shortcut = "Ctrl+Shift+Z",
-        ) {
-            Canvas(Modifier.size(MenuBarMetrics.actionGlyph)) {
-                drawChromeGlyph(ChromeGlyph.REDO, if (actions.canRedo) DesktopTheme.chromeInk else DesktopTheme.inkMuted)
-            }
-        }
-        if (actions.hasTab) {
-            Spacer(Modifier.width(4.dp))
-            FindTriggerPill(onClick = actions.onSearch)
-        }
-    }
-}
-
-@Composable
-private fun FindTriggerPill(onClick: () -> Unit) {
-    val latestClick by rememberUpdatedState(onClick)
-    Row(
-        Modifier
-            .height(MenuBarMetrics.itemHeight)
-            .background(DesktopTheme.floating, DesktopTheme.controlShape)
-            .hoverFill(DesktopTheme.controlShape)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    latestClick()
-                }
-            }
-            .padding(horizontal = 8.dp)
-            .semantics { contentDescription = "Find in document" },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Canvas(Modifier.size(12.dp)) {
-            drawChromeGlyph(ChromeGlyph.SEARCH, DesktopTheme.inkMuted)
-        }
-        Text("Find", color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
-        Text("Ctrl+F", color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow, maxLines = 1)
     }
 }
 
@@ -216,7 +152,7 @@ private fun MenuBarTopItem(
             Modifier
                 .height(MenuBarMetrics.itemHeight)
                 .then(
-                    if (active) Modifier.background(DesktopTheme.floating, DesktopTheme.controlShape)
+                    if (active) Modifier.background(DesktopTheme.accent, DesktopTheme.controlShape)
                     else Modifier,
                 )
                 .hoverFill(DesktopTheme.controlShape, active = active)
@@ -234,7 +170,7 @@ private fun MenuBarTopItem(
         ) {
             Text(
                 text = label,
-                color = if (active) DesktopTheme.ink else DesktopTheme.chromeInk,
+                color = if (active) DesktopTheme.onAccent else DesktopTheme.chromeInk,
                 style = DesktopTheme.label,
                 maxLines = 1,
             )

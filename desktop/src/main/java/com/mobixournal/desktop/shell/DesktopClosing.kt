@@ -31,7 +31,12 @@ import com.mobixournal.desktop.glyphs.glyph
  * A close the window is asking about: the tab with edits the file does not hold, and whether the request
  * came from that tab's close glyph (`exit = false`) or from the window's X (`exit = true`, the session).
  */
-class CloseRequest internal constructor(val tab: DesktopTab, val exit: Boolean)
+class CloseRequest internal constructor(
+    val tab: DesktopTab,
+    val exit: Boolean,
+    internal val remaining: List<DesktopTab> = emptyList(),
+    internal val keepAfter: DesktopTab? = null,
+)
 
 /**
  * Ask to close tab [index]. A **clean** tab closes at once (its file already holds it) and answers true;
@@ -68,18 +73,23 @@ fun DesktopShellState.requestCloseOtherTabs(keepIndex: Int): Boolean {
     val keep = tabs.all.getOrNull(keepIndex) ?: return false
     val others = tabs.all.filter { it !== keep }
     if (isSaving) return false
-    var closedAll = true
+    val dirtyOthers = others.filter { it.isDirty }
     for (other in others) {
-        if (other.isDirty) {
-            tabs.activate(other)
-            closeRequest = CloseRequest(other, exit = false)
-            closedAll = false
-            break
-        }
-        settle(other)
+        if (!other.isDirty) settle(other)
     }
-    if (closedAll) tabs.activate(keep)
-    return closedAll
+    if (dirtyOthers.isEmpty()) {
+        tabs.activate(keep)
+        return true
+    }
+    val first = dirtyOthers.first()
+    tabs.activate(first)
+    closeRequest = CloseRequest(
+        tab = first,
+        exit = false,
+        remaining = dirtyOthers.drop(1),
+        keepAfter = keep,
+    )
+    return false
 }
 
 /**
@@ -122,7 +132,7 @@ fun DesktopShellState.confirmCloseSave() {
     if (!saved) return
     failure = null
     settle(tab)
-    continueClose(request.exit)
+    continueClose(request)
 }
 
 internal fun DesktopShellState.requestCloseSave() {
@@ -130,7 +140,7 @@ internal fun DesktopShellState.requestCloseSave() {
     requestSave(origin = request.tab, completed = {
         closeRequest = null
         settle(request.tab)
-        continueClose(request.exit)
+        continueClose(request)
     })
 }
 
@@ -139,7 +149,7 @@ fun DesktopShellState.confirmCloseDiscard() {
     val request = closeRequest ?: return
     closeRequest = null
     settle(request.tab)
-    continueClose(request.exit)
+    continueClose(request)
 }
 
 /** **Cancel**: leave the document, its edits and the snapshot exactly as they were. */
@@ -253,14 +263,34 @@ internal fun DesktopShellState.flushPendingClose() {
     if (index >= 0) requestCloseTab(index)
 }
 
-/** After a closed tab: with the window closing, ask about the next dirty one, or let it go. */
-private fun DesktopShellState.continueClose(exit: Boolean) {
-    if (!exit) return
-    val next = tabs.all.firstOrNull { it.isDirty }
-    if (next == null) {
-        exitAllowed = true
+/** After a closed tab: continue exiting, walk remaining close-others tabs, or activate the kept tab. */
+private fun DesktopShellState.continueClose(request: CloseRequest) {
+    if (request.exit) {
+        val next = tabs.all.firstOrNull { it.isDirty }
+        if (next == null) {
+            exitAllowed = true
+            return
+        }
+        tabs.activate(next)
+        closeRequest = CloseRequest(next, exit = true)
         return
     }
-    tabs.activate(next)
-    closeRequest = CloseRequest(next, exit = true)
+    if (request.remaining.isNotEmpty()) {
+        val rest = request.remaining.toMutableList()
+        while (rest.isNotEmpty()) {
+            val next = rest.removeAt(0)
+            if (next !in tabs.all) continue
+            if (!next.isDirty) {
+                settle(next)
+                continue
+            }
+            tabs.activate(next)
+            closeRequest = CloseRequest(next, exit = false, remaining = rest, keepAfter = request.keepAfter)
+            return
+        }
+    }
+    val keep = request.keepAfter
+    if (keep != null && keep in tabs.all) {
+        tabs.activate(keep)
+    }
 }

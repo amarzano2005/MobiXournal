@@ -43,7 +43,7 @@ import org.junit.Test
 class DesktopMenuBarTest {
 
     @Test
-    fun `alt E and alt H stay with shortcut table while F V P allow direct alt fallback`() {
+    fun `alt E and alt H stay with shortcut table while F V P T allow direct alt fallback`() {
         val defaults = ShortcutTable.defaults()
         assertEquals(ShellCommand.TOGGLE_ERASER, shellCommand(defaults, Key.E, ctrl = false, shift = false, alt = true))
         assertEquals(ShellCommand.TOGGLE_HAND, shellCommand(defaults, Key.H, ctrl = false, shift = false, alt = true))
@@ -52,6 +52,7 @@ class DesktopMenuBarTest {
         assertEquals(Key.F, DesktopMenuId.FILE.directAltKey)
         assertEquals(Key.V, DesktopMenuId.VIEW.directAltKey)
         assertEquals(Key.P, DesktopMenuId.PAGE.directAltKey)
+        assertEquals(Key.T, DesktopMenuId.TOOLS.directAltKey)
     }
 
     @Test
@@ -63,12 +64,10 @@ class DesktopMenuBarTest {
         assertTrue(state.handleKey(Key.Escape, KeyEventType.KeyDown))
         assertFalse(state.isActive)
 
-        // Isolated Alt tap arms the bar on KeyUp.
         assertFalse(state.handleKey(Key.AltLeft, KeyEventType.KeyDown))
         assertTrue(state.handleKey(Key.AltLeft, KeyEventType.KeyUp))
         assertTrue(state.armed)
 
-        // Pressing another key while Alt is held cancels the tap.
         assertTrue(state.handleKey(Key.Escape, KeyEventType.KeyDown))
         assertFalse(state.handleKey(Key.AltLeft, KeyEventType.KeyDown))
         assertFalse(state.handleKey(Key.B, KeyEventType.KeyDown, alt = true))
@@ -77,7 +76,7 @@ class DesktopMenuBarTest {
     }
 
     @Test
-    fun `armed menu bar opens menus via bare F E V P H and navigates enabled items`() {
+    fun `armed menu bar opens menus via bare F E V P T H and navigates enabled items`() {
         var undoCalls = 0
         var aboutCalls = 0
         val actions = DesktopMenuBarActions(
@@ -93,16 +92,13 @@ class DesktopMenuBarTest {
         state.handleKey(Key.F10, KeyEventType.KeyDown, itemsFor = itemsFor)
         assertTrue(state.handleKey(Key.E, KeyEventType.KeyDown, itemsFor = itemsFor))
         assertEquals(DesktopMenuId.EDIT, state.openMenu)
-        // Undo (index 0) is disabled, so highlight lands on Redo (index 1).
         assertEquals(1, state.highlightedItem)
 
-        // Moving right wraps across top-level menus.
         assertTrue(state.handleKey(Key.DirectionRight, KeyEventType.KeyDown, itemsFor = itemsFor))
         assertEquals(DesktopMenuId.VIEW, state.openMenu)
         assertTrue(state.handleKey(Key.DirectionLeft, KeyEventType.KeyDown, itemsFor = itemsFor))
         assertEquals(DesktopMenuId.EDIT, state.openMenu)
 
-        // Enter on disabled Undo does nothing; opening Help and stepping to About runs it.
         state.highlight(0)
         state.handleKey(Key.Enter, KeyEventType.KeyDown, itemsFor = itemsFor)
         assertEquals(0, undoCalls)
@@ -111,7 +107,6 @@ class DesktopMenuBarTest {
         state.handleKey(Key.F10, KeyEventType.KeyDown, itemsFor = itemsFor)
         state.handleKey(Key.H, KeyEventType.KeyDown, itemsFor = itemsFor)
         assertEquals(DesktopMenuId.HELP, state.openMenu)
-        // Shortcuts (0) -> Pen params (1) -> Updates (2) -> About (3)
         repeat(3) { state.handleKey(Key.DirectionDown, KeyEventType.KeyDown, itemsFor = itemsFor) }
         state.handleKey(Key.Enter, KeyEventType.KeyDown, itemsFor = itemsFor)
         assertEquals(1, aboutCalls)
@@ -119,7 +114,7 @@ class DesktopMenuBarTest {
     }
 
     @Test
-    fun `direct Alt fallback opens File View and Page only`() {
+    fun `direct Alt fallback opens File View Page and Tools only`() {
         val state = DesktopMenuBarState()
         assertFalse(state.handleDirectAlt(Key.E, KeyEventType.KeyDown, alt = true))
         assertFalse(state.handleDirectAlt(Key.H, KeyEventType.KeyDown, alt = true))
@@ -129,18 +124,32 @@ class DesktopMenuBarTest {
         assertEquals(DesktopMenuId.VIEW, state.openMenu)
         assertTrue(state.handleDirectAlt(Key.P, KeyEventType.KeyDown, alt = true))
         assertEquals(DesktopMenuId.PAGE, state.openMenu)
+        assertTrue(state.handleDirectAlt(Key.T, KeyEventType.KeyDown, alt = true))
+        assertEquals(DesktopMenuId.TOOLS, state.openMenu)
     }
 
     @Test
-    fun `menu availability tracks document and page state`() {
-        val empty = buildMenuItems(DesktopMenuId.FILE, DesktopMenuBarActions())
+    fun `menu availability tracks document and page state and advertises Ctrl+O and F12`() {
+        val fileItems = buildMenuItems(DesktopMenuId.FILE, DesktopMenuBarActions())
             .filterIsInstance<MenuBarEntry.Item>()
             .associateBy { it.id }
-        assertTrue(empty.getValue("new").enabled)
-        assertTrue(empty.getValue("open").enabled)
-        assertFalse(empty.getValue("save").enabled)
-        assertFalse(empty.getValue("export_pdf").enabled)
-        assertFalse(empty.getValue("close_tab").enabled)
+        assertTrue(fileItems.getValue("new").enabled)
+        assertTrue(fileItems.getValue("open").enabled)
+        assertEquals("Ctrl+O", fileItems.getValue("open").shortcut)
+        assertFalse(fileItems.getValue("save").enabled)
+        assertFalse(fileItems.getValue("export_pdf").enabled)
+        assertFalse(fileItems.getValue("close_tab").enabled)
+
+        val viewItems = buildMenuItems(DesktopMenuId.VIEW, DesktopMenuBarActions())
+            .filterIsInstance<MenuBarEntry.Item>()
+            .associateBy { it.id }
+        assertEquals("F12", viewItems.getValue("sidebar").shortcut)
+
+        val toolsItems = buildMenuItems(DesktopMenuId.TOOLS, DesktopMenuBarActions())
+            .filterIsInstance<MenuBarEntry.Item>()
+            .associateBy { it.id }
+        assertTrue(toolsItems.containsKey("tool_pen"))
+        assertTrue(toolsItems.containsKey("tool_plot"))
 
         val pageItems = buildMenuItems(
             DesktopMenuId.PAGE,
@@ -160,13 +169,11 @@ class DesktopMenuBarTest {
         state.pressTopLevel(DesktopMenuId.FILE, nowNanos = 1_000_000_000L)
         assertEquals(DesktopMenuId.FILE, state.openMenu)
 
-        // Hover onto Edit switches immediately; clicking Edit shortly after keeps it open.
         state.hoverTopLevel(DesktopMenuId.EDIT, nowNanos = 1_100_000_000L)
         assertEquals(DesktopMenuId.EDIT, state.openMenu)
         state.pressTopLevel(DesktopMenuId.EDIT, nowNanos = 1_250_000_000L)
         assertEquals(DesktopMenuId.EDIT, state.openMenu)
 
-        // A later deliberate press on the same open menu closes it cleanly.
         state.pressTopLevel(DesktopMenuId.EDIT, nowNanos = 2_000_000_000L)
         assertNull(state.openMenu)
     }

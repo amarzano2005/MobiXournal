@@ -156,9 +156,10 @@ class DesktopTextFeedbackContractTest {
             "shell/EntryScreen.kt",
             "shell/ExportPdfDialog.kt",
         ).forEach { file ->
+            val content = File(source, file).readText()
             assertTrue(
-                "$file must draw its group heading with GroupHeading",
-                File(source, file).readText().contains("GroupHeading("),
+                "$file must draw its group heading with GroupHeading or DesktopGroupBox",
+                content.contains("GroupHeading(") || content.contains("DesktopGroupBox("),
             )
         }
         val lane = body(File(source, "tools/InspectorControls.kt").readText(), "SectionCard")

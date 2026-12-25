@@ -33,6 +33,7 @@ import java.io.File
 
 /** What one key press means, independent of the platform's event type (and therefore testable). */
 enum class ShellCommand {
+    NEW,
     OPEN,
     CLOSE_TAB,
     NEXT_TAB,

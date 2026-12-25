@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
+import com.mobixournal.desktop.tools.DesktopTool
 
 /**
  * Top-level entries of the classic desktop menu bar.
@@ -32,6 +33,7 @@ enum class DesktopMenuId(
     EDIT("Edit", 'E', Key.E, null),
     VIEW("View", 'V', Key.V, Key.V),
     PAGE("Page", 'P', Key.P, Key.P),
+    TOOLS("Tools", 'T', Key.T, Key.T),
     HELP("Help", 'H', Key.H, null),
     ;
 
@@ -97,6 +99,7 @@ internal data class DesktopMenuBarActions(
     val onToggleFullScreen: () -> Unit = {},
     val onShortcuts: () -> Unit = {},
     val onPenParameters: () -> Unit = {},
+    val onSelectTool: (DesktopTool) -> Unit = {},
     val onCheckUpdates: () -> Unit = {},
     val onAbout: () -> Unit = {},
 )
@@ -109,7 +112,7 @@ internal fun buildMenuItems(
 ): List<MenuBarEntry> = when (id) {
     DesktopMenuId.FILE -> listOf(
         MenuBarEntry.Item("new", "New", ChromeGlyph.NEW, shortcut = "Ctrl+N", onClick = actions.onNew),
-        MenuBarEntry.Item("open", "Open\u2026", ChromeGlyph.OPEN, shortcut = "Ctrl+T", onClick = actions.onOpen),
+        MenuBarEntry.Item("open", "Open\u2026", ChromeGlyph.OPEN, shortcut = "Ctrl+O", onClick = actions.onOpen),
         MenuBarEntry.Item("save", "Save", ChromeGlyph.SAVE, shortcut = "Ctrl+S", enabled = actions.canSave, onClick = actions.onSave),
         MenuBarEntry.Item("save_as", "Save As\u2026", ChromeGlyph.SAVE_AS, shortcut = "Ctrl+Shift+S", enabled = actions.canExport, onClick = actions.onSaveAs),
         MenuBarEntry.Divider,
@@ -137,9 +140,9 @@ internal fun buildMenuItems(
     DesktopMenuId.VIEW -> listOf(
         MenuBarEntry.Item(
             "sidebar",
-            if (actions.sidebarVisible) "Hide page list" else "Show page list",
+            if (actions.sidebarVisible) "Hide sidebar" else "Show sidebar",
             ChromeGlyph.DESCRIPTION,
-            shortcut = "Ctrl+B",
+            shortcut = "F12",
             onClick = actions.onToggleSidebar,
         ),
         MenuBarEntry.Divider,
@@ -170,6 +173,29 @@ internal fun buildMenuItems(
             MenuBarEntry.Item("manage_pages", "Manage pages\u2026", ChromeGlyph.SWAP_VERT, enabled = p.canManage && p.pageCount > 1, onClick = p.managePages),
         )
     }
+    DesktopMenuId.TOOLS -> listOf(
+        MenuBarEntry.Item("tool_pen", "Pen", shortcut = "B", onClick = { actions.onSelectTool(DesktopTool.PEN) }),
+        MenuBarEntry.Item("tool_highlighter", "Highlighter", shortcut = "H", onClick = { actions.onSelectTool(DesktopTool.HIGHLIGHTER) }),
+        MenuBarEntry.Item("tool_eraser", "Eraser", shortcut = "E", onClick = { actions.onSelectTool(DesktopTool.ERASER) }),
+        MenuBarEntry.Item("tool_text", "Text", shortcut = "X", onClick = { actions.onSelectTool(DesktopTool.TEXT) }),
+        MenuBarEntry.Item("tool_math", "Formula", shortcut = "Shift+T", onClick = { actions.onSelectTool(DesktopTool.MATH) }),
+        MenuBarEntry.Item("tool_vspace", "Vertical space", shortcut = "Shift+V", onClick = { actions.onSelectTool(DesktopTool.VERTICAL_SPACE) }),
+        MenuBarEntry.Divider,
+        MenuBarEntry.Item("tool_rect", "Rectangle", shortcut = "R", onClick = { actions.onSelectTool(DesktopTool.RECTANGLE) }),
+        MenuBarEntry.Item("tool_ellipse", "Ellipse", shortcut = "C", onClick = { actions.onSelectTool(DesktopTool.ELLIPSE) }),
+        MenuBarEntry.Item("tool_triangle", "Triangle", shortcut = "Alt+R", onClick = { actions.onSelectTool(DesktopTool.TRIANGLE) }),
+        MenuBarEntry.Item("tool_polygon", "Polygon", shortcut = "P", onClick = { actions.onSelectTool(DesktopTool.POLYGON) }),
+        MenuBarEntry.Divider,
+        MenuBarEntry.Item("tool_axes", "Axes", shortcut = "Shift+X", onClick = { actions.onSelectTool(DesktopTool.AXES) }),
+        MenuBarEntry.Item("tool_plot", "Plot", shortcut = "M", onClick = { actions.onSelectTool(DesktopTool.PLOT) }),
+        MenuBarEntry.Item("tool_table", "Table", shortcut = "T", onClick = { actions.onSelectTool(DesktopTool.TABLE) }),
+        MenuBarEntry.Item("tool_circuit", "Circuits", shortcut = "K", onClick = { actions.onSelectTool(DesktopTool.CIRCUIT) }),
+        MenuBarEntry.Divider,
+        MenuBarEntry.Item("tool_select", "Select", shortcut = "S", onClick = { actions.onSelectTool(DesktopTool.MARQUEE) }),
+        MenuBarEntry.Item("tool_hand", "Hand", shortcut = "G", onClick = { actions.onSelectTool(DesktopTool.HAND) }),
+        MenuBarEntry.Divider,
+        MenuBarEntry.Item("tool_pen_params", "Pen parameters\u2026", settingsGlyph = SettingsGlyph.STYLUS, onClick = actions.onPenParameters),
+    )
     DesktopMenuId.HELP -> listOf(
         MenuBarEntry.Item("shortcuts", "Keyboard shortcuts\u2026", settingsGlyph = SettingsGlyph.SHORTCUTS, onClick = actions.onShortcuts),
         MenuBarEntry.Item("pen_params", "Pen parameters\u2026", settingsGlyph = SettingsGlyph.STYLUS, onClick = actions.onPenParameters),

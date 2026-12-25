@@ -1,5 +1,6 @@
 package com.mobixournal.desktop.tools
 
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +34,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
 import kotlin.math.abs
@@ -59,10 +62,23 @@ private val HIGHLIGHT_COLORS: List<Pair<String, Int>> = listOf(
 )
 
 @Composable
+private fun rememberFlyoutProvider(): ClampedPopupPositionProvider {
+    val density = LocalDensity.current
+    return remember(density) {
+        ClampedPopupPositionProvider(
+            gapPx = with(density) { 4.dp.roundToPx() },
+            marginPx = with(density) { DESKTOP_POPUP_MARGIN.roundToPx() },
+        )
+    }
+}
+
+@Composable
 internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss, properties = MenuSurface) {
+    val scroll = rememberScrollState()
+    val provider = rememberFlyoutProvider()
+    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = MenuSurface) {
         LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
         Column(
             Modifier
@@ -86,7 +102,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                             .fillMaxWidth()
                             .height(28.dp)
                             .clip(DesktopTheme.controlShape)
-                            .background(DesktopTheme.control)
+                            .background(DesktopTheme.panelField)
                             .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)
                             .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.CenterStart,
@@ -96,23 +112,31 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                     }
                 },
             )
-            Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
-                ALL_TEXT_FAMILIES.filter { it.contains(query, ignoreCase = true) }.forEach { fam ->
-                    val active = fam.equals(selectedFont, ignoreCase = true)
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(DesktopTheme.popupRowShape)
-                            .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
-                            .clickable { onPick(fam) }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = fam,
-                            color = if (active) DesktopTheme.accent else DesktopTheme.ink,
-                            style = DesktopTheme.label.copy(fontFamily = textFontFamily(fam)),
-                        )
+            Box(Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+                    ALL_TEXT_FAMILIES.filter { it.contains(query, ignoreCase = true) }.forEach { fam ->
+                        val active = fam.equals(selectedFont, ignoreCase = true)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(DesktopTheme.popupRowShape)
+                                .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
+                                .clickable { onPick(fam) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = fam,
+                                color = if (active) DesktopTheme.accent else DesktopTheme.ink,
+                                style = DesktopTheme.label.copy(fontFamily = textFontFamily(fam)),
+                            )
+                        }
                     }
+                }
+                if (scroll.maxValue > 0) {
+                    VerticalScrollbar(
+                        adapter = rememberScrollbarAdapter(scroll),
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    )
                 }
             }
         }
@@ -121,7 +145,8 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
 
 @Composable
 internal fun SizePickerFlyout(selectedSize: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss) {
+    val provider = rememberFlyoutProvider()
+    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .width(80.dp)
@@ -160,10 +185,11 @@ internal fun InkColorFlyout(
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss) {
+    val provider = rememberFlyoutProvider()
+    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = MenuSurface) {
         Column(
             Modifier
-                .width(if (showCustomHsv) 336.dp else 232.dp)
+                .width(if (showCustomHsv) 332.dp else 232.dp)
                 .clip(DesktopTheme.surfaceShape)
                 .background(DesktopTheme.popupSurface)
                 .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
@@ -223,6 +249,7 @@ internal fun InkColorFlyout(
                     initial = selectedColor,
                     onSet = onPick,
                     onCancel = onToggleCustomHsv,
+                    embedded = true,
                 )
             }
         }
@@ -257,7 +284,8 @@ private fun InkMatrixGrid(selectedColor: Int, onPick: (Int) -> Unit) {
 
 @Composable
 internal fun HighlightFlyout(selected: Int, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss) {
+    val provider = rememberFlyoutProvider()
+    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .width(184.dp)
@@ -302,7 +330,8 @@ internal fun HighlightFlyout(selected: Int, onPick: (Int?) -> Unit, onDismiss: (
 @Composable
 internal fun LineSpacingFlyout(current: Double, onPick: (Double) -> Unit, onDismiss: () -> Unit) {
     val options = listOf("Compact" to 1.15, "Normal" to 1.4, "Relaxed" to 1.75, "Double" to 2.0)
-    GlassPopup(offset = IntOffset(0, 34), onDismissRequest = onDismiss) {
+    val provider = rememberFlyoutProvider()
+    GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .width(136.dp)

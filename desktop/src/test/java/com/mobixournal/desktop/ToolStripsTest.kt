@@ -414,117 +414,57 @@ class ToolStripsTest {
         }
         val windowW = 1000
         val windowH = 700
-        val header = com.mobixournal.desktop.shell.MenuBarMetrics.height.value.toInt() +
-            DesktopTheme.headerHeight.value.toInt() +
-            com.mobixournal.desktop.tools.PROP_BAR_HEIGHT.value.toInt()
-        val lane = ToolStripMetrics.railWidth.value.toInt()
-        val slot = ToolStripMetrics.slotSize.value.toInt()
+        val menuH = com.mobixournal.desktop.shell.MenuBarMetrics.height.value.toInt()
+        val toolbarH = com.mobixournal.desktop.tools.TOOLBAR_TWO_ROW_HEIGHT.value.toInt()
+        val tabBarH = com.mobixournal.desktop.shell.TAB_BAR_HEIGHT.value.toInt()
+        val topChrome = menuH + toolbarH + tabBarH
 
-        for (placement in StripPlacement.entries) {
-            val settings = DesktopSettings(File(temp.root, "float-${placement.name}.properties"))
-            val state = DesktopShellState(settings)
-            // The first-run question is a modal with a scrim; this measures the strip and not that question.
-            state.prefs.chooseNewDocumentFormat(DesktopNewDocumentFormat.MOBIX)
-            state.open(document)
-            // The page list would take the outer edge; this measures the strip, not the sidebar.
-            state.toggleSidebar()
-            state.prefs.chooseStripPlacement(placement)
-            assertEquals("the choice was written to the settings file", placement, settings.stripPlacement)
-            val tab = state.tabs.active!!
-            tab.fit = FitMode.NONE
-            tab.viewport = Viewport(zoom = 2f, offsetX = 0f, offsetY = 0f)
-            state.selectTool(DesktopTool.PEN)
-            val before = tab.document.page(tab.page).layers.sumOf { it.elements.size }
+        val settings = DesktopSettings(File(temp.root, "float-classic.properties"))
+        val state = DesktopShellState(settings)
+        state.prefs.chooseNewDocumentFormat(DesktopNewDocumentFormat.MOBIX)
+        state.open(document)
+        state.toggleSidebar()
+        val tab = state.tabs.active!!
+        tab.fit = FitMode.NONE
+        tab.viewport = Viewport(zoom = 2f, offsetX = 0f, offsetY = 0f)
+        state.selectTool(DesktopTool.PEN)
+        val before = tab.document.page(tab.page).layers.sumOf { it.elements.size }
 
-            // The point the drag starts from: the air between the first two slots of whichever strip is
-            // on screen — inside the capsule, over no button.
-            val x: Int
-            val y: Int
-            when {
-                placement.showsRail -> {
-                    x = if (placement.railSide == RailSide.LEFT) lane / 2 else windowW - lane / 2
-                    y = header + ToolStripMetrics.railSlotTop.value.toInt() + slot + gapPx / 2
-                }
-                else -> {
-                    x = ToolStripMetrics.ribbonSlotLeft.value.toInt() + slot + gapPx / 2
-                    y = header + ToolStripMetrics.ribbonSlotTop.value.toInt() + slot / 2
-                }
-            }
-
-            val scene = ImageComposeScene(windowW, windowH, Density(1f)) {
-                DesktopShell(state = state, onOpenPicker = {})
-            }
-            val image = try {
-                Snapshot.sendApplyNotifications()
-                val png = scene.render().encodeToData()!!.bytes
-                val name = "tools-shell-${placement.name.lowercase()}"
-                File("build/desktop-render/$name.png").apply { parentFile?.mkdirs() }.writeBytes(png)
-                // A pen **tap** on the strip's own glass, then a drag across it and one down it: a tap
-                // is the one gesture no scroller answers, so a surface that is not opaque to the pointer
-                // leaves a dot on the page under it, and one direction of the two drags is the strip's
-                // own scroller's and the other nobody's.
-                pointer(scene, PointerEventType.Press, x.toFloat(), y.toFloat(), pressed = true, at = 900L)
-                pointer(scene, PointerEventType.Release, x.toFloat(), y.toFloat(), pressed = false, at = 950L)
-                for ((index, move) in listOf(200 to 0, 0 to 200).withIndex()) {
-                    val at = 1_000L + index * 200L
-                    pointer(scene, PointerEventType.Press, x.toFloat(), y.toFloat(), pressed = true, at = at)
-                    pointer(
-                        scene = scene,
-                        type = PointerEventType.Move,
-                        x = (x + move.first).toFloat(),
-                        y = (y + move.second).toFloat(),
-                        pressed = true,
-                        at = at + 50,
-                    )
-                    pointer(
-                        scene = scene,
-                        type = PointerEventType.Release,
-                        x = (x + move.first).toFloat(),
-                        y = (y + move.second).toFloat(),
-                        pressed = false,
-                        at = at + 100,
-                    )
-                }
-                ImageIO.read(ByteArrayInputStream(png))
-            } finally {
-                scene.close()
-            }
-
-            // Near-white, not the desk: a sheet's own edge carries its hairline and a little shading,
-            // so exact white would fail on a page that is plainly there.
-            fun sheetAt(px: Int, py: Int) = (image.getRGB(px, py) and 0xFF) >= 0xD0
-            val ribbon = ToolStripMetrics.ribbonHeight.value.toInt()
-            // The lane's first pixels, and the sheet just past the board: the page is zoomed past the
-            // window, so paper at the first of these would mean the strip lies over the sheet again.
-            // The band is sampled in the lane's own top air, above the capsule: on the window-facing
-            // side the pill's shadow reaches the lane's inner edge, and a shadow is not the band.
-            val (bandAt, paperAt) = when {
-                placement.showsRail && placement.railSide == RailSide.LEFT ->
-                    (2 to header + 3) to (lane + 8 to windowH / 2)
-                placement.showsRail ->
-                    (windowW - 3 to header + 3) to (windowW - lane - 8 to windowH / 2)
-                else -> (windowW / 2 to header + 2) to (windowW / 2 to header + ribbon + 8)
-            }
-            assertTrue(
-                "$placement: the sheet is under the strip's band — it is meant to take its own lane",
-                !sheetAt(bandAt.first, bandAt.second),
-            )
-            assertEquals(
-                "$placement: and the lane wears the window's band",
-                DesktopTheme.bandRgb,
-                image.getRGB(bandAt.first, bandAt.second) and 0xFFFFFF,
-            )
-            assertTrue(
-                "$placement: the canvas begins past the lane, and the sheet is at $paperAt",
-                sheetAt(paperAt.first, paperAt.second),
-            )
-            assertEquals(
-                "$placement: a drag begun on the strip drew on the page under it",
-                before,
-                tab.document.page(tab.page).layers.sumOf { it.elements.size },
-            )
-            state.tabs.closeAll()
+        val scene = ImageComposeScene(windowW, windowH, Density(1f)) {
+            DesktopShell(state = state, onOpenPicker = {})
         }
+        val image = try {
+            Snapshot.sendApplyNotifications()
+            val png = scene.render().encodeToData()!!.bytes
+            File("build/desktop-render/tools-shell-classic-2row.png").apply { parentFile?.mkdirs() }.writeBytes(png)
+            // Tap and drag across empty space inside Row 1 and Row 2: toolbar swallows all presses.
+            for (rowY in listOf(menuH + 16f, menuH + 48f)) {
+                val x = windowW - 140f
+                pointer(scene, PointerEventType.Press, x, rowY, pressed = true, at = 900L + rowY.toLong())
+                pointer(scene, PointerEventType.Release, x, rowY, pressed = false, at = 930L + rowY.toLong())
+                pointer(scene, PointerEventType.Press, x, rowY, pressed = true, at = 1_100L + rowY.toLong())
+                pointer(scene, PointerEventType.Move, x - 120f, rowY + 60f, pressed = true, at = 1_140L + rowY.toLong())
+                pointer(scene, PointerEventType.Release, x - 120f, rowY + 60f, pressed = false, at = 1_180L + rowY.toLong())
+            }
+            ImageIO.read(ByteArrayInputStream(png))
+        } finally {
+            scene.close()
+        }
+
+        fun sheetAt(px: Int, py: Int) = (image.getRGB(px, py) and 0xFF) >= 0xD0
+        assertTrue("row 2 hides the sheet", !sheetAt(windowW - 60, menuH + 48))
+        assertEquals(
+            "and wears the GTK3 band colour",
+            DesktopTheme.bandRgb,
+            image.getRGB(windowW - 4, menuH + 48) and 0xFFFFFF,
+        )
+        assertTrue("sheet starts cleanly below the tab bar", sheetAt(windowW / 2, topChrome + 24))
+        assertEquals(
+            "a drag begun on the toolbar must not draw on the page",
+            before,
+            tab.document.page(tab.page).layers.sumOf { it.elements.size },
+        )
+        state.tabs.closeAll()
     }
 
     /** One mouse event at ([x], [y]) in window pixels. */

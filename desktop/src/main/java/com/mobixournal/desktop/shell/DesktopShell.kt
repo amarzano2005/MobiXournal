@@ -628,6 +628,7 @@ class DesktopShellState(
                 prefs.openAt()
                 return true
             }
+            ShellCommand.NEW -> { if (tabs.active == null) startFreshSession() else newDocument(); return true }
             ShellCommand.OPEN -> {
                 onOpenPicker()
                 return true
@@ -720,10 +721,10 @@ class DesktopShellState(
             ShellCommand.FIND -> find()
             ShellCommand.EYEDROPPER -> true.also { eyedropper.start(onPicked = { pickColour(it) }) }
             // Handled above, with no document needed.
-            ShellCommand.DISMISS_FAILURE, ShellCommand.OPEN, ShellCommand.TOGGLE_SIDEBAR,
-            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.SAVE, ShellCommand.SAVE_AS,
-            ShellCommand.EXPORT_PDF, ShellCommand.TOGGLE_ERASER, ShellCommand.TOGGLE_HAND,
-            ShellCommand.TOGGLE_SELECTION, ShellCommand.RADIAL_HUD -> false
+            ShellCommand.DISMISS_FAILURE, ShellCommand.NEW, ShellCommand.OPEN, ShellCommand.TOGGLE_SIDEBAR,
+            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.SAVE, ShellCommand.SAVE_AS, ShellCommand.EXPORT_PDF,
+            ShellCommand.TOGGLE_ERASER, ShellCommand.TOGGLE_HAND, ShellCommand.TOGGLE_SELECTION,
+            ShellCommand.RADIAL_HUD -> false
         }
     }
 

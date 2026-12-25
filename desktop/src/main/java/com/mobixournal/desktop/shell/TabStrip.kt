@@ -1,19 +1,12 @@
 package com.mobixournal.desktop.shell
-import com.mobixournal.desktop.tools.hoverFill
-import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DesktopTextField
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -38,13 +31,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -55,39 +51,47 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.zIndex
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.io.DesktopContainer
+import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.rememberDesktopReorderGlide
+import com.mobixournal.desktop.tools.DESKTOP_POPUP_MARGIN
+import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.MenuSurface
+import com.mobixournal.desktop.tools.hoverFill
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * The open documents, as a strip inside the header band.
- *
- * The strip is the flat band's, not a row of glass chips (`docs/interface-contract.md` §1): a tab is 28 dp
- * tall on the 4 dp control corner, the document in front wears the panel tone with one hairline and a
- * **2 dp accent bar** under it, and a tab behind it is bare — it only answers the pointer with the band's
- * own hover step. A tab whose edits are not in the file yet carries a small accent dot beside its label,
- * and its close cross is always on screen; a resting tab reveals the cross under the pointer.
- *
- * **The tabs scroll, the `+` does not.** Long labels and many documents used to push the strip past the
- * band's edge, where the last tabs and the new-document button were clipped and unreachable: the list now
- * lives in a horizontal scroll that shares the band with the window, and the `+` stands outside it.
- *
- * A **double-click edits the label in place** through the window's own field, so the caret is the accent
- * one in both themes, and **dragging sideways reorders** — the dragged tab follows the pointer through a
- * live translation until it is dropped on its new place. Widths are measured per tab because that drag
- * needs to know how far one tab is.
+ * Classic GTK3 document tab strip:
+ * - Active tab wears [DesktopTheme.tabActive] with subtle top/side borders and zero accent pixels on
+ *   clean documents; unsaved tabs show a single accent dot.
+ * - Full title width (no dual-weight 50/50 truncation), file-type icon, middle-click close, horizontal
+ *   mouse-wheel scrolling with overflow cue, focus-loss rename commit, and clamped context menu.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TabStrip(
     tabs: DesktopTabs,
@@ -107,6 +111,9 @@ fun TabStrip(
     var contextMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     var dragFrom by remember { mutableStateOf(-1) }
     var dragX by remember { mutableStateOf(0f) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
     fun currentLanding(): Int {
         if (dragFrom < 0) return -1
         val sizes = tabs.all.map { (widths[it.key] ?: TAB_FALLBACK_PX).roundToInt() }
@@ -116,74 +123,73 @@ fun TabStrip(
     val carriedWidth = if (dragFrom in tabs.all.indices) {
         widths[tabs.all[dragFrom].key] ?: TAB_FALLBACK_PX
     } else TAB_FALLBACK_PX
+
     Row(modifier.height(TAB_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-        // `fill = false`, so a strip of one tab keeps the `+` beside it instead of at the band's far end.
-        Row(
-            Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState(), enabled = dragFrom < 0),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            Modifier
+                .weight(1f, fill = false)
+                .onPointerEvent(PointerEventType.Scroll) { event ->
+                    val delta = event.changes.firstOrNull()?.scrollDelta ?: return@onPointerEvent
+                    val px = (if (delta.x != 0f) delta.x else delta.y) * 48f
+                    if (scroll.maxValue > 0) {
+                        scope.launch { scroll.scrollTo((scroll.value + px).roundToInt().coerceIn(0, scroll.maxValue)) }
+                    }
+                },
         ) {
-            tabs.all.forEachIndexed { index, tab ->
-                val carried = dragFrom == index
-                val shift = if (dragFrom >= 0) {
-                    ReorderMath.neighborShift(index, dragFrom, landing, carriedWidth)
-                } else 0f
-                TabItem(
-                    tab = tab,
-                    active = index == tabs.activeIndex,
-                    activeDrag = dragFrom >= 0,
-                    dragging = carried,
-                    landing = dragFrom >= 0 && !carried && landing == index,
-                    landingAfter = landing > dragFrom,
-                    dragOffset = if (carried) dragX else 0f,
-                    neighborShift = shift,
-                    renaming = renamingKey == tab.key,
-                    onMeasure = { widths[tab.key] = it },
-                    onActivate = { onActivate(index) },
-                    onRename = { renamingKey = tab.key },
-                    onRenameDone = { renamingKey = null },
-                    onClose = { onClose(index) },
-                    contextMenuOpen = contextMenuKey == tab.key,
-                    contextMenuOffset = contextMenuOffset,
-                    onOpenContextMenu = { offset ->
-                        contextMenuKey = tab.key
-                        contextMenuOffset = offset
-                    },
-                    onDismissContextMenu = { contextMenuKey = null },
-                    contextActions = TabContextActions(
-                        onClose = { onClose(index) },
-                        onCloseOthers = { onCloseOthers(index) },
-                        onRename = { renamingKey = tab.key },
-                        onSave = { onSaveTab(index) },
-                        onSaveAs = { onSaveAsTab(index) },
-                        onExportPdf = { onExportPdfTab(index) },
-                        onCopyPath = { copyTabPath(tab) },
-                    ),
-                    tabCount = tabs.size,
-                    onDragStart = { dragFrom = index; dragX = 0f },
-                    onDrag = { dragX += it },
-                    onDragEnd = {
-                        val to = currentLanding()
-                        if (dragFrom >= 0 && to != dragFrom) onMove(dragFrom, to)
-                        dragFrom = -1
-                        dragX = 0f
-                    },
-                    onDragCancel = { dragFrom = -1; dragX = 0f },
-                )
+            Row(
+                Modifier.horizontalScroll(scroll, enabled = dragFrom < 0),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.all.forEachIndexed { index, tab ->
+                    val carried = dragFrom == index
+                    val shift = if (dragFrom >= 0) ReorderMath.neighborShift(index, dragFrom, landing, carriedWidth) else 0f
+                    TabItem(
+                        tab = tab, active = index == tabs.activeIndex, activeDrag = dragFrom >= 0, dragging = carried,
+                        landing = dragFrom >= 0 && !carried && landing == index, landingAfter = landing > dragFrom,
+                        dragOffset = if (carried) dragX else 0f, neighborShift = shift, renaming = renamingKey == tab.key,
+                        onMeasure = { widths[tab.key] = it }, onActivate = { onActivate(index) },
+                        onRename = { renamingKey = tab.key }, onRenameDone = { renamingKey = null }, onClose = { onClose(index) },
+                        contextMenuOpen = contextMenuKey == tab.key, contextMenuOffset = contextMenuOffset,
+                        onOpenContextMenu = { offset -> contextMenuKey = tab.key; contextMenuOffset = offset },
+                        onDismissContextMenu = { contextMenuKey = null },
+                        contextActions = TabContextActions(
+                            onClose = { onClose(index) }, onCloseOthers = { onCloseOthers(index) },
+                            onRename = { renamingKey = tab.key }, onSave = { onSaveTab(index) },
+                            onSaveAs = { onSaveAsTab(index) }, onExportPdf = { onExportPdfTab(index) },
+                            onCopyPath = { copyTabPath(tab) },
+                        ),
+                        tabCount = tabs.size,
+                        onDragStart = { dragFrom = index; dragX = 0f }, onDrag = { dragX += it },
+                        onDragEnd = {
+                            val to = currentLanding()
+                            if (dragFrom >= 0 && to != dragFrom) onMove(dragFrom, to)
+                            dragFrom = -1; dragX = 0f
+                        },
+                        onDragCancel = { dragFrom = -1; dragX = 0f },
+                    )
+                }
             }
+            TabStripOverflowThumb(scroll, Modifier.matchParentSize())
         }
         Spacer(Modifier.width(4.dp))
         AddTabButton(onNew)
     }
 }
 
-/**
- * One tab: its label — or the field that renames it — the dirty dot and the close cross.
- *
- * The tab answers a **press** rather than a tap: it also offers a double-click (the rename), and
- * `detectTapGestures` would hold every single click for the double-tap timeout, which read as a ~300 ms
- * slow switch. The drag is a second pointer loop on the same box, so a sideways gesture reorders while a
- * click still opens the document.
- */
+@Composable
+private fun TabStripOverflowThumb(scroll: ScrollState, modifier: Modifier) {
+    if (scroll.maxValue !in 1 until Int.MAX_VALUE) return
+    Canvas(modifier) {
+        val total = scroll.maxValue + scroll.viewportSize
+        if (total > 0) {
+            val barH = 2.dp.toPx()
+            val thumbW = size.width * scroll.viewportSize / total
+            val thumbX = (size.width - thumbW) * (scroll.value.toFloat() / scroll.maxValue)
+            drawRect(DesktopTheme.inkMuted.copy(alpha = 0.5f), Offset(thumbX, size.height - barH), Size(thumbW, barH))
+        }
+    }
+}
+
 @Composable
 private fun TabItem(
     tab: DesktopTab,
@@ -213,31 +219,38 @@ private fun TabItem(
 ) {
     val pointer = remember { MutableInteractionSource() }
     val hovered by pointer.collectIsHoveredAsState()
+    val density = LocalDensity.current
+    val isPdfBacked = tab.document.container == DesktopContainer.MOBIX && tab.file.extension.equals("pdf", ignoreCase = true)
+
     Box(
-        Modifier
-            .tabItemReorderModifier(
-                tabKey = tab.key,
-                active = active,
-                activeDrag = activeDrag,
-                dragging = dragging,
-                landing = landing,
-                landingAfter = landingAfter,
-                dragOffset = dragOffset,
-                neighborShift = neighborShift,
-                pointer = pointer,
-                onMeasure = onMeasure,
-                onActivate = onActivate,
-                onRename = onRename,
-                onContextMenu = onOpenContextMenu,
-                onDragStart = onDragStart,
-                onDrag = onDrag,
-                onDragEnd = onDragEnd,
-                onDragCancel = onDragCancel,
-            ),
+        Modifier.tabItemReorderModifier(
+            tabKey = tab.key,
+            active = active,
+            activeDrag = activeDrag,
+            dragging = dragging,
+            landing = landing,
+            landingAfter = landingAfter,
+            dragOffset = dragOffset,
+            neighborShift = neighborShift,
+            pointer = pointer,
+            onMeasure = onMeasure,
+            onActivate = onActivate,
+            onClose = onClose,
+            onRename = onRename,
+            onContextMenu = onOpenContextMenu,
+            onDragStart = onDragStart,
+            onDrag = onDrag,
+            onDragEnd = onDragEnd,
+            onDragCancel = onDragCancel,
+        ),
     ) {
         if (contextMenuOpen) {
+            val marginPx = with(density) { DESKTOP_POPUP_MARGIN.roundToPx() }
+            val provider = remember(contextMenuOffset, marginPx) {
+                ClampedTabMenuProvider(contextMenuOffset, marginPx)
+            }
             GlassPopup(
-                offset = contextMenuOffset,
+                popupPositionProvider = provider,
                 onDismissRequest = onDismissContextMenu,
                 properties = MenuSurface,
             ) {
@@ -249,10 +262,34 @@ private fun TabItem(
                 )
             }
         }
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        TabItemContent(tab, active, isPdfBacked, renaming, hovered, onRenameDone, onClose)
+    }
+}
+
+@Composable
+private fun TabItemContent(
+    tab: DesktopTab,
+    active: Boolean,
+    isPdfBacked: Boolean,
+    renaming: Boolean,
+    hovered: Boolean,
+    onRenameDone: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            if (!renaming) {
+                Canvas(Modifier.size(13.dp)) {
+                    drawDesktopChromeGlyph(
+                        if (isPdfBacked) DesktopChromeGlyph.PDF else DesktopChromeGlyph.DESCRIPTION,
+                        if (isPdfBacked) DesktopTheme.documentRed else DesktopTheme.inkSecondary,
+                    )
+                }
+                Spacer(Modifier.width(5.dp))
+            }
             if (renaming) {
                 TabRenameField(tab, onDone = onRenameDone)
             } else {
@@ -266,20 +303,15 @@ private fun TabItem(
                 )
             }
             if (tab.isDirty) {
-                // An **unsaved edit**: one accent dot beside the label, absent when the file holds
-                // everything on the page. It is not a control, so it carries no state of its own.
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Box(Modifier.size(DIRTY_DOT_DP.dp).background(DesktopTheme.accent, CircleShape))
             }
-            Spacer(Modifier.weight(1f))
-            // Always there on the document in front and on a tab with unsaved work; a resting tab offers
-            // it only while the pointer is on it, so a row of tabs is not a row of crosses.
-            if (active || tab.isDirty || hovered) CloseTabButton(onClose)
         }
+        Spacer(Modifier.width(4.dp))
+        if (active || tab.isDirty || hovered) CloseTabButton(onClose)
     }
 }
 
-/** The label, edited in place: Enter commits, Escape abandons, an empty label falls back to the file. */
 @Composable
 private fun Modifier.tabItemReorderModifier(
     tabKey: String,
@@ -293,6 +325,7 @@ private fun Modifier.tabItemReorderModifier(
     pointer: MutableInteractionSource,
     onMeasure: (Float) -> Unit,
     onActivate: () -> Unit,
+    onClose: () -> Unit,
     onRename: () -> Unit,
     onContextMenu: (IntOffset) -> Unit,
     onDragStart: () -> Unit,
@@ -309,12 +342,15 @@ private fun Modifier.tabItemReorderModifier(
     val animScale by animateFloatAsState(if (dragging) ReorderTokens.HORIZONTAL_LIFT_SCALE else 1f, springSpec, label = "desktopTabScale")
     val liftScale = if (activeDrag) animScale else 1f
     val latestActivate by rememberUpdatedState(onActivate)
+    val latestClose by rememberUpdatedState(onClose)
     val latestRename by rememberUpdatedState(onRename)
     val latestContextMenu by rememberUpdatedState(onContextMenu)
     val latestDragStart by rememberUpdatedState(onDragStart)
     val latestDrag by rememberUpdatedState(onDrag)
     val latestDragEnd by rememberUpdatedState(onDragEnd)
     val latestDragCancel by rememberUpdatedState(onDragCancel)
+    val borderColor = DesktopTheme.borderSubtle
+
     return this
         .zIndex(if (dragging) 1f else 0f)
         .graphicsLayer {
@@ -327,13 +363,7 @@ private fun Modifier.tabItemReorderModifier(
         .height(TAB_HEIGHT)
         .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
         .clip(shape)
-        .background(
-            when {
-                active || dragging -> DesktopTheme.tabActive
-                else -> Color.Transparent
-            },
-            shape,
-        )
+        .background(if (active || dragging) DesktopTheme.tabActive else Color.Transparent, shape)
         .then(
             if (dragging) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
             else Modifier,
@@ -341,8 +371,10 @@ private fun Modifier.tabItemReorderModifier(
         .then(if (active || dragging) Modifier else Modifier.hoverFill(shape))
         .drawBehind {
             if (active && !dragging) {
-                val barH = 2.dp.toPx()
-                drawRect(DesktopTheme.accent, Offset(0f, size.height - barH), Size(size.width, barH))
+                val stroke = 1.dp.toPx()
+                drawRect(borderColor, Offset(0f, 0f), Size(size.width, stroke))
+                drawRect(borderColor, Offset(0f, 0f), Size(stroke, size.height))
+                drawRect(borderColor, Offset(size.width - stroke, 0f), Size(stroke, size.height))
             }
             if (!landing) return@drawBehind
             val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
@@ -353,15 +385,18 @@ private fun Modifier.tabItemReorderModifier(
         .pointerInput(tabKey) {
             awaitEachGesture {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                val isFreshSecondaryPress =
-                    event.type == androidx.compose.ui.input.pointer.PointerEventType.Press &&
-                        event.buttons.isSecondaryPressed &&
-                        event.changes.any { it.pressed && !it.previousPressed }
-                if (isFreshSecondaryPress) {
-                    val change = event.changes.firstOrNull { it.pressed && !it.previousPressed }
-                        ?: return@awaitEachGesture
-                    change.consume()
-                    latestContextMenu(IntOffset(change.position.x.roundToInt(), change.position.y.roundToInt()))
+                if (event.type != PointerEventType.Press) return@awaitEachGesture
+                val change = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                    ?: return@awaitEachGesture
+                when {
+                    event.buttons.isTertiaryPressed -> {
+                        change.consume()
+                        latestClose()
+                    }
+                    event.buttons.isSecondaryPressed -> {
+                        change.consume()
+                        latestContextMenu(IntOffset(change.position.x.roundToInt(), change.position.y.roundToInt()))
+                    }
                 }
             }
         }
@@ -378,9 +413,13 @@ private fun Modifier.tabItemReorderModifier(
 @Composable
 private fun TabRenameField(tab: DesktopTab, onDone: () -> Unit) {
     var text by remember(tab) { mutableStateOf(tab.title) }
+    var hadFocus by remember(tab) { mutableStateOf(false) }
+    var committed by remember(tab) { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
 
     fun commit() {
+        if (committed) return
+        committed = true
         tab.title = text.trim().ifEmpty { tab.file.name }
         onDone()
     }
@@ -388,21 +427,18 @@ private fun TabRenameField(tab: DesktopTab, onDone: () -> Unit) {
     DesktopTextField(
         value = text,
         onValueChange = { text = it },
-        height = TAB_HEIGHT,
+        height = TAB_HEIGHT - 2.dp,
         modifier = Modifier
             .width(TAB_RENAME_WIDTH)
-            // The field's own keys, ahead of the text box: Enter is the commit, never a newline.
+            .onFocusChanged {
+                if (it.isFocused) hadFocus = true
+                else if (hadFocus) commit()
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
-                    Key.Enter, Key.NumPadEnter -> {
-                        commit()
-                        true
-                    }
-                    Key.Escape -> {
-                        onDone()
-                        true
-                    }
+                    Key.Enter, Key.NumPadEnter -> { commit(); true }
+                    Key.Escape -> { committed = true; onDone(); true }
                     else -> false
                 }
             },
@@ -412,7 +448,24 @@ private fun TabRenameField(tab: DesktopTab, onDone: () -> Unit) {
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-/** The tab's close cross: the catalogue's mark with its own tooltip and accelerator. */
+private class ClampedTabMenuProvider(
+    private val localOffset: IntOffset,
+    private val marginPx: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val rawX = anchorBounds.left + localOffset.x
+        val rawY = anchorBounds.top + localOffset.y
+        val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
+        val maxY = (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)
+        return IntOffset(rawX.coerceIn(marginPx, maxX), rawY.coerceIn(marginPx, maxY))
+    }
+}
+
 @Composable
 private fun CloseTabButton(onClose: () -> Unit) {
     DesktopIconButton(
@@ -421,45 +474,31 @@ private fun CloseTabButton(onClose: () -> Unit) {
         size = CLOSE_BUTTON,
         shortcut = "Ctrl+W",
     ) {
-        Canvas(Modifier.size(12.dp)) {
+        Canvas(Modifier.size(11.dp)) {
             drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
         }
     }
 }
 
-/** The `+`: another document, the same command the header's menu and `Ctrl+N` invoke. */
 @Composable
 private fun AddTabButton(onNew: () -> Unit) {
     DesktopIconButton(
         description = "New notebook",
         onClick = onNew,
-        size = 28.dp,
+        size = 24.dp,
         shortcut = "Ctrl+N",
     ) {
-        Canvas(Modifier.size(16.dp)) {
+        Canvas(Modifier.size(14.dp)) {
             drawChromeGlyph(ChromeGlyph.ADD, DesktopTheme.chromeInk)
         }
     }
 }
 
-/** A tab's own height: the flat band's control, not the capsule chip it used to wear. */
-private val TAB_HEIGHT = 28.dp
-
-/** How much a tab may shrink to, and how much of the band one long label may take. */
+private val TAB_HEIGHT = 26.dp
 private val TAB_MIN_WIDTH = 100.dp
-private val TAB_MAX_WIDTH = 180.dp
-
-/** The field a rename happens in: one tab's width, minus the air its own controls need. */
-private val TAB_RENAME_WIDTH = 120.dp
-
-/** The air after a tab, so two tabs read as two objects and not as one split label. */
-private val TAB_GAP = 4.dp
-
-/** The close cross's own box: one step inside the tab it closes. */
-private val CLOSE_BUTTON = 20.dp
-
-/** Fallback width of a tab before its first layout pass has been measured. */
+private val TAB_MAX_WIDTH = 200.dp
+private val TAB_RENAME_WIDTH = 128.dp
+private val TAB_GAP = 3.dp
+private val CLOSE_BUTTON = 18.dp
 private const val TAB_FALLBACK_PX = 140f
-
-/** The dirty dot's diameter: the smallest mark the strip can show and still be seen at arm's length. */
 private const val DIRTY_DOT_DP = 6

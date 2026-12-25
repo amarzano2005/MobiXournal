@@ -45,6 +45,9 @@ class ShortcutTableTest {
         assertEquals("Shift+E", table["ERASER_WHOLE"])
         assertEquals("Alt+K", table["CIRCUIT_LOGIC"])
         assertEquals("Ctrl+S", table[ShellCommand.SAVE.name])
+        assertEquals("Ctrl+N", table[ShellCommand.NEW.name])
+        assertEquals("Ctrl+O", table[ShellCommand.OPEN.name])
+        assertEquals("F12", table[ShellCommand.TOGGLE_SIDEBAR.name])
         assertEquals("Ctrl+Shift+S", table[ShellCommand.SAVE_AS.name])
         assertEquals("F11", table[ShellCommand.TOGGLE_FULLSCREEN.name])
         assertEquals("Ctrl+,", table[ShellCommand.OPEN_SETTINGS.name])
@@ -98,6 +101,9 @@ class ShortcutTableTest {
     @Test
     fun `the factory bindings resolve exactly as before the table was data`() {
         val table = ShortcutTable.defaults()
+        assertEquals(ShellCommand.NEW, shellCommand(table, Key.N, ctrl = true, shift = false))
+        assertEquals(ShellCommand.OPEN, shellCommand(table, Key.O, ctrl = true, shift = false))
+        assertEquals(ShellCommand.TOGGLE_SIDEBAR, shellCommand(table, Key.F12, ctrl = false, shift = false))
         assertEquals(ShellCommand.SAVE, shellCommand(table, Key.S, ctrl = true, shift = false))
         assertEquals(ShellCommand.SAVE_AS, shellCommand(table, Key.S, ctrl = true, shift = true))
         assertEquals(ShellCommand.EXPORT_PDF, shellCommand(table, Key.E, ctrl = true, shift = false))

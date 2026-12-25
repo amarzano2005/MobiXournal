@@ -76,7 +76,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Where the tool strips stand — read by `PageWorkspace`, so a change re-lays them at once. */
     var stripPlacement by mutableStateOf(store.stripPlacement)
         private set
-
+    var toolbarLayout by mutableStateOf(store.toolbarLayout); private set
     /** The edge the rail takes, derived from the placement: a ribbon has no side. */
     val railSide: RailSide get() = stripPlacement.railSide ?: RailSide.LEFT
 
@@ -415,10 +415,8 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     // --- the choices, each one a hook as well as a key -------------------------------------------
 
     /** Stand the strips at [value] (left, right or top) and remember it. */
-    fun chooseStripPlacement(value: StripPlacement) {
-        stripPlacement = value
-        store.stripPlacement = value
-    }
+    fun chooseStripPlacement(value: StripPlacement) { stripPlacement = value; store.stripPlacement = value }
+    fun chooseToolbarLayout(value: ToolbarLayout) { toolbarLayout = value; store.toolbarLayout = value }
 
     /** Move the surface by [dx] × [dy], from the drag's own deltas. */
     fun dragPanel(dx: Float, dy: Float) {
@@ -577,6 +575,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
      */
     fun reload() {
         stripPlacement = store.stripPlacement
+        toolbarLayout = store.toolbarLayout
         fitOnOpen = store.fitOnOpen
         sidebarPolicy = store.sidebarPolicy
         inspectorPolicy = store.inspectorPolicy

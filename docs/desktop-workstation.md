@@ -33,7 +33,7 @@ What it does today:
   (`File / Edit / View / Page / Help`, right-aligned `Undo/Redo` and `Find Ctrl+F`; `DesktopMenuBar.kt`)
   above a lifted 40 dp **tab bar** (sidebar toggle, pure borderless tabs with a 2 dp bottom accent bar and
   right-click context menu via `TabContextMenu.kt`), a 36 dp **contextual property bar**
-  (`ContextualPropertyBar.kt`, adapting to the active tool with Shapes/STEM grouped cleanly and conditional
+  (`DesktopToolbar.kt`, adapting to the active tool with Shapes/STEM grouped cleanly and conditional
   audio controls), a slim non-overflowing primary tool rail (`primaryOnly = true`), a unified
   **Pages / Layers / Outline** sidebar, and a quiet 24 dp status bar (`display.frameTime` off by default).
   The window names the document in front and DWM paints that caption in the band's tone and chrome

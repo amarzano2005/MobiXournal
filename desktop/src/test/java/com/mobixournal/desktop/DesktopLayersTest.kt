@@ -251,50 +251,6 @@ class DesktopLayersTest {
     }
 
     @Test
-    fun `the document capsule draws the pages and layers doors`() {
-        val (tabs, layers, pages) = header()
-        val width = 900
-        val scene = ImageComposeScene(width, DesktopTheme.headerHeight.value.toInt(), Density(1f)) {
-            band(tabs, pages, layers)
-        }
-        val png = frame(scene)
-        scene.close()
-        File("build/desktop-render/header-document-capsule.png").apply { parentFile?.mkdirs() }.writeBytes(png)
-        val image = ImageIO.read(ByteArrayInputStream(png))
-        val right = capsuleRight(width)
-        val half = HEADER_CONTROL.value / 2f
-        // One item gap stands between the two commands, so Pages is the pair's left box.
-        val pagesCentre = right - 2 * HEADER_CONTROL.value + HEADER_ITEM_GAP.value + half
-        val layersCentre = right - half
-        for ((name, centre) in listOf("pages" to pagesCentre, "layers" to layersCentre)) {
-            val inked = ((centre - half + 2f).toInt()..<(centre + half - 2f).toInt()).sumOf { x ->
-                (0 until image.height).count { y -> image.getRGB(x, y) and 0xFFFFFF >= INK_FLOOR }
-            }
-            assertTrue("the $name door has its glyph drawn in it", inked > 8)
-        }
-    }
-
-    @Test
-    fun `the layers door opens its menu and the second click puts it away`() {
-        val (tabs, layers, pages) = header()
-        val width = 900
-        val scene = ImageComposeScene(width, 420, Density(1f)) { band(tabs, pages, layers) }
-        try {
-            val rest = frame(scene)
-            val x = capsuleRight(width) - HEADER_CONTROL.value / 2f
-            val y = DesktopTheme.headerHeight.value / 2f
-            tap(scene, x, y)
-            val opened = frame(scene)
-            assertFalse("the door opens a surface", rest.contentEquals(opened))
-            tap(scene, x, y)
-            val closed = frame(scene)
-            assertFalse("and the same control closes it", opened.contentEquals(closed))
-        } finally {
-            scene.close()
-        }
-    }
-
-    @Test
     fun `the layer menu accepts consecutive commands after rename`() {
         val (tabs, layers) = open()
         val scene = ImageComposeScene(300, 420, Density(1f)) { LayersPanel(layers.actions()) }
@@ -335,33 +291,6 @@ class DesktopLayersTest {
             scene.close()
         }
     }
-
-    private fun header(): Triple<DesktopTabs, DesktopLayers, DesktopPages> {
-        val tabs = DesktopTabs()
-        tabs.open(DocumentLoader.load(twoPages()))
-        return Triple(tabs, DesktopLayers(tabs) { _, _ -> }, DesktopPages(tabs, { _, _ -> }, { 595.0 to 842.0 }))
-    }
-
-    @Composable
-    private fun band(tabs: DesktopTabs, pages: DesktopPages, layers: DesktopLayers) = Header(
-        tabs = tabs,
-        sidebarVisible = true,
-        onActivate = {},
-        onClose = {},
-        onMove = { _, _ -> },
-        onNew = {},
-        onOpen = {},
-        onSave = {},
-        onSaveAs = {},
-        onExportPdf = {},
-        onExportSvg = {},
-        onToggleSidebar = {},
-        onSettings = {},
-        onUndo = {},
-        onRedo = {},
-        pages = pages.actions({}, {}),
-        layers = layers.menuActions(),
-    )
 
     private fun open(): Pair<DesktopTabs, DesktopLayers> {
         val tabs = DesktopTabs()

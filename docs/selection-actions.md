@@ -113,7 +113,7 @@ keeps the space its desktop task needs.
 The sections offer only what the model carries — a plot's formula, domain, resolution, the
 display flags and **one colour per curve**; a table's grid, header row, rules and **cells** (a column added divides
 the width rather than growing the table); a figure's side lengths and interior angles as read-outs beside its
-outline; a component's part, value, placement and stroke; and a formula's source and language (text boxes are formatted inline via `TextFormattingRibbon.kt` rather than the side inspector lane). A field commits on
+outline; a component's part, value, placement and stroke; and a formula's source and language (text boxes are formatted inline via `DesktopToolbarText.kt` rather than the side inspector lane). A field commits on
 `Enter` or when the caret leaves, as **one** undo step, and an unchanged value writes nothing; `Esc` puts a
 field back, `Esc` again closes the lane, and a focused field wears the accent's ring so the keyboard user can
 see where they are typing. While a field holds the caret the key is typed into it rather than read as a

@@ -22,12 +22,6 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.InkActions
 import com.mobixournal.desktop.tools.InspectorLane
 import com.mobixournal.desktop.tools.TextBoxUi
-import com.mobixournal.desktop.tools.TextFormattingRibbon
-import com.mobixournal.desktop.tools.textSizeFor
-import com.mobixournal.desktop.tools.BandEdge
-import com.mobixournal.desktop.tools.ToolRail
-import com.mobixournal.desktop.tools.ToolRibbon
-import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.resized
 import com.mobixournal.desktop.tools.selectTool
 
@@ -78,30 +72,7 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
             if (state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
-            val placement = state.prefs.stripPlacement
-            val railOnLeft = state.prefs.railSide == RailSide.LEFT
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (placement.showsRibbon) {
-                    StripRibbon(state)
-                }
-                if (state.textBox.box != null) {
-                    TextFormattingRibbon(
-                        textBox = state.textBox,
-                        fallbackInk = state.ink.colour,
-                        fallbackSizePt = textSizeFor(state.ink.width),
-                        onDone = { state.textBox.commit(tab, state::edited) },
-                    )
-                }
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    if (placement.showsRail && railOnLeft) {
-                        StripRail(state, canvasEdge = BandEdge.END)
-                    }
-                    WorkspaceCanvas(state, tab, tablet)
-                    if (placement.showsRail && !railOnLeft) {
-                        StripRail(state, canvasEdge = BandEdge.START)
-                    }
-                }
-            }
+            WorkspaceCanvas(state, tab, tablet)
             if (state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
                 InspectorLane(state = state, tab = tab)
             }
@@ -221,45 +192,6 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         ),
         // A page's thumbnail is re-painted after the edits go quiet, not per stroke.
         revision = state.thumbnailRevision,
-    )
-}
-
-/**
- * The **ribbon**: the same tools as the rail, in a band across the top of the page, for `Top`.
- *
- * It is a named composable rather than an inline call so the layout above reads as the objects it
- * arranges, and so the strip's ink actions are written once (`inkActions`) instead of at each home.
- */
-@Composable
-private fun StripRibbon(state: DesktopShellState, modifier: Modifier = Modifier) {
-    ToolRibbon(
-        state = state.stripState,
-        onSelect = state::selectTool,
-        ink = state.inkActions(onLineStyle = state::pickLineStyle),
-        modifier = modifier,
-    )
-}
-
-/**
- * The **rail**: the tablet's own Main Toolbar, on whichever edge `RailSide` names.
- *
- * One composable, called on either side of the canvas, so a change to the rail cannot reach one edge and
- * miss the other.
- */
-@Composable
-private fun StripRail(
-    state: DesktopShellState,
-    modifier: Modifier = Modifier,
-    /** The edge the canvas is on: the band's one hairline is drawn against it. */
-    canvasEdge: BandEdge,
-) {
-    ToolRail(
-        state = state.stripState,
-        onSelect = state::selectTool,
-        ink = state.inkActions(onLineStyle = state::pickLineStyle),
-        modifier = modifier,
-        canvasEdge = canvasEdge,
-        primaryOnly = true,
     )
 }
 

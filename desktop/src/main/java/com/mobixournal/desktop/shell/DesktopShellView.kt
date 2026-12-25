@@ -39,7 +39,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.mobixournal.desktop.tools.ContextualPropertyBar
+import com.mobixournal.desktop.tools.DesktopToolbar
 import com.mobixournal.desktop.tools.glassSurface
 import java.io.File
 import com.mobixournal.desktop.shell.search.setSearchQuery
@@ -121,71 +121,37 @@ internal fun DesktopShell(
             onExit = onExit,
         )
         DesktopMenuBar(menuState = menuBarState, actions = menuActions)
-        Header(
-            tabs = state.tabs,
-            // The Save glyph is the window's answer to "is it saved?", so it is the one that turns while
-            // the bytes go out (`SavingArc`); the page keeps its own `SavingBadge` beside it.
-            saving = state.isSaving,
-            sidebarVisible = state.sidebarVisible,
-            onActivate = { index -> state.tabs.activate(index) },
-            onClose = { index -> state.requestCloseTab(index) },
-            onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
-            onSaveTab = { index ->
-                state.tabs.activate(index)
-                state.saveOrPick(onSavePicker)
-            },
-            onSaveAsTab = { index ->
-                state.tabs.activate(index)
-                onSavePicker()
-            },
-            onExportPdfTab = { index ->
-                state.tabs.activate(index)
-                onExportPdfPicker()
-            },
-            onMove = { from, to -> state.tabs.move(from, to) },
-            onNew = { state.newDocument() },
-            onOpen = onOpenPicker,
-            onSave = { state.saveOrPick(onSavePicker) },   // the same fork as `Ctrl+S`
-            onSaveAs = onSavePicker,
-            onPortableCopy = onPortableCopyPicker,
-            onExportAs = { state.openExportAs() },
-            onExportPdf = onExportPdfPicker,
-            onImportPdf = onImportPdfPicker,
-            // The pages' folder is the picker's question — the one the native dialog can ask and AWT
-            // could not, which is why this used to write beside the document without asking.
-            onExportSvg = { exportPages("Export the pages as SVG into a folder") { folder -> ExportRequest.Svg(folder) } },
-            // The raster of the same pages, one PNG each, through the same worker.
-            onExportPng = { exportPages("Export the pages as PNG into a folder") { folder -> ExportRequest.Png(folder) } },
-            // The page's two commands live in the tool strips now, after their divider
-            // (`ToolStrips.PageSetupSlots`): the header keeps the file and the view.
-            onToggleSidebar = { state.toggleSidebar() },
-            // The two history steps and the two file commands are the same commands the keys and the
-            // menu reach: a header button is a third door, never a third implementation.
-            onUndo = { state.apply(ShellCommand.UNDO) },
-            onRedo = { state.apply(ShellCommand.REDO) },
-            onSettings = { state.apply(ShellCommand.OPEN_SETTINGS) },
-            // The menu's Pen parameters row: opens the dedicated Pen parameters modal over the sheet.
-            onPenParameters = { state.penParametersOpen = true },
-            // The recording pill, left of Save: record, pause, play, the take's clock and its level — and
-            // the door to the audio tap, now that the tool strip has no slot for it.
-            audio = DesktopAudioSession,
-            onAudioTap = { state.selectTool(DesktopTool.AUDIO) },
-            onRecordingFinalized = { state.noteEdit() },
-            // The search field: the shell keeps the text and the answer on the tab, so the band, the
-            // results list and the page highlight cannot disagree.
-            onSearch = { query -> state.setSearchQuery(query) },
-            onSearchNext = { state.stepSearch(forward = true) },
-            onSearchPrevious = { state.stepSearch(forward = false) },
-            onSearchClose = { state.closeSearch() },
-            // The pages' menu on the band: the one set of page commands, left of the search field.
-            pages = state.stripState.pages,
-            // The Layers door, inside that same capsule and to the right of Pages: the page's stack, and
-            // every edit the tablet's own manager offers (`DesktopLayers`).
-            layers = state.layersSection.menuActions(),
-            // The menu's Search row still runs `Ctrl+F`'s command; the field itself floats on demand.
-        )
         state.active?.let { activeTab ->
-            ShellContextBar(state, activeTab, onInsertImagePicker)
+            DesktopToolbar(
+                state = state,
+                activeTab = activeTab,
+                onOpenPicker = onOpenPicker,
+                onSavePicker = onSavePicker,
+                onExportPdfPicker = onExportPdfPicker,
+                onInsertImagePicker = onInsertImagePicker,
+                audio = DesktopAudioSession,
+            )
+            Header(
+                tabs = state.tabs,
+                saving = state.isSaving,
+                onActivate = { index -> state.tabs.activate(index) },
+                onClose = { index -> state.requestCloseTab(index) },
+                onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
+                onSaveTab = { index ->
+                    state.tabs.activate(index)
+                    state.saveOrPick(onSavePicker)
+                },
+                onSaveAsTab = { index ->
+                    state.tabs.activate(index)
+                    onSavePicker()
+                },
+                onExportPdfTab = { index ->
+                    state.tabs.activate(index)
+                    onExportPdfPicker()
+                },
+                onMove = { from, to -> state.tabs.move(from, to) },
+                onNew = { state.newDocument() },
+            )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             WorkspaceBody(state, tablet, onOpenPicker)
@@ -390,32 +356,9 @@ internal fun buildShellMenuBarActions(
         onToggleFullScreen = { state.apply(ShellCommand.TOGGLE_FULLSCREEN) },
         onShortcuts = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.SHORTCUTS) },
         onPenParameters = { state.penParametersOpen = true },
+        onSelectTool = state::selectTool,
         onCheckUpdates = { com.mobixournal.desktop.settings.DesktopUpdates.check() },
         onAbout = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.ABOUT) },
-    )
-}
-
-@Composable
-private fun ShellContextBar(
-    state: DesktopShellState,
-    activeTab: DesktopTab,
-    onInsertImagePicker: () -> Unit,
-) {
-    val tool = state.tools.current
-    ContextualPropertyBar(
-        tool = tool,
-        ink = state.ink,
-        palette = if (tool == DesktopTool.HIGHLIGHTER) state.highlighterPalette else state.penPalette,
-        onSelectTool = state::selectTool,
-        inkActions = state.inkActions(onLineStyle = state::pickLineStyle),
-        guides = state.stripState.guides,
-        onInsertImage = onInsertImagePicker,
-        onFitWidth = { state.apply(ShellCommand.FIT_WIDTH) },
-        onFitPage = { state.apply(ShellCommand.FIT_PAGE) },
-        audio = DesktopAudioSession,
-        tab = activeTab,
-        onAudioTap = { state.selectTool(DesktopTool.AUDIO) },
-        onRecordingFinalized = { state.noteEdit() },
     )
 }
 

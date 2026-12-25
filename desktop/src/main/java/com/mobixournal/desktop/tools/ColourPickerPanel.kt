@@ -63,6 +63,7 @@ internal fun ColourPickerPanel(
     showPickFromPage: Boolean = false,
     externalSample: Pair<Int, Int>? = null,
     onSaveToPaletteChange: ((Boolean) -> Unit)? = null,
+    embedded: Boolean = false,
 ) {
     var draft by remember(initial) { mutableStateOf(ColourDraft.fromColour(externalSample?.second ?: initial)) }
     var saveToPalette by remember(initial) { mutableStateOf(initialSaveToPalette) }
@@ -86,12 +87,15 @@ internal fun ColourPickerPanel(
     }
 
     Column(
-        modifier
-            .then(barrier)
-            .width(328.dp)
-            .glassSpring()
-            .glassSurface()
-            .padding(16.dp),
+        if (embedded) {
+            modifier.fillMaxWidth()
+        } else {
+            modifier
+                .then(barrier)
+                .width(328.dp)
+                .glassSurface()
+                .padding(16.dp)
+        },
     ) {
         PickerHeader(title = title, pickAction = pickAction)
         if (palette.isNotEmpty()) {

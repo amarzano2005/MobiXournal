@@ -94,7 +94,8 @@ internal object ShortcutTable {
         entry(ShellCommand.TOGGLE_ERASER, "Toggle eraser", "Alt+E"),
         entry(ShellCommand.TOGGLE_HAND, "Toggle hand", "Alt+H"),
         entry(ShellCommand.TOGGLE_SELECTION, "Toggle selection", "Alt+S"),
-        entry(ShellCommand.OPEN, "Open a document", "Ctrl+T"),
+        entry(ShellCommand.NEW, "New notebook", "Ctrl+N"),
+        entry(ShellCommand.OPEN, "Open a document", "Ctrl+O"),
         entry(ShellCommand.FIND, "Search the document", "Ctrl+F"),
         entry(ShellCommand.SAVE, "Save", "Ctrl+S"),
         entry(ShellCommand.SAVE_AS, "Save as", "Ctrl+Shift+S"),
@@ -109,7 +110,7 @@ internal object ShortcutTable {
         entry(ShellCommand.PASTE_CLIPBOARD, "Paste", "Ctrl+V"),
         entry(ShellCommand.DUPLICATE_SELECTION, "Duplicate", "Ctrl+D"),
         entry(ShellCommand.DELETE_SELECTION, "Delete the selection", "Delete"),
-        entry(ShellCommand.TOGGLE_SIDEBAR, "Show the pages", "Ctrl+B"),
+        entry(ShellCommand.TOGGLE_SIDEBAR, "Show the pages", "F12"),
         entry(ShellCommand.OPEN_SETTINGS, "Settings", "Ctrl+,"),
         entry(ShellCommand.TOGGLE_FULLSCREEN, "Full screen", "F11"),
         entry(ShellCommand.START_PAN, "Pan with the pointer", "Space"),
@@ -194,6 +195,7 @@ internal object ShortcutTable {
         put(Key.Comma, ",")
         put(Key.Tab, "Tab")
         put(Key.F11, "F11")
+        put(Key.F12, "F12")
         put(Key.Delete, "Delete")
         put(Key.Backspace, "Backspace")
         put(Key.Spacebar, "Space")

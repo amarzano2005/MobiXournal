@@ -79,7 +79,7 @@ internal fun InspectorLane(
     LaunchedEffect(editing, tab.key, tab.page) {
         if (state.editingLiving != null && editing == null) state.closeLivingEditor()
     }
-    // Text boxes are formatted inline via TextFormattingRibbon, never in the inspector lane.
+    // Text boxes are formatted inline via DesktopToolbarText, never in the inspector lane.
     // The inspector is a docked lane beside the canvas, so it opens and closes cleanly without fading
     // content while snapping the column width (`docs/interface-contract.md` §7).
     if (pending == null && live == null) return

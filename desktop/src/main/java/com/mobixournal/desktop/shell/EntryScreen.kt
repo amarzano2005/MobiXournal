@@ -50,7 +50,7 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
-import com.mobixournal.desktop.tools.GroupHeading
+import com.mobixournal.desktop.tools.DesktopGroupBox
 import com.mobixournal.desktop.tools.hoverFill
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -81,8 +81,9 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
     // The last run's unsaved documents are **offered**, never adopted behind the reader's back: one
     // badged card each, and *Restore last session* under the button that starts a fresh sheet.
     val pendingSession = cards.any { it.fromPreviousSession }
-    val sheet = remember(state) {
-        DesktopDocuments.blankPage(state.settings.pageWidthPt, state.settings.pageHeightPt)
+    val (pageW, pageH) = state.defaultPageSize
+    val sheet = remember(pageW, pageH) {
+        DesktopDocuments.blankPage(pageW, pageH)
     }
     // The screen wears the **band's own fill**: with nothing open there is no page and no desk to show, so
     // the window is one surface from the header to the status bar, and only the cards sit on it. A black
@@ -116,7 +117,7 @@ internal fun EntryScreen(state: DesktopShellState, onOpen: () -> Unit) {
                 }
                 val heroCard = @Composable { modifier: Modifier ->
                     SheetCard(
-                        key = "new-sheet:${sheet.width}x${sheet.height}",
+                        key = "new-sheet:${pageW}x${pageH}",
                         widthDp = HERO_WIDTH_DP,
                         caption = "New sheet",
                         modifier = modifier,
@@ -176,25 +177,22 @@ private fun StartColumn(
     onRestore: (() -> Unit)?,
 ) {
     Column(modifier) {
-        Text("Nothing open yet", color = DesktopTheme.ink, style = DesktopTheme.title)
-        Spacer(Modifier.height(8.dp))
+        Text("MobiXournal", color = DesktopTheme.ink, style = DesktopTheme.title)
+        Spacer(Modifier.height(6.dp))
         Text(
             "Start a sheet, or pick up a notebook where you left it.",
             color = DesktopTheme.inkSecondary,
             style = DesktopTheme.body,
         )
-        Spacer(Modifier.height(18.dp))
-        EntryCommand("New sheet", ChromeGlyph.NEW, DesktopButtonVariant.Primary, onNew)
-        // Directly under *New sheet*, because it is the same decision: start here, or carry on with the
-        // documents the last run left unsaved. Absent when there is nothing to restore.
-        if (onRestore != null) {
-            Spacer(Modifier.height(8.dp))
-            EntryCommand("Restore last session", ChromeGlyph.RESTORE, DesktopButtonVariant.Secondary, onRestore)
+        Spacer(Modifier.height(14.dp))
+        DesktopGroupBox("Start", itemSpacing = 8.dp) {
+            EntryCommand("New sheet", ChromeGlyph.NEW, DesktopButtonVariant.Primary, onNew)
+            if (onRestore != null) {
+                EntryCommand("Restore last session", ChromeGlyph.RESTORE, DesktopButtonVariant.Secondary, onRestore)
+            }
+            EntryCommand("Open…", ChromeGlyph.OPEN, DesktopButtonVariant.Secondary, onOpen)
+            Text("Ctrl+N · Ctrl+O", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         }
-        Spacer(Modifier.height(8.dp))
-        EntryCommand("Open…", ChromeGlyph.OPEN, DesktopButtonVariant.Secondary, onOpen)
-        Spacer(Modifier.height(10.dp))
-        Text("Ctrl+N · Ctrl+O", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
     }
 }
 
@@ -237,23 +235,20 @@ private fun EntryColumn(
     onOpenCard: (EntryCard) -> Unit,
     onRemoveCard: (EntryCard) -> Unit,
 ) {
-    // The grid is as wide as the cards it actually has: reserving four columns for two notebooks left the
-    // block off-centre by the width of the two empty ones, which read as a mistake rather than as a grid.
     val perLine = minOf(columns, cards.size).coerceAtLeast(1)
-    Column(Modifier.width((cardWidthDp * perLine + RECENT_GAP_DP * (perLine - 1)).dp)) {
-        // The window's one group heading (`tools/GroupHeading.kt`), starting on the first card's **left
-        // edge**: the heading and the grid share one inset instead of starting 12 dp apart.
-        GroupHeading("Recents")
-        // Four, not ten: at the subtitle's size the heading already stands apart from the cards, and ten left
-        // it floating over the grid instead of introducing it.
-        Spacer(Modifier.height(4.dp))
+    val contentWidth = (cardWidthDp * perLine + RECENT_GAP_DP * (perLine - 1)).dp + 26.dp
+    DesktopGroupBox(
+        title = "Recent Notebooks",
+        modifier = Modifier.width(contentWidth.coerceAtLeast(240.dp)),
+        itemSpacing = 12.dp,
+    ) {
         if (cards.isEmpty()) {
             Text(
                 "No notebooks yet. Use Open… to pick a .xopp or .mobix file.",
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.body,
             )
-            return@Column
+            return@DesktopGroupBox
         }
         cards.chunked(perLine).forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(RECENT_GAP_DP.dp)) {
@@ -269,7 +264,6 @@ private fun EntryColumn(
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
         }
     }
 }
@@ -431,8 +425,14 @@ private suspend fun firstPageOf(card: EntryCard, widthDp: Float): ImageBitmap? {
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 private val PREVIEW_PAINT = Dispatchers.Default.limitedParallelism(1)
 
-/** Cards already painted, by file and modification time: a screen that comes back does not re-render them. */
-private val PREVIEWS = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+/** Bounded LRU cache of painted preview cards (max 32 entries) to avoid unbounded heap growth. */
+private const val MAX_PREVIEW_CACHE_ENTRIES = 32
+private val PREVIEWS: MutableMap<String, ImageBitmap> = java.util.Collections.synchronizedMap(
+    object : java.util.LinkedHashMap<String, ImageBitmap>(MAX_PREVIEW_CACHE_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?): Boolean =
+            size > MAX_PREVIEW_CACHE_ENTRIES
+    },
+)
 
 /** The badge a previous-session card carries, and the mark inside it. */
 private const val SESSION_BADGE_DP = 20f

@@ -155,7 +155,7 @@ fun FrameWindowScope.DesktopApp(
             onPortableCopyPicker = dialogs::savePortableCopy,
             onImportPdfPicker = dialogs::importPdf,
             onInsertImagePicker = dialogs::insertImage,
-            onExportPdfPicker = dialogs::exportPdf,
+            onExportPdfPicker = state::askExportPdfPages,
             tablet = tablet,
             menuBarState = menuBarState,
             onExit = exitWindow,

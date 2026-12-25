@@ -229,6 +229,23 @@ enum class DesktopNewDocumentFormat(
  * The other two exist for the case where both work and only one is right for the pen in hand, and the
  * status bar names whichever one is actually open, so a preference that cannot be honoured says so.
  */
+enum class ToolbarLayout(val label: String) {
+    TWO_ROW("2-row classic"),
+    ONE_ROW("1-row compact"),
+    ;
+
+    companion object {
+        val DEFAULT: ToolbarLayout = TWO_ROW
+
+        fun of(name: String?): ToolbarLayout =
+            entries.firstOrNull { it.name.equals(name?.trim(), ignoreCase = true) } ?: DEFAULT
+    }
+}
+
+internal var DesktopSettings.toolbarLayout: ToolbarLayout
+    get() = ToolbarLayout.of(readProp("interface.toolbarLayout"))
+    set(value) { writeProps("interface.toolbarLayout" to value.name) }
+
 enum class PenStream(val label: String) {
     AUTOMATIC("Automatic"),
     WINTAB("Wintab"),

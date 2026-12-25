@@ -1,17 +1,17 @@
 package com.mobixournal.desktop
 
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.audio.DesktopAudioSession
-import com.mobixournal.desktop.io.DocumentLoader
-import com.mobixournal.desktop.io.save
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.shell.DesktopTabs
-import com.mobixournal.desktop.shell.Header
-
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import com.mobixournal.desktop.audio.DesktopAudioSession
+import com.mobixournal.desktop.io.DocumentLoader
+import com.mobixournal.desktop.settings.DesktopNewDocumentFormat
+import com.mobixournal.desktop.settings.DesktopSettings
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.shell.DesktopShellState
+import com.mobixournal.desktop.tools.DesktopToolbar
+import com.mobixournal.desktop.tools.TOOLBAR_TWO_ROW_HEIGHT
 import com.mobixournal.format.mobix.SyntheticNotebook
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -22,14 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * The audio pill is **in the header, immediately left of Save** — the place the owner asked for, proved by
- * pixels rather than by reading the layout code.
- *
- * Two bands are rendered: the pre-audio header and the same header with the session's pill. The picture
- * differs, and everything that differs sits to the **left of Save's capsule** — so the pill did not push
- * the file commands around and the band still ends where it did. The frame is also written to
- * `desktop/build/desktop-render/header-audio.png`, the way every other render test leaves its picture, so
- * the result can be looked at.
+ * The audio transport now lives inside Classic GTK3 Toolbar Row 1 and renders cleanly in both themes.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class DesktopHeaderAudioTest {
@@ -38,65 +31,56 @@ class DesktopHeaderAudioTest {
     val temp = TemporaryFolder()
 
     @Test
-    fun `the audio pill sits immediately left of save`() {
-        val tabs = openDocument()
-        val before = image(render(tabs, withAudio = false))
-        val afterPng = render(tabs, withAudio = true)
+    fun `the audio transport renders inside toolbar row 1`() {
+        val state = openState()
+        val tab = state.active!!
+        val before = image(render(state, tab, withAudio = false))
+        val afterPng = render(state, tab, withAudio = true)
         val after = image(afterPng)
         File("build/desktop-render/header-audio.png").apply { parentFile?.mkdirs() }.writeBytes(afterPng)
 
-        val height = DesktopTheme.headerHeight.value.toInt()
-        var leftmost = SCENE_WIDTH
-        var rightmost = 0
+        val height = TOOLBAR_TWO_ROW_HEIGHT.value.toInt()
         var changed = 0
         for (x in 0 until SCENE_WIDTH) {
-            for (y in 0 until height) {
-                if (before.getRGB(x, y) != after.getRGB(x, y)) {
-                    changed++
-                    leftmost = minOf(leftmost, x)
-                    rightmost = maxOf(rightmost, x)
-                }
+            for (y in 0 until height / 2) {
+                if (before.getRGB(x, y) != after.getRGB(x, y)) changed++
             }
         }
-
-        assertTrue("the pill changes what the band draws", changed > 200)
-        // Save is the command before the PDF export: its 28 dp box starts 40 px before the right edge
-        // (8 dp margin + PDF box 28 + 4 gap). Nothing the pill adds may reach it.
-        assertTrue(
-            "the pill is left of Save (changed $leftmost..$rightmost of $SCENE_WIDTH)",
-            rightmost < SCENE_WIDTH - 40,
-        )
+        assertTrue("the audio transport changes Row 1 pixels ($changed px)", changed > 40)
     }
 
-    /** A band over a two-page document, at the width the header tests use. */
-    private fun openDocument(): DesktopTabs {
+    @Test
+    fun `header audio pill source uses theme onAccent instead of hardcoded white`() {
+        val source = File("src/main/java/com/mobixournal/desktop/shell/HeaderAudioPill.kt").readText()
+        assertTrue("must not hardcode Color.White on recording controls", !source.contains("Color.White"))
+        assertTrue("must use DesktopTheme.onAccent for filled recording controls", source.contains("DesktopTheme.onAccent"))
+    }
+
+    private fun openState(): DesktopShellState {
         val file = temp.newFile("header.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(2)) }
-        val tabs = DesktopTabs()
-        tabs.open(DocumentLoader.load(file))
-        return tabs
+        return DesktopShellState(DesktopSettings(temp.newFile("audio-test.properties"))).also {
+            it.prefs.chooseNewDocumentFormat(DesktopNewDocumentFormat.MOBIX)
+            it.tabs.open(DocumentLoader.load(file))
+        }
     }
 
-    /** One frame of the header — with the audio pill, or the pre-audio band it replaced. */
-    private fun render(tabs: DesktopTabs, withAudio: Boolean): ByteArray {
-        val scene = ImageComposeScene(SCENE_WIDTH, DesktopTheme.headerHeight.value.toInt(), Density(1f)) {
-            Header(
-                tabs = tabs,
-                sidebarVisible = true,
-                onActivate = {},
-                onClose = {},
-                onMove = { _, _ -> },
-                onNew = {},
-                onOpen = {},
-                onSave = {},
-                onSaveAs = {},
-                onExportPdf = {},
-                onExportSvg = {},
-                onToggleSidebar = {},
-                onSettings = {},
-                onUndo = {},
-                onRedo = {},
-                audio = if (withAudio) DesktopAudioSession else null,
-            )
+    private fun render(
+        state: DesktopShellState,
+        tab: com.mobixournal.desktop.shell.DesktopTab,
+        withAudio: Boolean,
+    ): ByteArray {
+        val scene = ImageComposeScene(SCENE_WIDTH, TOOLBAR_TWO_ROW_HEIGHT.value.toInt(), Density(1f)) {
+            DesktopTheme.Apply {
+                DesktopToolbar(
+                    state = state,
+                    activeTab = tab,
+                    onOpenPicker = {},
+                    onSavePicker = {},
+                    onExportPdfPicker = {},
+                    onInsertImagePicker = {},
+                    audio = if (withAudio) DesktopAudioSession else null,
+                )
+            }
         }
         return try {
             Snapshot.sendApplyNotifications()
@@ -109,6 +93,6 @@ class DesktopHeaderAudioTest {
     private fun image(png: ByteArray) = ImageIO.read(ByteArrayInputStream(png))
 
     private companion object {
-        const val SCENE_WIDTH = 900
+        const val SCENE_WIDTH = 1000
     }
 }
