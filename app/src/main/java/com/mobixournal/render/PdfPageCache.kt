@@ -379,8 +379,7 @@ class PdfPageCache(
         } else {
             rasterSource.rasterise(key.page, fullW, fullH, key.col, key.row)
         } ?: return null
-        put(key, bmp) // takes the cache lock itself; must not be called holding it
-        return bmp
+        return if (put(key, bmp)) bmp else null
     }
 
     /**

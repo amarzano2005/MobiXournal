@@ -132,8 +132,7 @@ class ImageBackgroundCache(
             scaled.recycle()
             return null
         }
-        put(key, scaled) // takes the cache lock itself; must not be called holding it
-        return scaled
+        return if (put(key, scaled)) scaled else null
     }
 
     /** Retire a reference whose bytes won't open or decode, so no later frame queues it again. */

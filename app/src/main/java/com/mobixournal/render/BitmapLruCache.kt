@@ -38,12 +38,6 @@ abstract class BitmapLruCache<K : Any>(
 
     protected var cachedBytes = 0L
 
-    /**
-     * The entry [put] is inserting right now, spared by [trim] — the budget calls back into us from
-     * inside that very insert, and evicting what we just produced would loop forever.
-     */
-    private var protectedKey: K? = null
-
     private val worker =
         Executors.newSingleThreadExecutor { r -> Thread(r, threadName).apply { isDaemon = true } }
 
@@ -100,7 +94,14 @@ abstract class BitmapLruCache<K : Any>(
         if (priority) highQueue.addLast(key) else lowQueue.addLast(key)
         if (!draining) {
             draining = true
-            worker.execute { drainWorker() }
+            try {
+                worker.execute { drainWorker() }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                draining = false
+                pending.remove(key)
+                highQueue.remove(key)
+                lowQueue.remove(key)
+            }
         }
     }
 
@@ -121,34 +122,42 @@ abstract class BitmapLruCache<K : Any>(
     }
 
     /**
-     * Inserts, then charges the shared budget — which may call straight back into [trim] to make
-     * room, here or in another cache.
+     * Charges the shared budget first, then inserts — returning `false` (and recycling [bmp]) when
+     * the cache closed or unregistered concurrently.
      *
-     * **The caller must NOT hold [lock].** This takes it for the insert and releases it again
-     * *before* charging, because charging reaches into every other client's [trim], which takes
-     * that client's lock. Holding ours across that call inverts the order between two caches: with
-     * a document mirrored into both split panes there are two [PdfPageCache]s over the same PDF,
-     * and a fast scroll in each has both charging at once — the drawing thread inside cache A's
-     * lock waiting on B's while A's rasteriser sits inside B's lock waiting on A's. That deadlocks
-     * the main thread inside `doFrame` and the app is killed for not responding.
-     *
-     * [protectedKey] spares the entry we just inserted from the eviction this charge may trigger.
+     * **The caller must NOT hold [lock].** Charging reaches into every other client's [trim], so
+     * charging before taking [lock] avoids lock inversion and guarantees a freshly inserted entry
+     * can never be evicted by its own charge or leak budget bytes after [shutdown].
      */
-    protected fun put(key: K, bmp: Bitmap) {
-        val replaced = synchronized(lock) {
-            val old = cache.put(key, bmp)?.byteCount?.toLong() ?: 0L
-            cachedBytes += bmp.byteCount.toLong() - old
-            if (old == 0L) index(key)
-            onCacheChanged()
-            protectedKey = key
-            old
+    protected fun put(key: K, bmp: Bitmap): Boolean {
+        if (closed) {
+            bmp.recycle()
+            return false
         }
-        try {
-            if (replaced > 0) budget.credit(replaced)
-            budget.charge(this, bmp.byteCount.toLong())
-        } finally {
-            synchronized(lock) { protectedKey = null }
+        val bytes = bmp.byteCount.toLong()
+        if (!budget.chargeIfRegistered(this, bytes)) {
+            bmp.recycle()
+            return false
         }
+        var discarded = false
+        var replaced = 0L
+        synchronized(lock) {
+            if (closed) {
+                discarded = true
+            } else {
+                replaced = cache.put(key, bmp)?.byteCount?.toLong() ?: 0L
+                cachedBytes += bytes - replaced
+                if (replaced == 0L) index(key)
+                onCacheChanged()
+            }
+        }
+        if (discarded) {
+            budget.credit(bytes)
+            bmp.recycle()
+            return false
+        }
+        if (replaced > 0L) budget.credit(replaced)
+        return true
     }
 
     /** Phase 1 reclaim: drop unpinned entries first, then [softSpared] stand-ins, sparing [spared]. */
@@ -170,7 +179,6 @@ abstract class BitmapLruCache<K : Any>(
                 val it = cache.entries.iterator()
                 while (freed < bytes && it.hasNext()) {
                     val eldest = it.next()
-                    if (eldest.key == protectedKey) continue
                     if (spared(eldest.key)) continue
                     if (pass == 0 && softSpared(eldest.key)) continue
                     freed += eldest.value.byteCount.toLong()
@@ -183,7 +191,6 @@ abstract class BitmapLruCache<K : Any>(
                 val it = cache.entries.iterator()
                 while (freed < bytes && cache.size > 1 && it.hasNext()) {
                     val eldest = it.next()
-                    if (eldest.key == protectedKey) continue
                     freed += eldest.value.byteCount.toLong()
                     it.remove()
                     unindex(eldest.key)

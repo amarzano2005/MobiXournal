@@ -75,7 +75,7 @@ class InkCache(
         val prefetch: Boolean = false,
     )
 
-    /** Guards [entries], [retained], [visiblePages], [protectedPage], [jobs] and [closed]. */
+    /** Guards [entries], [retained], [visiblePages], [jobs] and [closed]. */
     private val lock = Any()
     private val entries = HashMap<Int, Entry>()
 
@@ -85,7 +85,6 @@ class InkCache(
      */
     private var retained: Set<Int> = emptySet()
     private var visiblePages: Set<Int> = emptySet()
-    private var protectedPage: Int = -1
 
     /** The newest raster wanted per page index; a newer request replaces the queued one. */
     private val jobs = HashMap<Int, Raster>()
@@ -181,9 +180,7 @@ class InkCache(
         var freed = 0L
         synchronized(lock) {
             jobs.remove(index)
-            if (index != protectedPage) {
-                entries.remove(index)?.bitmap?.let { freed = it.byteCount.toLong() }
-            }
+            entries.remove(index)?.bitmap?.let { freed = it.byteCount.toLong() }
         }
         if (freed > 0) budget.credit(freed)
     }
@@ -241,7 +238,7 @@ class InkCache(
         budget.unregister(this)
         // The renderer belongs to the worker: closing it here would recycle bitmaps a raster still in
         // flight may be drawing with, so the worker closes it when it reaches the end of its queue.
-        worker.execute { workerElements.close() }
+        runCatching { worker.execute { workerElements.close() } }
         worker.shutdown()
     }
 
@@ -263,7 +260,6 @@ class InkCache(
                 val it = entries.entries.iterator()
                 while (freed < bytes && it.hasNext()) {
                     val e = it.next()
-                    if (e.key == protectedPage) continue
                     if (pass == 0 && e.key in retained) continue
                     if (pass == 1 && e.key in visiblePages) continue
                     freed += e.value.bitmap.byteCount.toLong()
@@ -363,25 +359,34 @@ class InkCache(
      * (its bucket is already the one nobody is asking for).
      */
     private fun publish(job: Raster, entry: Entry) {
-        var replaced = 0L
         val byteCount = entry.bitmap.byteCount.toLong()
+        if (closed) {
+            synchronized(lock) { inFlight.remove(job.index) }
+            entry.bitmap.recycle()
+            return
+        }
+        // Charge outside [lock] before inserting: charging reaches into every other client's trim,
+        // and inserting only after charging prevents self-eviction and post-close budget leaks.
+        val charged = budget.chargeIfRegistered(this, byteCount)
+        var replaced = 0L
+        var discard = false
         synchronized(lock) {
             inFlight.remove(job.index)
-            if (closed || job.generation != hiddenGeneration) return
             val newer = jobs[job.index]
-            if (newer != null && newer.widthPx != job.widthPx) return
-            replaced = entries.put(job.index, entry)?.bitmap?.byteCount?.toLong() ?: 0L
-            protectedPage = job.index
+            discard = !charged || closed || job.generation != hiddenGeneration ||
+                (newer != null && newer.widthPx != job.widthPx)
+            if (!discard) {
+                replaced = entries.put(job.index, entry)?.bitmap?.byteCount?.toLong() ?: 0L
+            }
         }
-        try {
-            // Outside the lock: a charge reaches into every other client's trim (see the class note).
-            if (replaced > 0) budget.credit(replaced)
-            budget.charge(this, byteCount)
-            produced.incrementAndGet()
-            onReady?.invoke()
-        } finally {
-            synchronized(lock) { protectedPage = -1 }
+        if (discard) {
+            if (charged) budget.credit(byteCount)
+            entry.bitmap.recycle()
+            return
         }
+        if (replaced > 0L) budget.credit(replaced)
+        produced.incrementAndGet()
+        onReady?.invoke()
     }
 
     /** Draw one page into a fresh bitmap. Called on the worker, never holding [lock]. */

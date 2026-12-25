@@ -166,4 +166,46 @@ class BitmapBudgetTest {
         assertEquals(100L, ink.pinned)
         assertEquals(900L, pdf.pinned + 300L)
     }
+
+    @Test
+    fun `chargeIfRegistered rejects unregistered clients without mutating used or trimming`() {
+        val budget = BitmapBudget(1000)
+        val live = FakeClient(500)
+        val closed = FakeClient(0)
+        budget.register(live)
+        budget.charge(live, 500)
+
+        val accepted = budget.chargeIfRegistered(closed, 700)
+
+        assertEquals(false, accepted)
+        assertEquals(500L, budget.used())
+        assertEquals(0, live.calls)
+        assertEquals(0, closed.calls)
+    }
+
+    @Test
+    fun `concurrent chargeIfRegistered and unregister credit symmetrically back to zero`() {
+        val budget = BitmapBudget(10_000_000)
+        val clients = List(8) { FakeClient(0) }
+        clients.forEach { budget.register(it) }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+        try {
+            val futures = clients.mapIndexed { idx, client ->
+                pool.submit {
+                    repeat(500) { iter ->
+                        if (budget.chargeIfRegistered(client, 100)) {
+                            budget.credit(100)
+                        }
+                        if (idx % 2 == 0 && iter == 250) {
+                            budget.unregister(client)
+                        }
+                    }
+                }
+            }
+            futures.forEach { it.get() }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(0L, budget.used())
+    }
 }

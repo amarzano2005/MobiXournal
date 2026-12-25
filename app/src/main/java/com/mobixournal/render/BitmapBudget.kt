@@ -75,9 +75,19 @@ class BitmapBudget(val totalBytes: Long) {
      * @param bytes Bytes just allocated.
      */
     fun charge(client: Client, bytes: Long) {
+        chargeIfRegistered(client, bytes)
+    }
+
+    /**
+     * Account [bytes] for [client] only while it remains registered, returning `false` without
+     * altering [used] or triggering reclaim if [client] was already unregistered (e.g. concurrent
+     * cache teardown).
+     */
+    fun chargeIfRegistered(client: Client, bytes: Long): Boolean {
         val (overage, phase1, phase2) = synchronized(lock) {
+            if (client !in clients) return false
             used += bytes
-            if (used <= totalBytes) return
+            if (used <= totalBytes) return true
             Triple(
                 used - totalBytes,
                 clients.sortedBy { it === client },
@@ -89,14 +99,15 @@ class BitmapBudget(val totalBytes: Long) {
             if (want <= 0) break
             val freed = c.trimUnpinned(want).coerceAtLeast(0)
             want -= freed
-            synchronized(lock) { used -= freed }
+            synchronized(lock) { used = (used - freed).coerceAtLeast(0) }
         }
         for (c in phase2) {
             if (want <= 0) break
             val freed = c.trim(want).coerceAtLeast(0)
             want -= freed
-            synchronized(lock) { used -= freed }
+            synchronized(lock) { used = (used - freed).coerceAtLeast(0) }
         }
+        return true
     }
 
     /**

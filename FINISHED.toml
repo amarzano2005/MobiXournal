@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-bitmap-budget-accounting-and-protected-keys"
+title = "Fix BitmapBudget accounting leaks and single-slot protectedKey races"
+description = "Added BitmapBudget.chargeIfRegistered(client, bytes) returning false without mutating used or trimming for unregistered clients, clamping freed deductions at 0. Switched BitmapLruCache.put and InkCache.publish to charge-then-insert outside cache locks, removing single-slot protectedKey/protectedPage fields, recycling and crediting discarded/closed inserts, and returning Boolean from BitmapLruCache.put so ImageBackgroundCache and PdfPageCache return null when rejected. Guarded BitmapLruCache.enqueue and InkCache.close worker submissions against RejectedExecutionException. Extended BitmapBudgetTest with unregistered-client and 8-thread stress tests. Verified BitmapBudgetTest, ImageBackgroundCacheTest, and CanvasFluidityGuardTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal bitmap budget and cache concurrency fixes with no UI surface changes"
+
+[[task]]
 id = "scope-android-render-pdf-cache-and-search-bugs"
 title = "Scope (Wave 4): Rendering, PDF raster/export, bitmap cache budget, and search threading bugs"
 description = "Expanded Wave 4 into four atomic implementation tasks covering bitmap budget accounting, rendering/export bugs, PDF raster/shared cache Split View safety, and PDF search/surface teardown leaks."

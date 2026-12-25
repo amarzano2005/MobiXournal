@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-bitmap-budget-accounting-and-protected-keys"
-title = "Fix BitmapBudget accounting leaks and single-slot protectedKey races"
-description = "Add BitmapBudget.chargeIfRegistered(client, bytes) returning false without mutating used or trimming when client is unregistered, and clamp freed deductions at 0. Switch BitmapLruCache.put and InkCache.publish to charge-then-insert outside the cache lock, removing the single-slot protectedKey and protectedPage fields, crediting/recycling on closed/discarded inserts, and returning Boolean from BitmapLruCache.put so ImageBackgroundCache.produce and PdfPageCache.produce return null on rejected inserts. Guard BitmapLruCache.enqueue and InkCache.close worker submissions against RejectedExecutionException. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.BitmapBudgetTest --tests com.mobixournal.render.ImageBackgroundCacheTest --tests com.mobixournal.guards.CanvasFluidityGuardTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 81
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/BitmapBudget.kt", "app/src/main/java/com/mobixournal/render/BitmapLruCache.kt", "app/src/main/java/com/mobixournal/render/InkCache.kt", "app/src/main/java/com/mobixournal/render/ImageBackgroundCache.kt", "app/src/main/java/com/mobixournal/render/PdfPageCache.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-image-normalize-pdf-vector-background-and-element-renderer"
 title = "Fix ImageNormalize double scaling, PdfVectorPainter state balance, isometric culling, ElementRenderer, and writePagePng"
 description = "In ImageNormalize.kt, extract buildTransformMatrixValues and compute ExifTransform from decoded bitmap dimensions instead of full-resolution bounds so inSampleSize >= 2 images are not downscaled twice. In PdfVectorPainter.kt, guard empty points, clamp variable-width segment loops, wrap saveGraphicsState/restoreGraphicsState and beginText/endText in try/finally, and recycle decoded bitmaps after LosslessFactory.createFromImage. In BackgroundRenderer.kt, extract isIsometricSegmentVisible with proper parentheses so viewWidthPx == 0f / viewHeightPx == 0f off-screen callers keep isometric grids. In ElementRenderer.kt, extract formulaFallbackTextSize safe for scale < 0.5714, move failedImages reads/checks under lock, guard worker.execute against RejectedExecutionException, and use charge-then-insert via chargeIfRegistered in sync and async image decode paths. In DrawingSurfacePaint.writePagePng, switch pdfSource?.request and imageSource.request to .render. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfVectorPainterTest --tests com.mobixournal.render.RenderMathAndGuardsTest."
