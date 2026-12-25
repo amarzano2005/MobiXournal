@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-edithistory-isolation-and-open-document-races"
-title = "Fix EditHistory cross-tab isolation and openDocument/PDF/image races"
-description = "Replace history.clear() with EditHistory() in DrawingSurfaceView.kt load() and applyMirroredDocument() without increasing the 1366-line ceiling. Move openDocument, applyLoadedDoc, loadDocument, and adoptImage into MainActivityOpen.kt with ownerPaneForTab resolution, no activePane mutation on completion, no show() reload when placeholder was not active, throw on unreadable LoadedFile.Image, safer PendingConsent replacement/confirmation, and tab-specific history binding. Update confirmPdfImport, applyPdfImport, and MainActivityPdfRelink to resolve ownerPaneForTab and compute format from targetTab.format. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.panes.DocumentSessionsTest --tests com.mobixournal.ui.PdfImportPromptTest and a release APK rebuild."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "critical"
-order = 71
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/MainActivityDocuments.kt", "app/src/main/java/com/mobixournal/MainActivityPdfRelink.kt", "app/src/test/java/com/mobixournal/panes/DocumentSessionsTest.kt", "app/src/test/java/com/mobixournal/ui/PdfImportPromptTest.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-activity-lifecycle-split-surface-and-recents-bugs"
 title = "Fix MainActivity lifecycle ordering, Split surface cleanup, busy tracker, and recents restore"
 description = "Anchor RememberRecentNotebook primary session operations to panes.first() so rotation while right pane is focused never drops left-pane tabs. Add concurrent/BackgroundWorkTracker.kt and wire into MainActivity.inBackground to prevent overlapping TransferOverlay clobber. In MainActivity.onCreate call applySettingsToLayers and initSubsystems before session restore and only takeIncoming when savedInstanceState == null. Refresh audioFolder in applySettingsToLayers. Persist and restore ImageInsertController state with pendingDelivery flush on surface creation. Wire AndroidView onRelease onSurfaceDisposed to null pane.surface and clear its PDF source. Add shouldUseLightLauncherAlias in MobiXournalApp and use it in restartForTheme and syncIfMainActivityLeaving. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.concurrent.BackgroundWorkTrackerTest --tests com.mobixournal.ui.theme.ThemeTest."

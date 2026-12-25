@@ -10,6 +10,7 @@ import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Page
 import com.mobixournal.io.LoadedFile
+import com.mobixournal.panes.DocumentSessions
 import com.mobixournal.panes.EditorPane
 import com.mobixournal.io.StorageLimits
 import com.mobixournal.io.UriStaging
@@ -45,90 +46,11 @@ import com.mobixournal.ui.PdfImportPrompt
 import com.mobixournal.ui.applyDefaultPageConfig
 import java.io.File
 
-// --- document I/O: open, import, save --------------------------------------------------------
+// --- document I/O: settings sync, PDF import & analysis ---------------------------------------
 //
-// [MainActivity]'s half of the document pipeline, kept out of the activity file itself: opening a
-// file into a tab, adopting a PDF or an image as annotatable pages, and writing the document back
-// out. The policy lives in [com.mobixournal.io.DocumentIo]; these are the activity-side steps that
-// stage the bytes off the UI thread, drive the canvas, and keep the tab strip in step.
-
-/**
- * Open [uri] **in a new tab**: push the tab first so the load lands in it, then snapshot the
- * loaded document back into it. A failed open takes its half-built tab down with it rather than
- * leaving an empty stub in the strip.
- */
-internal fun MainActivity.openDocument(uri: Uri) {
-    val openingPane = pane
-    val sourceName = displayName(uri)
-    snapshotActiveTab()
-    // `opening = true` until the bytes land: the tab's blank stand-in must never be snapshotted while
-    // the canvas still shows the previous document — on a slow remote/cloud fetch that is exactly how
-    // an empty page ends up persisted over the tab's cached content.
-    val placeholder = OpenTab(
-        TabStore.newId(), displayName(uri), blankDocument(), uri.toString(), opening = true,
-    )
-    val created = tabs.open(placeholder)
-    pendingSaveName = displayName(uri)
-    tabsTick.value++
-    // Keep the grant so plain Save can write back here later, even after a restart.
-    io.persist(uri)
-    // The entry screen's card for this notebook; its face follows once the bytes have landed (below).
-    rememberRecentNotebook(uri, displayName(uri))
-    // The bytes may be coming off a network share, so fetch them on a worker and only touch the
-    // canvas once they have landed. A failure takes the half-built tab back down with it.
-    // No full stop after the name: it would land right behind a `.mobix` and read as a third dot
-    // in the extension. The neighbours say `Reading $name…` for the same reason.
-    inBackground("Opening $sourceName…", {
-        val staged = io.stageIn(uri, "open")
-        // The portability report walks every page, so it is answered **here**, on the worker that fetched the
-        // file, and not inside the open: a paged `.mobix` must reach its first frame having read no page.
-        val read = try { io.read(staged, sourceName, uri).withPortability() } catch (failure: Throwable) {
-            staged.delete()
-            throw failure
-        }
-        // A raw PDF is not parsed into a document: its bytes are copied into the store and its pages are
-        // built here, on the worker that already has the file, so the canvas only receives the result.
-        val plan = (read as? LoadedFile.Pdf)?.let { pdf ->
-            preparePdfImport(pdf.file, ImportPdfMode.REPLACE, uri.toString(), indices = null, base = null,
-                inStore = pdf.generated, title = PdfOutlineSeeding.defaultTitle(sourceName))
-        }
-        (plan?.file ?: (read as? LoadedFile.Doc)?.pdf)?.let(PdfRepairFiles::renderable)
-        Triple(staged, read, plan)
-    }) { result ->
-        val focus = activePane.value
-        activePane.value = panes.indexOf(openingPane)
-        try {
-        // Staging names are unique per open, so the copy has to be swept once it has been read
-        // or the cache would grow a file per document opened.
-        result.mapCatching { (staged, loaded, plan) ->
-            try {
-                check(tabs.active?.id == placeholder.id) { "The opening tab is no longer selected" }
-                loadDocument(loaded, uri, placeholder, created, plan)
-            } finally { if (!io.retainsStaged(staged)) staged.delete() }
-        }
-            .onSuccess {
-                // If the open was intercepted by a newer-app consent prompt, opening stays true until
-                // the user accepts or declines. Otherwise the fetch landed normally.
-                if (pendingNewerAppConsent.value == null) {
-                    tabs.updateActive { if (it.id == placeholder.id) it.copy(opening = false) else it }
-                    // The document that just landed *is* the archive it came from, so its snapshot is
-                    // that copy rather than an encode of the whole container (see `MobixTabSnapshots`).
-                    snapshotActiveTab()
-                    // The card's face, from the pages already in hand: the entry screen reads a PNG
-                    // instead of parsing this document again.
-                    tabs.active?.let { tab -> runCatching { rememberFaceOf(uri, tab.document.pages.first()) } }
-                }
-            }
-            .onFailure {
-                toast("Open failed: ${it.message}")
-                tabs.tabs.indexOfFirst { it.id == placeholder.id }.takeIf { it >= 0 }?.let(tabs::close)
-                tabs.active?.let { show(it) }
-            }
-        tabsTick.value++
-        persistTabs()
-        } finally { activePane.value = focus }
-    }
-}
+// [MainActivity]'s PDF import and settings-sync half, kept out of the activity file itself; the
+// document opening pipeline lives in [MainActivityOpen]. The policy lives in
+// [com.mobixournal.io.DocumentIo].
 
 /**
  * Push the Storage preferences down into [io], which enforces them (refusing an oversized text
@@ -192,145 +114,6 @@ internal fun MainActivity.applySettingsToLayers(settings: AppSettings) {
     applyStorageLimits(settings)
     applyDefaultPageSize(settings)
     applyNewDocumentFormat(settings)
-}
-
-/**
- * Apply a loaded document onto the canvas and sync state with [isReadOnly].
- */
-private fun MainActivity.applyLoadedDoc(loaded: LoadedFile.Doc, source: Uri, isReadOnly: Boolean) {
-    saveFormat = loaded.format
-    surface?.isReadOnly = isReadOnly
-    surface?.setPdfSource(loaded.pdf?.let(PdfPageCache::shared))
-    surface?.clearPdfAnalysis() // cleared until extraction below finishes
-    // The pictures behind pixmap backgrounds were copied out to local files on load;
-    // hand them over before the document, so the first frame already has them.
-    surface?.setImageSources(loaded.images)
-    surface?.setBackgroundResolver(loaded.backgrounds)
-    surface?.onMissingBackground = { references ->
-        if (loaded.portability == null) {
-            toast(
-                if (references.size == 1) {
-                    "Background not found: ${references.first()}; that page will be blank"
-                } else {
-                    "Backgrounds not found: ${references.joinToString(", ")}; those pages will be blank"
-                },
-            )
-        }
-    }
-    surface?.load(loaded.document)
-    surface?.resetZoom()
-    if (loaded.pdf != null) analyzePdfInBackground(loaded.pdf) else resolveInitialMobixPdf(surface)
-    val portability = loaded.portability?.let(PortabilitySummary::of)
-    when {
-        // One sentence for the whole file, once per open: the references are in it, so there is no
-        // toast per page and no second sentence for the same fact.
-        portability != null && !portability.isPortable -> toast(portability.sentence())
-        // A `.xopp` has no archive directory to check, so its own two facts keep their own sentences.
-        loaded.portability == null && loaded.pdf == null && loaded.missingPdf ->
-            toast("Background PDF not found; those pages will be blank")
-        loaded.portability == null && loaded.pdf == null && loaded.missingImage ->
-            toast("Background image not found; those pages will be blank")
-    }
-}
-
-/**
- * Put a staged local copy of the document onto the canvas ([DocumentIo] decided what it is).
- *
- * [plan] is a PDF's pages and store copy already built on the staging worker; when it is null the PDF
- * branch builds them itself.
- */
-internal fun MainActivity.loadDocument(
-    loaded: LoadedFile,
-    source: Uri,
-    placeholder: OpenTab? = null,
-    created: Int = -1,
-    plan: PdfImportPlan? = null,
-) {
-    when (loaded) {
-        // A raw PDF isn't a document to parse — it becomes a fresh annotatable one over its pages.
-        is LoadedFile.Pdf -> {
-            // A PDF opened from outside becomes a **new document**, so it is born in the format new
-            // documents are born in (Settings → App & data), never in `.xopp` behind the reader's
-            // back: the default is `.mobix`, which bundles the PDF beside its ink as it bundles audio.
-            // A PDF we typeset from a text file lives only in the prunable cache, so there is no
-            // stable path to link: that one goes out as the package which embeds its bytes.
-            saveFormat = if (loaded.generated) SaveFormat.ZIPPED else newDocumentFormat
-            surface?.isReadOnly = false
-            // The pages are already built when the staging worker made the plan; the canvas takes the
-            // result and nothing else. No plan means nobody built it (a PDF adopted in place).
-            if (plan != null) {
-                applyPdfImport(plan, tabs.active?.id)
-            } else {
-                adoptPdf(loaded.file, ImportPdfMode.REPLACE, source.toString(), inStore = loaded.generated,
-                    title = PdfOutlineSeeding.defaultTitle(displayName(source)))
-            }
-            // The tab came from a PDF, so it has no `.xopp` on disk yet: drop the source URI so
-            // plain Save asks for a destination instead of writing document bytes over the PDF,
-            // and suggest the PDF's own name with the extension swapped. The PDF itself stays on
-            // as the page background, so the saved file still opens over it in desktop Xournal++.
-            pendingSaveName = saveNameFor(displayName(source), saveFormat)
-            tabs.updateActive {
-                it.copy(title = pendingSaveName, uri = null, isReadOnly = false, format = saveFormat)
-            }
-            tabsTick.value++
-            return
-        }
-        // An image likewise isn't a document to parse — it becomes a one-page document with the
-        // picture as that page's pixmap background.
-        is LoadedFile.Image -> {
-            saveFormat = SaveFormat.ORIGINAL
-            surface?.isReadOnly = false
-            if (!adoptImage(loaded.file, source.toString())) {
-                toast("Couldn't read that image")
-                return
-            }
-            // Like a PDF import, the tab has no `.xopp` behind it yet: drop the source URI so a
-            // plain Save asks where to put one instead of writing document bytes over the image.
-            pendingSaveName = xoppNameFor(loaded.name)
-            tabs.updateActive { it.copy(title = pendingSaveName, uri = null, isReadOnly = false) }
-            tabsTick.value++
-            return
-        }
-        is LoadedFile.Doc -> {
-            // The gate decided at open (`MobixCapabilities`); the notice and the state it disables are
-            // two readings of that one verdict (docs/mobix-schema-spec.md, *Declared capabilities*).
-            val notice = openVerdictNotice(displayName(source), loaded.verdict)
-            if (notice != null && notice.asksForAnswer) {
-                pendingNewerAppConsent.value = PendingConsent(
-                    notice = notice,
-                    onConfirm = {
-                        applyLoadedDoc(loaded, source, isReadOnly = notice.readOnly)
-                        placeholder?.let { p ->
-                            tabs.updateActive { if (it.id == p.id) it.copy(opening = false, isReadOnly = notice.readOnly) else it }
-                        }
-                        snapshotActiveTab()
-                        tabsTick.value++
-                        persistTabs()
-                    },
-                    onDismiss = {
-                        val targetId = placeholder?.id
-                        val idx = if (targetId != null) tabs.tabs.indexOfFirst { it.id == targetId } else -1
-                        if (idx >= 0) {
-                            closeTab(idx)
-                        } else if (created >= 0) {
-                            tabs.close(created)
-                            if (tabs.isEmpty) tabs.open(blankTab())
-                            tabs.active?.let { show(it) }
-                        }
-                        tabsTick.value++
-                        persistTabs()
-                    },
-                )
-                return
-            }
-            // A document whose unmodelled constructs are preserved opens for editing with one line to
-            // read, not a question: it is fully editable everywhere the app can draw.
-            notice?.let { toast(it.body) }
-            applyLoadedDoc(loaded, source, isReadOnly = notice?.readOnly == true)
-        }
-    }
-    // The document may reference recordings made elsewhere; fetch them so its strokes replay.
-    pullAudioSidecars()
 }
 
 /**
@@ -405,15 +188,15 @@ internal fun MainActivity.confirmPdfImport(mode: ImportPdfMode) {
     }) { result ->
         source.delete()
         result.onSuccess { plan ->
-            if (tabId != null) {
-                val cur = p.tabs.active?.format
-                val targetFormat = if (cur == SaveFormat.ORIGINAL || cur == SaveFormat.ZIPPED) {
-                    if (prompt.embedPdf) SaveFormat.ZIPPED else SaveFormat.ORIGINAL
-                } else cur
-                p.tabs.updateMatching({ it.id == tabId }) { it.copy(embedPdf = prompt.embedPdf, format = targetFormat ?: it.format) }
-                if (p.tabs.active?.id == tabId) { p.surface?.embedPdf = prompt.embedPdf; if (targetFormat != null) p.saveFormat = targetFormat }
+            val ownerPane = ownerPaneForTab(tabId) ?: return@onSuccess
+            val targetTab = ownerPane.tabs.tabs.firstOrNull { it.id == tabId } ?: return@onSuccess
+            val targetFormat = resolvePdfImportTargetFormat(targetTab.format, prompt.embedPdf)
+            ownerPane.tabs.updateMatching({ it.id == tabId }) {
+                it.copy(embedPdf = prompt.embedPdf, format = targetFormat)
             }
-            applyPdfImport(plan, tabId, p)
+            applyPdfImport(plan, tabId, ownerPane)
+            ownerPane.surface?.embedPdf = prompt.embedPdf
+            ownerPane.saveFormat = targetFormat
         }.onFailure { failure ->
             toast("PDF import failed: ${failure.message ?: "the file could not be read"}. Nothing was changed — try again, or import it into a new document.")
         }
@@ -565,17 +348,23 @@ internal fun MainActivity.applyPdfImport(plan: PdfImportPlan, tabId: String?, p:
         runOnUiThread { applyPdfImport(plan, tabId, p) }
         return
     }
-    val index = p.tabs.tabs.indexOfFirst { it.id == tabId }
+    val owner = ownerPaneForTab(tabId) ?: p
+    val index = owner.tabs.tabs.indexOfFirst { it.id == tabId }
     if (index < 0) return
-    if (p.tabs.active?.id != tabId) selectTab(index, p)
-    val view = p.surface ?: return
+    val tab = owner.tabs.tabs[index]
+    if (owner.tabs.active?.id != tabId) selectTab(index, owner)
+    val view = owner.surface ?: return
     view.setPdfSource(PdfPageCache.shared(plan.file))
     view.clearPdfAnalysis() // cleared until extraction below finishes
     when {
         // A replaced document keeps none of the old one's pixmap pictures.
         plan.mode == ImportPdfMode.REPLACE -> {
             view.setImageSources(emptyMap())
-            plan.document?.let { view.load(it) }
+            DocumentSessions.shared.forget(tab.docKey)
+            val freshHistory = DocumentSessions.shared.history(tab.docKey)
+            plan.document?.let { view.load(it, freshHistory) }
+            val savedAt = view.edits
+            owner.tabs.updateMatching({ it.id == tab.id }) { it.copy(savedAt = savedAt) }
         }
         plan.joined -> plan.added?.let { view.appendPdfPages(it, plan.file.absolutePath, plan.outline, plan.title) }
         else -> plan.added?.let { view.appendPages(it, plan.outline, plan.title) }
@@ -595,9 +384,9 @@ internal fun MainActivity.adoptPdf(
     inStore: Boolean = false,
     indices: List<Int>? = null,
     title: String? = null,
+    p: EditorPane = pane,
+    tabId: String? = p.tabs.active?.id,
 ) {
-    val p = pane
-    val tabId = p.tabs.active?.id
     val view = p.surface
     val base = if (mode == ImportPdfMode.APPEND && view != null && view.hasPdfBackground()) {
         view.pdfSourceFile()
@@ -609,28 +398,6 @@ internal fun MainActivity.adoptPdf(
         title = title ?: PdfOutlineSeeding.defaultTitle(displayName(Uri.parse(reference))),
     )
     applyPdfImport(plan, tabId, p)
-}
-
-/**
- * Turn an already-local [source] image into a one-page document whose background is the picture
- * ([ImageImport]). [reference] is what the background records as its `filename` — the source
- * `content://` URI, whose read grant the open path has already persisted, so a saved `.xopp`
- * still resolves the image when reopened.
- *
- * The document links the picture by location — a pixmap background is a reference, and the
- * picture stays where the user keeps it — but a copy is kept in the image store anyway, so the
- * page still renders once the staged file is swept and bundles into a ZIP save. Returns false
- * when the file doesn't decode, leaving the canvas untouched.
- */
-internal fun MainActivity.adoptImage(source: File, reference: String): Boolean {
-    val (widthPx, heightPx) = ImageImport.pixelSize(source) ?: return false
-    surface?.setPdfSource(null)
-    surface?.clearPdfAnalysis()
-    // The document links the picture by its source URI, but the staged copy is swept and the
-    // grant expires — so keep our own copy and render (and bundle) from that.
-    surface?.setImageSources(mapOf(reference to io.adoptImage(source)))
-    surface?.load(ImageImport.documentFor(widthPx, heightPx, reference))
-    return true
 }
 
 /**

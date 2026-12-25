@@ -736,7 +736,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         onSelectionChanged?.invoke(false)
         hiddenLayers.clear()
         activeLayerIndex = -1
-        if (history != null) this.history = history else this.history.clear()
+        if (history != null) this.history = history else this.history = EditHistory()
         notifyHistory()
         resetPageWindow()
         onPageCountChanged?.invoke(pageSource.pageCount)
@@ -774,7 +774,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         // undo and redo through the very same snapshots. Without one (a mirror before any edit has
         // registered a session) the local stack is dropped, as before, rather than undoing into a
         // document this view no longer has.
-        if (sharedHistory != null) history = sharedHistory else history.clear()
+        if (sharedHistory != null) history = sharedHistory else history = EditHistory()
         notifyHistory()
         resetPageWindow()
         onPageCountChanged?.invoke(pageSource.pageCount)

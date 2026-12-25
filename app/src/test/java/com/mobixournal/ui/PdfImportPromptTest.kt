@@ -105,4 +105,24 @@ class PdfImportPromptTest {
         assertEquals(2, (retargeted.pages[1].background as Background.Pdf).pageNo)
         assertEquals(3, (retargeted.pages[2].background as Background.Pdf).pageNo)
     }
+
+    @Test
+    fun `resolvePdfImportTargetFormat uses target tab format and embedPdf flag`() {
+        assertEquals(
+            com.mobixournal.format.SaveFormat.ZIPPED,
+            com.mobixournal.resolvePdfImportTargetFormat(com.mobixournal.format.SaveFormat.ORIGINAL, embedPdf = true),
+        )
+        assertEquals(
+            com.mobixournal.format.SaveFormat.ORIGINAL,
+            com.mobixournal.resolvePdfImportTargetFormat(com.mobixournal.format.SaveFormat.ZIPPED, embedPdf = false),
+        )
+        assertEquals(
+            com.mobixournal.format.SaveFormat.MOBIX,
+            com.mobixournal.resolvePdfImportTargetFormat(com.mobixournal.format.SaveFormat.MOBIX, embedPdf = false),
+        )
+        assertEquals(
+            com.mobixournal.format.SaveFormat.MOBIX,
+            com.mobixournal.resolvePdfImportTargetFormat(com.mobixournal.format.SaveFormat.MOBIX, embedPdf = true),
+        )
+    }
 }

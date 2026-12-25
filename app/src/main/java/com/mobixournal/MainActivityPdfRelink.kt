@@ -22,22 +22,20 @@ internal fun MainActivity.confirmPdfRelink(prompt: PdfImportPrompt) {
     }) { result ->
         source.delete()
         result.onSuccess { copy ->
+            val owner = ownerPaneForTab(tabId) ?: return@onSuccess
             if (tabId != null) {
-                val tab = p.tabs.tabs.firstOrNull { it.id == tabId }
-                val cur = tab?.format
-                val targetFormat = if (cur == SaveFormat.ORIGINAL || cur == SaveFormat.ZIPPED) {
-                    if (prompt.embedPdf) SaveFormat.ZIPPED else SaveFormat.ORIGINAL
-                } else cur
-                p.tabs.updateMatching({ it.id == tabId }) {
-                    it.copy(embedPdf = prompt.embedPdf, format = targetFormat ?: it.format)
+                val targetTab = owner.tabs.tabs.firstOrNull { it.id == tabId } ?: return@onSuccess
+                val targetFormat = resolvePdfImportTargetFormat(targetTab.format, prompt.embedPdf)
+                owner.tabs.updateMatching({ it.id == tabId }) {
+                    it.copy(embedPdf = prompt.embedPdf, format = targetFormat)
                 }
-                val index = p.tabs.tabs.indexOfFirst { it.id == tabId }
+                val index = owner.tabs.tabs.indexOfFirst { it.id == tabId }
                 if (index < 0) return@onSuccess
-                if (p.tabs.active?.id != tabId) selectTab(index, p)
-                p.surface?.embedPdf = prompt.embedPdf
-                if (targetFormat != null) p.saveFormat = targetFormat
+                if (owner.tabs.active?.id != tabId) selectTab(index, owner)
+                owner.surface?.embedPdf = prompt.embedPdf
+                owner.saveFormat = targetFormat
             }
-            val view = p.surface ?: return@onSuccess
+            val view = owner.surface ?: return@onSuccess
             view.setPdfSource(PdfPageCache.shared(copy))
             view.clearPdfAnalysis()
             view.relinkPdfReference(prompt.reference)

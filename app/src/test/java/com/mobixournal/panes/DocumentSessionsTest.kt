@@ -119,4 +119,20 @@ class DocumentSessionsTest {
 
         assertTrue(sessions.keys().isEmpty())
     }
+
+    @Test
+    fun replacingOneTabHistoryDoesNotAffectOtherTabs() {
+        val sessions = DocumentSessions()
+        val first = sessions.history("doc-1")
+        val second = sessions.history("doc-2")
+        first.record(document("a"))
+        second.record(document("b"))
+
+        sessions.forget("doc-1")
+        val freshFirst = sessions.history("doc-1")
+
+        assertNotSame(first, freshFirst)
+        assertFalse(freshFirst.canUndo)
+        assertTrue(second.canUndo)
+    }
 }

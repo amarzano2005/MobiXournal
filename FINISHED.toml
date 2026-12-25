@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-edithistory-isolation-and-open-document-races"
+title = "Fix EditHistory cross-tab isolation and openDocument/PDF/image races"
+description = "Replaced history.clear() with EditHistory() in DrawingSurfaceView.load() and applyMirroredDocument() (kept at 1366/1366 lines) so one tab never wipes another tab's shared DocumentSessions history. Extracted openDocument, applyLoadedDoc, loadDocument, adoptImage, ownerPaneForTab, and resolvePdfImportTargetFormat into MainActivityOpen.kt (294 lines) and trimmed MainActivityDocuments.kt to 462 lines: removed activePane mutation on open completion, prevented show() reload when placeholder was not active, threw on unreadable LoadedFile.Image so failed opens close their placeholder instead of snapshotting the previous tab, made PendingConsent dismiss any prior pending consent and resolve ownerPaneForTab on confirm/dismiss, and bound per-tab DocumentSessions histories on load/adoptImage. Updated confirmPdfImport, applyPdfImport, and MainActivityPdfRelink to resolve ownerPaneForTab, compute target format from targetTab.format, and reset only the replaced tab's docKey history. Added unit tests in DocumentSessionsTest and PdfImportPromptTest; targeted :app:testGithubDebugUnitTest passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: fixes EditHistory isolation and background document-open state races with no UI layout or visual changes"
+
+[[task]]
 id = "scope-android-tabs-split-view-and-lifecycle-bugs"
 title = "Scope (Wave 2): Tabs, Split View, EditHistory isolation, and MainActivity lifecycle bugs"
 description = "Investigated all Wave 2 tab, Split View, EditHistory, and MainActivity lifecycle defects and broke the scope into 4 atomic child tasks: fix-edithistory-isolation-and-open-document-races, fix-activity-lifecycle-split-surface-and-recents-bugs, fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave, and fix-split-view-living-editor-pane-gating-and-inline-text-cleanup."
