@@ -65,6 +65,46 @@ internal class DocumentReferenceResolver(
         openSibling(source, siblingName)
 
     /**
+     * List sibling documents beside [source] as `(displayName, uri)` pairs, or empty when [source]
+     * is null or the provider does not expose a browsable parent folder.
+     */
+    fun listSiblingDocuments(source: Uri?): List<Pair<String, Uri>> = runCatching {
+        val uri = source ?: return@runCatching emptyList()
+        when (uri.scheme) {
+            "file" -> File(uri.path ?: return@runCatching emptyList())
+                .parentFile
+                ?.listFiles()
+                ?.filter(File::isFile)
+                ?.map { it.name to Uri.fromFile(it) }
+                .orEmpty()
+            "content" -> {
+                if (!DocumentsContract.isTreeUri(uri)) return@runCatching emptyList()
+                val docId = DocumentsContract.getDocumentId(uri)
+                val parentId = when {
+                    '/' in docId -> docId.substringBeforeLast('/')
+                    ':' in docId -> docId.substringBeforeLast(':') + ":"
+                    else -> return@runCatching emptyList()
+                }
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, parentId)
+                val projection = arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                )
+                val results = mutableListOf<Pair<String, Uri>>()
+                resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val childId = cursor.getString(0) ?: continue
+                        val displayName = cursor.getString(1)?.takeIf(String::isNotBlank) ?: continue
+                        results += displayName to DocumentsContract.buildDocumentUriUsingTree(uri, childId)
+                    }
+                }
+                results
+            }
+            else -> emptyList()
+        }
+    }.getOrDefault(emptyList())
+
+    /**
      * Resolve the URI of a sibling file named [siblingName] relative to [source], or null if unreachable.
      */
     fun resolveSiblingUri(source: Uri?, siblingName: String): Uri? {
@@ -154,8 +194,10 @@ internal class DocumentReferenceResolver(
 
     private fun copyIntoStore(stream: java.io.InputStream): File {
         val out = pdfStore.newFile()
-        stream.use { input -> out.outputStream().use { input.copyTo(it) } }
-        return out
+        return runCatching {
+            stream.use { input -> out.outputStream().use { input.copyTo(it) } }
+            out
+        }.onFailure { out.delete() }.getOrThrow()
     }
 
     // --- Portable references (save) ------------------------------------------------------------

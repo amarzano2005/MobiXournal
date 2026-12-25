@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-conflict-sibling-merge-and-staging-cleanup"
-title = "Fix conflict-sibling merge and staging/temp file cleanup on failure"
-description = "Add DocumentReferences.listSiblingDocuments(source) for file:// and SAF tree URIs and clean up copyIntoStore() on failure. In DocumentIo.mobix(), call openSessions.opened(it) only when conflictNote == null so merged docs are not snapshotted as pre-merge bytes; in checkForConflictSiblingAndMerge(), guard PAGINATED on both sides, probe source parent dir for file:// opens, replace dead SAF listOf(name) probe with listSiblingDocuments(source), and archive conflict files with unique .conflict-merged.bak fallback. Mark merged opens unsaved in MainActivityOpen.kt. Clean up temp/scratch files on failure in UriStaging (stageIn, copyIn), DocumentIo (encode, adoptPdf, merge), MainActivitySaves.kt (wrap validate + stageOut in finally), and MainActivityPortableCopy.kt (stageArchive, savePortableCopy, sharePortableCopy). Sweep unretained staging files in DocumentIo.prune() and pass pendingPdfImport path from MainActivityTabs.kt. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.io.*."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 79
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/io/DocumentIo.kt", "app/src/main/java/com/mobixournal/io/DocumentReferences.kt", "app/src/main/java/com/mobixournal/io/UriStaging.kt", "app/src/main/java/com/mobixournal/MainActivityOpen.kt", "app/src/main/java/com/mobixournal/MainActivitySaves.kt", "app/src/main/java/com/mobixournal/MainActivityPortableCopy.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-render-pdf-cache-and-search-bugs"
 title = "Scope (Wave 4): Rendering, PDF raster/export, bitmap cache budget, and search threading bugs"
 description = "Investigate rendering, cache-budget, and PDF lifecycle interactions, then break into atomic child tasks covering: (1) ImageNormalize double downscaling when inSampleSize >= 2; (2) PdfVectorPainter unbalanced beginText/saveGraphicsState lacking try/finally; (3) BackgroundPainter.isometric operator precedence dropping isometric grids at viewWidthPx == 0f; (4) ElementRenderer drawFormulaFallback crash at scale < 0.5714, failedImages unlocked mutation, RejectedExecutionException, and budget.charge() races; (5) DrawingSurfacePaint.writePagePng async request() vs sync render(); (6) PdfRasterSource missing closed and pageCount bounds checks under renderLock; (7) PdfPageCache.shared Split View onPageReady/retain/tile-grid collisions and missing setPdfSource(null) on detach; (8) BitmapLruCache and InkCache BitmapBudget.shared leaks and single-slot protectedKey overwrite; (9) PdfRepairFiles shared .part race and non-volatile fields; (10) PdfAnalysisJobs/PageTextIndex in-place lazy mutation and Background.Pdf.pageNo indexing, CanvasSearch executor and imageSource close on detach, and MlKitInkEngine listener leak and background-thread UI invalidation. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."

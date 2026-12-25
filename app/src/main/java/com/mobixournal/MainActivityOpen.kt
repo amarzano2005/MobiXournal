@@ -95,8 +95,9 @@ internal fun MainActivity.openDocument(uri: Uri) {
             .onSuccess {
                 if (!awaitedConsent) {
                     val savedAt = targetPane.surface?.edits ?: 0
+                    val merged = result.getOrNull()?.second?.let { it is LoadedFile.Doc && it.conflictNotification != null } == true
                     targetPane.tabs.updateMatching({ it.id == placeholder.id }) {
-                        it.copy(opening = false, savedAt = savedAt)
+                        it.copy(opening = false, savedAt = savedAt, unsavedEdits = it.unsavedEdits || merged)
                     }
                     // The document that just landed *is* the archive it came from, so its snapshot is
                     // that copy rather than an encode of the whole container (see `MobixTabSnapshots`).

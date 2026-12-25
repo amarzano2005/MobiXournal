@@ -314,7 +314,7 @@ class DocumentIo(
                 }.getOrNull()
             }
             LoadedFile.Doc(
-                document = mobixDoc.toDocument().also { openSessions.opened(it) },
+                document = mobixDoc.toDocument().also { if (conflictNote == null) openSessions.opened(it) },
                 pdf = backgrounds.pdf,
                 format = SaveFormat.MOBIX,
                 images = backgrounds.images,
@@ -341,16 +341,17 @@ class DocumentIo(
         name: String,
         source: Uri?,
     ): Pair<MobixDocument, String>? {
-        // Probe sibling files on disk if staged file parent directory is accessible
-        val parentDir = staged.parentFile
-        val localSiblings = parentDir?.list()?.toList().orEmpty()
+        if (baseDoc.manifest.canvasMode != com.mobixournal.format.mobix.CanvasMode.PAGINATED) return null
+        val localDir = source?.takeIf { it.scheme == "file" }?.path?.let(::File)?.parentFile
+            ?: staged.parentFile?.takeIf { it.absolutePath != stagingDir.absolutePath }
+        val localSiblings = localDir?.list()?.toList().orEmpty()
         val conflictSiblingName = MobixConflictDetector.findConflictSiblings(name, localSiblings).firstOrNull()
 
         var remoteDoc: MobixDocument? = null
         var conflictFileToArchive: File? = null
 
-        if (conflictSiblingName != null && parentDir != null) {
-            val conflictFile = File(parentDir, conflictSiblingName)
+        if (conflictSiblingName != null && localDir != null) {
+            val conflictFile = File(localDir, conflictSiblingName)
             if (conflictFile.exists()) {
                 runCatching {
                     val conflictArchive = conflictFile.inputStream().use { MobixContainer.open(it.buffered()) }
@@ -360,13 +361,14 @@ class DocumentIo(
             }
         }
 
-        // Also check via SAF / reference resolver if not found on local directory
+        // Also check via SAF tree siblings when not found in a local directory.
         if (remoteDoc == null && source != null) {
-            // Find conflict via openSiblingStream if potential sibling name matches
-            val probedName = MobixConflictDetector.findConflictSiblings(name, listOf(name)).firstOrNull()
-            if (probedName != null) {
-                refs.openSiblingStream(source, probedName)?.use { input ->
-                    runCatching {
+            val siblings = refs.listSiblingDocuments(source)
+            val matchName = MobixConflictDetector.findConflictSiblings(name, siblings.map { it.first }).firstOrNull()
+            val matchedUri = matchName?.let { target -> siblings.firstOrNull { it.first == target }?.second }
+            if (matchedUri != null) {
+                runCatching {
+                    resolver.openInputStream(matchedUri)?.use { input ->
                         val conflictArchive = MobixContainer.open(input.buffered())
                         remoteDoc = MobixDocument.open(conflictArchive)
                     }
@@ -375,14 +377,11 @@ class DocumentIo(
         }
 
         val remote = remoteDoc ?: return null
+        if (remote.manifest.canvasMode != com.mobixournal.format.mobix.CanvasMode.PAGINATED) return null
         val mergeResult = MobixMergeEngine.merge(local = baseDoc, remote = remote)
         if (!mergeResult.hasRemoteChanges) return null
 
-        // Safely archive the conflict file by renaming it to .bak
-        conflictFileToArchive?.let { file ->
-            val backup = File(file.parentFile, "${file.name}.conflict-merged.bak")
-            file.renameTo(backup)
-        }
+        conflictFileToArchive?.let(::archiveConflictFile)
 
         val note = buildString {
             append("Sync conflict resolved: ")
@@ -391,6 +390,21 @@ class DocumentIo(
         }.trim()
 
         return mergeResult.mergedDocument to note
+    }
+
+    private fun archiveConflictFile(file: File) {
+        val parent = file.parentFile ?: return
+        var backup = File(parent, "${file.name}.conflict-merged.bak")
+        var suffix = 1
+        while (backup.exists()) {
+            backup = File(parent, "${file.name}.conflict-merged-${suffix++}.bak")
+        }
+        if (!file.renameTo(backup)) {
+            runCatching {
+                file.copyTo(backup, overwrite = false)
+                file.delete()
+            }
+        }
     }
 
     /**
@@ -437,8 +451,10 @@ class DocumentIo(
     /** Take a local PDF into the store as this document's own never-rewritten copy. */
     fun adoptPdf(source: File): File {
         val out = pdfStore.newFile()
-        source.inputStream().use { input -> out.outputStream().use { input.copyTo(it) } }
-        return out
+        return runCatching {
+            source.inputStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            out
+        }.onFailure { out.delete() }.getOrThrow()
     }
 
     /**
@@ -454,8 +470,12 @@ class DocumentIo(
      * (not the cache) so the link a plain Save records survives; successive appends get fresh names,
      * so a merge never writes the file it is reading.
      */
-    fun merge(existing: File, incoming: File): File =
-        PdfMerger.join(existing, incoming, joinedPdfStore.newFile())
+    fun merge(existing: File, incoming: File): File {
+        val out = joinedPdfStore.newFile()
+        return runCatching { PdfMerger.join(existing, incoming, out) }
+            .onFailure { out.delete() }
+            .getOrThrow()
+    }
 
     /**
      * Drop the background PDFs nothing refers to any more. Each open allocates its own file, so
@@ -466,10 +486,20 @@ class DocumentIo(
      * on hundreds of megabytes of cache between sweeps. The *joined* store is not: a saved `.xopp`
      * links those by path, so deleting one would break a document on disk.
      */
-    fun prune(live: Collection<String?>, liveImages: Collection<String?> = emptyList()) {
+    fun prune(
+        live: Collection<String?>,
+        liveImages: Collection<String?> = emptyList(),
+        liveStaged: Collection<String?> = emptyList(),
+    ) {
         pdfStore.prune(live, limits.pdfCacheBytes)
         joinedPdfStore.prune(live)
         imageStore.prune(liveImages, limits.imageCacheBytes)
+        val keepStaged = liveStaged.filterNotNull().toSet()
+        stagingDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.absolutePath !in keepStaged && !openSessions.retains(file)) {
+                file.delete()
+            }
+        }
     }
 
     /**
@@ -555,19 +585,24 @@ class DocumentIo(
         // The three formats are the core's own writers; what this class adds is the staging file and the
         // four answers only an open session has — the shape a chunked document must keep, the archive a
         // repack reads from, the target a reference is relativised against.
-        val uncompiled = out.outputStream().use { output ->
-            DocumentEncoder.write(
-                document = document,
-                format = format,
-                target = target?.let { UriSaveTarget(it, displayName(it, "document"), refs) },
-                out = output,
-                appVersion = appVersion,
-                shape = saveShapeOf(document, target),
-                pdf = pdf,
-                images = images,
-                audioFiles = audioFiles,
-                entrySource = entrySources,
-            )
+        val uncompiled = try {
+            out.outputStream().use { output ->
+                DocumentEncoder.write(
+                    document = document,
+                    format = format,
+                    target = target?.let { UriSaveTarget(it, displayName(it, "document"), refs) },
+                    out = output,
+                    appVersion = appVersion,
+                    shape = saveShapeOf(document, target),
+                    pdf = pdf,
+                    images = images,
+                    audioFiles = audioFiles,
+                    entrySource = entrySources,
+                )
+            }
+        } catch (failure: Throwable) {
+            out.delete()
+            throw failure
         }
         return Encoded(out, uncompiled)
     }

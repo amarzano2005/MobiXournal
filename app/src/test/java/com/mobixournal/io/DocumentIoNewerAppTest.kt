@@ -268,5 +268,68 @@ class DocumentIoNewerAppTest {
         assertFalse("Original conflict file should be moved/renamed", conflictFile.exists())
         val archivedFile = File(dir, "notes.sync-conflict-20261012-120000-LAPTOP.mobix.conflict-merged.bak")
         assertTrue("Archived conflict file must exist", archivedFile.exists())
+
+        // Merged document must NOT be eligible for verbatim pre-merge archive snapshot copy.
+        val tab = OpenTab("tab-merged", "notes.mobix", doc.document, format = SaveFormat.MOBIX)
+        assertTrue("merged doc must not snapshot verbatim pre-merge bytes", io.openedArchiveFor(tab) == null)
+    }
+
+    @Test
+    fun conflictArchiveDoesNotOverwriteExistingBackup() {
+        val io = createIo()
+        val dir = temp.newFolder("notes_sync_dup")
+        val mainFile = File(dir, "notes.mobix")
+        val doc1 = sampleDocument().copy(pages = listOf(sampleDocument().pages[0].copy(id = "pg_1")))
+        mainFile.writeBytes(MobixDocument.of(doc1, appVersion = testAppVersion, nowMillis = nowMillis).toBytes(nowMillis))
+
+        val conflictName = "notes.sync-conflict-20261012-120000-LAPTOP.mobix"
+        val existingBak = File(dir, "$conflictName.conflict-merged.bak").apply { writeText("old-backup") }
+        val page2Remote = doc1.pages[0].copy(id = "pg_2")
+        val doc2 = doc1.copy(pages = listOf(doc1.pages[0], page2Remote))
+        val conflictFile = File(dir, conflictName)
+        conflictFile.writeBytes(MobixDocument.of(doc2, appVersion = testAppVersion, nowMillis = nowMillis + 1000).toBytes(nowMillis + 1000))
+
+        val loaded = io.read(mainFile) as LoadedFile.Doc
+        assertEquals(2, loaded.document.pages.size)
+        assertTrue("existing .bak must be preserved", existingBak.readText() == "old-backup")
+        assertFalse("conflict file must be moved away", conflictFile.exists())
+        assertTrue("numbered fallback .bak must be created", File(dir, "$conflictName.conflict-merged-1.bak").isFile)
+    }
+
+    @Test
+    fun pruneSweepsUnretainedStagingFilesWhileKeepingLiveAndRetained() {
+        val resolver = object : ContentResolver(null) {}
+        val cache = temp.newFolder("cache_prune")
+        val files = temp.newFolder("files_prune")
+        val io = DocumentIo(resolver = resolver, cacheDir = cache, filesDir = files, appVersion = testAppVersion)
+        val stagingDir = File(cache, "staging").apply { mkdirs() }
+        val stale = File(stagingDir, "open-stale.tmp").apply { writeText("stale") }
+        val liveImport = File(stagingDir, "import-live.tmp").apply { writeText("import") }
+        val retainedMobix = File(stagingDir, "open-retained.tmp").apply { writeText("mobix") }
+        io.openSessions.remember("doc_live", retainedMobix, null, owned = true)
+
+        io.prune(live = emptyList(), liveImages = emptyList(), liveStaged = listOf(liveImport.absolutePath))
+
+        assertFalse("unretained stale staging file must be deleted", stale.exists())
+        assertTrue("live staged import file must survive", liveImport.isFile)
+        assertTrue("openSessions-retained archive must survive", retainedMobix.isFile)
+    }
+
+    @Test
+    fun uriStagingCopyInDeletesPartialFileOnStreamFailure() {
+        val dir = temp.newFolder("staging_err")
+        val failingStream = object : java.io.InputStream() {
+            private var emitted = false
+            override fun read(): Int {
+                if (!emitted) {
+                    emitted = true
+                    return 'X'.code
+                }
+                throw java.io.IOException("simulated drop")
+            }
+        }
+        val err = runCatching { UriStaging.copyIn(dir, failingStream) }.exceptionOrNull()
+        assertTrue(err is java.io.IOException)
+        assertTrue("partial scratch file must be deleted on error", dir.listFiles().orEmpty().isEmpty())
     }
 }

@@ -108,10 +108,14 @@ internal fun MainActivity.saveDocument(
         // content hash the entry would be named by ([AudioSession.bundleableRecording]).
         val encoded = io.encode(identified, effectivePdf, request.format, uri, images, audio::bundleableRecording)
         // Prove the bytes before a SAF copy can replace the document; a refusal keeps the original.
-        if (request.format == SaveFormat.MOBIX) {
-            com.mobixournal.format.mobix.MobixPublishValidation.validate(encoded.file, BuildConfig.VERSION_NAME)
+        val readBack = try {
+            if (request.format == SaveFormat.MOBIX) {
+                com.mobixournal.format.mobix.MobixPublishValidation.validate(encoded.file, BuildConfig.VERSION_NAME)
+            }
+            io.stageOut(encoded.file, uri)
+        } finally {
+            encoded.file.delete()
         }
-        val readBack = try { io.stageOut(encoded.file, uri) } finally { encoded.file.delete() }
         exportAudioFolder?.let { audio.exportSidecars(it, identified) }
         Triple(identified, encoded.uncompiled, readBack)
     }) { result ->

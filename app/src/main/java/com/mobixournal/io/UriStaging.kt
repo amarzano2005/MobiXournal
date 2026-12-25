@@ -38,11 +38,13 @@ class UriStaging(private val resolver: ContentResolver, private val dir: File) {
     /** Copy the document at [uri] into a fresh local staging file and return it. */
     fun stageIn(uri: Uri, name: String = "staged-in"): File {
         val out = newFile(name)
-        resolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "could not open $uri" }
-            out.outputStream().use { input.copyTo(it) }
-        }
-        return out
+        return runCatching {
+            resolver.openInputStream(uri).use { input ->
+                requireNotNull(input) { "could not open $uri" }
+                out.outputStream().use { input.copyTo(it) }
+            }
+            out
+        }.onFailure { out.delete() }.getOrThrow()
     }
 
     /**
@@ -150,8 +152,10 @@ class UriStaging(private val resolver: ContentResolver, private val dir: File) {
         fun copyIn(dir: File, stream: java.io.InputStream): File {
             val scratch = ScratchDir(dir)
             val out = scratch.newFile("copy")
-            stream.use { input -> out.outputStream().use { input.copyTo(it) } }
-            return out
+            return runCatching {
+                stream.use { input -> out.outputStream().use { input.copyTo(it) } }
+                out
+            }.onFailure { out.delete() }.getOrThrow()
         }
     }
 }

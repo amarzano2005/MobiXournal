@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-conflict-sibling-merge-and-staging-cleanup"
+title = "Fix conflict-sibling merge and staging/temp file cleanup on failure"
+description = "Added DocumentReferences.listSiblingDocuments(source) for file:// and SAF tree URIs and cleaned up copyIntoStore() on failure. Updated DocumentIo.mobix() to call openSessions.opened(it) only when conflictNote == null so merged docs are not snapshotted as pre-merge bytes; guarded PAGINATED mode on both sides in checkForConflictSiblingAndMerge(), probed source parent dir for file:// opens, replaced dead SAF listOf(name) probe with listSiblingDocuments(source), and added archiveConflictFile() with numbered .conflict-merged.bak fallback. Marked conflict-merged opens unsaved in MainActivityOpen.kt. Cleaned up temp/scratch files on failure in UriStaging (stageIn, copyIn), DocumentIo (encode, adoptPdf, merge), MainActivitySaves.kt (validate + stageOut inside finally), and MainActivityPortableCopy.kt (stageArchive, savePortableCopy, sharePortableCopy). Swept unretained staging files in DocumentIo.prune() and passed pendingPdfImport path from MainActivityTabs.kt. Extended DocumentIoNewerAppTest; all com.mobixournal.io.* tests passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal conflict-sibling merge and staging temp-file cleanup fixes with no UI surface changes"
+
+[[task]]
 id = "fix-mobix-open-sessions-and-prune-gate-coordination"
 title = "Fix MobixOpenSessions duplicate-open clobber and coordinate PruneGate"
 description = "Changed MobixOpenSessions.sources to HashMap<String, MutableList<OpenMobix>> and tracked multiple opened Document weak references so duplicate opens and snapshot hydrates never clobber retained staged archives or verbatim-snapshot eligibility; prune() deletes owned staged files only when no surviving entry retains that path. Added optional onStart lease hook to LatestWriteQueue and EditorPane, created app/src/main/java/com/mobixournal/concurrent/PruneGate.kt, and wired pruneGate into MainActivity (695/700 lines), MainActivityTabs (show, previewTabPage, prunePdfCache), RememberRecentNotebook (rememberFaceOf), MainActivityAudioPreview (withPruneLease), and MainActivityAudioSidecars. Extended MobixOpenSessionsTest and added PruneGateTest; :mobix-core:test and targeted app tests passed."

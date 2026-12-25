@@ -492,7 +492,7 @@ internal fun MainActivity.prunePdfCache() {
             .map(File::getAbsolutePath) +
             p.surface?.imageSources()?.values?.map(File::getAbsolutePath).orEmpty()
     }
-    io.prune(live, liveImages)
+    io.prune(live, liveImages, listOfNotNull(pendingPdfImport?.file?.absolutePath))
 }
 
 /**

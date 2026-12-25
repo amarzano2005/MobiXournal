@@ -40,8 +40,9 @@ internal fun MainActivity.savePortableCopy(uri: Uri) {
     val name = tab.title.ifBlank { "notes" }
     inBackground("Writing a portable copy.", {
         val scratch = File.createTempFile("portable-", ".mobix", cacheDir)
-        val staged = stageArchive(source)
+        var staged: File? = null
         try {
+            staged = stageArchive(source)
             val written = PortableCopy.write(
                 source = PageSource.of(document.pages),
                 archiveEntries = archiveEntries(staged),
@@ -99,8 +100,9 @@ internal fun MainActivity.sharePortableCopy() {
     val name = tab.title.ifBlank { "notes" }
     val dest = shareCacheFile(suggestedPortableCopyName())
     inBackground("Preparing portable copy.", {
-        val staged = stageArchive(source)
+        var staged: File? = null
         try {
+            staged = stageArchive(source)
             PortableCopy.write(
                 source = PageSource.of(document.pages),
                 archiveEntries = archiveEntries(staged),
@@ -119,6 +121,9 @@ internal fun MainActivity.sharePortableCopy() {
                 ),
             )
             dest
+        } catch (failure: Throwable) {
+            dest.delete()
+            throw failure
         } finally {
             staged?.delete()
         }
@@ -139,13 +144,20 @@ internal fun MainActivity.suggestedPortableCopyName(): String =
  */
 private fun MainActivity.stageArchive(source: Uri?): File? {
     source ?: return null
-    return runCatching {
-        File.createTempFile("portable-src-", ".mobix", cacheDir).also { target ->
-            contentResolver.openInputStream(source)?.use { input ->
-                target.outputStream().use { out -> input.copyTo(out) }
-            }
+    val target = runCatching { File.createTempFile("portable-src-", ".mobix", cacheDir) }.getOrNull() ?: return null
+    return try {
+        val input = contentResolver.openInputStream(source)
+        if (input == null) {
+            target.delete()
+            null
+        } else {
+            input.use { stream -> target.outputStream().use { out -> stream.copyTo(out) } }
+            target
         }
-    }.getOrNull()
+    } catch (_: Throwable) {
+        target.delete()
+        null
+    }
 }
 
 /** The archive's central directory, or none: the audit then calls every reference absent. */
