@@ -1,20 +1,26 @@
 package com.mobixournal.desktop.settings
+
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.BandEdge
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.LocalGlassClosing
 import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.glassSpring
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.smoothSectionTransform
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.tools.LaneClose
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,33 +32,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * **The Settings surface**: the window's own floating modal for every choice it keeps.
- *
- * Full-height left sidebar navigation (`224 dp`, `DesktopTheme.glass`) paired with an opaque content pane
- * (`DesktopTheme.settingsPanel`) featuring one unified header, a width-capped column (`600 dp`) of tonal
- * property groups, and a quiet sidebar footer hint. Both the sidebar top bar and the content header are
- * draggable so the user can move the modal to compare settings against the canvas behind it.
+ * Classic GTK3 **Preferences** modal mounted at the root of `DesktopShell` so its scrim covers
+ * the entire window (menu bar, toolbars, tabs, workspace, and status bar).
  */
 @Composable
 internal fun SettingsSurface(
@@ -65,15 +71,21 @@ internal fun SettingsSurface(
         PointerOwnership.take()
         onDispose { PointerOwnership.release() }
     }
+    LaunchedEffect(Unit) { policy.resetPanelOffset() }
     val help = remember { mutableStateOf("") }
     BoxWithConstraints(modifier.fillMaxSize().pointerHoverIcon(PointerIcon.Default), contentAlignment = Alignment.Center) {
         val panelWidth = minOf(maxWidth * 0.9f, SettingsMetrics.PANEL_MAX_WIDTH)
         val panelHeight = minOf(maxHeight * 0.88f, SettingsMetrics.PANEL_MAX_HEIGHT)
         val density = LocalDensity.current
-        val roomX = with(density) { ((maxWidth - panelWidth) / 2f).toPx() }
-        val roomY = with(density) { ((maxHeight - panelHeight) / 2f).toPx() }
+        val roomX = with(density) { ((maxWidth - panelWidth) / 2f).toPx() }.coerceAtLeast(0f)
+        val roomY = with(density) { ((maxHeight - panelHeight) / 2f).toPx() }.coerceAtLeast(0f)
         val dx = policy.panelDx.coerceIn(-roomX, roomX)
         val dy = policy.panelDy.coerceIn(-roomY, roomY)
+        val onDragPanel: (Float, Float) -> Unit = { dragX, dragY ->
+            val clampedX = (policy.panelDx + dragX).coerceIn(-roomX, roomX) - policy.panelDx
+            val clampedY = (policy.panelDy + dragY).coerceIn(-roomY, roomY) - policy.panelDy
+            policy.dragPanel(clampedX, clampedY)
+        }
         val closing = LocalGlassClosing.current
         val scrimAlpha by animateFloatAsState(
             targetValue = if (closing) 0f else 1f,
@@ -81,41 +93,54 @@ internal fun SettingsSurface(
                 if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
             ),
         )
-        Box(Modifier.fillMaxSize().background(DesktopTheme.scrim.copy(alpha = DesktopTheme.scrim.alpha * scrimAlpha)))
-        Row(
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(DesktopTheme.scrim.copy(alpha = DesktopTheme.scrim.alpha * scrimAlpha))
+                .pointerInput(policy) { detectTapGestures { policy.close() } },
+        )
+        Column(
             Modifier
                 .offset { IntOffset(dx.roundToInt(), dy.roundToInt()) }
                 .width(panelWidth)
                 .height(panelHeight)
                 .glassSpring(role = DesignTokens.GlassMotion.SurfaceRole.DIALOG)
                 .glassSurface(fill = DesktopTheme.settingsPanel)
+                .pointerInput(Unit) { detectTapGestures { } }
                 .pointerHoverIcon(PointerIcon.Default),
         ) {
             CompositionLocalProvider(
                 LocalSettingsHelp provides help,
                 LocalSettingsSearchQuery provides policy.query,
             ) {
-                SettingsIndex(policy, help.value)
-                Box(Modifier.width(1.dp).fillMaxHeight().background(DesktopTheme.hairline))
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    SettingsPanelHeader(policy)
-                    SettingsScrollPane(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        resetKey = policy.shownSection,
-                        contentPadding = Modifier.padding(horizontal = DesktopSpacing.space6, vertical = DesktopSpacing.space4),
-                    ) {
-                        Column(Modifier.fillMaxWidth().widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
-                            AnimatedContent(
-                                targetState = policy.shownSection,
-                                transitionSpec = { smoothSectionTransform(animateSize = false) },
-                            ) { section ->
-                                Column(Modifier.fillMaxWidth()) {
-                                    DesktopSettingPage(policy, palette, highlighterPalette, section)
+                PreferencesTitleBar(policy = policy, onDrag = onDragPanel)
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    SettingsIndex(policy)
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(DesktopTheme.borderSubtle))
+                    Column(Modifier.weight(1f).fillMaxHeight().background(DesktopTheme.settingsPanel)) {
+                        SettingsPanelHeader(policy)
+                        SettingsScrollPane(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            resetKey = policy.shownSection,
+                            contentPadding = Modifier.padding(horizontal = DesktopSpacing.space4, vertical = DesktopSpacing.space3),
+                        ) {
+                            Column(Modifier.fillMaxWidth().widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
+                                AnimatedContent(
+                                    targetState = policy.shownSection,
+                                    transitionSpec = { smoothSectionTransform(animateSize = false) },
+                                ) { section ->
+                                    Column(Modifier.fillMaxWidth()) {
+                                        DesktopSettingPage(policy, palette, highlighterPalette, section)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                PreferencesFooterBar(
+                    helpSentence = help.value.ifEmpty { "Changes apply immediately." },
+                    onClose = policy::close,
+                )
             }
         }
         GlobalResetConfirmation(
@@ -131,75 +156,88 @@ internal fun SettingsSurface(
     }
 }
 
-/** Unified right-pane header: section title, one-line summary, drag-to-move handle, and close button. */
+/** Classic GTK3 draggable window titlebar with centered title and `×` close button. */
 @Composable
-private fun SettingsPanelHeader(policy: DesktopSettingsState) {
-    val section = policy.shownSection
-    Row(
+private fun PreferencesTitleBar(
+    policy: DesktopSettingsState,
+    onDrag: (Float, Float) -> Unit,
+) {
+    Box(
         Modifier
             .fillMaxWidth()
-            .bandDivider(BandEdge.BOTTOM)
-            .padding(start = DesktopSpacing.space6, end = DesktopSpacing.space3, top = DesktopSpacing.space4, bottom = DesktopSpacing.space4),
-        verticalAlignment = Alignment.Top,
+            .height(TITLEBAR_HEIGHT)
+            .background(DesktopTheme.bandAlt)
+            .bandDivider(BandEdge.BOTTOM, DesktopTheme.borderSubtle)
+            .pointerInput(policy) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    onDrag(drag.x, drag.y)
+                }
+            }
+            .padding(horizontal = 12.dp),
     ) {
-        Column(
-            Modifier
-                .weight(1f)
-                .pointerInput(policy) {
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        policy.dragPanel(drag.x, drag.y)
-                    }
-                },
-        ) {
-            Text(
-                text = section?.title ?: "No settings found",
-                color = DesktopTheme.ink,
-                style = DesktopTheme.title,
-            )
-            Spacer(Modifier.height(DesktopSpacing.space1))
-            Text(
-                text = section?.summary ?: "Try searching for theme, pressure, or scrolling.",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Text(
+            text = "Preferences",
+            color = DesktopTheme.ink,
+            style = DesktopTheme.heading,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 36.dp),
+        )
+        Box(Modifier.align(Alignment.CenterEnd)) {
+            DesktopIconButton(
+                description = "Close preferences",
+                onClick = policy::close,
+                size = 24.dp,
+                tooltip = "Close",
+                shortcut = "Esc",
+                modifier = Modifier.focusProperties { canFocus = false },
+            ) {
+                Canvas(Modifier.size(12.dp)) {
+                    drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+                }
+            }
         }
-        Spacer(Modifier.width(DesktopSpacing.space2))
-        LaneClose { policy.close() }
     }
 }
 
-/**
- * Full-height navigation sidebar: draggable Settings header, integrated search input, three area
- * groups without live previews, and a quiet footer hint.
- */
+/** Compact section header inside the right content pane. */
 @Composable
-private fun SettingsIndex(policy: DesktopSettingsState, helpSentence: String) {
-    Column(Modifier.width(SettingsMetrics.INDEX_WIDTH).fillMaxHeight().background(DesktopTheme.glass)) {
-        Column(
+private fun SettingsPanelHeader(policy: DesktopSettingsState) {
+    val section = policy.shownSection
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bandDivider(BandEdge.BOTTOM, DesktopTheme.borderSubtle)
+            .padding(horizontal = DesktopSpacing.space4, vertical = 10.dp),
+    ) {
+        Text(
+            text = section?.title ?: "No settings found",
+            color = DesktopTheme.ink,
+            style = DesktopTheme.title,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = section?.summary ?: "Try searching for theme, pressure, or scrolling.",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Left category navigation rail with search field and three area groups. */
+@Composable
+private fun SettingsIndex(policy: DesktopSettingsState) {
+    Column(Modifier.width(SettingsMetrics.INDEX_WIDTH).fillMaxHeight().background(DesktopTheme.sidebarBand)) {
+        Box(
             Modifier
                 .fillMaxWidth()
-                .bandDivider(BandEdge.BOTTOM)
-                .padding(DesktopSpacing.space3),
+                .bandDivider(BandEdge.BOTTOM, DesktopTheme.borderSubtle)
+                .padding(horizontal = DesktopSpacing.space2, vertical = 8.dp),
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = DesktopSpacing.space1)
-                    .pointerInput(policy) {
-                        detectDragGestures { change, drag ->
-                            change.consume()
-                            policy.dragPanel(drag.x, drag.y)
-                        }
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Settings", color = DesktopTheme.ink, style = DesktopTheme.heading, modifier = Modifier.weight(1f))
-                Text("Ctrl+,", color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
-            }
-            Spacer(Modifier.height(DesktopSpacing.space2))
             SettingsSearchField(
                 query = policy.query,
                 onQuery = policy::search,
@@ -225,7 +263,7 @@ private fun SettingsIndex(policy: DesktopSettingsState, helpSentence: String) {
                     style = DesktopTheme.eyebrow,
                     modifier = Modifier.padding(
                         start = DesktopSpacing.space3,
-                        top = if (firstArea) DesktopSpacing.space1 else DesktopSpacing.space4,
+                        top = if (firstArea) DesktopSpacing.space1 else DesktopSpacing.space3,
                         bottom = DesktopSpacing.space1,
                     ),
                 )
@@ -239,30 +277,37 @@ private fun SettingsIndex(policy: DesktopSettingsState, helpSentence: String) {
                 }
             }
         }
-        SettingsHelpLine(helpSentence.ifEmpty { "Changes apply immediately." })
     }
 }
 
-/** Quiet contextual help in the sidebar footer, or the resting immediate-apply hint. */
+/** Full-width bottom footer carrying untruncated hover help and the Close button. */
 @Composable
-private fun SettingsHelpLine(sentence: String) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+private fun PreferencesFooterBar(
+    helpSentence: String,
+    onClose: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(HELP_HEIGHT)
-            .padding(horizontal = DesktopSpacing.space3),
+            .background(DesktopTheme.bandAlt)
+            .bandDivider(BandEdge.TOP, DesktopTheme.borderSubtle)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            sentence,
+            text = helpSentence,
             color = DesktopTheme.inkMuted,
             style = DesktopTheme.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
+        DesktopButton(
+            label = "Close",
+            variant = DesktopButtonVariant.Primary,
+            onClick = onClose,
         )
     }
 }
 
-/** The help line at the foot of the sidebar: one line at the label role. */
-private val HELP_HEIGHT = 36.dp
+private val TITLEBAR_HEIGHT = 34.dp

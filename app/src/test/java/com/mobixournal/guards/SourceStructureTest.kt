@@ -86,7 +86,6 @@ class SourceStructureTest {
         // +4 deliberate: four getters whose default was a literal now name the shared registry on a second
         // line, so the fallback is visible under the parse instead of trailing it.
         "desktop/settings/DesktopSettings.kt" to 727,
-        "desktop/settings/DesktopSettingsState.kt" to 710,
         // -62: the PDF import card moved beside the value it asks about (`PdfImportDialog.kt`).
         "ui/EditorDialogs.kt" to 858,
         // The window's code moved into topic packages (`docs/code-structure.md`), and these three files had

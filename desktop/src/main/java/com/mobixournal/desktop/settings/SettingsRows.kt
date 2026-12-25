@@ -1,36 +1,23 @@
 package com.mobixournal.desktop.settings
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
+
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.DesktopGroupBox
 import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.tools.GroupHeading
-import com.mobixournal.desktop.tools.LANE_GROUP_GAP
 import com.mobixournal.desktop.tools.drawGtkSlider
-import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.hoverFill
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.sheet.number
-import com.mobixournal.desktop.shell.search.find
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +33,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -60,19 +46,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -82,34 +62,21 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import com.mobixournal.design.ChromeGlyph
 import kotlin.math.roundToInt
 
-/**
- * The Settings surface's own **rows**: the glue between a setting and the control that changes it.
- *
- * The controls are the window's — the same steel, the same accent and the same hover step as the lane's
- * (`InspectorControls.kt`) — but the **shape of a row is a desktop's, not a phone's**: the name of the
- * setting and its one line of explanation on the left, the control itself at the right edge of the row,
- * hugging its own words. The first version of this page stacked a label, an explanation and a full-width
- * segment row per setting, which is how a settings *screen* is built on a 6-inch pointer: on a 1440-wide
- * window it read as four bands of buttons per card and pushed the last setting of Interface below the
- * fold. A row that fills its width is a touch target; a row that ends in a control is a preference.
- *
- * A row is therefore also the **hit area** — 40 dp, the contract's smallest control — so the switch at its
- * end can be the slim 32 × 18 pill and still be reachable from the keyboard and the pointer.
- */
+/** Settings row primitives: Classic GTK3 property groups, rows, checkboxes, sliders and commands. */
 
 /** The surface's measures, in one place on a strict 4 dp grid. */
 internal object SettingsMetrics {
 
-    val PANEL_MAX_WIDTH = 880.dp
-    val PANEL_MAX_HEIGHT = 620.dp
+    val PANEL_MAX_WIDTH = 840.dp
+    val PANEL_MAX_HEIGHT = 580.dp
 
     /** The index column: clean section glyphs and names without truncation. */
     val INDEX_WIDTH = 224.dp
@@ -120,21 +87,17 @@ internal object SettingsMetrics {
     /** The standard desktop compact control height inside a row. */
     val CONTROL_HEIGHT = 28.dp
 
-    /**
-     * The page's own column, capped at 600 dp so ultrawide monitors keep a crisp reading measure.
-     */
+    /** The page's own column, capped at 600 dp so ultrawide monitors keep a crisp reading measure. */
     val PAGE_MAX_WIDTH = 600.dp
 
-    /** The index's row: compact 36 dp height on desktop. */
-    val INDEX_ROW_HEIGHT = 36.dp
+    /** The index's row: compact 34 dp height on desktop. */
+    val INDEX_ROW_HEIGHT = 34.dp
 
-    val GROUP_NAME_ABOVE = 16.dp
-    val GROUP_NAME_BELOW = 8.dp
+    val GROUP_NAME_ABOVE = 12.dp
 }
 
 /**
- * Desktop property group: neutral section heading followed by an opaque tonal container (`8 dp` corner,
- * `1 dp` hairline border) with automatic `1 dp` dividers between consecutive visible rows.
+ * Classic GTK3 `GtkFrame` property group with subtle `1 dp` dividers between consecutive visible rows.
  */
 @Composable
 internal fun SettingsGroup(
@@ -144,34 +107,36 @@ internal fun SettingsGroup(
     content: @Composable () -> Unit,
 ) {
     Spacer(Modifier.height(SettingsMetrics.GROUP_NAME_ABOVE))
-    GroupHeading(
+    DesktopGroupBox(
         title = title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = SettingsMetrics.GROUP_NAME_BELOW),
-        summary = summary,
-        ink = DesktopTheme.ink,
+        itemSpacing = 0.dp,
         trailing = trailing,
-    )
-    SettingsGroupContainer(content)
+    ) {
+        if (!summary.isNullOrBlank()) {
+            Text(
+                text = summary,
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 4.dp),
+            )
+        }
+        SettingsGroupContainer(content)
+    }
 }
 
 @Composable
 private fun SettingsGroupContainer(content: @Composable () -> Unit) {
     val dividerOffsets = remember { mutableListOf<Float>() }
-    val hairline = DesktopTheme.hairline
+    val dividerColor = DesktopTheme.borderSubtle
     androidx.compose.ui.layout.Layout(
         content = content,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DesktopTheme.surfaceShape)
-            .background(DesktopTheme.groupSurface, DesktopTheme.surfaceShape)
-            .border(1.dp, hairline, DesktopTheme.surfaceShape)
             .drawBehind {
                 val stroke = 1.dp.toPx()
                 for (y in dividerOffsets) {
                     drawLine(
-                        color = hairline,
+                        color = dividerColor,
                         start = Offset(0f, y),
                         end = Offset(size.width, y),
                         strokeWidth = stroke,
@@ -190,6 +155,78 @@ private fun SettingsGroupContainer(content: @Composable () -> Unit) {
                 if (idx > 0) dividerOffsets += y.toFloat()
                 placeable.placeRelative(0, y)
                 y += placeable.height
+            }
+        }
+    }
+}
+
+/** Classic GTK3 left-aligned checkbox row: square checkbox on the left, label and note on the right. */
+@Composable
+internal fun SettingsCheckRow(
+    label: String,
+    note: String? = null,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
+    val currentChange = rememberUpdatedState(onChange)
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val searchQuery = LocalSettingsSearchQuery.current
+    val searchHit = remember(searchQuery, label, note) {
+        if (searchQuery.isBlank()) {
+            false
+        } else {
+            val haystack = "$label ${note.orEmpty()}".lowercase()
+            searchQuery.trim().lowercase().split(Regex("\\s+")).all { it in haystack }
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 34.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .background(
+                if (searchHit) DesktopTheme.activeSlot.copy(alpha = 0.35f) else Color.Transparent,
+                PropertyControlShape,
+            )
+            .drawBehind {
+                if (searchHit) {
+                    drawLine(
+                        DesktopTheme.accent,
+                        Offset(2.dp.toPx(), 6.dp.toPx()),
+                        Offset(2.dp.toPx(), size.height - 6.dp.toPx()),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                }
+            }
+            .border(1.dp, if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
+            .onFocusChanged { focused = it.isFocused }
+            .reportHelp(note)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Checkbox,
+                onValueChange = { currentChange.value(it) },
+            )
+            .padding(horizontal = ROW_INSET, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PropertyCheckmark(checked)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+            if (!note.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    note,
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -274,16 +311,7 @@ internal fun SettingsRow(
     }
 }
 
-/**
- * **A command**, as a row: the whole width lights up and the word is in the accent, with **no control at
- * the end**.
- *
- * The page's grammar is one sentence per kind of thing (`docs/desktop-settings.md`): a *value* ends in a
- * slider with its number, a *choice* in a select, a *toggle* in a switch, and a **command** in nothing at all —
- * the row itself is the button. Before that split, *Reset to defaults* and *Export settings…* wore a label, a
- * sentence and a word at the edge, exactly like the settings around them, and the only thing marking them as
- * actions was the accent of one word.
- */
+/** A command row: a desktop button aligned to the group's left inset. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsCommand(
@@ -333,26 +361,13 @@ internal fun SettingsCommandRow(
     }
 }
 
-/**
- * The panel's **help line**: the sentence of whatever the pointer is over, shown in the footer.
- *
- * A composition local rather than a parameter because the sentence belongs to the *row*, and threading it up
- * through every page and group would make the layout of a settings page about plumbing. `null` (the default)
- * is a page rendered outside the surface — a test fixture, a preview — and the rows then simply keep their
- * sentences to themselves.
- */
+/** Composition local feeding row descriptions to the Preferences footer help bar. */
 internal val LocalSettingsHelp = compositionLocalOf<MutableState<String>?> { null }
 
-/** The active search query in the Settings header, used to highlight matching rows on the open page. */
+/** Active search query used to highlight matching rows on the open page. */
 internal val LocalSettingsSearchQuery = compositionLocalOf { "" }
 
-/**
- * Hands this row's sentence to the help line while the pointer is on it, and takes it back when it leaves.
- *
- * The leaving half only clears the line if it still holds *this* row's sentence: crossing from one row to
- * the next can deliver the new row's enter before the old row's exit, and the footer must not blank what it
- * has just been given.
- */
+/** Reports this row's help sentence while hovered, without overwriting a newly entered row. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Modifier.reportHelp(note: String?): Modifier {
@@ -363,14 +378,7 @@ internal fun Modifier.reportHelp(note: String?): Modifier {
         .onPointerEvent(PointerEventType.Exit) { if (help.value == sentence) help.value = "" }
 }
 
-/**
- * **A setting this build cannot answer yet** — drawn, disabled, and honest about it.
- *
- * The tablet has the row and the window does not have the mechanism behind it, so the choice is between a
- * dead control of the same name and no row at all; neither is right. The row states what the tablet does
- * and stops, which is the only version a reader can act on (`docs/interface-contract.md` §5: say what
- * happened, never imply a control that is not there).
- */
+/** A setting available only on the tablet build. */
 @Composable
 internal fun SettingsUnavailable(label: String, note: String) {
     SettingsRow(label = label, note = note) {
@@ -378,13 +386,7 @@ internal fun SettingsUnavailable(label: String, note: String) {
     }
 }
 
-/**
- * **An answer under the command that asked**, on the button's own label column.
- *
- * The update check and *Copy app details* both answer a click; a sentence that lived only in the hover
- * help was one a reader could click and never see. It is a line of the page rather than a toast — the panel
- * that asked is the panel that answers, and it stays until the next answer replaces it.
- */
+/** Inline result message shown below a command row. */
 @Composable
 internal fun SettingsAnswer(text: String) {
     Text(
@@ -407,8 +409,8 @@ internal fun SettingsNote(text: String) {
     )
 }
 
-/** A row's own horizontal inset inside its card, shared by its readouts too. */
-internal val ROW_INSET = DesktopSpacing.space4
+/** A row's own horizontal inset inside its group box, shared by its readouts too. */
+internal val ROW_INSET = 4.dp
 
 /** How wide a slider draws inside a row — proportioned for desktop cards. */
 private val SLIDER_WIDTH = 200.dp
@@ -576,13 +578,7 @@ internal fun SettingsTextAction(
 
 }
 
-/**
- * **Two chevrons that move a row one place** — how a strip's slots are reordered.
- *
- * A pair rather than drag-and-drop: the settings page is read with the keyboard as often as the mouse (`Tab`
- * reaches a chevron, `Enter` moves it), and a list that only answers a drag would be a list half the window
- * cannot use. The ends are dimmed rather than silent, so the first slot says it has nothing above it.
- */
+/** Two chevron buttons that move a row up or down by one slot. */
 @Composable
 internal fun SettingsStepButtons(
     upEnabled: Boolean,
@@ -594,50 +590,62 @@ internal fun SettingsStepButtons(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(ChromeGlyph.CHEVRON_UP, "Move up", upEnabled, onUp)
-        StepButton(ChromeGlyph.CHEVRON_DOWN, "Move down", downEnabled, onDown)
+        StepButton(DesktopChromeGlyph.CHEVRON_UP, "Move up", upEnabled, onUp)
+        StepButton(DesktopChromeGlyph.CHEVRON_DOWN, "Move down", downEnabled, onDown)
     }
 }
 
-/** One chevron of [SettingsStepButtons]: the window's own button states, at a row's height. */
-@OptIn(ExperimentalComposeUiApi::class)
+/** One chevron of [SettingsStepButtons]: Classic GTK3 bevel button with clean disabled state. */
 @Composable
 private fun StepButton(
-    glyph: ChromeGlyph,
+    glyph: DesktopChromeGlyph,
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val click = rememberUpdatedState(onClick)
     var focused by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    val fill = when {
+        !enabled -> DesktopTheme.control.copy(alpha = 0.45f)
+        pressed -> DesktopTheme.controlPressed
+        hovered -> DesktopTheme.controlHover
+        else -> DesktopTheme.control
+    }
     Box(
         Modifier
             .size(SettingsMetrics.CONTROL_HEIGHT)
-            .background(DesktopTheme.activeSlot.copy(alpha = if (enabled) 0.35f else 0.15f), PropertyControlShape)
+            .clip(PropertyControlShape)
+            .background(fill, PropertyControlShape)
             .border(
-                width = if (focused) 1.dp else 0.dp,
-                color = if (focused) DesktopTheme.accent else Color.Transparent,
+                width = 1.dp,
+                color = if (focused && enabled) DesktopTheme.accent else DesktopTheme.border,
                 shape = PropertyControlShape,
             )
-            .hoverFill(PropertyControlShape, active = !enabled)
-            .focusable()
+            .focusable(enabled)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                if (!enabled) {
-                    false
-                } else if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) {
+                if (event.type != KeyEventType.KeyDown || !enabled) return@onPreviewKeyEvent false
+                if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) {
                     click.value()
                     true
                 } else {
                     false
                 }
             }
-            .pointerInput(label, enabled) { detectTapGestures { if (enabled) click.value() } },
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = { click.value() },
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(16.dp)) {
-            drawChromeGlyph(glyph, if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted)
+        Canvas(Modifier.size(12.dp)) {
+            drawDesktopChromeGlyph(glyph, if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted)
         }
     }
 }

@@ -41,10 +41,11 @@ internal fun FormatSection(
     heightPt: Double,
     unit: PageSizeUnit,
     customMode: Boolean,
+    showHeading: Boolean = true,
     onSize: (Double, Double, Boolean) -> Unit,
 ) {
     val landscape = widthPt > heightPt
-    SectionLabel("Format")
+    if (showHeading) SectionLabel("Format")
     FlowRowChips {
         for (preset in PageSetup.PRESETS) {
             SetupChip(

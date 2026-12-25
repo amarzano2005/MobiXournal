@@ -15,7 +15,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DialogWidth
@@ -27,7 +26,7 @@ internal fun BackupSettings(policy: DesktopSettingsState) {
         onExport = { policy.pickBackupFile?.invoke(true) { file -> file?.let(policy::exportBackup) } },
         onImport = { policy.pickBackupFile?.invoke(false) { file -> file?.let(policy::importBackup) } },
         onReset = { policy.confirmingSettingsReset = true },
-        notice = policy.backupNotice,
+        notice = policy.backupNotice ?: policy.resetNotice,
     )
 }
 

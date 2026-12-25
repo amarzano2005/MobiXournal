@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -59,58 +60,95 @@ private fun AboutBuildGroup() {
         else -> null
     }
     SettingsGroup("Build") {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(DesktopSpacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space4),
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
-            ) {
-                if (icon != null) {
-                    Image(
-                        painter = icon,
-                        contentDescription = "MobiXournal",
-                        modifier = Modifier.size(56.dp),
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(DesktopSpacing.space3)) {
+            val wide = maxWidth >= 600.dp
+            if (wide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space4),
+                ) {
+                    AboutBrandIdentity(icon = icon, modifier = Modifier.weight(1f))
+                    AboutBuildActions(
+                        statusText = statusText,
+                        alignEnd = true,
+                        onCopyDetails = { copied = copyAppDetailsToClipboard() },
                     )
-                } else {
-                    Box(
-                        Modifier
-                            .size(56.dp)
-                            .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
-                            .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
-                    }
                 }
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-                    ) {
-                        Text("MobiXournal Desktop", color = DesktopTheme.ink, style = DesktopTheme.heading)
-                        Box(
-                            Modifier
-                                .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        ) {
-                            Text("v$DESKTOP_VERSION", color = DesktopTheme.ink, style = DesktopTheme.numeric)
-                        }
-                    }
-                    Spacer(Modifier.height(DesktopSpacing.space1))
-                    Text(
-                        "Reads & writes .xopp and .mobix",
-                        color = DesktopTheme.inkMuted,
-                        style = DesktopTheme.label,
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
+                ) {
+                    AboutBrandIdentity(icon = icon, modifier = Modifier.fillMaxWidth())
+                    AboutBuildActions(
+                        statusText = statusText,
+                        alignEnd = false,
+                        onCopyDetails = { copied = copyAppDetailsToClipboard() },
                     )
                 }
             }
-            AboutBuildActions(
-                statusText = statusText,
-                onCopyDetails = { copied = copyAppDetailsToClipboard() },
+        }
+    }
+}
+
+@Composable
+private fun AboutBrandIdentity(
+    icon: androidx.compose.ui.graphics.painter.Painter?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
+    ) {
+        if (icon != null) {
+            Image(
+                painter = icon,
+                contentDescription = "MobiXournal",
+                modifier = Modifier.size(56.dp),
+            )
+        } else {
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
+                    .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
+            }
+        }
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+            ) {
+                Text(
+                    "MobiXournal Desktop",
+                    color = DesktopTheme.ink,
+                    style = DesktopTheme.heading,
+                    maxLines = 1,
+                )
+                Box(
+                    Modifier
+                        .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        "v$DESKTOP_VERSION",
+                        color = DesktopTheme.ink,
+                        style = DesktopTheme.numeric,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            Spacer(Modifier.height(DesktopSpacing.space1))
+            Text(
+                "Reads & writes .xopp and .mobix",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
             )
         }
     }
@@ -120,10 +158,11 @@ private fun AboutBuildGroup() {
 @Composable
 private fun AboutBuildActions(
     statusText: String?,
+    alignEnd: Boolean,
     onCopyDetails: () -> Unit,
 ) {
     Column(
-        horizontalAlignment = Alignment.End,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
     ) {
         FlowRow(

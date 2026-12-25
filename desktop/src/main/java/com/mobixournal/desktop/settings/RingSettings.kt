@@ -1,5 +1,8 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawToolGlyph
+import com.mobixournal.desktop.tools.ClampedPopupPositionProvider
+import com.mobixournal.desktop.tools.DESKTOP_POPUP_MARGIN
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.GlassPopup
 
 import com.mobixournal.desktop.shell.ShellCommand
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,15 +39,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,9 +91,15 @@ internal fun RingSettings(policy: DesktopSettingsState) {
     val ring = policy.ring
     SettingsGroup("Ring") {
         RingDrawing(policy)
+        val canAdd = ring.slots.size < RadialHud.MAX_SLOTS
         SettingsCommand(
             label = "Add a position",
-            note = "Add a slot to the Ring (up to ${RadialHud.MAX_SLOTS}).",
+            note = if (canAdd) {
+                "Add a slot to the Ring (up to ${RadialHud.MAX_SLOTS})."
+            } else {
+                "Maximum of ${RadialHud.MAX_SLOTS} positions reached. Remove one to add another."
+            },
+            enabled = canAdd,
             onClick = ring::addPosition,
         )
         SettingsResetFooter(
@@ -99,24 +115,38 @@ internal fun RingSettings(policy: DesktopSettingsState) {
 }
 
 /** The ring drawn at its own size, with the chooser of whichever face was clicked. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun RingDrawing(policy: DesktopSettingsState) {
     val faces = policy.ring.slots
     var picked by remember { mutableStateOf<Int?>(null) }
+    var hovered by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(faces.size) {
+        picked = picked?.takeIf { it in faces.indices }
+        hovered = hovered?.takeIf { it in faces.indices }
+    }
     val density = LocalDensity.current
-    // One place decides the ring's size: the painter and the hit test read the same radii.
     val boardPx = with(density) { BOARD.toPx() }
     val ringRadiusPx = with(density) { RadialHud.RING_RADIUS_DP.dp.toPx() }
     val slotRadiusPx = with(density) { RadialHud.SLOT_DIAMETER_DP.dp.toPx() / 2f }
+    val popupProvider = remember(density) {
+        ClampedPopupPositionProvider(
+            gapPx = with(density) { 8.dp.roundToPx() },
+            marginPx = with(density) { DESKTOP_POPUP_MARGIN.roundToPx() },
+            alignEnd = false,
+        )
+    }
     BoxWithConstraints(Modifier.fillMaxWidth().height(BOARD + 16.dp), contentAlignment = Alignment.Center) {
-        // The chooser opens **beside the disc**, which overflows a narrow panel: the board is centred in
-        // a column at most 720 dp wide, so its right edge is only half the spare width from the column's.
-        // The menu is moved back until its right edge lands on the column's own, never off the panel.
-        val popupX = minOf(BOARD + 12.dp, ((maxWidth + BOARD) / 2 - MENU_WIDTH).coerceAtLeast(0.dp))
         Box(Modifier.size(BOARD)) {
             Canvas(
                 Modifier
                     .fillMaxSize()
+                    .pointerHoverIcon(if (hovered != null) PointerIcon.Hand else PointerIcon.Default)
+                    .onPointerEvent(PointerEventType.Move) { event ->
+                        val at = event.changes.firstOrNull()?.position ?: return@onPointerEvent
+                        hovered = faceAt(at, faces.size, boardPx / 2f, boardPx / 2f, ringRadiusPx, slotRadiusPx)
+                    }
+                    .onPointerEvent(PointerEventType.Exit) { hovered = null }
                     .pointerInput(faces, boardPx) {
                         detectTapGestures { at ->
                             picked = faceAt(
@@ -133,7 +163,7 @@ private fun RingDrawing(policy: DesktopSettingsState) {
                 drawRing(
                     centre = Offset(size.width / 2f, size.height / 2f),
                     faces = faces,
-                    active = picked,
+                    active = picked ?: hovered,
                     ringRadius = ringRadiusPx,
                     slotRadius = slotRadiusPx,
                     hairline = 1.dp.toPx(),
@@ -148,16 +178,11 @@ private fun RingDrawing(policy: DesktopSettingsState) {
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            // Native desktop popups dismiss immediately, so the chooser gates directly on the live pick
-            // and never on a held face that could outlive removal or selection.
             val faceIndex = picked
             val face = faceIndex?.let { faces.getOrNull(it) }
             if (faceIndex != null && face != null) {
                 GlassPopup(
-                    offset = IntOffset(
-                        with(density) { popupX.roundToPx() },
-                        with(density) { 8.dp.roundToPx() },
-                    ),
+                    popupPositionProvider = popupProvider,
                     onDismissRequest = { picked = null },
                     properties = FloatingSurface,
                 ) {
@@ -215,16 +240,20 @@ private fun RingFaceMenu(
     widths: List<RingFace.Width>,
     onPick: (RingFace?) -> Unit,
 ) {
-    Column(
+    val scroll = rememberScrollState()
+    Box(
         Modifier
             .width(MENU_WIDTH)
             .heightIn(max = MENU_HEIGHT)
-            // The surface is the **outer** layer: the fill, the rim and the 8 dp corner belong to the menu,
-            // and a column that scrolled first would have its edge scrolled with its rows.
-            .glassSurface(fill = DesktopTheme.settingsPanel)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .glassSurface(fill = DesktopTheme.settingsPanel),
     ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(end = 10.dp)
+                .verticalScroll(scroll)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        ) {
         if (colours.isNotEmpty()) {
             FaceHead("Colours")
             for (choice in colours) {
@@ -263,6 +292,11 @@ private fun RingFaceMenu(
         FaceRow(label = "Remove this position", chosen = false, onClick = { onPick(null) }) {
             Box(Modifier.size(14.dp))
         }
+        }
+        DesktopVerticalScrollbar(
+            scroll = scroll,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 2.dp),
+        )
     }
 }
 

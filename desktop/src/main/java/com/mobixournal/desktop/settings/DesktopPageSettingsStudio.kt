@@ -64,6 +64,7 @@ internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
     val d = policy.pageDefaults
     val unit = policy.pageSizeUnit
     var pickingTint by remember { mutableStateOf(false) }
+    var resetCounter by remember { mutableStateOf(0) }
     val first = PageSetupSpecs.PRESETS.first()
     val atDefaults = abs(d.widthPt - first.widthPt) <= 1.0 &&
         abs(d.heightPt - first.heightPt) <= 1.0 &&
@@ -84,11 +85,12 @@ internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
                     onPickCustomTint = { pickingTint = true },
                     modifier = Modifier.width(204.dp),
                 )
-                StudioControlsColumn(d = d, unit = unit, modifier = Modifier.weight(1f))
+                StudioControlsColumn(d = d, unit = unit, resetKey = resetCounter, modifier = Modifier.weight(1f))
             }
             SettingsResetFooter(enabled = !atDefaults) {
                 d.reset()
                 policy.pickPageSizeUnit(PageSizeUnit.MM)
+                resetCounter++
             }
         }
     }
@@ -161,15 +163,16 @@ private fun StudioPreviewColumn(
 private fun StudioControlsColumn(
     d: DesktopPageDefaultsState,
     unit: PageSizeUnit,
+    resetKey: Int,
     modifier: Modifier = Modifier,
 ) {
     val landscape = d.widthPt > d.heightPt
     val isPreset = PageSetupSpecs.presetFor(d.widthPt, d.heightPt) != null
-    var customMode by remember(d.widthPt, d.heightPt) { mutableStateOf(!isPreset) }
+    var customMode by remember(resetKey) { mutableStateOf(!isPreset) }
     val isSpacingPreset = PageSetupSpecs.RULING_SPACINGS_MM.any { abs(d.rulingMm - it) < 0.05 }
-    var customSpacing by remember(d.rulingMm) { mutableStateOf(!isSpacingPreset) }
+    var customSpacing by remember(resetKey) { mutableStateOf(!isSpacingPreset) }
     val isStepPreset = PageSetupSpecs.QUICK_RESIZE_STEPS_MM.any { abs(d.stepMm - it) < 0.1 }
-    var customStep by remember(d.stepMm) { mutableStateOf(!isStepPreset) }
+    var customStep by remember(resetKey) { mutableStateOf(!isStepPreset) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StudioLabel("Format")

@@ -8,7 +8,12 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -115,13 +125,45 @@ internal fun PageMenuPanel(actions: PageMenuActions, onClose: () -> Unit) {
 @Composable
 private fun PageSetupHeroRow(actions: PageMenuActions, onClose: () -> Unit) {
     val summary = listOfNotNull(actions.formatLabel, actions.backgroundLabel).joinToString(" · ")
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val fill = when {
+        pressed -> DesktopTheme.controlPressed
+        hovered -> DesktopTheme.controlHover
+        else -> DesktopTheme.control
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .height(PageMenuMetrics.heroHeight)
-            .background(DesktopTheme.control, DesktopTheme.popupRowShape)
-            .hoverFill(DesktopTheme.popupRowShape, active = false)
-            .pointerInput(Unit) { detectTapGestures { onClose(); actions.format() } }
+            .clip(DesktopTheme.popupRowShape)
+            .background(fill, DesktopTheme.popupRowShape)
+            .border(
+                1.dp,
+                if (focused) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.popupRowShape,
+            )
+            .focusable()
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                ) {
+                    onClose()
+                    actions.format()
+                    true
+                } else {
+                    false
+                }
+            }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = { onClose(); actions.format() },
+            )
             .padding(horizontal = PageMenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -246,7 +288,6 @@ private fun PageMenuHeading(text: String) {
  * [rotation] turns a catalogued chevron into the arrow a direction needs — the catalogue has up and down,
  * and a left arrow is the up one turned a quarter turn rather than a second picture of its own.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PageGlyphButton(
     glyph: ChromeGlyph,
@@ -255,19 +296,47 @@ private fun PageGlyphButton(
     rotation: Float = 0f,
     onClick: () -> Unit,
 ) {
-    var hovered by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
     val ink = if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted
+    val fill = when {
+        !enabled -> Color.Transparent
+        pressed -> DesktopTheme.controlPressed
+        hovered -> DesktopTheme.hoverSlot
+        else -> Color.Transparent
+    }
     Box(
         Modifier
             .size(PageMenuMetrics.glyphButton)
-            .background(
-                if (hovered && enabled) DesktopTheme.hoverSlot else Color.Transparent,
+            .clip(DesktopTheme.popupRowShape)
+            .background(fill, DesktopTheme.popupRowShape)
+            .border(
+                1.dp,
+                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.popupRowShape,
             )
-            .onPointerEvent(PointerEventType.Enter) { hovered = true }
-            .onPointerEvent(PointerEventType.Exit) { hovered = false }
+            .focusable(enabled)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (enabled && event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                ) {
+                    onClick()
+                    true
+                } else {
+                    false
+                }
+            }
             .semantics { contentDescription = label }
-            .pointerInput(glyph, enabled) { if (enabled) detectTapGestures { onClick() } },
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(12.dp)) {
@@ -357,7 +426,6 @@ internal object PageMenuMetrics {
  * [PageMenuMetrics.glyphSlot] wide for every row, so the labels of a section start on one line whatever
  * picture stands beside them.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PageMenuRow(
     glyph: ChromeGlyph,
@@ -366,12 +434,46 @@ private fun PageMenuRow(
     value: String? = null,
     onClick: () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val fill = when {
+        !enabled -> Color.Transparent
+        pressed -> DesktopTheme.controlPressed
+        hovered -> DesktopTheme.hoverSlot
+        else -> Color.Transparent
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .height(PageMenuMetrics.rowHeight)
-            .hoverFill(DesktopTheme.popupRowShape, active = !enabled)
-            .pointerInput(label, enabled) { if (enabled) detectTapGestures { onClick() } }
+            .clip(DesktopTheme.popupRowShape)
+            .background(fill, DesktopTheme.popupRowShape)
+            .border(
+                1.dp,
+                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.popupRowShape,
+            )
+            .focusable(enabled)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (enabled && event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                ) {
+                    onClick()
+                    true
+                } else {
+                    false
+                }
+            }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = PageMenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {

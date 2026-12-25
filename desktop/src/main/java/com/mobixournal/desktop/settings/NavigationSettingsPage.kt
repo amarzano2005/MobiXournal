@@ -47,14 +47,12 @@ internal fun NavigationSettings(policy: DesktopSettingsState) {
             format = { String.format(Locale.ROOT, "+%d%%", ((it - 1f) * 100).roundToInt()) },
             onValue = nav::chooseZoomStepKeyboard,
         )
-        SettingsRow(
+        SettingsCheckRow(
             label = "Smooth scrolling",
             note = "Glide smoothly between wheel notches and after a hand pan, instead of stopping dead.",
             checked = nav.smoothScroll,
-            onClick = { nav.chooseSmoothScroll(!nav.smoothScroll) },
-        ) {
-            SettingsSwitch(nav.smoothScroll)
-        }
+            onChange = nav::chooseSmoothScroll,
+        )
         SettingsFullSliderRow(
             label = "Scroll distance",
             note = "Distance scrolled per mouse notch, per dp of a hand pan, and per dp of the pen. Default: 64 dp.",

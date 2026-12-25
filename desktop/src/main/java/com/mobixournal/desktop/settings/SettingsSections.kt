@@ -255,14 +255,12 @@ private fun StylusSettings(policy: DesktopSettingsState) {
 @Composable
 private fun StylusPressureGroup(policy: DesktopSettingsState) {
     SettingsGroup("Pressure") {
-        SettingsRow(
+        SettingsCheckRow(
             label = "Pressure sensitivity",
             note = "Vary line width by pen pressure; off draws uniform strokes.",
             checked = policy.pressureEnabled,
-            onClick = { policy.choosePressureEnabled(!policy.pressureEnabled) },
-        ) {
-            SettingsSwitch(policy.pressureEnabled)
-        }
+            onChange = policy::choosePressureEnabled,
+        )
         StylusPresetCarousel(policy)
         SettingsFullSliderRow(
             label = "Minimum pressure",
@@ -347,14 +345,12 @@ private fun StylusAreaGroup(policy: DesktopSettingsState) {
                 format = { String.format(Locale.ROOT, "%d%%", it.roundToInt()) },
                 onValue = { policy.chooseAreaHeight(it.roundToInt()) },
             )
-            SettingsRow(
+            SettingsCheckRow(
                 label = "Aspect lock",
                 note = "Maintain the tablet's physical aspect ratio when resizing.",
                 checked = policy.aspectLock,
-                onClick = { policy.chooseAspectLock(!policy.aspectLock) },
-            ) {
-                SettingsSwitch(policy.aspectLock)
-            }
+                onChange = policy::chooseAspectLock,
+            )
         }
     }
 }
@@ -369,14 +365,14 @@ private fun StylusAreaGroup(policy: DesktopSettingsState) {
  */
 @Composable
 private fun ToolbarSettings(policy: DesktopSettingsState) {
-    SettingsGroup("Tool strips") {
+    SettingsGroup("Toolbar") {
         SettingsChoiceRow(
-            label = "Placement",
-            note = "Left or Right docks a rail; Top positions a ribbon under the header.",
-            options = StripPlacement.entries,
-            selected = policy.stripPlacement,
+            label = "Toolbar layout",
+            note = "2-row classic separates file and tool controls; 1-row compact merges them.",
+            options = ToolbarLayout.entries,
+            selected = policy.toolbarLayout,
             optionLabel = { it.label },
-            onSelect = policy::chooseStripPlacement,
+            onSelect = policy::chooseToolbarLayout,
         )
     }
     SettingsGroup("Buttons") {
@@ -407,17 +403,12 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
         )
     }
     SettingsGroup("Display") {
-        // The desk, and the one thing that can only be asked of a full-screen window: the panel's rate.
-        SettingsRow(
+        SettingsCheckRow(
             label = "Full screen",
             note = "F11 or toggle here. Enables high-refresh display modes.",
             checked = policy.fullScreen,
-            onClick = policy::toggleFullScreen,
-        ) {
-            SettingsSwitch(policy.fullScreen)
-        }
-        // Present only while that mode is in force: a target rate a windowed window cannot apply would
-        // be exactly the setting this section exists to avoid.
+            onChange = { policy.toggleFullScreen() },
+        )
         if (policy.fullScreen) {
             SettingsChoiceRow(
                 label = "Target rate",
@@ -431,16 +422,12 @@ private fun AppearanceSettings(policy: DesktopSettingsState) {
         SettingsReadout("Display", refreshLabel(displayRefreshHz()))
     }
     SettingsGroup("Status bar") {
-        SettingsRow(
+        SettingsCheckRow(
             label = "Frame time",
             note = "Display render time per frame alongside display refresh rate.",
             checked = policy.frameTime,
-            onClick = { policy.chooseFrameTime(!policy.frameTime) },
-        ) {
-            SettingsSwitch(policy.frameTime)
-        }
-        // What the panel is *really* at — never the target. A refused mode read back as applied is the one
-        // lie a refresh readout must not tell.
+            onChange = policy::chooseFrameTime,
+        )
         frameLabel(FrameMeter.averageMs, policy.frameTime)?.let { SettingsReadout("Painting", it) }
     }
 }
@@ -513,16 +500,18 @@ private fun DocumentsSettings(policy: DesktopSettingsState) {
         }
     }
     SettingsGroup("Saving & backgrounds") {
-        SettingsRow(
+        SettingsCheckRow(
             label = "Embed PDF backgrounds",
             note = "Store imported PDFs inside .mobix and .xopp files so notebooks stay self-contained.",
-            checked = policy.embedPdfBackgrounds, onClick = { policy.chooseEmbedPdfBackgrounds(!policy.embedPdfBackgrounds) },
-        ) { SettingsSwitch(policy.embedPdfBackgrounds) }
-        SettingsRow(
+            checked = policy.embedPdfBackgrounds,
+            onChange = policy::chooseEmbedPdfBackgrounds,
+        )
+        SettingsCheckRow(
             label = "Save automatically",
             note = "Writes the document after you stop writing. Only for one that already has a file.",
-            checked = policy.autoSave, onClick = { policy.pickAutoSave(!policy.autoSave) },
-        ) { SettingsSwitch(policy.autoSave) }
+            checked = policy.autoSave,
+            onChange = policy::pickAutoSave,
+        )
         SettingsReadout("Destination", "Documents\\MobiXournal\\Untitled n" + policy.newDocumentFormat.extension)
     }
 }
@@ -601,14 +590,13 @@ private fun AudioSettings(policy: DesktopSettingsState) {
     // The tablet's *Save separate audio*: the take leaves the window's own store, so another program
     // (or another machine) can play it. On by the reader's choice, never by itself.
     SettingsGroup("Export recordings") {
-        SettingsRow(
+        SettingsCheckRow(
             label = "Save separate audio",
             note = "Export standalone audio copies for playback outside the app.",
             checked = audio.saveExternally,
-            onClick = { audio.chooseSaveExternally(!audio.saveExternally) },
-        ) {
-            SettingsSwitch(audio.saveExternally)
-        }
+            onChange = audio::chooseSaveExternally,
+        )
+        SettingsReadout("Export folder", audio.exportFolder.ifBlank { "Not set" })
         SettingsCommand(
             label = if (audio.exportFolder.isBlank()) "Choose folder…" else "Change folder…",
             note = audio.exportFolder.ifBlank {

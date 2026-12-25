@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,13 +53,15 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.drawPaper
 import com.mobixournal.desktop.tools.ColourPickerPanel
-import com.mobixournal.desktop.tools.DesktopDialogFrame
-import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.tools.DialogWidth
-import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.DesktopDialogFrame
+import com.mobixournal.desktop.tools.DesktopGroupBox
+import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
+import com.mobixournal.desktop.tools.DialogWidth
+import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.ValueField
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
@@ -113,7 +116,6 @@ internal fun BoxScope.PageSetupHost(state: DesktopShellState) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(DesktopTheme.scrim)
                         .pointerInput(Unit) { detectTapGestures { pickingTintFor = null } },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -151,6 +153,7 @@ private fun PageSetupPanel(
     var customMode by remember(page) {
         mutableStateOf(PageSetup.PRESETS.none { matchesSize(page.width, page.height, it.widthPt, it.heightPt) })
     }
+    var resetCounter by remember(page) { mutableIntStateOf(0) }
     val isDefault = abs(widthPt - defaults.widthPt) <= 1.0 &&
         abs(heightPt - defaults.heightPt) <= 1.0 &&
         (solid == null || (style == defaults.style && (style == "plain" || abs(rulingMm - defaults.rulingMm) < 0.05) && colorArgb == defaults.colorArgb)) &&
@@ -165,7 +168,7 @@ private fun PageSetupPanel(
             DesktopButton(label = "Use defaults", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
                 widthPt = defaults.widthPt; heightPt = defaults.heightPt
                 customMode = PageSetup.PRESETS.none { matchesSize(defaults.widthPt, defaults.heightPt, it.widthPt, it.heightPt) }
-                selectedTemplate = null; addCornellLayer = false
+                selectedTemplate = null; addCornellLayer = false; resetCounter++
                 if (solid != null) { style = defaults.style; rulingMm = defaults.rulingMm; colorArgb = defaults.colorArgb }
             })
             DesktopButton(label = "Save as default", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
@@ -185,38 +188,108 @@ private fun PageSetupPanel(
         } else {
             page.background
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+        val scroll = rememberScrollState()
+        Row(
+            Modifier.fillMaxWidth().weight(1f, fill = false),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
             PageSetupPreviewColumn(
-                widthPt = widthPt,
-                heightPt = heightPt,
-                background = draftBg,
-                isSolid = solid != null,
-                showCornellOverlay = addCornellLayer,
-                unit = state.prefs.pageSizeUnit,
+                widthPt = widthPt, heightPt = heightPt, background = draftBg, isSolid = solid != null,
+                showCornellOverlay = addCornellLayer, unit = state.prefs.pageSizeUnit,
                 onRotate = { val w = widthPt; widthPt = heightPt; heightPt = w },
-                onUnit = state.prefs::pickPageSizeUnit,
-                onColor = { colorArgb = it },
+                onUnit = state.prefs::pickPageSizeUnit, onColor = { colorArgb = it },
                 onPickCustomTint = { onPickCustomTint(colorArgb) { picked -> colorArgb = picked } },
                 modifier = Modifier.width(216.dp),
             )
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                FormatSection(widthPt, heightPt, state.prefs.pageSizeUnit, customMode) { w, h, custom ->
-                    widthPt = w; heightPt = h; customMode = custom
-                }
-                PaperSection(isSolid = solid != null, style = style, rulingMm = rulingMm, colorArgb = colorArgb, onStyle = { style = it; selectedTemplate = null }, onSpacing = { rulingMm = it; selectedTemplate = null })
-                TemplatesSection(isSolid = solid != null, selected = selectedTemplate, addCornellLayer = addCornellLayer) { kind ->
+            PageSetupControlsPane(
+                scroll = scroll, solid = solid != null, widthPt = widthPt, heightPt = heightPt,
+                style = style, rulingMm = rulingMm, colorArgb = colorArgb, unit = state.prefs.pageSizeUnit,
+                customMode = customMode, selectedTemplate = selectedTemplate, addCornellLayer = addCornellLayer,
+                resetKey = resetCounter, modifier = Modifier.weight(1f),
+                onSize = { w, h, custom -> widthPt = w; heightPt = h; customMode = custom },
+                onStyle = { style = it; selectedTemplate = null },
+                onSpacing = { rulingMm = it; selectedTemplate = null },
+                onStationery = { kind ->
                     if (kind == Stationery.CORNELL) addCornellLayer = !addCornellLayer
                     else {
                         selectedTemplate = kind
-                        PageTemplates.styleOf(kind)?.let { tplStyle ->
+                        resolveTemplateRuling(kind)?.let { (tplStyle, mm) ->
                             style = tplStyle
-                            val pt = BackgroundRuling.parse(PageTemplates.configOf(kind)).number(BackgroundRuling.KEY_SPACING)
-                            if (pt != null) rulingMm = PageSetupSpecs.rulingMmFromPt(pt)
+                            if (mm != null) { rulingMm = mm; resetCounter++ }
                         }
                     }
-                }
+                },
+            )
+        }
+    }
+}
+
+private fun resolveTemplateRuling(kind: Stationery): Pair<String, Double?>? =
+    PageTemplates.styleOf(kind)?.let { tplStyle ->
+        val pt = BackgroundRuling.parse(PageTemplates.configOf(kind)).number(BackgroundRuling.KEY_SPACING)
+        tplStyle to pt?.let(PageSetupSpecs::rulingMmFromPt)
+    }
+
+@Composable
+private fun PageSetupControlsPane(
+    scroll: androidx.compose.foundation.ScrollState,
+    solid: Boolean,
+    widthPt: Double,
+    heightPt: Double,
+    style: String,
+    rulingMm: Double,
+    colorArgb: Int,
+    unit: PageSizeUnit,
+    customMode: Boolean,
+    selectedTemplate: Stationery?,
+    addCornellLayer: Boolean,
+    resetKey: Int,
+    onSize: (Double, Double, Boolean) -> Unit,
+    onStyle: (String) -> Unit,
+    onSpacing: (Double) -> Unit,
+    onStationery: (Stationery) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(end = 10.dp).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DesktopGroupBox("Format") {
+                FormatSection(
+                    widthPt = widthPt,
+                    heightPt = heightPt,
+                    unit = unit,
+                    customMode = customMode,
+                    showHeading = false,
+                    onSize = onSize,
+                )
+            }
+            DesktopGroupBox("Paper") {
+                PaperSection(
+                    isSolid = solid,
+                    style = style,
+                    rulingMm = rulingMm,
+                    colorArgb = colorArgb,
+                    resetKey = resetKey,
+                    onStyle = onStyle,
+                    onSpacing = onSpacing,
+                )
+            }
+            DesktopGroupBox("Templates") {
+                TemplatesSection(
+                    isSolid = solid,
+                    selected = selectedTemplate,
+                    addCornellLayer = addCornellLayer,
+                    onStationery = onStationery,
+                )
             }
         }
+        DesktopVerticalScrollbar(
+            scroll = scroll,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
     }
 }
 
@@ -313,9 +386,16 @@ internal fun PaperTintDots(colorArgb: Int, onSelect: (Int) -> Unit, onPickCustom
 }
 
 @Composable
-private fun PaperSection(isSolid: Boolean, style: String, rulingMm: Double, colorArgb: Int, onStyle: (String) -> Unit, onSpacing: (Double) -> Unit) {
+private fun PaperSection(
+    isSolid: Boolean,
+    style: String,
+    rulingMm: Double,
+    colorArgb: Int,
+    resetKey: Int,
+    onStyle: (String) -> Unit,
+    onSpacing: (Double) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Paper")
         if (!isSolid) {
             Text("Paper ruling is unavailable on PDF or image backgrounds.", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
             return
@@ -327,7 +407,7 @@ private fun PaperSection(isSolid: Boolean, style: String, rulingMm: Double, colo
         }
         val enabled = style != "plain"
         val isPreset = PageSetup.SPACING_MM.any { abs(rulingMm - it) < 0.05 }
-        var customSpacing by remember(rulingMm) { mutableStateOf(!isPreset) }
+        var customSpacing by remember(resetKey) { mutableStateOf(!isPreset) }
         Column(Modifier.fillMaxWidth().padding(top = 6.dp).alpha(if (enabled) 1f else 0.42f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionLabel("Rule spacing")
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -351,17 +431,14 @@ private fun PaperSection(isSolid: Boolean, style: String, rulingMm: Double, colo
 
 @Composable
 private fun TemplatesSection(isSolid: Boolean, selected: Stationery?, addCornellLayer: Boolean, onStationery: (Stationery) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Templates")
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (isSolid) {
-                for (kind in Stationery.entries.filter { it != Stationery.CORNELL }) {
-                    TemplateMiniTile(kind = kind, picked = kind == selected, onClick = { onStationery(kind) })
-                }
-                Spacer(Modifier.width(8.dp))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isSolid) {
+            for (kind in Stationery.entries.filter { it != Stationery.CORNELL }) {
+                TemplateMiniTile(kind = kind, picked = kind == selected, onClick = { onStationery(kind) })
             }
-            TemplateMiniTile(kind = Stationery.CORNELL, picked = addCornellLayer, onClick = { onStationery(Stationery.CORNELL) }, badge = "+ Layer")
+            Spacer(Modifier.width(8.dp))
         }
+        TemplateMiniTile(kind = Stationery.CORNELL, picked = addCornellLayer, onClick = { onStationery(Stationery.CORNELL) }, badge = "+ Layer")
     }
 }
 

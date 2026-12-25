@@ -1,5 +1,8 @@
 package com.mobixournal.desktop.settings
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.PillTextInset
+import com.mobixournal.desktop.tools.gtkBevelBorder
 import com.mobixournal.desktop.ink.of
 
 import androidx.compose.foundation.background
@@ -56,16 +59,30 @@ internal fun ShortcutsSettings(policy: DesktopSettingsState) {
 
     Column(Modifier.fillMaxWidth()) {
         policy.shortcutConflict?.let { lost ->
+            val reason = policy.shortcutConflictReason ?: "${lost.label} lost its key."
             SettingsGroup("Binding") {
                 SettingsRow(
                     label = "Conflict",
-                    note = "One key runs one command: the row that held it lost it.",
+                    note = reason,
                 ) {
-                    Text(
-                        "${lost.label} lost its key.",
-                        color = DesktopTheme.danger,
-                        style = DesktopTheme.label,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            reason,
+                            color = DesktopTheme.danger,
+                            style = DesktopTheme.label,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        DesktopButton(
+                            label = "Dismiss",
+                            variant = DesktopButtonVariant.Ghost,
+                            minHeight = 24.dp,
+                            style = DesktopTheme.label,
+                            onClick = policy::clearShortcutConflict,
+                        )
+                    }
                 }
             }
         }
@@ -188,7 +205,8 @@ internal fun ShortcutKeyChip(key: String) {
     Box(
         Modifier
             .height(KEY_CHIP_HEIGHT)
-            .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
+            .background(DesktopTheme.control, DesktopTheme.controlShape)
+            .gtkBevelBorder(DesktopTheme.border, DesktopTheme.bevelHighlight, DesktopTheme.controlRadius)
             .padding(horizontal = PillTextInset),
         contentAlignment = Alignment.Center,
     ) {

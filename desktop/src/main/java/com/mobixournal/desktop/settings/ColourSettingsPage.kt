@@ -105,9 +105,15 @@ private fun PaletteSettingsGroup(
                 InlinePicker(palette, colours, index) { editing = null }
             }
         }
+        val canAdd = colours.size < PenPalette.MAX_COLORS
         SettingsCommand(
             label = "Add colour",
-            note = "Add a swatch to this picker (up to ${PenPalette.MAX_COLORS}).",
+            note = if (canAdd) {
+                "Add a swatch to this picker (up to ${PenPalette.MAX_COLORS})."
+            } else {
+                "Maximum of ${PenPalette.MAX_COLORS} colours reached. Delete a swatch to add another."
+            },
+            enabled = canAdd,
             onClick = { editing = colours.size },
         )
         if (editing == colours.size) {

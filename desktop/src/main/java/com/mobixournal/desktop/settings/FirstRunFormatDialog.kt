@@ -97,20 +97,18 @@ internal fun FirstRunFormatDialog(
 internal fun BoxScope.FirstRunFormatHost(policy: DesktopSettingsState) {
     GlassPresence(visible = !policy.documentFormatChosen) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (!policy.documentFormatChosen) {
-                var picked by remember { mutableStateOf(policy.newDocumentFormat) }
-                var embedPdf by remember { mutableStateOf(policy.embedPdfBackgrounds) }
-                FirstRunFormatDialog(
-                    picked = picked,
-                    onPick = { picked = it },
-                    embedPdf = embedPdf,
-                    onEmbedPdf = { embedPdf = it },
-                    onConfirm = {
-                        policy.chooseEmbedPdfBackgrounds(embedPdf)
-                        policy.chooseNewDocumentFormat(picked)
-                    },
-                )
-            }
+            var picked by remember { mutableStateOf(policy.newDocumentFormat) }
+            var embedPdf by remember { mutableStateOf(policy.embedPdfBackgrounds) }
+            FirstRunFormatDialog(
+                picked = picked,
+                onPick = { picked = it },
+                embedPdf = embedPdf,
+                onEmbedPdf = { embedPdf = it },
+                onConfirm = {
+                    policy.chooseEmbedPdfBackgrounds(embedPdf)
+                    policy.chooseNewDocumentFormat(picked)
+                },
+            )
         }
     }
 }

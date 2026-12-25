@@ -196,10 +196,10 @@ internal fun SettingsSchematicTile(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val fill by animateColorAsState(
-        if (selected) DesktopTheme.activeSlot else DesktopTheme.panelField,
+        if (selected) DesktopTheme.controlHover else DesktopTheme.panelField,
         desktopStateTween(),
     )
-    val rim = if (selected) DesktopTheme.accent else DesktopTheme.hairline
+    val rim = if (selected) DesktopTheme.accent else DesktopTheme.borderSubtle
     val base = modifier
         .fillMaxWidth()
         .clip(DesktopTheme.surfaceShape)

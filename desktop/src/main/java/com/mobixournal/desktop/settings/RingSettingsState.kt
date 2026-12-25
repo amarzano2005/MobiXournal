@@ -68,6 +68,11 @@ internal class RingSettingsState(private val settings: DesktopSettings) {
     /** The automatic ring back — every position given up, the palette's own ring drawn again. */
     fun reset() = write(RingContents.Auto)
 
+    /** Re-read ring contents from the store after a backup import or full reset. */
+    fun reload() {
+        contents = settings.ring.contents
+    }
+
     private fun writeFaces(faces: List<RingFace>) {
         // Nothing left to draw is not a ring a file should remember: it is the automatic one.
         write(if (faces.isEmpty()) RingContents.Auto else RingContents.Fixed(faces))

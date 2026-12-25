@@ -1,10 +1,10 @@
 package com.mobixournal.desktop.tools
-import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.ink.of
+
 import com.mobixournal.desktop.settings.DesktopTheme
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,12 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mobixournal.render.ShapeBuilder
 import com.mobixournal.render.TrapezoidKind
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -67,15 +68,15 @@ internal fun ScaleneTriangleDialog(
     ) {
         TrianglePreviewCanvas(a, b, c)
         Spacer(Modifier.height(10.dp))
-        ScaleneAngleSliderRow("Angle A (α)", a) { a = it }
-        ScaleneAngleSliderRow("Angle B (β)", b) { b = it }
-        ScaleneAngleSliderRow("Angle C (γ)", c) { c = it }
-
-        Spacer(Modifier.height(6.dp))
-        TriangleSumRow(sum, isValid, a, b) { c = it }
+        DesktopGroupBox("Angles") {
+            ScaleneAngleSliderRow("Angle A", a) { a = it }
+            ScaleneAngleSliderRow("Angle B", b) { b = it }
+            ScaleneAngleSliderRow("Angle C", c) { c = it }
+            TriangleSumRow(sum, isValid, a, b) { c = it }
+        }
 
         Spacer(Modifier.height(8.dp))
-        Text("Presets:", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+        Text("Presets", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
         Spacer(Modifier.height(4.dp))
         TrianglePresetsRow { pa, pb, pc -> a = pa; b = pb; c = pc }
     }
@@ -104,11 +105,13 @@ internal fun ScaleneTrapezoidDialog(
         TrapezoidPreviewCanvas(a.toDouble(), b.toDouble())
         Spacer(Modifier.height(10.dp))
         val trapRange = ShapeBuilder.MIN_TRAPEZOID_ANGLE_DEG.toFloat()..ShapeBuilder.MAX_TRAPEZOID_ANGLE_DEG.toFloat()
-        ScaleneAngleSliderRow("Left angle (α)", a, trapRange) { a = it }
-        ScaleneAngleSliderRow("Right angle (β)", b, trapRange) { b = it }
+        DesktopGroupBox("Angles") {
+            ScaleneAngleSliderRow("Left angle", a, trapRange) { a = it }
+            ScaleneAngleSliderRow("Right angle", b, trapRange) { b = it }
+        }
 
         Spacer(Modifier.height(8.dp))
-        Text("Presets:", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
+        Text("Presets", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
         Spacer(Modifier.height(4.dp))
         TrapezoidPresetsRow { pa, pb -> a = pa; b = pb }
     }
@@ -148,11 +151,15 @@ private fun ScaleneDialogFrame(
 
 @Composable
 private fun TrianglePreviewCanvas(a: Float, b: Float, c: Float) {
+    val arcColor = DesktopTheme.inkMuted
+    val strokeColor = DesktopTheme.accent
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(96.dp)
-            .background(DesktopTheme.activeSlot, DesktopTheme.surfaceShape)
+            .height(108.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -182,28 +189,39 @@ private fun TrianglePreviewCanvas(a: Float, b: Float, c: Float) {
             val offsetX = (size.width - triW * scale) / 2.0 - minX * scale
             val offsetY = (size.height - triH * scale) / 2.0 + maxY * scale
 
-            fun px(x: Double) = (x * scale + offsetX).toFloat()
-            fun py(y: Double) = (offsetY - y * scale).toFloat()
+            fun pt(x: Double, y: Double) = Offset((x * scale + offsetX).toFloat(), (offsetY - y * scale).toFloat())
+            val v0 = pt(vx0, vy0)
+            val v1 = pt(vx1, vy1)
+            val v2 = pt(vx2, vy2)
 
             val p = Path().apply {
-                moveTo(px(vx0), py(vy0))
-                lineTo(px(vx1), py(vy1))
-                lineTo(px(vx2), py(vy2))
+                moveTo(v0.x, v0.y)
+                lineTo(v1.x, v1.y)
+                lineTo(v2.x, v2.y)
                 close()
             }
-            drawPath(p, color = DesktopTheme.accent.copy(alpha = 0.18f))
-            drawPath(p, color = DesktopTheme.accent, style = Stroke(width = 2.dp.toPx()))
+            drawPath(p, color = strokeColor.copy(alpha = 0.14f))
+            val arcRadius = 14.dp.toPx()
+            val arcStroke = 1.dp.toPx()
+            drawVertexAngleArc(v0, v1, v2, arcRadius, arcColor, arcStroke)
+            drawVertexAngleArc(v1, v0, v2, arcRadius, arcColor, arcStroke)
+            drawVertexAngleArc(v2, v0, v1, arcRadius, arcColor, arcStroke)
+            drawPath(p, color = strokeColor, style = Stroke(width = 1.75.dp.toPx()))
         }
     }
 }
 
 @Composable
 private fun TrapezoidPreviewCanvas(a: Double, b: Double) {
+    val arcColor = DesktopTheme.inkMuted
+    val strokeColor = DesktopTheme.accent
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(96.dp)
-            .background(DesktopTheme.activeSlot, DesktopTheme.surfaceShape)
+            .height(108.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -219,17 +237,47 @@ private fun TrapezoidPreviewCanvas(a: Double, b: Double) {
             val scale = minOf((size.width * 0.8) / figW, (size.height * 0.8) / figH)
             val offsetX = (size.width - figW * scale) / 2.0 - minX * scale
             val offsetY = (size.height - figH * scale) / 2.0 - minY * scale
+            val screenPts = pts.map { Offset((it.first * scale + offsetX).toFloat(), (it.second * scale + offsetY).toFloat()) }
             val p = Path().apply {
-                moveTo((pts[0].first * scale + offsetX).toFloat(), (pts[0].second * scale + offsetY).toFloat())
-                for (i in 1 until pts.size) {
-                    lineTo((pts[i].first * scale + offsetX).toFloat(), (pts[i].second * scale + offsetY).toFloat())
-                }
+                moveTo(screenPts[0].x, screenPts[0].y)
+                for (i in 1 until screenPts.size) lineTo(screenPts[i].x, screenPts[i].y)
                 close()
             }
-            drawPath(p, color = DesktopTheme.accent.copy(alpha = 0.18f))
-            drawPath(p, color = DesktopTheme.accent, style = Stroke(width = 2.dp.toPx()))
+            drawPath(p, color = strokeColor.copy(alpha = 0.14f))
+            val arcRadius = 14.dp.toPx()
+            val arcStroke = 1.dp.toPx()
+            for (i in screenPts.indices) {
+                val prev = screenPts[(i - 1 + screenPts.size) % screenPts.size]
+                val next = screenPts[(i + 1) % screenPts.size]
+                drawVertexAngleArc(screenPts[i], prev, next, arcRadius, arcColor, arcStroke)
+            }
+            drawPath(p, color = strokeColor, style = Stroke(width = 1.75.dp.toPx()))
         }
     }
+}
+
+private fun DrawScope.drawVertexAngleArc(
+    vertex: Offset,
+    p1: Offset,
+    p2: Offset,
+    radius: Float,
+    color: androidx.compose.ui.graphics.Color,
+    strokeWidth: Float,
+) {
+    val a1 = Math.toDegrees(atan2((p1.y - vertex.y).toDouble(), (p1.x - vertex.x).toDouble())).toFloat()
+    val a2 = Math.toDegrees(atan2((p2.y - vertex.y).toDouble(), (p2.x - vertex.x).toDouble())).toFloat()
+    var sweep = a2 - a1
+    while (sweep <= -180f) sweep += 360f
+    while (sweep > 180f) sweep -= 360f
+    drawArc(
+        color = color,
+        startAngle = a1,
+        sweepAngle = sweep,
+        useCenter = false,
+        topLeft = Offset(vertex.x - radius, vertex.y - radius),
+        size = Size(radius * 2f, radius * 2f),
+        style = Stroke(width = strokeWidth),
+    )
 }
 
 @Composable
@@ -299,40 +347,27 @@ private fun ScaleneAngleSliderRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().height(36.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().height(32.dp),
     ) {
-        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body, modifier = Modifier.width(96.dp))
-        DesktopIconButton(
-            description = "Decrease $label",
-            onClick = { onValueChange((value - 1f).coerceIn(range)) },
-            enabled = value > range.start,
-        ) {
-            Text("−", color = DesktopTheme.ink, style = DesktopTheme.body)
-        }
-        Slider(
+        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body, modifier = Modifier.width(76.dp))
+        DesktopSlider(
             value = value.coerceIn(range),
+            range = range,
+            step = 1f,
+            snapToStep = true,
             onValueChange = { onValueChange(it.roundToInt().toFloat()) },
-            valueRange = range,
             modifier = Modifier.weight(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = DesktopTheme.accent,
-                activeTrackColor = DesktopTheme.accent,
-                inactiveTrackColor = DesktopTheme.inkMuted.copy(alpha = 0.3f),
-            ),
         )
-        DesktopIconButton(
-            description = "Increase $label",
-            onClick = { onValueChange((value + 1f).coerceIn(range)) },
-            enabled = value < range.endInclusive,
-        ) {
-            Text("+", color = DesktopTheme.ink, style = DesktopTheme.body)
-        }
-        Text(
-            "${value.roundToInt()}°",
-            color = DesktopTheme.ink,
-            style = DesktopTheme.numeric,
-            modifier = Modifier.width(36.dp),
+        DesktopSpinBox(
+            value = value.coerceIn(range).roundToInt().toDouble(),
+            onValueChange = { onValueChange(it.roundToInt().toFloat().coerceIn(range)) },
+            range = range.start.toDouble()..range.endInclusive.toDouble(),
+            step = 1.0,
+            decimals = 0,
+            suffix = "°",
+            modifier = Modifier.width(74.dp),
+            height = 26.dp,
         )
     }
 }

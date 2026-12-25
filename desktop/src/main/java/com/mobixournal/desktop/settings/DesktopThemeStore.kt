@@ -41,4 +41,10 @@ internal class DesktopAppearanceState(private val store: DesktopSettings) {
         store.theme = mode
         DesktopTheme.use(mode.light)
     }
+
+    /** Re-read the theme from the store after a backup import or full reset. */
+    fun reload() {
+        theme = store.theme
+        DesktopTheme.use(theme.light)
+    }
 }

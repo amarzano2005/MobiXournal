@@ -103,7 +103,7 @@ internal fun DesktopShell(
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
     androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
-    Column(
+    Box(
         modifier
             .fillMaxSize()
             .background(DesktopTheme.desk)
@@ -122,6 +122,7 @@ internal fun DesktopShell(
                 }
             },
     ) {
+    Column(Modifier.fillMaxSize()) {
         val menuActions = buildShellMenuBarActions(
             state = state,
             onOpenPicker = onOpenPicker,
@@ -166,10 +167,6 @@ internal fun DesktopShell(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             WorkspaceBody(state, tablet, onOpenPicker)
             FloatingFindHost(state)
-            GlassPresence(state.prefs.open) {
-        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor)
-    }
-            FigureDialogHost(state)
         }
         StatusBar(
             tab = state.active,
@@ -189,6 +186,11 @@ internal fun DesktopShell(
             },
             onCommand = { state.apply(it) },
         )
+    }
+    GlassPresence(state.prefs.open) {
+        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor)
+    }
+    FigureDialogHost(state)
     }
     }
 }

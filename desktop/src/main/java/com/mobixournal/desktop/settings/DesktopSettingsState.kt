@@ -208,8 +208,9 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var confirmingSettingsReset by mutableStateOf(false)
     var onRestored: (() -> Unit)? = null
 
-    /** Write every choice into [target] as a settings backup, and say where it went. */
+    /** Export every choice into [target] as a settings backup. */
     fun exportBackup(target: File) {
+        resetNotice = null
         backupNotice = runCatching {
             DesktopSettingsBackup.write(store, target)
             "Settings exported to ${target.name}."
@@ -218,13 +219,9 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         }
     }
 
-    /**
-     * Read [file] back as this window's settings — every row, the strips and the pens included.
-     *
-     * A file that is not a backup this build understands changes **nothing** and says why: an import is a
-     * replacement of every choice the window keeps, so half of one would be worse than none.
-     */
+    /** Read [file] back as this window's settings; invalid files change nothing. */
     fun importBackup(file: File) {
+        resetNotice = null
         when (val check = DesktopSettingsBackup.read(file)) {
             is DesktopSettingsBackup.BackupCheck.Ok -> {
                 store.restore(check.values)
@@ -241,6 +238,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         store.restore(emptyMap())
         reload()
         onRestored?.invoke()
+        backupNotice = null
         resetNotice = "Every setting is back to its default."
     }
 
@@ -262,13 +260,12 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var shortcuts by mutableStateOf(store.shortcuts)
         private set
 
-    /**
-     * The command that lost its key at the last binding, as the surface names it — null once it is read.
-     *
-     * The conflict is not a failure: [ShortcutKeys.bind] moves the key, and this is the sentence that says
-     * **which** command was displaced, so a row losing it is never a silent theft.
-     */
+    /** The displaced or refused shortcut entry from the last binding attempt. */
     var shortcutConflict by mutableStateOf<ShortcutEntry?>(null)
+        private set
+
+    /** User-facing explanation for [shortcutConflict]. */
+    var shortcutConflictReason by mutableStateOf<String?>(null)
         private set
 
     /**
@@ -304,27 +301,22 @@ class DesktopSettingsState(private val store: DesktopSettings) {
             return left.firstOrNull { it == section } ?: left.firstOrNull()
         }
 
-    /**
-     * Open the surface — **on the pen**, which is where every session's first visit goes.
-     *
-     * The search is cleared: a field that reopened holding the last word would hide the sections the
-     * reader came back for. A caller that means a section names it (the menu's pen block asks for the
-     * stylus explicitly); the plain door always lands on the stylus, so the page a reader closed on
-     * *About* does not come back on *About* after a restart.
-     */
+    /** Open the surface, clearing any previous search and resetting drag offset. */
     fun openAt(section: DesktopSettingSection = this.section) {
         this.section = section
         query = ""
+        resetPanelOffset()
         open = true
     }
 
-    /** Close it — the close glyph's answer and `Esc`'s. */
+    /** Close the surface — the close button's answer and `Esc`'s. */
     fun close() {
         confirmingSettingsReset = false
         open = false
         typing = false
         query = ""
         armedShortcut = null
+        resetPanelOffset()
     }
 
     /** Arm [id]'s row: the next press renames that shortcut — a click, then the new key. */
@@ -567,18 +559,15 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         store.documentFormat.choose(value)
     }
 
-    /**
-     * Read every choice back from the store — after a settings backup has replaced it.
-     *
-     * The backup writes the file; nothing on screen changes until this runs, which is why the import is one
-     * call: the rows, the strips, the page's ink and the pen's reading all come from these values.
-     */
+    /** Re-read every choice from the store after a backup import or full reset. */
     fun reload() {
         stripPlacement = store.stripPlacement
         toolbarLayout = store.toolbarLayout
         fitOnOpen = store.fitOnOpen
         sidebarPolicy = store.sidebarPolicy
         inspectorPolicy = store.inspectorPolicy
+        appearance.reload()
+        ring.reload()
         navigation.reload()
         frameTime = store.frameTime
         targetHz = store.targetHz
@@ -601,6 +590,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         newDocumentFormat = store.newDocumentFormat
         documentFormatChosen = store.documentFormatChosen
         embedPdfBackgrounds = store.embedPdfBackgrounds
+        autoSave = store.autoSave
         pageSizeUnit = store.pageSizeUnit
         pageDefaults.reload()
         strips.reload()
@@ -608,6 +598,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         toggleSelectionTool = toolNamed(store.toggleSelection, DesktopTool.MARQUEE)
         shortcuts = store.shortcuts
         shortcutConflict = null
+        shortcutConflictReason = null
         armedShortcut = null
     }
 
@@ -641,43 +632,39 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         }
     }
 
-    /**
-     * Bind [key] to [id], and remember the table.
-     *
-     * One key, one command: the key's previous holder loses it and is named in [shortcutConflict]. A tool
-     * may not take a `Ctrl` key — that column is the shell's, and a tool bound there would be shadowed by the
-     * command it competes with — so such a press is refused and the conflict line says why instead.
-     */
+    /** Bind [key] to [id], displacing any previous holder and rejecting Ctrl+ on tools. */
     fun rebind(id: String, key: String) {
         val entry = ShortcutTable.entry(id) ?: return
         if (key.isBlank()) return
         if (entry.tool != null && key.contains("Ctrl+", ignoreCase = true)) {
             shortcutConflict = entry
+            shortcutConflictReason = "${entry.label} is a tool shortcut and cannot use Ctrl+."
             return
         }
         val binding = ShortcutKeys.bind(shortcutTable, id, key)
         val factory = ShortcutTable.defaults()
-        // Rows that changed, and the row the new key was taken from — filed as "no key", which is what keeps
-        // it from finding its factory key again at the next start.
         val changed = binding.table.entries
             .filter { it.value != factory[it.key] }
             .associate { it.key to it.value }
         val unbound = factory.keys.filter { it !in binding.table }.associateWith { ShortcutKeys.UNBOUND }
         shortcuts = changed + unbound
-        shortcutConflict = binding.displaced?.let { id -> ShortcutTable.entry(id) }
+        shortcutConflict = binding.displaced?.let { ShortcutTable.entry(it) }
+        shortcutConflictReason = shortcutConflict?.let { "${it.label} lost its key." }
         store.shortcuts = shortcuts
     }
 
-    /** Give every row its factory key back, and say nothing lost one. */
+    /** Give every row its factory key back, and clear any conflict message. */
     fun restoreShortcuts() {
         shortcuts = emptyMap()
         shortcutConflict = null
+        shortcutConflictReason = null
         store.shortcuts = emptyMap()
     }
 
-    /** The conflict sentence has been read; the next binding may write another. */
+    /** Clear the conflict sentence after it has been read or dismissed. */
     fun clearShortcutConflict() {
         shortcutConflict = null
+        shortcutConflictReason = null
     }
 
     /** Keep the area the tablet's own ratio, or let the two spans move apart, and remember the answer. */

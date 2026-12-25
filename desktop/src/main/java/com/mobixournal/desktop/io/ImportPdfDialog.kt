@@ -7,6 +7,7 @@ import com.mobixournal.desktop.tools.DesktopCheckboxRow
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopRadioRow
 import com.mobixournal.desktop.tools.DesktopTextField
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.DesktopButton
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,8 +95,14 @@ internal fun ImportPdfDialog(
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Column(Modifier.width(LEFT_COLUMN_WIDTH).verticalScroll(scroll)) {
-                            ImportControlsColumn(request, picked, onEdit)
+                        Box(Modifier.width(LEFT_COLUMN_WIDTH)) {
+                            Column(Modifier.fillMaxWidth().padding(end = 10.dp).verticalScroll(scroll)) {
+                                ImportControlsColumn(request, picked, onEdit)
+                            }
+                            DesktopVerticalScrollbar(
+                                scroll = scroll,
+                                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                            )
                         }
                         Box(
                             Modifier
