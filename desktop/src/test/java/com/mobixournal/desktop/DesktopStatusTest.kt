@@ -70,7 +70,7 @@ class DesktopStatusTest {
     @Test
     fun `the band is flat, unrepeated, and a refusal does not end it`() {
         val source = File(root(), "shell/DesktopStatus.kt").readText()
-        assertTrue("the band uses tonal surface separation", source.contains("bandSurface(DesktopTheme.glass)"))
+        assertTrue("the band uses tonal surface separation", source.contains("bandSurface(DesktopTheme.bandAlt)"))
         assertFalse("and casts no shadow", source.contains("shadow("))
         assertFalse("and skips wireframe bandDivider lines", source.contains("bandDivider("))
         assertFalse("the search count lives in the header field", source.contains("SearchCount"))
@@ -83,6 +83,23 @@ class DesktopStatusTest {
             body(source, "private fun RefusalBadge(").contains("DesktopTheme.danger"),
         )
         assertFalse("never the document red", source.contains("documentRed"))
+        assertFalse("dead ProgressReading is removed", source.contains("ProgressReading"))
+    }
+
+    @Test
+    fun `zoom slider uses logarithmic scale centred at 100 percent`() {
+        assertEquals(0f, com.mobixournal.desktop.shell.zoomPercentToSliderFraction(25), 1e-4f)
+        assertEquals(0.5f, com.mobixournal.desktop.shell.zoomPercentToSliderFraction(100), 1e-4f)
+        assertEquals(1f, com.mobixournal.desktop.shell.zoomPercentToSliderFraction(400), 1e-4f)
+        assertEquals(25, com.mobixournal.desktop.shell.sliderFractionToZoomPercent(0f))
+        assertEquals(100, com.mobixournal.desktop.shell.sliderFractionToZoomPercent(0.5f))
+        assertEquals(400, com.mobixournal.desktop.shell.sliderFractionToZoomPercent(1f))
+        for (pct in listOf(25, 50, 75, 100, 125, 150, 200, 300, 400)) {
+            val back = com.mobixournal.desktop.shell.sliderFractionToZoomPercent(
+                com.mobixournal.desktop.shell.zoomPercentToSliderFraction(pct),
+            )
+            assertEquals("round-trip for $pct%", pct, back)
+        }
     }
 
     /** `desktop/src/main/java/com/mobixournal/desktop`, found from wherever the test is run. */

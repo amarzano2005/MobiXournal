@@ -218,7 +218,7 @@ class DesktopThemeTest {
             DesktopTheme.surfaceShape.topStart,
         )
         assertEquals("a header glyph is drawn at the 20 dp it has to read at", 20.dp, DesktopTheme.headerGlyphSize)
-        assertEquals(DesignTokens.STATUS_HEIGHT_DP.dp, DesktopTheme.statusHeight)
+        assertEquals(DesignTokens.DESKTOP_STATUS_HEIGHT_DP.dp, DesktopTheme.statusHeight)
         assertEquals(DesignTokens.GLYPH_STROKE_DP, DesktopTheme.glyphStroke.value, 1e-4f)
         assertEquals(DesignTokens.PAGE_SHADOW_DP.dp, DesktopTheme.pageShadow)
         assertEquals("a flat band casts no shadow", 0.dp, DesktopTheme.bandShadow)

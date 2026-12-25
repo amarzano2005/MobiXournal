@@ -28,27 +28,51 @@ data class Viewport(
 ) {
 
     /** Zoom one step around the viewport point ([anchorX], [anchorY]), keeping that point fixed. */
-    fun zoomBy(factor: Float, anchorX: Float, anchorY: Float, pageW: Float, pageH: Float, viewW: Float, viewH: Float): Viewport {
+    fun zoomBy(
+        factor: Float,
+        anchorX: Float,
+        anchorY: Float,
+        pageW: Float,
+        pageH: Float,
+        viewW: Float,
+        viewH: Float,
+        margin: Float = 0f,
+    ): Viewport {
         val next = clampToFitWidth(zoom * factor, pageW, viewW)
         if (next == zoom) return this
         // The page-space point under the anchor is what stays put.
         val pageX = (anchorX - offsetX) / zoom
         val pageY = (anchorY - offsetY) / zoom
-        return Viewport(next, anchorX - pageX * next, anchorY - pageY * next).clamped(pageW, pageH, viewW, viewH)
+        return Viewport(next, anchorX - pageX * next, anchorY - pageY * next).clamped(pageW, pageH, viewW, viewH, margin)
     }
 
     /** Zoom to an absolute factor around the viewport centre — what `Ctrl + =` / `Ctrl + -` do. */
-    fun zoomTo(factor: Float, pageW: Float, pageH: Float, viewW: Float, viewH: Float): Viewport =
-        zoomBy(factor / zoom, viewW / 2f, viewH / 2f, pageW, pageH, viewW, viewH)
+    fun zoomTo(
+        factor: Float,
+        pageW: Float,
+        pageH: Float,
+        viewW: Float,
+        viewH: Float,
+        margin: Float = 0f,
+    ): Viewport =
+        zoomBy(factor / zoom, viewW / 2f, viewH / 2f, pageW, pageH, viewW, viewH, margin)
 
     /** Drag by ([dx], [dy]) dp, clamped to the page. */
-    fun pannedBy(dx: Float, dy: Float, pageW: Float, pageH: Float, viewW: Float, viewH: Float): Viewport =
-        copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped(pageW, pageH, viewW, viewH)
+    fun pannedBy(
+        dx: Float,
+        dy: Float,
+        pageW: Float,
+        pageH: Float,
+        viewW: Float,
+        viewH: Float,
+        margin: Float = 0f,
+    ): Viewport =
+        copy(offsetX = offsetX + dx, offsetY = offsetY + dy).clamped(pageW, pageH, viewW, viewH, margin)
 
     /** Put [offsetX]/[offsetY] back inside the page, centring an axis the page does not fill. */
-    fun clamped(pageW: Float, pageH: Float, viewW: Float, viewH: Float): Viewport = copy(
-        offsetX = PageIndexScroll.clamp(offsetX, pageW * zoom, viewW),
-        offsetY = PageIndexScroll.clamp(offsetY, pageH * zoom, viewH),
+    fun clamped(pageW: Float, pageH: Float, viewW: Float, viewH: Float, margin: Float = 0f): Viewport = copy(
+        offsetX = PageIndexScroll.clamp(offsetX, pageW * zoom, viewW, margin),
+        offsetY = PageIndexScroll.clamp(offsetY, pageH * zoom, viewH, margin),
     )
 
     /**
@@ -60,20 +84,27 @@ data class Viewport(
      * of a fitted page is. Opening a document therefore frames it in the space that is clear, exactly as a
      * window with a lane did, while nothing is taken away from the canvas.
      */
-    fun inChrome(chrome: ChromeInset, pageW: Float, pageH: Float, viewW: Float, viewH: Float): Viewport {
+    fun inChrome(
+        chrome: ChromeInset,
+        pageW: Float,
+        pageH: Float,
+        viewW: Float,
+        viewH: Float,
+        margin: Float = 0f,
+    ): Viewport {
         val contentW = pageW * zoom
         val contentH = pageH * zoom
         val freeW = (viewW - chrome.width).coerceAtLeast(1f)
         val freeH = (viewH - chrome.height).coerceAtLeast(1f)
-        val x = if (contentW <= freeW) {
+        val x = if (contentW + margin * 2f <= freeW) {
             chrome.left + (freeW - contentW) / 2f
         } else {
-            PageIndexScroll.clamp(offsetX, contentW, viewW)
+            PageIndexScroll.clamp(offsetX, contentW, viewW, margin)
         }
-        val y = if (contentH <= freeH) {
+        val y = if (contentH + margin * 2f <= freeH) {
             chrome.top + (freeH - contentH) / 2f
         } else {
-            PageIndexScroll.clamp(offsetY, contentH, viewH)
+            PageIndexScroll.clamp(offsetY, contentH, viewH, margin)
         }
         return copy(offsetX = x, offsetY = y)
     }
@@ -98,6 +129,7 @@ data class Viewport(
         viewH: Float,
         margin: Float = REVEAL_MARGIN_DP,
         chrome: ChromeInset = ChromeInset.NONE,
+        clampMargin: Float = 0f,
     ): Viewport {
         val visibleLeft = (chrome.left - offsetX) / zoom
         val visibleRight = (viewW - chrome.right - offsetX) / zoom
@@ -110,7 +142,7 @@ data class Viewport(
         return copy(
             offsetX = offsetX - shiftX * zoom,
             offsetY = offsetY - shiftY * zoom,
-        ).inChrome(chrome, pageW, pageH, viewW, viewH)
+        ).inChrome(chrome, pageW, pageH, viewW, viewH, clampMargin)
     }
 
     /** The page-space point ([pageX], [pageY]) in dp on the canvas. */

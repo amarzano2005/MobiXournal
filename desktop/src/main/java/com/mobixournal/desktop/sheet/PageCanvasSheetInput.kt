@@ -99,5 +99,6 @@ private fun flingHand(
         viewW = sheet.viewW, viewH = sheet.viewH,
         fluidity = navigation.scrollFluidity,
         onViewport = onViewport,
+        margin = PAGE_MARGIN_DP,
     )
 }

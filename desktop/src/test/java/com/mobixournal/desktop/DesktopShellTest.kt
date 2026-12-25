@@ -174,7 +174,7 @@ class DesktopShellTest {
         selectPage(tab, 99)
         assertEquals("clamped to the last page", tab.pageCount - 1, tab.page)
         assertEquals("and the free pan is reset", 0f, tab.viewport.offsetX, 0f)
-        assertEquals(0f, tab.viewport.offsetY, 0f)
+        assertEquals(com.mobixournal.desktop.sheet.PAGE_MARGIN_DP, tab.viewport.offsetY, 0f)
 
         selectPage(tab, -5)
         assertEquals(0, tab.page)
@@ -219,7 +219,7 @@ class DesktopShellTest {
         assertTrue("the command is handled", state.apply(ShellCommand.FIT_WIDTH))
         assertEquals("a manual zoom gives way to the fit", FitMode.WIDTH, tab.fit)
         assertEquals("and the page is re-framed", 0f, tab.viewport.offsetX, 0f)
-        assertEquals(0f, tab.viewport.offsetY, 0f)
+        assertEquals(com.mobixournal.desktop.sheet.PAGE_MARGIN_DP, tab.viewport.offsetY, 0f)
     }
 
     @Test

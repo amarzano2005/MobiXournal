@@ -142,7 +142,7 @@ internal class DragView(
         if (delta.dxPx == 0f && delta.dyPx == 0f) return false
         val d = safeViewport.safeDensity
         val before = current()
-        val next = before.pannedBy(-delta.dxPx / d, -delta.dyPx / d, pageW, pageH, viewW, viewH)
+        val next = before.pannedBy(-delta.dxPx / d, -delta.dyPx / d, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
         val movedX = abs(next.offsetX - before.offsetX) > 1e-4f
         val movedY = abs(next.offsetY - before.offsetY) > 1e-4f
         scroll.notifyClamped(movedX, movedY)

@@ -16,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,9 +56,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.PenPalette
 import com.mobixournal.design.ToolGlyph
+import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.PdfAnnotationKind
 import com.mobixournal.render.PdfAnnotationMatch
@@ -384,248 +386,17 @@ private fun invokeStyle(ui: PdfTextCopyUi, kind: PdfAnnotationKind, argb: Int) {
     }
 }
 
+/**
+ * Participates in Compose hit-testing across the bar's full bounds (including padding and gaps)
+ * so clicks never pass through to the underlying canvas, without consuming events on `Final`
+ * (which would cancel child `clickable` gestures during pointer jitter or horizontal scroll).
+ */
 private fun Modifier.blockPassThrough(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             awaitPointerEvent(PointerEventPass.Main)
         }
     }
-}
-
-@Composable
-private fun DividerBar() {
-    Box(Modifier.padding(horizontal = 2.dp).width(1.dp).height(18.dp).background(DesktopTheme.hairline))
-}
-
-@Composable
-private fun StyleSlot(
-    kind: PdfAnnotationKind,
-    selected: Boolean,
-    enabled: Boolean,
-    blockedReason: String?,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(
-        targetValue = if (selected) DesktopTheme.activeSlot else Color.Transparent,
-        animationSpec = desktopStateTween(),
-    )
-    val tint by animateColorAsState(
-        targetValue = when {
-            !enabled -> DesktopTheme.ink.copy(alpha = 0.40f)
-            selected -> DesktopTheme.accent
-            else -> DesktopTheme.ink
-        },
-        animationSpec = desktopStateTween(),
-    )
-    Box(
-        modifier = Modifier
-            .size(DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
-            .clip(DesktopTheme.controlShape)
-            .onFocusChanged { focused = enabled && it.hasFocus }
-            .semantics {
-                contentDescription = kind.label
-                this.selected = selected
-                if (!enabled) {
-                    disabled()
-                    stateDescription = blockedReason ?: "Unavailable"
-                }
-            }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(DesignTokens.COMPACT_ACTION_HEIGHT_DP.dp)
-                .clip(DesktopTheme.controlShape)
-                .background(bg)
-                .hoverFill(DesktopTheme.controlShape)
-                .border(
-                    width = 1.dp,
-                    color = if (focused) DesktopTheme.accent else Color.Transparent,
-                    shape = DesktopTheme.controlShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(16.dp)) {
-                if (kind == PdfAnnotationKind.HIGHLIGHT) drawToolGlyph(ToolGlyph.HIGHLIGHTER, tint)
-                else drawChromeGlyph(kind.chromeGlyph(), tint)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActiveColourDotTrigger(
-    argb: Int,
-    expanded: Boolean,
-    enabled: Boolean,
-    blockedReason: String?,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val ring by animateColorAsState(
-        targetValue = if (expanded || focused) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = desktopStateTween(),
-    )
-    val dotColor by animateColorAsState(
-        targetValue = Color(argb).copy(alpha = if (enabled) 1f else 0.40f),
-        animationSpec = desktopStateTween(),
-    )
-    Box(
-        modifier = Modifier
-            .size(DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
-            .clip(CircleShape)
-            .hoverFill(CircleShape)
-            .onFocusChanged { focused = enabled && it.hasFocus }
-            .semantics {
-                contentDescription = "Choose colour"
-                this.selected = expanded
-                if (!enabled) {
-                    disabled()
-                    stateDescription = blockedReason ?: "Unavailable"
-                }
-            }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(dotColor)
-                .border(width = if (expanded || focused) 2.dp else 1.5.dp, color = ring, shape = CircleShape),
-        )
-    }
-}
-
-@Composable
-private fun ExpandableQuickColourDrawer(
-    visible: Boolean,
-    kind: PdfAnnotationKind,
-    selectedRgb: Int?,
-    enabled: Boolean,
-    blockedReason: String?,
-    onPickColour: (Int) -> Unit,
-) {
-    SmoothHorizontalExpandVisibility(visible = visible) {
-        Row(
-            modifier = Modifier.padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            for (argb in PenPalette.PDF_QUICK_COLORS) {
-                val isSelected = selectedRgb != null && (argb and 0x00FFFFFF) == selectedRgb
-                QuickColourDot(
-                    kind = kind,
-                    argb = argb,
-                    selected = isSelected,
-                    enabled = enabled,
-                    blockedReason = blockedReason,
-                    onClick = { onPickColour(argb) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickColourDot(
-    kind: PdfAnnotationKind,
-    argb: Int,
-    selected: Boolean,
-    enabled: Boolean,
-    blockedReason: String?,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val name = quickColourName(argb)
-    val ring by animateColorAsState(
-        targetValue = if (selected || focused) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = desktopStateTween(),
-    )
-    val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .hoverFill(CircleShape)
-            .onFocusChanged { focused = enabled && it.hasFocus }
-            .semantics {
-                contentDescription = "Colour: $name"
-                this.selected = selected
-                if (!enabled) {
-                    disabled()
-                    stateDescription = blockedReason ?: "Unavailable"
-                }
-            }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(if (kind == PdfAnnotationKind.HIGHLIGHT) ink else DesktopTheme.ink.copy(alpha = 0.08f))
-                .border(width = if (selected || focused) 2.dp else 1.dp, color = ring, shape = CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            when (kind) {
-                PdfAnnotationKind.HIGHLIGHT -> Unit
-                PdfAnnotationKind.UNDERLINE -> Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Box(Modifier.width(9.dp).height(2.dp).clip(CircleShape).background(DesktopTheme.ink.copy(alpha = 0.35f)))
-                    Box(Modifier.width(11.dp).height(2.5.dp).clip(CircleShape).background(ink))
-                }
-                PdfAnnotationKind.STRIKETHROUGH -> Box(
-                    Modifier.width(11.dp).height(2.5.dp).clip(CircleShape).background(ink),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconAction(
-    description: String,
-    glyph: ChromeGlyph,
-    tint: Color,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
-            .clip(DesktopTheme.controlShape)
-            .hoverFill(DesktopTheme.controlShape)
-            .semantics {
-                contentDescription = description
-                if (!enabled) disabled()
-            }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(15.dp)) {
-            drawChromeGlyph(glyph, if (enabled) tint else tint.copy(alpha = 0.4f))
-        }
-    }
-}
-
-private fun PdfAnnotationKind.chromeGlyph(): ChromeGlyph = when (this) {
-    PdfAnnotationKind.HIGHLIGHT -> ChromeGlyph.HIGHLIGHT
-    PdfAnnotationKind.UNDERLINE -> ChromeGlyph.UNDERLINE
-    PdfAnnotationKind.STRIKETHROUGH -> ChromeGlyph.STRIKETHROUGH
-}
-
-private fun quickColourName(argb: Int): String = when (argb) {
-    PenPalette.YELLOW -> "Yellow"
-    PenPalette.GREEN -> "Green"
-    PenPalette.BLUE -> "Blue"
-    PenPalette.MAGENTA -> "Magenta"
-    PenPalette.RED -> "Red"
-    else -> "Custom"
 }
 
 private const val DESELECT_ACTION = "Deselect"
@@ -643,46 +414,3 @@ private fun PdfTextHandlePoint.toBox(pxPerPt: Float, origin: Offset): PdfBarBox 
     right = (x * pxPerPt).toFloat() + origin.x,
     bottom = (y * pxPerPt).toFloat() + origin.y,
 )
-
-@Composable
-private fun BarWord(label: String, glyph: ChromeGlyph?, onClick: (() -> Unit)?, blockedReason: String? = null) {
-    var focused by remember { mutableStateOf(false) }
-    val enabled = onClick != null
-    Box(
-        modifier = Modifier
-            .heightIn(min = DesignTokens.COMPACT_BUTTON_SIZE_DP.dp)
-            .clip(DesktopTheme.controlShape)
-            .onFocusChanged { focused = enabled && it.hasFocus }
-            .semantics {
-                if (!enabled) {
-                    disabled()
-                    stateDescription = blockedReason ?: "Unavailable"
-                }
-            }
-            .clickable(enabled = enabled, role = Role.Button, onClick = { onClick?.invoke() }),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = DesignTokens.COMPACT_ACTION_HEIGHT_DP.dp)
-                .hoverFill(DesktopTheme.controlShape)
-                .border(
-                    width = 1.dp,
-                    color = if (focused) DesktopTheme.accent else Color.Transparent,
-                    shape = DesktopTheme.controlShape,
-                )
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (glyph != null) {
-                Canvas(Modifier.size(14.dp)) { drawChromeGlyph(glyph, DesktopTheme.inkSecondary) }
-            }
-            Text(
-                text = label,
-                color = if (enabled) DesktopTheme.ink else DesktopTheme.ink.copy(alpha = 0.45f),
-                style = DesktopTheme.label,
-            )
-        }
-    }
-}

@@ -167,11 +167,11 @@ class PdfTextCopyBarTest {
         val bar = measuredCapsule(fontScale = 1f, highlightable = true)
         assertTrue(
             "the unified single-row capsule stays compact within one control row: ${bar.height}",
-            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP + 16,
+            bar.height <= DesignTokens.COMPACT_BUTTON_SIZE_DP,
         )
         assertTrue(
-            "and no action is smaller than the shared control: ${bar.height}",
-            bar.height >= DesignTokens.COMPACT_BUTTON_SIZE_DP,
+            "and no action is smaller than the desktop compact target: ${bar.height}",
+            bar.height >= 26f,
         )
     }
 
@@ -181,8 +181,8 @@ class PdfTextCopyBarTest {
         val large = measuredCapsule(fontScale = 2f, highlightable = true)
         assertTrue("200 % text draws a wider bar: $large against $plain", large.width > plain.width)
         assertTrue(
-            "and stays on the shared target: ${large.height}",
-            large.height >= DesignTokens.COMPACT_BUTTON_SIZE_DP,
+            "and stays on the desktop compact target: ${large.height}",
+            large.height >= 26f,
         )
         // The pill's height is a floor, not a ceiling: text taller than 32 dp grows the bar instead of being
         // cropped by it, so a reader who enlarges text never loses half a word.

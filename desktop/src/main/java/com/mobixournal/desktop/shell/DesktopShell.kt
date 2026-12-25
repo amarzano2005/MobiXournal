@@ -692,12 +692,12 @@ class DesktopShellState(
             ShellCommand.ZOOM_OUT -> true.also { zoomBy(tab, 1f / prefs.navigation.zoomStepKeyboard) }
             ShellCommand.FIT_PAGE -> {
                 tab.fit = FitMode.PAGE
-                tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = 0f)
+                tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP)
                 true
             }
             ShellCommand.FIT_WIDTH -> {
                 tab.fit = FitMode.WIDTH
-                tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = 0f)
+                tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP)
                 true
             }
             ShellCommand.NEXT_PAGE -> true.also { selectPage(tab, (tab.page + 1).coerceAtMost(tab.pageCount - 1)) }

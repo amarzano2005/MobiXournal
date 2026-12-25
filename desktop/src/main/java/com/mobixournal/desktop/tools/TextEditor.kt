@@ -468,8 +468,15 @@ private fun BoxScope.TopMovePillHandle(
     val latestOnEdgeScroll by rememberUpdatedState(onEdgeScroll)
     var moveCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dragging by remember { mutableStateOf(false) }
+    var pillHovered by remember { mutableStateOf(false) }
+    var graceVisible by remember { mutableStateOf(false) }
     var pointerWin by remember { mutableStateOf(Offset.Zero) }
     val barrier = pointerBarrier()
+
+    LaunchedEffect(frameHovered, pillHovered, dragging) {
+        if (frameHovered || pillHovered || dragging) graceVisible = true
+        else if (graceVisible) { kotlinx.coroutines.delay(150L); graceVisible = false }
+    }
 
     LaunchedEffect(box.tabKey, box.page, dragging) {
         if (!dragging) return@LaunchedEffect
@@ -484,7 +491,7 @@ private fun BoxScope.TopMovePillHandle(
         }
     }
 
-    if (!frameHovered && !dragging) return
+    if (!frameHovered && !pillHovered && !dragging && !graceVisible) return
 
     Row(
         modifier = Modifier
@@ -497,6 +504,8 @@ private fun BoxScope.TopMovePillHandle(
             .border(1.dp, HANDLE_BORDER, DesktopTheme.controlShape)
             .onGloballyPositioned { moveCoords = it }
             .semantics { contentDescription = "Move text box" }
+            .onPointerEvent(PointerEventType.Enter) { pillHovered = true }
+            .onPointerEvent(PointerEventType.Exit) { pillHovered = false }
             .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)))
             .onPointerEvent(PointerEventType.Press) { latestOnDragCursor(Cursor.MOVE_CURSOR) }
             .onPointerEvent(PointerEventType.Release) { latestOnDragCursor(null) }

@@ -287,9 +287,14 @@ class DesktopTextSceneTest {
             // One line occupies y 300..324 at 18 pt; a wrapped second line would put ink in 330..352.
             val painted = ImageIO.read(ByteArrayInputStream(frame(fixture.scene)))
             var below = 0
+            // Exclude the right 10 dp scrollbar track (x >= 490) when sampling wrapped text ink.
             for (y in 330 until 352) {
-                for (x in 0 until 500) {
-                    if (painted.getRGB(x, y) and 0xFFFFFF < 0x606060) below++
+                for (x in 0 until 486) {
+                    val rgb = painted.getRGB(x, y)
+                    val r = (rgb shr 16) and 0xFF
+                    val g = (rgb shr 8) and 0xFF
+                    val b = rgb and 0xFF
+                    if (r < 0x60 && g < 0x60 && b < 0x60) below++
                 }
             }
             assertEquals("the field adds no line the page does not draw", 0, below)

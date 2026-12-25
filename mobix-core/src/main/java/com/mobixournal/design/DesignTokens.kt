@@ -207,6 +207,7 @@ object DesignTokens {
     const val DESKTOP_RAIL_WIDTH_DP: Int = 40
     const val DESKTOP_RIBBON_HEIGHT_DP: Int = 40
     const val DESKTOP_HEADER_BUTTON_DP: Int = 28
+    const val DESKTOP_STATUS_HEIGHT_DP: Int = 26
 
     /** Backdrop blur radius behind the glass, in dp. */
     const val BLUR_RADIUS_DP: Int = 24

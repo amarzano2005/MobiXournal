@@ -5,6 +5,7 @@ import com.mobixournal.desktop.sheet.EdgeHit
 import com.mobixournal.desktop.sheet.FLING_SECONDS
 import com.mobixournal.desktop.sheet.edgeRefusal
 import com.mobixournal.desktop.sheet.PEN_GAIN
+import com.mobixournal.desktop.sheet.PAGE_MARGIN_DP
 import com.mobixournal.desktop.sheet.Viewport
 import com.mobixournal.desktop.sheet.flingBy
 import com.mobixournal.desktop.sheet.penScrollGain
@@ -114,7 +115,7 @@ internal class PenPacketPan(
         // that arrived with it, and the last frame of a pan is the one the eye follows.
         if (dx == 0f && dy == 0f) return
         val before = viewport()
-        val after = before.pannedBy(dx, dy, pageW, pageH, viewW, viewH)
+        val after = before.pannedBy(dx, dy, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
         // A hand that has reached the paper's edge is told so by the flash, not by a page that stops.
         edgeRefusal(before, after, dx, dy)?.let(onEdge)
         DesktopDiagnostics.panPackets(dy)

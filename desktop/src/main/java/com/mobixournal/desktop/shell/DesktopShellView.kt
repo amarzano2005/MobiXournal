@@ -23,13 +23,17 @@ import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -39,8 +43,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.sheet.FitMode
+import com.mobixournal.desktop.sheet.Viewport
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.DesktopToolbar
 import com.mobixournal.desktop.tools.glassSurface
+import com.mobixournal.desktop.tools.pointerBarrier
 import java.io.File
 import com.mobixournal.desktop.shell.search.setSearchQuery
 import com.mobixournal.desktop.shell.search.stepSearch
@@ -162,12 +172,21 @@ internal fun DesktopShell(
             FigureDialogHost(state)
         }
         StatusBar(
-            state.active,
-            tablet,
-            state.prefs.frameTime,
-            state.pageRefusal,
-            DesktopOpens.opening,
-            // The zoom readout is the band's one door: a click on the percentage is `Ctrl+1` — back to 100 %.
+            tab = state.active,
+            tablet = tablet,
+            frameTime = state.prefs.frameTime,
+            refusal = state.pageRefusal,
+            opening = DesktopOpens.opening,
+            layers = state.layersSection.menuActions(),
+            onSelectPage = { index -> state.active?.let { selectPage(it, index) } },
+            onSetZoomPercent = { pct ->
+                state.active?.let { tab ->
+                    val base = if (tab.widthFitZoom > 0f) tab.widthFitZoom else 1f
+                    val target = Viewport.clampZoom(base * pct / 100f, tab.widthFitZoom)
+                    tab.fit = FitMode.NONE
+                    tab.viewport = tab.viewport.copy(zoom = target)
+                }
+            },
             onCommand = { state.apply(it) },
         )
     }
@@ -366,12 +385,16 @@ internal fun buildShellMenuBarActions(
 private fun BoxScope.FloatingFindHost(state: DesktopShellState) {
     val currentTab = state.active ?: return
     if (!currentTab.searchOpen) return
-    Box(
+    val barrier = pointerBarrier()
+    Row(
         Modifier
             .align(Alignment.TopEnd)
             .padding(top = 12.dp, end = 16.dp)
-            .glassSurface()
+            .then(barrier)
+            .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
             .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         HeaderSearchField(
             tab = currentTab,
@@ -380,5 +403,16 @@ private fun BoxScope.FloatingFindHost(state: DesktopShellState) {
             onPrevious = { state.stepSearch(forward = false) },
             onClose = { state.closeSearch() },
         )
+        DesktopIconButton(
+            description = "Close search",
+            tooltip = "Close",
+            shortcut = "Esc",
+            size = 24.dp,
+            onClick = { state.closeSearch() },
+        ) {
+            Canvas(Modifier.size(12.dp)) {
+                drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+            }
+        }
     }
 }

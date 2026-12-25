@@ -271,7 +271,7 @@ object DesktopTheme {
 
     val headerHeight = DesignTokens.HEADER_HEIGHT_DP.dp
     val headerGlyphSize = 20.dp
-    val statusHeight = DesignTokens.STATUS_HEIGHT_DP.dp
+    val statusHeight = DesignTokens.DESKTOP_STATUS_HEIGHT_DP.dp
     val glyphStroke = DesignTokens.GLYPH_STROKE_DP.dp
     val pageShadow = DesignTokens.PAGE_SHADOW_DP.dp
 

@@ -301,7 +301,7 @@ internal fun zoomBy(tab: DesktopTab, factor: Float) {
  */
 internal fun selectPage(tab: DesktopTab, index: Int) {
     tab.page = index.coerceIn(0, (tab.pageCount - 1).coerceAtLeast(0))
-    tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = 0f)
+    tab.viewport = tab.viewport.copy(offsetX = 0f, offsetY = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP)
     tab.selection = null
     // A text selection names words of one sheet: a page change drops it, exactly as `Esc` does.
     tab.pdfTextSelection = null

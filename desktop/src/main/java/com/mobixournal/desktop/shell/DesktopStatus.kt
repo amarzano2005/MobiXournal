@@ -2,24 +2,20 @@ package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.desktopTextFeedback
 import com.mobixournal.desktop.tools.StripPill
-import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.bandSurface
-import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.FrameMeter
 import com.mobixournal.desktop.ink.PenSource
-import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopExportNotice
 import com.mobixournal.desktop.io.DesktopPdfTextNotice
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.portability.PortabilitySummary
 import com.mobixournal.desktop.sheet.FitMode
-import com.mobixournal.desktop.sheet.number
-import com.mobixournal.desktop.sheet.pageLabel
 import com.mobixournal.desktop.sheet.zoomLabel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,14 +24,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -129,93 +124,99 @@ private fun WaitingSentence(opening: String?) {
     )
 }
 
-/** The bottom bar: page, zoom, container and how far through the document the page is. */
-    @Composable
+/** The bottom Classic GTK3 productivity bar: page spinbox, layer combo, status notices and zoom slider. */
+@Composable
 internal fun StatusBar(
     tab: DesktopTab?,
     tablet: DesktopTablet? = null,
     frameTime: Boolean = true,
     /** A command that was refused, in one sentence — a page that belongs to another PDF, today. */
     refusal: String? = null,
-    /**
-     * The file an open is reading, by its name, or `null`.
-     *
-     * With nothing on screen the band says `no document`, which is true and useless while a read is in
-     * flight: a 40-page notebook stops the frame loop for long enough that the click looks ignored, so the
-     * band names what it is waiting for instead.
-     */
+    /** The file an open is reading, by its name, or `null`. */
     opening: String? = null,
+    layers: LayerMenuActions = LayerMenuActions(),
+    onSelectPage: (Int) -> Unit = {},
+    onSetZoomPercent: (Int) -> Unit = {},
     onCommand: (ShellCommand) -> Unit = {},
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(DesktopTheme.statusHeight)
-            .bandSurface(DesktopTheme.glass)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (tab == null) {
-            WaitingSentence(opening)
-            return@Row
+    Column(Modifier.fillMaxWidth().bandSurface(DesktopTheme.bandAlt)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(DesktopTheme.statusHeight)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tab == null) {
+                WaitingSentence(opening)
+                return@Row
+            }
+            val zoom = tab.viewport.zoom
+            val page = remember(tab, tab.page) { runCatching { tab.document.page(tab.page) }.getOrNull() }
+            val fit = page?.let { tab.fitFor(it.width.toFloat(), it.height.toFloat()) } ?: tab.fit
+            StatusPageCluster(tab.page, tab.pageCount, onSelectPage)
+            if (layers.canManage && layers.layers.isNotEmpty()) {
+                StatusDivider()
+                StatusLayerCluster(layers, tab.document.readOnly)
+            }
+            StatusDivider()
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusCenterReadings(tab, tablet, frameTime, refusal, fit)
+            }
+            StatusDivider()
+            StatusZoomCluster(zoom, tab.widthFitZoom, fit, onCommand, onSetZoomPercent) {
+                BandDoor(zoomLabel(zoom, tab.widthFitZoom), "Reset to 100%", "Ctrl+1") {
+                    onCommand(ShellCommand.FIT_WIDTH)
+                }
+            }
         }
-        val zoom = tab.viewport.zoom
-        // The label names the fit that is *in use*: `AUTO` is a question (is this page a sheet or a
-        // strip?), and a status bar that answered it differently from the canvas would be lying about
-        // what its own zoom readout means. The page is already in the reader's cache either way.
-        val page = remember(tab, tab.page) { runCatching { tab.document.page(tab.page) }.getOrNull() }
-        val fit = page?.let { tab.fitFor(it.width.toFloat(), it.height.toFloat()) } ?: tab.fit
-        BandReading(pageLabel(tab.page, tab.pageCount), "The page in view", "PageDown / PageUp", numeric = true)
-        // A document the gate would not let this build write says so on the band, with the whole sentence
-        // under the pointer: drawing, Save and Save As are off, and this is the answer that turned them off.
-        tab.document.gateNote?.let { note ->
-            BandGap()
-            BandReading(if (tab.document.readOnly) "read-only" else "kept as written", note)
-        }
-        // A document that names parts it does not carry says so in one reading, with the references under
-        // the pointer: once per open, not once per page, and never as a card over the page.
-        portabilityLabel(tab.document.portability)?.let { label ->
-            BandGap()
-            BandReading(label, portabilityTip(tab.document.portability))
-        }
-        // A refused command says what happened and what to do, and sits here until the next command
-        // replaces it (`docs/ui-modernization.md` — the error-copy rule). It is a **badge**, not the end
-        // of the band: the zoom, the fit, the file and the progress bar keep their place beside it.
-        refusal?.let { sentence ->
-            BandGap()
-            RefusalBadge(sentence)
-        }
-        BandGap()
-        // The band's one door: the percentage is also the way back to 100 % (`Ctrl+1`).
-        BandDoor(zoomLabel(zoom, tab.widthFitZoom), "Back to 100 %", "Ctrl+1") {
-            onCommand(ShellCommand.FIT_WIDTH)
-        }
-        BandGap()
-        BandReading(fitLabel(fit), fitTip(fit))
-        if (frameTime) {
-            BandGap()
-            PenReading(tablet, frameTime = true)
-        }
-        Spacer(Modifier.weight(1f))
-        // The PDF text slot's own sentence — `Copied 4 words`, or the reason it could select nothing — in
-        // the secondary ink: it is news (`DesktopPdfTextNotice`), and the accent is the one **door** on
-        // this band, so a report never wears it.
-        DesktopPdfTextNotice.text?.let { message -> PdfTextBandNotice(message) }
-        // The last export's own sentence — `Exported 12 pages to notes.pdf` — also in the secondary ink. A
-        // write that worked is worth one line, not a card.
-        DesktopExportNotice.text?.let { message ->
-            Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
-            Spacer(Modifier.width(14.dp))
-        }
-        Text(
-            text = if (tab.isDirty) "Unsaved changes" else "Saved",
-            color = DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(10.dp))
-        FileReading(tab)
     }
+}
+
+@Composable
+private fun RowScope.StatusCenterReadings(
+    tab: DesktopTab,
+    tablet: DesktopTablet?,
+    frameTime: Boolean,
+    refusal: String?,
+    fit: FitMode,
+) {
+    tab.document.gateNote?.let { note ->
+        BandReading(if (tab.document.readOnly) "read-only" else "kept as written", note)
+        BandGap()
+    }
+    portabilityLabel(tab.document.portability)?.let { label ->
+        BandReading(label, portabilityTip(tab.document.portability))
+        BandGap()
+    }
+    refusal?.let { sentence ->
+        RefusalBadge(sentence)
+        BandGap()
+    }
+    DesktopPdfTextNotice.text?.let { message -> PdfTextBandNotice(message) }
+    DesktopExportNotice.text?.let { message ->
+        Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
+        Spacer(Modifier.width(12.dp))
+    }
+    BandReading(fitLabel(fit), fitTip(fit))
+    if (frameTime) {
+        BandGap()
+        PenReading(tablet, frameTime = true)
+    }
+    Spacer(Modifier.weight(1f, fill = false))
+    BandGap()
+    Text(
+        text = if (tab.isDirty) "Unsaved" else "Saved",
+        color = DesktopTheme.inkMuted,
+        style = DesktopTheme.label,
+        maxLines = 1,
+    )
+    Spacer(Modifier.width(8.dp))
+    FileReading(tab)
 }
 
 /**
@@ -240,37 +241,6 @@ private fun FileReading(tab: DesktopTab) {
                 .padding(horizontal = 4.dp, vertical = 1.dp),
         )
         if (hovered) BandTip("${tab.file.absolutePath} · ${tab.document.container.label}", "")
-    }
-}
-
-/**
- * The page's completion, in the accent, with its own sentence under the pointer: `Page 3 of 8`.
- *
- * A reading, not a door: it does not brighten the accent when it is hovered, because it runs no command.
- */
-@Composable
-private fun ProgressReading(tab: DesktopTab) {
-    val pointer = remember { MutableInteractionSource() }
-    val hovered by pointer.collectIsHoveredAsState()
-    // The control's own corner: the 4 dp reads as the meter's end on a 3 dp bar, as the 2 dp it replaces did.
-    val shape = DesktopTheme.controlShape
-    Box {
-        Box(
-            Modifier
-                .width(90.dp)
-                .height(3.dp)
-                .clip(shape)
-                .background(DesktopTheme.activeSlot)
-                .hoverable(pointer),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(pageProgress(tab.page, tab.pageCount).coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(DesktopTheme.accent),
-            )
-        }
-        if (hovered) BandTip("Page ${tab.page + 1} of ${tab.pageCount}", "")
     }
 }
 

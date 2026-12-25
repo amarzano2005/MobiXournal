@@ -156,7 +156,7 @@ internal suspend fun AwaitPointerEventScope.panByDrag(
                 val before = currentViewport()
                 val wantX = drag.x / density * gain
                 val wantY = drag.y / density * gain
-                val after = before.pannedBy(wantX, wantY, pageW, pageH, viewW, viewH)
+                val after = before.pannedBy(wantX, wantY, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
                 // What the clamp kept back is the edge the hand just ran into.
                 edgeRefusal(before, after, wantX, wantY)?.let(onEdge)
                 onViewport(after)

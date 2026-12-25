@@ -60,6 +60,7 @@ internal fun HeaderSearchField(
         onValueChange = onQuery,
         placeholder = "Search document\u2026",
         height = HEADER_CONTROL,
+        typing = true,
         modifier = Modifier
             .width(SEARCH_FIELD_WIDTH)
             // The field's own keys, ahead of the text field: Enter is a step, never a newline, and Esc

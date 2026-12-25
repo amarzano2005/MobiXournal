@@ -71,4 +71,20 @@ class PageIndexScrollTest {
             assertEquals("scrolling to page $index reports it", index, PageIndexScroll.pageAt(offset, heights, 0f, 400f))
         }
     }
+
+    @Test
+    fun `margin adds four-sided desk breathing room when content overflows and centres when it fits`() {
+        val margin = 32f
+        val fitRange = PageIndexScroll.range(contentPx = 600f, viewportPx = 700f, marginPx = margin)
+        assertEquals(50f, fitRange.start, 0f)
+        assertEquals(50f, fitRange.endInclusive, 0f)
+
+        val overflowRange = PageIndexScroll.range(contentPx = 680f, viewportPx = 700f, marginPx = margin)
+        assertEquals(-12f, overflowRange.start, 0f)
+        assertEquals(32f, overflowRange.endInclusive, 0f)
+        assertTrue(PageIndexScroll.isAtStart(32f, 680f, 700f, margin))
+        assertTrue(PageIndexScroll.isAtEnd(-12f, 680f, 700f, margin))
+        assertFalse(PageIndexScroll.isAtStart(10f, 680f, 700f, margin))
+        assertFalse(PageIndexScroll.isAtEnd(10f, 680f, 700f, margin))
+    }
 }

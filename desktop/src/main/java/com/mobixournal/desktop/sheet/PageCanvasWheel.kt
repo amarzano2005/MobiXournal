@@ -87,12 +87,12 @@ internal fun wheelViewport(
         val factor = exp((-delta.y * zoomRate)).coerceIn(0.5f, 2f)
         val anchor = change.position / density
         onFit(FitMode.NONE)
-        fitted.zoomBy(factor, anchor.x, anchor.y, pageW, pageH, viewW, viewH)
+        fitted.zoomBy(factor, anchor.x, anchor.y, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
     } else {
         fitted.pannedBy(
             notchTravelDp(-delta.x, scrollStepDp),
             notchTravelDp(-delta.y, scrollStepDp),
-            pageW, pageH, viewW, viewH,
+            pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP,
         )
     }
 }
@@ -148,6 +148,7 @@ internal fun Modifier.pageWheelScroll(
                 // The glide's own target is where the clamp bites, so a notch into the edge flashes even
                 // though the sheet only arrives there a few frames later.
                 onRefused = { refusedX, refusedY -> edge?.report(edgeHitOf(refusedX, refusedY)) },
+                margin = PAGE_MARGIN_DP,
             )
         } else {
             scroller.cancel()

@@ -51,7 +51,7 @@ class DesktopTab(
     /** What the strip shows; a double-click renames it. A tab is not the file, so a rename is a label. */
     title: String = document.file.name,
     page: Int = 0,
-    viewport: Viewport = Viewport(),
+    viewport: Viewport = Viewport(offsetY = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP),
     fit: FitMode = FitMode.WIDTH,
     /**
      * The crash snapshot this tab was adopted from, or null when the tab came from its own file
@@ -122,7 +122,9 @@ class DesktopTab(
         val pageW = page.width.toFloat()
         val pageH = page.height.toFloat()
         val zoom = fit.zoomFor(pageW, pageH, viewWidth - chrome.width, viewHeight - chrome.height) ?: viewport.zoom
-        return viewport.copy(zoom = zoom).inChrome(chrome, pageW, pageH, viewWidth, viewHeight)
+        return viewport.copy(zoom = zoom).inChrome(
+            chrome, pageW, pageH, viewWidth, viewHeight, margin = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP,
+        )
     }
 
     /** Point in page space (pt) currently centered in this tab's unobstructed visible viewport. */

@@ -168,4 +168,37 @@ class DesktopCursorTest {
             toolPointerIcon(DesktopTool.TEXT, ringVisible = false, panMode = true),
         )
     }
+
+    @Test
+    fun `the pen cursor ring stays hollow across HiDPI scales and respects minimum dp floor`() {
+        for (density in listOf(1f, 1.25f, 1.5f, 2f)) {
+            for (widthPt in listOf(0.5f, 2f, 10f)) {
+                val diameter = toolCursorDiameterPx(DesktopTool.PEN, widthPt, zoom = 1f, density = density)!!
+                assertTrue(
+                    "minimum cursor diameter scales with DPI at $density (got $diameter)",
+                    diameter >= CURSOR_MIN_PX * density - 1e-4f,
+                )
+                val metrics = com.mobixournal.desktop.shell.cursorRingMetrics(diameter, density)
+                assertTrue(
+                    "ring must remain hollow at density=$density width=$widthPt (inner=${metrics.innerClearRadiusPx})",
+                    metrics.innerClearRadiusPx > 0.5f,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `page canvas gates tool cursor on overPage and clears hover unconditionally on Exit`() {
+        val repoRoot = generateSequence(java.io.File(".").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "AGENTS.md").isFile && java.io.File(it, "docs").isDirectory }
+        val source = java.io.File(repoRoot, "desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvas.kt").readText()
+        assertTrue(
+            "hoverTracking Exit must clear hover even after Wintab packets",
+            source.contains(".onPointerEvent(PointerEventType.Exit) { pointer.hover.value = null }"),
+        )
+        assertTrue(
+            "drawSheetChrome must gate drawToolCursor on overPage",
+            source.contains("if (!overPage) return"),
+        )
+    }
 }

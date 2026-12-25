@@ -68,7 +68,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerEventType
 import java.awt.Cursor
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.runtime.DisposableEffect
 import com.mobixournal.desktop.settings.DesktopNavigationState
 import com.mobixournal.desktop.settings.LocalNavigationState
 import kotlinx.coroutines.delay
@@ -104,7 +103,6 @@ import kotlinx.coroutines.launch
  * lands off the sheet starts nothing, because the desk is not paper.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-
 @Composable
 internal fun PageCanvas(
     tab: DesktopTab,
@@ -235,7 +233,7 @@ internal fun Modifier.hoverTracking(pointer: PenPointer, followMouse: () -> Bool
         .onPointerEvent(PointerEventType.Move) { event ->
             if (followMouse()) pointer.hover.value = event.changes.firstOrNull()?.position
         }
-        .onPointerEvent(PointerEventType.Exit) { if (followMouse()) pointer.hover.value = null }
+        .onPointerEvent(PointerEventType.Exit) { pointer.hover.value = null }
 
 /**
  * A page's size and the viewport in force for it, in the window it is being shown in.
@@ -263,7 +261,7 @@ internal data class SheetLayout(
      * — and not a second, hand-rolled centring.
      */
     fun liveViewport(offsets: Viewport): Viewport = offsets.copy(zoom = zoom)
-        .inChrome(chrome, pageW, pageH, viewW, viewH)
+        .inChrome(chrome, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
 }
 
 /**
@@ -292,7 +290,7 @@ internal fun sheetLayout(
     // The scale the status bar calls **100 %**: the page's width filling the room this canvas frames it in.
     val widthFitZoom = Viewport.fitWidthZoom(pageW, viewW - chrome.width)
     // A fitted page is re-centred every layout pass; a free one keeps its own offsets, clamped.
-    val viewport = tab.viewport.copy(zoom = zoom).inChrome(chrome, pageW, pageH, viewW, viewH)
+    val viewport = tab.viewport.copy(zoom = zoom).inChrome(chrome, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
     LaunchedEffect(zoom, viewW, viewH, tab.fit, widthFitZoom, chrome) {
         tab.viewWidth = viewW; tab.viewHeight = viewH; tab.chrome = chrome
         // Published even while the reader zooms freely: the reference is the window's, not the mode's.
@@ -395,10 +393,10 @@ internal fun SheetCanvas(
                 sheetPicture, page, sheet, tab, tool, ink, shapeInk, circuitKind, measurer, density,
                 draft, penDraft, pointer, editingText, karaoke, paintProbe,
             )
-            drawSheetChrome(tab, sheet, density, mark, pointer)
+            drawSheetChrome(tab, sheet, density, mark, pointer, overPage.value)
             drawDesktopSplineDraft(tab, sheet.viewport, density, shapeInk)
         }
-        sheetLayers(hud, pointer, mark, density, tab, sheet)
+        sheetLayers(hud, pointer, mark, density, tab, sheet, onViewport)
         DesktopSplineBar(tool, tab, shapeInk, onEdited, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
     }
 }
@@ -439,9 +437,11 @@ private fun DrawScope.drawSheetChrome(
     density: Float,
     mark: SheetMark,
     pointer: PenPointer,
+    overPage: Boolean = true,
 ) {
     drawSelectedPdfText(tab, sheet.viewport.offsetX, sheet.viewport.offsetY, sheet.zoom, density)
-    drawSearchHit(tab, sheet.viewport.offsetX, sheet.viewport.offsetY, sheet.zoom, density) // chrome, not ink
+    drawSearchHit(tab, sheet.viewport.offsetX, sheet.viewport.offsetY, sheet.zoom, density)
+    if (!overPage) return
     val ring = mark.ringPx ?: return
     pointer.hover.value?.let { at -> drawToolCursor(at, ring, mark.ringColour, mark.eraser) }
 }

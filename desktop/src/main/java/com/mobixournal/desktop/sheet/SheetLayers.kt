@@ -21,7 +21,9 @@ internal fun BoxScope.sheetLayers(
     density: Float,
     tab: DesktopTab,
     sheet: SheetLayout,
+    onViewport: (Viewport) -> Unit = {},
 ) {
+    CanvasScrollbars(sheet, onViewport)
     // The ring floats over the sheet, and the tool's own ring is painted on **top** of its glass, so
     // the pointer stays visible where the faces are (`DesktopHudLayer`).
     DesktopHudLayer(hud, pointer, mark, density)

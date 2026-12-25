@@ -242,7 +242,8 @@ internal fun SelectionBarHost(
         } else 0
         val extraDividers = if (frozenBar.splineSelected) 1 else 0
         val proportionButton = if (frozenBar.aspectLocked != null) 1 else 0
-        val fallbackBox = Size(barWidth(BAR_BUTTONS + extraButtons + proportionButton, BAR_DIVIDERS + extraDividers, density), barHeight(density))
+        val alignButton = if (frozenBar.canAlign) 1 else 0
+        val fallbackBox = Size(barWidth(BAR_BUTTONS + extraButtons + proportionButton + alignButton, BAR_DIVIDERS + extraDividers, density), barHeight(density))
         val box = if (measuredSize.width > 0 && measuredSize.height > 0) {
             Size(measuredSize.width.toFloat(), measuredSize.height.toFloat())
         } else fallbackBox
@@ -304,6 +305,8 @@ internal fun SelectionBar(
     val recolourGuard = remember { DismissGuard() }
     var widthOpen by remember { mutableStateOf(false) }
     val widthGuard = remember { DismissGuard() }
+    var alignOpen by remember { mutableStateOf(false) }
+    val alignGuard = remember { DismissGuard() }
     val closing = LocalGlassClosing.current
     if (!ui.hasSelection && !ui.hasClipboard) return
     val barrier = pointerBarrier()
@@ -311,17 +314,11 @@ internal fun SelectionBar(
         Row(
             Modifier
                 .glassSpring(origin = origin)
-                // An **opaque surface**, not a glass capsule: a translucent bar over a white page went
-                // grey and muddied the words under it. The 8 dp surface with its one hairline reads as an
-                // object above the sheet and hides nothing it lies on (`docs/interface-contract.md` §1).
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            // Paste is the bar's one command that needs **no** selection, so it is the only square the
-            // stand-in draws: with nothing caught the bar *is* the paste button, not a bar of dimmed
-            // squares that say nothing.
             if (ui.hasSelection) {
                 if (ui.splineSelected) SplineSelectionCommands(ui)
                 BarButton(ChromeGlyph.CUT, ui.enabled(SelectionAction.CUT), "Cut", "Ctrl+X") { ui.onAction(SelectionAction.CUT) }
@@ -330,149 +327,130 @@ internal fun SelectionBar(
                     ui = ui,
                     recolourOpen = recolourOpen,
                     widthOpen = widthOpen,
+                    alignOpen = alignOpen,
                     onRecolour = {
                         widthOpen = false
+                        alignOpen = false
                         recolourOpen = !recolourOpen && recolourGuard.mayOpen(Unit)
                     },
                     onWidth = {
                         recolourOpen = false
+                        alignOpen = false
                         widthOpen = !widthOpen && widthGuard.mayOpen(Unit)
+                    },
+                    onAlign = {
+                        recolourOpen = false
+                        widthOpen = false
+                        alignOpen = !alignOpen && alignGuard.mayOpen(Unit)
                     },
                 )
             } else {
                 BarButton(ChromeGlyph.PASTE, ui.enabled(SelectionAction.PASTE), "Paste", "Ctrl+V") { ui.onAction(SelectionAction.PASTE) }
             }
         }
-        // Clamped below the bar by default, flipping above near the bottom edge and staying inside the window.
-        val menuDensity = LocalDensity.current
-        val menuGapPx = with(menuDensity) { 6.dp.roundToPx() }
-        val menuMarginPx = with(menuDensity) { 6.dp.roundToPx() }
-        val menuPosition = remember(menuGapPx, menuMarginPx) { ClampedDropPositionProvider(menuGapPx, menuMarginPx) }
-        if (recolourOpen && ui.hasSelection && !closing) {
-            GlassPopup(
-                popupPositionProvider = menuPosition,
-                onDismissRequest = { recolourGuard.closed(Unit); recolourOpen = false },
-            ) {
-                Column(Modifier.glassSurface().padding(4.dp)) {
-                    PaletteStrip(colours = ui.palette, current = ui.currentColor, onPick = { colour ->
-                        ui.onPickColour(colour)
-                        recolourGuard.closed(Unit)
-                        recolourOpen = false
-                    })
-                }
-            }
-        }
-        if (widthOpen && ui.hasSelection && !closing) {
-            GlassPopup(
-                popupPositionProvider = menuPosition,
-                onDismissRequest = { widthGuard.closed(Unit); widthOpen = false },
-            ) {
-                WidthAndStyleStrip(
-                    widths = ui.widthSlots,
-                    currentWidthPt = ui.currentWidthPt,
-                    onPickWidth = { width ->
-                        ui.onPickWidth(width)
-                        widthGuard.closed(Unit)
-                        widthOpen = false
-                    },
-                    supportsLineStyle = ui.supportsLineStyle,
-                    currentLineStyle = ui.currentLineStyle,
-                    onPickLineStyle = { style ->
-                        ui.onPickLineStyle(style)
-                        widthGuard.closed(Unit)
-                        widthOpen = false
-                    },
-                )
-            }
-        }
+        SelectionBarPopupsHost(
+            ui = ui,
+            closing = closing,
+            recolourOpen = recolourOpen,
+            widthOpen = widthOpen,
+            alignOpen = alignOpen,
+            recolourGuard = recolourGuard,
+            widthGuard = widthGuard,
+            alignGuard = alignGuard,
+            onCloseRecolour = { recolourOpen = false },
+            onCloseWidth = { widthOpen = false },
+            onCloseAlign = { alignOpen = false },
+        )
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WidthAndStyleStrip(
-    widths: List<Float>,
-    currentWidthPt: Float?,
-    onPickWidth: (Float) -> Unit,
-    supportsLineStyle: Boolean,
-    currentLineStyle: com.mobixournal.format.model.LineStyle?,
-    onPickLineStyle: (com.mobixournal.format.model.LineStyle) -> Unit,
+private fun SelectionBarPopupsHost(
+    ui: SelectionBarUi,
+    closing: Boolean,
+    recolourOpen: Boolean,
+    widthOpen: Boolean,
+    alignOpen: Boolean,
+    recolourGuard: DismissGuard,
+    widthGuard: DismissGuard,
+    alignGuard: DismissGuard,
+    onCloseRecolour: () -> Unit,
+    onCloseWidth: () -> Unit,
+    onCloseAlign: () -> Unit,
 ) {
-    val maxWidth = widths.maxOrNull()?.takeIf { it > 0f } ?: 2.6f
-    Column(
-        Modifier.glassSurface().padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val menuDensity = LocalDensity.current
+    val menuGapPx = with(menuDensity) { 6.dp.roundToPx() }
+    val menuMarginPx = with(menuDensity) { 6.dp.roundToPx() }
+    val menuPosition = remember(menuGapPx, menuMarginPx) { ClampedDropPositionProvider(menuGapPx, menuMarginPx) }
+    if (recolourOpen && ui.hasSelection && !closing) {
+        GlassPopup(
+            popupPositionProvider = menuPosition,
+            onDismissRequest = { recolourGuard.closed(Unit); onCloseRecolour() },
         ) {
-            widths.forEachIndexed { index, width ->
-                var hovered by remember { mutableStateOf(false) }
-                val active = currentWidthPt != null && kotlin.math.abs(width - currentWidthPt) <= 0.05f
-                val border = if (active) DesktopTheme.accent.copy(alpha = 0.55f) else DesktopTheme.hairline
-                val label = PenPalette.WIDTH_LABELS.getOrElse(index) { "${index + 1}" }
-                val barHeight = if (maxWidth > 6f) ((width / maxWidth) * 6f).coerceIn(1.5f, 6f).dp else width.coerceIn(1f, 6f).dp
-                Row(
-                    Modifier
-                        .height(28.dp)
-                        .background(
-                            when {
-                                active -> DesktopTheme.activeSlot
-                                hovered -> DesktopTheme.hoverSlot
-                                else -> DesktopTheme.panel.copy(alpha = 0.45f)
-                            },
-                            DesktopTheme.controlShape,
-                        )
-                        .border(1.dp, border, DesktopTheme.controlShape)
-                        .onPointerEvent(PointerEventType.Enter) { hovered = true }
-                        .onPointerEvent(PointerEventType.Exit) { hovered = false }
-                        .pointerInput(width) { detectTapGestures { onPickWidth(width) } }
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .width(14.dp)
-                            .height(barHeight)
-                            .background(DesktopTheme.chromeInk, DesktopTheme.controlShape),
-                    )
-                    Text(
-                        text = "$label · ${formatWidthPt(width)} pt",
-                        color = DesktopTheme.ink,
-                        style = DesktopTheme.numeric,
-                    )
-                }
+            Column(Modifier.glassSurface(cornerRadius = DesktopTheme.surfaceRadius).padding(4.dp)) {
+                PaletteStrip(colours = ui.palette, current = ui.currentColor, onPick = { colour ->
+                    ui.onPickColour(colour)
+                    recolourGuard.closed(Unit)
+                    onCloseRecolour()
+                })
             }
         }
-        if (supportsLineStyle) {
-            com.mobixournal.desktop.tools.LineStylePicker(
-                lineStyle = currentLineStyle,
-                onPick = onPickLineStyle,
+    }
+    if (widthOpen && ui.hasSelection && !closing) {
+        GlassPopup(
+            popupPositionProvider = menuPosition,
+            onDismissRequest = { widthGuard.closed(Unit); onCloseWidth() },
+        ) {
+            WidthAndStyleStrip(
+                widths = ui.widthSlots,
+                currentWidthPt = ui.currentWidthPt,
+                onPickWidth = { width ->
+                    ui.onPickWidth(width)
+                    widthGuard.closed(Unit)
+                    onCloseWidth()
+                },
+                supportsLineStyle = ui.supportsLineStyle,
+                currentLineStyle = ui.currentLineStyle,
+                onPickLineStyle = { style ->
+                    ui.onPickLineStyle(style)
+                    widthGuard.closed(Unit)
+                    onCloseWidth()
+                },
+            )
+        }
+    }
+    if (alignOpen && ui.canAlign && !closing) {
+        GlassPopup(
+            popupPositionProvider = menuPosition,
+            onDismissRequest = { alignGuard.closed(Unit); onCloseAlign() },
+        ) {
+            AlignDistributeStrip(
+                canAlign = ui.canAlign,
+                canDistribute = ui.canDistribute,
+                onAction = { action ->
+                    ui.onAction(action)
+                    alignGuard.closed(Unit)
+                    onCloseAlign()
+                },
             )
         }
     }
 }
 
-private fun formatWidthPt(pt: Float): String {
-    val s = "%.2f".format(Locale.US, pt)
-    return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
-}
-
 /**
- * The commands a selection adds, after Paste: duplicate, the ink's two doors, then edit and delete.
+ * The commands a selection adds, after Paste: duplicate, the ink's two doors, align, edit and delete.
  *
- * Split out of [SelectionBar] so that composable stays a placement and a row — the row itself is longer than
- * a function's budget once seven buttons are written inside it.
+ * Split out of [SelectionBar] so that composable stays a placement and a row.
  */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
     ui: SelectionBarUi,
     recolourOpen: Boolean,
     widthOpen: Boolean,
+    alignOpen: Boolean,
     onRecolour: () -> Unit,
     onWidth: () -> Unit,
+    onAlign: () -> Unit,
 ) {
     BarButton(ChromeGlyph.DUPLICATE, ui.enabled(SelectionAction.DUPLICATE), "Duplicate", "Ctrl+D") {
         ui.onAction(SelectionAction.DUPLICATE)
@@ -483,6 +461,11 @@ private fun androidx.compose.foundation.layout.RowScope.SelectionCommands(
     }
     BarButton(ChromeGlyph.WIDTH, ui.enabled(SelectionAction.WIDTH), "Width and line style", "", active = widthOpen) {
         onWidth()
+    }
+    if (ui.canAlign) {
+        BarButton(ChromeGlyph.ALIGN_LEFT, true, "Align and distribute", "", active = alignOpen) {
+            onAlign()
+        }
     }
     Spacer(Modifier.width(4.dp))
     ui.aspectLocked?.let { locked ->
@@ -521,69 +504,6 @@ private fun androidx.compose.foundation.layout.RowScope.SplineSelectionCommands(
     }
     Spacer(Modifier.width(8.dp))
 }
-
-/** One square control: 28 dp, hover fill, the accent when it is the open menu, dimmed when unavailable. */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-internal fun BarButton(
-    glyph: ChromeGlyph,
-    enabled: Boolean,
-    tooltip: String,
-    shortcut: String,
-    active: Boolean = false,
-    accented: Boolean = false,
-    onClick: () -> Unit,
-) {
-    var hovered by remember { mutableStateOf(false) }
-    val currentOnClick by rememberUpdatedState(onClick)
-    val density = LocalDensity.current
-    val sizePx = with(density) { BAR_BUTTON.roundToPx() }
-    val gapPx = with(density) { 6.dp.toPx() }
-    Box {
-        Box(
-            Modifier
-                .size(BAR_BUTTON)
-                .background(
-                    when {
-                        active -> DesktopTheme.activeSlot
-                        hovered && enabled -> DesktopTheme.hoverSlot
-                        else -> Color.Transparent
-                    },
-                    DesktopTheme.controlShape,
-                )
-                .onPointerEvent(PointerEventType.Enter) { hovered = true }
-                .onPointerEvent(PointerEventType.Exit) { hovered = false }
-                .pointerInput(glyph, enabled) { detectTapGestures { if (enabled) currentOnClick() } },
-            contentAlignment = Alignment.Center,
-        ) {
-            // The catalogue's filled art at the tablet's own 18 dp, not the bar's old 14 dp monoline: the
-            // two shells draw one picture, which means one size and one kind of mark.
-            val tint = when {
-                !enabled -> DesktopTheme.chromeInk.copy(alpha = 0.32f)
-                accented -> DesktopTheme.accent
-                else -> DesktopTheme.chromeInk
-            }
-            Canvas(Modifier.size(BAR_GLYPH)) {
-                drawChromeGlyph(glyph, tint)
-            }
-        }
-        if (hovered) {
-            // **Below** the button, not beside it: a pill to the right covered the very command next to the
-            // one the reader was asking about.
-            StripPill(
-                label = tooltip,
-                accent = shortcut,
-                offset = IntOffset(0, sizePx + gapPx.toInt()),
-            )
-        }
-    }
-}
-
-/** The bar's compact desktop square, in dp (matches header controls). */
-internal val BAR_BUTTON = 28.dp
-
-/** The glyph inside it, in dp. */
-private val BAR_GLYPH = 16.dp
 
 /** The bar's squares and dividers: seven squares (Paste is stand-in only) and zero dividers. */
 internal const val BAR_BUTTONS = 7

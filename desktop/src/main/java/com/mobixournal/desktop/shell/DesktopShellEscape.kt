@@ -3,6 +3,7 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.cancelImportPdf
 import com.mobixournal.desktop.settings.DesktopSettingsState
+import com.mobixournal.desktop.shell.search.closeSearch
 import com.mobixournal.desktop.sheet.dismissSelection
 
 /**
@@ -57,6 +58,10 @@ internal object WindowEscape {
         }
         // A selection owns `Esc` while there is one: the outline goes before a message is dismissed.
         if (dismissSelection(state.tabs.active)) return true
+        if (state.tabs.active?.searchOpen == true) {
+            state.closeSearch()
+            return true
+        }
         // A colour panel that is up owns `Esc`: it closes before anything else the key might mean.
         if (state.editing != null) {
             state.cancelColourEdit()

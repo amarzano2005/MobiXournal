@@ -298,12 +298,13 @@ class DesktopTextPaintTest {
     private fun assertMoveLabelCentered(image: BufferedImage, frameTop: Int, boxX: Int) {
         val pillTop = frameTop - 20
         val pillCenter = pillTop + 10
+        val expectLightLabel = (DesktopTheme.onAccent.red + DesktopTheme.onAccent.green + DesktopTheme.onAccent.blue) / 3f > 0.5f
         val inkRows = mutableListOf<Int>()
         for (y in pillTop + 1 until pillTop + 19) {
             for (x in boxX + 130..boxX + 158) {
                 val argb = image.getRGB(x, y)
                 val luma = ((argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)) / 3
-                if (luma < 110) inkRows += y
+                if (if (expectLightLabel) luma > 200 else luma < 110) inkRows += y
             }
         }
         assertTrue("the Move label is painted", inkRows.isNotEmpty())

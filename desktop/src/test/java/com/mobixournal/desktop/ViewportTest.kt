@@ -195,4 +195,17 @@ class ViewportTest {
         assertTrue("fit page is the smaller of the two", pageZoom < widthZoom)
         assertEquals("no mode means the user's own zoom", null, FitMode.NONE.zoomFor(pageW, pageH, viewW, viewH))
     }
+
+    @Test
+    fun `clamped and inChrome preserve four-sided desk margin when overflowing`() {
+        val margin = com.mobixournal.desktop.sheet.PAGE_MARGIN_DP
+        val top = Viewport(zoom = 1f, offsetX = 500f, offsetY = 500f)
+            .inChrome(com.mobixournal.desktop.sheet.ChromeInset.NONE, pageW, pageH, viewW, viewH, margin = margin)
+        assertEquals("fits horizontally with margins, so centred", (viewW - pageW) / 2f, top.offsetX, 0.01f)
+        assertEquals("top edge stops at desk margin", margin, top.offsetY, 0.01f)
+
+        val bottom = Viewport(zoom = 1f, offsetX = -500f, offsetY = -500f)
+            .clamped(pageW, pageH, viewW, viewH, margin = margin)
+        assertEquals("bottom edge stops at desk margin", viewH - pageH - margin, bottom.offsetY, 0.01f)
+    }
 }

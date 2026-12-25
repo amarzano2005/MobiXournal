@@ -87,18 +87,18 @@ internal class SmoothScroller(private val scope: CoroutineScope) {
         lead: Boolean = true,
         /** The dp the clamp kept back, per axis — the edge a notch just ran into (`EdgeBump`). */
         onRefused: (Float, Float) -> Unit = { _, _ -> },
+        /** Desk margin around the page edges in dp. */
+        margin: Float = 0f,
     ) {
         val vp = currentViewport()
         val contentW = pageW * vp.zoom
         val contentH = pageH * vp.zoom
-
         val baseTargetX = if (isRunning) targetX else vp.offsetX
         val baseTargetY = if (isRunning) targetY else vp.offsetY
-
         val wantX = baseTargetX + dx
         val wantY = baseTargetY + dy
-        targetX = PageIndexScroll.clamp(wantX, contentW, viewW)
-        targetY = PageIndexScroll.clamp(wantY, contentH, viewH)
+        targetX = PageIndexScroll.clamp(wantX, contentW, viewW, margin)
+        targetY = PageIndexScroll.clamp(wantY, contentH, viewH, margin)
         onRefused(wantX - targetX, wantY - targetY)
 
         val curX = vp.offsetX
@@ -191,9 +191,11 @@ internal fun SmoothScroller.flingBy(
     viewH: Float,
     fluidity: Float,
     onViewport: (Viewport) -> Unit,
+    margin: Float = 0f,
 ) = scrollBy(
     dx = dx, dy = dy, currentViewport = currentViewport, pageW = pageW, pageH = pageH,
     viewW = viewW, viewH = viewH, fluidity = fluidity, onViewport = onViewport, lead = false,
+    margin = margin,
 )
 
 @Composable

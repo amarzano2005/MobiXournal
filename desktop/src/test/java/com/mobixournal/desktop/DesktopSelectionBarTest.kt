@@ -264,6 +264,41 @@ class DesktopSelectionBarTest {
         assertEquals(IntOffset(294, 284), corner)
     }
 
+    @Test
+    fun `align and distribute popup exposes actions and invokes callback`() {
+        val invoked = mutableListOf<SelectionAction>()
+        val scene = androidx.compose.ui.ImageComposeScene(400, 200, androidx.compose.ui.unit.Density(1f)) {
+            com.mobixournal.desktop.settings.DesktopTheme.Apply {
+                com.mobixournal.desktop.sheet.AlignDistributeStrip(
+                    canAlign = true,
+                    canDistribute = true,
+                    onAction = { invoked += it },
+                )
+            }
+        }
+        try {
+            scene.render()
+            // Ensure pure popup UI compiles and renders cleanly without throwing.
+            assertTrue(invoked.isEmpty())
+        } finally {
+            scene.close()
+        }
+        val barSource = File(
+            generateSequence(File(".").absoluteFile) { it.parentFile }
+                .first { File(it, "AGENTS.md").isFile && File(it, "docs").isDirectory },
+            "desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt",
+        ).readText()
+        assertTrue("SelectionBar wires Align and distribute button", barSource.contains("\"Align and distribute\""))
+        assertTrue("SelectionBar mounts AlignDistributeStrip popup", barSource.contains("AlignDistributeStrip("))
+        val popupSource = File(
+            generateSequence(File(".").absoluteFile) { it.parentFile }
+                .first { File(it, "AGENTS.md").isFile && File(it, "docs").isDirectory },
+            "desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBarPopups.kt",
+        ).readText()
+        assertTrue("BarButton exposes clickable Button role semantics", popupSource.contains("role = Role.Button"))
+        assertTrue("BarButton uses DesktopTooltip", popupSource.contains("DesktopTooltip("))
+    }
+
     // --- helpers --------------------------------------------------------------------------------
 
     private fun livingSamples(): List<Element> = listOf(

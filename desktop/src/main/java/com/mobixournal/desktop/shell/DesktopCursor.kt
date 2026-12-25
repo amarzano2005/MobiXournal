@@ -55,7 +55,7 @@ internal const val ERASER_MIN_PX = 20f
  * (`eraserRadiusPt`), which is why it is passed in already resolved.
  */
 internal fun cursorDiameterPx(radiusPt: Float, zoom: Float, density: Float): Float =
-    max(CURSOR_MIN_PX, radiusPt * 2f * zoom * density)
+    max(CURSOR_MIN_PX * density, radiusPt * 2f * zoom * density)
 
 /**
  * The ring for the tool in hand, or null for the slots that do not mark the sheet at a width.
@@ -83,7 +83,7 @@ internal fun toolCursorDiameterPx(tool: DesktopTool, widthPt: Float, zoom: Float
         // Both erasers show the tip they cut with: the whole-stroke eraser is a disc like the partial one,
         // it simply takes everything the disc touches.
         DesktopTool.ERASER, DesktopTool.ERASER_WHOLE ->
-            max(ERASER_MIN_PX, cursorDiameterPx(eraserRadiusPt(widthPt).toFloat(), zoom, density))
+            max(ERASER_MIN_PX * density, cursorDiameterPx(eraserRadiusPt(widthPt).toFloat(), zoom, density))
         // Everything else — a figure, a circuit, vertical space, the marquee and the lasso — writes at the
         // pen's width, so its ring is the pen's ring at that point.
         else -> cursorDiameterPx(widthPt / 2f, zoom, density)
@@ -181,6 +181,28 @@ internal fun isEraserSlot(tool: DesktopTool): Boolean =
  * mark, as wide as the rubber cuts, in the pointer's dark ink — a pale ring on white paper was a mark nobody
  * could see.
  */
+/** Pure pixel geometry of the pen cursor ring, guaranteeing a hollow centre at any DPI. */
+internal data class CursorRingMetrics(
+    val radiusPx: Float,
+    val bandWidthPx: Float,
+    val outerStrokeWidthPx: Float,
+    val innerClearRadiusPx: Float,
+)
+
+/**
+ * Computes the ring stroke widths and radius for [diameterPx] at [density] so the desk halo and ink band
+ * never collapse into a solid dot on HiDPI displays.
+ */
+internal fun cursorRingMetrics(diameterPx: Float, density: Float): CursorRingMetrics {
+    val d = diameterPx.coerceAtLeast(CURSOR_MIN_PX * density)
+    val band = minOf(RING_BAND_DP * density, d * 0.20f).coerceAtLeast(1f)
+    val edge = minOf(RING_EDGE_DP * density, d * 0.08f).coerceAtLeast(0.5f)
+    val outerStroke = band + edge * 2f
+    val radius = (d / 2f - outerStroke / 2f).coerceAtLeast(outerStroke / 2f + 0.5f)
+    val innerClear = (radius - outerStroke / 2f).coerceAtLeast(0f)
+    return CursorRingMetrics(radius, band, outerStroke, innerClear)
+}
+
 internal fun DrawScope.drawToolCursor(
     at: androidx.compose.ui.geometry.Offset,
     diameter: Float,
@@ -199,14 +221,19 @@ internal fun DrawScope.drawToolCursor(
         return
     }
     // The ring **is** the ink: a band of the tool's colour with a hairline of the desk on either side of it.
-    // The first version put the colour *inside* a dark ring, which made the dark one read as the ring and the
-    // ink as an inner edge nobody means — so the colour has to be the band itself, and the dark only an edge.
-    val band = Stroke(width = RING_BAND_DP.dp.toPx())
-    val edge = RING_EDGE_DP.dp.toPx()
-    // Centred so the ring's outer edge still sits on the diameter, the cut it reports.
-    val radius = diameter / 2f - band.width / 2f
-    drawCircle(DesktopTheme.desk, radius = radius, center = at, style = Stroke(band.width + edge * 2f))
-    drawCircle(colour, radius = radius, center = at, style = band)
+    val metrics = cursorRingMetrics(diameter, density)
+    drawCircle(
+        DesktopTheme.desk,
+        radius = metrics.radiusPx,
+        center = at,
+        style = Stroke(metrics.outerStrokeWidthPx),
+    )
+    drawCircle(
+        colour,
+        radius = metrics.radiusPx,
+        center = at,
+        style = Stroke(metrics.bandWidthPx),
+    )
 }
 
 /** How thick the coloured band is: enough to read as a colour, thin enough not to hide the paper under it. */

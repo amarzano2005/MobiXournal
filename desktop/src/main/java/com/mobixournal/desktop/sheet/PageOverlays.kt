@@ -169,7 +169,7 @@ private fun stepTextEdgeScroll(
     }
     val (dxPx, dyPx) = edgeScroll.step(dtMs, local.x, local.y, viewW, viewH, density, chrome)
     if (dxPx == 0f && dyPx == 0f) return 0.0 to 0.0
-    val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH)
+    val next = vp.pannedBy(dxPx / density, dyPx / density, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
     val actualDxDp = next.offsetX - vp.offsetX
     val actualDyDp = next.offsetY - vp.offsetY
     edgeScroll.notifyClamped(kotlin.math.abs(actualDxDp) > 1e-4f, kotlin.math.abs(actualDyDp) > 1e-4f)

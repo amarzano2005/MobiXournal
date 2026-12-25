@@ -294,45 +294,39 @@ internal fun DrawScope.drawElements(
 internal fun DrawScope.drawPageShadow(sheet: Rect) {
     val radius = DesktopTheme.pageShadow.toPx()
     if (radius <= 0f) return
+    val base = DesktopTheme.pageShadowColor
+    val outlineAlpha = if (DesktopTheme.isLight) 0.35f else 0.45f
+    val outline = base.copy(alpha = outlineAlpha)
+    val px = 1f
+    // Crisp 1 px ambient contact edge hugging all four sides of the paper sheet.
+    drawRect(outline, topLeft = Offset(sheet.left - px, sheet.top - px), size = Size(sheet.width + px * 2f, px))
+    drawRect(outline, topLeft = Offset(sheet.left - px, sheet.bottom), size = Size(sheet.width + px * 2f, px))
+    drawRect(outline, topLeft = Offset(sheet.left - px, sheet.top), size = Size(px, sheet.height))
+    drawRect(outline, topLeft = Offset(sheet.right, sheet.top), size = Size(px, sheet.height))
+
     val steps = 8
-    // The halo is a **ring around the paper**, not a wash over it: the steps used to be eight filled
-    // rectangles, each covering the whole sheet at 4.5 % — seven eighths of that blending happened under
-    // the paper that is painted over it a moment later, and a translucent fill costs its **area** on a
-    // software raster. Measured on the thumbnail path's own raster: a blank page went from 195 ms to under
-    // one, and a tab switch from 353 ms to 89. What a reader sees is the same falloff, because the part the
-    // paper covers was never visible in the first place.
-    //
-    // Each ring is **four filled rectangles**, not a stroked outline and not an even-odd path: a stroke has a
-    // width, and the sheet is recorded into a picture the canvas replays through the viewport's scale — a
-    // 1.5 px stroke replayed at 0.75× comes out thinner than the same halo painted directly, which
-    // `PagePictureTest` caught. Four fills are areas at any scale, they tile the ring exactly, and they sit
-    // flush against the paper (a centred stroke leaves half a band of bare desk at its edge).
-    var inner = 0f
+    val peakAlpha = if (DesktopTheme.isLight) 0.22f else 0.30f
+    // Four non-overlapping tiled rects per step (zero overdraw beneath the paper, scale-independent).
+    // Downward-biased falloff gives a realistic desk elevation shadow.
+    var prevTop = 0f
+    var prevSide = 0f
+    var prevBottom = 0f
     for (step in 1..steps) {
-        val spread = radius * step / steps
-        val thickness = spread - inner
-        // 12 %, not 4.5: on a true-black desk the token is `0x15151A`, so a 4.5 % ring lands on
-        // 21 × 0.045 ≈ 0.9 of a channel and the outer rings of the ramp round to `#000000` — a halo that was
-        // in the recipe and not in the raster (`DesktopShellTest` read the desk beside the sheet as pure
-        // black). Twelve puts the ring nearest the paper at two or three units, which is the lift this is for.
-        val alpha = 0.12f * (1f - (step - 1f) / steps)
-        val colour = DesktopTheme.pageShadowColor.copy(alpha = alpha)
-        val across = sheet.width + spread * 2f
-        // Above and below the sheet, then either side of it between those two bands: the four tile the ring
-        // with no overlap, so the halo has exactly the falloff eight nested rectangles used to give.
-        drawRect(colour, topLeft = Offset(sheet.left - spread, sheet.top - spread), size = Size(across, thickness))
-        drawRect(colour, topLeft = Offset(sheet.left - spread, sheet.bottom + inner), size = Size(across, thickness))
-        drawRect(
-            colour,
-            topLeft = Offset(sheet.left - spread, sheet.top - inner),
-            size = Size(thickness, sheet.height + inner * 2f),
-        )
-        drawRect(
-            colour,
-            topLeft = Offset(sheet.right + inner, sheet.top - inner),
-            size = Size(thickness, sheet.height + inner * 2f),
-        )
-        inner = spread
+        val fraction = step.toFloat() / steps
+        val spread = radius * fraction
+        val topSpread = spread * 0.6f
+        val sideSpread = spread * 0.85f
+        val bottomSpread = spread * 1.15f
+        val t = (step - 1f) / steps
+        val colour = base.copy(alpha = peakAlpha * (1f - t) * (1f - t))
+        val across = sheet.width + sideSpread * 2f
+        drawRect(colour, topLeft = Offset(sheet.left - sideSpread, sheet.top - topSpread), size = Size(across, topSpread - prevTop))
+        drawRect(colour, topLeft = Offset(sheet.left - sideSpread, sheet.bottom + prevBottom), size = Size(across, bottomSpread - prevBottom))
+        drawRect(colour, topLeft = Offset(sheet.left - sideSpread, sheet.top - prevTop), size = Size(sideSpread - prevSide, sheet.height + prevTop + prevBottom))
+        drawRect(colour, topLeft = Offset(sheet.right + prevSide, sheet.top - prevTop), size = Size(sideSpread - prevSide, sheet.height + prevTop + prevBottom))
+        prevTop = topSpread
+        prevSide = sideSpread
+        prevBottom = bottomSpread
     }
 }
 
