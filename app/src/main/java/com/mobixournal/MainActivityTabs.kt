@@ -149,6 +149,7 @@ internal fun MainActivity.snapshotActiveTab(p: EditorPane = pane) {
             // reading its file was last written at. Kept as an `or` so a tab that was already unsaved stays
             // unsaved even after it has been switched away from and back (the reload resets [savedAt]).
             unsavedEdits = it.unsavedEdits || view.edits != it.savedAt,
+            embedPdf = view.embedPdf,
             pdfPath = view.pdfSourceFile()?.absolutePath,
             // The resolver a paged `.mobix` reads its backgrounds through, captured like the PDF
             // path: the tab has to be able to hand the next canvas the same one.
@@ -230,6 +231,7 @@ internal fun MainActivity.showTab(tab: OpenTab, p: EditorPane = pane) {
     p.pendingSaveName = tab.title
     val pdf = tab.pdfPath?.let(::File)?.takeIf(File::exists)
     view.isReadOnly = tab.isReadOnly
+    view.embedPdf = tab.embedPdf
     // Backgrounds first: a paged `.mobix` resolves its PDF when a page names it, so the file the
     // tab recorded may be null while the resolver can still answer.
     view.setImageSources(tab.images)

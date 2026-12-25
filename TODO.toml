@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave"
-title = "Persist unsavedEdits/embedPdf in TabIndex and fix MirrorSync, afterSaved, and AutoSave tracking"
-description = "Encode and decode unsavedEdits (field 12, default false) and embedPdf (field 13, default true) in TabIndex, and sync embedPdf in MainActivityTabs showTab and snapshotActiveTab. Key MirrorSync pending map by docKey, mark mirrored tabs unsavedEdits = true on flush, and accept explicit docKey in adoptIdentity. In MainActivitySaves.afterSaved adopt identity using savedDocKey even if showing is null, propagate saved metadata/clean state across all panes matching savedDocKey, and sync saveFormat/pendingSaveName/persist on mirrored active panes. Add pure io/AutoSaveTracker.kt tracking per-tabId quiet timers, deduplicating mirrored docKey, resetting on live gestures, and clearing failed submissions; wire into MainActivityAutoSave across visible panes. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.TabIndexTest --tests com.mobixournal.panes.MirrorSyncTest --tests com.mobixournal.io.AutoSaveTrackerTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "critical"
-order = 73
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/tabs/TabIndex.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/panes/MirrorSync.kt", "app/src/main/java/com/mobixournal/MainActivitySaves.kt", "app/src/main/java/com/mobixournal/MainActivityAutoSave.kt", "app/src/test/java/com/mobixournal/tabs/TabIndexTest.kt", "app/src/test/java/com/mobixournal/panes/MirrorSyncTest.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"
 title = "Gate Split View living-element editors by paneIndex and clean up InlineTextEditor across tab/split transitions"
 description = "Add livingEditorPaneIndex, openMathBlockEditor, dismissLivingEditors, and isEditingLivingInPane to EditorUiState and pass paneIndex through LivingEditors, EditorRegions, SelectionActionAnchor, and SelectionBars. Gate all five living-element DialogPresence hosts in EditorRegions on ui.livingEditorPaneIndex == index. Resolve ui.pane(session.paneIndex) in EditorOverlays and commitAndCloseInlineText, clear stale ui.inlineTextSession inside InlineTextBoxOverlay onDispose, and add commitActiveInlineText. Add activeTabId to TabsUiState from MainActivityTabs and wire EditorPaneEditorsLifecycleEffect plus pre-toggle/pre-swap/pre-tab-switch inline text commit from EditorScreen. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.ui.LivingEditorsPaneGatingTest."

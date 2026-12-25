@@ -43,7 +43,9 @@ object TabIndex {
             append(escape(encodeImages(tab.images))).append(SEP)
             append(tab.scrollX).append(SEP)
             append(tab.scrollY).append(SEP)
-            append(tab.zoom).append('\n')
+            append(tab.zoom).append(SEP)
+            append(tab.unsavedEdits).append(SEP)
+            append(tab.embedPdf).append('\n')
         }
     }
 
@@ -81,6 +83,8 @@ object TabIndex {
                 scrollX = f.getOrNull(9)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: 0f,
                 scrollY = f.getOrNull(10)?.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f } ?: 0f,
                 zoom = f.getOrNull(11)?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: 1f,
+                unsavedEdits = f.getOrNull(12)?.toBooleanStrictOrNull() ?: false,
+                embedPdf = f.getOrNull(13)?.toBooleanStrictOrNull() ?: true,
             )
         }
         return TabSession(tabs, active.coerceIn(0, maxOf(0, tabs.size - 1)))

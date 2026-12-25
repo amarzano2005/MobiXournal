@@ -65,6 +65,21 @@ class TabIndexTest {
     }
 
     @Test
+    fun `unsavedEdits and embedPdf survive round trip and legacy records default safely`() {
+        val session = TabSession(
+            listOf(OpenTab("t1", "a.mobix", doc(), unsavedEdits = true, embedPdf = false)),
+            0,
+        )
+        val back = roundTrip(session).tabs.single()
+        assertEquals(true, back.unsavedEdits)
+        assertEquals(false, back.embedPdf)
+
+        val legacy = TabIndex.decode("active\t0\nt1\tone\t\tORIGINAL\t\t2\td1\tfalse\t\t0\t0\t1\n") { doc() }.tabs.single()
+        assertEquals(false, legacy.unsavedEdits)
+        assertEquals(true, legacy.embedPdf)
+    }
+
+    @Test
     fun `a per-tab viewport survives a round trip and old records default it`() {
         val session = TabSession(
             listOf(OpenTab("t1", "a.xopp", doc(), page = 3, scrollX = 12.5f, scrollY = 340f, zoom = 1.75f)),

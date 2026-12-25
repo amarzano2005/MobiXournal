@@ -120,4 +120,45 @@ class MirrorSyncTest {
         posted.single().run()
         assertSame("pending newer edit is not clobbered by adoptIdentity", newer, left.tabs.active!!.document)
     }
+
+    @Test
+    fun `two distinct mirrored docKeys flush without overwriting each other and mark dirty`() {
+        val left = pane()
+        val right = pane()
+        left.tabs.open(OpenTab("a1", "docA", doc(1.0), docKey = "key-A"))
+        right.tabs.open(OpenTab("b1", "docA", doc(1.0), docKey = "key-A"))
+        left.tabs.open(OpenTab("a2", "docB", doc(2.0), docKey = "key-B"))
+        right.tabs.open(OpenTab("b2", "docB", doc(2.0), docKey = "key-B"))
+        val posted = mutableListOf<Runnable>()
+        val sync = MirrorSync(listOf(left, right)) { posted += it }
+
+        val editedB = doc(20.0)
+        sync.propagate(left, editedB)
+        left.tabs.select(0) // switch active to key-A
+        val editedA = doc(10.0)
+        sync.propagate(left, editedA)
+
+        posted.single().run()
+        val rightA = right.tabs.tabs.first { it.docKey == "key-A" }
+        val rightB = right.tabs.tabs.first { it.docKey == "key-B" }
+        assertSame(editedA, rightA.document)
+        assertEquals(true, rightA.unsavedEdits)
+        assertSame(editedB, rightB.document)
+        assertEquals(true, rightB.unsavedEdits)
+    }
+
+    @Test
+    fun `adoptIdentity with explicit docKey updates background tabs even after active switched`() {
+        val (left, right, posted) = mirroredPanes()
+        val sync = MirrorSync(listOf(left, right)) { posted += it }
+        val snapshot = left.tabs.active!!.document
+        right.tabs.updateMatching({ it.id == "b" }) { it.copy(document = snapshot) }
+        val identified = doc(1.0).copy(documentId = "id-1")
+        left.tabs.open(OpenTab("other", "other", doc(5.0), docKey = "other-key"))
+
+        sync.adoptIdentity(left, snapshot, identified, docKey = "doc-1")
+
+        assertSame(identified, left.tabs.tabs.first { it.id == "a" }.document)
+        assertSame(identified, right.tabs.tabs.first { it.id == "b" }.document)
+    }
 }

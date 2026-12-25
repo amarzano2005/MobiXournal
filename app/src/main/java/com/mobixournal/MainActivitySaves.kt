@@ -65,7 +65,12 @@ private fun MainActivity.captureSave(format: SaveFormat = saveFormat, name: Stri
  * refusal a reader-pressed save can toast is not said for a write nobody asked for
  * (`docs/ui-modernization.md`).
  */
-internal fun MainActivity.saveDocument(uri: Uri, request: PendingSave? = captureSave(), quiet: Boolean = false) {
+internal fun MainActivity.saveDocument(
+    uri: Uri,
+    request: PendingSave? = captureSave(),
+    quiet: Boolean = false,
+    onFailure: () -> Unit = {},
+) {
     request ?: return
     // A portable copy is a hand-off file, never written in place: a Save As answered with a `.pmobix`
     // name is refused here rather than turning the export into a notebook someone keeps editing.
@@ -111,7 +116,10 @@ internal fun MainActivity.saveDocument(uri: Uri, request: PendingSave? = capture
         Triple(identified, encoded.uncompiled, readBack)
     }) { result ->
         SaveActivity.end()
-        result.onFailure { toast("Save failed: ${it.message}") }.onSuccess { (identified, uncompiled, readBack) ->
+        result.onFailure {
+            onFailure()
+            toast("Save failed: ${it.message}")
+        }.onSuccess { (identified, uncompiled, readBack) ->
             afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
             // Only a file that reads back **different** is a save that may be incomplete. A provider that
@@ -152,9 +160,10 @@ private fun MainActivity.afterSaved(
     val title = displayName(uri)
     // Flush any queued mirrored-pane edits first so document identity checks see the latest state.
     mirrors.flush()
+    val savedTab = owner.tabs.tabs.firstOrNull { it.id == request.tabId }
+    val savedDocKey = savedTab?.docKey
     val showing = owner.surface?.takeIf { owner.tabs.active?.id == request.tabId }
-    val currentDoc = showing?.toDocument()
-        ?: owner.tabs.tabs.firstOrNull { it.id == request.tabId }?.document
+    val currentDoc = showing?.toDocument() ?: savedTab?.document
     val decision = resolveAfterSave(
         isShowing = showing != null,
         editsChanged = showing != null && showing.edits != revision,
@@ -162,26 +171,37 @@ private fun MainActivity.afterSaved(
         docChanged = currentDoc != null && currentDoc !== snapshot,
         audioChanged = finalizedAudioVersion != audioRevision,
     )
-    if (request.format == SaveFormat.MOBIX && identified !== snapshot && decision.adoptOnCanvas && showing != null) {
-        showing.adoptIdentity(identified)
-        mirrors.adoptIdentity(owner, snapshot, identified)
+    if (request.format == SaveFormat.MOBIX && identified !== snapshot && decision.adoptOnCanvas) {
+        showing?.adoptIdentity(identified)
+        mirrors.adoptIdentity(owner, snapshot, identified, savedDocKey)
     }
-    owner.tabs.updateMatching({ it.id == request.tabId }) { tab ->
-        val tabUnchanged = if (showing != null) decision.adoptOnCanvas
-        else (tab.document === snapshot && finalizedAudioVersion == audioRevision)
-        tab.copy(
-            title = title,
-            uri = uri.toString(),
-            format = request.format,
-            document = if (tabUnchanged) identified else tab.document,
-            unsavedEdits = !tabUnchanged,
-            savedAt = if (showing != null && tabUnchanged) showing.edits else tab.savedAt,
-        )
+    val matchesSaved: (com.mobixournal.tabs.OpenTab) -> Boolean = { tab ->
+        tab.id == request.tabId || (savedDocKey != null && tab.docKey == savedDocKey)
     }
-    if (owner.tabs.active?.id == request.tabId) {
-        owner.saveFormat = request.format
-        owner.pendingSaveName = title
-        snapshotActiveTab(owner)
+    for (p in panes) {
+        var touched = false
+        p.tabs.updateMatching(matchesSaved) { tab ->
+            touched = true
+            val pShowing = p.surface?.takeIf { p.tabs.active?.id == tab.id }
+            val tabUnchanged = if (tab.id == request.tabId && showing != null) decision.adoptOnCanvas
+            else (tab.document === snapshot && finalizedAudioVersion == audioRevision)
+            tab.copy(
+                title = title,
+                uri = uri.toString(),
+                format = request.format,
+                document = if (tabUnchanged) identified else tab.document,
+                unsavedEdits = !tabUnchanged,
+                savedAt = if (pShowing != null && tabUnchanged) pShowing.edits else tab.savedAt,
+            )
+        }
+        val active = p.tabs.active
+        if (active != null && matchesSaved(active)) {
+            p.saveFormat = request.format
+            p.pendingSaveName = title
+            if (p === owner) snapshotActiveTab(p) else p.persist()
+        } else if (touched && p !== owner) {
+            p.persist()
+        }
     }
     tabsTick.value++
     owner.persist()
