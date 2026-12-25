@@ -31,8 +31,11 @@ pressure and its buttons but **no tilt or azimuth** (Compose 1.7.3 has no such a
 pen's own reading for the same contact — `TabletWintab.kt`'s packets, `TabletInk.kt`'s samples otherwise.
 
 What it decides: a press is held until it crosses the tap slop, so a **tap does not draw** (the tablet's
-"a tap leaves a dot" is one flag, `startOnDown`, and the tablet sets it); a **second finger** ends the
-stroke it interrupts and starts a pan; once a **pen** owns a gesture, a later finger is a resting palm
+"a tap leaves a dot" is one flag, `startOnDown`, and the tablet sets it); when a stationary pen or
+highlighter tap (`DOWN` → `UP` with no `MOVE`) completes with one sample, both shells expand it through
+`InkGeometry.ensureDotPoints` into a **2-point coincident round-cap stroke** matching desktop Xournal++
+dot storage so it renders visibly and round-trips through `.mobix`, `.xopp`, PDF, and SVG export. A
+**second finger** ends the stroke it interrupts and starts a pan; once a **pen** owns a gesture, a later finger is a resting palm
 and is ignored; an **eraser** contact is reported as a hit, and the split at that hit is `PageEraser`'s.
 The Android surface keeps the document-shaped half — page box, guide snapping, `StrokeSmoother`,
 hold-to-snap, the commit and its undo step — and the entry points the router does **not** own, each

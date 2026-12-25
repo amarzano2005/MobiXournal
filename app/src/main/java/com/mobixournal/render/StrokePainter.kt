@@ -105,6 +105,10 @@ class StrokePainter {
         canvas: Canvas, pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
     ) {
         paint.strokeWidth = (pts[0].width * scale).toFloat()
+        if (InkGeometry.isZeroLength(pts)) {
+            canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
+            return
+        }
         path.rewind()
         buildPath(pts, scale, offsetX, offsetY, close = false)
         canvas.drawPath(path, paint)
@@ -184,6 +188,10 @@ class StrokePainter {
     ) {
         val w = bandWidth(pts)
         paint.strokeWidth = w.toFloat() * scale
+        if (InkGeometry.isZeroLength(pts)) {
+            canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
+            return
+        }
         paint.pathEffect = dashEffect(lineStyle, w, scale)
         path.rewind()
         buildPath(pts, scale, offsetX, offsetY, close = false)
@@ -207,9 +215,13 @@ class StrokePainter {
     ) {
         setMultiply(paint)
         paint.strokeWidth = bandWidth(pts).toFloat() * scale
-        path.rewind()
-        buildPath(pts, scale, offsetX, offsetY, close = false)
-        canvas.drawPath(path, paint)
+        if (InkGeometry.isZeroLength(pts)) {
+            canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
+        } else {
+            path.rewind()
+            buildPath(pts, scale, offsetX, offsetY, close = false)
+            canvas.drawPath(path, paint)
+        }
         clearMultiply(paint)
     }
 

@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-stationary-stylus-dot-taps"
-title = "Fix #27 stationary stylus DOWN-UP dot taps dropped without MOVE"
-description = "Fix GitHub #27 where stationary stylus taps (ACTION_DOWN followed by ACTION_UP with zero MOVE events) drop 1-point strokes and draw or save nothing. (1) In app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt (commitCurrent) and app/src/main/java/com/mobixournal/render/DrawingSurfaceRouter.kt, when a completed pen or highlighter stroke has exactly one point from a stationary tap, synthesize a 2-point coincident stroke listOf(pt, pt) matching Xournal++ round-cap dot representation instead of discarding finalPts.size < 2, and ensure InkEvent.StrokeEnd commits and renders the dot. (2) In desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvasInput.kt, emit a 2-point coincident stroke for stationary pen taps instead of dropping zero-length strokes so Android and Desktop match. (3) Update docs/stylus.md to document stationary dot-tap storage. Verify with JVM unit tests for 2-point coincident dots across .mobix/.xopp round-trip and SVG/PDF export in :mobix-core:test plus :app:testDebugUnitTest, :desktop:test, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 60
-created = 2026-12-25
-tags = ["android", "desktop", "stylus", "issue-27"]
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceRouter.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/PageCanvasInput.kt", "docs/stylus.md"]
-reviewed = 2026-12-25
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "persist-keep-screen-on-and-fix-embedded-pdf-relink"
 title = "Fix #25 persist Keep screen on globally, resolve zipped XOPP PDFs, and re-link missing PDFs"
 description = "Resolve GitHub #25 and its follow-up PDF bugs. (1) Add keepScreenOn (default false) to app/src/main/java/com/mobixournal/ui/AppSettings.kt and app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt, expose a switch in app/src/main/java/com/mobixournal/ui/SettingsScreen.kt, and bind app/src/main/java/com/mobixournal/ui/EditorOverflowMenu.kt and EditorUiState.kt to the persisted setting so Keep screen on survives restarts and Activity recreation. (2) In mobix-core/src/main/java/com/mobixournal/format/XoppZip.kt, recognize embedded PDF entries by matching the PDF filename declared in content.xml (or a sole .pdf zip entry) instead of only bg.pdf, keeping bg.pdf compatibility. (3) In app/src/main/java/com/mobixournal/MainActivityDocuments.kt and app/src/main/java/com/mobixournal/io/DocumentReferences.kt, when a document has hasPdfBackground() == true and pdfSourceFile() == null (missingPdf), provide and route PDF re-link to attach the chosen PDF onto the existing PDF pages instead of appending N duplicate pages via appendPages. (4) Update docs/xopp-bridge.md and docs/guide-limitations.md in the same commit. Verify with JVM tests in :mobix-core:test (XoppZip non-bg.pdf resolution) and :app:testDebugUnitTest (keepScreenOn persistence/backup and missing-PDF re-link preserving page count), plus DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."

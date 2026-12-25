@@ -406,10 +406,10 @@ internal fun DrawingSurfaceView.commitCurrent() {
     }
     val kept = if (wasShaping) commitShapeToolFigure(shapeKind, raw) else figure != null && commitRecognisedFigure(figure, raw)
     if (kept) { render(); return }
-    val finalPts = magnetised(pts, wasShaping)
+    val finalPts = if (wasShaping) magnetised(pts, true) else InkGeometry.ensureDotPoints(magnetised(pts, false), tool)
     if (!wasShaping && tool == Tool.HIGHLIGHTER && commitMagneticHighlighter(finalPts)) return
     if (finalPts.size >= 2) {
-        if (!wasShaping && tool == Tool.PEN && (recognizeShapes || holdSnap.enabled)) {
+        if (!wasShaping && raw.size >= 2 && tool == Tool.PEN && (recognizeShapes || holdSnap.enabled)) {
             if ((figure == null || figure.kind == FigureKind.LINE) &&
                 tryCommitMultiStrokePolygon(ink.currentPage, raw)
             ) {

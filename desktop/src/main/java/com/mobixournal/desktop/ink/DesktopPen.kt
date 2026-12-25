@@ -220,10 +220,11 @@ fun strokeOf(
     samples: List<InkSample>,
     lineStyle: LineStyle = LineStyle.PLAIN,
 ): Stroke? {
-    if (samples.size < 2) return null
+    val expanded = com.mobixournal.render.InkGeometry.ensureDotPoints(samples, tool)
+    if (expanded.size < 2) return null
     val uniform = tool == Tool.HIGHLIGHTER
-    val start = samples.first().pointer.timeMs
-    val points = samples.map { sample ->
+    val start = expanded.first().pointer.timeMs
+    val points = expanded.map { sample ->
         StrokePoint(
             x = sample.x,
             y = sample.y,

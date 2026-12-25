@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-stationary-stylus-dot-taps"
+title = "Fix #27 stationary stylus DOWN-UP dot taps dropped without MOVE"
+description = "Fixed GitHub #27 (stationary stylus DOWN-UP dot taps dropped without MOVE): (1) Added shared InkGeometry.isZeroLength and InkGeometry.ensureDotPoints in mobix-core so single-sample pen and highlighter taps expand to 2-point coincident round-cap strokes matching desktop Xournal++; (2) Android DrawingSurfaceStrokes.kt expands single-point taps via InkGeometry.ensureDotPoints (guarding multi-stroke shape checks with raw.size >= 2) and StrokePainter.kt draws zero-length dots with canvas.drawPoint; (3) Desktop DesktopPen.kt (strokeOf) expands single-sample taps via InkGeometry.ensureDotPoints and PageView.kt draws zero-length dots with drawCircle; (4) Updated docs/stylus.md. Added DotTapTest (mobix-core: .xopp, .mobix, PdfPagePlan, SVG round-trip) and DotTapStrokeTest (desktop); both passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "desktop", "stylus", "issue-27"]
+design = "none: stylus dot-tap stroke commit and canvas dot rendering fix with no chrome or control changes"
+
+[[task]]
 id = "fix-tool-preset-color-leak-back-handler-and-backup-import"
 title = "Fix ToolPreset highlighter color leak, switchToolTo leaks, Plot back handler, and backup import"
 description = "Fixed four Android UI state and settings backup bugs: (1) ToolPreset.kt applyToSettings now updates highlighterColor instead of lastColor for Highlighter presets; (2) EditorUiState.kt switchToolTo restores pen color when moving from Highlighter to shape tools and restores pen color and width when moving from Highlighter to non-ink tools (Eraser, LaTeX, Text); (3) EditorBackHandler.kt dismisses ui.editingPlot on Back; (4) BackupSection.kt preserves hasSeenOnboarding on backup import and AppSettingsBackup.kt preserves fallback.gestureVariants when absent from JSON. Extended ToolPresetTest, ToolSwitchTest, and AppSettingsBackupTest; all passed alongside DocsGuardTest."

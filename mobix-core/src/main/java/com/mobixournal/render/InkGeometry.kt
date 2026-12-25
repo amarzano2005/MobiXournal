@@ -79,6 +79,21 @@ object InkGeometry {
         return pts.all { it.width == w }
     }
 
+    /** True when [pts] has at least one point and every vertex lies at the first coordinate. */
+    fun isZeroLength(pts: List<StrokePoint>): Boolean {
+        if (pts.isEmpty()) return false
+        val x0 = pts[0].x
+        val y0 = pts[0].y
+        return pts.all { it.x == x0 && it.y == y0 }
+    }
+
+    /**
+     * Expand a stationary 1-point pen/highlighter tap into a 2-point coincident stroke matching
+     * desktop Xournal++ round-cap dot storage; all other point lists are returned unchanged.
+     */
+    fun <T> ensureDotPoints(pts: List<T>, tool: Tool): List<T> =
+        if (pts.size == 1 && (tool == Tool.PEN || tool == Tool.HIGHLIGHTER)) listOf(pts[0], pts[0]) else pts
+
     /** A highlighter is uniform-width; use the mean vertex width so odd inputs still render sanely. */
     fun bandWidth(pts: List<StrokePoint>): Double =
         if (pts.isEmpty()) 0.0 else pts.sumOf { it.width } / pts.size

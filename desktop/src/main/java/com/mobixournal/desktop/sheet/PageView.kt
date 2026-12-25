@@ -469,6 +469,15 @@ internal fun DrawScope.drawStrokeShapes(
     if (stroke.tool == Tool.HIGHLIGHTER) {
         // One translucent band, multiplied into the paper: the marker reads over ink instead of
         // veiling it, exactly as the Android painter's `drawBand` does.
+        if (InkGeometry.isZeroLength(pts)) {
+            drawCircle(
+                color = color,
+                radius = ((shapes.bandWidthPx ?: 1f) / 2f).coerceAtLeast(0.5f),
+                center = Offset((pts[0].x * scale).toFloat(), (pts[0].y * scale).toFloat()),
+                blendMode = BlendMode.Multiply,
+            )
+            return
+        }
         drawPath(
             shapes.polyline,
             color,
@@ -484,6 +493,14 @@ internal fun DrawScope.drawStrokeShapes(
 
     if (shapes.taper == null) {
         val widthPt = pts.first().width
+        if (InkGeometry.isZeroLength(pts)) {
+            drawCircle(
+                color = color,
+                radius = ((widthPt * scale) / 2.0).toFloat().coerceAtLeast(0.5f),
+                center = Offset((pts[0].x * scale).toFloat(), (pts[0].y * scale).toFloat()),
+            )
+            return
+        }
         drawPath(
             shapes.polyline,
             color,
