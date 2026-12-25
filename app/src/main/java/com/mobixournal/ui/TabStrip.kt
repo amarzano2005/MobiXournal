@@ -99,6 +99,8 @@ data class TabsUiState(
      */
     val dotColors: List<Int?> = emptyList(),
     val activeIndex: Int = 0,
+    /** Stable id of the active tab in this pane, used to dismiss stale pane-scoped editors on switch. */
+    val activeTabId: String? = null,
     /**
      * 0-based pane this session belongs to, and how many panes are on screen. In split view the
      * header draws one strip per pane and each one carries a badge with its number, so a chip is

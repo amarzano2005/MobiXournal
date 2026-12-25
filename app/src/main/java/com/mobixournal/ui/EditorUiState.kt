@@ -136,6 +136,8 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         private set
     /** The existing [MathBlockElement] whose formula dialog is open, or null when none is. */
     var editingMathBlock by mutableStateOf<com.mobixournal.format.model.MathBlockElement?>(null)
+    /** Which pane owns the currently open living-element editor (plot/table/circuit/shape/math). */
+    var livingEditorPaneIndex by mutableStateOf(0)
     /**
      * The page whose **bookmark editor** is open (0-based), or null when none is. Opening it for a
      * page that has no bookmark adds one; opening it for a bookmarked page edits or deletes that one.
@@ -315,19 +317,22 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
     }
 
     /** Open the anchored plot inspector on [plot] as a **fresh** session (new state, anchored anew). */
-    fun openPlotInspector(plot: com.mobixournal.format.model.PlotElement) {
+    fun openPlotInspector(plot: com.mobixournal.format.model.PlotElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
         editingPlot = plot
         plotInspectorSession++
     }
 
     /** Open the anchored circuit inspector on [circuit] as a **fresh** session (new state, anchored anew). */
-    fun openCircuitInspector(circuit: com.mobixournal.format.model.CircuitElement) {
+    fun openCircuitInspector(circuit: com.mobixournal.format.model.CircuitElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
         editingCircuit = circuit
         circuitInspectorSession++
     }
 
     /** Open the anchored shape inspector on [shape] as a **fresh** session (new state, anchored anew). */
-    fun openShapeInspector(shape: com.mobixournal.format.model.ParametricShapeElement) {
+    fun openShapeInspector(shape: com.mobixournal.format.model.ParametricShapeElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
         editingShape = shape
         shapeInspectorSession++
     }
@@ -337,10 +342,34 @@ class EditorUiState(tool: EditorTool, color: Int, width: Float, highlighterColor
         table: com.mobixournal.format.model.TableElement,
         row: Int = 0,
         col: Int = 0,
+        paneIndex: Int = 0,
     ) {
+        livingEditorPaneIndex = paneIndex
         editingTableCell = EditingTableCell(table, row, col)
         tableInspectorSession++
     }
+
+    /** Open the formula dialog for [block] anchored to [paneIndex]. */
+    fun openMathBlockEditor(block: com.mobixournal.format.model.MathBlockElement, paneIndex: Int = 0) {
+        livingEditorPaneIndex = paneIndex
+        editingMathBlock = block
+    }
+
+    /** Dismiss open living-element editors (for all panes when [paneIndex] is null, else only that pane). */
+    fun dismissLivingEditors(paneIndex: Int? = null) {
+        if (paneIndex != null && livingEditorPaneIndex != paneIndex) return
+        editingPlot = null
+        editingTableCell = null
+        editingCircuit = null
+        editingShape = null
+        editingMathBlock = null
+    }
+
+    /** True while [paneIndex] hosts any open living-element editor or inline text session. */
+    fun isEditingLivingInPane(paneIndex: Int): Boolean =
+        ((editingTableCell != null || editingPlot != null || editingCircuit != null ||
+            editingShape != null || editingMathBlock != null) && livingEditorPaneIndex == paneIndex) ||
+            inlineTextSession?.paneIndex == paneIndex
 
     /** The pane the toolbar and overlays drive. */
     fun pane(active: Int): PaneState = panes[active.coerceIn(panes.indices)]

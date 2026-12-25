@@ -54,6 +54,7 @@ internal fun MainActivity.tabsUiState(p: EditorPane): TabsUiState {
         canSave = p.tabs.active?.let { !it.isReadOnly && (it.uri == null || it.unsavedEdits) } == true,
         dotColors = p.tabs.tabs.map { dots[it.docKey] },
         activeIndex = p.tabs.activeIndex,
+        activeTabId = p.tabs.active?.id,
         // Split view shows one strip lane per pane, so a strip has to know whose it is: the badge
         // names the pane, and the focused one wears the accent (see `TabsUiState`).
         paneIndex = index.coerceAtLeast(0),

@@ -1164,7 +1164,7 @@ private fun DrawingSurfaceView.bindEditorActions(
             // A formula under the LaTeX slot's tap is **picked**, not stacked on (`openPlacedTex`): the slot
             // stays in hand after it places, so the tap that means "this one" opens that formula's editor
             // instead of asking for the source a second time.
-            PlaceKind.TEX -> if (!ui.openPlacedTex(placement)) ui.texPlacement = placement
+            PlaceKind.TEX -> if (!ui.openPlacedTex(placement, paneIndex = index)) ui.texPlacement = placement
             PlaceKind.IMAGE -> onPickImage(placement)
             // The **Plot** slot's press on paper: the box the graph dialog fills. A press on a plot it made
             // never reaches here — that press is the pick, which selects the plot on the way down
@@ -1174,7 +1174,7 @@ private fun DrawingSurfaceView.bindEditorActions(
     }
     onLivingDoubleTap = { target ->
         onActivePane(index)
-        ui.openLivingEditor(target)
+        ui.openLivingEditor(target, paneIndex = index)
     }
     textEdits.onTextDoubleTap = { pageIndex, element ->
         onActivePane(index)
@@ -1243,8 +1243,7 @@ fun EditorPaneView(
             // tool and style the chrome is showing (see [applyLiveStyle]).
             state.surface?.applyLiveStyle(ui)
             // Request focus so key events arrive only when we are not editing an element or searching
-            if (ui.editingCircuit == null && ui.editingPlot == null && ui.editingTableCell == null &&
-                ui.editingShape == null && ui.inlineTextSession == null && !state.searchOpen) state.surface?.requestFocus()
+            if (!ui.isEditingLivingInPane(index) && !state.searchOpen) state.surface?.requestFocus()
         }
     }
     val insetPadding = ApplyPaneChromeInsets(state, index)
@@ -1368,13 +1367,13 @@ fun EditorPaneView(
                     imeBottomPx = imeBottomPx,
                 )
             }
-            DialogPresence(ui.editingPlot != null) {
+            DialogPresence(ui.editingPlot != null && ui.livingEditorPaneIndex == index) {
                 PlotInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
-            DialogPresence(ui.editingTableCell != null) {
+            DialogPresence(ui.editingTableCell != null && ui.livingEditorPaneIndex == index) {
                 TableEditorHost(ui = ui, pane = state, canvasSizePx = canvasSizePx, modifier = Modifier.fillMaxSize(), safeInsets = insetPadding)
             }
-            DialogPresence(ui.editingMathBlock != null) {
+            DialogPresence(ui.editingMathBlock != null && ui.livingEditorPaneIndex == index) {
                 val block = rememberClosingArgument(ui.editingMathBlock) ?: return@DialogPresence
                 LatexDialog(
                     initial = block.source,
@@ -1389,10 +1388,10 @@ fun EditorPaneView(
                     onDismiss = { ui.editingMathBlock = null },
                 )
             }
-            DialogPresence(ui.editingShape != null) {
+            DialogPresence(ui.editingShape != null && ui.livingEditorPaneIndex == index) {
                 ShapeEditorHost(ui, state, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
-            DialogPresence(ui.editingCircuit != null) {
+            DialogPresence(ui.editingCircuit != null && ui.livingEditorPaneIndex == index) {
                 CircuitInspectorAnchor(state, ui, canvasSizePx, Modifier.fillMaxSize(), insetPadding)
             }
         }

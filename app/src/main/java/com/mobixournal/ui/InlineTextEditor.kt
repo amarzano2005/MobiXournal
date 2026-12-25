@@ -296,14 +296,15 @@ internal class InlineTextBoxState(
     }
 }
 
-/** Commit [state] into [pane] and close the active [EditorUiState.inlineTextSession]. */
+/** Commit [state] into the session's owning pane and close [EditorUiState.inlineTextSession]. */
 internal fun commitAndCloseInlineText(
     ui: EditorUiState,
-    pane: PaneState,
+    @Suppress("UNUSED_PARAMETER") pane: PaneState,
     session: InlineTextSession,
     state: InlineTextBoxState,
 ) {
-    val surface = pane.surface
+    val targetPane = ui.pane(session.paneIndex)
+    val surface = targetPane.surface
     val edited = state.toTextElement()
     if (session.existing == null && edited != null) {
         state.updateDefaults(ui.textDefaults)
@@ -315,6 +316,21 @@ internal fun commitAndCloseInlineText(
     }
     ui.inlineTextSession = null
     ui.activeInlineTextState = null
+}
+
+/** Commit (or discard if no Compose state is mounted) the active inline text session for [paneIndex]. */
+internal fun commitActiveInlineText(ui: EditorUiState, paneIndex: Int? = null) {
+    val session = ui.inlineTextSession ?: return
+    if (paneIndex != null && session.paneIndex != paneIndex) return
+    val state = ui.activeInlineTextState
+    val targetPane = ui.pane(session.paneIndex)
+    if (state != null) {
+        commitAndCloseInlineText(ui, targetPane, session, state)
+    } else {
+        targetPane.surface?.setHiddenTextElement(null)
+        ui.inlineTextSession = null
+        ui.activeInlineTextState = null
+    }
 }
 
 /**
@@ -344,6 +360,7 @@ internal fun BoxScope.InlineTextBoxOverlay(
             surface.setInlineTextOverlayActive(false)
             surface.setHiddenTextElement(null)
             if (ui.activeInlineTextState === state) ui.activeInlineTextState = null
+            if (ui.inlineTextSession?.id == session.id) ui.inlineTextSession = null
         }
     }
 

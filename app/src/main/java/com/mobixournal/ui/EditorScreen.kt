@@ -352,6 +352,10 @@ fun EditorScreen(
     val ui = rememberEditorUiState(settings)
     ui.onStartImageInsert = onStartImageSource
     val pane = ui.pane(activePane)
+    val safeTabs = wrapTabsWithInlineCommit(ui, tabs)
+    val safeToggleSplit = { commitActiveInlineText(ui); onToggleSplitView() }
+    val safeSwapPanes = { commitActiveInlineText(ui); onSwapPanes() }
+    EditorPaneEditorsLifecycleEffect(ui, splitView, tabs)
 
     // Page bookmarks: loaded per document, persisted on every edit, handed on as the canvas's paint flags.
     val context = LocalContext.current
@@ -388,8 +392,8 @@ fun EditorScreen(
             // per-frame recomposition of the editor body.
             val insetController = remember { ChromeInsetController() }
             CompositionLocalProvider(LocalChromeInsetController provides insetController, LocalEyedropperLauncher provides { onPicked, onCancelled -> ui.eyedropper = EyedropperSession(onPicked, onCancelled) }) {
-                val activeTabs = tabs[activePane.coerceIn(tabs.indices)]
-                val nothingOpen = windowIsEmpty(tabs, splitView)
+                val activeTabs = safeTabs[activePane.coerceIn(safeTabs.indices)]
+                val nothingOpen = windowIsEmpty(safeTabs, splitView)
                 val splitProgress = animateFloatAsState(
                     targetValue = if (splitView && !nothingOpen) 1f else 0f,
                     animationSpec = splitTransitionSpring(),
@@ -417,10 +421,10 @@ fun EditorScreen(
                             ui = ui, pane = pane, settings = settings, onSettingsChange = onSettingsChange,
                             audioProvider = audioProvider, splitView = splitView,
                             splitProgressProvider = { splitProgress.value },
-                            onToggleSplitView = onToggleSplitView, onSwapPanes = onSwapPanes,
+                            onToggleSplitView = safeToggleSplit, onSwapPanes = safeSwapPanes,
                             onActivePane = onActivePane, onSurfaceCreated = onSurfaceCreated, onSurfaceDisposed = onSurfaceDisposed,
-                            onPickImage = onPickImage, paneTabs = tabs,
-                            tabCounts = tabs.map { it.titles.size },
+                            onPickImage = onPickImage, paneTabs = safeTabs,
+                            tabCounts = safeTabs.map { it.titles.size },
                             paneEntry = { paneModifier ->
                                 PaneEntry(recents, onNewDocument, onOpen, onOpenRecent, onRemoveRecent, onRestoreSession, paneModifier)
                             },
@@ -436,13 +440,13 @@ fun EditorScreen(
                                 topBar(ui, pane, activeTabs)
                             } else {
                                 EditorTopBarAudioHost(
-                                    ui = ui, pane = pane, activeTabs = activeTabs, paneTabs = tabs,
+                                    ui = ui, pane = pane, activeTabs = activeTabs, paneTabs = safeTabs,
                                     settings = settings, onSettingsChange = onSettingsChange,
                                     onOpen = onOpen, onNewTab = { activeTabs.onNew() }, onSave = onSave,
                                     onImportPdf = onImportPdf, onExportPagePng = onExportPagePng,
                                     onExportPageSvg = onExportPageSvg, onSavePortableCopy = onSavePortableCopy,
                                     onShare = onShare, onSaveAsFormat = { format -> onSaveAs(currentSaveName(), format) },
-                                    splitView = splitView, onToggleSplitView = onToggleSplitView,
+                                    splitView = splitView, onToggleSplitView = safeToggleSplit,
                                     splitProgressProvider = { splitProgress.value },
                                     audioProvider = audioProvider,
                                 )

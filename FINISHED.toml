@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"
+title = "Gate Split View living-element editors by paneIndex and clean up InlineTextEditor across tab/split transitions"
+description = "Added livingEditorPaneIndex, openMathBlockEditor, dismissLivingEditors, and isEditingLivingInPane to EditorUiState and threaded paneIndex through LivingEditors, EditorRegions, SelectionActionAnchor, and SelectionBars. Gated all five living-element DialogPresence hosts in EditorRegions on ui.livingEditorPaneIndex == index. Updated EditorOverlays and commitAndCloseInlineText to always resolve ui.pane(session.paneIndex), cleared stale ui.inlineTextSession inside InlineTextBoxOverlay onDispose, and added commitActiveInlineText. Added activeTabId to TabsUiState (from MainActivityTabs) and wired EditorPaneEditorsLifecycleEffect plus wrapTabsWithInlineCommit and pre-toggle/pre-swap inline text commits from EditorScreen (700/700 lines). Added LivingEditorsPaneGatingTest; targeted :app:testGithubDebugUnitTest passed."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "material: existing FloatingSurface and DialogPresence wrappers unchanged; states: idle, editing, pane-switch, tab-switch, and split-exit states verified across both panes; parity: single-pane and split-pane living-editor anchoring aligned with no duplicate dialogs"
+
+[[task]]
 id = "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave"
 title = "Persist unsavedEdits/embedPdf in TabIndex and fix MirrorSync, afterSaved, and AutoSave tracking"
 description = "Encoded/decoded unsavedEdits (field 12, default false) and embedPdf (field 13, default true) in TabIndex and synced embedPdf in MainActivityTabs.showTab and snapshotActiveTab. Refactored MirrorSync to key pending edits by docKey, mark mirrored tabs unsavedEdits = true on flush, and take an explicit docKey in adoptIdentity. Updated MainActivitySaves.afterSaved to adopt identities using savedDocKey even when showing is null, propagate saved metadata/clean state across all panes holding savedDocKey, sync saveFormat/pendingSaveName/persist on mirrored active panes, and expose an onFailure hook. Added pure AutoSaveTracker (io/AutoSaveTracker.kt) tracking per-tabId quiet timers, deduplicating mirrored docKeys, resetting on live gestures, and retrying after failed writes, wired across visible panes in MainActivityAutoSave. Extended TabIndexTest and MirrorSyncTest and added AutoSaveTrackerTest; targeted :app:testGithubDebugUnitTest passed."

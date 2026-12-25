@@ -35,8 +35,8 @@ internal fun PaneSelectionBars(
     safeInsets: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
-    val editingLiving = ui.editingTableCell != null || ui.editingPlot != null ||
-        ui.editingCircuit != null || ui.editingShape != null || ui.inlineTextSession != null
+    val paneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
+    val editingLiving = ui.isEditingLivingInPane(paneIndex)
     // Selection bar and paste-only stand-in are separate floating surfaces in different places
     // (selection rect vs bottom-centre), so each owns its own DialogPresence and never jumps or
     // snaps width across the canvas when transitioning between the two states.

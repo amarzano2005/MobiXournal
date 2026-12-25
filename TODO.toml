@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup"
-title = "Gate Split View living-element editors by paneIndex and clean up InlineTextEditor across tab/split transitions"
-description = "Add livingEditorPaneIndex, openMathBlockEditor, dismissLivingEditors, and isEditingLivingInPane to EditorUiState and pass paneIndex through LivingEditors, EditorRegions, SelectionActionAnchor, and SelectionBars. Gate all five living-element DialogPresence hosts in EditorRegions on ui.livingEditorPaneIndex == index. Resolve ui.pane(session.paneIndex) in EditorOverlays and commitAndCloseInlineText, clear stale ui.inlineTextSession inside InlineTextBoxOverlay onDispose, and add commitActiveInlineText. Add activeTabId to TabsUiState from MainActivityTabs and wire EditorPaneEditorsLifecycleEffect plus pre-toggle/pre-swap/pre-tab-switch inline text commit from EditorScreen. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.ui.LivingEditorsPaneGatingTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "critical"
-order = 74
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/ui/EditorUiState.kt", "app/src/main/java/com/mobixournal/ui/LivingEditors.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/main/java/com/mobixournal/ui/SelectionActionAnchor.kt", "app/src/main/java/com/mobixournal/ui/SelectionBars.kt", "app/src/main/java/com/mobixournal/ui/EditorOverlays.kt", "app/src/main/java/com/mobixournal/ui/InlineTextEditor.kt", "app/src/main/java/com/mobixournal/ui/TabStrip.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/ui/EditorScreen.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-io-storage-and-mobix-concurrency-bugs"
 title = "Scope (Wave 3): I/O atomicity, storage locking, and .mobix session concurrency bugs"
 description = "Investigate exact thread ownership and file locking invariants, then break into atomic child tasks covering: (1) missing @Synchronized on MobixPagedReader.getPage() (currently placed on cachedPage) racing on access-ordered LinkedHashMap; (2) TabStore UI-thread adopt() racing with EditorPane.writer save() sweep and non-atomic session.index writeText(); (3) PdfStore unsynchronized non-atomic index.tsv and pinned.tsv writes; (4) prunePdfCache() checking only backgroundWorkCount and racing with show() hydration, EditorPane.writer, previewWorker, and audio Dispatchers.IO; (5) MobixOpenSessions duplicate-open sources[docId] clobber deleting active staged files and Save As .xopp deleting live .mobix snapshots; (6) DocumentIo dead SAF conflict-sibling probe and pre-merge .bak snapshot copy; (7) UriStaging, DocumentIo, and MainActivityPortableCopy staging temp-file cleanup on failure. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."

@@ -146,10 +146,8 @@ fun SelectionActionAnchor(
     modifier: Modifier = Modifier,
 ) {
     val surface = pane.surface
-    val isLiveSelection = pane.selectionRect != null &&
-        ui.editingTableCell == null && ui.editingPlot == null &&
-        ui.editingCircuit == null && ui.editingShape == null &&
-        ui.inlineTextSession == null
+    val paneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
+    val isLiveSelection = pane.selectionRect != null && !ui.isEditingLivingInPane(paneIndex)
     val rect = com.mobixournal.ui.theme.rememberClosingArgument(pane.selectionRect) ?: return
     val canPaste = com.mobixournal.ui.theme.rememberClosingArgument(
         canPasteOnCanvas(pane, ui).takeIf { isLiveSelection },
@@ -195,17 +193,16 @@ fun SelectionActionAnchor(
         onReStyle = if (onlyHighlighters) null else ({ style -> surface?.restyleSelection(null, null, lineStyle = style) }),
         currentLineStyle = styleSummary.lineStyle,
         canEditShape = caps.canEditShape,
-        onEditShape = { surface?.singleSelectedShape()?.let { ui.openShapeInspector(it) } },
+        onEditShape = { surface?.singleSelectedShape()?.let { ui.openShapeInspector(it, paneIndex) } },
         canEditPlot = caps.canEditPlot,
-        onEditPlot = { surface?.singleSelectedPlot()?.let { ui.openPlotInspector(it) } },
+        onEditPlot = { surface?.singleSelectedPlot()?.let { ui.openPlotInspector(it, paneIndex) } },
         canEditTable = caps.canEditTable,
-        onEditTable = { surface?.singleSelectedTable()?.let { ui.openTableInspector(it, 0, 0) } },
+        onEditTable = { surface?.singleSelectedTable()?.let { ui.openTableInspector(it, 0, 0, paneIndex) } },
         canEditCircuit = caps.canEditCircuit,
-        onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it) } },
+        onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it, paneIndex) } },
         canEditText = caps.canEditText,
         onEditText = {
             if (selectedText != null && selectedTextPage != null) {
-                val paneIndex = ui.panes.indexOf(pane).coerceAtLeast(0)
                 ui.openInlineText(
                     selectedTextPage, selectedText.x, selectedText.y, selectedText,
                     openedFromSelect = true, paneIndex = paneIndex,
