@@ -317,6 +317,8 @@ fun EditorScreen(
     onStartImageSource: (ImageInsertSource) -> Unit = {},
     /** A pane's canvas has just been built: its index, then the view. */
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
+    /** A pane's canvas was disposed (e.g. exiting Split View). */
+    onSurfaceDisposed: (Int, DrawingSurfaceView) -> Unit = { _, _ -> },
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
     audioProvider: @Composable () -> AudioUiState = { AudioUiState() },
@@ -416,7 +418,7 @@ fun EditorScreen(
                             audioProvider = audioProvider, splitView = splitView,
                             splitProgressProvider = { splitProgress.value },
                             onToggleSplitView = onToggleSplitView, onSwapPanes = onSwapPanes,
-                            onActivePane = onActivePane, onSurfaceCreated = onSurfaceCreated,
+                            onActivePane = onActivePane, onSurfaceCreated = onSurfaceCreated, onSurfaceDisposed = onSurfaceDisposed,
                             onPickImage = onPickImage, paneTabs = tabs,
                             tabCounts = tabs.map { it.titles.size },
                             paneEntry = { paneModifier ->
@@ -588,6 +590,7 @@ private fun EditorBody(
     onSwapPanes: () -> Unit,
     onActivePane: (Int) -> Unit,
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
+    onSurfaceDisposed: (Int, DrawingSurfaceView) -> Unit,
     onPickImage: (Placement) -> Unit,
     paneTabs: List<TabsUiState>,
     tabCounts: List<Int>,
@@ -605,6 +608,7 @@ private fun EditorBody(
     val latestOnSettingsChange = rememberUpdatedState(onSettingsChange)
     val latestOnActivePane = rememberUpdatedState(onActivePane)
     val latestOnSurfaceCreated = rememberUpdatedState(onSurfaceCreated)
+    val latestOnSurfaceDisposed = rememberUpdatedState(onSurfaceDisposed)
     val latestOnPickImage = rememberUpdatedState(onPickImage)
     val latestTabCounts = rememberUpdatedState(tabCounts)
     val latestPaneEntry = rememberUpdatedState(paneEntry)
@@ -617,6 +621,7 @@ private fun EditorBody(
             onSettingsChange = latestOnSettingsChange.value,
             onActivePane = latestOnActivePane.value,
             onSurfaceCreated = latestOnSurfaceCreated.value,
+            onSurfaceDisposed = latestOnSurfaceDisposed.value,
             onPickImage = latestOnPickImage.value,
             emptyEntry = latestPaneEntry.value.takeIf {
                 latestSplitView.value && latestTabCounts.value.getOrNull(index) == 0

@@ -3,6 +3,7 @@ package com.mobixournal
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -27,14 +28,19 @@ private const val CANCELLED_TOAST = "Image insert cancelled: the original tab is
  */
 internal class ImageInsertController(private val activity: MainActivity) {
     private data class ActiveRequest(
-        val owner: EditorPane,
+        val paneIndex: Int,
         val tabId: String?,
         val pageIndex: Int?,
-        val centerPt: Pair<Double, Double>? = null,
-    )
+        val centerXPt: Double? = null,
+        val centerYPt: Double? = null,
+    ) {
+        val centerPt: Pair<Double, Double>?
+            get() = if (centerXPt != null && centerYPt != null) centerXPt to centerYPt else null
+    }
 
     private var activeRequest: ActiveRequest? = null
     private var pendingCameraFile: File? = null
+    private var pendingDelivery: Pair<ActiveRequest, ByteArray>? = null
 
     private val galleryLauncher = activity.registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -54,9 +60,54 @@ internal class ImageInsertController(private val activity: MainActivity) {
         begin(DEFAULT_IMAGE_INSERT_SOURCE, placement.pageIndex, placement.xPt to placement.yPt)
     }
 
+    fun saveState(outState: Bundle) {
+        val req = activeRequest ?: return
+        outState.putBoolean(KEY_HAS_REQUEST, true)
+        outState.putInt(KEY_PANE_INDEX, req.paneIndex)
+        outState.putString(KEY_TAB_ID, req.tabId)
+        outState.putBoolean(KEY_HAS_PAGE, req.pageIndex != null)
+        req.pageIndex?.let { outState.putInt(KEY_PAGE_INDEX, it) }
+        outState.putBoolean(KEY_HAS_CENTER, req.centerXPt != null && req.centerYPt != null)
+        if (req.centerXPt != null && req.centerYPt != null) {
+            outState.putDouble(KEY_CENTER_X, req.centerXPt)
+            outState.putDouble(KEY_CENTER_Y, req.centerYPt)
+        }
+        pendingCameraFile?.absolutePath?.let { outState.putString(KEY_CAMERA_PATH, it) }
+    }
+
+    fun restoreState(savedInstanceState: Bundle?) {
+        if (savedInstanceState?.getBoolean(KEY_HAS_REQUEST) != true) return
+        val pageIndex = if (savedInstanceState.getBoolean(KEY_HAS_PAGE)) {
+            savedInstanceState.getInt(KEY_PAGE_INDEX)
+        } else null
+        val hasCenter = savedInstanceState.getBoolean(KEY_HAS_CENTER)
+        activeRequest = ActiveRequest(
+            paneIndex = savedInstanceState.getInt(KEY_PANE_INDEX, 0),
+            tabId = savedInstanceState.getString(KEY_TAB_ID),
+            pageIndex = pageIndex,
+            centerXPt = if (hasCenter) savedInstanceState.getDouble(KEY_CENTER_X) else null,
+            centerYPt = if (hasCenter) savedInstanceState.getDouble(KEY_CENTER_Y) else null,
+        )
+        pendingCameraFile = savedInstanceState.getString(KEY_CAMERA_PATH)?.let(::File)
+    }
+
+    fun flushPending() {
+        val (request, bytes) = pendingDelivery ?: return
+        val owner = resolveOwner(request) ?: run {
+            pendingDelivery = null
+            activity.toast(CANCELLED_TOAST)
+            return
+        }
+        val tab = request.tabId?.let { id -> owner.tabs.tabs.firstOrNull { it.id == id } } ?: owner.tabs.active
+        if (owner.surface == null || (tab != null && (!tab.hydrated || tab.opening))) return
+        pendingDelivery = null
+        deliverNow(owner, request, bytes)
+    }
+
     private fun begin(source: ImageInsertSource, pageIndex: Int?, centerPt: Pair<Double, Double>?) {
         val owner = activity.pane
-        activeRequest = ActiveRequest(owner, owner.tabs.active?.id, pageIndex, centerPt)
+        val paneIndex = activity.panes.indexOf(owner).coerceAtLeast(0)
+        activeRequest = ActiveRequest(paneIndex, owner.tabs.active?.id, pageIndex, centerPt?.first, centerPt?.second)
         when (source) {
             ImageInsertSource.GALLERY -> galleryLauncher.launch(arrayOf("image/*"))
             ImageInsertSource.CAMERA -> launchCamera()
@@ -113,14 +164,40 @@ internal class ImageInsertController(private val activity: MainActivity) {
         )
     }
 
+    private fun resolveOwner(request: ActiveRequest): EditorPane? =
+        activity.ownerPaneForTab(request.tabId) ?: activity.panes.getOrNull(request.paneIndex)
+
     private fun deliver(request: ActiveRequest, bytes: ByteArray) {
-        activity.admitImage(request.owner, request.tabId) { surface ->
+        val owner = resolveOwner(request)
+        if (owner == null) {
+            activity.toast(CANCELLED_TOAST)
+            return
+        }
+        val tab = request.tabId?.let { id -> owner.tabs.tabs.firstOrNull { it.id == id } } ?: owner.tabs.active
+        if (owner.surface == null || (tab != null && (!tab.hydrated || tab.opening))) {
+            pendingDelivery = request to bytes
+            return
+        }
+        deliverNow(owner, request, bytes)
+    }
+
+    private fun deliverNow(owner: EditorPane, request: ActiveRequest, bytes: ByteArray) {
+        activity.admitImage(owner, request.tabId) { surface ->
             surface.insertImageCentered(bytes, request.pageIndex, request.centerPt)
         }
     }
 
     private companion object {
         const val CAMERA_DIR = "camera"
+        const val KEY_HAS_REQUEST = "imageInsert.hasRequest"
+        const val KEY_PANE_INDEX = "imageInsert.paneIndex"
+        const val KEY_TAB_ID = "imageInsert.tabId"
+        const val KEY_HAS_PAGE = "imageInsert.hasPage"
+        const val KEY_PAGE_INDEX = "imageInsert.pageIndex"
+        const val KEY_HAS_CENTER = "imageInsert.hasCenter"
+        const val KEY_CENTER_X = "imageInsert.centerX"
+        const val KEY_CENTER_Y = "imageInsert.centerY"
+        const val KEY_CAMERA_PATH = "imageInsert.cameraPath"
     }
 }
 

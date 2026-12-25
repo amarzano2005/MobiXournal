@@ -83,14 +83,14 @@ internal class EntryRecents(private val context: Context) {
 
 /** The cards to draw, or nothing of the last run once its offer is no longer valid. */
 internal fun MainActivity.entryCards(): List<RecentNotebook> =
-    entryRecents.cards(offered = pane.holdsPreviousSession)
+    entryRecents.cards(offered = panes.first().holdsPreviousSession)
 
 /** The restore door's action, or null when there is no unclaimed session to bring back. */
 internal fun MainActivity.restoreDoor(): (() -> Unit)? =
-    entryRecents.previous.value?.takeIf { pane.holdsPreviousSession }?.let { { restoreLastSession() } }
+    entryRecents.previous.value?.takeIf { panes.first().holdsPreviousSession }?.let { { restoreLastSession() } }
 
 /**
- * Read the session the last run left in the focused pane **without opening it**.
+ * Read the session the last run left in the primary (left) pane **without opening it**.
  *
  * Only the index is read (`TabStore.load` — no document is parsed), so this is cheap enough for the
  * launch path. It arms [com.mobixournal.panes.EditorPane.holdsPreviousSession] at the same time: until
@@ -98,11 +98,12 @@ internal fun MainActivity.restoreDoor(): (() -> Unit)? =
  * is offering — an empty write would sweep every snapshot that session names away.
  */
 internal fun MainActivity.readPreviousSession() {
-    if (pane.tabs.isEmpty) {
-        val session = runCatching { pane.store.load() }.getOrNull()
+    val left = panes.first()
+    if (left.tabs.isEmpty) {
+        val session = runCatching { left.store.load() }.getOrNull()
         if (session != null) {
             entryRecents.previous.value = session
-            pane.holdsPreviousSession = true
+            left.holdsPreviousSession = true
         }
     }
     // A run closed **in split view** offers both halves as one card, and the right pane holds the session
@@ -129,7 +130,7 @@ internal fun MainActivity.readPreviousSession() {
  * opened with the right pane's leftover cache.
  */
 internal fun MainActivity.rememberLeavingSplit() {
-    if (pane.holdsPreviousSession) return
+    if (panes.first().holdsPreviousSession) return
     entryRecents.rememberSplitLeft(panes.firstOrNull()?.tabs?.active?.id?.takeIf { splitView.value })
 }
 
@@ -217,30 +218,45 @@ internal fun MainActivity.restoreLastSession() {
  * right pane's, which comes back on the canvas it builds for itself.
  */
 internal fun MainActivity.reopenPreviousSession() {
-    readPreviousSession()
-    if (entryRecents.previous.value != null) adoptPreviousSession(null)
-    if (!splitView.value) return
-    val right = panes.getOrNull(1)?.takeIf { it.tabs.isEmpty } ?: return
-    val session = runCatching { right.store.load() }.getOrNull() ?: return
-    right.holdsPreviousSession = false
-    session.tabs.forEach(right.tabs::open)
-    right.tabs.select(session.activeIndex)
+    val left = panes.first()
+    if (left.tabs.isEmpty) {
+        runCatching { left.store.load() }.getOrNull()?.let { session ->
+            left.holdsPreviousSession = false
+            session.tabs.forEach(left.tabs::open)
+            left.tabs.select(session.activeIndex)
+            left.tabs.active?.let { show(it, left) }
+        }
+    }
+    if (!splitView.value) {
+        tabsTick.value++
+        return
+    }
+    val right = panes.getOrNull(1)?.takeIf { it.tabs.isEmpty }
+    if (right != null) {
+        runCatching { right.store.load() }.getOrNull()?.let { session ->
+            right.holdsPreviousSession = false
+            session.tabs.forEach(right.tabs::open)
+            right.tabs.select(session.activeIndex)
+        }
+    }
+    tabsTick.value++
 }
 
 /**
- * Load the offered session into the focused pane and show [tabId], or the tab that was active.
+ * Load the offered session into the primary (left) pane and show [tabId], or the tab that was active.
  *
  * Nothing is written here: the pane's own next persist stamps the session back onto disk, and until
  * then the snapshots on disk are the truth (`TabStore.hydrate` parses them lazily).
  */
 private fun MainActivity.adoptPreviousSession(tabId: String?) {
     val session = entryRecents.previous.value ?: return
+    val left = panes.first()
     entryRecents.previous.value = null
-    pane.holdsPreviousSession = false
-    session.tabs.forEach(pane.tabs::open)
+    left.holdsPreviousSession = false
+    session.tabs.forEach(left.tabs::open)
     val at = session.tabs.indexOfFirst { it.id == tabId }.takeIf { it >= 0 } ?: session.activeIndex
-    pane.tabs.select(at)
-    pane.tabs.active?.let { show(it, pane) }
+    left.tabs.select(at)
+    left.tabs.active?.let { show(it, left) }
     tabsTick.value++
 }
 
@@ -270,14 +286,15 @@ internal fun MainActivity.removeEntryCard(notebook: RecentNotebook) {
         return
     }
     val session = entryRecents.previous.value ?: return
+    val left = panes.first()
     val activeId = session.tabs.getOrNull(session.activeIndex)?.id
     val remaining = session.tabs.filterNot { it.id == tabId }
     entryRecents.previous.value = if (remaining.isEmpty()) null else TabSession(
         remaining,
         remaining.indexOfFirst { it.id == activeId }.coerceAtLeast(0),
     )
-    if (remaining.isEmpty()) pane.holdsPreviousSession = false
-    pane.store.dropTab(tabId)
+    if (remaining.isEmpty()) left.holdsPreviousSession = false
+    left.store.dropTab(tabId)
 }
 
 /**

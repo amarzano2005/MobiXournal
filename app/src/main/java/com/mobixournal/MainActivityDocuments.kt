@@ -114,6 +114,7 @@ internal fun MainActivity.applySettingsToLayers(settings: AppSettings) {
     applyStorageLimits(settings)
     applyDefaultPageSize(settings)
     applyNewDocumentFormat(settings)
+    audioFolder = settings.audioFolderUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
 }
 
 /**

@@ -1220,6 +1220,7 @@ fun EditorPaneView(
     onSettingsChange: (AppSettings) -> Unit,
     onActivePane: (Int) -> Unit,
     onSurfaceCreated: (Int, DrawingSurfaceView) -> Unit,
+    onSurfaceDisposed: (Int, DrawingSurfaceView) -> Unit = { _, _ -> },
     onPickImage: (Placement) -> Unit,
     /**
      * What the pane draws when it holds no document: the entry screen, **in that half**, so the notebooks
@@ -1307,6 +1308,10 @@ fun EditorPaneView(
                         chrome.floating, chrome.ink,
                     )
                     it.setPenDebug(ui.penDiagnostics)
+                },
+                onRelease = { view ->
+                    if (state.surface === view) state.surface = null
+                    onSurfaceDisposed(index, view)
                 },
                 modifier = Modifier.fillMaxSize(),
             )

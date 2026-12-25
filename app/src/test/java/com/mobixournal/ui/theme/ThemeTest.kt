@@ -49,4 +49,14 @@ class ThemeTest {
         assertEquals(Blue, LightColors.primary)
         assertEquals(Blue, LightColors.secondary)
     }
+
+    @Test
+    fun launcherAliasResolvesLightDarkAndSystemModes() {
+        assertEquals(true, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.LIGHT, systemNight = true))
+        assertEquals(true, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.LIGHT, systemNight = false))
+        assertEquals(false, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.DARK, systemNight = true))
+        assertEquals(false, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.DARK, systemNight = false))
+        assertEquals(false, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.SYSTEM, systemNight = true))
+        assertEquals(true, com.mobixournal.MobiXournalApp.shouldUseLightLauncherAlias(com.mobixournal.ui.ThemeMode.SYSTEM, systemNight = false))
+    }
 }

@@ -118,7 +118,8 @@ class MainActivity : ComponentActivity() {
         set(value) { pane.pendingSaveName = value }
 
     internal var savePickerState = com.mobixournal.tabs.SavePickerState()
-    internal var backgroundWorkCount = 0
+    internal val workTracker = com.mobixournal.concurrent.BackgroundWorkTracker()
+    internal val backgroundWorkCount: Int get() = workTracker.inFlightCount
     internal var pendingSaveUri: Uri?
         get() = savePickerState.uri?.let(Uri::parse)
         set(value) { savePickerState = savePickerState.copy(uri = value?.toString()) }
@@ -413,18 +414,15 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
     }
 
-    private fun initSubsystems(initialSettings: AppSettings) {
+    private fun initSubsystems(initialSettings: AppSettings, acceptIncomingIntent: Boolean) {
         PDFBoxResourceLoader.init(applicationContext)
-        // A PDF missing its font programs is opened through a repaired copy; its own bytes stay untouched.
         com.mobixournal.render.PdfRepairFiles.configure(assets, File(cacheDir, "pdf-repair"))
         BitmapBudget.configure(applicationContext)
         com.mobixournal.render.MlKitInkEngine.ensureModelDownloaded()
-        // The shell plugs its handwriting engine once: every recognition after this — the search
-        // index, spoken-to-ink — reads through ML Kit, with the shared fallback behind it.
         com.mobixournal.render.InkEngines.platform = com.mobixournal.render.AndroidInkEngine
         audioFolder = initialSettings.audioFolderUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
         audio.onStateChanged = { runOnUiThread { audioTick.value++ } }
-        takeIncoming(intent)
+        if (acceptIncomingIntent) takeIncoming(intent)
         requestNotificationPermissionIfNecessary()
     }
 
@@ -448,13 +446,11 @@ class MainActivity : ComponentActivity() {
         com.mobixournal.render.BundledTextFonts.init(assets, this)
         pdfFonts = PdfFonts(assets, resources).also(::useExportFonts)
         restoreSplitWorkspace(savedInstanceState)
-        // A launch **offers** the last run's tabs back; a window being recreated (a config change, or a
-        // process-death resume) puts them straight back, because nobody asked it to start over.
-        if (savedInstanceState == null) readPreviousSession() else reopenPreviousSession()
         applyEdgeToEdge(isDarkTheme(initialSettings))
-        initSubsystems(initialSettings)
-        // Whatever the last session could not finish — a standalone export the user closed the app on
-        // — is picked up here, so closing after a lecture never means losing it.
+        applySettingsToLayers(initialSettings)
+        initSubsystems(initialSettings, acceptIncomingIntent = savedInstanceState == null)
+        // Config changes/process death restore tabs straight back; a fresh launch only offers them.
+        if (savedInstanceState == null) readPreviousSession() else reopenPreviousSession()
         resumePendingAudioWork()
         showEditor(initialSettings)
     }
@@ -526,7 +522,12 @@ class MainActivity : ComponentActivity() {
                         restoreTabs(p) {
                             openIncoming()
                             flushPendingSave()
+                            imageInsert.flushPending()
                         }
+                    },
+                    onSurfaceDisposed = { index, view ->
+                        val p = panes[index]
+                        if (p.surface === view) { p.surface = null; view.setPdfSource(null) }
                     },
                     settings = settings,
                     onSettingsChange = ::commitSettings,
@@ -595,17 +596,18 @@ class MainActivity : ComponentActivity() {
      * would freeze (and eventually kill) the app.
      */
     internal fun <T> inBackground(label: String?, work: () -> T, done: (Result<T>) -> Unit) {
-        backgroundWorkCount++
-        busy.value = label ?: busy.value
+        val token = workTracker.begin(label)
+        busy.value = workTracker.effectiveLabel()
         Thread {
             val result = runCatching(work)
             runOnUiThread {
                 try {
-                    if (backgroundWorkCount == 1) busy.value = null
+                    workTracker.finishLabel(token)
+                    busy.value = workTracker.effectiveLabel()
                     done(result)
                 } finally {
-                    backgroundWorkCount--
-                    if (backgroundWorkCount == 0) { busy.value = null; prunePdfCache() }
+                    if (workTracker.complete(token)) { busy.value = null; prunePdfCache() }
+                    else { busy.value = workTracker.effectiveLabel() }
                 }
             }
         }.start()
@@ -623,6 +625,7 @@ class MainActivity : ComponentActivity() {
             ?.takeIf { splitView.value && it in panes.indices }
             ?: 0
         restorePendingSaveState(savedInstanceState)
+        imageInsert.restoreState(savedInstanceState)
     }
 
     /** Keep the split workspace (and the half in focus) across process death. */
@@ -631,6 +634,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean(STATE_SPLIT_VIEW, splitView.value)
         outState.putInt(STATE_ACTIVE_PANE, activePane.value)
         writePendingSaveState(outState)
+        imageInsert.saveState(outState)
     }
 
     /** Cache both panes' open tabs on the way to the background — the app may not come back. */

@@ -51,14 +51,9 @@ class MobiXournalApp : Application() {
     private fun syncIfMainActivityLeaving(activity: Activity) {
         if (activity is MainActivity && !activity.isChangingConfigurations) {
             val mode = SettingsStore(this).load().themeMode
-            val useLight = when (mode) {
-                ThemeMode.LIGHT -> true
-                ThemeMode.DARK -> false
-                ThemeMode.SYSTEM ->
-                    (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) !=
-                        Configuration.UI_MODE_NIGHT_YES
-            }
-            syncLauncherAlias(this, useLight = useLight)
+            val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            syncLauncherAlias(this, useLight = shouldUseLightLauncherAlias(mode, systemNight))
         }
     }
 
@@ -98,7 +93,9 @@ class MobiXournalApp : Application() {
             activity.finishAffinity()
             Handler(Looper.getMainLooper()).postDelayed({
                 runCatching { applyNightMode(app, mode) }
-                runCatching { syncLauncherAlias(app, useLight = mode == ThemeMode.LIGHT) }
+                val systemNight = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+                runCatching { syncLauncherAlias(app, useLight = shouldUseLightLauncherAlias(mode, systemNight)) }
                 val entry = runCatching {
                     app.packageManager.getLaunchIntentForPackage(app.packageName)
                 }.getOrNull()
@@ -107,6 +104,12 @@ class MobiXournalApp : Application() {
                     runCatching { app.startActivity(entry) }
                 }
             }, RESTART_DELAY_MS)
+        }
+
+        internal fun shouldUseLightLauncherAlias(mode: ThemeMode, systemNight: Boolean): Boolean = when (mode) {
+            ThemeMode.LIGHT -> true
+            ThemeMode.DARK -> false
+            ThemeMode.SYSTEM -> !systemNight
         }
 
         internal fun syncLauncherAlias(context: Context, useLight: Boolean) {

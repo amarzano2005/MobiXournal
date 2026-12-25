@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-activity-lifecycle-split-surface-and-recents-bugs"
-title = "Fix MainActivity lifecycle ordering, Split surface cleanup, busy tracker, and recents restore"
-description = "Anchor RememberRecentNotebook primary session operations to panes.first() so rotation while right pane is focused never drops left-pane tabs. Add concurrent/BackgroundWorkTracker.kt and wire into MainActivity.inBackground to prevent overlapping TransferOverlay clobber. In MainActivity.onCreate call applySettingsToLayers and initSubsystems before session restore and only takeIncoming when savedInstanceState == null. Refresh audioFolder in applySettingsToLayers. Persist and restore ImageInsertController state with pendingDelivery flush on surface creation. Wire AndroidView onRelease onSurfaceDisposed to null pane.surface and clear its PDF source. Add shouldUseLightLauncherAlias in MobiXournalApp and use it in restartForTheme and syncIfMainActivityLeaving. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.concurrent.BackgroundWorkTrackerTest --tests com.mobixournal.ui.theme.ThemeTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "critical"
-order = 72
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/RememberRecentNotebook.kt", "app/src/main/java/com/mobixournal/MainActivity.kt", "app/src/main/java/com/mobixournal/MainActivityDocuments.kt", "app/src/main/java/com/mobixournal/MainActivityImages.kt", "app/src/main/java/com/mobixournal/MobiXournalApp.kt", "app/src/main/java/com/mobixournal/ui/EditorScreen.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/test/java/com/mobixournal/ui/theme/ThemeTest.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave"
 title = "Persist unsavedEdits/embedPdf in TabIndex and fix MirrorSync, afterSaved, and AutoSave tracking"
 description = "Encode and decode unsavedEdits (field 12, default false) and embedPdf (field 13, default true) in TabIndex, and sync embedPdf in MainActivityTabs showTab and snapshotActiveTab. Key MirrorSync pending map by docKey, mark mirrored tabs unsavedEdits = true on flush, and accept explicit docKey in adoptIdentity. In MainActivitySaves.afterSaved adopt identity using savedDocKey even if showing is null, propagate saved metadata/clean state across all panes matching savedDocKey, and sync saveFormat/pendingSaveName/persist on mirrored active panes. Add pure io/AutoSaveTracker.kt tracking per-tabId quiet timers, deduplicating mirrored docKey, resetting on live gestures, and clearing failed submissions; wire into MainActivityAutoSave across visible panes. Verify with ./gradlew.bat :app:testGithubDebugUnitTest --tests com.mobixournal.tabs.TabIndexTest --tests com.mobixournal.panes.MirrorSyncTest --tests com.mobixournal.io.AutoSaveTrackerTest."
