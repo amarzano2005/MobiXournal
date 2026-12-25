@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-color-picker-and-width-slot-dialog-crash"
-title = "Fix #26 color picker reversion, WidthSlotSliderDialog OOB crash, and FocusFloatingBar drag"
-description = "Fix GitHub #26 and critical Compose dialog/gesture bugs. (1) In app/src/main/java/com/mobixournal/ui/ColorPicker.kt, wrap onChange with rememberUpdatedState inside RainbowHueBar and SatValSquare so pointerInput(Unit) does not read stale HSV values across Hue and Sat/Val drags, and key ColorPickerDialog HSV state with remember(initial) so reopening within the 130 ms DialogPresence window resets stale drafts. (2) In app/src/main/java/com/mobixournal/ui/ToolbarColorPopup.kt, app/src/main/java/com/mobixournal/ui/FocusBarSlots.kt, and app/src/main/java/com/mobixournal/ui/EditorRegions.kt, replace back-to-back onEditSwatch(idx, newColor) + onColor(newColor) calls with a single atomic settings update so onColor cannot overwrite the edited palette with a stale AppSettings snapshot. (3) Gate WidthSlotSliderDialog and closing slot dialogs in ToolbarColorPopup.kt and FocusBarSlots.kt using rememberClosingArgument from app/src/main/java/com/mobixournal/ui/theme/FloatingGlass.kt so setting editingSlot = -1 during exit animation never throws IndexOutOfBoundsException on PEN_WIDTH_LABELS or widthSlots. (4) In app/src/main/java/com/mobixournal/ui/FocusFloatingBar.kt, wrap motion and m with rememberUpdatedState inside drag pointerInput. Verify with new JVM unit tests for atomic swatch edit+select, :app:testDebugUnitTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "critical"
-order = 50
-created = 2026-12-25
-tags = ["android", "ui", "issue-26"]
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/ui/ColorPicker.kt", "app/src/main/java/com/mobixournal/ui/ToolbarColorPopup.kt", "app/src/main/java/com/mobixournal/ui/FocusBarSlots.kt", "app/src/main/java/com/mobixournal/ui/EditorRegions.kt", "app/src/main/java/com/mobixournal/ui/FocusFloatingBar.kt", "app/src/main/java/com/mobixournal/ui/theme/FloatingGlass.kt"]
-reviewed = 2026-12-25
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-tool-preset-color-leak-back-handler-and-backup-import"
 title = "Fix ToolPreset highlighter color leak, switchToolTo leaks, Plot back handler, and backup import"
 description = "Fix four Android UI state and settings persistence bugs. (1) In app/src/main/java/com/mobixournal/ui/ToolPreset.kt (applyToSettings), when applying a Highlighter preset update highlighterColor instead of overwriting settings.lastColor. (2) In app/src/main/java/com/mobixournal/ui/EditorUiState.kt (switchToolTo), prevent Highlighter color from leaking into Shapes/LaTeX and Highlighter width from leaking into Eraser. (3) In app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt, dismiss ui.editingPlot when non-null before navigating away. (4) In app/src/main/java/com/mobixournal/ui/BackupSection.kt and app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt, preserve onboardingDone when importing a settings backup and retain fallback.gestureVariants when absent in imported payloads. Verify with JVM unit tests covering ToolPreset.applyToSettings, EditorUiState.switchToolTo, and AppSettingsBackup round-trip in :app:testDebugUnitTest, plus DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."

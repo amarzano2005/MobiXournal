@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.render.DrawingSurfaceView
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.rememberClosingArgument
 import com.mobixournal.ui.theme.ModernTheme
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberChromeInk
@@ -275,14 +276,13 @@ private fun FocusStrokeDialogs(
     onDismissSlot: () -> Unit,
 ) {
     DialogPresence(editingSwatchIndex in style.palette.colors.indices) {
-        val idx = editingSwatchIndex
+        val idx = rememberClosingArgument(editingSwatchIndex.takeIf { it in style.palette.colors.indices }) ?: return@DialogPresence
         CustomColorPickerDialog(
             initial = style.palette.colors.getOrElse(idx) { style.color },
             palette = style.palette.colors,
             title = "Edit colour",
             onConfirm = { newColor ->
                 style.onEditSwatch(idx, newColor)
-                style.onColor(newColor)
                 onDismissSwatch()
             },
             onDelete = {
@@ -311,10 +311,11 @@ private fun FocusStrokeDialogs(
         )
     }
     DialogPresence(editingSlot in style.widthSlots.indices) {
+        val slot = rememberClosingArgument(editingSlot.takeIf { it in style.widthSlots.indices }) ?: return@DialogPresence
         WidthSlotSliderDialog(
-            label = PEN_WIDTH_LABELS[editingSlot],
-            initial = style.widthSlots[editingSlot],
-            onConfirm = { newPt -> style.onRedefineSlot(editingSlot, newPt); onDismissSlot() },
+            label = PEN_WIDTH_LABELS[slot],
+            initial = style.widthSlots[slot],
+            onConfirm = { newPt -> style.onRedefineSlot(slot, newPt); onDismissSlot() },
             onDismiss = onDismissSlot,
             widthRange = style.widthRange,
         )

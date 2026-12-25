@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-color-picker-and-width-slot-dialog-crash"
+title = "Fix #26 color picker reversion, WidthSlotSliderDialog OOB crash, and FocusFloatingBar drag"
+description = "Fixed GitHub #26 and Compose dialog/drag bugs: (1) ColorPicker.kt keys CustomColorPickerDialog HSV/hex/save state on initial (and initialSaveToPalette) and wraps onChange in rememberUpdatedState in RainbowHueBar and SatValSquare so Hue and Sat/Val drags do not revert to stale values; (2) ColorPalette.kt adds editAndSelectPaletteSwatchSettings, EditorRegions.kt adds editAndSelectSwatch wired through rememberToolbarStyleCallbacks, and ToolbarColorPopup.kt/FocusBarSlots.kt confirm swatch edits with a single atomic call instead of calling onEditSwatch then onColor; (3) ToolbarColorPopup.kt (ColorSizePopup and SizeOnlyPopup) and FocusBarSlots.kt (FocusStrokeDialogs) guard editingSwatchIndex and editingSlot inside DialogPresence with rememberClosingArgument to prevent IndexOutOfBoundsException during closing animation; (4) FocusFloatingBar.kt wraps metrics and drag callbacks with rememberUpdatedState inside focusBarDragModifier. Added JVM unit test in PaletteColorsTest; PaletteColorsTest and DocsGuardTest passed (pre-existing unrelated failure in SourceStructureTest: render/DrawingSurfaceInput.kt#handleTouch is 112 lines). Deferred full APK/distributable build to the end of Wave 1."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "ui", "issue-26"]
+design = "material: unchanged FloatingDialog and ToolbarPopup glass surfaces; states: HSV/hue drag gestures preserve latest state, reopening resets drafts, atomic swatch edit+select updates palette and active colour together, and WidthSlotSliderDialog closing animation uses rememberClosingArgument without OOB; copy: unchanged English labels; tests: PaletteColorsTest and DocsGuardTest passed (SourceStructureTest passed on all touched files)"
+
+[[task]]
 id = "desktop-classic-gtk3-redesign"
 title = "Redesign Windows desktop UX in Classic GTK3 style"
 description = "Shipped Classic GTK3 Windows desktop UX overhaul across commits b09fcf37, d4c00b20, 48daa141, f60af371, 8a783254, 84ba9613, 35e1b548 and Phase 7 docs: Classic Dark/Light tokens (4 dp unified corners, bevel controls), dedicated desktop/glyphs symbolic vector sets decoupled from mobix-core, classic menu bar, 2-row default / 1-row compact horizontal toolbars without vertical rail, seamless ink/text row swap, full-width 34 dp DockedFindBar, centered 800 dp EntryScreen card, HiDPI cursor and 10 dp canvas scrollbars with 32 dp page margins and drop shadow, resizable Pages|Layers|Bookmarks sidebar with interactive Layers pane and mutually exclusive action/selection bars, 340 dp STEM inspector with per-curve PlotInspector editing, draggable Preferences window with Classic GTK3 primitives (DesktopGroupBox, DesktopComboBox, DesktopSpinBox, DesktopSlider, DesktopTooltip, flat checkboxes), contextual ShapesToolbarPicker, GNOME HIG CloseDialog, fixed ScaleneDialogs with auto-gamma, and 26 dp GtkLinkedGroup status bar. Verified with :mobix-core:test, full :desktop:test (1,363+ tests, 0 failures), DocsGuardTest, DocClaimsTest, SettingsCopyParityTest, ColorContractGuardTest, PackageStructureTest, zero desktop SourceStructureTest violations, and :desktop:createDistributable. Android UI/tokens/codecs and README storefront left untouched."

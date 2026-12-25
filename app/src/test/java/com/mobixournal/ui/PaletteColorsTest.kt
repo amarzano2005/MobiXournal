@@ -143,6 +143,29 @@ class PaletteColorsTest {
         assertEquals(1, refused.penColors.size)
     }
 
+    @Test
+    fun `editAndSelectPaletteSwatchSettings updates palette, selection, and shortcut atomically`() {
+        val base = AppSettings(
+            penColors = listOf(XOPP_BLACK, XOPP_RED, XOPP_GREEN),
+            lastColor = XOPP_BLACK,
+            highlighterColors = listOf(XOPP_YELLOW, XOPP_GREEN),
+            highlighterColor = XOPP_YELLOW,
+            colorShortcutKeys = mapOf(XOPP_RED to "R"),
+        )
+        val penNew = 0xFF123456.toInt()
+        val penUpdated = editAndSelectPaletteSwatchSettings(base, isHighlighter = false, index = 1, newColor = penNew)
+        assertEquals(listOf(XOPP_BLACK, penNew, XOPP_GREEN), penUpdated.penColors)
+        assertEquals(penNew, penUpdated.lastColor)
+        assertEquals("R", penUpdated.colorShortcutKeys[penNew])
+        assertEquals(XOPP_YELLOW, penUpdated.highlighterColor)
+
+        val hlNew = 0xFF00CCFF.toInt()
+        val hlUpdated = editAndSelectPaletteSwatchSettings(penUpdated, isHighlighter = true, index = 0, newColor = hlNew)
+        assertEquals(listOf(hlNew, XOPP_GREEN), hlUpdated.highlighterColors)
+        assertEquals(hlNew, hlUpdated.highlighterColor)
+        assertEquals(penNew, hlUpdated.lastColor)
+    }
+
     private companion object {
         /** The eight shipping colours: Black, Red, Green, Blue, Orange, Yellow, Magenta, White. */
         val EIGHT_DEFAULTS: List<Int> = listOf(

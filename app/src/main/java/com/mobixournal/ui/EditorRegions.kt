@@ -340,7 +340,7 @@ fun rememberToolbarStyleCallbacks(
         addAndSelectColor(newColor, saveToPalette, ui, surface, settings, onSettingsChange)
     },
     onEditSwatch = { idx, newColor ->
-        onSettingsChange(editPaletteSwatchSettings(settings, ui.tool == EditorTool.HIGHLIGHTER, idx, newColor))
+        editAndSelectSwatch(idx, newColor, ui, surface, settings, onSettingsChange)
     },
     onRemoveSwatch = { idx ->
         onSettingsChange(removePaletteSwatchSettings(settings, ui.tool == EditorTool.HIGHLIGHTER, idx))
@@ -836,6 +836,23 @@ internal fun addAndSelectColor(
     }
     val updated = if (isHighlighter) withPalette.copy(highlighterColor = opaque) else withPalette.withColorUsed(opaque)
     onSettingsChange(updated)
+}
+
+/** Atomic swatch edit + select in one `onSettingsChange` call so stale snapshots cannot revert the edit. */
+internal fun editAndSelectSwatch(
+    index: Int,
+    newColor: Int,
+    ui: EditorUiState,
+    surface: DrawingSurfaceView?,
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+) {
+    val opaque = newColor or 0xFF000000.toInt()
+    val isHighlighter = ui.tool == EditorTool.HIGHLIGHTER
+    ui.color = opaque
+    if (isHighlighter) ui.highlighterColor = opaque
+    surface?.colorArgb = opaque
+    onSettingsChange(editAndSelectPaletteSwatchSettings(settings, isHighlighter, index, opaque))
 }
 
 /**

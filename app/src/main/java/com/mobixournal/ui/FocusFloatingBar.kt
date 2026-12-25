@@ -454,12 +454,17 @@ private fun focusBarDragModifier(
 ): Modifier {
     val currentDock by rememberUpdatedState(dock)
     val currentMorph by rememberUpdatedState(morphProgressProvider)
+    val currentMetrics by rememberUpdatedState(m)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragStep by rememberUpdatedState(onDragStep)
+    val currentOnDragFinish by rememberUpdatedState(onDragFinish)
     return Modifier.pointerInput(slots.size, containerW, containerH) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val sloppy = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                 ?: return@awaitEachGesture
-            val (curW, curH) = focusBarSizePx(slots.size, m.slotPx, m.gapPx, m.handlePx, m.padPx, currentMorph())
+            val cm = currentMetrics
+            val (curW, curH) = focusBarSizePx(slots.size, cm.slotPx, cm.gapPx, cm.handlePx, cm.padPx, currentMorph())
             val grabFracX = (sloppy.position.x / curW.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val grabFracY = (sloppy.position.y / curH.coerceAtLeast(1f)).coerceIn(0f, 1f)
             val startFinger = fingerInContainer(containerCoords, barCoords, lastRendered, sloppy.position)
@@ -475,14 +480,15 @@ private fun focusBarDragModifier(
             )
             var lastFingerX = startFinger.x
             var lastFingerY = startFinger.y
-            onDragStart(startDock, startFinger.x, startFinger.y, grabFracX, grabFracY)
+            currentOnDragStart(startDock, startFinger.x, startFinger.y, grabFracX, grabFracY)
 
             fun applyChange(change: PointerInputChange) {
                 change.consume()
                 val finger = fingerInContainer(containerCoords, barCoords, lastRendered, change.position)
                 lastFingerX = finger.x
                 lastFingerY = finger.y
-                val (horizW, horizH) = focusBarSizePx(slots.size, m.slotPx, m.gapPx, m.handlePx, m.padPx, 0f)
+                val sm = currentMetrics
+                val (horizW, horizH) = focusBarSizePx(slots.size, sm.slotPx, sm.gapPx, sm.handlePx, sm.padPx, 0f)
                 val step = stepFocusBarDrag(
                     state = dragState,
                     fingerX = finger.x,
@@ -492,15 +498,15 @@ private fun focusBarDragModifier(
                     currentMorph = currentMorph(),
                     containerW = containerW,
                     containerH = containerH,
-                    marginPx = m.marginPx,
-                    topSafePx = m.topSafePx,
-                    bottomSafePx = m.bottomSafePx,
-                    undockPullPx = m.undockPullPx,
-                    sideFingerZonePx = m.sideFingerZonePx,
-                    sideOverpushPx = m.sideOverpushPx,
+                    marginPx = sm.marginPx,
+                    topSafePx = sm.topSafePx,
+                    bottomSafePx = sm.bottomSafePx,
+                    undockPullPx = sm.undockPullPx,
+                    sideFingerZonePx = sm.sideFingerZonePx,
+                    sideOverpushPx = sm.sideOverpushPx,
                 )
                 dragState = step.state
-                onDragStep(finger.x, finger.y, step)
+                currentOnDragStep(finger.x, finger.y, step)
             }
 
             try {
@@ -512,7 +518,7 @@ private fun focusBarDragModifier(
                     if (event.type == PointerEventType.Move) applyChange(change)
                 }
             } finally {
-                onDragFinish(dragState.dock, lastFingerX, lastFingerY, dragState.grabFracX, dragState.grabFracY)
+                currentOnDragFinish(dragState.dock, lastFingerX, lastFingerY, dragState.grabFracX, dragState.grabFracY)
             }
         }
     }

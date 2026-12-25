@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,12 +85,12 @@ fun CustomColorPickerDialog(
     canDelete: Boolean = false,
     onPickFromPage: ((onSampled: (Int) -> Unit) -> Unit)? = null,
 ) {
-    val hsv0 = remember { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
-    var hue by remember { mutableFloatStateOf(hsv0[0]) }
-    var sat by remember { mutableFloatStateOf(hsv0[1]) }
-    var value by remember { mutableFloatStateOf(hsv0[2]) }
-    var hexText by remember { mutableStateOf(argbToHex(initial)) }
-    var saveToPalette by remember { mutableStateOf(initialSaveToPalette) }
+    val hsv0 = remember(initial) { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
+    var hue by remember(initial) { mutableFloatStateOf(hsv0[0]) }
+    var sat by remember(initial) { mutableFloatStateOf(hsv0[1]) }
+    var value by remember(initial) { mutableFloatStateOf(hsv0[2]) }
+    var hexText by remember(initial) { mutableStateOf(argbToHex(initial)) }
+    var saveToPalette by remember(initial, initialSaveToPalette) { mutableStateOf(initialSaveToPalette) }
     var samplingFromPage by remember { mutableStateOf(false) }
     val localEyedropper = LocalEyedropperLauncher.current
     val dark = chromeIsDark()
@@ -280,6 +281,7 @@ private fun ExistingColorsRow(palette: List<Int>, onPick: (Int) -> Unit) {
 
 @Composable
 private fun RainbowHueBar(hue: Float, onChange: (Float) -> Unit) {
+    val latestOnChange by rememberUpdatedState(onChange)
     val spectrum = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
     Canvas(
         modifier = Modifier
@@ -287,12 +289,12 @@ private fun RainbowHueBar(hue: Float, onChange: (Float) -> Unit) {
             .height(22.dp)
             .clip(CircleShape)
             .pointerInput(Unit) {
-                detectTapGestures { pos -> onChange((pos.x / size.width).coerceIn(0f, 1f) * 360f) }
+                detectTapGestures { pos -> latestOnChange((pos.x / size.width).coerceIn(0f, 1f) * 360f) }
             }
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
                     change.consume()
-                    onChange((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
+                    latestOnChange((change.position.x / size.width).coerceIn(0f, 1f) * 360f)
                 }
             },
     ) {
@@ -305,6 +307,7 @@ private fun RainbowHueBar(hue: Float, onChange: (Float) -> Unit) {
 
 @Composable
 private fun SatValSquare(hue: Float, sat: Float, value: Float, onChange: (Float, Float) -> Unit) {
+    val latestOnChange by rememberUpdatedState(onChange)
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -312,13 +315,13 @@ private fun SatValSquare(hue: Float, sat: Float, value: Float, onChange: (Float,
             .clip(RoundedCornerShape(8.dp))
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
-                    onChange((pos.x / size.width).coerceIn(0f, 1f), (1f - pos.y / size.height).coerceIn(0f, 1f))
+                    latestOnChange((pos.x / size.width).coerceIn(0f, 1f), (1f - pos.y / size.height).coerceIn(0f, 1f))
                 }
             }
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
                     change.consume()
-                    onChange((change.position.x / size.width).coerceIn(0f, 1f), (1f - change.position.y / size.height).coerceIn(0f, 1f))
+                    latestOnChange((change.position.x / size.width).coerceIn(0f, 1f), (1f - change.position.y / size.height).coerceIn(0f, 1f))
                 }
             },
     ) {

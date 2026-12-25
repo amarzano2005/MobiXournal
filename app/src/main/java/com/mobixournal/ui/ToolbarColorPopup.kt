@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
 import com.mobixournal.ui.theme.DialogPresence
+import com.mobixournal.ui.theme.rememberClosingArgument
 
 /**
  * The factory palette's own colours, named after desktop Xournal++'s swatches.
@@ -161,14 +162,13 @@ internal fun ColorSizePopup(
         }
     }
     DialogPresence(editingSwatchIndex in callbacks.palette.colors.indices) {
-        val idx = editingSwatchIndex
+        val idx = rememberClosingArgument(editingSwatchIndex.takeIf { it in callbacks.palette.colors.indices }) ?: return@DialogPresence
         CustomColorPickerDialog(
             initial = callbacks.palette.colors.getOrElse(idx) { callbacks.color },
             palette = callbacks.palette.colors,
             title = "Edit colour",
             onConfirm = { newColor ->
                 callbacks.onEditSwatch(idx, newColor)
-                callbacks.onColor(newColor)
                 editingSwatchIndex = -1
             },
             onDelete = {
@@ -197,10 +197,11 @@ internal fun ColorSizePopup(
         )
     }
     DialogPresence(editingSlot in callbacks.widthSlots.indices) {
+        val slot = rememberClosingArgument(editingSlot.takeIf { it in callbacks.widthSlots.indices }) ?: return@DialogPresence
         WidthSlotSliderDialog(
-            label = PEN_WIDTH_LABELS[editingSlot],
-            initial = callbacks.widthSlots[editingSlot],
-            onConfirm = { newPt -> callbacks.onRedefineSlot(editingSlot, newPt); editingSlot = -1 },
+            label = PEN_WIDTH_LABELS[slot],
+            initial = callbacks.widthSlots[slot],
+            onConfirm = { newPt -> callbacks.onRedefineSlot(slot, newPt); editingSlot = -1 },
             onDismiss = { editingSlot = -1 },
             widthRange = callbacks.widthRange,
         )
@@ -234,10 +235,11 @@ internal fun SizeOnlyPopup(
         )
     }
     DialogPresence(editingSlot in callbacks.widthSlots.indices) {
+        val slot = rememberClosingArgument(editingSlot.takeIf { it in callbacks.widthSlots.indices }) ?: return@DialogPresence
         WidthSlotSliderDialog(
-            label = PEN_WIDTH_LABELS[editingSlot],
-            initial = callbacks.widthSlots[editingSlot],
-            onConfirm = { newPt -> callbacks.onRedefineSlot(editingSlot, newPt); editingSlot = -1 },
+            label = PEN_WIDTH_LABELS[slot],
+            initial = callbacks.widthSlots[slot],
+            onConfirm = { newPt -> callbacks.onRedefineSlot(slot, newPt); editingSlot = -1 },
             onDismiss = { editingSlot = -1 },
             widthRange = callbacks.widthRange,
         )

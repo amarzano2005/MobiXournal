@@ -86,6 +86,25 @@ fun editPaletteSwatchSettings(
     }
 }
 
+/**
+ * Pure atomic swatch edit + selection: replaces swatch [index] with opaque [newColor] and
+ * selects it on the active tool's colour slot in one [AppSettings] transform.
+ */
+fun editAndSelectPaletteSwatchSettings(
+    settings: AppSettings,
+    isHighlighter: Boolean,
+    index: Int,
+    newColor: Int,
+): AppSettings {
+    val opaque = PenPalette.opaque(newColor)
+    val withPalette = editPaletteSwatchSettings(settings, isHighlighter, index, opaque)
+    return if (isHighlighter) {
+        withPalette.copy(highlighterColor = opaque)
+    } else {
+        withPalette.withColorUsed(opaque)
+    }
+}
+
 /** Pure palette update: remove swatch at [index], refusing to delete the last remaining colour. */
 fun removePaletteSwatchSettings(
     settings: AppSettings,
