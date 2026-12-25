@@ -112,19 +112,74 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-android-render-pdf-cache-and-search-bugs"
-title = "Scope (Wave 4): Rendering, PDF raster/export, bitmap cache budget, and search threading bugs"
-description = "Investigate rendering, cache-budget, and PDF lifecycle interactions, then break into atomic child tasks covering: (1) ImageNormalize double downscaling when inSampleSize >= 2; (2) PdfVectorPainter unbalanced beginText/saveGraphicsState lacking try/finally; (3) BackgroundPainter.isometric operator precedence dropping isometric grids at viewWidthPx == 0f; (4) ElementRenderer drawFormulaFallback crash at scale < 0.5714, failedImages unlocked mutation, RejectedExecutionException, and budget.charge() races; (5) DrawingSurfacePaint.writePagePng async request() vs sync render(); (6) PdfRasterSource missing closed and pageCount bounds checks under renderLock; (7) PdfPageCache.shared Split View onPageReady/retain/tile-grid collisions and missing setPdfSource(null) on detach; (8) BitmapLruCache and InkCache BitmapBudget.shared leaks and single-slot protectedKey overwrite; (9) PdfRepairFiles shared .part race and non-volatile fields; (10) PdfAnalysisJobs/PageTextIndex in-place lazy mutation and Background.Pdf.pageNo indexing, CanvasSearch executor and imageSource close on detach, and MlKitInkEngine listener leak and background-thread UI invalidation. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."
+id = "fix-bitmap-budget-accounting-and-protected-keys"
+title = "Fix BitmapBudget accounting leaks and single-slot protectedKey races"
+description = "Add BitmapBudget.chargeIfRegistered(client, bytes) returning false without mutating used or trimming when client is unregistered, and clamp freed deductions at 0. Switch BitmapLruCache.put and InkCache.publish to charge-then-insert outside the cache lock, removing the single-slot protectedKey and protectedPage fields, crediting/recycling on closed/discarded inserts, and returning Boolean from BitmapLruCache.put so ImageBackgroundCache.produce and PdfPageCache.produce return null on rejected inserts. Guard BitmapLruCache.enqueue and InkCache.close worker submissions against RejectedExecutionException. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.BitmapBudgetTest --tests com.mobixournal.render.ImageBackgroundCacheTest --tests com.mobixournal.guards.CanvasFluidityGuardTest."
 status = "active"
-level = "scope"
+level = "task"
 category = "bug"
 urgency = "high"
-order = 80
-created = 2026-12-25
-tags = ["android", "render", "pdf", "cache", "search", "audit"]
+order = 81
+created = 2026-12-26
+tags = []
 epic = "android-stabilization-and-audit-fixes"
-reviewed = 2026-12-25
-rebuild = false
+targets = ["app/src/main/java/com/mobixournal/render/BitmapBudget.kt", "app/src/main/java/com/mobixournal/render/BitmapLruCache.kt", "app/src/main/java/com/mobixournal/render/InkCache.kt", "app/src/main/java/com/mobixournal/render/ImageBackgroundCache.kt", "app/src/main/java/com/mobixournal/render/PdfPageCache.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-image-normalize-pdf-vector-background-and-element-renderer"
+title = "Fix ImageNormalize double scaling, PdfVectorPainter state balance, isometric culling, ElementRenderer, and writePagePng"
+description = "In ImageNormalize.kt, extract buildTransformMatrixValues and compute ExifTransform from decoded bitmap dimensions instead of full-resolution bounds so inSampleSize >= 2 images are not downscaled twice. In PdfVectorPainter.kt, guard empty points, clamp variable-width segment loops, wrap saveGraphicsState/restoreGraphicsState and beginText/endText in try/finally, and recycle decoded bitmaps after LosslessFactory.createFromImage. In BackgroundRenderer.kt, extract isIsometricSegmentVisible with proper parentheses so viewWidthPx == 0f / viewHeightPx == 0f off-screen callers keep isometric grids. In ElementRenderer.kt, extract formulaFallbackTextSize safe for scale < 0.5714, move failedImages reads/checks under lock, guard worker.execute against RejectedExecutionException, and use charge-then-insert via chargeIfRegistered in sync and async image decode paths. In DrawingSurfacePaint.writePagePng, switch pdfSource?.request and imageSource.request to .render. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfVectorPainterTest --tests com.mobixournal.render.RenderMathAndGuardsTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 82
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+depends_on = ["fix-bitmap-budget-accounting-and-protected-keys"]
+targets = ["app/src/main/java/com/mobixournal/render/ImageNormalize.kt", "app/src/main/java/com/mobixournal/render/PdfVectorPainter.kt", "app/src/main/java/com/mobixournal/render/BackgroundRenderer.kt", "app/src/main/java/com/mobixournal/render/ElementRenderer.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfacePaint.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-pdf-raster-source-and-shared-page-cache-split-view"
+title = "Fix PdfRasterSource bounds/closed safety, shared PdfPageCache Split View collisions, and PdfRepairFiles temp race"
+description = "In PdfRasterSource.kt, make pageCount @Volatile, expose isClosed, return nullable pageSizePt, check closed and page in 0 until pageCount under renderLock, wrap openPage in runCatching, check closed inside reopenLock/renderLock, and call onSourceChanged() after failed reopen close(). Add internal PdfCacheHolders.kt to track per-holder pins, soft pins, tile memos, latestPageWidth, and latestTileGrid across Split View panes. Update PdfPageCache.kt to use PdfCacheHolders and a CopyOnWriteArraySet of page-ready listeners, plus pageSizePtOrNull guards. Add CanvasPdfText.bindPdfSource and wire holder = this in DrawingSurfacePaint.kt while shrinking DrawingSurfaceView.setPdfSource. In PdfRepairFiles.kt, mark assets and directory @Volatile and publish repaired PDFs via unique createTempFile .part files in publishRepairedFile. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfCacheHoldersTest --tests com.mobixournal.render.PdfRepairFilesTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 83
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+depends_on = ["fix-bitmap-budget-accounting-and-protected-keys"]
+targets = ["app/src/main/java/com/mobixournal/render/PdfRasterSource.kt", "app/src/main/java/com/mobixournal/render/PdfPageCache.kt", "app/src/main/java/com/mobixournal/render/PdfRepairFiles.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfacePaint.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-pdf-search-indexing-and-surface-teardown-leaks"
+title = "Fix incremental PDF search staleness, Background.Pdf.pageNo mapping, MlKitInkEngine dispatch, and surface teardown leaks"
+description = "Add AtomicLong revision to PdfTextIndex bumped on setPageWords and lazy loader writes. Update PageTextIndex.find(doc, pdf, ...) to key pdfToken by identity plus revision using equality (==) and map PDF words via Background.Pdf.pageNo; update DesktopSearchEngine.run to pass pdf to pdf.text.revision as pdfToken. Add MlKitInkEngine.removeOnModelReadyListener and dispatch listener callbacks on the main thread (via injectable mainDispatcher for JVM tests). Wrap CanvasSearch default executors in OwnedExecutor, add close() shutting them down, and guard rebuild/ensureIndex/startIndexing against closed and RejectedExecutionException. Add CanvasPdfText.registerSurfaceListeners and teardownSurface to unregister MlKit listener, close CanvasSearch, call setPdfSource(null), and close initialized imageSource on DrawingSurfaceView.onDetachedFromWindow. Verify with :mobix-core:test --tests com.mobixournal.render.PageTextIndexTest --tests com.mobixournal.render.DocumentSearchTest and :app:testGithubDebugUnitTest --tests com.mobixournal.render.CanvasSearchTest --tests com.mobixournal.render.PdfAnalysisJobsTest --tests com.mobixournal.render.MlKitInkEngineListenerTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 84
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+depends_on = ["fix-pdf-raster-source-and-shared-page-cache-split-view"]
+targets = ["mobix-core/src/main/java/com/mobixournal/render/PdfText.kt", "mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/DesktopSearch.kt", "app/src/main/java/com/mobixournal/render/PdfAnalysisJobs.kt", "app/src/main/java/com/mobixournal/render/CanvasSearch.kt", "app/src/main/java/com/mobixournal/render/MlKitInkEngine.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
+reviewed = 2026-12-26
+rebuild = true
 emulator_debug = false
 
 [[task]]
@@ -171,7 +226,7 @@ order = 95
 created = 2026-12-25
 tags = ["android", "updates", "verification", "audit"]
 epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup"]
+depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup", "fix-bitmap-budget-accounting-and-protected-keys", "fix-image-normalize-pdf-vector-background-and-element-renderer", "fix-pdf-raster-source-and-shared-page-cache-split-view", "fix-pdf-search-indexing-and-surface-teardown-leaks"]
 reviewed = 2026-12-25
 rebuild = false
 emulator_debug = false
