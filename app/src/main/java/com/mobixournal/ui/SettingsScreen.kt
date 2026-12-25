@@ -227,7 +227,7 @@ enum class SettingsSection(
     APPEARANCE(
         "Appearance",
         "The app's theme: light, dark or the system setting.",
-        "appearance interface theme dark light system mode",
+        "appearance interface theme dark light system mode keep screen on awake display navigation bar",
         SettingsGlyph.APPEARANCE.imageVector(),
         inline = true,
     ),

@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "persist-keep-screen-on-and-fix-embedded-pdf-relink"
-title = "Fix #25 persist Keep screen on globally, resolve zipped XOPP PDFs, and re-link missing PDFs"
-description = "Resolve GitHub #25 and its follow-up PDF bugs. (1) Add keepScreenOn (default false) to app/src/main/java/com/mobixournal/ui/AppSettings.kt and app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt, expose a switch in app/src/main/java/com/mobixournal/ui/SettingsScreen.kt, and bind app/src/main/java/com/mobixournal/ui/EditorOverflowMenu.kt and EditorUiState.kt to the persisted setting so Keep screen on survives restarts and Activity recreation. (2) In mobix-core/src/main/java/com/mobixournal/format/XoppZip.kt, recognize embedded PDF entries by matching the PDF filename declared in content.xml (or a sole .pdf zip entry) instead of only bg.pdf, keeping bg.pdf compatibility. (3) In app/src/main/java/com/mobixournal/MainActivityDocuments.kt and app/src/main/java/com/mobixournal/io/DocumentReferences.kt, when a document has hasPdfBackground() == true and pdfSourceFile() == null (missingPdf), provide and route PDF re-link to attach the chosen PDF onto the existing PDF pages instead of appending N duplicate pages via appendPages. (4) Update docs/xopp-bridge.md and docs/guide-limitations.md in the same commit. Verify with JVM tests in :mobix-core:test (XoppZip non-bg.pdf resolution) and :app:testDebugUnitTest (keepScreenOn persistence/backup and missing-PDF re-link preserving page count), plus DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and scripts/release-apk.sh --fast."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 65
-created = 2026-12-25
-tags = ["android", "mobix-core", "pdf", "settings", "issue-25"]
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/ui/AppSettings.kt", "app/src/main/java/com/mobixournal/ui/AppSettingsBackup.kt", "app/src/main/java/com/mobixournal/ui/EditorUiState.kt", "app/src/main/java/com/mobixournal/ui/EditorOverflowMenu.kt", "app/src/main/java/com/mobixournal/ui/SettingsScreen.kt", "mobix-core/src/main/java/com/mobixournal/format/XoppZip.kt", "app/src/main/java/com/mobixournal/MainActivityDocuments.kt", "app/src/main/java/com/mobixournal/io/DocumentReferences.kt", "docs/xopp-bridge.md", "docs/guide-limitations.md"]
-reviewed = 2026-12-25
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-tabs-split-view-and-lifecycle-bugs"
 title = "Scope (Wave 2): Tabs, Split View, EditHistory isolation, and MainActivity lifecycle bugs"
 description = "Investigate exact call sites and state invariants, then break into atomic child tasks covering: (1) EditHistory cross-tab clear and hijack on surface.load(doc) during open/PDF-replace/image-adopt in MainActivityDocuments and DrawingSurfaceView, plus openDocument .onFailure snapshot loss, corrupt LoadedFile.Image handling, confirmPdfImport tab format mismatch, and pendingNewerAppConsent/Split-toggle races; (2) RememberRecentNotebook right-pane rotation drop of left-pane tabs, MainActivity savedInstanceState incoming-intent duplication, initSubsystems vs reopenPreviousSession ordering, leaked panes[1].surface on Split exit, overlapping busy TransferOverlay overwrites, ImageInsertController state loss, commitSettings audioFolder refresh, restartForTheme ThemeMode.SYSTEM dark mapping, TabIndex persistence of unsavedEdits and embedPdf, MirrorSync/afterSaved stale tab sync, and AutoSaveWatch per-tab tracking; (3) Split View paneIndex gating for living-element dialogs (Plot, Table, MathBlock, Shape, Circuit) and InlineTextEditor pane/tab/exit-split cleanup. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."

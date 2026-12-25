@@ -1,5 +1,6 @@
 package com.mobixournal.format
 
+import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Document
 import java.io.BufferedOutputStream
 import java.io.File
@@ -96,31 +97,51 @@ object XoppZip {
      */
     fun open(input: InputStream, pdfFile: () -> File, imageFile: (() -> File)? = null): Loaded {
         var document: Document? = null
-        var pdf: File? = null
+        val pdfCandidates = LinkedHashMap<String, File>()
         val images = LinkedHashMap<String, File>()
         ZipInputStream(input).let { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                when (entry.name) {
-                    "content.xml" -> document = Xopp.parseXml(zip.reader(Charsets.UTF_8))
-                    PDF_ENTRY -> pdf = pdfFile().also { out ->
-                        out.outputStream().use { zip.copyTo(it) }
-                    }
+                when {
+                    entry.name == "content.xml" -> document = Xopp.parseXml(zip.reader(Charsets.UTF_8))
+                    entry.name == "mimetype" || entry.name == "META-INF/version" || entry.isDirectory -> Unit
+                    entry.name == PDF_ENTRY || entry.name.endsWith(".pdf", ignoreCase = true) ->
+                        pdfCandidates[entry.name] = pdfFile().also { out ->
+                            out.outputStream().use { zip.copyTo(it) }
+                        }
                     // Any other entry is an attachment — in practice the picture behind a `pixmap`
                     // background, which names it by this very entry name. Extracted only when the
                     // caller offered somewhere to put it; the package's own bookkeeping is skipped.
-                    "mimetype", "META-INF/version" -> Unit
-                    else -> if (imageFile != null && !entry.isDirectory) {
-                        images[entry.name] = imageFile().also { out ->
-                            out.outputStream().use { zip.copyTo(it) }
-                        }
+                    imageFile != null -> images[entry.name] = imageFile().also { out ->
+                        out.outputStream().use { zip.copyTo(it) }
                     }
                 }
                 zip.closeEntry()
             }
         }
         val doc = requireNotNull(document) { "content.xml missing from ZIP .xopp" }
+        val declared = doc.pages
+            .firstNotNullOfOrNull { (it.background as? Background.Pdf)?.filename }
+            ?.takeIf { it.isNotEmpty() }
+        val pdf = resolveEmbeddedPdf(declared, pdfCandidates, images)
+        pdfCandidates.values.forEach { candidate -> if (candidate !== pdf) candidate.delete() }
         return Loaded(doc, pdf, images)
+    }
+
+    private fun resolveEmbeddedPdf(
+        declared: String?,
+        pdfCandidates: Map<String, File>,
+        images: MutableMap<String, File>,
+    ): File? {
+        if (declared != null) {
+            val base = declared.substringAfterLast('/')
+            pdfCandidates[declared]?.let { return it }
+            pdfCandidates.entries.firstOrNull { it.key.substringAfterLast('/') == base }?.value?.let { return it }
+            val imageKey = images.keys.firstOrNull { it == declared || it.substringAfterLast('/') == base }
+            if (imageKey != null) return images.remove(imageKey)
+        }
+        pdfCandidates[PDF_ENTRY]?.let { return it }
+        return pdfCandidates.values.singleOrNull()
     }
 
     /** True if [magic] (the file's first two bytes) is the local-file-header signature of a ZIP archive. */

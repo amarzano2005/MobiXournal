@@ -44,6 +44,10 @@ data class PdfImportPrompt(
     val bookmarkTitle: String = PdfOutlineSeeding.defaultTitle(name),
     /** Whether to embed a copy of the PDF inside the saved .mobix or .xopp document. */
     val embedPdf: Boolean = true,
+    /** True when the active document has PDF pages whose underlying PDF file is missing. */
+    val missingPdfBackground: Boolean = false,
+    /** True when confirming re-links this PDF to the existing blank PDF pages instead of appending. */
+    val relinkMissingPdf: Boolean = missingPdfBackground,
 ) {
     /** What the field names, or the sentence saying why it cannot be used. */
     val range: PageRangePlan get() = PageRanges.selection(pages, pageCount)

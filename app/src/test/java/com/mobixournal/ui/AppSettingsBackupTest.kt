@@ -33,6 +33,7 @@ class AppSettingsBackupTest {
         val original = AppSettings(
             fingerDraws = true,
             hideNavigationBar = true,
+            keepScreenOn = true,
             barrelAction = BarrelAction.SELECT,
             barrelDoubleAction = QuickAction.REDO,
             showHover = false,

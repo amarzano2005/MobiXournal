@@ -1,7 +1,16 @@
 package com.mobixournal.ui
 
+import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Document
+import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
+import com.mobixournal.render.ABSOLUTE_DOMAIN
 import com.mobixournal.render.ImportPdfMode
 import com.mobixournal.render.PageRangePlan
+import com.mobixournal.render.documentWithPdfReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -65,5 +74,35 @@ class PdfImportPromptTest {
         val blank = prompt(pages = "")
         assertTrue(blank.range is PageRangePlan.Invalid)
         assertNull(blank.chosen)
+    }
+
+    @Test
+    fun `missing PDF background defaults prompt to relink and keeps page count and ink`() {
+        val relink = PdfImportPrompt(
+            file = File("relinked.pdf"),
+            reference = "content://relinked.pdf",
+            name = "relinked.pdf",
+            pageCount = 3,
+            missingPdfBackground = true,
+        )
+        assertTrue(relink.relinkMissingPdf)
+        val note = Stroke(Tool.PEN, 0xFF000000.toInt(), "round", listOf(StrokePoint(1.0, 2.0, 1.0), StrokePoint(5.0, 6.0, 1.0)), true)
+        val doc = Document(
+            pages = (1..3).map { p ->
+                val bg = if (p == 1) Background.Pdf(domain = "attach", filename = "missing.pdf", pageNo = p)
+                else Background.Pdf(domain = null, filename = null, pageNo = p)
+                Page(595.0, 842.0, bg, listOf(Layer(elements = if (p == 1) listOf(note) else emptyList())))
+            },
+        )
+        val retargeted = documentWithPdfReference(doc, relink.reference, ABSOLUTE_DOMAIN)
+        assertEquals(3, retargeted.pages.size)
+        assertEquals(1, retargeted.pages[0].layers[0].elements.size)
+        val firstBg = retargeted.pages[0].background as Background.Pdf
+        assertEquals("content://relinked.pdf", firstBg.filename)
+        assertEquals(ABSOLUTE_DOMAIN, firstBg.domain)
+        assertEquals(1, firstBg.pageNo)
+        assertNull((retargeted.pages[1].background as Background.Pdf).filename)
+        assertEquals(2, (retargeted.pages[1].background as Background.Pdf).pageNo)
+        assertEquals(3, (retargeted.pages[2].background as Background.Pdf).pageNo)
     }
 }

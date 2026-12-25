@@ -991,6 +991,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Append [newPages] and re-point the document's PDF reference at [reference] in one edit. */
     fun appendPdfPages(newPages: List<Page>, reference: String, outline: OutlineTree? = null, title: String = "") =
         pages.appendPdfPages(newPages, reference, outline, title)
+    /** Re-point a missing PDF background reference at [reference] while keeping all existing pages. */
+    fun relinkPdfReference(reference: String) = pages.relinkPdfReference(reference)
 
     /** True when any page is backed by an imported PDF — i.e. the document already has a PDF source. */
     fun hasPdfBackground(): Boolean = doc.pages.any { it.background is Background.Pdf }

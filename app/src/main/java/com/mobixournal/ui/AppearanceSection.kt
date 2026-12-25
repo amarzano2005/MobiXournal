@@ -34,4 +34,18 @@ fun AppearanceSection(settings: AppSettings, onChange: (AppSettings) -> Unit) {
             },
         )
     }
+    SettingsGroup("Display") {
+        SwitchRow(
+            title = "Keep screen on",
+            subtitle = "Prevent the screen from turning off while editing",
+            checked = settings.keepScreenOn,
+            onCheckedChange = { onChange(settings.copy(keepScreenOn = it)) },
+        )
+        SwitchRow(
+            title = "Hide navigation bar",
+            subtitle = "Hide the system navigation bar while editing",
+            checked = settings.hideNavigationBar,
+            onCheckedChange = { onChange(settings.copy(hideNavigationBar = it)) },
+        )
+    }
 }

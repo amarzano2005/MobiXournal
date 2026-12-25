@@ -68,7 +68,8 @@ fun ImportPdfDialog(
     onDismiss: () -> Unit,
 ) {
     val mode = request.mode
-    val usable = request.chosen != null
+    val relinking = request.relinkMissingPdf
+    val usable = relinking || request.chosen != null
     val scroll = rememberScrollState()
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val twoColumn = screenWidth >= 600
@@ -102,6 +103,7 @@ fun ImportPdfDialog(
             ImportFooterActions(
                 mode = mode,
                 count = request.count,
+                relinking = relinking,
                 usable = usable,
                 compact = compact,
                 onConfirm = { onConfirm(mode) },
@@ -200,31 +202,51 @@ private fun ImportControlsColumn(
     modifier: Modifier = Modifier,
 ) {
     val mode = request.mode
+    val relinking = request.relinkMissingPdf
     val invalid = (request.range as? PageRangePlan.Invalid)?.message
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         SectionLabel("Destination")
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (request.missingPdfBackground) {
+                ImportOptionCard(
+                    selected = relinking,
+                    glyph = ChromeGlyph.PDF,
+                    title = "Re-link missing PDF",
+                    subtitle = "Attaches this PDF to existing blank PDF pages.",
+                    isRadio = true,
+                    onClick = { onEdit { it.copy(relinkMissingPdf = true) } },
+                )
+            }
             ImportOptionCard(
-                selected = mode == ImportPdfMode.APPEND,
+                selected = !relinking && mode == ImportPdfMode.APPEND,
                 glyph = ChromeGlyph.ADD,
                 title = "Add to this document",
                 subtitle = "Inserts after the current page.",
                 isRadio = true,
-                onClick = { onEdit { it.copy(mode = ImportPdfMode.APPEND) } },
+                onClick = { onEdit { it.copy(mode = ImportPdfMode.APPEND, relinkMissingPdf = false) } },
             )
             ImportOptionCard(
-                selected = mode == ImportPdfMode.REPLACE,
+                selected = !relinking && mode == ImportPdfMode.REPLACE,
                 glyph = ChromeGlyph.SWAP_VERT,
                 title = "Replace this document",
                 subtitle = "Creates a fresh notebook.",
                 isRadio = true,
-                onClick = { onEdit { it.copy(mode = ImportPdfMode.REPLACE) } },
+                onClick = { onEdit { it.copy(mode = ImportPdfMode.REPLACE, relinkMissingPdf = false) } },
             )
         }
-        SectionLabel("Page range", Modifier.padding(top = 2.dp))
-        PagesField(request = request, error = invalid, onEdit = onEdit)
-        if (invalid != null) {
-            Text(invalid, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (relinking) {
+            Text(
+                "Existing PDF pages and annotations will be preserved.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        } else {
+            SectionLabel("Page range", Modifier.padding(top = 2.dp))
+            PagesField(request = request, error = invalid, onEdit = onEdit)
+            if (invalid != null) {
+                Text(invalid, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
         }
         SectionLabel("Options", Modifier.padding(top = 2.dp))
         ImportOptionCard(
@@ -235,11 +257,13 @@ private fun ImportControlsColumn(
             isRadio = false,
             onClick = { onEdit { it.copy(embedPdf = !it.embedPdf) } },
         )
-        BookmarkField(
-            request = request,
-            scrollIntoViewOnExpand = scrollToBookmarkOnExpand,
-            onEdit = onEdit,
-        )
+        if (!relinking) {
+            BookmarkField(
+                request = request,
+                scrollIntoViewOnExpand = scrollToBookmarkOnExpand,
+                onEdit = onEdit,
+            )
+        }
     }
 }
 
@@ -412,6 +436,7 @@ private fun PagesField(
 private fun ImportFooterActions(
     mode: ImportPdfMode,
     count: Int,
+    relinking: Boolean,
     usable: Boolean,
     compact: Boolean,
     onConfirm: () -> Unit,
@@ -420,14 +445,14 @@ private fun ImportFooterActions(
     if (compact) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(onClick = onConfirm, enabled = usable, modifier = Modifier.fillMaxWidth()) {
-                Text(confirmLabel(mode, count))
+                Text(if (relinking) "Re-link PDF" else confirmLabel(mode, count))
             }
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onDismiss) { Text("Cancel") }
-            Button(onClick = onConfirm, enabled = usable) { Text(confirmLabel(mode, count)) }
+            Button(onClick = onConfirm, enabled = usable) { Text(if (relinking) "Re-link PDF" else confirmLabel(mode, count)) }
         }
     }
 }

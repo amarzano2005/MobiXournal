@@ -370,6 +370,7 @@ internal fun MainActivity.beginPdfImport(uri: Uri) {
                 name = name,
                 pageCount = count,
                 embedPdf = settingsState.value.embedPdfBackgrounds,
+                missingPdfBackground = pane.surface?.let { it.hasPdfBackground() && it.pdfSourceFile() == null } == true,
             )
         }.onFailure { toast("PDF import failed: ${it.message}") }
     }
@@ -389,6 +390,7 @@ internal fun MainActivity.cancelPdfImport() {
  */
 internal fun MainActivity.confirmPdfImport(mode: ImportPdfMode) {
     val prompt = pendingPdfImport ?: return
+    if (prompt.relinkMissingPdf) { pendingPdfImport = null; confirmPdfRelink(prompt); return }
     val chosen = prompt.chosen ?: return
     pendingPdfImport = null
     val source = prompt.file

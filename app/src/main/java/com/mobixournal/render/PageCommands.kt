@@ -116,6 +116,15 @@ internal class PageCommands(
     }
 
     /**
+     * Re-point an open document's missing PDF background reference at [reference] in one undoable
+     * edit, keeping every existing page, layer, and annotation intact.
+     */
+    fun relinkPdfReference(reference: String) {
+        val retargeted = documentWithPdfReference(document(), reference, ABSOLUTE_DOMAIN)
+        editPages(retargeted.pages)
+    }
+
+    /**
      * The Contents tree an appended import leaves behind: one row named after the file, pointing at the first
      * PDF sheet that arrived, with the PDF's own rows under it ([PdfOutlineSeeding.imported]).
      */

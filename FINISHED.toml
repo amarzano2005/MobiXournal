@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "persist-keep-screen-on-and-fix-embedded-pdf-relink"
+title = "Fix #25 persist Keep screen on globally, resolve zipped XOPP PDFs, and re-link missing PDFs"
+description = "Fixed GitHub #25 and its follow-up PDF bugs: (1) Persisted keepScreenOn globally in AppSettings.kt and AppSettingsBackup.kt, removed ephemeral EditorUiState.keepScreenOn, bound EditorScreen.kt and EditorOverflowMenu.kt to AppSettings.keepScreenOn, exposed Keep screen on and Hide navigation bar switches under a new Display group in AppearanceSection.kt, and updated SettingsScreen.kt keywords; (2) XoppZip.kt open() now collects .pdf entries and resolves the embedded PDF by matching content.xml Background.Pdf.filename (exact or basename, checking pdfCandidates and images) before falling back to bg.pdf or a sole .pdf entry, deleting unselected scratch files; (3) Added missingPdfBackground/relinkMissingPdf to PdfImportPrompt.kt, Re-link missing PDF radio flow to PdfImportDialog.kt, relinkPdfReference() to PageCommands.kt/DrawingSurfaceView.kt, and confirmPdfRelink() in MainActivityPdfRelink.kt wired from MainActivityDocuments.kt so missing PDFs re-link onto existing pages without doubling page count; (4) Updated docs/xopp-bridge.md. Added XoppZipTest (mobix-core) and extended AppSettingsBackupTest and PdfImportPromptTest. Verified :mobix-core:test, :desktop:test (including updated DesktopEditingTest), :app:testGithubDebugUnitTest (1879 tests: only pre-existing unrelated failure render/DrawingSurfaceInput.kt#handleTouch 112 lines in SourceStructureTest), :desktop:createDistributable, and scripts/release-apk.sh --fast."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "mobix-core", "pdf", "settings", "issue-25"]
+design = "material: standard SettingsGroup/SwitchRow in AppearanceSection and InWindowFloatingDialog radio card in ImportPdfDialog; states: persisted Keep screen on toggle synced between overflow menu and Settings, and Re-link missing PDF radio defaults on when missingPdfBackground is true while hiding range/bookmark fields; copy: concise English labels and subtitles; docs: updated docs/xopp-bridge.md; tests: XoppZipTest, AppSettingsBackupTest, PdfImportPromptTest, SettingsCopyParityTest, and DocsGuardTest passed"
+
+[[task]]
 id = "fix-stationary-stylus-dot-taps"
 title = "Fix #27 stationary stylus DOWN-UP dot taps dropped without MOVE"
 description = "Fixed GitHub #27 (stationary stylus DOWN-UP dot taps dropped without MOVE): (1) Added shared InkGeometry.isZeroLength and InkGeometry.ensureDotPoints in mobix-core so single-sample pen and highlighter taps expand to 2-point coincident round-cap strokes matching desktop Xournal++; (2) Android DrawingSurfaceStrokes.kt expands single-point taps via InkGeometry.ensureDotPoints (guarding multi-stroke shape checks with raw.size >= 2) and StrokePainter.kt draws zero-length dots with canvas.drawPoint; (3) Desktop DesktopPen.kt (strokeOf) expands single-sample taps via InkGeometry.ensureDotPoints and PageView.kt draws zero-length dots with drawCircle; (4) Updated docs/stylus.md. Added DotTapTest (mobix-core: .xopp, .mobix, PdfPagePlan, SVG round-trip) and DotTapStrokeTest (desktop); both passed."

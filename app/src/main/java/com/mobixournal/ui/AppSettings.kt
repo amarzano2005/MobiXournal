@@ -123,6 +123,8 @@ data class AppSettings(
     val fingerDraws: Boolean = false,
     /** Hide Android's system navigation bar (and tablet taskbar) while the editor is open. */
     val hideNavigationBar: Boolean = false,
+    /** Keep the screen awake while the editor is open (`View.keepScreenOn`). */
+    val keepScreenOn: Boolean = false,
     val barrelAction: BarrelAction = BarrelAction.ERASE,
     val barrelEraserMode: EraserMode = EraserMode.WHOLE_STROKE, val barrelDoubleAction: QuickAction = QuickAction.UNDO,
     /** Show a preview ring where a hovering stylus will land. */
@@ -549,6 +551,7 @@ class SettingsStore(context: Context) {
             embedPdfBackgrounds = prefs.getBoolean(KEY_EMBED_PDF_BACKGROUNDS, d.embedPdfBackgrounds), autoSave = prefs.getBoolean(KEY_AUTO_SAVE, d.autoSave),
             fingerDraws = prefs.getBoolean(KEY_FINGER_DRAWS, d.fingerDraws),
             hideNavigationBar = prefs.getBoolean(KEY_HIDE_NAVIGATION_BAR, d.hideNavigationBar),
+            keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, d.keepScreenOn),
             barrelAction = enumOr(prefs.getString(KEY_BARREL, null), d.barrelAction),
             barrelDoubleAction = enumOr(prefs.getString(KEY_BARREL_DOUBLE, null), d.barrelDoubleAction),
             showHover = prefs.getBoolean(KEY_HOVER, d.showHover),
@@ -698,6 +701,7 @@ class SettingsStore(context: Context) {
             .putToggleShortcuts(s)
             .putBoolean(KEY_FINGER_DRAWS, s.fingerDraws)
             .putBoolean(KEY_HIDE_NAVIGATION_BAR, s.hideNavigationBar)
+            .putBoolean(KEY_KEEP_SCREEN_ON, s.keepScreenOn)
             .putBoolean(KEY_EMBED_PDF_BACKGROUNDS, s.embedPdfBackgrounds)
             .putBoolean(KEY_AUTO_SAVE, s.autoSave)
             .putString(KEY_BARREL, s.barrelAction.name)
@@ -813,6 +817,7 @@ class SettingsStore(context: Context) {
         const val KEY_PAGE_SIZE_STEP = "page_size_step_px"
         const val KEY_FINGER_DRAWS = "finger_draws"
         const val KEY_HIDE_NAVIGATION_BAR = "hide_navigation_bar"
+        const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
 
         /** Auto save: off unless asked, so an untouched install never writes a file by itself. */
         const val KEY_AUTO_SAVE = "auto_save"

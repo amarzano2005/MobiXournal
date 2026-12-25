@@ -153,7 +153,7 @@ internal fun EditorOverflowMenu(
         currentEmbedPdf = pane.surface?.embedPdf ?: pane.embedPdf,
         onSetEmbedPdf = { embed -> pane.embedPdf = embed; pane.surface?.embedPdf = embed },
         fullPage = ui.fullPage, splitView = splitView, onToggleSplitView = onToggleSplitView,
-        keepScreenOn = ui.keepScreenOn,
+        keepScreenOn = settings?.keepScreenOn == true,
         settings = settings,
         onSelectPenPreset = { preset ->
             if (settings != null && onSettingsChange != null) {
@@ -186,7 +186,11 @@ internal fun EditorOverflowMenu(
                 onSettingsChange(settings.copy(hideNavigationBar = !settings.hideNavigationBar))
             }
         },
-        onToggleKeepScreenOn = { ui.keepScreenOn = !ui.keepScreenOn },
+        onToggleKeepScreenOn = {
+            if (settings != null && onSettingsChange != null) {
+                onSettingsChange(settings.copy(keepScreenOn = !settings.keepScreenOn))
+            }
+        },
         onToggleFingerDraws = {
             if (settings != null && onSettingsChange != null) {
                 val updated = settings.copy(fingerDraws = !settings.fingerDraws)
