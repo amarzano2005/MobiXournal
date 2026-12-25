@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-classic-gtk3-redesign"
+title = "Redesign Windows desktop UX in Classic GTK3 style"
+description = "Shipped Classic GTK3 Windows desktop UX overhaul across commits b09fcf37, d4c00b20, 48daa141, f60af371, 8a783254, 84ba9613, 35e1b548 and Phase 7 docs: Classic Dark/Light tokens (4 dp unified corners, bevel controls), dedicated desktop/glyphs symbolic vector sets decoupled from mobix-core, classic menu bar, 2-row default / 1-row compact horizontal toolbars without vertical rail, seamless ink/text row swap, full-width 34 dp DockedFindBar, centered 800 dp EntryScreen card, HiDPI cursor and 10 dp canvas scrollbars with 32 dp page margins and drop shadow, resizable Pages|Layers|Bookmarks sidebar with interactive Layers pane and mutually exclusive action/selection bars, 340 dp STEM inspector with per-curve PlotInspector editing, draggable Preferences window with Classic GTK3 primitives (DesktopGroupBox, DesktopComboBox, DesktopSpinBox, DesktopSlider, DesktopTooltip, flat checkboxes), contextual ShapesToolbarPicker, GNOME HIG CloseDialog, fixed ScaleneDialogs with auto-gamma, and 26 dp GtkLinkedGroup status bar. Verified with :mobix-core:test, full :desktop:test (1,363+ tests, 0 failures), DocsGuardTest, DocClaimsTest, SettingsCopyParityTest, ColorContractGuardTest, PackageStructureTest, zero desktop SourceStructureTest violations, and :desktop:createDistributable. Android UI/tokens/codecs and README storefront left untouched."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-25
+completed = 2026-12-25
+tags = []
+design = "material: Classic GTK3 opaque neutral planes dark-first with light parity, 4 dp unified corners, raised bevel controls and 1 dp borders; tokens: DESKTOP_* tokens in DesignTokens wrapped solely by DesktopTheme with zero raw colour/sp/shape literals; glyph: dedicated desktop symbolic vectors in desktop/glyphs decoupled from mobix-core and zero Unicode chevrons; states: default/hover/pressed/picked/disabled/focus drawn across DesktopButton variants, linked status controls and flat checkboxes; copy: English sentence case across all desktop chrome, dialogs and notices; keyboard: Ctrl+N, Ctrl+O, F12, F10/Alt menu bar and ShortcutFamilies DOCUMENT coverage; parity: Android UI/tokens untouched and cross-shell settings sections preserved; docs: updated interface-contract, desktop-ui-layout, desktop-workstation, desktop-controls, desktop-settings, desktop-documents, code-structure, updates, testing and guide-settings-and-shortcuts; tests: :mobix-core:test, full :desktop:test (1,363+ passed), DocsGuardTest, DocClaimsTest, PackageStructureTest, ColorContractGuardTest, SettingsCopyParityTest"
+
+[[task]]
 id = "desktop-3-color-palette"
 title = "Apply Option B strict 3-color neutral desktop palette"
 description = "Applied Option B strict 3-colour neutral desktop palette in DesignTokens.kt (#000000 desk, #161616 unified frame & Settings groups, #282828 active tab, property bar, popups, controls & Settings; light #D6DAE0 / #ECEEF1 / #FFFFFF; active slot #2F4158; borderStrong 0.16f; hover 0.10f dark / 0.07f light), added crisp borderStrong edge on LineStyleCycleButton in ContextualPropertyBar.kt, updated DesktopThemeTest, DesktopTitleBarTest, docs (ui-modernization.md, interface-contract.md, desktop-workstation.md), inspected rendered PNGs, and refreshed :desktop:createDistributable."

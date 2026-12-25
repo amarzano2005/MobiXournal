@@ -58,7 +58,7 @@ When a newer build exists, a card names the build and the one in hand — *MobiX
 · you have 2.2.0* — and, while the offer is on the table, opens the release's own page: the notes are read
 where they were written, not summarised in the window (`What's changed in 2.3.0` on the tablet, *See what
 changed* in the window). The card is a **floating surface** on both shells — the tablet's `FloatingDialog`,
-the window's `glassSurface` — so it arrives and leaves on the glass spring instead of being an opaque dialog
+the window's `DesktopDialogFrame` — so it arrives and leaves on the glass spring instead of being an opaque dialog
 over the page, and `ColorContractGuardTest` fails the build if the tablet's goes back to one
 ([`interface-contract.md`](interface-contract.md) owns that rule).
 
@@ -66,7 +66,7 @@ over the page, and `ColorContractGuardTest` fails the build if the tablet's goes
 phase, the failure sentences and the action each phase offers (`UpdateAction`); a dialog only performs that
 action and prints its label, so a button cannot say one thing and do another. Both shells read the same copy
 and differ only in their material — the tablet's `Button`/`TextButton` on the floating card, the window's
-`PanelButton` on its opaque popup — and in the noun each platform owns: *Android's installer* and *Windows'
+`DesktopButton` on its opaque popup — and in the noun each platform owns: *Android's installer* and *Windows'
 installer*. A shell that cannot remember a skip is not offered one (`canSkip`), and the tablet's card is at
 most 420 dp wide, so a landscape slate reads a card rather than a panel with an empty half.
 

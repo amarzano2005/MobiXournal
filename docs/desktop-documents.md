@@ -79,7 +79,7 @@ each keeps the steps it recorded: `Ctrl+Tab` and the strip cost nothing. The str
 readout, absent when the tab is clean.
 
 Closing a dirty tab (its `×`, `Ctrl+W`) or the window (its X) is a **question**, not a close: *Save*,
-*Discard*, *Cancel*, in the floating glass over the page, naming the document at stake. The X goes through
+*Discard*, *Cancel*, in the Classic GTK3 `CloseDialog` over the page, naming the document at stake. The X goes through
 the same path (`requestExit`), so it cannot bypass the question; with several dirty tabs the dialog stays up
 and asks about the next one, and the window closes only when none is left. A failed save **keeps the tab open
 and dirty** with the reason on screen — the one outcome that cannot lose the work. `Ctrl+S` is unavailable

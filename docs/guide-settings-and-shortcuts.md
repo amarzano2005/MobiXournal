@@ -10,7 +10,7 @@ This page is true for Android **2.7.2** and desktop **1.7.2**.
 
 Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to filter by keyword.
 
-- Windows has dedicated **Stylus**, **Appearance**, and **Toolbars** pages. For keyboard bindings, open **Shortcuts** on either platform.
+- Windows groups settings into **Input**, **Canvas**, **Palette & Ring**, **Appearance & Toolbars**, **Shortcuts**, **Files**, and **About** (press `Ctrl+,` or `F12`).
 - On Android, open **Input** for pressure and gestures and **Appearance & Toolbars** for the theme and toolbars. **Files** contains file defaults, storage, backup, and reset.
 - To reorder on Android, drag the handles under **Appearance & Toolbars** or drag color swatches in **Palette & Ring**.
 - **About & bug reports:** use *Check for updates* or *Copy app details* (version, OS, device) before opening a GitHub issue.
@@ -22,12 +22,13 @@ Open **Settings** (`Ctrl+,` on Windows) and use the search bar at the top to fil
 | Eraser / last tool | `Alt+E` | | Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Hand / last tool | `Alt+H` | | Cut / Copy / Paste | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` |
 | Selection / last tool | `Alt+S` | | Duplicate / Delete | `Ctrl+D` / `Delete` |
-| Open / Search | `Ctrl+T` / `Ctrl+F` | | Show pages | `Ctrl+B` |
-| Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` | | Settings / Full screen | `Ctrl+,` / `F11` |
-| Export PDF / Close tab | `Ctrl+E` / `Ctrl+W` | | Pan with pointer | `Space` |
-| Next / Prev tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | | Next / Prev page | `PageDown`/`Right` / `PageUp`/`Left` |
-| Ring at pen | `Alt+B` | | Fit page / Fit width | `Ctrl+0` / `Ctrl+1` |
-| Zoom in / out | `Ctrl+=` / `Ctrl+-` | | Dismiss | `Esc` |
+| New / Open | `Ctrl+N` / `Ctrl+O` | | Show pages | `Ctrl+B` |
+| Search | `Ctrl+F` | | Settings / Full screen | `Ctrl+,`, `F12` / `F11` |
+| Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` | | Pan with pointer | `Space` |
+| Export PDF / Close tab | `Ctrl+E` / `Ctrl+W` | | Next / Prev page | `PageDown`/`Right` / `PageUp`/`Left` |
+| Next / Prev tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | | Fit page / Fit width | `Ctrl+0` / `Ctrl+1` |
+| Ring at pen | `Alt+B` | | Zoom in / out | `Ctrl+=` / `Ctrl+-` |
+| Dismiss | `Esc` | | | |
 
 ## Pen and touch on Android
 

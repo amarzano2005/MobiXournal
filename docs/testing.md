@@ -137,11 +137,10 @@ an undo back to the save point make it clean, closing a dirty tab asks first, a 
 is adopted by the next and deleted once saved, and the strip's dot is drawn only while there are unsaved
 edits. `DesktopShiftPreviewTest` covers the vertical-space drag as **pixels and as a document**: mid-drag the
 page still holds the very element objects it held at the press while the block is painted 40 pt lower, and
-the lift is the one edit that moves it — the split that keeps a drag as cheap as a scroll (`ShiftPictures`). Every render lands under `desktop/build/desktop-render/`: `glass-parity.png` (the same panel in the
-tablet's material and in this window's, by `GlassParityRenderTest`), and
-`glass-edge.png` / `glass-over-page.png` / `glass-show-through.png`, which `GlassEdgeTest` samples — the rim
-brighter at the top than at the bottom, or it is a border and not the family's edge, and a band of ink under
-the panel still reading through it, or the fill is a slab. `GlassMotionTest` drives the arrival through a
+the lift is the one edit that moves it — the split that keeps a drag as cheap as a scroll (`ShiftPictures`). Every render lands under `desktop/build/desktop-render/`: `ChromeMaterialRenderTest` verifies the Classic
+GTK3 opaque fills and borders in pixels, and `DesktopPhase6RegressionTest` pins Settings reloads, shortcut
+conflicts, mutual notice clearing, spin-box mount guards, scalene auto-angle clamping, contextual shape
+disclosure, and mutually exclusive sidebar bars. `GlassMotionTest` drives the arrival through a
 scene's frame clock (`render(nanoTime)`): nothing at t=0, faint at 40 ms inside its 82 % box, the glass at
 full size by 700 ms, with `GlassPresence` holding it composed through the exit.
 `PageLayersAndPaperTest` reads pixels too: `isometric-paper.png`'s line midpoints must fall on

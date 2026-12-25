@@ -7,7 +7,7 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 ## What it is
 
-`Ctrl+,` (or the header menu's Settings row) opens a **floating surface over the page** — under a scrim, an opaque body with a desktop popup border and compact corner — so a setting is changed while looking at the thing it changes, and nothing behind the panel reads as a control while the settings own the pointer. The pointer is the panel's while it is up: a press or a wheel notch on a row never reaches the page behind it, because a sheet that read the click would ink what nothing on screen was marking. It is **draggable by its title bar**: it opens centred, which is over the sheet the reader came to compare against, and dragging it is how the thing being changed is kept in view. The offset is clamped so the panel cannot be lost off an edge, and it is not stored — a window that opened with its panel half off the screen would hide the controls the user needs. The body and nested lists follow the opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
+`Ctrl+,` or `F12` (or the toolbar Preferences button / menu bar row) opens the draggable Classic GTK3 **Preferences window** over a scrim with `4 dp` corners and opaque chrome (`DesktopTheme.settingsPanel`). It opens centred and drags by its title bar (clamped so it cannot leave the window; offset is not persisted), swallowing pointer/wheel events so nothing behind it inks or scrolls. Nested pickers use the same opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
 
 The index lists the tablet's **eight pages in three groups**, minus **Focus mode**, which the window has no bar for.
 The window's own index is therefore **seven sections**, in the three groups below.
@@ -21,7 +21,7 @@ Each page below is named as the index names it.
 
 **About** (`AboutSettings.kt`) groups the **build** card (app icon, version `Version` → *1.7.2*, *Check for updates*, *Copy app details*), **project** door cards (*Report a problem* and *Suggest an idea* via `ProjectLinks` issue forms, plus *Open on GitHub*), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) capped at `600 dp`.
 
-Settings groups follow a neutral tonal workstation grammar ([interface-contract.md](interface-contract.md#air-at-a-rounded-edge)): a neutral heading (`tools/GroupHeading.kt`, `13 sp` Medium, never a fold) above an `8 dp` `groupSurface` container with `1 dp` outer hairline and automatic `1 dp` dividers between visible rows. The outer floating modal adapts up to 880 by 620 dp, pairing a full-height 224 dp navigation sidebar (with header `Settings` / `Ctrl+,`, search field, section glyphs and names without live value previews, and contextual footer hint) with a single unified content header (`18 sp` title, summary, and close button).
+Settings groups use Classic GTK3 `DesktopGroupBox` containers ([desktop-controls.md](desktop-controls.md)): a neutral inset heading (`13 sp` Medium, never a fold) with `4 dp` corners and `borderSubtle` outline. The modal pairs a full-height navigation sidebar (header, search field, desktop section glyphs) with a unified content header and slim `DesktopScrollbars`.
 
 The selected section in the sidebar is marked **once**: a quiet `activeSlot` fill with an accented glyph and primary ink label, without a left edge stripe or underline.
 
@@ -40,10 +40,10 @@ visible beneath their labels, up to two lines; the hover footer remains availabl
 
 One rule per kind of thing, so a reader can tell an answer from an action at a glance:
 
-- a **value** uses a compact desktop horizontal slider (`SettingsFullSliderRow`: label and note on the left, `232 dp` track + right-aligned tabular readout on the right, stacking cleanly below `420 dp`);
-- a **choice** ends in the window's **select** at the row's right edge (`SettingsChoiceRow` over `SettingsChoiceChip`: `Stream`, `Theme`, `Zoom`, `Microphone`, `Output`), with the answer in hand on the capsule and the rest of the list in its menu — a bar of segmented pills was the phone's shape, and it stood at the row's left edge in no row at all; a choice of **pictures** is the one exception, a tile grid at the 8 dp surface corner (`SettingsAdaptiveGrid` + `SettingsSchematicTile`: `.mobix` and `.xopp` format tiles with their icons under `Documents`);
-- **Presets** (`StylusPresetCarousel`) display single-bordered preset chips with inline pencil (`Rename`) and `×` (`Delete`, omitted on the factory `Default` preset) icon actions inside each chip, a `+ New` button on the presets header, and compact `Save`/`Cancel` buttons on the inline name editor (shared with the header menu's `Pen` card);
-- a **toggle** ends in a pill switch (`36 × 20 dp`), and the whole row is the hit area (`Pressure sensitivity`);
+- a **value** uses a compact `DesktopSlider` row (`SettingsFullSliderRow`: label and note on the left, horizontal track + tabular readout on the right, stacking cleanly below `420 dp`), or `DesktopSpinBox` where exact stepping applies;
+- a **choice** uses `DesktopComboBox` (`SettingsChoiceRow`: `Stream`, `Theme`, `Toolbar layout`, `Microphone`, `Output`); format cards under `Documents` use `4 dp` schematic tiles (`SettingsAdaptiveGrid` + `SettingsSchematicTile`);
+- **Presets** (`StylusPresetCarousel`) display single-bordered preset chips with inline pencil (`Rename`) and `×` (`Delete`, omitted on the factory `Default` preset) icon actions inside each chip, a `+ New` button on the presets header, and compact `Save`/`Cancel` buttons on the inline name editor (shared with the `PenParametersModal`);
+- a **toggle** uses a flat square checkbox (`SettingsCheckRow`), and the whole row is the hit area — no mobile pill switches;
 - a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
   on the labels' column (`Version` → *1.7.2*);
 - a **command** is the window's **secondary button**, its own inset landing the label on the rows' column
@@ -77,7 +77,7 @@ Under **Appearance & Toolbars**, display controls and status readouts have separ
   while the window is full screen**. A refresh rate is the panel's mode, not something a window can apply
   to itself, so offering it windowed would be exactly the dead setting this section exists to avoid. While
   full screen, choosing a rate asks the display again without leaving and re-entering the mode.
-- **Display** reports the actual refresh rate in its group. **Frame time** (`display.frameTime`) and the painting readout live under **Status bar**.
+- **Display** reports the actual refresh rate in its group. **Frame time** (`display.frameTime`, default `false`) and the painting readout live under **Status bar**.
 
 `DesktopDisplay.kt` is that conversation with the platform, and its rule is the refusal: a laptop panel
 has no 144 Hz mode and a remote session refuses every mode change, so `requestRefresh` answers `false`,
@@ -93,7 +93,7 @@ closing the window) puts the panel's previous mode back.
 
 Every command the window has is a row: the tools (their slot's key), and the shell's own commands (open, save,
 save as, export, the clipboard, pages, zoom, full screen, Settings) — **sorted into families** in the strips' own
-order (`ShortcutFamilies`: the switches first, then ink, selection and text, shapes, STEM, guides, document, editing, view, the pen) and
+order (`ShortcutFamilies`: switches, ink, selection and text, shapes, STEM, guides, document — including `New notebook` `Ctrl+N` beside `Open` `Ctrl+O` — editing, view, the pen) and
 **searchable** by name, by the chord the window holds or by the tool a key picks. Each group is a **heading over
 its rows** and nothing else: no separate *Detect* row, and no group that repeats its own name as a row.
 
@@ -199,26 +199,12 @@ wears the key chip's own box rimmed in the accent, and the chooser opens beside 
 fits the panel rather than off its edge. There is no *side button* row: on a PC a pen's buttons arrive as
 keyboard keys, so the key is the whole door.
 
-## Appearance & Toolbars, the strips — their place and their order
+## Appearance & Toolbars — toolbar layout and button order
 
-Under **Appearance & Toolbars**, in two groups, because *where* the strip stands and *what order* it lists the tools in are
-two different questions:
+Under **Appearance & Toolbars**, two groups configure the horizontal Classic GTK3 toolbar (`DesktopToolbar.kt`):
 
-- **Tool strips → Placement** (`stripPlacement`): **Left**, **Right** or **Top**, and nothing else. Left and
-  Right are the tablet's **rail**, on the edge opposite the writing hand; Top is the **ribbon** under the
-  header. The side is part of the placement rather than a second row, so there is no "a ribbon on the left".
-  Both strips are re-laid live, and each **takes a lane** (decision 2026-10-28, `docs/interface-contract.md`):
-  the canvas is handed what is left.
-- **Buttons**: one row per **slot**, its members listed underneath (the eraser holds partial and
-  whole-stroke, the Text slot prose and formula), with a **drag handle** that carries it anywhere in the
-  list — the rows between glide open on a short tween, so the gap is where the slot will land, and the
-  focused handle steps it one place with an arrow key, which is the list's keyboard path now that a slot
-  row draws no chevrons — and, in the
-  same list and at its own place in it, the row for **Insert image** (`interface.imageAfter`), the strip's only
-  non-ink command: the rows are the strip's contents (`stripItems`), so that row sits where the rail draws it. The arrangement is `DesktopSettingsState.toolGroups` and both strips read it,
-  so a button moved here moves in the rail and in the ribbon. **Restore to defaults** restores slot order, dividers and the Insert image position;
-  the factory order is every slot not in `toolbar.order`, so it writes nothing. A fresh install opens on
-  that order: the ink tools, the selection and text commands, the figures, the STEM slots, then the guides. Users can also **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`), overriding automatic family rules until **Restore to defaults**.
+- **Toolbar → Toolbar layout** (`interface.toolbarLayout`): **2-row classic** (default, separating file/page controls from tools and context-swapping ink/text controls) or **1-row compact** (merged single band). There is no vertical left tool rail.
+- **Buttons**: one row per **slot** with a drag handle (plus keyboard arrow stepping) and **Insert image** (`interface.imageAfter`), driving `DesktopSettingsState.toolGroups`. Users can **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`). **Restore to defaults** restores slot order, dividers, and Insert image placement.
 
 ## Canvas, the figures — a width of their own
 
@@ -280,9 +266,7 @@ Under **Files**: **Export settings…** writes every choice in `desktop.properti
 (`backup.format` / `backup.version`), and **Import settings…** reads one back (`DesktopSettingsBackup`). The
 import is **wholesale**: a backup is a configuration, so a key it does not carry is a key that was not set
 when it was written. A file that is not a backup, or one written by a newer build, is **refused with its
-reason** and nothing changes — the sentence appears under the rows, not in a dialog. A successful import
-re-reads the inks and the palette, so the change is visible on the page behind the panel rather than only on
-the rows. **Export**, **Import** and **Reset all settings…** have equal height and stack when the panel is narrow. The global reset opens a centred confirmation over Settings. Confirm to restore app settings on this device. Notebook files stay intact.
+reason** and nothing changes — the sentence appears under the rows, not in a dialog. A successful import re-reads the inks and palette live. **Export**, **Import**, and **Reset all settings…** share equal height and stack when narrow. Backup and reset notices clear mutually in `DesktopSettingsState` so stale feedback never lingers; the global reset opens a centred Classic GTK3 confirmation dialog leaving notebook files intact.
 
 ## About
 

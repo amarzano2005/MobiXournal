@@ -34,7 +34,7 @@ in this table.
 | `…desktop.audio` | **sound in the window**: recording, playback, the audio store and settings, and karaoke replay (`DesktopAudio*`, `DesktopKaraoke`) |
 | `…desktop.io` | **files in and out**: `DocumentLoader`, save and recovery, PDF (import, merge, export, text), file pickers, PNG/SVG export, the clipboard and the drop target |
 | `…desktop.settings` | the **Settings window** and the stores behind it: `DesktopSettings*`, rows/sections/surface/select, shortcuts, the theme, pen presets |
-| `…desktop.glyphs` | the window's **pictures**: the `ChromeGlyph`/`SettingsGlyph`/`ToolGlyph` adapters that draw the shared catalogues, the SVG path reader behind the chrome set, and the app icon |
+| `…desktop.glyphs` | the window's dedicated Classic GTK3 symbolic vector sets (`DesktopChromeGlyph`, `DesktopToolGlyph`, `DesktopSettingsGlyph`), SVG path reader, and app icon — decoupled from `mobix-core` catalogues |
 | `…desktop.tools` | the **controls** the hand works with: tool strips and groups, the pickers for figures and circuits, colour flyouts, inspector, panel buttons, the glass material, text and math authoring |
 | `…desktop.navigation` | page and bookmark list drag gestures, measured drop targeting and edge scrolling |
 | `…desktop.shell` | the **window around the sheet**: shell state/views, tabs and title bar, menu, workspace (including selection-bar wiring and sidebar visibility rules), status, and the page/bookmarks sidebar with its panels |

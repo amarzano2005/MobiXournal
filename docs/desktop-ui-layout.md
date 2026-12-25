@@ -10,31 +10,37 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 ## Desktop workstation UI architecture (Windows 11)
 
 On desktop workstations paired with keyboards and graphics tablets (see [desktop-workstation.md](desktop-workstation.md)),
-scaling a mobile touch interface up produces clumsy, oversized controls. The window is therefore a
-**workstation layout** (inspired by Figma, VS Code and Blender) built from the same material as the tablet's:
+the window uses a **Classic GTK3 / Xournal++ workstation layout** (dark-first with Classic Light parity, unified `4 dp`
+corners, raised bevel controls, and dedicated desktop symbolic vectors in `desktop/glyphs/`):
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ File  Edit  View  Page  Help                                      [↶][↷] [Find Ctrl+F]│  menu bar (24 dp)
+│ File  Edit  View  Page  Tools  Help                                                   │  menu bar (24 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
-│ [▤] [Notebook 1 ● ×] [Notebook 2 ×] [+]                                               │  tab bar (40 dp)
+│ [Notebook 1 ● ×] [Notebook 2 ×] [+]                                                   │  tab strip
 ├───────────────────────────────────────────────────────────────────────────────────────┤
-│ Pen | ● ● ● ● ●  • S  • M  • L  | — Solid                                        [🎙] │  contextual bar (36 dp)
-├──┬─────────┬──────────────────────────────────────────────────────────────────────────┤
-│  │ Sidebar │                                CANVAS                                    │
-│  │ P│L│O   │                          (floating Find Ctrl+F)                          │
-├──┴─────────┴──────────────────────────────────────────────────────────────────────────┤
-│ Page 1 / 6    100%    fit width                            Saved   notebook.mobix     │  status bar (24 dp)
+│ [▤] New Open Save PDF │ ↶ ↷ │ ✂ ⎘ ⎗ │ ‹ 1 › + ☰ 🗑 │ 🎙               [Find] [Prefs] │  toolbar row 1 (32 dp)
+├───────────────────────────────────────────────────────────────────────────────────────┤
+│ Tools (with submenu chevrons) │ Swatches · Custom · S/M/L · Solid  (or Text controls) │  toolbar row 2 (32 dp)
+├───────────────────────────────────────────────────────────────────────────────────────┤
+│ [ 🔍 Search document…                                      0/0  ‹  ›  × ]             │  docked find bar (34 dp)
+├───────────┬───────────────────────────────────────────────────┬───────────────────────┤
+│ Pages|Lay │                                                   │                       │
+│ |Bookmarks│                      CANVAS                       │   STEM Inspector      │
+│           │                                                   │      (340 dp)         │
+├───────────┴───────────────────────────────────────────────────┴───────────────────────┤
+│ Page [‹|1/6|›] Layer [Layer 1▾|👁|+] saved · .mobix  [FitW|FitP] [−]═══[+] 100%       │  status bar (26 dp)
 └───────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 1. Window layout & workspace panes
-- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits directly above the tab bar on the outer frame tone (`DesktopTheme.glass`, no bottom divider), offering **File / Edit / View / Page / Help** dropdowns via clamped `GlassPopup` (`MenuSurface`) reusing `MenuRow` / `MenuDivider` / `MenuMetrics`. Dropdowns open on pointer **press**, hover-switching avoids closing on immediate click, mouse hover syncs with keyboard `highlightedItem`, and outside canvas presses disarm an armed bar. Right-aligned compact **Undo / Redo** and **Find Ctrl+F** trigger the floating in-canvas find bar. `F10` / isolated `Alt` tap arms the bar; `Alt+F / Alt+V / Alt+P` remain conflict-free fallbacks after `ShortcutTable`.
-- **Tab bar / header band, 40 dp** (`Header.kt`, `TabStrip.kt`): lifted tonal surface (`DesktopTheme.headerBand`) carrying only the **Sidebar toggle** (`Ctrl+B`), pure document tabs (active tab elevated on `DesktopTheme.tabActive` with a **2 dp bottom accent bar**, resting tabs borderless until hover, single-edge right-click opening `TabContextMenu.kt`), `+`, and a save spinner when actively writing.
-- **Contextual property bar, 36 dp** (`DesktopToolbar.kt`): lifted surface (`DesktopTheme.propBar`) showing only the controls for the active tool (ink swatches/widths/line style for Pen/Highlighter, modes for Eraser/Select/Text, all 9 Shapes, all 6 STEM/Living tools, Guides, Hand zoom presets) plus conditional audio recording/playback controls on the right.
-- **Slim primary tool rail, 40 dp** (`ToolRail` with `primaryOnly = true` in `PageWorkspace`): collapses Shapes and STEM into 10 calm primary slots + Insert Image so every slot fits cleanly without vertical clipping on laptop heights, with a 2 dp outer accent marker on the active tool. (`ToolRibbon` and `StripPlacement.TOP` retain full customizable order.)
-- **Collapsible unified sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PdfContentsSidebar.kt`): recessed tonal surface (`DesktopTheme.sidebarBand`, no wireframe edge divider) with a segmented **Pages / Layers / Outline** switch per tab, plus **Manage pages** (`ChromeGlyph.SWAP_VERT`) while **Pages** is active on multi-page documents. **Pages** holds thumbnails and search hits; **Layers** gives the full layer stack its own tab; **Outline** holds PDF bookmarks at full height with Add/Filter/Rename/Delete.
-- **Quiet status bar, 24 dp** (`DesktopStatus.kt`): outer frame tone (`DesktopTheme.glass`, no top divider) showing page counter, clickable zoom (`Ctrl+1`), fit mode, `Saved / Unsaved changes`, and container/filename. Pen source, refresh rate, and frame time are hidden by default (`display.frameTime = false`).
+- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits on `DesktopTheme.bandAlt`, offering **File / Edit / View / Page / Tools / Help** dropdowns via clamped `GlassPopup` (`MenuSurface`). Dropdowns open on pointer **press**, hover-switching avoids closing on immediate click, mouse hover syncs with keyboard `highlightedItem`, and outside canvas presses disarm an armed bar. `F10` / isolated `Alt` tap arms the bar; `Ctrl+N`, `Ctrl+O`, and `F12` Preferences work everywhere.
+- **Tab strip** (`TabStrip.kt`, `TabContextMenu.kt`): compact document tabs on `bandAlt` — active tab merges seamlessly into Row 1 (`DesktopTheme.glass`) with a **2 dp top accent line**, dirty dot, right-click context menu, `+`, and a save spinner when writing.
+- **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)** (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`, `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page navigation/add/menu/delete, Audio transport, and right-pinned Find + Preferences (`F12`). Row 2 (`32 dp`) holds all tools with submenu chevrons (`ShapesToolbarPicker` with contextual Triangle/Trapezoid/Polygon disclosure, STEM, Circuits, Guides, Selection), plus a seamless right half swapping between ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`) with zero canvas jump.
+- **Docked full-width Find bar, 34 dp** (`HeaderSearch.kt` — `DockedFindBar`): opens across the workspace under the toolbar (`Ctrl+F`) with a recessed search input, match count, previous/next buttons, and close button.
+- **Resizable left sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`, `PdfContentsSidebar.kt`): drag-resizable pane with segmented **Pages | Layers | Bookmarks** tabs. **Pages** holds thumbnails and search hits, with mutually exclusive bottom action bar and multi-page selection bar (`PageSelectionBar`) so duplicate Delete bars never stack. **Layers** gives full interactive add/visibility/lock/reorder/merge/delete controls. **Bookmarks** holds PDF outlines.
+- **Right STEM Inspector, 340 dp default** (`InspectorPanel.kt`, `InspectorSizing.kt`, `PlotInspector.kt`, `ShapeInspector.kt`): resizable (`300..480 dp`) Classic GTK3 pane using `LocalInspectorPalette` (`InspectorColours.kt`), `DesktopGroupBox`, `DesktopSpinBox`, `DesktopSlider`, `DesktopComboBox`, `LazyTableBody`, and per-curve colour/style/formula/domain editing with summary preservation in `PlotInspector`.
+- **Productivity status bar, 26 dp** (`DesktopStatus.kt`, `DesktopStatusControls.kt`): `GtkLinkedGroup` (`22 dp` linked segments) hosting `Page [ ‹ | 1 / N | › ]`, `Layer [ Layer 1 ▾ | 👁 | + ]`, fit/status/filename readouts, `[ Fit Width | Fit Page ]`, and `[−] slider [+] 100%` zoom controls. Pen source, refresh rate, and frame time are hidden by default (`display.frameTime = false`).
 - **The sheet alone on the desk**: one page at a time, opened at **100 % — the page's width filling the
   window**, the scale the tablet opens a page at (`FitOnOpen.DEFAULT` is fit width), with the fit mode named
   in the status bar.
@@ -51,26 +57,12 @@ scaling a mobile touch interface up produces clumsy, oversized controls. The win
   frame thread: the window keeps painting through an open instead of freezing until it lands. A refused command
   is a `danger` badge on the same line — the other readings stay — and the file name elides with its whole path in the tip.
 
-**Starting with nothing open.** The window opens on an entry screen, not on a blank page and not on a notice:
-**New sheet** drawn as the page it will be (the reader's own size and ruling, through the same painter the
-page list uses), the **Open** command beside it, and the six notebooks opened lately as cards whose face is
-their document's first page — one click reopens one (`EntryScreen.kt`). A notebook whose file has gone leaves
-no card, opening the same one twice leaves one entry, and the list is `recent.files` in the settings file, so
-a restart keeps it. Each card's **×**, on the paper's corner, forgets it. A document the last run left
-**unsaved** is offered here too: its card comes first wearing the restore badge — which stays put when the
-pointer arrives, because it marks where the card came from and not a control — and showing the page those
-edits left, and **Restore last session** stands under *New sheet* — while *New sheet*, like the card's ×,
-drops that offer instead of opening it. The cards are **surfaces of the window** — the 8 dp `surfaceShape`, the panel's own fill and one
-hairline — not a picture floating in a halo: twenty-six concentric white rings around a thumbnail read as a
-sticker rather than a lift, and they took 12 dp of the paper's own preview on every side. Hovering lifts the rim to `borderStrong` over one `hoverSlot` step. Each card's **×** appears only then, on the paper's
-corner: a red badge on every card made the grid read as a row of errors. The commands are the window's one
-`DesktopButton`, full width, so the stack has a single edge, and the heading and the empty sentence start
-on the paper's edge with the grid. Below 976 dp the three columns become one and the block scrolls, so a
-small window reaches its cards instead of clipping them. The block is **three columns** (the commands, the sheet to start, the recent grid) so
-that a 3440 px desk is not three small objects in the middle of a hole. The same screen is what closing the last
-tab returns to, and the swap is an **arrival** rather than a cut: whichever of the two owns the window
-springs in from 94 % and fades over 160 ms (`ScreenEntrance`), so opening a notebook and closing the last
-one both land instead of blink.
+**Starting with nothing open.** The window opens on a centered `800 dp` Classic GTK3 workstation card (`EntryScreen.kt`):
+**Start** actions (**New sheet**, **Open…**, and **Restore last session** when a crash snapshot exists) with shortcut
+hints sit beside the recent notebooks thumbnail grid. A notebook whose file has gone leaves no card, opening the same one
+twice leaves one entry, and `recent.files` persists the list across restarts. Each card's **×** forgets it; an unsaved
+recovery card comes first wearing its restore badge, while *New sheet* or the card's **×** discards the offer. Below
+narrow widths the layout scrolls cleanly. The swap between entry card and open notebook animates through `ScreenEntrance`.
 
 **The first run asks one question.** With no document open yet, a card asks what new documents are born
 in — *MobiXournal (.mobix)* pre-picked, or *Xournal++ (.xopp)* — and **Start writing** settles it: the
@@ -78,34 +70,13 @@ answer lands where Settings → App & data edits it, and the card never returns 
 A stored format is not an answer, so an install older than the card is asked once too; opened notebooks
 keep theirs, and Save As still switches.
 
-**Desktop decisions (2026-10-21, updated 2026-11-19):**
-- **The chrome uses the app's own flat opaque tones on a `#000000` true-black desk — not Mica.** Windows 11 Mica is excluded so wallpaper tint never drifts from the tablet; since 2026-11-19 (superseding 2026-10-25), desktop chrome uses opaque tones (`DESKTOP_BAND_DARK_RGB` `#141417` bands, `DESKTOP_SURFACE_DARK_RGB` panels/popups, `DESKTOP_CONTROL_DARK_RGB` controls) with no shadow and one hairline while Android retains frosted glass.
-- **Tool placements ship as docked bands**: the 40 dp vertical rail (default, Left/Right) or 40 dp horizontal ribbon under the header are drawn beside the sheet, never overlapping it and never as a capsule in a lane; `stripPlacement` in settings holds the choice.
-- **Contextual Word-style text ribbon (`TextFormattingRibbon`)**: when the Text tool or an inline `TextBoxHost` is active, a 40 dp docked formatting band opens above the canvas with searchable Font, Size, `B/I/U/S`, split Ink Color (8×5 matrix + Recent + `ColourPickerPanel`), split Highlight, alignment, lists, line spacing, Clear Formatting, and `Done` via `GlassPopup` flyouts (supporting pre-box defaults and cursor `typingStyle`), paired with a selection mini-toolbar, text-box handles on the outer edge of an 8 dp-padded frame (four corner squares, left/right/bottom `4 dp`-corner edge bars, and a centered top **Move** grip shown on hover or drag with `4 dp` corners, flush 20 dp above the frame, `ChromeGlyph.MOVE` and `DesktopTheme.handleLabel`), click-outside-to-finish, and `Ctrl+B/I/U/L/E/R/J` shortcuts.
-- **Text-box drag cursors stay locked for the whole gesture**: from the press on a resize handle or the Move pill until release, the page root overrides descendant hover icons so that drag's cursor remains across the page even when the pointer leaves the handle.
+**Desktop decisions (updated 2026-12-25):**
+- **Classic GTK3 opaque palette, dark-first with light parity — not Mica.** Windows 11 Mica stays excluded so wallpaper tint never drifts; desktop uses `DESKTOP_*` tokens (`#222222` desk, `#252525` alt/status, `#2A2A2A` sidebar, `#2E2E2E` chrome/dialogs, `#3A3A3A` bevel controls, `#212121` recessed inputs, `#4A86D4` accent) with unified `4 dp` corners (`DesktopThemeTest`).
+- **Horizontal toolbar layout (`ToolbarLayout`)**: `2-row` classic (`64 dp`: two `32 dp` rows, default) or `1-row` compact (`32 dp`) persisted as `interface.toolbarLayout`, with no vertical left tool rail.
+- **Integrated text formatting (`DesktopToolbarText.kt`)**: when the Text tool or an inline `TextBoxHost` is active, the right half of toolbar Row 2 swaps smoothly to compact Font, Size, `B/I/U/S`, Ink/Highlight colour pickers (`TextFormattingFlyouts.kt`), alignment, lists, and spacing with zero vertical canvas jump; text-box handles and drag cursors lock cleanly across the whole gesture.
+- **Dedicated desktop glyph sets**: `desktop/src/main/java/com/mobixournal/desktop/glyphs/` owns `DesktopToolGlyph`, `DesktopChromeGlyph`, and `DesktopSettingsGlyph`, decoupled from `mobix-core` catalogues (`ChromeGlyphsTest`).
 
-**The shell as built (2026-10-22).** `desktop/` has the header, tab strip, sidebar, workspace, status bar
-and both tool strips ([`desktop-workstation.md`](desktop-workstation.md) owns its inventory); from **this**
-spoke it takes four rules, and the parity work of 2026-10-22 put them all in the window:
-
-- **A band is chrome, a capsule is an object.** The header, status bar, sidebar, the inspector lane that
-mirrors it across the canvas, and both strips take the opaque band tone and **no shadow**; the rail is 40 dp wide and the ribbon 40 dp tall, with 30 dp slots
-standing straight in that fill (5 dp of air, 4 between them) — one material, one hairline
-  — and a header command is a 28 dp icon in that band's row, the box the sidebar's page `×` and the lane's close also wear, so the two lanes' icon commands are that one measure. Separation is tone plus
-  `Modifier.bandDivider`'s 1 dp hairline — a flat workstation has no lift to lose to eight-bit rounding. The
-  ink is the shared tokens' (`interface-contract.md` §2 owns the colours). The native Windows caption is the
-  system's again: `Window(title = …)` names the document in front and DWM paints that caption in the band's
-  tone and the chrome ink, so Snap Layouts, the window menu and the taskbar preview keep their caption.
-- **One icon set.** The tool glyphs come from `ToolGlyphCatalogue` (`mobix-core`), plain geometry on the
-24-unit grid that the tablet turns into an `ImageVector` and the window draws into a `DrawScope`. Neither
-shell keeps a set of its own — the tablet's deep circuit, gate, bond and variant vectors were transcribed
-and deleted — so a picker row and a slot face cannot disagree; the picked slot is a 4 dp steel square.
-The **chrome's** own pictures live in `ChromeGlyphCatalogue` — Material's path data, the selection bar's
-marks and the add/close/eye included — and **both** shells read it, so two screens show one set.
-- **Every surface answers the pointer**: a tab, a sidebar page, a layer row, a menu option and every tool
-  slot light one step short of the picked fill on the 4 dp `controlShape` — one square, never a glyph capsule.
-- **Motion matches the surface kind**: in-shell surfaces use `DesignTokens.GlassMotion` from shared tokens, whereas native popup windows open through `GlassPopup` immediately at full scale and opacity with no spring or fade (`GlassPopupGuardTest`, `interface-contract.md` §7); hover tooltips (`StripPill`) also land directly with the pointer.
-- **The colours and corners are the tokens**: flat 28 dp tabs, the 8 dp popup corner, a 40 dp header, a 24 dp status bar, Inter with tabular figures, dark-first. `DesktopThemeTest` re-reads the JSON block above and `ChromeMaterialRenderTest` proves the fill and the rim as pixels.
+**The shell as built.** `desktop/` has the menu bar, tab strip, 2-row/1-row horizontal toolbar, docked find bar, resizable `Pages | Layers | Bookmarks` sidebar, `340 dp` STEM inspector, `26 dp` linked status bar, and Classic GTK3 dialogs ([desktop-workstation.md](desktop-workstation.md), [desktop-controls.md](desktop-controls.md)). Native Windows captions use DWM matching the chrome tone. Every interactive surface answers pointer hover, press, focus, and picked state with `4 dp` corners. Native popups (`GlassPopup`) open immediately without spring/fade (`GlassPopupGuardTest`, [interface-contract.md](interface-contract.md)).
 
 Picking a colour writes it straight to the settings file (`ink.colour`, `ink.width`), and the palette is `palette.colours` through `PenPalette.sanitised`, so a hand-edited file cannot put a transparent colour, a duplicate or an empty palette in front of the picker. The row ends in the **editable custom slot** and the **add-colour** swatch, both opening the window's own colour panel (saturation/value square, hue slider, two-way `#RRGGBB` with a live preview, Set/Cancel) in the opaque popup surface rather than a Material dialog; an invalid hex keeps the last valid colour and leaves Set out of reach. The placement choice is persisted (`interface.toolPlacement`, Rail by default) and the strips appear once a document is open.
 
@@ -113,16 +84,17 @@ Everything the chrome does can also be done from the keyboard:
 
 | Key | Action |
 |---|---|
-| `Ctrl + T`, `+` | open a document; a file already open activates its tab instead of opening twice |
+| `Ctrl + N` | create a new blank notebook |
+| `Ctrl + O`, `Ctrl + T`, `+` | open a document; a file already open activates its tab instead of opening twice |
 | `Ctrl + W`, `×` | close the tab, activating its neighbour — asking first while it has unsaved edits |
-| `Ctrl + F` | hand the band's always-on search field the keyboard, its results listed under the sidebar's layers — the menu's **Search** row runs the same command |
+| `Ctrl + F` | open the docked full-width find bar (`DockedFindBar`), its results listed under the sidebar |
 | `Ctrl + S` | save the active document back into the container it was opened as; unavailable while the file already holds it |
 | `Ctrl + Shift + S` | Save As — one save window, whose **type box** chooses the container |
 | `Ctrl + E` | export the active document as a PDF, asking where to put it |
 | `Ctrl + Z` / `Ctrl + Shift + Z` | undo / redo the active tab's last command |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | next / previous document |
 | `Ctrl + B`, `≡` | show or hide the sidebar |
-| `Ctrl + ,` | open the window's Settings — a page of the window, not a card over the page |
+| `Ctrl + ,`, `F12` | open the draggable Classic GTK3 Preferences window |
 | `Ctrl + =`, `Ctrl + NumPad +` | zoom in — see the layout note below |
 | `Ctrl + -`, `Ctrl + NumPad -` | zoom out |
 | `Ctrl + 0` / `Ctrl + 1` | fit the page / fit the width — the readout's 100 %, also reached by clicking the zoom percentage |
@@ -164,24 +136,13 @@ Two decisions taken while building it:
   keypad's `+` is the layout-independent binding, `Ctrl + shift + 0` is accepted for the layouts where
   `=` shares the `0` key, and `Ctrl` + wheel (zoom at the cursor) is the one that always works.
 
-### 2. Tool placement on Desktop
-The drawing and STEM tools are always on screen, in whichever strip the window's saved placement selects
-(`toolPlacement` in its settings file; the Interface section will own the control):
+### 2. Tool layout on Desktop
+The drawing, file, and STEM tools live in the horizontal Classic GTK3 toolbar (`DesktopToolbar.kt`), configured by `interface.toolbarLayout` (**Settings → Appearance & Toolbars**):
 
-- **Rail (default)**: one 40 dp band down an edge (`DESKTOP_RAIL_WIDTH_DP`), its hairline on the canvas
-  side, which leaves the sheet its full height on 16:9 and 21:9 monitors.
-- **Ribbon**: one 40 dp band under the header (`DESKTOP_RIBBON_HEIGHT_DP`), its hairline beneath it, for a
-  window that is short or narrow.
-- **Both**: the ribbon above the rail, each with its own slots.
-- **Five families, four rules**: 30 dp slots on a 4 dp corner stand straight in that band, grouped as the
-  ink (Pen, Highlighter, the erasers, the stroke settings), the page commands (Hand, Marquee/Lasso,
-  Text/Formula, Vertical space, Insert image), the figures, the STEM elements and the guides, with a 24 dp
-  hairline between the runs and a 3 dp thumb on the canvas edge when the strip overflows.
-- **1-click STEM access**: `f(x)`, shapes, tables and circuits sit in the same strip as the inking tools,
-  and so do the **plain figures** — Line, Arrow, Double arrow, Rectangle, Ellipse and Axes, one click
-  each. Triangle, trapezoid and polygon open their **own menu** (four kinds, three kinds, 3–12 sides) and
-  wear the answer they will draw, so a variant is never a second button.
-- **Hover names the slot**: a pill shows the name and key (`Function plot [M]`) after 350 ms of rest.
+- **2-row classic (default, `64 dp`)**: Row 1 (`32 dp`) holds file, edit, page, audio, find, and preferences controls; Row 2 (`32 dp`) holds tool slots on the left and context-swapping ink/text formatting controls on the right.
+- **1-row compact (`32 dp`)**: merges essential actions into a single horizontal band for shorter screens.
+- **1-click STEM & contextual shapes**: `f(x)`, tables, circuits, and guides sit directly beside ink tools; `ShapesToolbarPicker` groups Line, Arrow, Double arrow, Rectangle, Ellipse, Triangle, Trapezoid, and Polygon with contextual options for the active family.
+- **Hover tooltips**: `DesktopTooltip` shows the command name and shortcut (`Function plot [M]`).
 
 ### 3. Universal shortcuts across all tools (Mobile & Desktop)
 Every single tool and editing action in MobiXournal carries an assigned shortcut accelerator, providing

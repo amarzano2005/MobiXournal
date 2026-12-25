@@ -28,14 +28,16 @@ What it does today:
   (`outlineRows`: indented rows leading to their page) — opened by the document itself, only for **more than
   one page**, with `Ctrl + B` remembered per document (`DesktopSidebar`) — the page alone on the
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
-  display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is
-  the app's **Classic Workstation tones** (`DesktopTheme`) using strictly 3 neutral colours (`#000000` desk < `#161616` unified frame < `#282828` active tab, property bar, popups, controls & Settings): a 24 dp classic **menu bar**
-  (`File / Edit / View / Page / Help`, right-aligned `Undo/Redo` and `Find Ctrl+F`; `DesktopMenuBar.kt`)
-  above a lifted 40 dp **tab bar** (sidebar toggle, pure borderless tabs with a 2 dp bottom accent bar and
-  right-click context menu via `TabContextMenu.kt`), a 36 dp **contextual property bar**
-  (`DesktopToolbar.kt`, adapting to the active tool with Shapes/STEM grouped cleanly and conditional
-  audio controls), a slim non-overflowing primary tool rail (`primaryOnly = true`), a unified
-  **Pages / Layers / Outline** sidebar, and a quiet 24 dp status bar (`display.frameTime` off by default).
+  display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is the **Classic GTK3 palette** (`DesktopTheme`, dark-first with light parity, unified `4 dp` corners,
+  raised bevel controls): a `24 dp` classic **menu bar** (`File / Edit / View / Page / Tools / Help`;
+  `DesktopMenuBar.kt`), a compact **tab strip** (`TabStrip.kt`, `TabContextMenu.kt`), a `2-row` (`64 dp`) or
+  `1-row` (`32 dp`) horizontal **toolbar** (`DesktopToolbar.kt`, no vertical left tool rail), a full-width
+  `34 dp` **docked find bar** (`HeaderSearch.kt` — `DockedFindBar`), a resizable **`Pages | Layers | Bookmarks`**
+  sidebar (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`), a `340 dp` **STEM inspector**
+  (`InspectorPanel.kt`, `InspectorSizing.kt`), a `#222222` desk with 4-sided `32 dp` page margins, crisp drop
+  shadow, slim `10 dp` canvas scrollbars (`PageCanvasScrollbars.kt`), HiDPI-scaled tool cursor (`DesktopCursor.kt`,
+  `PageCanvas.kt`), and a `26 dp` linked **status bar** (`DesktopStatus.kt`, `DesktopStatusControls.kt`,
+  `display.frameTime` off by default).
   The window names the document in front and DWM paints that caption in the band's tone and chrome
   ink (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — Inter with tabular
   figures and one screen-space halo under the sheet. The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).
@@ -158,25 +160,12 @@ previewed while it is drawn and committed on lift as **one edit** through the ta
   table on the PC is the table on the tablet; an entity this build cannot draw is reported, not drawn blank.
 - **Paints page pictures**: a pixmap background from the file the page names, and an annotated **PDF page**
   rasterised with PDFBox (about 144 dpi) under the ink; a `.mobix`'s bundled bytes win over the original.
-- **Shows the strips where the Settings say**: one **40 dp band** beside the page or a **40 dp band**
-  across the top, its slots 30 dp on a 4 dp corner — **Left**, **Right** or **Top** (`stripPlacement`),
-  re-laid live. Both **take a lane** and both share one tone: the band is the
-  header's own material, the canvas is handed what is left, and no bar lies on the sheet.
-  `Ctrl+,` opens the panel that sets it — [`desktop-settings.md`](desktop-settings.md)
-  owns what each section answers; the header has no chooser, because moving the strips is a setting.
-  The slots stand **in** that band — no capsule, no lift, one hairline — and each header control is the
-  same flat 28 dp command. Both placements draw the same slots in the order, glyphs and shortcuts of
-  [`ui-modernization.md`](ui-modernization.md) §3, the picked slot a 4 dp square in the `#38383E` and a
-  name-and-hotkey pill on hover after a 350 ms rest.
-  **A slot is a tool *group*, as on the tablet**: the **eraser slot** holds its two members (partial,
-  whole-stroke), the **Text slot** holds prose and formula, and pen, highlighter, the **hand**, vertical
-  space, the **guides** (one slot for the setsquare and the compass, laid on the page where you look,
-  drawn in the shared amber with an aim readout while it is held), each STEM slot and **every figure**
-  (Line, Arrow, Double arrow, Rectangle, Ellipse, the
-  triangle, the trapezoid and the Polygon, then Axes) stand alone — nine figure slots, one click each,
-  the tablet's rail geometry. A grouped slot wears a chevron, and the chevron (or a right-click, a hold, a **second click on the slot already picked**, or `Alt`+`Down`) opens its **opaque picker**. A mouse click within the chevron glyph opens the submenu directly. A click elsewhere on the slot selects the tool, and clicking the selected slot opens its submenu. A circuit slot obeys the same rule, since its family palette is its submenu; a figure slot's picker is its own variants (4 triangle kinds, 3 trapezoid ones, 3–12 sides) and the slot wears the chosen one. Picking a row re-faces the slot and closes the picker, a click on a slot whose picker is open closes it too (that click is the press the popup dismisses on, so it may not reopen what it just closed), `Esc` closes it as well, and no key ever changes meaning. **A tool whose behaviour has not landed gets no slot** (`ToolGroupsTest` checks both ways).
-  The slot is **remembered**: the pick is written as `interface.pickedTool` and the window reopens on it, with the colour and width that slot keeps, so a session resumes at the pen, the marker or the eraser it
-  was left on instead of always at the pencil.
+- **Uses Classic GTK3 horizontal toolbars (`DesktopToolbar.kt`)**: **2-row classic** (`64 dp`, default) or
+  **1-row compact** (`32 dp`), persisted as `interface.toolbarLayout` with live switching in
+  **Settings → Appearance & Toolbars**. There is no vertical left tool rail; `ToolStrips.kt` remains for
+  legacy layout/order parity tests. Tool submenus open opaque `4 dp`-corner pickers (`ShapesToolbarPicker`,
+  circuit family palettes, figure variant menus, and `ScaleneDialogs` with baseline preview, clamped bottom
+  arcs, and auto-computed `γ`). The active tool slot is remembered via `interface.pickedTool`.
 - **Records and plays back audio**, in the tablet's own capsule: a microphone/stop, a pause and a play
   sitting **immediately left of Save**, with the take's `mm:ss` and level beside them, and the take
   indicator plus any one-sentence report on the status bar. Recordings are `.wav` sidecars in
@@ -219,7 +208,7 @@ previewed while it is drawn and committed on lift as **one edit** through the ta
   **ends of the page's wires** too (`collectMoveTargets`), closing that joint (`SelectionMovePaintTest`).
   The rule is **circuit↔line, circuit↔circuit, line↔line or figure↔line**: a moved figure lands a border pin of its own on a line's end, two figures never pull each other, and a *moved wire* keeps to pins (`PinTarget.isWireEnd`) —
   a line is a connector, not a terminal, so two lines dragged near each other stay two lines.
-- **One material and one icon set, not a lookalike**: every band is a flat opaque tone with no cast shadow, every popup an opaque surface with one hairline (capsules keep the drawn rim) — and every menu **never takes the keyboard** (`FloatingSurface`, `DesktopPopupFocusTest`), so shortcuts survive a flyout or hover pill, with **no gradient of the window's own** (a sheen made the same charcoal read lighter on the PC). Glyphs are the tablet's `mobix-core` `ToolGlyphCatalogue` strokes in the chrome's ink; `ChromeMaterialRenderTest` proves the shadowless band, the flat fill and the rim as pixels.
+- **Classic GTK3 material and dedicated desktop glyphs**: every band is an opaque neutral tone with no cast shadow, every popup and dialog uses `4 dp` corners with a `1 dp` border (`DesktopDialogFrame`, `CloseDialog`), and menus never steal keyboard focus (`FloatingSurface`, `DesktopPopupFocusTest`). Glyphs come from the desktop-only symbolic vector sets under `desktop/src/main/java/com/mobixournal/desktop/glyphs/` (`DesktopToolGlyph`, `DesktopChromeGlyph`, `DesktopSettingsGlyph`); `ChromeMaterialRenderTest` verifies fills and rims in pixels.
 - Consumes **`mobix-core`**, the platform-free module — model, XML/JSON layers, `.xopp` and `.mobix`
   codecs, shared paper/ink geometry, and the `.mobix` engine behind
   [`mobix-streaming-api.md`](mobix-streaming-api.md). `DesktopMobixOpenTest` opens a 40-page notebook
@@ -283,4 +272,4 @@ Why the core is shared, and what has moved into it, is [`codebase.md`](codebase.
 
 ## Decisions
 
-Core window decisions, owned by [`ui-modernization.md`](ui-modernization.md) and [`interface-contract.md`](interface-contract.md): the chrome uses the app's **own tones on a true-black desk** (flat opaque tones since 2026-11-19; Mica/Vibrancy stay excluded so wallpaper tint cannot diverge from the tablet); **three tool placements ship** — a vertical rail on the left (default), right rail for left-handed users, or horizontal ribbon under the header — chosen in **Settings**, not a header chooser, where tool order is also set; and the tab/view model is Compose **snapshot state**, redrawn directly without a second copy.
+Core window decisions, owned by [`ui-modernization.md`](ui-modernization.md) and [`interface-contract.md`](interface-contract.md): the chrome uses the **Classic GTK3 opaque palette** (dark default `#222222`/`#2E2E2E` with Classic Light parity, unified `4 dp` corners; Windows Mica stays excluded); **horizontal toolbars** ship in `2-row` classic (default) or `1-row` compact (`interface.toolbarLayout`), chosen in **Settings → Appearance & Toolbars**; dedicated desktop symbolic vectors live in `desktop/glyphs/`; and the tab/view model is Compose **snapshot state**, redrawn directly without a second copy.
