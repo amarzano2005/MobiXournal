@@ -36,9 +36,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
-import com.mobixournal.design.ToolGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
@@ -153,7 +151,7 @@ private fun ContentsRowActions(
             ContentsGlyphAction(
                 description = "Rename ${title.ifBlank { "bookmark" }}",
                 onClick = onRename,
-            ) { color -> drawToolGlyph(ToolGlyph.PEN, color) }
+            ) { color -> drawChromeGlyph(ChromeGlyph.EDIT, color) }
         }
         if (onDelete != null) {
             ContentsGlyphAction(

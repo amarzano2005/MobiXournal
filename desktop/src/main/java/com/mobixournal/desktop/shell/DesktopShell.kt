@@ -191,7 +191,7 @@ class DesktopShellState(
     var liveDrag: (() -> Unit)? = null
     internal val saveState = SaveState()
     /** The page list's lane and its one rule: a document of more than one page shows it (`DesktopSidebar`). */
-    private val sidebar = DesktopSidebar()
+    internal val sidebar = DesktopSidebar()
 
     /** Whether the page list is showing (`Ctrl+B`) — computed, so opening a file needs no second step. */
     val sidebarVisible: Boolean get() = sidebar.shows(active, prefs.sidebarPolicy)

@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,9 +92,94 @@ internal fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     }
 }
 
+/** Recolour only [curveIndex] (or `axisColor` when the plot has no curves), preserving `summaryText`. */
+internal fun recolourPlotCurve(plot: PlotElement, curveIndex: Int, colour: Int): PlotElement {
+    if (plot.curves.isEmpty()) return plot.copy(axisColor = colour)
+    val idx = curveIndex.coerceIn(plot.curves.indices)
+    val next = plot.curves.toMutableList().also { it[idx] = it[idx].copy(color = colour) }
+    return plot.copy(curves = next)
+}
+
+/** Update stroke width and/or line style for only [curveIndex], preserving `summaryText` and siblings. */
+internal fun restylePlotCurve(
+    plot: PlotElement,
+    curveIndex: Int,
+    strokeWidth: Double? = null,
+    lineStyle: LineStyle? = null,
+): PlotElement {
+    if (plot.curves.isEmpty()) return plot
+    val idx = curveIndex.coerceIn(plot.curves.indices)
+    val cur = plot.curves[idx]
+    val updated = cur.copy(
+        strokeWidth = strokeWidth ?: cur.strokeWidth,
+        lineStyle = lineStyle ?: cur.lineStyle,
+    )
+    if (updated == cur) return plot
+    val next = plot.curves.toMutableList().also { it[idx] = updated }
+    return plot.copy(curves = next)
+}
+
+/** Update a curve's formula and refresh `summaryText` when summary display is enabled. */
+internal fun updatePlotFormula(plot: PlotElement, curveIndex: Int, source: String): PlotElement {
+    if (source.isBlank() || curveIndex !in plot.curves.indices) return plot
+    val cur = plot.curves[curveIndex]
+    if (source == cur.source) return plot
+    val editedCurves = plot.curves.mapIndexed { idx, curve ->
+        PlotCurve(
+            source = if (idx == curveIndex) source else curve.source,
+            color = curve.color,
+            lineStyle = curve.lineStyle,
+            kind = curve.kind,
+            sourceY = curve.sourceY,
+        )
+    }
+    return PlotElementFactory.applyPlotEdit(
+        original = plot,
+        editedCurves = editedCurves,
+        xMin = plot.xMin,
+        xMax = plot.xMax,
+        showCriticalPoints = plot.showCriticalPoints,
+        includeDerivative = plot.includeDerivative,
+        includeSummary = plot.summaryText != null,
+        shadeIntegral = plot.shadeIntegral,
+        infoSide = plot.infoSide,
+    )
+}
+
+/** Update domain bounds and refresh `summaryText` when summary display is enabled. */
+internal fun updatePlotDomain(
+    plot: PlotElement,
+    xMin: Double = plot.xMin,
+    xMax: Double = plot.xMax,
+): PlotElement {
+    if (xMin >= xMax || (xMin == plot.xMin && xMax == plot.xMax)) return plot
+    val editedCurves = plot.curves.map { curve ->
+        PlotCurve(
+            source = curve.source,
+            color = curve.color,
+            lineStyle = curve.lineStyle,
+            kind = curve.kind,
+            sourceY = curve.sourceY,
+        )
+    }
+    return PlotElementFactory.applyPlotEdit(
+        original = plot,
+        editedCurves = editedCurves,
+        xMin = xMin,
+        xMax = xMax,
+        showCriticalPoints = plot.showCriticalPoints,
+        includeDerivative = plot.includeDerivative,
+        includeSummary = plot.summaryText != null,
+        shadeIntegral = plot.shadeIntegral,
+        infoSide = plot.infoSide,
+    )
+}
+
 /** Live editor body for an existing [PlotElement]. */
 @Composable
 internal fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
+    var selectedCurveIndex by remember(plot.id) { mutableIntStateOf(0) }
+    val selectedCurve = if (plot.curves.isEmpty()) 0 else selectedCurveIndex.coerceIn(plot.curves.indices)
     SectionCard(
         title = "Preview",
         first = true,
@@ -109,13 +195,26 @@ internal fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
         title = "Equations",
         trailing = {
             AddEquationAction(enabled = plot.curves.size < MAX_EQUATIONS) {
+                selectedCurveIndex = plot.curves.size
                 commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
             }
         },
-    ) { PlotEquations(plot, commit) }
+    ) {
+        PlotEquations(
+            plot = plot,
+            selectedCurve = selectedCurve,
+            onSelectCurve = { selectedCurveIndex = it },
+            commit = commit,
+        )
+    }
     PlotDomainSection(plot, commit)
     PlotDisplaySection(plot, commit)
-    PlotLookSection(plot, commit)
+    PlotLookSection(
+        plot = plot,
+        selectedCurve = selectedCurve,
+        onSelectCurve = { selectedCurveIndex = it },
+        commit = commit,
+    )
 }
 
 @Composable
@@ -124,12 +223,12 @@ private fun PlotDomainSection(plot: PlotElement, commit: (Element) -> Unit) {
         InspectorPair(
             left = {
                 CompactNumberField("From", plot.xMin) { value ->
-                    if (value < plot.xMax) commit(plot.copy(xMin = value))
+                    if (value < plot.xMax) commit(updatePlotDomain(plot, xMin = value))
                 }
             },
             right = {
                 CompactNumberField("To", plot.xMax) { value ->
-                    if (value > plot.xMin) commit(plot.copy(xMax = value))
+                    if (value > plot.xMin) commit(updatePlotDomain(plot, xMax = value))
                 }
             },
         )
@@ -176,31 +275,41 @@ private fun PlotDisplaySection(plot: PlotElement, commit: (Element) -> Unit) {
 }
 
 @Composable
-private fun PlotLookSection(plot: PlotElement, commit: (Element) -> Unit) {
-    val curve = plot.curves.firstOrNull()
+private fun PlotLookSection(
+    plot: PlotElement,
+    selectedCurve: Int,
+    onSelectCurve: (Int) -> Unit,
+    commit: (Element) -> Unit,
+) {
+    val curve = plot.curves.getOrNull(selectedCurve)
     SectionCard(
         title = "Look",
         trailing = {
             Box(Modifier.width(112.dp)) {
                 CompactNumberField("W", curve?.strokeWidth ?: 1.0, suffix = "pt") { value ->
                     if (curve != null && value > 0 && value != curve.strokeWidth) {
-                        commit(plot.copy(curves = plot.curves.map { it.copy(strokeWidth = value) }))
+                        commit(restylePlotCurve(plot, selectedCurve, strokeWidth = value))
                     }
                 }
             }
         },
     ) {
+        if (plot.curves.size > 1) {
+            ChoiceField(
+                label = "Curve",
+                options = plot.curves.indices.toList(),
+                picked = selectedCurve,
+                optionLabel = { idx -> if (idx == 0) "f(x)" else "f${idx + 1}(x)" },
+                onPick = onSelectCurve,
+            )
+        }
         PlotLineStyleField(curve?.lineStyle ?: LineStyle.PLAIN) { style ->
             if (curve != null && style != curve.lineStyle) {
-                commit(plot.copy(curves = plot.curves.map { it.copy(lineStyle = style) }))
+                commit(restylePlotCurve(plot, selectedCurve, lineStyle = style))
             }
         }
-        ColourRow(current = curve?.color) { colour ->
-            if (curve != null) {
-                commit(plot.copy(curves = listOf(curve.copy(color = colour)) + plot.curves.drop(1)))
-            } else {
-                commit(plot.copy(axisColor = colour))
-            }
+        ColourRow(current = curve?.color ?: plot.axisColor) { colour ->
+            commit(recolourPlotCurve(plot, selectedCurve, colour))
         }
     }
 }
@@ -230,35 +339,37 @@ private fun ReportSideChoice(picked: PlotInfoSide, onPick: (PlotInfoSide) -> Uni
 }
 
 @Composable
-private fun PlotEquations(plot: PlotElement, commit: (Element) -> Unit) {
+private fun PlotEquations(
+    plot: PlotElement,
+    selectedCurve: Int,
+    onSelectCurve: (Int) -> Unit,
+    commit: (Element) -> Unit,
+) {
     for (index in plot.curves.indices) {
         val edited = plot.curves[index]
-        var formula by remember(plot, index) { mutableStateOf(edited.source) }
+        var formula by remember(plot.id, index, edited.source) { mutableStateOf(edited.source) }
         EquationRow(
             label = if (index == 0) "f(x)" else "f${index + 1}(x)",
             source = formula,
             colour = edited.color,
             removable = plot.curves.size > 1,
+            selected = plot.curves.size > 1 && index == selectedCurve,
+            onSelect = { onSelectCurve(index) },
             onDraft = { text -> formula = text },
             onCommit = { entered ->
                 formula = entered
                 if (entered.isNotBlank() && entered != edited.source) {
-                    commit(
-                        plot.copy(
-                            curves = plot.curves.toMutableList().also { it[index] = edited.copy(source = entered) },
-                            summaryText = null,
-                        ),
-                    )
+                    commit(updatePlotFormula(plot, index, entered))
                 }
             },
             onColour = { picked ->
-                commit(
-                    plot.copy(
-                        curves = plot.curves.toMutableList().also { it[index] = edited.copy(color = picked) },
-                    ),
-                )
+                onSelectCurve(index)
+                commit(recolourPlotCurve(plot, index, picked))
             },
-            onRemove = { commit(plotWithoutEquation(plot, index)) },
+            onRemove = {
+                if (selectedCurve >= index && selectedCurve > 0) onSelectCurve(selectedCurve - 1)
+                commit(plotWithoutEquation(plot, index))
+            },
         )
     }
 }

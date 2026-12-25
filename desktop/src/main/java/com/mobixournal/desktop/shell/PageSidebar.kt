@@ -159,6 +159,12 @@ fun PageSidebar(
     onManagePages: () -> Unit = {},
     /** The Contents section's own edits: a row named for the page in view, retitled, or removed. */
     contentsEdits: ContentsEdits = ContentsEdits(),
+    /** Optional resize handle state; when null the sidebar renders at [SIDEBAR_DEFAULT_WIDTH]. */
+    sizing: SidebarSizing? = null,
+    /** Full interactive layer actions for the Layers tab. */
+    layers: LayerMenuActions = LayerMenuActions(),
+    /** Duplicates the page at the given index from the bottom action bar. */
+    onDuplicatePage: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val listState = remember(tab) {
@@ -168,14 +174,78 @@ fun PageSidebar(
     val drag = remember(listState) { PageDragHandle(listState) }
     val selection = tab.pickedPages.sanitized(tab.pageCount)
     PageListGestures(listState, drag)
-    Column(
-        modifier
-            .width(SIDEBAR_WIDTH).fillMaxHeight()
-            .bandSurface(DesktopTheme.sidebarBand)
-            .padding(top = 6.dp),
-    ) {
-        // Pages or Contents: one persistent switch, and the view it names fills the sidebar. The choice lives
-        // on the tab, so two tabs can read two different views and neither loses its own.
+    val columnContent: @Composable (Modifier) -> Unit = { colModifier ->
+        SidebarBody(
+            tab = tab,
+            listState = listState,
+            current = current,
+            selection = selection,
+            revision = revision,
+            cache = cache,
+            drag = drag,
+            layers = layers,
+            contentsEdits = contentsEdits,
+            canPastePages = canPastePages,
+            onSelectPage = onSelectPage,
+            onRemovePage = onRemovePage,
+            onMovePage = onMovePage,
+            onMovePages = onMovePages,
+            onRemovePages = onRemovePages,
+            onInsertPage = onInsertPage,
+            onDuplicatePage = onDuplicatePage,
+            onCopyPages = onCopyPages,
+            onCutPages = onCutPages,
+            onPastePages = onPastePages,
+            onSearchHit = onSearchHit,
+            onManagePages = onManagePages,
+            modifier = colModifier,
+        )
+    }
+    if (sizing != null) {
+        Row(modifier.width(sizing.width).fillMaxHeight()) {
+            columnContent(
+                Modifier.weight(1f).fillMaxHeight()
+                    .background(DesktopTheme.sidebarBand)
+                    .padding(top = 6.dp),
+            )
+            SidebarResizeHandle(sizing)
+        }
+    } else {
+        columnContent(
+            modifier.width(SIDEBAR_DEFAULT_WIDTH).fillMaxHeight()
+                .bandSurface(DesktopTheme.sidebarBand)
+                .padding(top = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun SidebarBody(
+    tab: DesktopTab,
+    listState: LazyListState,
+    current: Int,
+    selection: PageSelection,
+    revision: Int,
+    cache: MutableMap<Int, ImageBitmap>,
+    drag: PageDragHandle,
+    layers: LayerMenuActions,
+    contentsEdits: ContentsEdits,
+    canPastePages: Boolean,
+    onSelectPage: (Int) -> Unit,
+    onRemovePage: (Int) -> Unit,
+    onMovePage: (Int, Int) -> Unit,
+    onMovePages: (Set<Int>, Int) -> Unit,
+    onRemovePages: (Set<Int>) -> Unit,
+    onInsertPage: (Int) -> Unit,
+    onDuplicatePage: (Int) -> Unit,
+    onCopyPages: () -> Unit,
+    onCutPages: () -> Unit,
+    onPastePages: () -> Unit,
+    onSearchHit: (Int) -> Unit,
+    onManagePages: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         SidebarViewSwitch(
             view = tab.contentsView,
             canManage = tab.pageCount > 1,
@@ -194,11 +264,11 @@ fun PageSidebar(
                     contentsEdits = contentsEdits,
                     modifier = Modifier.fillMaxSize(),
                 )
-                DesktopSidebarView.LAYERS -> Column(
-                    Modifier.fillMaxSize().padding(top = 4.dp),
-                ) {
-                    LayersSection(tab)
-                }
+                DesktopSidebarView.LAYERS -> SidebarLayersPane(
+                    tab = tab,
+                    actions = layers,
+                    modifier = Modifier.fillMaxSize().padding(top = 4.dp),
+                )
                 DesktopSidebarView.PAGES -> Column(Modifier.fillMaxSize()) {
                     PageThumbnailList(
                         tab = tab,
@@ -214,19 +284,33 @@ fun PageSidebar(
                         onMovePages = onMovePages,
                         onInsertPage = onInsertPage,
                     )
-                    SidebarSections(
+                    SidebarSelectionBarSection(
                         tab = tab,
                         selection = selection,
-                        onSelectPage = onSelectPage,
                         onRemovePages = onRemovePages,
                         onCopyPages = onCopyPages,
                         onCutPages = onCutPages,
                         onPastePages = onPastePages,
                         canPastePages = canPastePages,
-                        onSearchHit = onSearchHit,
+                    )
+                    SidebarPagesActionBar(
+                        canMoveUp = tab.pageCount > 1 && current > 0,
+                        canMoveDown = tab.pageCount > 1 && current < tab.pageCount - 1,
+                        canDuplicate = tab.pageCount > 0,
+                        canAdd = tab.pageCount > 0,
+                        canDelete = tab.pageCount > 1,
+                        onMoveUp = { onMovePage(current, current - 1) },
+                        onMoveDown = { onMovePage(current, current + 1) },
+                        onDuplicate = { onDuplicatePage(current) },
+                        onAdd = { onInsertPage(current) },
+                        onDelete = { onRemovePage(current) },
                     )
                 }
             }
+        }
+        if (tab.search.isActive) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+            SearchResultsSection(tab, onSearchHit)
         }
     }
 }
@@ -268,44 +352,30 @@ internal fun pageProgress(page: Int, count: Int): Float =
 /** The thumbnail width the sidebar uses, in dp. */
 internal val THUMB_WIDTH = 124.dp
 
-private val SIDEBAR_WIDTH = 240.dp
-
-/**
- * What sits **under** the page list: the current page's layers, or the picked pages' bar, then the search's
- * results and the PDF's Contents.
- *
- * One composable so the page list's own body stays the list, and so the order of these four — layers above
- * results above outline — is written once rather than implied by three trailing calls (`SourceStructureTest`
- * keeps `PageSidebar` a function that arranges the lane, not one that also prints everything in it).
- */
+/** The picked pages' bar shown below the thumbnail list while multiple pages are selected. */
 @Composable
-private fun SidebarSections(
+private fun SidebarSelectionBarSection(
     tab: DesktopTab,
     selection: PageSelection,
-    onSelectPage: (Int) -> Unit,
     onRemovePages: (Set<Int>) -> Unit,
     onCopyPages: () -> Unit,
     onCutPages: () -> Unit,
     onPastePages: () -> Unit,
     canPastePages: Boolean,
-    onSearchHit: (Int) -> Unit,
 ) {
+    if (selection.isEmpty) return
     Spacer(Modifier.height(6.dp))
-    if (!selection.isEmpty) {
-        PageSelectionBar(
-            count = selection.pages.size,
-            onDelete = {
-                onRemovePages(selection.pages)
-                tab.pickedPages = PageSelection()
-            },
-            onCopy = onCopyPages,
-            onCut = onCutPages,
-            onPaste = onPastePages,
-            canPaste = canPastePages,
-        )
-    }
-    // The search's own list: while a query is up, the matches are what the reader is looking for.
-    SearchResultsSection(tab, onSearchHit)
+    PageSelectionBar(
+        count = selection.pages.size,
+        onDelete = {
+            onRemovePages(selection.pages)
+            tab.pickedPages = PageSelection()
+        },
+        onCopy = onCopyPages,
+        onCut = onCutPages,
+        onPaste = onPastePages,
+        canPaste = canPastePages,
+    )
 }
 
 /**

@@ -152,7 +152,7 @@ class DesktopTextFeedbackContractTest {
             "tools/InspectorControls.kt",
             "shell/PageMenuPanel.kt",
             "shell/LayersPanel.kt",
-            "shell/PageSidebarRows.kt",
+            "shell/PageSidebarActions.kt",
             "shell/EntryScreen.kt",
             "shell/ExportPdfDialog.kt",
         ).forEach { file ->
@@ -195,7 +195,7 @@ class DesktopTextFeedbackContractTest {
     @Test fun directInteractiveTextCannotBypassTheSharedRecipe() {
         // These four nodes are respectively the shared implementation, a rounded popup entry,
         // an explicitly guarded tooltip-bearing command and a draggable window heading.
-        val allowed = setOf("DesktopTextAction", "ContentsMenuRow", "BandDoor", "SettingsPanelHeader")
+        val allowed = setOf("DesktopTextAction", "BandDoor", "SettingsPanelHeader")
         val offenders = mutableListOf<String>()
         source.walkTopDown().filter { it.extension == "kt" }.forEach { file ->
             val text = file.readText()

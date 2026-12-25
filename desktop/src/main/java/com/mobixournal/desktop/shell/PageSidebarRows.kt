@@ -7,7 +7,7 @@ import com.mobixournal.desktop.sheet.PageSelection
 import com.mobixournal.desktop.sheet.PageSelectionRules
 import com.mobixournal.desktop.sheet.rememberSelectionTap
 import com.mobixournal.desktop.shell.WindowKeys
-import com.mobixournal.desktop.tools.GroupHeading
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 
@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -141,7 +143,7 @@ internal fun ColumnScope.PageThumbnailList(
                     val y = rawY.coerceIn(linePx / 2f, maxY)
                     drawLine(DesktopTheme.accent, Offset(12.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), linePx)
                 },
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(count = tab.pageCount) { index ->
@@ -161,8 +163,12 @@ internal fun ColumnScope.PageThumbnailList(
                 )
             }
             // The list's own `+`: a blank sheet where the pages end (`docs/desktop-workstation.md`).
-            item { AddPageRow(onAdd = { onInsertPage(tab.pageCount) }) }
+            item { AddPageRow(onAdd = { onInsertPage((tab.pageCount - 1).coerceAtLeast(0)) }) }
         }
+        DesktopVerticalScrollbar(
+            listState = listState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
         if (drag.active) {
             DesktopPageDragGhost(
                 tab = tab,
@@ -286,8 +292,14 @@ private fun PageRow(
             .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PageThumbnail(preview = preview, index = index, current = current, picked = picked)
-        Spacer(Modifier.weight(1f))
+        PageThumbnail(
+            preview = preview,
+            index = index,
+            current = current,
+            picked = picked,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(4.dp))
         // The row's own delete, shown on hover, selection, or the active page so long lists stay calm.
         if (hovered || picked || index == current) {
             PageRemoveGlyph(
@@ -337,22 +349,39 @@ private fun pageRowSurface(
 
 /** The row's number and its page: the picture, or the tone standing in for it until the lane paints one. */
 @Composable
-private fun PageThumbnail(preview: ImageBitmap?, index: Int, current: Int, picked: Boolean) {
-    Text(
-        text = "${index + 1}",
-        color = if (picked || index == current) DesktopTheme.accent else DesktopTheme.inkMuted,
-        style = DesktopTheme.numeric,
-        modifier = Modifier.width(22.dp),
-    )
-    if (preview == null) {
-        Box(Modifier.width(THUMB_WIDTH).height(72.dp).background(DesktopTheme.activeSlot))
-    } else {
-        val aspect = preview.height.toFloat() / preview.width.toFloat()
-        Image(
-            bitmap = preview,
-            contentDescription = "Page ${index + 1}",
-            modifier = Modifier.width(THUMB_WIDTH).height((THUMB_WIDTH.value * aspect).dp),
+private fun PageThumbnail(
+    preview: ImageBitmap?,
+    index: Int,
+    current: Int,
+    picked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "${index + 1}",
+            color = if (picked || index == current) DesktopTheme.accent else DesktopTheme.inkMuted,
+            style = DesktopTheme.numeric,
+            modifier = Modifier.width(22.dp),
         )
+        if (preview == null) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(72.dp)
+                    .background(DesktopTheme.activeSlot)
+                    .border(1.dp, DesktopTheme.hairline),
+            )
+        } else {
+            val ratio = (preview.width.toFloat() / preview.height.toFloat()).coerceAtLeast(0.1f)
+            Image(
+                bitmap = preview,
+                contentDescription = "Page ${index + 1}",
+                modifier = Modifier
+                    .weight(1f)
+                    .aspectRatio(ratio)
+                    .border(1.dp, DesktopTheme.hairline),
+            )
+        }
     }
 }
 
@@ -415,58 +444,6 @@ private fun AddPageRow(onAdd: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Text("Add a page", color = DesktopTheme.inkSecondary, style = DesktopTheme.label)
-    }
-}
-
-/** The current page's layers, topmost first — the order the eye reads a stack of ink in. */
-@Composable
-internal fun LayersSection(tab: DesktopTab) {
-    val page = remember(tab, tab.page, tab.document.edits) {
-        runCatching { tab.document.page(tab.page) }.getOrNull()
-    }
-    val layers = page?.layers.orEmpty()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        GroupHeading("Layers")
-        Spacer(Modifier.height(4.dp))
-        if (layers.isEmpty()) {
-            Text("No layers", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-        }
-        for (index in layers.indices.reversed()) {
-            val hidden = tab.isLayerHidden(tab.page, index)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .hoverFill(DesktopTheme.controlShape)
-                    .clickable { tab.toggleLayer(tab.page, index) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LayerEye(hidden = hidden)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = layers[index].label(index),
-                    // A hidden layer stays listed, in the muted ink: it is switched off, not gone.
-                    color = if (hidden) DesktopTheme.inkMuted else DesktopTheme.ink,
-                    style = DesktopTheme.label,
-                )
-            }
-        }
-    }
-}
-
-/**
- * The eye beside a layer's name: open when the layer is painted, struck through when it is not.
- *
- * Monoline like every other glyph in the window, and drawn rather than shipped as an icon: the chrome
- * has one stroke weight and one ink, and an image would be a second material in a 16 dp square.
- */
-@Composable
-private fun LayerEye(hidden: Boolean) {
-    val ink = if (hidden) DesktopTheme.inkMuted else DesktopTheme.ink
-    Canvas(Modifier.size(16.dp)) {
-        // The phone's own eye, from the catalogue: the window used to draw a lid, a pupil and a slash,
-        // and the two shells' layers list wore two different eyes for one state.
-        drawChromeGlyph(if (hidden) ChromeGlyph.VISIBILITY_OFF else ChromeGlyph.VISIBILITY, ink)
     }
 }
 

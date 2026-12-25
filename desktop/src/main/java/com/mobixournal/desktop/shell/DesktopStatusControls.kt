@@ -83,7 +83,10 @@ internal fun StatusPageCluster(
         Text("Page", color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
         DesktopSpinBox(
             value = (page + 1).toDouble(),
-            onValueChange = { next -> onSelectPage((next.roundToInt() - 1).coerceIn(0, safeCount - 1)) },
+            onValueChange = { next ->
+                val target = (next.roundToInt() - 1).coerceIn(0, safeCount - 1)
+                if (target != page) onSelectPage(target)
+            },
             range = 1.0..safeCount.toDouble(),
             step = 1.0,
             decimals = 0,

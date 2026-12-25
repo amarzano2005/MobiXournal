@@ -19,16 +19,25 @@ import com.mobixournal.desktop.shell.Header
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobixournal.format.model.CircuitElement
@@ -94,16 +103,33 @@ internal fun InspectorLane(
                     ?: shownLive?.let { livingSummary(it) },
                 onClose = if (shownPending != null) ({ state.cancelPlacement() }) else ({ state.closeLivingEditor() }),
             )
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                when {
-                    shownPending != null -> PlacementBody(shownPending, state.shapeInk)
-                    shownLive != null -> EditorBody(shownLive, tab) { element -> state.commitLiving(element) }
-                    else -> Unit
+            CompositionLocalProvider(LocalInspectorPalette provides state.penPalette) {
+                if (shownPending == null && shownLive?.family == LivingFamily.TABLE) {
+                    LazyTableBody(
+                        table = shownLive.element as TableElement,
+                        commit = { element -> state.commitLiving(element) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                } else {
+                    val scroll = rememberScrollState()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(end = 10.dp)
+                                .verticalScroll(scroll),
+                        ) {
+                            when {
+                                shownPending != null -> PlacementBody(shownPending, state.shapeInk)
+                                shownLive != null -> EditorBody(shownLive, tab) { element -> state.commitLiving(element) }
+                                else -> Unit
+                            }
+                        }
+                        DesktopVerticalScrollbar(
+                            scroll = scroll,
+                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        )
+                    }
                 }
             }
             LaneFooter {
@@ -187,7 +213,7 @@ private fun EditorBody(
 ) {
     when (live.family) {
         LivingFamily.PLOT -> PlotBody(live.element as PlotElement, commit)
-        LivingFamily.TABLE -> TableBody(live.element as TableElement, commit)
+        LivingFamily.TABLE -> Unit
         LivingFamily.SHAPE -> ShapeBody(live.element as ParametricShapeElement, commit)
         LivingFamily.CIRCUIT -> CircuitBody(live.element as CircuitElement, commit)
         LivingFamily.MATH -> MathBody(live.element as MathBlockElement, commit)
@@ -197,51 +223,91 @@ private fun EditorBody(
 }
 
 @Composable
-private fun TableBody(table: TableElement, commit: (Element) -> Unit) {
-    SectionCard("Grid", first = true) {
-        InspectorPair(
-            left = {
-                CompactNumberField("Cols", table.colWidths.size.toDouble()) { value ->
-                    val columns = value.toInt().coerceIn(1, 30)
-                    if (columns != table.colWidths.size) commit(table.resized(columns, table.rowHeights.size))
-                }
-            },
-            right = {
-                CompactNumberField("Rows", table.rowHeights.size.toDouble()) { value ->
-                    val rows = value.toInt().coerceIn(1, 200)
-                    if (rows != table.rowHeights.size) commit(table.resized(table.colWidths.size, rows))
-                }
-            },
-        )
-        SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
-    }
-    SectionCard(
-        title = "Rules",
-        trailing = {
-            Box(Modifier.width(112.dp)) {
-                CompactNumberField("W", table.borderWidth, suffix = "pt") { value ->
-                    if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
+private fun LazyTableBody(
+    table: TableElement,
+    commit: (Element) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rows = table.rowHeights.size
+    val cols = table.colWidths.size
+    val totalCells = rows * cols
+    val listState = rememberLazyListState()
+    Box(modifier) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(end = 10.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "grid") {
+                SectionCard("Grid", first = true) {
+                    InspectorPair(
+                        left = {
+                            CompactNumberField("Cols", cols.toDouble()) { value ->
+                                val columns = value.toInt().coerceIn(1, 30)
+                                if (columns != cols) commit(table.resized(columns, rows))
+                            }
+                        },
+                        right = {
+                            CompactNumberField("Rows", rows.toDouble()) { value ->
+                                val nextRows = value.toInt().coerceIn(1, 200)
+                                if (nextRows != rows) commit(table.resized(cols, nextRows))
+                            }
+                        },
+                    )
+                    SwitchRow("Header row", table.headerRow) { on -> commit(table.copy(headerRow = on)) }
                 }
             }
-        },
-    ) {
-        ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
-    }
-    // The tablet writes a cell's content by tapping it; the lane writes it by naming it, with the same
-    // cell in the same grid, so the two shells keep one table and one meaning per cell.
-    SectionCard("Cells") {
-        for (row in table.rowHeights.indices) {
-            for (column in table.colWidths.indices) {
-                val cell = table.cell(row, column)
-                Field("${row + 1},${column + 1}") {
-                    ValueField(cell.text, onCommit = { entered ->
-                        if (entered != cell.text) {
-                            commit(TableElementFactory.updateCell(table, row, column, cell.copy(text = entered)))
+            item(key = "rules") {
+                SectionCard(
+                    title = "Rules",
+                    trailing = {
+                        Box(Modifier.width(112.dp)) {
+                            CompactNumberField("W", table.borderWidth, suffix = "pt") { value ->
+                                if (value > 0 && value != table.borderWidth) commit(table.copy(borderWidth = value))
+                            }
                         }
-                    })
+                    },
+                ) {
+                    ColourRow(current = table.borderColor) { colour -> commit(table.copy(borderColor = colour)) }
+                }
+            }
+            item(key = "cells_header") {
+                GroupHeading(
+                    title = "Cells",
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    trailing = {
+                        Text(
+                            text = "$rows × $cols",
+                            color = DesktopTheme.inkMuted,
+                            style = DesktopTheme.numeric,
+                        )
+                    },
+                )
+            }
+            if (cols > 0) {
+                items(
+                    count = totalCells,
+                    key = { idx -> "cell_${idx / cols}_${idx % cols}" },
+                ) { idx ->
+                    val row = idx / cols
+                    val column = idx % cols
+                    val cell = table.cell(row, column)
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)) {
+                        Field("${row + 1},${column + 1}") {
+                            ValueField(cell.text, onCommit = { entered ->
+                                if (entered != cell.text) {
+                                    commit(TableElementFactory.updateCell(table, row, column, cell.copy(text = entered)))
+                                }
+                            })
+                        }
+                    }
                 }
             }
         }
+        DesktopVerticalScrollbar(
+            listState = listState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
     }
 }
 

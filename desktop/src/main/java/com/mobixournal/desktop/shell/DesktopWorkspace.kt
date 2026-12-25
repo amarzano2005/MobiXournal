@@ -180,6 +180,9 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         // A row of the search results: that match becomes the one in view, and its page the page on screen.
         onSearchHit = { index -> state.showSearchHit(index) },
         onManagePages = { state.pagesSection.openRange() },
+        sizing = state.sidebar.sizing,
+        layers = state.layersSection.menuActions(),
+        onDuplicatePage = { index -> state.duplicatePage(index) },
         // The Contents section's three edits: a row on the page in view, a retitle, a removal — one undo step
         // each, through the same commands the Pages section runs.
         contentsEdits = ContentsEdits(
@@ -239,6 +242,7 @@ internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): Selecti
 }
 
 internal class DesktopSidebar {
+    val sizing = SidebarSizing()
     private val choices = java.util.WeakHashMap<DesktopTab, Boolean>()
     private var revision by mutableStateOf(0)
 

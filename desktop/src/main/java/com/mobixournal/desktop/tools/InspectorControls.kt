@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -55,7 +56,7 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
 /** Default width of the right-hand desktop Inspector dock. */
-internal val INSPECTOR_WIDTH = 296.dp
+internal val INSPECTOR_WIDTH = 340.dp
 
 /** Header height (`56 dp`), aligned on the strict 4 dp scale. */
 internal val LANE_HEADER_HEIGHT = 56.dp
@@ -138,34 +139,32 @@ internal fun LaneFooter(content: @Composable () -> Unit) {
 }
 
 /**
- * Flat inspector property group: 1 dp full-bleed hairline above non-first sections, neutral heading
- * with optional trailing action, and a clean vertical stack with strict 16 dp side padding.
+ * Classic GTK3 inspector property group: framed [DesktopGroupBox] when titled (never folds), or a
+ * plain padded column when untitled.
  */
 @Composable
 internal fun SectionCard(
     title: String? = null,
-    first: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") first: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!first) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LANE_BODY_INSET, vertical = DesktopSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(LANE_ROW_GAP),
-    ) {
-        if (title != null) {
-            GroupHeading(
-                title = title,
-                modifier = Modifier.fillMaxWidth().padding(bottom = LANE_LABEL_GAP),
-                ink = DesktopTheme.inkSecondary,
-                trailing = trailing,
-            )
-        }
-        content()
+    if (title != null) {
+        DesktopGroupBox(
+            title = title,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            itemSpacing = LANE_ROW_GAP,
+            trailing = trailing,
+            content = content,
+        )
+    } else {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LANE_BODY_INSET, vertical = DesktopSpacing.space2),
+            verticalArrangement = Arrangement.spacedBy(LANE_ROW_GAP),
+            content = content,
+        )
     }
 }
 
@@ -311,6 +310,7 @@ internal fun ValueField(
     modifier: Modifier? = null,
     onDraft: (String) -> Unit = {},
     width: Dp? = null,
+    onFocused: () -> Unit = {},
     onCommit: (String) -> Unit,
 ) {
     var text by remember(initial) { mutableStateOf(initial) }
@@ -333,6 +333,7 @@ internal fun ValueField(
             .onFocusChanged { focus ->
                 val had = focused
                 focused = focus.isFocused
+                if (focus.isFocused && !had) onFocused()
                 if (had && !focus.isFocused) onCommit(text)
             }
             .onPreviewKeyEvent { event ->
@@ -457,6 +458,8 @@ internal fun EquationRow(
     source: String,
     colour: Int,
     removable: Boolean,
+    selected: Boolean = false,
+    onSelect: () -> Unit = {},
     onDraft: (String) -> Unit,
     onCommit: (String) -> Unit = {},
     onColour: (Int) -> Unit,
@@ -468,11 +471,18 @@ internal fun EquationRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
     ) {
-        ColourDot(colour = colour, open = paletteOpen) { paletteOpen = !paletteOpen }
+        if (selected) {
+            Box(Modifier.width(2.dp).height(24.dp).background(DesktopTheme.accent))
+        }
+        ColourDot(colour = colour, open = paletteOpen) {
+            onSelect()
+            paletteOpen = !paletteOpen
+        }
         ValueField(
             initial = source,
             prefix = label,
             modifier = Modifier.weight(1f),
+            onFocused = onSelect,
             onDraft = onDraft,
             onCommit = onCommit,
         )

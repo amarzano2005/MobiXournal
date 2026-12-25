@@ -35,13 +35,10 @@ internal class InspectorSizing {
     BoxWithConstraints(modifier) {
         Row(Modifier.width(sizing.effective(maxWidth)).fillMaxHeight()) {
             InspectorResizeHandle(sizing)
-            // The flat dock's material, the same one the page sidebar wears on the left: the band's opaque
-            // tone and **one** 1 dp divider against the canvas, on the edge the lane opens. A settings-surface
-            // tone here made the lane a lighter column than the bands beside it — a third material.
+            // The flat dock's material, with the single hairline drawn by the resize handle itself.
             Column(
                 Modifier.weight(1f).fillMaxHeight()
-                    .bandSurface(DesktopTheme.glass)
-                    .bandDivider(BandEdge.START),
+                    .bandSurface(DesktopTheme.glass),
                 content = content,
             )
         }
@@ -55,11 +52,13 @@ internal class InspectorSizing {
     val focusOwner = remember { Any() }
     DisposableEffect(focusOwner) { onDispose { WindowKeys.focusControl(focusOwner, false) } }
     Box(Modifier.width(6.dp).fillMaxHeight()
+        .background(DesktopTheme.glass)
         .hoverFill(DesktopTheme.controlShape)
         .drawBehind {
+            val stroke = if (focused || dragging) 2.dp.toPx() else 1.dp.toPx()
+            val x = stroke / 2f
             drawLine(if (focused || dragging) DesktopTheme.accent else DesktopTheme.hairline,
-                Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height),
-                strokeWidth = if (focused || dragging) 2.dp.toPx() else 1.dp.toPx())
+                Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
         }
         .semantics { contentDescription = "Resize inspector. Left and Right adjust width; Home resets." }
         .pointerHoverIcon(PointerIcon(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.E_RESIZE_CURSOR)))

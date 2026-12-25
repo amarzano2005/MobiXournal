@@ -79,7 +79,7 @@ internal fun DesktopSpinBox(
         val parsed = draft.trim().replace(',', '.').toDoubleOrNull()
         if (parsed != null) {
             val clamped = parsed.coerceIn(range.start, range.endInclusive)
-            onValueChange(clamped)
+            if (clamped != value) onValueChange(clamped)
             draft = formatSpinValue(clamped, decimals)
         } else {
             draft = formatSpinValue(value, decimals)
@@ -102,10 +102,11 @@ internal fun DesktopSpinBox(
             .background(DesktopTheme.panelField, DesktopTheme.controlShape)
             .border(1.dp, borderColor, DesktopTheme.controlShape)
             .onFocusChanged {
+                val wasFocused = focused
                 focused = it.hasFocus
                 WindowKeys.focusControl(owner, it.hasFocus)
                 WindowKeys.focusField(owner, it.hasFocus)
-                if (!it.hasFocus) commitText()
+                if (wasFocused && !it.hasFocus) commitText()
             }
             .onPreviewKeyEvent { event ->
                 if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

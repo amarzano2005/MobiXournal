@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.shell.search
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
@@ -9,9 +10,12 @@ import com.mobixournal.desktop.sheet.pageLabel
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +70,7 @@ internal fun SearchResultsSection(tab: DesktopTab, onSearchHit: (Int) -> Unit) {
                     }
                 },
                 color = DesktopTheme.inkSecondary,
-                style = DesktopTheme.eyebrow,
+                style = DesktopTheme.label,
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -79,15 +84,26 @@ internal fun SearchResultsSection(tab: DesktopTab, onSearchHit: (Int) -> Unit) {
             Text("Nothing matched “${search.query}”", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             return@Column
         }
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
-            itemsIndexed(search.hits) { index, hit ->
-                SearchResultRow(
-                    pageLabel = pageLabel(hit.pageIndex, tab.pageCount),
-                    snippet = hit.snippet.ifEmpty { "Match on this page" },
-                    current = index == search.current,
-                    onClick = { onSearchHit(index) },
-                )
+        val listState = rememberLazyListState()
+        Box(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(end = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                itemsIndexed(search.hits) { index, hit ->
+                    SearchResultRow(
+                        pageLabel = pageLabel(hit.pageIndex, tab.pageCount),
+                        snippet = hit.snippet.ifEmpty { "Match on this page" },
+                        current = index == search.current,
+                        onClick = { onSearchHit(index) },
+                    )
+                }
             }
+            DesktopVerticalScrollbar(
+                listState = listState,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+            )
         }
     }
 }

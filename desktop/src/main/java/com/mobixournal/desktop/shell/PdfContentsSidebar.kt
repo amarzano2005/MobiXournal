@@ -1,6 +1,8 @@
 package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DesktopTextField
+import com.mobixournal.desktop.tools.DesktopTooltipBox
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
 import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -104,8 +107,8 @@ internal fun SidebarViewSwitch(
     onView: (DesktopSidebarView) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -123,11 +126,12 @@ internal fun SidebarViewSwitch(
                 val label = when (option) {
                     DesktopSidebarView.PAGES -> "Pages"
                     DesktopSidebarView.LAYERS -> "Layers"
-                    DesktopSidebarView.CONTENTS -> "Outline"
+                    DesktopSidebarView.CONTENTS -> "Bookmarks"
                 }
+                val tabWeight = if (option == DesktopSidebarView.CONTENTS) 1.35f else 1f
                 Box(
                     Modifier
-                        .weight(1f)
+                        .weight(tabWeight)
                         .fillMaxSize()
                         .clip(DesktopTheme.controlShape)
                         .background(if (picked) DesktopTheme.tabActive else Color.Transparent, DesktopTheme.controlShape)
@@ -334,7 +338,11 @@ private fun ColumnScope.ContentsListBlock(
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val widthDp = maxWidth.value
         val widest = largestPageNumber(rows)
-        LazyColumn(state = tab.contentsList, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = tab.contentsList,
+            contentPadding = PaddingValues(end = 10.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
             itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
                 val renaming = (editing.draft as? ContentsEditState.Naming)?.takeIf { it.row?.id == row.id }
                 OutlineRowView(
@@ -360,6 +368,10 @@ private fun ColumnScope.ContentsListBlock(
                 )
             }
         }
+        DesktopVerticalScrollbar(
+            listState = tab.contentsList,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
     }
 }
 
@@ -421,7 +433,6 @@ private fun ContentsFilterField(query: String, onQuery: (String) -> Unit, modifi
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContentsToolbarIcon(
     description: String,
@@ -432,14 +443,7 @@ private fun ContentsToolbarIcon(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val tint = if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted.copy(alpha = 0.45f)
-    TooltipArea(
-        tooltip = {
-            Box(Modifier.glassSurface().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                Text(description, color = DesktopTheme.ink, style = DesktopTheme.label)
-            }
-        },
-        delayMillis = 450,
-    ) {
+    DesktopTooltipBox(tooltip = description) {
         Box(
             Modifier
                 .size(28.dp)
@@ -468,28 +472,6 @@ private fun largestPageNumber(rows: List<OutlineRow>): Int = (rows.maxOfOrNull {
 /**
  * One Contents row: see [OutlineRowView] in `PdfContentsRow.kt`.
  */
-
-/** One answer of a row's menu: its word, on a hoverable slot, announced with the row it belongs to. */
-@Composable
-internal fun ContentsMenuRow(label: String, title: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val pressed by interactions.collectIsPressedAsState()
-    Text(
-        label,
-        color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
-        style = DesktopTheme.label,
-        modifier = Modifier
-            .fillMaxWidth()
-            .hoverFill(DesktopTheme.popupRowShape,
-                base = if (enabled && (focused || pressed)) DesktopTheme.hoverSlot else Color.Transparent)
-            .clickable(interactionSource = interactions, indication = null, enabled = enabled,
-                role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "$label ${title.ifBlank { "bookmark" }}" }
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-    )
-}
 
 /** One word of a row's own actions, named together with its row so two chapters stay distinguishable. */
 @Composable

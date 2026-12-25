@@ -49,6 +49,7 @@ internal fun DesktopGroupBox(
     var titleWidthPx by remember { mutableFloatStateOf(0f) }
     var titleHeightPx by remember { mutableFloatStateOf(0f) }
     var hasTitleBox by remember { mutableStateOf(false) }
+    var trailingWidthPx by remember { mutableFloatStateOf(0f) }
 
     val cornerPx = with(density) { DesktopTheme.controlRadius.toPx() }
     val strokePx = with(density) { 1.dp.toPx() }
@@ -68,6 +69,7 @@ internal fun DesktopGroupBox(
                     titleWidthPx = titleWidthPx,
                     titleHeightPx = titleHeightPx,
                     hasTitleBox = hasTitleBox,
+                    trailingWidthPx = if (trailing != null) trailingWidthPx else 0f,
                 )
             },
     ) {
@@ -88,7 +90,11 @@ internal fun DesktopGroupBox(
                         hasTitleBox = true
                     },
                 )
-                trailing?.invoke()
+                if (trailing != null) {
+                    Box(Modifier.onSizeChanged { trailingWidthPx = it.width.toFloat() }) {
+                        trailing()
+                    }
+                }
             }
             Column(
                 modifier = Modifier
@@ -110,6 +116,7 @@ private fun DrawScope.drawGroupBoxFrame(
     titleWidthPx: Float,
     titleHeightPx: Float,
     hasTitleBox: Boolean,
+    trailingWidthPx: Float = 0f,
 ) {
     val topY = if (hasTitleBox) titleHeightPx / 2f else 0f
     val w = size.width
@@ -117,8 +124,15 @@ private fun DrawScope.drawGroupBoxFrame(
     if (w <= cornerPx * 2f || h <= topY + cornerPx * 2f) return
     val gapStart = (legendInsetPx - legendPadPx).coerceAtLeast(cornerPx)
     val gapEnd = (legendInsetPx + titleWidthPx + legendPadPx).coerceAtMost(w - cornerPx)
+    val hasRightGap = trailingWidthPx > 0f
+    val rightGapStart = (w - legendInsetPx - trailingWidthPx - legendPadPx).coerceAtLeast(gapEnd + cornerPx)
+    val rightGapEnd = (w - legendInsetPx + legendPadPx).coerceAtMost(w - cornerPx)
     val path = Path().apply {
         moveTo(if (hasTitleBox && gapEnd > gapStart) gapEnd else cornerPx, topY)
+        if (hasRightGap && rightGapEnd > rightGapStart && rightGapStart > gapEnd) {
+            lineTo(rightGapStart, topY)
+            moveTo(rightGapEnd, topY)
+        }
         lineTo(w - cornerPx, topY)
         arcTo(Rect(w - 2 * cornerPx, topY, w, topY + 2 * cornerPx), -90f, 90f, false)
         lineTo(w, h - cornerPx)
