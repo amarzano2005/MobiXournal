@@ -149,10 +149,14 @@ internal class StandaloneAudioTap(private val target: File) {
     /** Queue the end-of-stream marker and take everything the encoder still holds. */
     private fun finishStream() {
         val enc = encoder ?: return
-        val index = enc.dequeueInputBuffer(TIMEOUT_US)
-        if (index >= 0) {
-            enc.queueInputBuffer(index, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-        }
+        AudioCodecFraming.queueEndOfStream(
+            maxAttempts = MAX_DRAIN_STEPS,
+            tryDequeueInput = { enc.dequeueInputBuffer(TIMEOUT_US) },
+            queueEos = { index ->
+                enc.queueInputBuffer(index, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+            },
+            drainOutput = { drain(endOfStream = false) },
+        )
         repeat(MAX_DRAIN_STEPS) { if (drain(endOfStream = true)) return }
     }
 
@@ -174,7 +178,7 @@ internal class StandaloneAudioTap(private val target: File) {
                 else -> {
                     if (index < 0) return false
                     val out = enc.getOutputBuffer(index)
-                    if (out != null && info.size > 0 && streaming) {
+                    if (out != null && streaming && AudioCodecFraming.isMediaOutputSample(info.flags, info.size)) {
                         out.position(info.offset)
                         out.limit(info.offset + info.size)
                         mux.writeSampleData(trackIndex, out, info)

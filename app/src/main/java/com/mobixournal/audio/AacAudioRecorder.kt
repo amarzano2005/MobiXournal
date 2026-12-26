@@ -8,6 +8,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
+import android.util.Log
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -20,20 +21,21 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class AacAudioRecorder {
 
-    private var record: AudioRecord? = null
-    private var codec: MediaCodec? = null
-    private var muxer: MediaMuxer? = null
-    private var trackIndex: Int = -1
-    private var muxerStarted = false
+    @Volatile private var record: AudioRecord? = null
+    @Volatile private var codec: MediaCodec? = null
+    @Volatile private var muxer: MediaMuxer? = null
+    @Volatile private var trackIndex: Int = -1
+    @Volatile private var muxerStarted = false
     private var thread: Thread? = null
     private val running = AtomicBoolean(false)
+    private val stopped = AtomicBoolean(true)
     private val paused = AtomicBoolean(false)
+    private val pauseLock = Object()
 
-    @Volatile
-    private var presentationTimeUs: Long = 0L
+    @Volatile private var presentationTimeUs: Long = 0L
 
     /** The file being written, or null when idle. */
-    var file: File? = null
+    @Volatile var file: File? = null
         private set
 
     /** True between a successful [start] and its [stop]. */
@@ -43,15 +45,17 @@ class AacAudioRecorder {
     val isPaused: Boolean get() = paused.get()
 
     /** Optional listener receiving raw 16-bit mono PCM chunks `(buffer, bytesRead, sampleRate)`. */
-    @Volatile
-    var onPcmData: ((ByteArray, Int, Int) -> Unit)? = null
+    @Volatile var onPcmData: ((ByteArray, Int, Int) -> Unit)? = null
 
     fun pause() {
         if (running.get()) paused.set(true)
     }
 
     fun resume() {
-        if (running.get()) paused.set(false)
+        if (running.get()) {
+            paused.set(false)
+            synchronized(pauseLock) { pauseLock.notifyAll() }
+        }
     }
 
     /**
@@ -60,7 +64,7 @@ class AacAudioRecorder {
      */
     @SuppressLint("MissingPermission")
     fun start(target: File): Boolean {
-        if (running.get()) return false
+        if (running.get() || !stopped.get()) return false
         val rec = initAudioRecord() ?: return false
         val cod = initMediaCodec() ?: run {
             rec.release()
@@ -69,6 +73,21 @@ class AacAudioRecorder {
         val mux = initMediaMuxer(target) ?: run {
             cod.release()
             rec.release()
+            if (target.isFile && target.length() == 0L) target.delete()
+            return false
+        }
+
+        val startedOk = runCatching {
+            rec.startRecording()
+            cod.start()
+        }.isSuccess
+        if (!startedOk) {
+            runCatching { mux.release() }
+            runCatching { cod.release() }
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+            if (target.isFile && target.length() == 0L) target.delete()
+            resetIdleState()
             return false
         }
 
@@ -80,10 +99,8 @@ class AacAudioRecorder {
         muxerStarted = false
         presentationTimeUs = 0L
         paused.set(false)
+        stopped.set(false)
         running.set(true)
-
-        rec.startRecording()
-        cod.start()
 
         thread = Thread({ pump(rec, cod, mux) }, "aac-audio-record").also { it.start() }
         return true
@@ -116,6 +133,7 @@ class AacAudioRecorder {
             setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
             setInteger(MediaFormat.KEY_SAMPLE_RATE, SAMPLE_RATE)
             setInteger(MediaFormat.KEY_CHANNEL_COUNT, 1)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, PCM_BUFFER_BYTES)
         }
         val encoder = MediaCodec.createEncoderByType(MIME_TYPE_AAC)
         encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -130,37 +148,64 @@ class AacAudioRecorder {
     fun elapsedMs(): Int = (presentationTimeUs / 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     private fun pump(rec: AudioRecord, cod: MediaCodec, mux: MediaMuxer) {
-        val pcmBuffer = ByteArray(2048)
+        val pcmBuffer = ByteArray(PCM_BUFFER_BYTES)
         val bufferInfo = MediaCodec.BufferInfo()
-
-        while (running.get()) {
-            feedEncoder(rec, cod, pcmBuffer)
-            drainEncoder(cod, mux, bufferInfo, endOfStream = false)
+        try {
+            while (running.get()) {
+                val keepGoing = feedEncoder(rec, cod, mux, pcmBuffer, bufferInfo)
+                if (!keepGoing) break
+                drainEncoder(cod, mux, bufferInfo, endOfStream = false)
+            }
+            drainEncoder(cod, mux, bufferInfo, endOfStream = true)
+        } catch (err: Throwable) {
+            Log.e(TAG, "AAC recording pump failed", err)
+            running.set(false)
+        } finally {
+            releaseResources(rec, cod, mux)
         }
-
-        drainEncoder(cod, mux, bufferInfo, endOfStream = true)
     }
 
-    private fun feedEncoder(rec: AudioRecord, cod: MediaCodec, pcmBuffer: ByteArray) {
+    private fun feedEncoder(
+        rec: AudioRecord,
+        cod: MediaCodec,
+        mux: MediaMuxer,
+        pcmBuffer: ByteArray,
+        bufferInfo: MediaCodec.BufferInfo,
+    ): Boolean {
         if (paused.get()) {
-            Thread.sleep(40)
-            return
+            synchronized(pauseLock) {
+                if (paused.get() && running.get()) {
+                    try { pauseLock.wait(PAUSE_WAIT_MS) } catch (_: InterruptedException) { }
+                }
+            }
+            return true
         }
         val read = rec.read(pcmBuffer, 0, pcmBuffer.size)
-        if (read <= 0) return
+        if (read < 0) return false
+        if (read == 0) return true
         onPcmData?.invoke(pcmBuffer, read, SAMPLE_RATE)
 
-        val inputIndex = cod.dequeueInputBuffer(TIMEOUT_US)
-        if (inputIndex >= 0) {
-            val inputBuffer = cod.getInputBuffer(inputIndex) ?: return
+        var offset = 0
+        var retries = 0
+        while (offset < read && running.get()) {
+            val inputIndex = cod.dequeueInputBuffer(TIMEOUT_US)
+            if (inputIndex < 0) {
+                drainEncoder(cod, mux, bufferInfo, endOfStream = false)
+                if (++retries >= MAX_INPUT_RETRIES) break
+                continue
+            }
+            retries = 0
+            val inputBuffer = cod.getInputBuffer(inputIndex) ?: break
             inputBuffer.clear()
-            inputBuffer.put(pcmBuffer, 0, read)
-            cod.queueInputBuffer(inputIndex, 0, read, presentationTimeUs, 0)
-            val bytesPerSample = BYTES_PER_SAMPLE
-            val samples = read / bytesPerSample
-            val micros = (samples.toLong() * 1_000_000L) / SAMPLE_RATE
-            presentationTimeUs += micros
+            val take = AudioCodecFraming.alignedChunkSize(read - offset, inputBuffer.remaining(), BYTES_PER_SAMPLE)
+            if (take <= 0) break
+            inputBuffer.put(pcmBuffer, offset, take)
+            val pts = presentationTimeUs
+            presentationTimeUs += AudioCodecFraming.pcmDurationUs(take, SAMPLE_RATE, BYTES_PER_SAMPLE)
+            cod.queueInputBuffer(inputIndex, 0, take, pts, 0)
+            offset += take
         }
+        return true
     }
 
     private fun drainEncoder(
@@ -168,18 +213,21 @@ class AacAudioRecorder {
         mux: MediaMuxer,
         bufferInfo: MediaCodec.BufferInfo,
         endOfStream: Boolean,
-    ) {
+    ): Boolean {
         if (endOfStream) {
-            val inputIndex = cod.dequeueInputBuffer(TIMEOUT_US)
-            if (inputIndex >= 0) {
-                cod.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-            }
+            AudioCodecFraming.queueEndOfStream(
+                maxAttempts = MAX_EOS_ATTEMPTS,
+                tryDequeueInput = { cod.dequeueInputBuffer(TIMEOUT_US) },
+                queueEos = { idx -> cod.queueInputBuffer(idx, 0, 0, presentationTimeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM) },
+                drainOutput = { drainAvailableOutput(cod, mux, bufferInfo) },
+            )
         }
-
+        var idle = 0
         while (true) {
             val outputIndex = cod.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
             when {
                 outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                    idle = 0
                     if (!muxerStarted) {
                         trackIndex = mux.addTrack(cod.outputFormat)
                         mux.start()
@@ -187,49 +235,74 @@ class AacAudioRecorder {
                     }
                 }
                 outputIndex >= 0 -> {
+                    idle = 0
                     val outBuffer = cod.getOutputBuffer(outputIndex)
-                    if (outBuffer != null && muxerStarted && bufferInfo.size > 0) {
+                    if (outBuffer != null && muxerStarted &&
+                        AudioCodecFraming.isMediaOutputSample(bufferInfo.flags, bufferInfo.size)
+                    ) {
                         outBuffer.position(bufferInfo.offset)
                         outBuffer.limit(bufferInfo.offset + bufferInfo.size)
                         mux.writeSampleData(trackIndex, outBuffer, bufferInfo)
                     }
+                    val eos = (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
                     cod.releaseOutputBuffer(outputIndex, false)
-                    if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break
+                    if (eos) return true
                 }
-                else -> break
+                else -> {
+                    if (!endOfStream) return false
+                    if (++idle >= MAX_EOS_DRAIN_IDLE) return false
+                }
             }
-            if (!endOfStream && outputIndex < 0) break
         }
+    }
+
+    private fun drainAvailableOutput(cod: MediaCodec, mux: MediaMuxer, bufferInfo: MediaCodec.BufferInfo): Boolean =
+        drainEncoder(cod, mux, bufferInfo, endOfStream = false)
+
+    private fun releaseResources(rec: AudioRecord, cod: MediaCodec, mux: MediaMuxer) {
+        runCatching { rec.stop() }
+        runCatching { rec.release() }
+        runCatching { cod.stop() }
+        runCatching { cod.release() }
+        val wasStarted = muxerStarted
+        runCatching { if (wasStarted) mux.stop() }
+        runCatching { mux.release() }
+        resetIdleState()
+    }
+
+    private fun resetIdleState() {
+        record = null
+        codec = null
+        muxer = null
+        muxerStarted = false
+        trackIndex = -1
+        running.set(false)
+        paused.set(false)
     }
 
     /**
      * Stop capturing and finalise the file, returning the written [File] or null if not running.
+     * The capture thread owns native codec/muxer release so a timed-out join never causes a
+     * concurrent use-after-release crash.
      */
     fun stop(): File? {
-        if (!running.getAndSet(false)) return null
-        thread?.join(JOIN_TIMEOUT_MS)
-        thread = null
-
+        if (stopped.getAndSet(true)) return null
+        running.set(false)
+        paused.set(false)
+        synchronized(pauseLock) { pauseLock.notifyAll() }
         record?.runCatching { stop() }
-        record?.release()
-        record = null
-
-        codec?.runCatching { stop() }
-        codec?.release()
-        codec = null
-
-        muxer?.runCatching {
-            if (muxerStarted) stop()
-            release()
-        }
-        muxer = null
-        muxerStarted = false
-        trackIndex = -1
-
-        return file.also { file = null }
+        val captureThread = thread
+        thread = null
+        captureThread?.join(JOIN_TIMEOUT_MS)
+        val finished = captureThread == null || !captureThread.isAlive
+        val written = file
+        file = null
+        return if (finished) written else null
     }
 
     companion object {
+        private const val TAG = "AacAudioRecorder"
+
         /** The extension the container this recorder writes carries — what its file is named after. */
         const val CONTAINER_SUFFIX = "m4a"
 
@@ -239,8 +312,13 @@ class AacAudioRecorder {
         const val BYTES_PER_SAMPLE = 2
         const val BIT_RATE = 32_000
         const val MIME_TYPE_AAC = "audio/mp4a-latm"
+        private const val PCM_BUFFER_BYTES = 4096
         private const val BUFFER_MULTIPLIER = 4
+        private const val PAUSE_WAIT_MS = 40L
         private const val TIMEOUT_US = 5_000L
-        private const val JOIN_TIMEOUT_MS = 1_000L
+        private const val JOIN_TIMEOUT_MS = 3_000L
+        private const val MAX_INPUT_RETRIES = 20
+        private const val MAX_EOS_ATTEMPTS = 40
+        private const val MAX_EOS_DRAIN_IDLE = 100
     }
 }

@@ -39,10 +39,7 @@ class WavWriter(
     }
 
     /** Milliseconds of audio written so far — the clock strokes are timestamped against. */
-    fun durationMs(): Long {
-        val bytesPerMs = sampleRate.toLong() * channels * BYTES_PER_SAMPLE / 1000
-        return if (bytesPerMs == 0L) 0 else dataBytes / bytesPerMs
-    }
+    fun durationMs(): Long = durationMs(dataBytes, sampleRate, channels)
 
     /** Patch the RIFF/data length fields to what was actually written, then close the file. */
     override fun close() {
@@ -60,6 +57,12 @@ class WavWriter(
 
         /** The fixed size of a canonical RIFF/WAVE header, i.e. the offset audio data starts at. */
         const val HEADER_BYTES: Int = 44
+
+        /** Duration in ms from [dataBytes], multiplying before dividing so 44.1 kHz never truncates 88.2 -> 88. */
+        fun durationMs(dataBytes: Long, sampleRate: Int, channels: Int = 1): Long {
+            val bytesPerSecond = sampleRate.toLong() * channels * BYTES_PER_SAMPLE
+            return if (bytesPerSecond <= 0L) 0L else (dataBytes * 1000L) / bytesPerSecond
+        }
 
         /**
          * The 44-byte canonical header for a PCM stream of [dataBytes]. Exposed (and pure) so the

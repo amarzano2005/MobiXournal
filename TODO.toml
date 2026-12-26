@@ -112,26 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift"
-title = "Fix Opus/AAC/WAV recorder EOS, PCM chunking, lifecycle races, finalizing gate, and WavWriter drift"
-description = """
-Fix WavWriter.durationMs() 88.2->88 truncation drift in mobix-core using dataBytes * 1000L / bytesPerSecond, add pure JVM-testable AudioCodecFraming.kt helpers (isMediaOutputSample, alignedChunkSize, pcmDurationUs, queueEndOfStream), update OpusAudioRecorder and AacAudioRecorder with KEY_MAX_INPUT_SIZE, aligned chunking, BUFFER_FLAG_CODEC_CONFIG filtering, reliable EOS draining, pauseLock wakeup, record.stop() before join(3000), capture-thread-owned cleanup with try/catch/finally, and start() failure rollback; apply the same lifecycle discipline to AudioRecorder; fix StandaloneAudioTap EOS queuing and BUFFER_FLAG_CODEC_CONFIG filtering; and add @Volatile currentFile + finalizingFile gate in AudioSession.
-
-Verify: ./gradlew.bat :mobix-core:test --tests "com.mobixournal.audio.WavWriterTest" and ./gradlew.bat :app:testGithubDebugUnitTest --tests "com.mobixournal.audio.*" --tests "com.mobixournal.SourceStructureTest""""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 91
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["mobix-core/src/main/java/com/mobixournal/audio/WavWriter.kt", "app/src/main/java/com/mobixournal/audio/AudioRecorder.kt", "app/src/main/java/com/mobixournal/audio/AacAudioRecorder.kt", "app/src/main/java/com/mobixournal/audio/OpusAudioRecorder.kt", "app/src/main/java/com/mobixournal/audio/StandaloneAudioTap.kt", "app/src/main/java/com/mobixournal/audio/AudioSession.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index"
 title = "Fix AudioStore streaming/MIME/sanitize, DeferredRecordings prune, waveforms, pending work, transcoder, and seek index"
 description = """

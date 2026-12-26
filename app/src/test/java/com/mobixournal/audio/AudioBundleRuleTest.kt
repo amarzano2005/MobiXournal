@@ -41,4 +41,10 @@ class AudioBundleRuleTest {
     fun `a recording the store does not hold bundles nothing`() {
         assertNull(AudioBundleRule.bundleable("gone.ogg", current = "now.ogg", recording = true, file = null))
     }
+
+    @Test
+    fun `a finalizing take stays excluded while older takes stay bundleable`() {
+        assertNull(AudioBundleRule.bundleable("now.ogg", current = "now.ogg", recording = true, file = file))
+        assertEquals(file, AudioBundleRule.bundleable("old.ogg", current = "now.ogg", recording = true, file = file))
+    }
 }

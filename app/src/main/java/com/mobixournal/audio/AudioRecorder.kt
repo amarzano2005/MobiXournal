@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.util.Log
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -20,14 +21,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class AudioRecorder {
 
-    private var record: AudioRecord? = null
-    private var writer: WavWriter? = null
+    @Volatile private var record: AudioRecord? = null
+    @Volatile private var writer: WavWriter? = null
     private var thread: Thread? = null
     private val running = AtomicBoolean(false)
+    private val stopped = AtomicBoolean(true)
     private val paused = AtomicBoolean(false)
+    private val pauseLock = Object()
 
     /** The file being written, or null when idle. */
-    var file: File? = null
+    @Volatile var file: File? = null
         private set
 
     /** True between a successful [start] and its [stop]. */
@@ -45,7 +48,10 @@ class AudioRecorder {
     }
 
     fun resume() {
-        if (running.get()) paused.set(false)
+        if (running.get()) {
+            paused.set(false)
+            synchronized(pauseLock) { pauseLock.notifyAll() }
+        }
     }
 
     /**
@@ -54,7 +60,7 @@ class AudioRecorder {
      */
     @SuppressLint("MissingPermission")
     fun start(target: File): Boolean {
-        if (running.get()) return false
+        if (running.get() || !stopped.get()) return false
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, ENCODING)
         if (minBuffer <= 0) return false
         val bufferBytes = minBuffer * BUFFER_MULTIPLIER
@@ -63,12 +69,21 @@ class AudioRecorder {
             rec.release()
             return false
         }
+        val startedOk = runCatching { rec.startRecording() }.isSuccess
+        if (!startedOk) {
+            runCatching { synchronized(w) { w.close() } }
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+            if (target.isFile && target.length() <= WavWriter.HEADER_BYTES) target.delete()
+            resetIdleState()
+            return false
+        }
         record = rec
         writer = w
         file = target
         paused.set(false)
+        stopped.set(false)
         running.set(true)
-        rec.startRecording()
         thread = Thread({ pump(rec, w, bufferBytes) }, "xopp-audio-record").also { it.start() }
         return true
     }
@@ -96,19 +111,40 @@ class AudioRecorder {
     /** Drain the capture buffer into the WAV until [stop] flips the flag. */
     private fun pump(rec: AudioRecord, w: WavWriter, bufferBytes: Int) {
         val buffer = ByteArray(bufferBytes)
-        while (running.get()) {
-            if (paused.get()) {
-                Thread.sleep(40)
-                continue
+        try {
+            while (running.get()) {
+                if (paused.get()) {
+                    synchronized(pauseLock) {
+                        if (paused.get() && running.get()) {
+                            try { pauseLock.wait(PAUSE_WAIT_MS) } catch (_: InterruptedException) { }
+                        }
+                    }
+                    continue
+                }
+                val read = rec.read(buffer, 0, buffer.size)
+                if (read > 0) {
+                    synchronized(w) { w.write(buffer, read) }
+                    onPcmData?.invoke(buffer, read, SAMPLE_RATE)
+                } else if (read < 0) {
+                    break
+                }
             }
-            val read = rec.read(buffer, 0, buffer.size)
-            if (read > 0) {
-                synchronized(w) { w.write(buffer, read) }
-                onPcmData?.invoke(buffer, read, SAMPLE_RATE)
-            } else if (read < 0) {
-                break
-            }
+        } catch (err: Throwable) {
+            Log.e(TAG, "WAV recording pump failed", err)
+            running.set(false)
+        } finally {
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+            synchronized(w) { runCatching { w.close() } }
+            resetIdleState()
         }
+    }
+
+    private fun resetIdleState() {
+        record = null
+        writer = null
+        running.set(false)
+        paused.set(false)
     }
 
     /** Milliseconds captured so far — the `ts` a stroke started right now would carry. */
@@ -122,18 +158,23 @@ class AudioRecorder {
      * Safe to call twice; the second call is a no-op.
      */
     fun stop(): File? {
-        if (!running.getAndSet(false)) return null
-        thread?.join(JOIN_TIMEOUT_MS)
-        thread = null
+        if (stopped.getAndSet(true)) return null
+        running.set(false)
+        paused.set(false)
+        synchronized(pauseLock) { pauseLock.notifyAll() }
         record?.runCatching { stop() }
-        record?.release()
-        record = null
-        writer?.let { w -> synchronized(w) { w.close() } }
-        writer = null
-        return file.also { file = null }
+        val captureThread = thread
+        thread = null
+        captureThread?.join(JOIN_TIMEOUT_MS)
+        val finished = captureThread == null || !captureThread.isAlive
+        val written = file
+        file = null
+        return if (finished) written else null
     }
 
     private companion object {
+        const val TAG = "AudioRecorder"
+
         /** 44.1 kHz mono: the rate every Android device is required to support for capture. */
         const val SAMPLE_RATE = 44_100
         /** Mono channel config — the only input configuration guaranteed on Android. */
@@ -144,7 +185,9 @@ class AudioRecorder {
         /** Read in chunks several times the driver minimum so a scheduling hiccup can't drop audio. */
         const val BUFFER_MULTIPLIER = 4
 
-        /** How long [stop] waits for the capture thread before finalising anyway. */
-        const val JOIN_TIMEOUT_MS = 1_000L
+        const val PAUSE_WAIT_MS = 40L
+
+        /** How long [stop] waits for the capture thread before giving up without racing close(). */
+        const val JOIN_TIMEOUT_MS = 3_000L
     }
 }

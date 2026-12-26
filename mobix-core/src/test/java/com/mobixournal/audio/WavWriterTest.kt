@@ -59,4 +59,12 @@ class WavWriterTest {
             assertEquals(100L, w.durationMs())
         }
     }
+
+    @Test
+    fun `duration at 44_1 kHz mono has no truncation drift`() {
+        // 44.1 kHz mono 16-bit = 88_200 bytes/sec (not truncated 88 bytes/ms -> 1_002 ms).
+        assertEquals(1_000L, WavWriter.durationMs(dataBytes = 88_200L, sampleRate = 44_100, channels = 1))
+        assertEquals(3_600_000L, WavWriter.durationMs(dataBytes = 317_520_000L, sampleRate = 44_100, channels = 1))
+        assertEquals(0L, WavWriter.durationMs(dataBytes = 100L, sampleRate = 0, channels = 1))
+    }
 }

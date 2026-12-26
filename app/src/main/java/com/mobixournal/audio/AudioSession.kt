@@ -45,8 +45,15 @@ class AudioSession(
     fun localRecording(name: String): File? = store.local(name).takeIf(File::isFile)
 
     /** The bare file name of the recording in progress, or null when idle. */
+    @Volatile
     var currentFile: String? = null
         private set
+
+    /** Non-null while [stopRecording] is flushing/finalising the file, before it is safe to bundle. */
+    @Volatile
+    private var finalizingFile: String? = null
+
+    internal val isFinalizing: Boolean get() = finalizingFile != null
 
     /** True while the microphone is being captured — whichever of the encoders took it. */
     val isRecording: Boolean get() = wav.isRecording || opus.isRecording || aac.isRecording
@@ -131,7 +138,7 @@ class AudioSession(
      *   WAV instead, and so does a `.mobix` whose device has neither Opus nor AAC encoders available.
      */
     fun startRecording(compressed: Boolean = false): String? {
-        if (isRecording) return currentFile
+        if (isRecording || finalizingFile != null) return currentFile
         stopPlayback()
         if (compressed) {
             if (OpusAudioRecorder.isAvailable) {
@@ -186,12 +193,18 @@ class AudioSession(
 
     /** Finish the recording and return the file written, or null if none was running. */
     fun stopRecording(): File? {
-        val file = when {
-            opus.isRecording -> opus.stop()
-            aac.isRecording -> aac.stop()
-            else -> wav.stop()
+        val activeName = currentFile
+        if (activeName != null) finalizingFile = activeName
+        val file = try {
+            when {
+                opus.isRecording -> opus.stop()
+                aac.isRecording -> aac.stop()
+                else -> wav.stop()
+            }
+        } finally {
+            currentFile = null
+            finalizingFile = null
         } ?: return null
-        currentFile = null
         onStateChanged?.invoke()
         return file
     }
@@ -237,15 +250,20 @@ class AudioSession(
      * ([AudioBundleRule]).
      */
     fun bundleableRecording(name: String): File? =
-        AudioBundleRule.bundleable(name, currentFile, isRecording, recordingFile(name))
+        AudioBundleRule.bundleable(
+            name = name,
+            current = currentFile ?: finalizingFile,
+            recording = isRecording || finalizingFile != null,
+            file = recordingFile(name),
+        )
 
     suspend fun preparePlayback(ref: AudioRef): Boolean {
-        if (isRecording) return false
+        if (isRecording || finalizingFile != null) return false
         return player.prepare(store.local(ref.filename), ref.startMs)
     }
 
     fun playPrepared(ref: AudioRef): Boolean {
-        if (isRecording) return false
+        if (isRecording || finalizingFile != null) return false
         val playing = player.playPrepared(store.local(ref.filename), ref.startMs)
         nowPlaying = ref.filename.takeIf { playing }
         return playing
@@ -257,7 +275,7 @@ class AudioSession(
      * leave things. To carry on from a held position instead, [resume].
      */
     fun play(ref: AudioRef): Boolean {
-        if (isRecording) return false
+        if (isRecording || finalizingFile != null) return false
         val playing = player.play(store.local(ref.filename), ref.startMs)
         nowPlaying = ref.filename.takeIf { playing }
         return playing
@@ -278,7 +296,7 @@ class AudioSession(
 
     /** Sound the clip that is on again from where it is held; false when none is on. */
     fun resume(): Boolean {
-        if (isRecording) return false
+        if (isRecording || finalizingFile != null) return false
         val name = nowPlaying ?: return false
         val playing = player.resume()
         nowPlaying = name.takeIf { playing }
