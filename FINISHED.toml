@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-android-audio-recording-and-storage-bugs"
+title = "Scope (Wave 6): AudioRecordingService crash/leaks, Opus/AAC/WAV codecs, and audio storage races"
+description = "Investigated Android audio service, MediaCodec/WAV recorders, and audio storage concurrency and broke into 3 atomic tasks: fix-audio-service-background-stop-leaks-owner-and-mutex, fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift, and fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index."
+status = "finished"
+level = "scope"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "mobix-core", "audio", "concurrency", "audit"]
+design = "none: scope investigation only, no UI surface changed"
+
+[[task]]
 id = "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"
 title = "Fix markdown orphaned headings, multi-style hard-break overflow, and negative nested widths"
 description = "Updated MarkdownLayout.nextItemHeight() and Pager.keepTogether() to include leading and trailing Space items so headings move with their first following line instead of being orphaned. Updated TextWrapping.hardBreak() to handle empty input and emit an empty leading chunk when firstWidth < restWidth and the first glyph overflows firstWidth. Added clampIndentAndWidth() in MarkdownComposer and applied it in emitCode(), emitRule(), and wrapLines() so deep nesting never produces negative or zero widths. Extended MarkdownLayoutTest and StyledWrapperTest. Verified markdown.*, TextPaginatorTest, and SourceStructureTest."
