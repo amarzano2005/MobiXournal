@@ -41,6 +41,7 @@ import com.mobixournal.design.ToolGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.desktop.tools.SmoothHorizontalExpandVisibility
 import com.mobixournal.desktop.tools.desktopStateTween
@@ -68,6 +69,7 @@ internal fun StyleSlot(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val bg by animateColorAsState(
         targetValue = if (selected) DesktopTheme.activeSlot else Color.Transparent,
         animationSpec = desktopStateTween(),
@@ -110,7 +112,7 @@ internal fun StyleSlot(
                     .background(if (hovered && enabled && !selected) DesktopTheme.hoverSlot else bg)
                     .border(
                         width = 1.dp,
-                        color = if (focused || selected) DesktopTheme.accent else Color.Transparent,
+                        color = if (showFocus || selected) DesktopTheme.accent else Color.Transparent,
                         shape = DesktopTheme.controlShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -136,8 +138,9 @@ internal fun ActiveColourDotTrigger(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val ring by animateColorAsState(
-        targetValue = if (expanded || focused) DesktopTheme.accent else DesktopTheme.hairline,
+        targetValue = if (expanded || showFocus) DesktopTheme.accent else DesktopTheme.hairline,
         animationSpec = desktopStateTween(),
     )
     val dotColor by animateColorAsState(
@@ -173,7 +176,7 @@ internal fun ActiveColourDotTrigger(
                     .size(PDF_BAR_DOT_FACE)
                     .clip(CircleShape)
                     .background(dotColor)
-                    .border(width = if (expanded || focused) 2.dp else 1.5.dp, color = ring, shape = CircleShape),
+                    .border(width = if (expanded || showFocus) 2.dp else 1.5.dp, color = ring, shape = CircleShape),
             )
         }
         DesktopTooltip(label = "Choose colour", visible = hovered)
@@ -222,9 +225,10 @@ private fun QuickColourDot(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val name = quickColourName(argb)
     val ring by animateColorAsState(
-        targetValue = if (selected || focused) DesktopTheme.accent else DesktopTheme.hairline,
+        targetValue = if (selected || showFocus) DesktopTheme.accent else DesktopTheme.hairline,
         animationSpec = desktopStateTween(),
     )
     val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
@@ -257,7 +261,7 @@ private fun QuickColourDot(
                     .size(PDF_BAR_DOT_FACE)
                     .clip(CircleShape)
                     .background(if (kind == PdfAnnotationKind.HIGHLIGHT) ink else DesktopTheme.ink.copy(alpha = 0.08f))
-                    .border(width = if (selected || focused) 2.dp else 1.dp, color = ring, shape = CircleShape),
+                    .border(width = if (selected || showFocus) 2.dp else 1.dp, color = ring, shape = CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 when (kind) {
@@ -326,6 +330,7 @@ internal fun BarWord(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val enabled = onClick != null
     Box {
         Box(
@@ -354,7 +359,7 @@ internal fun BarWord(
                     .background(if (hovered && enabled) DesktopTheme.hoverSlot else Color.Transparent, DesktopTheme.controlShape)
                     .border(
                         width = 1.dp,
-                        color = if (focused) DesktopTheme.accent else Color.Transparent,
+                        color = if (showFocus) DesktopTheme.accent else Color.Transparent,
                         shape = DesktopTheme.controlShape,
                     )
                     .padding(horizontal = 8.dp),

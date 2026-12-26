@@ -15,6 +15,7 @@ import com.mobixournal.desktop.io.OpenFailureCard
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.DesktopUpdatesHost
 import com.mobixournal.desktop.settings.FirstRunFormatHost
+import com.mobixournal.desktop.settings.LocalDesktopFocusVisibility
 import com.mobixournal.desktop.settings.SettingsSurface
 import com.mobixournal.desktop.tools.CloseDialogHost
 import com.mobixournal.desktop.tools.ColourPanelHost
@@ -35,6 +36,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -95,21 +101,28 @@ internal fun DesktopShell(
     }
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
+    val focusVisibility = LocalDesktopFocusVisibility.current
     androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
     Box(
         modifier
             .fillMaxSize()
             .background(DesktopTheme.desk)
-            .pointerInput(menuBarState) {
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    val navKey = event.key == Key.Tab || (event.key in FOCUS_NAV_KEYS && !WindowKeys.isTyping())
+                    if (navKey) focusVisibility.onKeyboardNavigation()
+                }
+                false
+            }
+            .pointerInput(menuBarState, focusVisibility) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (
-                            event.type == PointerEventType.Press &&
-                            menuBarState.armed &&
-                            menuBarState.openMenu == null
-                        ) {
-                            menuBarState.dismiss()
+                        if (event.type == PointerEventType.Press) {
+                            focusVisibility.onPointerPress()
+                            if (menuBarState.armed && menuBarState.openMenu == null) {
+                                menuBarState.dismiss()
+                            }
                         }
                     }
                 }
@@ -157,15 +170,6 @@ internal fun DesktopShell(
                 onMove = { from, to -> state.tabs.move(from, to) },
                 onNew = { state.newDocument() },
             )
-            if (activeTab.searchOpen) {
-                DockedFindBar(
-                    tab = activeTab,
-                    onQuery = { query -> state.setSearchQuery(query) },
-                    onNext = { state.stepSearch(forward = true) },
-                    onPrevious = { state.stepSearch(forward = false) },
-                    onClose = { state.closeSearch() },
-                )
-            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker)
@@ -350,16 +354,25 @@ private fun ShellUnifiedMenuBar(
         menuState = menuBarState,
         actions = menuActions,
         title = state.active?.let { "${it.title} \u2014 MobiXournal" } ?: "MobiXournal",
-        searchOpen = state.active?.searchOpen == true,
+        searchTab = state.active,
         preferencesOpen = state.prefs.open,
         fullScreen = state.prefs.fullScreen,
         customTitleBar = customTitleBar,
-        onToggleFind = {
-            state.active?.let { if (it.searchOpen) state.closeSearch() else state.find() }
-        },
+        onSearchQuery = { query -> state.setSearchQuery(query) },
+        onSearchNext = { state.stepSearch(forward = true) },
+        onSearchPrevious = { state.stepSearch(forward = false) },
+        onSearchClose = { state.closeSearch() },
         onOpenPreferences = { state.apply(ShellCommand.OPEN_SETTINGS) },
     )
 }
+
+private val FOCUS_NAV_KEYS = setOf(
+    Key.DirectionUp,
+    Key.DirectionDown,
+    Key.DirectionLeft,
+    Key.DirectionRight,
+    Key.F10,
+)
 
 internal fun buildShellMenuBarActions(
     state: DesktopShellState,

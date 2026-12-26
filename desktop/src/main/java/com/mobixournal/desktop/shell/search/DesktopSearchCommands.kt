@@ -26,6 +26,7 @@ import com.mobixournal.render.SearchHit
 internal fun DesktopShellState.find(): Boolean {
     val tab = tabs.active ?: return false
     tab.searchOpen = true
+    tab.searchFocusNonce++
     return true
 }
 

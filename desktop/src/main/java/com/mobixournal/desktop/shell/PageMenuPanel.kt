@@ -4,6 +4,7 @@ import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 
 import androidx.compose.foundation.Canvas
@@ -129,6 +130,7 @@ private fun PageSetupHeroRow(actions: PageMenuActions, onClose: () -> Unit) {
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val fill = when {
         pressed -> DesktopTheme.controlPressed
         hovered -> DesktopTheme.controlHover
@@ -142,7 +144,7 @@ private fun PageSetupHeroRow(actions: PageMenuActions, onClose: () -> Unit) {
             .background(fill, DesktopTheme.popupRowShape)
             .border(
                 1.dp,
-                if (focused) DesktopTheme.accent else Color.Transparent,
+                if (showFocus) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.popupRowShape,
             )
             .focusable()
@@ -300,6 +302,7 @@ private fun PageGlyphButton(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val ink = if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted
     val fill = when {
         !enabled -> Color.Transparent
@@ -314,7 +317,7 @@ private fun PageGlyphButton(
             .background(fill, DesktopTheme.popupRowShape)
             .border(
                 1.dp,
-                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
+                if (showFocus && enabled) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.popupRowShape,
             )
             .focusable(enabled)
@@ -438,6 +441,7 @@ private fun PageMenuRow(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val fill = when {
         !enabled -> Color.Transparent
         pressed -> DesktopTheme.controlPressed
@@ -452,7 +456,7 @@ private fun PageMenuRow(
             .background(fill, DesktopTheme.popupRowShape)
             .border(
                 1.dp,
-                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
+                if (showFocus && enabled) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.popupRowShape,
             )
             .focusable(enabled)

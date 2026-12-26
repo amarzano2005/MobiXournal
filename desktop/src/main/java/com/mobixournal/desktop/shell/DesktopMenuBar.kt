@@ -3,12 +3,8 @@ package com.mobixournal.desktop.shell
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -60,7 +55,6 @@ import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.MenuSurface
@@ -96,11 +90,14 @@ internal fun DesktopMenuBar(
     actions: DesktopMenuBarActions,
     modifier: Modifier = Modifier,
     title: String = "MobiXournal",
-    searchOpen: Boolean = false,
+    searchTab: DesktopTab? = null,
     preferencesOpen: Boolean = false,
     fullScreen: Boolean = false,
     customTitleBar: CustomTitleBarHandle? = null,
-    onToggleFind: () -> Unit = {},
+    onSearchQuery: (String) -> Unit = {},
+    onSearchNext: () -> Unit = {},
+    onSearchPrevious: () -> Unit = {},
+    onSearchClose: () -> Unit = {},
     onOpenPreferences: () -> Unit = {},
 ) {
     val guard = remember { DismissGuard() }
@@ -118,33 +115,7 @@ internal fun DesktopMenuBar(
             .height(MenuBarMetrics.height)
             .bandSurface(DesktopTheme.bandAlt)
             .bandDivider(BandEdge.BOTTOM)
-            .then(
-                if (customTitleBar != null) {
-                    Modifier.pointerInput(customTitleBar, hitRegion) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                when (event.type) {
-                                    PointerEventType.Exit -> customTitleBar.setClientHitTest(false)
-                                    PointerEventType.Move,
-                                    PointerEventType.Enter,
-                                    PointerEventType.Press,
-                                    PointerEventType.Release,
-                                    -> {
-                                        val pos = event.changes.firstOrNull()?.position ?: continue
-                                        customTitleBar.setClientHitTest(
-                                            hitRegion.isClient(pos.x, pos.y, forceClient = activeMenuState),
-                                        )
-                                    }
-                                    else -> Unit
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            .titleBarHitTest(customTitleBar, hitRegion, activeMenuState)
             .padding(
                 start = MenuBarMetrics.edgePadding,
                 end = if (customTitleBar != null && !fullScreen) 0.dp else MenuBarMetrics.edgePadding,
@@ -174,10 +145,12 @@ internal fun DesktopMenuBar(
             }
         }
         TitleBarRightActions(
-            showFind = actions.hasTab,
-            searchOpen = searchOpen,
+            searchTab = searchTab,
             preferencesOpen = preferencesOpen,
-            onToggleFind = onToggleFind,
+            onSearchQuery = onSearchQuery,
+            onSearchNext = onSearchNext,
+            onSearchPrevious = onSearchPrevious,
+            onSearchClose = onSearchClose,
             onOpenPreferences = onOpenPreferences,
             modifier = Modifier.onGloballyPositioned { hitRegion.rightRect = it.boundsInParent() },
         )
@@ -185,6 +158,35 @@ internal fun DesktopMenuBar(
             Spacer(Modifier.width(6.dp))
             Box(Modifier.width(1.dp).height(16.dp).background(DesktopTheme.borderSubtle))
             Spacer(Modifier.width(customTitleBar.rightInsetDp))
+        }
+    }
+}
+
+private fun Modifier.titleBarHitTest(
+    customTitleBar: CustomTitleBarHandle?,
+    hitRegion: TitleBarHitRegion,
+    activeMenuState: Boolean,
+): Modifier {
+    if (customTitleBar == null) return this
+    return pointerInput(customTitleBar, hitRegion) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                when (event.type) {
+                    PointerEventType.Exit -> customTitleBar.setClientHitTest(false)
+                    PointerEventType.Move,
+                    PointerEventType.Enter,
+                    PointerEventType.Press,
+                    PointerEventType.Release,
+                    -> {
+                        val pos = event.changes.firstOrNull()?.position ?: continue
+                        customTitleBar.setClientHitTest(
+                            hitRegion.isClient(pos.x, pos.y, forceClient = activeMenuState),
+                        )
+                    }
+                    else -> Unit
+                }
+            }
         }
     }
 }
@@ -257,10 +259,12 @@ private fun TitleBarLeftMenus(
 
 @Composable
 private fun TitleBarRightActions(
-    showFind: Boolean,
-    searchOpen: Boolean,
+    searchTab: DesktopTab?,
     preferencesOpen: Boolean,
-    onToggleFind: () -> Unit,
+    onSearchQuery: (String) -> Unit,
+    onSearchNext: () -> Unit,
+    onSearchPrevious: () -> Unit,
+    onSearchClose: () -> Unit,
     onOpenPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -269,8 +273,14 @@ private fun TitleBarRightActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (showFind) {
-            TitleBarFindPill(active = searchOpen, onClick = onToggleFind)
+        if (searchTab != null) {
+            TitleBarSearchField(
+                tab = searchTab,
+                onQuery = onSearchQuery,
+                onNext = onSearchNext,
+                onPrevious = onSearchPrevious,
+                onClose = onSearchClose,
+            )
         }
         DesktopIconButton(
             description = "Preferences",
@@ -286,46 +296,6 @@ private fun TitleBarRightActions(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun TitleBarFindPill(active: Boolean, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val fill = when {
-        active -> DesktopTheme.activeSlot
-        hovered -> DesktopTheme.controlHover
-        else -> DesktopTheme.panelField
-    }
-    val borderColor = if (active) DesktopTheme.accent else DesktopTheme.border
-    val contentTint = if (active) DesktopTheme.accent else DesktopTheme.inkMuted
-    Box {
-        Row(
-            Modifier
-                .height(MenuBarMetrics.findPillHeight)
-                .clip(DesktopTheme.controlShape)
-                .background(fill, DesktopTheme.controlShape)
-                .border(1.dp, borderColor, DesktopTheme.controlShape)
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = 8.dp)
-                .semantics { contentDescription = "Find in document" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Canvas(Modifier.size(12.dp)) {
-                drawDesktopChromeGlyph(DesktopChromeGlyph.SEARCH, contentTint)
-            }
-            Text("Find...", color = contentTint, style = DesktopTheme.label, maxLines = 1)
-            Spacer(Modifier.width(8.dp))
-            Text("Ctrl+F", color = DesktopTheme.inkMuted, style = DesktopTheme.handleLabel, maxLines = 1)
-        }
-        DesktopTooltip(label = "Find", shortcut = "Ctrl+F", visible = hovered)
     }
 }
 

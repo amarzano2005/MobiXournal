@@ -33,6 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -41,6 +49,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.desktop.settings.LocalDesktopFocusVisibility
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -108,7 +117,7 @@ internal fun GlassPopup(
             onDispose { PointerOwnership.release() }
         }
         Popup(offset = offset, onDismissRequest = onDismissRequest, properties = properties) {
-            content()
+            PopupFocusVisibilityObserver(content)
         }
     }
 }
@@ -128,8 +137,34 @@ internal fun GlassPopup(
             onDispose { PointerOwnership.release() }
         }
         Popup(popupPositionProvider = popupPositionProvider, onDismissRequest = onDismissRequest, properties = properties) {
-            content()
+            PopupFocusVisibilityObserver(content)
         }
+    }
+}
+
+@Composable
+private fun PopupFocusVisibilityObserver(content: @Composable () -> Unit) {
+    val focusVisibility = LocalDesktopFocusVisibility.current
+    Box(
+        Modifier
+            .pointerInput(focusVisibility) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press) {
+                            focusVisibility.onPointerPress()
+                        }
+                    }
+                }
+            }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Tab) {
+                    focusVisibility.onKeyboardNavigation()
+                }
+                false
+            },
+    ) {
+        content()
     }
 }
 

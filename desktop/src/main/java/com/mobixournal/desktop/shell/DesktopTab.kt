@@ -300,6 +300,9 @@ class DesktopTab(
      */
     internal var searchOpen: Boolean by mutableStateOf(false)
 
+    /** Incremented by `Ctrl+F` / Search selection so the inline title-bar field re-focuses even if open. */
+    internal var searchFocusNonce: Int by mutableStateOf(0)
+
     /**
      * What the tab's ink says, recognised **once per page** and thrown away when the document is edited
      * ([HandwritingCache]): the search asks this before it walks the pages, so a written page costs its

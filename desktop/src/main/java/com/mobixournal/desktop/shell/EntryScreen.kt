@@ -46,6 +46,7 @@ import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopGroupBox
@@ -288,6 +289,7 @@ private fun RecentDocumentRow(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val ext = card.file.extension.lowercase(Locale.ROOT)
     val folderPath = remember(card.file) { abbreviateFolderPath(card.file.parentFile) }
     val relativeDate = remember(card.file.lastModified()) { formatRelativeModified(card.file.lastModified()) }
@@ -309,7 +311,7 @@ private fun RecentDocumentRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        RecentDocumentThumbnail(preview = preview, highlighted = hovered || focused)
+        RecentDocumentThumbnail(preview = preview, highlighted = hovered || showFocus)
         RecentDocumentMeta(card = card, ext = ext, folderPath = folderPath, modifier = Modifier.weight(1f))
         Text(
             text = relativeDate,
@@ -319,7 +321,7 @@ private fun RecentDocumentRow(
             softWrap = false,
         )
         Box(Modifier.size(REMOVE_TOUCH_DP.dp), contentAlignment = Alignment.Center) {
-            if (hovered || focused) {
+            if (hovered || showFocus) {
                 RemoveButton(onRemove)
             }
         }

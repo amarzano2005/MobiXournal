@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 import kotlin.math.roundToInt
 
@@ -53,6 +54,7 @@ internal fun DesktopSlider(
     enabled: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     var hovered by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     val owner = remember { Any() }
@@ -127,7 +129,7 @@ internal fun DesktopSlider(
                 border = border,
                 thumbFill = thumbFill,
                 bevel = bevel,
-                focused = focused && enabled,
+                focused = focused && keyboard && enabled,
                 pressed = pressed,
             )
         }

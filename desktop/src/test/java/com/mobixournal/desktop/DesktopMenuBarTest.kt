@@ -1,5 +1,6 @@
 package com.mobixournal.desktop
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -17,13 +18,18 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.settings.DesktopFocusVisibilityState
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.NoDesktopIndication
 import com.mobixournal.desktop.settings.ShortcutTable
 import com.mobixournal.desktop.shell.CustomTitleBarHandle
 import com.mobixournal.desktop.shell.DesktopMenuBar
 import com.mobixournal.desktop.shell.DesktopMenuBarActions
 import com.mobixournal.desktop.shell.DesktopMenuBarState
 import com.mobixournal.desktop.shell.DesktopMenuId
+import com.mobixournal.desktop.shell.DesktopSearch
+import com.mobixournal.desktop.shell.DesktopShellState
+import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.MenuBarDropdownPanel
 import com.mobixournal.desktop.shell.MenuBarEntry
 import com.mobixournal.desktop.shell.MenuBarMetrics
@@ -33,12 +39,16 @@ import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.shell.buildMenuItems
 import com.mobixournal.desktop.shell.mnemonicLabel
 import com.mobixournal.desktop.shell.shellCommand
+import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.render.Bounds
+import com.mobixournal.render.SearchHit
 import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -259,8 +269,30 @@ class DesktopMenuBarTest {
         val heightPx = MenuBarMetrics.height.value.toInt()
         val widthPx = 1280
 
-        fun renderAndCheck(light: Boolean, hasTab: Boolean): ByteArray {
+        fun sampleTab(query: String = ""): DesktopTab {
+            val file = File.createTempFile("titlebar-search-", ".mobix").apply { deleteOnExit() }
+            SyntheticNotebook.write(file, SyntheticNotebook.pages(2))
+            val shell = DesktopShellState()
+            shell.open(file)
+            return shell.active!!.also { tab ->
+                if (query.isNotEmpty()) {
+                    tab.searchOpen = true
+                    tab.searchQuery = query
+                    tab.search = DesktopSearch(
+                        query = query,
+                        hits = listOf(
+                            SearchHit(0, listOf(Bounds(10.0, 10.0, 50.0, 20.0)), "$query 1"),
+                            SearchHit(1, listOf(Bounds(10.0, 10.0, 50.0, 20.0)), "$query 2"),
+                            SearchHit(1, listOf(Bounds(10.0, 30.0, 50.0, 40.0)), "$query 3"),
+                        ),
+                    )
+                }
+            }
+        }
+
+        fun renderAndCheck(light: Boolean, searchTab: DesktopTab?): ByteArray {
             DesktopTheme.use(light)
+            val hasTab = searchTab != null
             val actions = DesktopMenuBarActions(hasTab = hasTab, canSave = hasTab)
             val scene = ImageComposeScene(widthPx, heightPx, Density(1f)) {
                 DesktopTheme.Apply {
@@ -268,6 +300,7 @@ class DesktopMenuBarTest {
                         menuState = state,
                         actions = actions,
                         title = if (hasTab) "Untitled 1 \u2014 MobiXournal" else "MobiXournal",
+                        searchTab = searchTab,
                         customTitleBar = fakeHandle,
                     )
                 }
@@ -287,15 +320,44 @@ class DesktopMenuBarTest {
         }
 
         try {
-            val docDark = renderAndCheck(light = false, hasTab = true)
-            val entryDark = renderAndCheck(light = false, hasTab = false)
-            val docLight = renderAndCheck(light = true, hasTab = true)
+            val docDark = renderAndCheck(light = false, searchTab = sampleTab())
+            val docDarkActive = renderAndCheck(light = false, searchTab = sampleTab("eigen"))
+            val entryDark = renderAndCheck(light = false, searchTab = null)
+            val docLight = renderAndCheck(light = true, searchTab = sampleTab())
+            val docLightActive = renderAndCheck(light = true, searchTab = sampleTab("eigen"))
             File("build/desktop-render/unified-titlebar-dark.png").apply { parentFile?.mkdirs() }.writeBytes(docDark)
+            File("build/desktop-render/unified-titlebar-dark-search.png").apply { parentFile?.mkdirs() }.writeBytes(docDarkActive)
             File("build/desktop-render/unified-titlebar-light.png").apply { parentFile?.mkdirs() }.writeBytes(docLight)
-            assertFalse("Document bar shows Find pill absent on EntryScreen", docDark.contentEquals(entryDark))
+            File("build/desktop-render/unified-titlebar-light-search.png").apply { parentFile?.mkdirs() }.writeBytes(docLightActive)
+            assertFalse("Document bar shows inline search field absent on EntryScreen", docDark.contentEquals(entryDark))
+            assertFalse("Active search expands with count and controls", docDark.contentEquals(docDarkActive))
             assertFalse("Dark and Light unified bars differ", docDark.contentEquals(docLight))
         } finally {
             DesktopTheme.use(false)
         }
+    }
+
+    @Test
+    fun `desktop theme disables material ripple indication and tracks keyboard focus visibility`() {
+        var observed: Any? = null
+        val scene = ImageComposeScene(64, 32, Density(1f)) {
+            DesktopTheme.Apply {
+                observed = LocalIndication.current
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render()
+            assertSame(NoDesktopIndication, observed)
+        } finally {
+            scene.close()
+        }
+
+        val visibility = DesktopFocusVisibilityState()
+        assertFalse(visibility.visible)
+        visibility.onKeyboardNavigation()
+        assertTrue(visibility.visible)
+        visibility.onPointerPress()
+        assertFalse(visibility.visible)
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 
 /** Window-owned geometry: changing panel width never edits a document or its undo history. */
@@ -48,6 +49,7 @@ internal class InspectorSizing {
 @Composable private fun InspectorResizeHandle(sizing: InspectorSizing) {
     val density = LocalDensity.current
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     var dragging by remember { mutableStateOf(false) }
     val focusOwner = remember { Any() }
     DisposableEffect(focusOwner) { onDispose { WindowKeys.focusControl(focusOwner, false) } }
@@ -55,9 +57,9 @@ internal class InspectorSizing {
         .background(DesktopTheme.glass)
         .hoverFill(DesktopTheme.controlShape)
         .drawBehind {
-            val stroke = if (focused || dragging) 2.dp.toPx() else 1.dp.toPx()
+            val stroke = if (showFocus || dragging) 2.dp.toPx() else 1.dp.toPx()
             val x = stroke / 2f
-            drawLine(if (focused || dragging) DesktopTheme.accent else DesktopTheme.hairline,
+            drawLine(if (showFocus || dragging) DesktopTheme.accent else DesktopTheme.hairline,
                 Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
         }
         .semantics { contentDescription = "Resize inspector. Left and Right adjust width; Home resets." }

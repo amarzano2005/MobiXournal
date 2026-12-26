@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 
 /**
@@ -160,6 +161,7 @@ private fun DesktopComboTrigger(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
 
@@ -168,7 +170,8 @@ private fun DesktopComboTrigger(
         hovered && enabled -> DesktopTheme.controlHover
         else -> DesktopTheme.control
     }
-    val borderColor = if (focused && enabled) DesktopTheme.accent else DesktopTheme.border
+    val showFocus = focused && keyboard && enabled
+    val borderColor = if (showFocus) DesktopTheme.accent else DesktopTheme.border
     val showBevel = enabled && !open && !pressed
     val bevelColor = DesktopTheme.bevelHighlight
     val shapeMod = if (linked) {
@@ -180,7 +183,7 @@ private fun DesktopComboTrigger(
                     drawLine(bevelColor, Offset(0f, stroke / 2f), Offset(size.width, stroke / 2f), strokeWidth = stroke)
                 }
             }
-            .then(if (focused && enabled) Modifier.border(1.dp, DesktopTheme.accent) else Modifier)
+            .then(if (showFocus) Modifier.border(1.dp, DesktopTheme.accent) else Modifier)
     } else {
         Modifier
             .clip(DesktopTheme.controlShape)

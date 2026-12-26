@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 
 /**
  * A **label that acts** — a tab, a preset name, a status link, a step in a dialog's little row.
@@ -64,12 +65,13 @@ internal fun DesktopTextAction(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     Text(
         label,
         color = when {
             !enabled -> DesktopTheme.inkMuted
             tone == DesktopTheme.documentRed || tone == DesktopTheme.danger -> tone
-            picked || focused -> DesktopTheme.accent
+            picked || showFocus -> DesktopTheme.accent
             hovered || pressed -> DesktopTheme.ink
             else -> if (chip) DesktopTheme.ink else tone
         },
@@ -98,7 +100,7 @@ internal fun DesktopTextAction(
                 if (chip) {
                     Modifier.border(
                         1.dp,
-                        if (picked || (enabled && focused)) DesktopTheme.accent else DesktopTheme.hairline,
+                        if (picked || (enabled && showFocus)) DesktopTheme.accent else DesktopTheme.hairline,
                         DesktopTheme.controlShape,
                     )
                 } else {
@@ -107,9 +109,9 @@ internal fun DesktopTextAction(
             )
             .drawBehind {
                 // A chip draws its state as a rim, so the label's underline would be a second indicator.
-                if (showUnderline && !chip && (picked || (enabled && (focused || hovered || pressed)))) {
+                if (showUnderline && !chip && (picked || (enabled && (showFocus || hovered || pressed)))) {
                     val stroke = (if (picked) 2.dp else 1.dp).toPx()
-                    drawLine(if (picked || focused) DesktopTheme.accent else tone, Offset(8.dp.toPx(), size.height - stroke / 2),
+                    drawLine(if (picked || showFocus) DesktopTheme.accent else tone, Offset(8.dp.toPx(), size.height - stroke / 2),
                         Offset(size.width - 8.dp.toPx(), size.height - stroke / 2), stroke)
                 }
             }
@@ -135,6 +137,7 @@ internal fun Modifier.desktopTextFeedback(picked: Boolean = false, enabled: Bool
     var hovered by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     return this
         .onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Enter) { hovered = true }
         .onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Exit) { hovered = false; held = false }
@@ -144,9 +147,9 @@ internal fun Modifier.desktopTextFeedback(picked: Boolean = false, enabled: Bool
         .drawBehind {
             // A press is answered like a hover was — the label's own rule: the ink and the underline, never
             // a box the reader did not ask for.
-            if (enabled && (picked || hovered || held || focused)) {
+            if (enabled && (picked || hovered || held || showFocus)) {
                 val stroke = (if (picked) 2.dp else 1.dp).toPx()
-                drawLine(if (picked || focused) DesktopTheme.accent else DesktopTheme.inkSecondary,
+                drawLine(if (picked || showFocus) DesktopTheme.accent else DesktopTheme.inkSecondary,
                     Offset(8.dp.toPx(), size.height - stroke / 2),
                     Offset(size.width - 8.dp.toPx(), size.height - stroke / 2), stroke)
             }

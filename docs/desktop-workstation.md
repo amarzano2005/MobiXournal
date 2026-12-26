@@ -30,9 +30,9 @@ What it does today:
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
   display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is the **Classic GTK3 palette** (`DesktopTheme`, dark-first with light parity, unified `4 dp` corners,
   raised bevel controls): a `32 dp` unified **title and menu bar** (`File / Edit / View / Page / Tools / Help`,
-  Find pill, and Preferences gear on `bandAlt`; `DesktopMenuBar.kt`, `DesktopCustomTitleBar.kt`), a compact **tab strip** (`TabStrip.kt`, `TabContextMenu.kt`), a `2-row` (`64 dp`) or
-  `1-row` (`32 dp`) horizontal **toolbar** (`DesktopToolbar.kt`, no vertical left tool rail), a full-width
-  `34 dp` **docked find bar** (`HeaderSearch.kt` — `DockedFindBar`), a resizable **`Pages | Layers | Bookmarks`**
+  inline **Find…** search field `TitleBarSearchField`, and Preferences gear on `bandAlt`;
+  `DesktopMenuBar.kt`, `DesktopCustomTitleBar.kt`), a compact **tab strip** (`TabStrip.kt`, `TabContextMenu.kt`), a `2-row` (`64 dp`) or
+  `1-row` (`32 dp`) horizontal **toolbar** (`DesktopToolbar.kt`, no vertical left tool rail), a resizable **`Pages | Layers | Bookmarks`**
   sidebar (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`), a `340 dp` **STEM inspector**
   (`InspectorPanel.kt`, `InspectorSizing.kt`), a `#222222` desk with 4-sided `32 dp` page margins, crisp drop
   shadow, slim `10 dp` canvas scrollbars (`PageCanvasScrollbars.kt`), HiDPI-scaled tool cursor (`DesktopCursor.kt`,

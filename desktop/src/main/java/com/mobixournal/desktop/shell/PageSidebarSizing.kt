@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.tools.hoverFill
 
 internal val SIDEBAR_DEFAULT_WIDTH = 240.dp
@@ -57,6 +58,7 @@ class SidebarSizing {
 internal fun SidebarResizeHandle(sizing: SidebarSizing) {
     val density = LocalDensity.current
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     var dragging by remember { mutableStateOf(false) }
     val focusOwner = remember { Any() }
     DisposableEffect(focusOwner) { onDispose { WindowKeys.focusControl(focusOwner, false) } }
@@ -67,10 +69,10 @@ internal fun SidebarResizeHandle(sizing: SidebarSizing) {
             .background(DesktopTheme.sidebarBand)
             .hoverFill(DesktopTheme.controlShape)
             .drawBehind {
-                val stroke = if (focused || dragging) 2.dp.toPx() else 1.dp.toPx()
+                val stroke = if (showFocus || dragging) 2.dp.toPx() else 1.dp.toPx()
                 val x = size.width - stroke / 2f
                 drawLine(
-                    color = if (focused || dragging) DesktopTheme.accent else DesktopTheme.hairline,
+                    color = if (showFocus || dragging) DesktopTheme.accent else DesktopTheme.hairline,
                     start = Offset(x, 0f),
                     end = Offset(x, size.height),
                     strokeWidth = stroke,

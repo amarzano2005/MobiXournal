@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.tools
 import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.settings.PropertyCheckmark
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.shell.HEADER_CONTROL
@@ -366,6 +367,7 @@ internal fun SwitchRow(
 ) {
     val interactions = remember { MutableInteractionSource() }
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     Row(
         modifier
             .fillMaxWidth()
@@ -373,7 +375,7 @@ internal fun SwitchRow(
             .hoverFill(DesktopTheme.controlShape)
             .border(
                 1.dp,
-                if (focused) DesktopTheme.accent else Color.Transparent,
+                if (showFocus) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.controlShape,
             )
             .onFocusChanged { focused = it.isFocused }
@@ -504,6 +506,7 @@ internal fun EquationRow(
 internal fun ColourDot(colour: Int, open: Boolean, onClick: () -> Unit) {
     var hovered by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     Box(
@@ -511,9 +514,9 @@ internal fun ColourDot(colour: Int, open: Boolean, onClick: () -> Unit) {
             .size(28.dp)
             .background(DesktopTheme.control, DesktopTheme.controlShape)
             .border(
-                width = if (open || focused) 1.5.dp else 1.dp,
+                width = if (open || showFocus) 1.5.dp else 1.dp,
                 color = when {
-                    focused || open -> DesktopTheme.accent
+                    showFocus || open -> DesktopTheme.accent
                     hovered -> DesktopTheme.inkMuted
                     else -> DesktopTheme.borderStrong
                 },

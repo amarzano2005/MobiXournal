@@ -11,10 +11,12 @@ import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -23,22 +25,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 
@@ -178,116 +198,211 @@ private fun SearchStepButton(glyph: ChromeGlyph, label: String, enabled: Boolean
 private val SEARCH_FIELD_WIDTH = 200.dp
 
 /**
- * Full-width Classic GTK3 docked find bar rendered directly below the tab strip and above the
- * canvas viewport so search never floats over the top edge of the page.
+ * Real inline search field mounted inside the 32 dp unified title bar.
+ *
+ * Shows `PointerIcon.Text` across the whole box, expands smoothly from `168 dp` to `260 dp` while
+ * focused or carrying a query, and renders compact match count, previous/next, and clear controls
+ * inline so searching never opens a second bar above the canvas.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun DockedFindBar(
+internal fun TitleBarSearchField(
     tab: DesktopTab,
     onQuery: (String) -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focus = remember(tab) { FocusRequester() }
-    val search = tab.search
-    val canStep = !tab.isSearchPending && search.total > 0
-    Column(Modifier.fillMaxWidth().background(DesktopTheme.glass)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(33.dp)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DesktopTextField(
-                value = tab.searchQuery,
-                onValueChange = onQuery,
-                placeholder = "Search document\u2026",
-                height = 24.dp,
-                typing = true,
-                modifier = Modifier
-                    .width(260.dp)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when {
-                            event.key == Key.Escape -> { onClose(); true }
-                            event.key == Key.Enter && event.isShiftPressed -> { onPrevious(); true }
-                            event.key == Key.Enter || event.key == Key.NumPadEnter -> { onNext(); true }
-                            else -> false
-                        }
-                    },
-                leadingIcon = {
-                    Canvas(Modifier.size(13.dp)) {
-                        drawDesktopChromeGlyph(
-                            DesktopChromeGlyph.SEARCH,
-                            if (tab.searchQuery.isNotBlank()) DesktopTheme.accent else DesktopTheme.inkMuted,
-                        )
-                    }
-                },
-                focusRequester = focus,
-                onClear = { onQuery("") },
-                clearDescription = "Clear search",
+    val focusManager = LocalFocusManager.current
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember(tab) { mutableStateOf(false) }
+    val owner = remember(tab) { Any() }
+    DisposableEffect(owner) {
+        onDispose {
+            WindowKeys.focusControl(owner, false)
+            WindowKeys.focusField(owner, false)
+        }
+    }
+    LaunchedEffect(tab, tab.searchFocusNonce) {
+        if (tab.searchFocusNonce > 0) runCatching { focus.requestFocus() }
+    }
+
+    val active = focused || tab.searchQuery.isNotEmpty()
+    val width = if (active) TITLE_BAR_SEARCH_ACTIVE_WIDTH else TITLE_BAR_SEARCH_REST_WIDTH
+    val borderColor = when {
+        focused -> DesktopTheme.accent
+        hovered -> DesktopTheme.inkMuted
+        else -> DesktopTheme.border
+    }
+    val iconTint = if (tab.searchQuery.isNotBlank()) DesktopTheme.accent else DesktopTheme.inkMuted
+
+    Row(
+        modifier
+            .width(width)
+            .height(MenuBarMetrics.findPillHeight)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, borderColor, DesktopTheme.controlShape)
+            .pointerHoverIcon(PointerIcon.Text)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                onClick = { runCatching { focus.requestFocus() } },
             )
-            if (tab.searchQuery.isNotEmpty()) {
-                DockedFindMatchReadout(tab)
+            .padding(start = 7.dp, end = if (tab.searchQuery.isNotEmpty()) 3.dp else 7.dp)
+            .semantics { contentDescription = "Find in document" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Canvas(Modifier.size(12.dp)) {
+            drawDesktopChromeGlyph(DesktopChromeGlyph.SEARCH, iconTint)
+        }
+        TitleBarSearchInput(
+            query = tab.searchQuery,
+            focus = focus,
+            owner = owner,
+            onQuery = onQuery,
+            onNext = onNext,
+            onPrevious = onPrevious,
+            onClose = {
+                onClose()
+                focusManager.clearFocus()
+            },
+            onFocusChanged = { hasFocus ->
+                focused = hasFocus
+                if (hasFocus) tab.searchOpen = true
+                else if (tab.searchQuery.isEmpty()) tab.searchOpen = false
+            },
+            modifier = Modifier.weight(1f),
+        )
+        TitleBarSearchTrailing(
+            tab = tab,
+            focused = focused,
+            onNext = onNext,
+            onPrevious = onPrevious,
+            onClose = {
+                onClose()
+                focusManager.clearFocus()
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun TitleBarSearchInput(
+    query: String,
+    focus: FocusRequester,
+    owner: Any,
+    onQuery: (String) -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onClose: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BasicTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        textStyle = DesktopTheme.field.copy(color = DesktopTheme.ink),
+        cursorBrush = SolidColor(DesktopTheme.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onNext() }),
+        modifier = modifier
+            .focusRequester(focus)
+            .onFocusChanged {
+                val hasFocus = it.hasFocus
+                WindowKeys.focusControl(owner, hasFocus)
+                WindowKeys.focusField(owner, hasFocus)
+                onFocusChanged(hasFocus)
             }
-            GtkLinkedGroup(height = 24.dp) {
-                GtkLinkedButton(
-                    width = 26.dp,
-                    glyph = DesktopChromeGlyph.CHEVRON_UP,
-                    tooltip = "Previous match",
-                    shortcut = "Shift+Enter",
-                    enabled = canStep,
-                    onClick = onPrevious,
-                )
-                GtkLinkedDivider()
-                GtkLinkedButton(
-                    width = 26.dp,
-                    glyph = DesktopChromeGlyph.CHEVRON_DOWN,
-                    tooltip = "Next match",
-                    shortcut = "Enter",
-                    enabled = canStep,
-                    onClick = onNext,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Text("Esc", color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
-            DesktopIconButton(
-                description = "Close search",
-                tooltip = "Close",
-                shortcut = "Esc",
-                size = 24.dp,
-                onClick = onClose,
-            ) {
-                Canvas(Modifier.size(12.dp)) {
-                    drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when {
+                    event.key == Key.Escape -> { onClose(); true }
+                    event.key == Key.Enter && event.isShiftPressed -> { onPrevious(); true }
+                    event.key == Key.Enter || event.key == Key.NumPadEnter -> { onNext(); true }
+                    else -> false
                 }
             }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.borderSubtle))
+            .semantics { contentDescription = "Search document" },
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Find\u2026",
+                        color = DesktopTheme.inkMuted,
+                        style = DesktopTheme.field,
+                        maxLines = 1,
+                    )
+                }
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+private fun TitleBarSearchTrailing(
+    tab: DesktopTab,
+    focused: Boolean,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onClose: () -> Unit,
+) {
+    if (!focused && tab.searchQuery.isEmpty()) {
+        Text("Ctrl+F", color = DesktopTheme.inkMuted, style = DesktopTheme.handleLabel, maxLines = 1)
+        return
     }
-    LaunchedEffect(tab, tab.searchOpen) {
-        if (tab.searchOpen) focus.requestFocus()
+    if (tab.searchQuery.isEmpty()) return
+    val search = tab.search
+    val canStep = !tab.isSearchPending && search.total > 0
+    val countText = when {
+        tab.isSearchPending -> "\u2026"
+        search.total == 0 -> "0/0"
+        else -> "${search.position}/${search.total}"
+    }
+    Text(
+        text = countText,
+        color = if (tab.isSearchPending || search.total == 0) DesktopTheme.inkMuted else DesktopTheme.inkSecondary,
+        style = DesktopTheme.numeric,
+        maxLines = 1,
+        softWrap = false,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+        TitleBarSearchIconButton(DesktopChromeGlyph.CHEVRON_UP, "Previous match", canStep, onPrevious)
+        TitleBarSearchIconButton(DesktopChromeGlyph.CHEVRON_DOWN, "Next match", canStep, onNext)
+        TitleBarSearchIconButton(DesktopChromeGlyph.CLOSE, "Close search", true, onClose)
     }
 }
 
 @Composable
-private fun DockedFindMatchReadout(tab: DesktopTab) {
-    val search = tab.search
-    val statusText = when {
-        tab.isSearchPending -> "Searching\u2026"
-        search.total == 0 -> "No matches"
-        else -> "${search.position} of ${search.total}"
+private fun TitleBarSearchIconButton(
+    glyph: DesktopChromeGlyph,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(16.dp)
+            .clip(DesktopTheme.controlShape)
+            .pointerHoverIcon(PointerIcon.Default)
+            .then(if (enabled) Modifier.hoverFill(DesktopTheme.controlShape) else Modifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .alpha(if (enabled) 1f else 0.45f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(10.dp)) {
+            drawDesktopChromeGlyph(glyph, if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted)
+        }
     }
-    val quiet = tab.isSearchPending || search.total == 0
-    Text(
-        text = statusText,
-        color = if (quiet) DesktopTheme.inkMuted else DesktopTheme.inkSecondary,
-        style = if (quiet) DesktopTheme.label else DesktopTheme.numeric,
-        maxLines = 1,
-        softWrap = false,
-    )
 }
+
+private val TITLE_BAR_SEARCH_REST_WIDTH = 168.dp
+private val TITLE_BAR_SEARCH_ACTIVE_WIDTH = 260.dp

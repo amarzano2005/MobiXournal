@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 
 /**
  * Classic GTK3 surface, bevel border, hover step, and chrome band divider modifiers.
@@ -94,8 +95,9 @@ internal fun Modifier.hoverFill(
     focused: Boolean = false,
 ): Modifier {
     var hovered by remember { mutableStateOf(false) }
-    val wash = if (pressed) fill.copy(alpha = (fill.alpha * 2f).coerceAtMost(0.24f)) else fill
-    val ring = if (focused) Modifier.border(1.dp, DesktopTheme.accent, shape) else Modifier
+    val keyboard = LocalKeyboardFocusVisible.current
+    val wash = if (pressed) fill.copy(alpha = (fill.alpha * 1.35f).coerceAtMost(0.16f)) else fill
+    val ring = if (focused && keyboard) Modifier.border(1.dp, DesktopTheme.accent, shape) else Modifier
     return this
         .onPointerEvent(PointerEventType.Enter) { hovered = true }
         .onPointerEvent(PointerEventType.Exit) { hovered = false }

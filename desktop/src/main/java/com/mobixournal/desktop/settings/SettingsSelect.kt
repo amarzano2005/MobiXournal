@@ -142,6 +142,7 @@ private fun SettingsSelectCapsule(
     onSize: (IntSize) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -150,7 +151,7 @@ private fun SettingsSelectCapsule(
         hovered -> DesktopTheme.controlHover
         else -> DesktopTheme.control
     }
-    val borderColor = if (focused) DesktopTheme.accent else DesktopTheme.border
+    val borderColor = if (focused && keyboard) DesktopTheme.accent else DesktopTheme.border
     Row(
         Modifier
             .height(SettingsMetrics.CONTROL_HEIGHT)

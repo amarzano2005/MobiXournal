@@ -19,10 +19,10 @@ import com.mobixournal.desktop.sheet.FigureShape
 import com.mobixournal.desktop.shell.DesktopSearch
 import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
-import com.mobixournal.desktop.shell.DockedFindBar
 import com.mobixournal.desktop.shell.LayerMenuActions
 import com.mobixournal.desktop.shell.LayerRowInfo
 import com.mobixournal.desktop.shell.StatusBar
+import com.mobixournal.desktop.shell.TitleBarSearchField
 import com.mobixournal.desktop.tools.CloseConfirmDialog
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.FigureStrip
@@ -141,8 +141,10 @@ class DesktopPhase55RenderTest {
             DesktopShell(state = stateWithTab, onOpenPicker = {})
         }
         tab.search = findHits
-        renderPng("p55-find-bar-dark", 900, 48, light = false) {
-            DockedFindBar(tab, onQuery = {}, onNext = {}, onPrevious = {}, onClose = {})
+        renderPng("p55-find-bar-dark", 320, 40, light = false) {
+            Box(Modifier.background(DesktopTheme.bandAlt).padding(horizontal = 12.dp, vertical = 9.dp)) {
+                TitleBarSearchField(tab, onQuery = {}, onNext = {}, onPrevious = {}, onClose = {})
+            }
         }
         val layers = LayerMenuActions(
             canManage = true,

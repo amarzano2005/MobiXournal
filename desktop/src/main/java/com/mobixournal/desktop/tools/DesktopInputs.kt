@@ -32,6 +32,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -151,6 +153,7 @@ internal fun DesktopTextField(
                 if (typing) WindowKeys.focusField(owner, it.hasFocus)
                 onFocusChange?.invoke(it.hasFocus)
             }
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Text) else Modifier)
             .padding(horizontal = DesktopSpacing.space2),
         horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
@@ -177,7 +180,13 @@ internal fun DesktopTextField(
         }
         trailing?.invoke(this)
         if (enabled && onClear != null && value.isNotEmpty()) {
-            DesktopIconButton(description = clearDescription, onClick = onClear, size = 16.dp, tooltip = null) {
+            DesktopIconButton(
+                description = clearDescription,
+                onClick = onClear,
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Default),
+                size = 16.dp,
+                tooltip = null,
+            ) {
                 Canvas(Modifier.size(10.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.inkSecondary) }
             }
         }

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 
 /** Classic GTK3 desktop button variants. */
@@ -86,10 +87,11 @@ internal fun DesktopButton(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
+    val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
 
-    val face = buttonFace(variant, enabled, hovered, pressed, picked, focused)
+    val face = buttonFace(variant, enabled, hovered, pressed, picked, focused && keyboard)
     val borderMod = when {
         face.showBevel -> Modifier.gtkBevelBorder(
             border = face.border,
@@ -151,7 +153,6 @@ internal fun DesktopCheckboxRow(
         modifier = modifier,
         radio = false,
         onAnswer = { onChange(!checked) },
-        mark = { OptionMark(picked = checked, radio = false) },
     )
 }
 
@@ -173,7 +174,6 @@ internal fun DesktopRadioRow(
         modifier = modifier,
         radio = true,
         onAnswer = onPick,
-        mark = { OptionMark(picked = picked, radio = true) },
     )
 }
 
@@ -186,12 +186,12 @@ private fun DialogOptionRow(
     modifier: Modifier,
     radio: Boolean,
     onAnswer: () -> Unit,
-    mark: @Composable () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     Row(
@@ -199,17 +199,9 @@ private fun DialogOptionRow(
             .fillMaxWidth()
             .heightIn(min = 28.dp)
             .clip(DesktopTheme.controlShape)
-            .background(
-                when {
-                    pressed -> DesktopTheme.hoverSlot.copy(alpha = 0.20f)
-                    hovered -> DesktopTheme.hoverSlot
-                    else -> Color.Transparent
-                },
-                DesktopTheme.controlShape,
-            )
             .border(
                 1.dp,
-                if (focused && enabled) DesktopTheme.accent else Color.Transparent,
+                if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent,
                 DesktopTheme.controlShape,
             )
             .onFocusChanged {
@@ -244,7 +236,7 @@ private fun DialogOptionRow(
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        mark()
+        OptionMark(picked = picked, radio = radio, hovered = enabled && (hovered || pressed))
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
@@ -254,14 +246,15 @@ private fun DialogOptionRow(
 }
 
 @Composable
-private fun OptionMark(picked: Boolean, radio: Boolean) {
+private fun OptionMark(picked: Boolean, radio: Boolean, hovered: Boolean) {
+    val border = if (picked || hovered) DesktopTheme.accent else DesktopTheme.border
     if (radio) {
         Box(
             Modifier
                 .size(15.dp)
                 .clip(CircleShape)
                 .background(DesktopTheme.panelField, CircleShape)
-                .border(1.dp, if (picked) DesktopTheme.accent else DesktopTheme.border, CircleShape),
+                .border(1.dp, border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (picked) Box(Modifier.size(7.dp).background(DesktopTheme.accent, CircleShape))
@@ -277,7 +270,7 @@ private fun OptionMark(picked: Boolean, radio: Boolean) {
                 )
                 .border(
                     1.dp,
-                    if (picked) DesktopTheme.accent else DesktopTheme.border,
+                    border,
                     DesktopTheme.controlShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -309,6 +302,7 @@ internal fun DesktopIconButton(
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
+    val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
 
@@ -318,7 +312,7 @@ internal fun DesktopIconButton(
         else -> Color.Transparent
     }
     val borderColor = when {
-        focused && enabled -> DesktopTheme.accent
+        focused && keyboard && enabled -> DesktopTheme.accent
         picked || (pressed && enabled) -> DesktopTheme.border
         hovered && enabled -> DesktopTheme.borderSubtle
         else -> Color.Transparent

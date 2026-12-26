@@ -335,13 +335,15 @@ internal fun DragGrip(
     val cancel = rememberUpdatedState(onDragCancel)
     val step = rememberUpdatedState(onStep)
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
+    val showFocus = focused && keyboard
     Box(
         modifier
             .size(size)
             .background(Color.Transparent, PropertyControlShape)
             .border(
-                width = if (focused) 1.dp else 0.dp,
-                color = if (focused) DesktopTheme.accent else Color.Transparent,
+                width = if (showFocus) 1.dp else 0.dp,
+                color = if (showFocus) DesktopTheme.accent else Color.Transparent,
                 shape = PropertyControlShape,
             )
             .hoverFill(PropertyControlShape)

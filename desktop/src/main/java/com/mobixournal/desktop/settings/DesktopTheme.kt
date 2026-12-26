@@ -3,16 +3,24 @@ package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.number
 
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -402,11 +410,20 @@ object DesktopTheme {
     )
 
     @Composable
-    fun Apply(content: @Composable () -> Unit) = MaterialTheme(
-        colorScheme = if (light) lightScheme else chromeScheme,
-        typography = typography,
-        content = content,
-    )
+    fun Apply(content: @Composable () -> Unit) {
+        val focusVisibility = remember { DesktopFocusVisibilityState() }
+        MaterialTheme(
+            colorScheme = if (light) lightScheme else chromeScheme,
+            typography = typography,
+        ) {
+            CompositionLocalProvider(
+                LocalIndication provides NoDesktopIndication,
+                LocalDesktopFocusVisibility provides focusVisibility,
+                LocalKeyboardFocusVisible provides focusVisibility.visible,
+                content = content,
+            )
+        }
+    }
 
     private fun desktopStyle(size: Int, weight: FontWeight, line: Int, tabular: Boolean = false): TextStyle =
         TextStyle(
@@ -433,3 +450,27 @@ internal object DesktopSpacing {
     val space4 = DesignTokens.DesktopSpacing.SPACE_4_DP.dp
     val space6 = DesignTokens.DesktopSpacing.SPACE_6_DP.dp
 }
+
+/** Zero-op indication installed via [LocalIndication] so desktop never draws Android ripples. */
+internal object NoDesktopIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node() {}
+    override fun equals(other: Any?): Boolean = other === this
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
+
+/** Tracks whether the last focus movement came from keyboard navigation (`:focus-visible`). */
+internal class DesktopFocusVisibilityState(initialVisible: Boolean = false) {
+    var visible by mutableStateOf(initialVisible)
+        private set
+
+    fun onPointerPress() {
+        visible = false
+    }
+
+    fun onKeyboardNavigation() {
+        visible = true
+    }
+}
+
+internal val LocalDesktopFocusVisibility = compositionLocalOf { DesktopFocusVisibilityState() }
+internal val LocalKeyboardFocusVisible = compositionLocalOf { false }

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.io.ImportPdfRequest
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
@@ -116,6 +117,7 @@ private fun PageCell(
 ) {
     LaunchedEffect(page) { onShown() }
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val shape = DesktopTheme.surfaceShape
@@ -125,9 +127,9 @@ private fun PageCell(
             .clip(shape)
             .background(if (selected) DesktopTheme.activeSlot else DesktopTheme.panelField)
             .border(
-                width = if (selected || focused) 2.dp else 1.dp,
+                width = if (selected || showFocus) 2.dp else 1.dp,
                 color = when {
-                    focused -> DesktopTheme.accent
+                    showFocus -> DesktopTheme.accent
                     selected -> DesktopTheme.accent
                     else -> DesktopTheme.hairline
                 },

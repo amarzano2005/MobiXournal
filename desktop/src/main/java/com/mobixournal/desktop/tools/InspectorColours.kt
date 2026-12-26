@@ -2,6 +2,7 @@ package com.mobixournal.desktop.tools
 
 import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.design.PenPalette
 
@@ -75,6 +76,7 @@ internal fun ColourRow(
 private fun PaletteSwatch(colour: Int, picked: Boolean, onClick: () -> Unit) {
     var hovered by remember(colour) { mutableStateOf(false) }
     var focused by remember(colour) { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember(colour) { Any() }
     val hex = remember(colour) { String.format(java.util.Locale.ROOT, "#%06X", colour and 0xFFFFFF) }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
@@ -83,7 +85,7 @@ private fun PaletteSwatch(colour: Int, picked: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(COLOUR_SWATCH_SIZE)
                 .then(
-                    if (picked || focused) {
+                    if (picked || showFocus) {
                         Modifier
                             .border(2.dp, DesktopTheme.accent, DesktopTheme.controlShape)
                             .padding(2.dp)
@@ -116,6 +118,7 @@ private fun PaletteSwatch(colour: Int, picked: Boolean, onClick: () -> Unit) {
 private fun NoneSwatch(selected: Boolean, onClick: () -> Unit) {
     var hovered by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val danger = DesktopTheme.danger
@@ -125,9 +128,9 @@ private fun NoneSwatch(selected: Boolean, onClick: () -> Unit) {
                 .size(COLOUR_SWATCH_SIZE)
                 .background(DesktopTheme.control, DesktopTheme.controlShape)
                 .border(
-                    width = if (selected || focused) 2.dp else 1.dp,
+                    width = if (selected || showFocus) 2.dp else 1.dp,
                     color = when {
-                        selected || focused -> DesktopTheme.accent
+                        selected || showFocus -> DesktopTheme.accent
                         hovered -> DesktopTheme.inkMuted
                         else -> DesktopTheme.borderStrong
                     },

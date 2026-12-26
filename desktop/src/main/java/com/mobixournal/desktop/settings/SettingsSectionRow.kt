@@ -47,6 +47,7 @@ internal fun SettingsSectionRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val rowFill by animateColorAsState(
         if (selected) DesktopTheme.activeSlot else Color.Transparent,
         desktopStateTween(),
@@ -82,7 +83,7 @@ internal fun SettingsSectionRow(
             }
             .border(
                 width = 1.dp,
-                color = if (focused && !selected) DesktopTheme.accent else Color.Transparent,
+                color = if (focused && keyboard && !selected) DesktopTheme.accent else Color.Transparent,
                 shape = DesktopTheme.controlShape,
             )
             .onPointerEvent(PointerEventType.Enter) { hovered = true }

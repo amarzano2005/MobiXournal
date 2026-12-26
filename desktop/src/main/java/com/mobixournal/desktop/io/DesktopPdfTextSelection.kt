@@ -192,6 +192,7 @@ internal fun pdfTextCopyUi(
         onFind = if (!canFind) null else ({
             tab.searchQuery = selectedQuery
             tab.searchOpen = true
+            tab.searchFocusNonce++
             dismissSelection(tab)
         }),
         editBlockedReason = if (ro) "Read-only document" else null,

@@ -171,7 +171,7 @@ internal fun SettingsCheckRow(
 ) {
     val currentChange = rememberUpdatedState(onChange)
     var focused by remember { mutableStateOf(false) }
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val keyboard = LocalKeyboardFocusVisible.current
     val searchQuery = LocalSettingsSearchQuery.current
     val searchHit = remember(searchQuery, label, note) {
         if (searchQuery.isBlank()) {
@@ -245,7 +245,7 @@ internal fun SettingsRow(
     var focused by remember { mutableStateOf(false) }
     // The ring belongs to the keyboard: a row clicked with the mouse kept a blue capsule around itself after
     // the click, which read as a selected list item. A pointer click is answered by the control it landed on.
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val keyboard = LocalKeyboardFocusVisible.current
     val searchQuery = LocalSettingsSearchQuery.current
     val searchHit = remember(searchQuery, label, note) {
         if (searchQuery.isBlank()) {
@@ -463,7 +463,7 @@ internal fun SettingsSliderTrack(
     var trackPx by remember { mutableStateOf(1f) }
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val keyboard = LocalKeyboardFocusVisible.current
     fun pickAt(px: Float) {
         val t = (px / trackPx).coerceIn(0f, 1f)
         val raw = range.start + (range.endInclusive - range.start) * t
@@ -605,6 +605,7 @@ private fun StepButton(
 ) {
     val click = rememberUpdatedState(onClick)
     var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalKeyboardFocusVisible.current
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -621,7 +622,7 @@ private fun StepButton(
             .background(fill, PropertyControlShape)
             .border(
                 width = 1.dp,
-                color = if (focused && enabled) DesktopTheme.accent else DesktopTheme.border,
+                color = if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.border,
                 shape = PropertyControlShape,
             )
             .focusable(enabled)
