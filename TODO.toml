@@ -112,24 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-pdf-search-indexing-and-surface-teardown-leaks"
-title = "Fix incremental PDF search staleness, Background.Pdf.pageNo mapping, MlKitInkEngine dispatch, and surface teardown leaks"
-description = "Add AtomicLong revision to PdfTextIndex bumped on setPageWords and lazy loader writes. Update PageTextIndex.find(doc, pdf, ...) to key pdfToken by identity plus revision using equality (==) and map PDF words via Background.Pdf.pageNo; update DesktopSearchEngine.run to pass pdf to pdf.text.revision as pdfToken. Add MlKitInkEngine.removeOnModelReadyListener and dispatch listener callbacks on the main thread (via injectable mainDispatcher for JVM tests). Wrap CanvasSearch default executors in OwnedExecutor, add close() shutting them down, and guard rebuild/ensureIndex/startIndexing against closed and RejectedExecutionException. Add CanvasPdfText.registerSurfaceListeners and teardownSurface to unregister MlKit listener, close CanvasSearch, call setPdfSource(null), and close initialized imageSource on DrawingSurfaceView.onDetachedFromWindow. Verify with :mobix-core:test --tests com.mobixournal.render.PageTextIndexTest --tests com.mobixournal.render.DocumentSearchTest and :app:testGithubDebugUnitTest --tests com.mobixournal.render.CanvasSearchTest --tests com.mobixournal.render.PdfAnalysisJobsTest --tests com.mobixournal.render.MlKitInkEngineListenerTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 84
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-pdf-raster-source-and-shared-page-cache-split-view"]
-targets = ["mobix-core/src/main/java/com/mobixournal/render/PdfText.kt", "mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt", "desktop/src/main/java/com/mobixournal/desktop/shell/DesktopSearch.kt", "app/src/main/java/com/mobixournal/render/PdfAnalysisJobs.kt", "app/src/main/java/com/mobixournal/render/CanvasSearch.kt", "app/src/main/java/com/mobixournal/render/MlKitInkEngine.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-input-gestures-undo-and-markdown-bugs"
 title = "Scope (Wave 5): Canvas input, gestures, timers, Undo integrity, Split View globals, and markdown layout"
 description = "Investigate canvas gesture, lifecycle-cancellation, and undo state machines, then break into atomic child tasks covering: (1) moving package-level mutable surfaceKaraokeState and strokeStartEventTimeMs onto DrawingSurfaceView instances for Split View isolation; (2) cancelling autoScrollCallback, holdSnap, pdfTextPress, selectionDrag, session, splineDraft, gestures, and vspace in onDetachedFromWindow, load, applyMirroredDocument, afterHistoryMove, and PageCommands; (3) fixing double Undo on Table and Circuit placement, missing Undo on Stroke setSelectionAspectLocked, dead appendDimensionLabel for ShapeKind.DIMENSION, and ignored Placement.pageIndex in insertPlotElement; (4) fixing DrawingSurfaceInput 2nd-finger beginScroll stuck scroll.active, palm-pointer-0 break on non-routed stylus tools, onPointerUp currentStrokes and guideDrag drops, and missing render() calls in commitMove and setActiveTableCellHighlight; (5) fixing SelectionGestureController.reset (splineGrab), CanvasHoldSnap.advance (samples), MomentumDriver stale releaseVx/Vy, DrawingSurfaceBarrel firmwareClick latch, and render/markdown orphaned headings, hard-break overflow, and negative nested widths. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."

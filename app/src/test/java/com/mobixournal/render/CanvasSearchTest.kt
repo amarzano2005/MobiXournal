@@ -202,4 +202,18 @@ class CanvasSearchTest {
         queries.release()
         assertTrue(deferred.hits.isEmpty())
     }
+
+    @Test
+    fun `close shuts down owned executors and turns further searches into clean no-ops`() {
+        val owned = CanvasSearch(
+            document = { document },
+            pdfText = { null },
+            main = Direct(),
+        )
+        owned.close()
+        owned.setQuery("alpha")
+        owned.ensureIndex()
+        owned.rebuild()
+        assertTrue(owned.hits.isEmpty())
+    }
 }

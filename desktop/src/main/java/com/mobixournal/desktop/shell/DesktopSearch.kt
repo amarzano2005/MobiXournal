@@ -117,7 +117,7 @@ internal object DesktopSearchEngine {
         val hits = document.withReader { document.textIndex.find(
             TabPages(document),
             document::pageRevision,
-            pdf,
+            pdf?.let { it to it.text.revision },
             { index ->
                 val page = document.page(index)
                 val number = (page.background as? Background.Pdf)?.pageNo

@@ -31,6 +31,8 @@ object MlKitInkEngine {
     @Volatile private var lastAvailabilityCheckTime = 0L
     @Volatile private var lastAvailabilityResult = false
     private val modelReadyListeners = mutableListOf<() -> Unit>()
+    /** Optional main-thread dispatch hook (used by JVM unit tests to verify off-main dispatch). */
+    @Volatile internal var mainDispatcher: ((() -> Unit) -> Unit)? = null
 
     /** Major language tags supported for handwriting recognition. */
     val MAJOR_LANGUAGE_TAGS = listOf("en-US", "it-IT", "es-ES", "fr-FR", "de-DE")
@@ -50,15 +52,44 @@ object MlKitInkEngine {
     }
 
     /**
-     * Registers a listener to be invoked when any model is downloaded and ready for inference.
+     * Registers a listener to be invoked on the main thread when any model is downloaded and ready.
      */
     fun addOnModelReadyListener(listener: () -> Unit) {
-        synchronized(modelReadyListeners) {
+        val invokeNow = synchronized(modelReadyListeners) {
             if (isModelReady) {
-                listener()
+                true
             } else {
-                modelReadyListeners.add(listener)
+                if (modelReadyListeners.none { it === listener }) {
+                    modelReadyListeners.add(listener)
+                }
+                false
             }
+        }
+        if (invokeNow) postToMain(listener)
+    }
+
+    /** Removes a previously registered model-ready listener so detached views are never retained. */
+    fun removeOnModelReadyListener(listener: () -> Unit) {
+        synchronized(modelReadyListeners) {
+            modelReadyListeners.removeAll { it === listener }
+        }
+    }
+
+    private fun postToMain(action: () -> Unit) {
+        val dispatcher = mainDispatcher
+        if (dispatcher != null) {
+            dispatcher(action)
+            return
+        }
+        val mainLooper = try {
+            android.os.Looper.getMainLooper()
+        } catch (_: Exception) {
+            null
+        }
+        if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
+            action()
+        } else {
+            android.os.Handler(mainLooper).post(action)
         }
     }
 
@@ -69,9 +100,22 @@ object MlKitInkEngine {
             modelReadyListeners.clear()
             copy
         }
-        for (listener in listeners) {
-            try { listener() } catch (_: Exception) {}
+        if (listeners.isEmpty()) return
+        postToMain {
+            for (listener in listeners) {
+                try { listener() } catch (_: Exception) {}
+            }
         }
+    }
+
+    internal fun notifyModelReadyForTest() = notifyModelReady()
+
+    internal fun resetModelReadyForTest() {
+        synchronized(modelReadyListeners) {
+            isModelReady = false
+            modelReadyListeners.clear()
+        }
+        mainDispatcher = null
     }
 
     /**

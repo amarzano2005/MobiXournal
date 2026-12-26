@@ -60,6 +60,9 @@ internal class CanvasPdfText {
     /** Per-view listener registered with the shared [PdfPageCache] so Split View panes stay independent. */
     var pdfPageReadyListener: (() -> Unit)? = null
 
+    /** Listener registered with [MlKitInkEngine], removed on surface teardown to prevent leaks. */
+    var modelReadyListener: (() -> Unit)? = null
+
     /** Bundled/external asset keys known missing so frames don't retry resolving endlessly. */
     val unavailableAssets = HashSet<String>()
 
@@ -110,6 +113,26 @@ internal class CanvasPdfText {
             Thread(r, "mobix-pdf-resolve").apply { isDaemon = true }
         }
     }
+}
+
+internal fun DrawingSurfaceView.registerSurfaceListeners() {
+    val listener = { search.invalidate() }
+    pdfTextState.modelReadyListener = listener
+    MlKitInkEngine.addOnModelReadyListener(listener)
+}
+
+internal fun DrawingSurfaceView.teardownSurface() {
+    resetHeldBarrelTool()
+    pdfTextState.modelReadyListener?.let(MlKitInkEngine::removeOnModelReadyListener)
+    pdfTextState.modelReadyListener = null
+    search.close()
+    momentum.stop()
+    choreographer.removeFrameCallback(paintCallback)
+    paintPosted = false
+    setPdfSource(null)
+    closeImageSourceIfInitialized()
+    inkCache.close()
+    elementRenderer.close()
 }
 
 internal fun DrawingSurfaceView.bindPdfSource(source: PdfPageCache?) {

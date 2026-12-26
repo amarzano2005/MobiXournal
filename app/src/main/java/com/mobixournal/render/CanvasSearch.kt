@@ -79,6 +79,7 @@ internal class CanvasSearch(
      * the main thread installs it only while that is still the live one.
      */
     @Volatile private var generation = 0
+    @Volatile private var closed = false
     @Volatile private var cacheLoaded = false
     @Volatile private var lastIndexedDoc: Document? = null
     @Volatile private var lastCompletedIndex: HandwritingIndex? = null
@@ -105,6 +106,7 @@ internal class CanvasSearch(
      * build that had to run. The a-priori "nothing to index" case answers immediately.
      */
     fun ensureIndex(onComplete: (() -> Unit)? = null) {
+        if (closed) return
         val target = document()
         if (handwriting != null || !DocumentSearch.hasAnyStroke(target)) {
             if (handwriting == null) handwriting = HandwritingIndex(emptyList())
@@ -118,53 +120,58 @@ internal class CanvasSearch(
         val prevDoc = lastIndexedDoc
         val prevIndex = lastCompletedIndex
         onIndexing(true, STARTING)
-        background.execute {
-            try {
-                if (!cacheLoaded && cacheFile != null) {
-                    lineCache.loadFrom(cacheFile)
-                    cacheLoaded = true
-                }
-                val totalPages = target.pages.size
-                val found = lineCache.indexDocument(
-                    doc = target,
-                    onProgress = { page, total ->
-                        if (generation == taskGeneration) {
-                            main.execute {
-                                if (generation == taskGeneration) {
-                                    onIndexing(true, progressLine(page, total, totalPages))
+        try {
+            background.execute {
+                try {
+                    if (!cacheLoaded && cacheFile != null) {
+                        lineCache.loadFrom(cacheFile)
+                        cacheLoaded = true
+                    }
+                    val totalPages = target.pages.size
+                    val found = lineCache.indexDocument(
+                        doc = target,
+                        onProgress = { page, total ->
+                            if (generation == taskGeneration) {
+                                main.execute {
+                                    if (generation == taskGeneration) {
+                                        onIndexing(true, progressLine(page, total, totalPages))
+                                    }
                                 }
                             }
-                        }
-                    },
-                    isCancelled = { generation != taskGeneration },
-                    previousDoc = prevDoc,
-                    previousIndex = prevIndex,
-                )
-                if (generation == taskGeneration && cacheFile != null && lineCache.isDirty) {
-                    lineCache.saveTo(cacheFile)
-                }
-                main.execute {
-                    if (generation == taskGeneration) {
-                        handwriting = found
-                        lastIndexedDoc = target
-                        lastCompletedIndex = found
-                        indexing = false
-                        onIndexing(false, null)
-                        if (query.isNotEmpty()) {
-                            rebuild()
-                            onRepaint()
-                        }
-                        onComplete?.invoke()
+                        },
+                        isCancelled = { generation != taskGeneration },
+                        previousDoc = prevDoc,
+                        previousIndex = prevIndex,
+                    )
+                    if (generation == taskGeneration && cacheFile != null && lineCache.isDirty) {
+                        lineCache.saveTo(cacheFile)
                     }
-                }
-            } catch (_: Exception) {
-                main.execute {
-                    if (generation == taskGeneration) {
-                        indexing = false
-                        onIndexing(false, null)
+                    main.execute {
+                        if (generation == taskGeneration) {
+                            handwriting = found
+                            lastIndexedDoc = target
+                            lastCompletedIndex = found
+                            indexing = false
+                            onIndexing(false, null)
+                            if (query.isNotEmpty()) {
+                                rebuild()
+                                onRepaint()
+                            }
+                            onComplete?.invoke()
+                        }
+                    }
+                } catch (_: Exception) {
+                    main.execute {
+                        if (generation == taskGeneration) {
+                            indexing = false
+                            onIndexing(false, null)
+                        }
                     }
                 }
             }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            indexing = false
+            onIndexing(false, null)
         }
     }
 
@@ -242,8 +249,18 @@ internal class CanvasSearch(
         onIndexing(false, null)
     }
 
+    /** Cancel in-flight work and shut down any owned worker executors (called on view detach). */
+    fun close() {
+        if (closed) return
+        closed = true
+        cancel()
+        (background as? OwnedExecutor)?.shutdown?.invoke()
+        (queries as? OwnedExecutor)?.shutdown?.invoke()
+    }
+
     /** Recompute the hits of the query in force — after an edit, a PDF text layer arriving, or a query. */
     fun rebuild() {
+        if (closed) return
         val token = queryGeneration.incrementAndGet()
         if (query.isEmpty()) {
             // An empty query clears the highlights, not the index: the next query would rebuild it.
@@ -261,26 +278,30 @@ internal class CanvasSearch(
         hits = emptyList()
         current = -1
         notifyChanged()
-        queries.execute {
-            try {
-                val found = index.find(target, text, requested, ink) {
-                    if (queryGeneration.get() != token) throw CancellationException()
-                }
-                main.execute {
-                    if (queryGeneration.get() == token && document() === target && query == requested) {
-                        hits = found
-                        current = when {
-                            hits.isEmpty() -> -1
-                            current < 0 -> 0
-                            else -> current.coerceAtMost(hits.lastIndex)
-                        }
-                        notifyChanged()
-                        onRepaint()
+        try {
+            queries.execute {
+                try {
+                    val found = index.find(target, text, requested, ink) {
+                        if (queryGeneration.get() != token) throw CancellationException()
                     }
+                    main.execute {
+                        if (!closed && queryGeneration.get() == token && document() === target && query == requested) {
+                            hits = found
+                            current = when {
+                                hits.isEmpty() -> -1
+                                current < 0 -> 0
+                                else -> current.coerceAtMost(hits.lastIndex)
+                            }
+                            notifyChanged()
+                            onRepaint()
+                        }
+                    }
+                } catch (_: CancellationException) {
+                    // A newer query owns the result.
                 }
-            } catch (_: CancellationException) {
-                // A newer query owns the result.
             }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Shut down concurrently.
         }
     }
 
@@ -300,42 +321,47 @@ internal class CanvasSearch(
      * or a run is in flight. Results and progress arrive on the main thread, guarded by the generation.
      */
     private fun startIndexing(target: Document) {
+        if (closed) return
         if (indexedDoc === target && (handwriting != null || indexing)) return
         indexedDoc = target
         indexing = true
         val taskGeneration = ++generation
         val prevDoc = lastIndexedDoc
         val prevIndex = lastCompletedIndex
-        background.execute {
-            try {
-                if (!cacheLoaded && cacheFile != null) {
-                    lineCache.loadFrom(cacheFile)
-                    cacheLoaded = true
-                }
-                val found = lineCache.indexDocument(
-                    doc = target,
-                    isCancelled = { generation != taskGeneration },
-                    previousDoc = prevDoc,
-                    previousIndex = prevIndex,
-                )
-                if (generation == taskGeneration && cacheFile != null && lineCache.isDirty) {
-                    lineCache.saveTo(cacheFile)
-                }
-                main.execute {
-                    if (generation == taskGeneration) {
-                        handwriting = found
-                        lastIndexedDoc = target
-                        lastCompletedIndex = found
-                        indexing = false
-                        if (query.isNotEmpty()) {
-                            rebuild()
-                            onRepaint()
+        try {
+            background.execute {
+                try {
+                    if (!cacheLoaded && cacheFile != null) {
+                        lineCache.loadFrom(cacheFile)
+                        cacheLoaded = true
+                    }
+                    val found = lineCache.indexDocument(
+                        doc = target,
+                        isCancelled = { generation != taskGeneration },
+                        previousDoc = prevDoc,
+                        previousIndex = prevIndex,
+                    )
+                    if (generation == taskGeneration && cacheFile != null && lineCache.isDirty) {
+                        lineCache.saveTo(cacheFile)
+                    }
+                    main.execute {
+                        if (generation == taskGeneration) {
+                            handwriting = found
+                            lastIndexedDoc = target
+                            lastCompletedIndex = found
+                            indexing = false
+                            if (query.isNotEmpty()) {
+                                rebuild()
+                                onRepaint()
+                            }
                         }
                     }
+                } catch (_: Exception) {
+                    main.execute { if (generation == taskGeneration) indexing = false }
                 }
-            } catch (_: Exception) {
-                main.execute { if (generation == taskGeneration) indexing = false }
             }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            indexing = false
         }
     }
 
@@ -353,18 +379,26 @@ internal class CanvasSearch(
     }
 }
 
+private class OwnedExecutor(
+    private val delegate: Executor,
+    val shutdown: () -> Unit,
+) : Executor by delegate
+
 /**
  * The single daemon thread handwriting recognition runs on, at background priority: a notebook must not
  * compete with the pen for the main thread, and the indexer must not outlive the app.
  */
-private fun indexingExecutor(): Executor = Executors.newSingleThreadExecutor { runnable ->
-    Thread({
-        try {
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-        } catch (_: Throwable) {
-        }
-        runnable.run()
-    }, "handwriting-index").apply { isDaemon = true }
+private fun indexingExecutor(): Executor {
+    val pool = Executors.newSingleThreadExecutor { runnable ->
+        Thread({
+            try {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            } catch (_: Throwable) {
+            }
+            runnable.run()
+        }, "handwriting-index").apply { isDaemon = true }
+    }
+    return OwnedExecutor(pool) { pool.shutdownNow() }
 }
 
 /** Post to the main looper — where the canvas, and therefore the index, is allowed to be installed. */
@@ -380,10 +414,23 @@ private fun searchQueryExecutor(): Executor {
     }
     var pending: java.util.concurrent.ScheduledFuture<*>? = null
     val lock = Any()
-    return Executor { task ->
-        synchronized(lock) {
-            pending?.cancel(false)
-            pending = worker.schedule(task, 150, java.util.concurrent.TimeUnit.MILLISECONDS)
-        }
-    }
+    return OwnedExecutor(
+        delegate = Executor { task ->
+            synchronized(lock) {
+                pending?.cancel(false)
+                pending = try {
+                    worker.schedule(task, 150, java.util.concurrent.TimeUnit.MILLISECONDS)
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    null
+                }
+            }
+        },
+        shutdown = {
+            synchronized(lock) {
+                pending?.cancel(false)
+                pending = null
+            }
+            worker.shutdownNow()
+        },
+    )
 }

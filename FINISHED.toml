@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-search-indexing-and-surface-teardown-leaks"
+title = "Fix incremental PDF search staleness, Background.Pdf.pageNo mapping, MlKitInkEngine dispatch, and surface teardown leaks"
+description = "Added AtomicLong revision to PdfTextIndex bumped on setPageWords and lazy loader writes. Updated PageTextIndex.find(doc, pdf, ...) to key pdfToken by identity plus revision using equality (==) and map PDF words via Background.Pdf.pageNo; updated DesktopSearchEngine.run to pass pdf to pdf.text.revision as pdfToken. Added MlKitInkEngine.removeOnModelReadyListener and dispatched listener callbacks on the main thread (via injectable mainDispatcher for JVM tests). Wrapped CanvasSearch default executors in OwnedExecutor, added close() shutting them down, and guarded ensureIndex/startIndexing/rebuild against closed and RejectedExecutionException. Added CanvasPdfText.registerSurfaceListeners and teardownSurface to unregister MlKit listener, close CanvasSearch, call setPdfSource(null), and close initialized imageSource on DrawingSurfaceView.onDetachedFromWindow. Verified PageTextIndexTest, DocumentSearchTest, CanvasSearchTest, PdfAnalysisJobsTest, and MlKitInkEngineListenerTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal PDF search indexing, ML Kit dispatch, and surface teardown fixes with no UI surface changes"
+
+[[task]]
 id = "fix-pdf-raster-source-and-shared-page-cache-split-view"
 title = "Fix PdfRasterSource bounds/closed safety, shared PdfPageCache Split View collisions, and PdfRepairFiles temp race"
 description = "Made PdfRasterSource.pageCount @Volatile, exposed isClosed, changed pageSizePt to nullable checking closed and bounds under renderLock with runCatching, guarded checkSource under reopenLock/renderLock, and called onSourceChanged() after failed reopen close(). Added internal PdfCacheHolders isolating per-holder pins, soft pins, tile memos, latestPageWidth, and latestTileGrid across Split View panes. Updated PdfPageCache to use PdfCacheHolders, CopyOnWriteArraySet page-ready listeners, clearHolder, and pageSizePtOrNull guards. Added CanvasPdfText.bindPdfSource and passed holder = this from DrawingSurfacePaint while delegating DrawingSurfaceView.setPdfSource. Marked PdfRepairFiles assets/directory @Volatile and published repaired copies via unique createTempFile .part files in publishRepairedFile. Verified PdfCacheHoldersTest and PdfRepairFilesTest."

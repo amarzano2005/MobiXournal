@@ -104,8 +104,15 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * carries it — an opened image, or a `.xopp` that references one. Built on first use so a
      * document with no pixmap page never starts a decode thread.
      */
-    internal val imageSource: ImageBackgroundCache by lazy {
+    private val imageSourceLazy = lazy {
         ImageBackgroundCache(::openBackgroundImage).apply { onImageReady = { requestRender() } }
+    }
+    internal val imageSource: ImageBackgroundCache get() = imageSourceLazy.value
+    internal fun closeImageSourceIfInitialized() {
+        if (imageSourceLazy.isInitialized()) {
+            imageSourceLazy.value.onImageReady = null
+            imageSourceLazy.value.close()
+        }
     }
 
     /** Local copies of the `pixmap` pictures, by document reference (see [setImageSources]). */
@@ -721,7 +728,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         isFocusable = true
         isFocusableInTouchMode = true
         installDropTarget()
-        MlKitInkEngine.addOnModelReadyListener { search.invalidate() }
+        registerSurfaceListeners()
     }
 
     /** Replace the canvas contents with [doc] (all pages, layers, and unmodelled elements). */
@@ -1337,13 +1344,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        resetHeldBarrelTool()
-        search.cancel()
-        momentum.stop()
-        choreographer.removeFrameCallback(paintCallback)
-        paintPosted = false
-        inkCache.close()
-        elementRenderer.close()
+        teardownSurface()
         super.onDetachedFromWindow()
     }
 

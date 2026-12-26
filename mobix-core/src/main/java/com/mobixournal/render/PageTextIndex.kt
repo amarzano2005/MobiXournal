@@ -6,6 +6,11 @@ import com.mobixournal.format.model.*
 /** Compact searchable page corpus. It retains text geometry, never a source page or its ink. */
 class PageTextIndex {
     private class Entry(val revision: Any?, val pdfToken: Any?, val page: Page, val pdf: List<PdfWord>)
+    private class PdfIndexToken(val index: PdfTextIndex, val revision: Long) {
+        override fun equals(other: Any?): Boolean =
+            other is PdfIndexToken && index === other.index && revision == other.revision
+        override fun hashCode(): Int = System.identityHashCode(index) * 31 + revision.hashCode()
+    }
     private val entries = HashMap<Int, Entry>()
     private var base: java.lang.ref.WeakReference<List<Page>>? = null
     private var previousEdits: Set<Int> = emptySet()
@@ -36,8 +41,19 @@ class PageTextIndex {
         editedPages.clear()
         for (index in nextEdits) editedPages[index] = java.lang.ref.WeakReference(doc.pages[index])
         previousEdits = nextEdits.toSet()
-        return find(PageSource.of(doc.pages), { revisions[it] ?: 0L }, pdf,
-            { pdf?.words(it).orEmpty() }, query, handwriting, checkCancelled)
+        val pdfToken = pdf?.let { PdfIndexToken(it, it.revision) }
+        return find(
+            PageSource.of(doc.pages),
+            { revisions[it] ?: 0L },
+            pdfToken,
+            { pageIndex ->
+                val bg = doc.pages.getOrNull(pageIndex)?.background as? Background.Pdf
+                if (bg != null) pdf?.words(bg.pageNo).orEmpty() else emptyList()
+            },
+            query,
+            handwriting,
+            checkCancelled,
+        )
     }
 
     /** Shell-owned revisions support editable page windows and independently arriving PDF text. */
@@ -52,7 +68,7 @@ class PageTextIndex {
                 checkCancelled()
                 val version = revision(index)
                 val previous = entries[index]
-                if (previous != null && previous.revision == version && previous.pdfToken === pdfToken) return previous.page
+                if (previous != null && previous.revision == version && previous.pdfToken == pdfToken) return previous.page
                 val original = source.page(index)
                 val compact = original.copy(layers = original.layers.map { layer ->
                     layer.copy(elements = layer.elements.filter { it is TextElement || it is MathBlockElement })

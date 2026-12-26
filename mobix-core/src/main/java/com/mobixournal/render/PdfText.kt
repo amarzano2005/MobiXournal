@@ -168,6 +168,10 @@ class PdfTextIndex private constructor(
 
     private val lock = Any()
     private val pageSlots = arrayOfNulls<List<PdfWord>>(pageCount)
+    private val rev = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Monotonically incremented whenever any page's extracted words change or populate lazily. */
+    val revision: Long get() = rev.get()
 
     init {
         if (initialPages != null) {
@@ -180,7 +184,10 @@ class PdfTextIndex private constructor(
     /** Seed or replace the words for [page] once extracted. */
     fun setPageWords(page: Int, words: List<PdfWord>) {
         if (page !in 0 until pageCount) return
-        synchronized(lock) { pageSlots[page] = words }
+        synchronized(lock) {
+            pageSlots[page] = words
+            rev.incrementAndGet()
+        }
     }
 
     /** True when [page] has already been populated without needing [pageLoader]. */
@@ -196,6 +203,7 @@ class PdfTextIndex private constructor(
         synchronized(lock) {
             pageSlots[page]?.let { return it }
             pageSlots[page] = loaded
+            rev.incrementAndGet()
             return loaded
         }
     }
