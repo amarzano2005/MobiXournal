@@ -78,7 +78,7 @@ private fun UpdateDialog(release: UpdateRelease) {
         version = release.version,
         current = DESKTOP_VERSION,
         failure = DesktopUpdates.failure,
-        downloaded = DesktopUpdates.downloadedFile != null,
+        downloaded = DesktopUpdates.downloadedFile?.isFile == true,
         skippedVersion = DesktopUpdates.skippedVersion,
         platform = UpdatePlatform.DESKTOP,
         canSkip = true,

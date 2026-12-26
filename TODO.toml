@@ -22,20 +22,6 @@ documentation_is_part_of_the_task = "Every task that writes code also writes its
 scope = "Only build features the .mobix or .xopp formats can represent on disk (per AGENTS.md and docs/mobix-format.md). If a capability cannot round-trip through either format, it is out of scope."
 
 [[task]]
-id = "android-stabilization-and-audit-fixes"
-title = "Epic: Android stabilization, GitHub issues #25-#27, and audit bug/race fixes"
-description = "Goal: resolve GitHub issues #25, #26, and #27 and eliminate all verified critical, high, and medium bugs and concurrency race conditions identified by the full Android codebase audit across Compose UI, tabs/Split View, Activity lifecycle, I/O and .mobix storage, rendering/PDF/caches/search, input/gestures/undo/markdown, audio recording/storage, and in-app updates. Completion rule: every Wave 1 hotfix task and Waves 2-7 scope is expanded into atomic tasks and shipped with JVM regression tests, passing DocsGuardTest and SourceStructureTest, updated owning docs, refreshed desktop distributable, signed fast APK, and an end-to-end emulator verification pass."
-status = "active"
-level = "epic"
-category = "bug"
-urgency = "critical"
-order = 5
-created = 2026-12-25
-tags = ["android", "stability", "audit", "github-issues"]
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "mobix-stem-semantic-core"
 title = "Epic: one semantic core for STEM objects, shared by both shells"
 description = """
@@ -109,39 +95,6 @@ order = 40
 created = 2026-11-10
 tags = ["stem", "research", "p3"]
 rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "fix-app-updates-races-context-leak-and-evicted-apk-install"
-title = "Fix AppUpdates cancel/retry race, Activity context leak, IO-thread state writes, and evicted-APK Install loop"
-description = """
-﻿Fix the verified AppUpdates and UpdateDialog concurrency, lifecycle, and evicted-APK bugs across Android, mobix-core, and Desktop:
-
-Targets:
-- mobix-core/src/main/java/com/mobixournal/update/UpdateCardCopy.kt: in updateCardFor, when downloaded is false, return the offer card with UpdateAction.UPDATE_NOW for READY and UpdateAction.RETRY with UpdateFailure.DOWNLOAD (never INSTALL) for FAILED.
-- app/src/main/java/com/mobixournal/update/AppUpdateSession.kt (new internal class + UpdateState + isOlderAttemptApk): single atomic mutableStateOf(UpdateState()), AtomicInteger attempt/checkAttempt tokens, AtomicReference abort hook keyed by attempt token, immediate context.applicationContext capture on every entry point, all state mutations and installer launch on mainDispatcher, throttled progress updates, clean cancelDownload interrupting the active abort hook on ioDispatcher, reconcileDownloadedFile(), and safe installNow()/installOnMain() checking file.isFile.
-- app/src/main/java/com/mobixournal/update/AppUpdates.kt: delegate public API to AppUpdateSession, add hasDownloadedApk() and reconcileDownloadedFile(), guard cacheDir/updates cleanup with current attempt check and isOlderAttemptApk(name, token), disconnect HttpURLConnection on cancel via registerAbort, delete target on any Throwable, and launch the system installer via applicationContext.
-- app/src/main/java/com/mobixournal/update/UpdateDialog.kt: compute hasApk = AppUpdates.hasDownloadedApk(), reconcile evicted APKs via LaunchedEffect, and pass downloaded = hasApk to updateCardFor.
-- desktop/src/main/java/com/mobixournal/desktop/settings/UpdateDialog.kt and DesktopUpdates.kt: pass downloaded = DesktopUpdates.downloadedFile?.isFile == true to updateCardFor and clear missing artifacts in installNow().
-- docs/updates.md: document Android cancel interruption, main-dispatcher token-guarded state updates, applicationContext retention, and evicted-APK recovery.
-
-Verification:
-- :mobix-core:test (including UpdateCardCopyTest)
-- :desktop:test
-- :app:testGithubDebugUnitTest (including AppUpdateSessionTest, SourceStructureTest, PackageStructureTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest)
-- :desktop:createDistributable
-- Signed fast release APK via scripts/release-apk.sh --fast and in-place Google Drive update.
-- Emulator pass explicitly skipped per user request ("Salta l'emulatore")."""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "normal"
-order = 96
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/update/AppUpdates.kt", "app/src/main/java/com/mobixournal/update/UpdateDialog.kt", "mobix-core/src/main/java/com/mobixournal/update/UpdateCardCopy.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopUpdates.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/UpdateDialog.kt", "docs/updates.md"]
-rebuild = true
 emulator_debug = false
 
 [[task]]

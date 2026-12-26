@@ -82,14 +82,23 @@ fun updateCardFor(
             primary = UpdateAction.CANCEL,
             secondary = null,
         )
-        UpdatePhase.READY -> downloadedCard(version, current, updateDownloadedSentence(platform))
+        UpdatePhase.READY -> if (downloaded) {
+            downloadedCard(version, current, updateDownloadedSentence(platform))
+        } else {
+            offerCard(version = version, current = current, body = null, skip = skip, primary = UpdateAction.UPDATE_NOW)
+        }
         UpdatePhase.FAILED -> if (downloaded) {
             downloadedCard(version, current, updateFailureSentence(UpdateFailure.INSTALL, platform))
         } else {
+            val reason = if (failure == UpdateFailure.INSTALL) {
+                UpdateFailure.DOWNLOAD
+            } else {
+                failure ?: UpdateFailure.DOWNLOAD
+            }
             offerCard(
                 version = version,
                 current = current,
-                body = updateFailureSentence(failure ?: UpdateFailure.DOWNLOAD, platform),
+                body = updateFailureSentence(reason, platform),
                 skip = skip,
                 primary = UpdateAction.RETRY,
             )

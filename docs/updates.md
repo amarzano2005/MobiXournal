@@ -81,11 +81,16 @@ most 420 dp wide, so a landscape slate reads a card rather than a panel with an 
 **A download cannot be hidden.** While one runs the tablet's card ignores an outside tap and Back, and the
 window's card is a modal whose scrim already takes the click, because a transfer that continues with no
 surface is one the reader cannot see; **Cancel** stops it, deletes the half artifact and puts the offer back,
-and a cancel that lands after the bytes are complete does nothing. Closing the response body is what
-interrupts the blocked read in the window, and the cancelled attempt's own file name keeps it from touching
-the next one. Progress is a bar and a number — never a sentence and a disabled button saying the same thing
-twice — and a response without `Content-Length` says only that it is downloading, with an indeterminate
-bar, instead of printing a percentage it does not have.
+and a cancel that lands after the bytes are complete does nothing. Both shells interrupt the active transfer
+on cancel (Android disconnects the active `HttpURLConnection` off the main thread; the window closes the
+response body), and each attempt's own file name plus attempt-token guards keep a lagging cancelled coroutine
+from deleting or overwriting a newer retry. On Android, every entry point retains only `applicationContext`,
+all Compose state transitions publish atomically on the main dispatcher, and evicted cached APKs reconcile
+back to **Update now** / **Try again** instead of trapping the card on **Install**; the window likewise
+checks that its cached setup file still exists before offering or launching **Install**. Progress is a bar
+and a number — never a sentence and a disabled button saying the same thing twice — and a response without
+`Content-Length` says only that it is downloading, with an indeterminate bar, instead of printing a percentage
+it does not have.
 
 **Skip this version is the one answer that outlives the launch.** The build's string is kept in the shell's
 own store — `mobixournal_updates`, a file of its own like the bookmark and recents stores, on the tablet;

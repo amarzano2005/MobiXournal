@@ -226,7 +226,13 @@ object DesktopUpdates {
 
     /** The dialog's **Install**: ask Windows' installer again for the MSI already in hand. */
     fun installNow() {
-        val file = downloadedFile ?: return
+        val file = downloadedFile?.takeIf { it.isFile }
+        if (file == null) {
+            downloadedFile = null
+            phase = UpdatePhase.FAILED
+            failure = UpdateFailure.DOWNLOAD
+            return
+        }
         install(file)
     }
 

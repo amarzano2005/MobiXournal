@@ -210,4 +210,25 @@ class UpdateCardCopyTest {
             ),
         )
     }
+
+    @Test
+    fun `ready phase without a file falls back to update now`() {
+        val copy = card(UpdatePhase.READY, downloaded = false)
+
+        assertEquals(UpdateAction.UPDATE_NOW, copy.primary)
+        assertEquals("Update now", copy.primary.label)
+        assertEquals("Remind me later", copy.secondary)
+        assertEquals("What's changed in 2.3.0", copy.notes)
+    }
+
+    @Test
+    fun `failed install without a file falls back to retry download`() {
+        val copy = card(UpdatePhase.FAILED, failure = UpdateFailure.INSTALL, downloaded = false)
+
+        assertEquals(UpdateAction.RETRY, copy.primary)
+        assertEquals("Try again", copy.primary.label)
+        assertEquals(updateFailureSentence(UpdateFailure.DOWNLOAD, UpdatePlatform.ANDROID), copy.body)
+        assertEquals("What's changed in 2.3.0", copy.notes)
+        assertEquals(UPDATE_SKIP_LABEL, copy.skip)
+    }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -55,12 +56,18 @@ fun UpdateAvailableDialog() {
 @Composable
 private fun UpdateCard(release: UpdateRelease) {
     val context = LocalContext.current
+    val hasApk = AppUpdates.hasDownloadedApk()
+    LaunchedEffect(AppUpdates.dialog, AppUpdates.phase, hasApk) {
+        if (!hasApk && AppUpdates.downloadedFile != null) {
+            AppUpdates.reconcileDownloadedFile()
+        }
+    }
     val copy = updateCardFor(
         phase = AppUpdates.phase,
         version = release.version,
         current = BuildConfig.VERSION_NAME,
         failure = AppUpdates.failure,
-        downloaded = AppUpdates.downloadedFile != null,
+        downloaded = hasApk,
         skippedVersion = AppUpdates.skippedVersion,
         platform = UpdatePlatform.ANDROID,
         canSkip = true,

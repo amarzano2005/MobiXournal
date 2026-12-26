@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "android-stabilization-and-audit-fixes"
+title = "Epic: Android stabilization, GitHub issues #25-#27, and audit bug/race fixes"
+description = "Completed all 7 waves of Android stabilization and GitHub issues #25-#27 fixes across Compose UI/dialogs/presets/dot-taps/PDF relink (Wave 1), EditHistory/tabs/Split View/lifecycle/autosave (Wave 2), MobixPagedReader/TabStore/MobixOpenSessions/conflict merge (Wave 3), BitmapBudget/renderers/PDF cache/search/teardown (Wave 4), Split View surface/undo/input/selection/Markdown (Wave 5), audio service/recorders/WAV drift/store/deferred/waveform/transcoder/seek index (Wave 6), and AppUpdates/UpdateDialog/DesktopUpdates races, context leak, IO-thread state mutations, and evicted-APK Install recovery (Wave 7). Verified full JVM test suites (:mobix-core:test, :desktop:test, :app:testGithubDebugUnitTest), :desktop:createDistributable, signed fast APK via scripts/release-apk.sh --fast, and in-place Google Drive update (ID 1g-KpKMA-6MHiUAFgU9OdQynfSY48cTCa). The emulator verification pass in Wave 7 was explicitly skipped per user request (Salta l'emulatore)."
+status = "finished"
+level = "epic"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "stability", "audit", "github-issues"]
+design = "material: FloatingDialog and toolbar surfaces preserved across Waves 1-7; states: fixed color picker, tool preset, Split View, audio, and update dialog state transitions; copy: all in-app copy remains English; parity: shared mobix-core geometry, audio WAV duration, and UpdateCardCopy behavior aligned across Android and Desktop"
+
+[[task]]
+id = "fix-app-updates-races-context-leak-and-evicted-apk-install"
+title = "Fix AppUpdates cancel/retry race, Activity context leak, IO-thread state writes, and evicted-APK Install loop"
+description = "Fixed AppUpdates concurrency, lifecycle, and evicted-APK Install loop bugs across mobix-core, Android, and Desktop. Added UpdateCardCopy fallback for missing artifacts in READY/FAILED states (mobix-core/src/main/java/com/mobixournal/update/UpdateCardCopy.kt); introduced AppUpdateSession and isOlderAttemptApk with single atomic UpdateState, monotonic attempt/checkAttempt tokens, abort hook registration keyed by attempt token, immediate applicationContext capture, main-dispatcher state/installer execution, throttled progress updates, and reconcileDownloadedFile() (app/src/main/java/com/mobixournal/update/AppUpdateSession.kt); refactored AppUpdates to delegate to AppUpdateSession with HttpURLConnection disconnect on cancel and attempt-scoped cleanup (AppUpdates.kt); updated Android UpdateDialog to check hasDownloadedApk() and reconcile evicted files; updated Desktop UpdateDialog and DesktopUpdates.installNow() to check downloadedFile?.isFile == true; updated docs/updates.md. Added UpdateCardCopyTest cases and AppUpdateSessionTest (6 JVM tests). Verified :mobix-core:test, :desktop:test, :app:testGithubDebugUnitTest (1956 tests passing including structural and doc guards), :desktop:createDistributable, scripts/release-apk.sh --fast (59250308 bytes), and Drive update (ID 1g-KpKMA-6MHiUAFgU9OdQynfSY48cTCa). Emulator pass explicitly skipped per user request (Salta l'emulatore)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "material: FloatingDialog glass surface unchanged; states: UpdateCard reconciles evicted cached APK back to Update now or Try again instead of looping on Install; copy: English UpdateCardCopy sentences preserved with download fallback when file is missing; parity: Android and Desktop both check downloadedFile?.isFile == true and clear missing artifacts in installNow"
+
+[[task]]
 id = "scope-android-updates-and-stabilization-emulator-verify"
 title = "Scope (Wave 7): AppUpdates race fixes and end-to-end Android stabilization emulator verification"
 description = "Expanded Wave 7 into fix-app-updates-races-context-leak-and-evicted-apk-install covering AppUpdates cancel/retry attempt races, Activity context leak, IO-thread Compose state mutations, and UpdateDialog evicted-APK Install loop. The emulator verification pass was explicitly skipped per user request (Salta l'emulatore)."
