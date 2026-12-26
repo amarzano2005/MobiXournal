@@ -333,20 +333,41 @@ class ElementRenderer(
         val bmp: Bitmap? = if (cached != null) {
             cached
         } else if (onImageReady != null) {
-            val standIn = synchronized(lock) { nearestCachedLocked(key) }
-            if (shouldRetryLocked(key)) enqueueImageDecode(key, img.data, reqW, reqH)
+            val (standIn, shouldRetry) = synchronized(lock) {
+                nearestCachedLocked(key) to shouldRetryLocked(key)
+            }
+            if (shouldRetry) enqueueImageDecode(key, img.data, reqW, reqH)
             standIn
         } else {
-            val standIn = synchronized(lock) { nearestCachedLocked(key) }
-            if (!shouldRetryLocked(key)) return standIn?.let { canvas.drawBitmap(it, null, dst, bitmapPaint) } ?: Unit
+            val (standIn, shouldRetry) = synchronized(lock) {
+                nearestCachedLocked(key) to shouldRetryLocked(key)
+            }
+            if (!shouldRetry) return standIn?.let { canvas.drawBitmap(it, null, dst, bitmapPaint) } ?: Unit
             val fresh = decodeSampledBitmap(img.data, reqW, reqH)
             if (fresh == null) {
                 synchronized(lock) { recordFailureLocked(key) }
                 standIn
             } else {
-                synchronized(lock) { bitmapCache[key] = fresh; failedImages.remove(key) }
-                budget.charge(this, fresh.byteCount.toLong())
-                fresh
+                val bytes = fresh.byteCount.toLong()
+                val charged = budget.chargeIfRegistered(this, bytes)
+                var discarded = false
+                var replaced = 0L
+                synchronized(lock) {
+                    if (!charged || closed) {
+                        discarded = true
+                    } else {
+                        replaced = bitmapCache.put(key, fresh)?.byteCount?.toLong() ?: 0L
+                        failedImages.remove(key)
+                    }
+                }
+                if (discarded) {
+                    if (charged) budget.credit(bytes)
+                    fresh.recycle()
+                    standIn
+                } else {
+                    if (replaced > 0L) budget.credit(replaced)
+                    fresh
+                }
             }
         }
         if (bmp != null) canvas.drawBitmap(bmp, null, dst, bitmapPaint)
@@ -381,23 +402,41 @@ class ElementRenderer(
                 Thread(r, "image-element-decode").apply { isDaemon = true }
             }.also { imageWorker = it }
         }
-        worker.execute {
-            val fresh = decodeSampledBitmap(data, reqW, reqH)
-            var added: Bitmap? = null
-            synchronized(lock) {
-                pendingImages.remove(key)
+        try {
+            worker.execute {
+                val fresh = decodeSampledBitmap(data, reqW, reqH)
                 if (fresh == null) {
-                    recordFailureLocked(key)
-                } else if (closed) {
-                    fresh.recycle()
-                } else if (!bitmapCache.containsKey(key)) {
-                    bitmapCache[key] = fresh
-                    failedImages.remove(key)
-                    added = fresh
+                    synchronized(lock) {
+                        pendingImages.remove(key)
+                        recordFailureLocked(key)
+                    }
+                    return@execute
                 }
+                val bytes = fresh.byteCount.toLong()
+                val charged = budget.chargeIfRegistered(this, bytes)
+                var discarded = false
+                var replaced = 0L
+                var notify = false
+                synchronized(lock) {
+                    pendingImages.remove(key)
+                    if (!charged || closed || bitmapCache.containsKey(key)) {
+                        discarded = true
+                    } else {
+                        replaced = bitmapCache.put(key, fresh)?.byteCount?.toLong() ?: 0L
+                        failedImages.remove(key)
+                        notify = !closed
+                    }
+                }
+                if (discarded) {
+                    if (charged) budget.credit(bytes)
+                    fresh.recycle()
+                    return@execute
+                }
+                if (replaced > 0L) budget.credit(replaced)
+                if (notify) onImageReady?.invoke()
             }
-            added?.let { budget.charge(this, it.byteCount.toLong()) }
-            onImageReady?.invoke()
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            synchronized(lock) { pendingImages.remove(key) }
         }
     }
 
@@ -461,7 +500,7 @@ class ElementRenderer(
     private fun drawFormulaFallback(canvas: Canvas, source: String, color: Int, dst: RectF, scale: Float) {
         textPaint.color = color
         textPaint.typeface = Typeface.MONOSPACE
-        textPaint.textSize = (dst.height() * 0.5f).coerceIn(8f, 14f * scale)
+        textPaint.textSize = formulaFallbackTextSize(dst.height(), scale)
         val fm = textPaint.fontMetrics
         canvas.save()
         canvas.clipRect(dst)
@@ -486,4 +525,11 @@ class ElementRenderer(
         const val MAX_FAILED_IMAGES = 64
         const val FAILED_IMAGE_RETRY_NANOS = 1_500_000_000L
     }
+}
+
+/** Clamped monospace text size for malformed/unrenderable formulas; never throws when `scale < 0.5714`. */
+internal fun formulaFallbackTextSize(boxHeightPx: Float, scale: Float): Float {
+    val maxSize = (14f * scale).coerceAtLeast(1f)
+    val minSize = minOf(8f, maxSize)
+    return (boxHeightPx * 0.5f).coerceIn(minSize, maxSize)
 }

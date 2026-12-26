@@ -670,8 +670,8 @@ internal fun DrawingSurfaceView.writePagePng(pageIndex: Int, out: java.io.Output
             source = com.mobixournal.format.mobix.PageSource.of(listOf(page)),
         )
         val pageImage = when (val bg = page.background) {
-            is Background.Pdf -> pdfSource?.request(bg.pageNo, width)
-            is Background.Pixmap -> imageSource.request(bg.filename, width)
+            is Background.Pdf -> pdfSource?.render(bg.pageNo, width)
+            is Background.Pixmap -> imageSource.render(bg.filename, width)
             else -> null
         }
         BackgroundRenderer.draw(canvas, box, 0f, 0f, pageImage)

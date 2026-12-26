@@ -52,36 +52,45 @@ class PdfVectorPainter {
 
     /** Flood a closed outline: non-stroking colour at the fill's alpha, under the stroke that follows. */
     private fun fill(cs: PDPageContentStream, op: PdfFill) {
+        if (op.points.isEmpty()) return
         cs.saveGraphicsState()
-        cs.setGraphicsStateParameters(alphaState(op.alpha, op.multiply))
-        cs.setNonStrokingArgb(op.colour)
-        polyline(cs, op.points, close = true)
-        cs.fill()
-        cs.restoreGraphicsState()
+        try {
+            cs.setGraphicsStateParameters(alphaState(op.alpha, op.multiply))
+            cs.setNonStrokingArgb(op.colour)
+            polyline(cs, op.points, close = true)
+            cs.fill()
+        } finally {
+            cs.restoreGraphicsState()
+        }
     }
 
     private fun path(cs: PDPageContentStream, op: PdfPath) {
+        if (op.points.isEmpty()) return
         cs.saveGraphicsState()
-        cs.setGraphicsStateParameters(alphaState(op.alpha, op.multiply))
-        cs.setStrokingArgb(op.colour)
-        cs.setLineCapStyle(when (op.capStyle) { "butt" -> 0; "square" -> 2; else -> 1 })
-        cs.setLineJoinStyle(1) // round
-        op.dash?.let { cs.setLineDashPattern(it.toFloatArray(), 0f) }
-        if (op.widths.isEmpty()) {
-            // One path, one stroke: a translucent band must not bead where it crosses itself.
-            cs.setLineWidth(op.width.toFloat())
-            polyline(cs, op.points, op.close)
-            cs.stroke()
-        } else {
-            // The pen: one stroke per segment, so the width can follow the pressure between vertices.
-            for (i in op.widths.indices) {
-                cs.setLineWidth(op.widths[i].toFloat())
-                cs.moveTo(op.points[i].x, op.points[i].y)
-                cs.lineTo(op.points[i + 1].x, op.points[i + 1].y)
+        try {
+            cs.setGraphicsStateParameters(alphaState(op.alpha, op.multiply))
+            cs.setStrokingArgb(op.colour)
+            cs.setLineCapStyle(when (op.capStyle) { "butt" -> 0; "square" -> 2; else -> 1 })
+            cs.setLineJoinStyle(1) // round
+            op.dash?.let { cs.setLineDashPattern(it.toFloatArray(), 0f) }
+            if (op.widths.isEmpty()) {
+                // One path, one stroke: a translucent band must not bead where it crosses itself.
+                cs.setLineWidth(op.width.toFloat())
+                polyline(cs, op.points, op.close)
                 cs.stroke()
+            } else {
+                // The pen: one stroke per segment, so the width can follow the pressure between vertices.
+                val segments = minOf(op.widths.size, op.points.size - 1)
+                for (i in 0 until segments) {
+                    cs.setLineWidth(op.widths[i].toFloat())
+                    cs.moveTo(op.points[i].x, op.points[i].y)
+                    cs.lineTo(op.points[i + 1].x, op.points[i + 1].y)
+                    cs.stroke()
+                }
             }
+        } finally {
+            cs.restoreGraphicsState()
         }
-        cs.restoreGraphicsState()
     }
 
     /**
@@ -92,14 +101,17 @@ class PdfVectorPainter {
         if (op.lines.isEmpty()) return
         val (face, sanitize) = resolveFont(doc, op.font, op.lines) ?: return
         cs.beginText()
-        cs.setNonStrokingArgb(op.colour)
-        cs.setFont(face, op.size.toFloat())
-        cs.newLineAtOffset(op.x, op.y)
-        for (i in op.lines.indices) {
-            cs.showText(sanitize?.invoke(op.lines[i]) ?: op.lines[i])
-            if (i < op.lines.lastIndex) cs.newLineAtOffset(0f, -op.lineHeight.toFloat())
+        try {
+            cs.setNonStrokingArgb(op.colour)
+            cs.setFont(face, op.size.toFloat())
+            cs.newLineAtOffset(op.x, op.y)
+            for (i in op.lines.indices) {
+                cs.showText(sanitize?.invoke(op.lines[i]) ?: op.lines[i])
+                if (i < op.lines.lastIndex) cs.newLineAtOffset(0f, -op.lineHeight.toFloat())
+            }
+        } finally {
+            cs.endText()
         }
-        cs.endText()
     }
 
     private fun resolveFont(
@@ -172,7 +184,11 @@ class PdfVectorPainter {
 
     private fun image(doc: PDDocument, cs: PDPageContentStream, op: PdfImage) {
         val bmp = BitmapFactory.decodeByteArray(op.data, 0, op.data.size) ?: return
-        val xobj = LosslessFactory.createFromImage(doc, bmp)
+        val xobj = try {
+            LosslessFactory.createFromImage(doc, bmp)
+        } finally {
+            bmp.recycle()
+        }
         cs.drawImage(xobj, op.left, op.bottom, op.width, op.height)
     }
 

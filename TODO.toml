@@ -112,24 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-image-normalize-pdf-vector-background-and-element-renderer"
-title = "Fix ImageNormalize double scaling, PdfVectorPainter state balance, isometric culling, ElementRenderer, and writePagePng"
-description = "In ImageNormalize.kt, extract buildTransformMatrixValues and compute ExifTransform from decoded bitmap dimensions instead of full-resolution bounds so inSampleSize >= 2 images are not downscaled twice. In PdfVectorPainter.kt, guard empty points, clamp variable-width segment loops, wrap saveGraphicsState/restoreGraphicsState and beginText/endText in try/finally, and recycle decoded bitmaps after LosslessFactory.createFromImage. In BackgroundRenderer.kt, extract isIsometricSegmentVisible with proper parentheses so viewWidthPx == 0f / viewHeightPx == 0f off-screen callers keep isometric grids. In ElementRenderer.kt, extract formulaFallbackTextSize safe for scale < 0.5714, move failedImages reads/checks under lock, guard worker.execute against RejectedExecutionException, and use charge-then-insert via chargeIfRegistered in sync and async image decode paths. In DrawingSurfacePaint.writePagePng, switch pdfSource?.request and imageSource.request to .render. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfVectorPainterTest --tests com.mobixournal.render.RenderMathAndGuardsTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 82
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-bitmap-budget-accounting-and-protected-keys"]
-targets = ["app/src/main/java/com/mobixournal/render/ImageNormalize.kt", "app/src/main/java/com/mobixournal/render/PdfVectorPainter.kt", "app/src/main/java/com/mobixournal/render/BackgroundRenderer.kt", "app/src/main/java/com/mobixournal/render/ElementRenderer.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfacePaint.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-pdf-raster-source-and-shared-page-cache-split-view"
 title = "Fix PdfRasterSource bounds/closed safety, shared PdfPageCache Split View collisions, and PdfRepairFiles temp race"
 description = "In PdfRasterSource.kt, make pageCount @Volatile, expose isClosed, return nullable pageSizePt, check closed and page in 0 until pageCount under renderLock, wrap openPage in runCatching, check closed inside reopenLock/renderLock, and call onSourceChanged() after failed reopen close(). Add internal PdfCacheHolders.kt to track per-holder pins, soft pins, tile memos, latestPageWidth, and latestTileGrid across Split View panes. Update PdfPageCache.kt to use PdfCacheHolders and a CopyOnWriteArraySet of page-ready listeners, plus pageSizePtOrNull guards. Add CanvasPdfText.bindPdfSource and wire holder = this in DrawingSurfacePaint.kt while shrinking DrawingSurfaceView.setPdfSource. In PdfRepairFiles.kt, mark assets and directory @Volatile and publish repaired PDFs via unique createTempFile .part files in publishRepairedFile. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfCacheHoldersTest --tests com.mobixournal.render.PdfRepairFilesTest."

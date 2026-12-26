@@ -251,4 +251,60 @@ class PdfVectorPainterTest {
             exportNamedFonts = null
         }
     }
+
+    @Test
+    fun failingTextAndEmptyPathDoNotEraseSubsequentContentOrUnbalanceState() {
+        exportFonts = null
+        exportNamedFonts = null
+        val ops = listOf(
+            PdfFill(emptyList(), black, 1f, false),
+            PdfPath(emptyList(), black, 1f, false, 1.0),
+            PdfText(
+                lines = listOf("Bad \u2603"),
+                font = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, false, false)),
+                size = 12.0,
+                x = 72f,
+                y = 700f,
+                lineHeight = 14.0,
+                colour = black,
+            ),
+            PdfText(
+                lines = listOf("After failure"),
+                font = PdfFontRef.Base14(PdfFontFace(PdfFamily.SANS, false, false)),
+                size = 12.0,
+                x = 72f,
+                y = 660f,
+                lineHeight = 14.0,
+                colour = black,
+            ),
+            PdfPath(
+                points = listOf(PdfPoint(10f, 10f), PdfPoint(100f, 50f)),
+                colour = black,
+                alpha = 1f,
+                multiply = false,
+                width = 2.0,
+                widths = listOf(2.0, 2.0, 2.0), // longer than points.size - 1
+                dash = null,
+                close = false,
+                capStyle = "round",
+            ),
+        )
+        PDDocument().use { doc ->
+            val pdfPage = PDPage(PDRectangle(0f, 0f, width, height))
+            doc.addPage(pdfPage)
+            PDPageContentStream(doc, pdfPage, PDPageContentStream.AppendMode.APPEND, false).use { cs ->
+                PdfVectorPainter().paint(doc, cs, ops)
+            }
+            val extracted = PDFTextStripper().getText(doc)
+            assertTrue("subsequent text survived earlier failure: $extracted", extracted.contains("After failure"))
+            val stream = operators(doc)
+            val bt = Regex("""\bBT\b""").findAll(stream).count()
+            val et = Regex("""\bET\b""").findAll(stream).count()
+            val q = Regex("""\bq\b""").findAll(stream).count()
+            val Q = Regex("""\bQ\b""").findAll(stream).count()
+            assertEquals("BT and ET must stay balanced", bt, et)
+            assertEquals("q and Q must stay balanced", q, Q)
+            assertTrue("subsequent path was stroked", stream.contains("\nS\n") || stream.endsWith("S\n"))
+        }
+    }
 }

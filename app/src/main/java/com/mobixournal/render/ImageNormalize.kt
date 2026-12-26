@@ -38,7 +38,7 @@ internal object ImageNormalize {
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
             val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: return data
-            val normalized = transformAndScale(decoded, transform, targetWidth, targetHeight) ?: return data
+            val normalized = transformAndScale(decoded, orientation, targetWidth, targetHeight) ?: return data
             try {
                 val out = ByteArrayOutputStream()
                 val encoding = ImageNormalization.encodingFor(data)
@@ -69,16 +69,41 @@ internal object ImageNormalize {
     }
 
     /**
-     * Draws [decoded] through the pure EXIF transform plus the target scale into a new bitmap of
-     * exactly [width] × [height], always recycling [decoded].
+     * Computes the affine matrix values mapping a [decodedWidth] × [decodedHeight] bitmap (which
+     * may already be subsampled by `inSampleSize`) upright via [orientation] and scaled to exactly
+     * [targetWidth] × [targetHeight].
+     */
+    internal fun buildTransformMatrixValues(
+        orientation: ExifOrientation,
+        decodedWidth: Int,
+        decodedHeight: Int,
+        targetWidth: Int,
+        targetHeight: Int,
+    ): FloatArray? {
+        if (decodedWidth <= 0 || decodedHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) return null
+        val transform = ExifTransform.of(orientation, decodedWidth, decodedHeight)
+        val sx = targetWidth.toFloat() / transform.width
+        val sy = targetHeight.toFloat() / transform.height
+        return floatArrayOf(
+            transform.a * sx, transform.b * sx, transform.tx * sx,
+            transform.c * sy, transform.d * sy, transform.ty * sy,
+            0f, 0f, 1f,
+        )
+    }
+
+    /**
+     * Draws [decoded] through the pure EXIF transform computed in [decoded]'s actual pixel space
+     * plus the target scale into a new bitmap of exactly [width] × [height], always recycling [decoded].
      */
     private fun transformAndScale(
         decoded: Bitmap,
-        transform: ExifTransform,
+        orientation: ExifOrientation,
         width: Int,
         height: Int,
     ): Bitmap? {
         try {
+            val values = buildTransformMatrixValues(orientation, decoded.width, decoded.height, width, height)
+                ?: return null
             val out = try {
                 Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             } catch (e: OutOfMemoryError) {
@@ -86,17 +111,7 @@ internal object ImageNormalize {
                 return null
             }
             try {
-                val sx = width.toFloat() / transform.width
-                val sy = height.toFloat() / transform.height
-                val matrix = Matrix().apply {
-                    setValues(
-                        floatArrayOf(
-                            transform.a * sx, transform.b * sx, transform.tx * sx,
-                            transform.c * sy, transform.d * sy, transform.ty * sy,
-                            0f, 0f, 1f,
-                        ),
-                    )
-                }
+                val matrix = Matrix().apply { setValues(values) }
                 Canvas(out).drawBitmap(decoded, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
                 return out
             } catch (e: OutOfMemoryError) {

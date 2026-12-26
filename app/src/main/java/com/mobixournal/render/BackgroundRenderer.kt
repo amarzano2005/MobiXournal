@@ -29,6 +29,19 @@ object BackgroundRenderer {
     )
 }
 
+internal fun isIsometricSegmentVisible(
+    x0: Float,
+    y0: Float,
+    x1: Float,
+    y1: Float,
+    viewWidthPx: Float,
+    viewHeightPx: Float,
+): Boolean {
+    if (viewWidthPx > 0f && (maxOf(x0, x1) < -2f || minOf(x0, x1) > viewWidthPx + 2f)) return false
+    if (viewHeightPx > 0f && (maxOf(y0, y1) < -2f || minOf(y0, y1) > viewHeightPx + 2f)) return false
+    return true
+}
+
 private class BackgroundPainter {
 
     // Spacing defaults live in [BackgroundGrid] and are resolved per page by [BackgroundRulings], so
@@ -336,8 +349,7 @@ private class BackgroundPainter {
             val y0 = top + (seg[1] * box.scale).toFloat()
             val x1 = left + (seg[2] * box.scale).toFloat()
             val y1 = top + (seg[3] * box.scale).toFloat()
-            if (viewWidthPx > 0f && maxOf(x0, x1) < -2f || minOf(x0, x1) > viewWidthPx + 2f) continue
-            if (viewHeightPx > 0f && maxOf(y0, y1) < -2f || minOf(y0, y1) > viewHeightPx + 2f) continue
+            if (!isIsometricSegmentVisible(x0, y0, x1, y1, viewWidthPx, viewHeightPx)) continue
             canvas.drawLine(x0, y0, x1, y1, graphLine)
         }
     }

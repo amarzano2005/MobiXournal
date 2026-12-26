@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-image-normalize-pdf-vector-background-and-element-renderer"
+title = "Fix ImageNormalize double scaling, PdfVectorPainter state balance, isometric culling, ElementRenderer, and writePagePng"
+description = "Extracted ImageNormalize.buildTransformMatrixValues computing ExifTransform in decoded bitmap coordinates to eliminate double downscaling at inSampleSize >= 2. Guarded empty points, clamped variable-width loops, wrapped saveGraphicsState/beginText in try/finally, and recycled bitmaps in PdfVectorPainter. Extracted BackgroundRenderer.isIsometricSegmentVisible fixing operator precedence for off-screen viewWidthPx == 0f / viewHeightPx == 0f callers. Extracted ElementRenderer.formulaFallbackTextSize safe at scale < 0.5714, synchronized failedImages reads/checks under lock, guarded worker.execute against RejectedExecutionException, and switched sync/async image decode inserts to charge-then-insert via BitmapBudget.chargeIfRegistered. Switched DrawingSurfacePaint.writePagePng from async request() to synchronous render(). Verified PdfVectorPainterTest and RenderMathAndGuardsTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal rendering, export, and image decode bug fixes with no UI surface changes"
+
+[[task]]
 id = "fix-bitmap-budget-accounting-and-protected-keys"
 title = "Fix BitmapBudget accounting leaks and single-slot protectedKey races"
 description = "Added BitmapBudget.chargeIfRegistered(client, bytes) returning false without mutating used or trimming for unregistered clients, clamping freed deductions at 0. Switched BitmapLruCache.put and InkCache.publish to charge-then-insert outside cache locks, removing single-slot protectedKey/protectedPage fields, recycling and crediting discarded/closed inserts, and returning Boolean from BitmapLruCache.put so ImageBackgroundCache and PdfPageCache return null when rejected. Guarded BitmapLruCache.enqueue and InkCache.close worker submissions against RejectedExecutionException. Extended BitmapBudgetTest with unregistered-client and 8-thread stress tests. Verified BitmapBudgetTest, ImageBackgroundCacheTest, and CanvasFluidityGuardTest."
