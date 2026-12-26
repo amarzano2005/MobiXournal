@@ -62,9 +62,8 @@ internal class MarkdownComposer(
 
     /** Code is verbatim: never inline-parsed, never re-flowed on words — only hard-broken to fit. */
     private fun emitCode(block: MarkdownBlock.CodeBlock, indentPt: Double) {
-        val indent = indentPt + style.codeIndentPt
+        val (indent, width) = clampIndentAndWidth(indentPt + style.codeIndentPt)
         val sizePt = style.codeFontSizePt
-        val width = style.contentWidthPt - indent
         val height = style.lineHeightPt(sizePt)
         val lines = block.code.split("\n").flatMap { source ->
             val text = TextWrapping.expandTabs(source)
@@ -84,9 +83,10 @@ internal class MarkdownComposer(
     }
 
     private fun emitRule(indentPt: Double) {
+        val (effectiveIndent, width) = clampIndentAndWidth(indentPt)
         val rule = MarkdownItem.Rule(
-            indentPt = indentPt,
-            widthPt = style.contentWidthPt - indentPt,
+            indentPt = effectiveIndent,
+            widthPt = width,
             thicknessPt = style.ruleThicknessPt,
             heightPt = style.ruleHeightPt,
         )
@@ -129,12 +129,20 @@ internal class MarkdownComposer(
 
     private fun blockSpacePt(): Double = style.bodyLineHeightPt * style.blockSpacingRatio
 
+    private fun clampIndentAndWidth(indentPt: Double): Pair<Double, Double> {
+        val minWidth = minOf(style.contentWidthPt, style.bodyFontSizePt * 3.0).coerceAtLeast(1.0)
+        val maxIndent = (style.contentWidthPt - minWidth).coerceAtLeast(0.0)
+        val effectiveIndent = indentPt.coerceIn(0.0, maxIndent)
+        val width = (style.contentWidthPt - effectiveIndent).coerceAtLeast(minWidth)
+        return effectiveIndent to width
+    }
+
     /** Wrap [runs] to the width left at [indentPt] and turn each wrapped line into a [MarkdownItem]. */
     private fun wrapLines(runs: List<StyledRun>, indentPt: Double, fontSizePt: Double): List<MarkdownItem.Line> {
         val height = style.lineHeightPt(fontSizePt)
-        val width = style.contentWidthPt - indentPt
+        val (effectiveIndent, width) = clampIndentAndWidth(indentPt)
         return StyledWrapper.wrap(runs, width) { s, text -> measure(s, fontSizePt, text) }
-            .map { MarkdownItem.Line(it, indentPt, fontSizePt, height) }
+            .map { MarkdownItem.Line(it, effectiveIndent, fontSizePt, height) }
     }
 
     /** Append one block's items as a group, prefixed by the collapsed gap above it. */

@@ -108,4 +108,17 @@ class StyledWrapperTest {
         assertEquals(listOf("a b"), StyledWrapper.wrap(listOf(StyledRun("a\tb")), 1000.0, measure).map(::text))
         assertEquals(listOf("a b"), StyledWrapper.wrap(listOf(StyledRun("a   b")), 1000.0, measure).map(::text))
     }
+
+    @Test
+    fun `multi-style hard break flushes to a fresh line when first glyph of next style does not fit`() {
+        // Regular chars are 10pt, bold chars are 20pt; maxWidth = 45pt.
+        // "aaaa" takes 40pt (5pt left); bold "B" (20pt) cannot fit in 5pt and must start on line 2.
+        val runs = listOf(StyledRun("aaaa"), StyledRun("BBB", bold = true))
+        val lines = StyledWrapper.wrap(runs, 45.0, measure)
+        assertEquals(listOf("aaaa", "BB", "B"), lines.map(::text))
+        for (line in lines) {
+            val width = line.maxOfOrNull { it.xPt + it.widthPt } ?: 0.0
+            assertTrue("line width $width must not overflow maxWidth 45.0", width <= 45.0 + 1e-6)
+        }
+    }
 }

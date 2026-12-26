@@ -44,12 +44,15 @@ internal object TextWrapping {
         restWidth: Double,
         measure: (String) -> Float,
     ): List<String> {
+        if (word.isEmpty()) return listOf("")
         if (measure(word) <= firstWidth) return listOf(word)
         val out = mutableListOf<String>()
         var current = StringBuilder()
         var available = firstWidth
         for (ch in word) {
-            if (measure("$current$ch") > available && current.isNotEmpty()) {
+            if (measure("$current$ch") > available &&
+                (current.isNotEmpty() || (out.isEmpty() && firstWidth < restWidth))
+            ) {
                 out.add(current.toString())
                 current = StringBuilder()
                 available = restWidth

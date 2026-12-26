@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"
+title = "Fix markdown orphaned headings, multi-style hard-break overflow, and negative nested widths"
+description = "Updated MarkdownLayout.nextItemHeight() and Pager.keepTogether() to include leading and trailing Space items so headings move with their first following line instead of being orphaned. Updated TextWrapping.hardBreak() to handle empty input and emit an empty leading chunk when firstWidth < restWidth and the first glyph overflows firstWidth. Added clampIndentAndWidth() in MarkdownComposer and applied it in emitCode(), emitRule(), and wrapLines() so deep nesting never produces negative or zero widths. Extended MarkdownLayoutTest and StyledWrapperTest. Verified markdown.*, TextPaginatorTest, and SourceStructureTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: markdown pagination and line-wrapping layout fixes with no UI chrome changes"
+
+[[task]]
 id = "fix-selection-reset-hold-snap-momentum-and-barrel-latch"
 title = "Fix splineGrab reset, HoldSnap micro-jitter, MomentumDriver release, and barrel firmware latch"
 description = "Cleared splineGrab in SelectionGestureController.reset(). Updated HoldSnap.advance() to keep samples synchronized on sub-slop micro-jitter after dwell snap, and dropped stale holdWasSnapped fallback in DrawingSurfaceStrokes.commitCurrent(). Cleared releaseVx/releaseVy in MomentumDriver.stop() and slow captureRelease() (with velocityEstimator.reset() in stop()) and added JVM-testable MomentumDriver.forTest(). Added shouldLatchBarrelKey(firmwareClick) in DrawingSurfaceBarrel.kt so firmwareClick=true never latches barrelButton.onKey(true), and checked ink.inProgress. Extended HoldSnapTest, MomentumTest, BarrelButtonStateTest, and CanvasLifecycleStateTest. Verified SourceStructureTest, PackageStructureTest, and CanvasFluidityGuardTest."

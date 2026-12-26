@@ -137,4 +137,48 @@ class MarkdownLayoutTest {
         assertTrue("heading should not sit alone on a page", heading == body)
         assertTrue("heading should move off the crowded first page", heading > 0)
     }
+
+    @Test
+    fun `a heading accounting for leading and trailing space moves with its body`() {
+        val h1Height = style.lineHeightPt(20.0)
+        val h1SpaceBefore = 20.0 * style.headingSpaceBeforeRatio
+        val h1SpaceAfter = 20.0 * style.headingSpaceAfterRatio
+        val bodyHeight = style.bodyLineHeightPt
+        // Place one body line on page 1, leaving room strictly above (h1Height + bodyHeight)
+        // but strictly below (h1SpaceBefore + h1Height + h1SpaceAfter + bodyHeight).
+        val remaining = h1Height + bodyHeight + (h1SpaceBefore + h1SpaceAfter) * 0.5
+        val exactStyle = style.copy(heightPt = style.marginPt * 2 + bodyHeight + remaining)
+        val pages = lines(layout("intro\n\n# Heading\n\nbody", exactStyle))
+        val headingPage = pages.indexOfFirst { page -> page.any { text(it) == "Heading" } }
+        val bodyPage = pages.indexOfFirst { page -> page.any { text(it) == "body" } }
+        assertEquals("heading and first body line must stay on the same page", headingPage, bodyPage)
+        assertEquals("heading should break to page 2 when gaps push it over the page foot", 1, headingPage)
+    }
+
+    @Test
+    fun `deeply nested quotes, rules, and code keep positive widths inside content bounds`() {
+        val prefix = "> ".repeat(20)
+        val md = "$prefix---\n\n${prefix}hello world paragraph\n\n$prefix```\n${prefix}abcdef\n$prefix```"
+        val pages = layout(md)
+        val allItems = pages.flatMap { it.items }.map { it.item }
+        val rules = allItems.filterIsInstance<MarkdownItem.Rule>()
+        assertTrue(rules.isNotEmpty())
+        for (rule in rules) {
+            assertTrue("rule width must stay positive, got ${rule.widthPt}", rule.widthPt > 0.0)
+            assertTrue(
+                "rule must stay within contentWidthPt",
+                rule.indentPt + rule.widthPt <= style.contentWidthPt + 1e-6,
+            )
+        }
+        val allLines = allItems.filterIsInstance<MarkdownItem.Line>()
+        assertTrue(allLines.isNotEmpty())
+        for (line in allLines) {
+            assertTrue("line indent must stay non-negative", line.indentPt >= 0.0)
+            val maxRight = line.fragments.maxOfOrNull { it.xPt + it.widthPt } ?: 0.0
+            assertTrue(
+                "line content must stay within contentWidthPt (got ${line.indentPt + maxRight})",
+                line.indentPt + maxRight <= style.contentWidthPt + 1e-6,
+            )
+        }
+    }
 }

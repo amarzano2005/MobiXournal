@@ -30,11 +30,16 @@ object MarkdownLayout {
         return pager.finish()
     }
 
-    /** Height of the first drawable item after group [index] — what a `keepWithNext` group needs. */
-    private fun nextItemHeight(groups: List<MarkdownGroup>, index: Int): Double =
-        groups.getOrNull(index + 1)
-            ?.items?.firstOrNull { it !is MarkdownItem.Space }
-            ?.heightPt ?: 0.0
+    /** Height of leading gap plus the first drawable item after group [index] — what a `keepWithNext` group needs. */
+    private fun nextItemHeight(groups: List<MarkdownGroup>, index: Int): Double {
+        val next = groups.getOrNull(index + 1) ?: return 0.0
+        var total = 0.0
+        for (item in next.items) {
+            total += item.heightPt
+            if (item !is MarkdownItem.Space) return total
+        }
+        return 0.0
+    }
 
     /** Fills pages top to bottom, tracking the pen's Y offset from the top margin. */
     private class Pager(val style: MarkdownStyle) {
@@ -51,10 +56,10 @@ object MarkdownLayout {
             for (item in group.items) placeItem(item)
         }
 
-        /** Break *before* a heading whose block (plus one line of the next) won't fit as it stands. */
+        /** Break *before* a heading whose block (plus leading gap and one line of the next) won't fit. */
         private fun keepTogether(group: MarkdownGroup, followingHeightPt: Double) {
             if (atPageTop) return
-            val needed = group.items.filter { it !is MarkdownItem.Space }.sumOf { it.heightPt } + followingHeightPt
+            val needed = group.items.sumOf { it.heightPt } + followingHeightPt
             if (yPt + needed > style.contentHeightPt) breakPage()
         }
 

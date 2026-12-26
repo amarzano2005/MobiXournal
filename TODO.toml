@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"
-title = "Fix markdown orphaned headings, multi-style hard-break overflow, and negative nested widths"
-description = "Include leading Space items in MarkdownLayout.nextItemHeight() and Pager.keepTogether() so headings move with their first following line instead of being orphaned. Update TextWrapping.hardBreak() to emit an empty leading chunk when firstWidth < restWidth and the first character overflows firstWidth. Clamp indent and width in MarkdownComposer (emitCode, emitRule, wrapLines) so deep nesting never produces negative or zero widths. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.markdown.*, TextPaginatorTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 89
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/markdown/MarkdownLayout.kt", "app/src/main/java/com/mobixournal/render/TextWrapping.kt", "app/src/main/java/com/mobixournal/render/markdown/MarkdownComposer.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-audio-recording-and-storage-bugs"
 title = "Scope (Wave 6): AudioRecordingService crash/leaks, Opus/AAC/WAV codecs, and audio storage races"
 description = "Investigate Android audio service, MediaCodec drain loops, and audio storage concurrency, then break into atomic child tasks covering: (1) AudioRecordingService background notification ACTION_STOP IllegalStateException crash, WakeLock/stopSelf leaks on error and onDestroy, static callback leaks, stopRecordingTake pushing sidecars on visible tab instead of owner, and record/play mutual exclusion plus OpusAudioRecorder.isAvailable check; (2) OpusAudioRecorder missing BUFFER_FLAG_END_OF_STREAM, missing KEY_MAX_INPUT_SIZE/inputBuffer chunking in Opus and AAC recorders, missing BUFFER_FLAG_CODEC_CONFIG filter in encoder drains, record.stop() called after join(1000) and uncaught pump() cleanup across all three recorders, AudioSession finalizing gate before isRecording flips false, and WavWriter.durationMs() 88.2->88 drift; (3) AudioStore streaming/atomic writes, MIME mapping, and path sanitize traversal fix, DeferredRecordings pruning on staged archive delete, CompressedWaveform ByteOrder.nativeOrder(), WaveformSidecar unique .tmp rename, AudioPendingWork/AudioStandaloneExporter locking and error handling, AudioTranscoder loop guard, and AudioSeekIndex synchronization and Document leak cleanup. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."
