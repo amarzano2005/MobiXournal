@@ -23,10 +23,13 @@ import com.mobixournal.desktop.shell.LayerMenuActions
 import com.mobixournal.desktop.shell.LayerRowInfo
 import com.mobixournal.desktop.shell.StatusBar
 import com.mobixournal.desktop.shell.TitleBarSearchField
+import com.mobixournal.desktop.tools.CircuitToolbarPicker
 import com.mobixournal.desktop.tools.CloseConfirmDialog
 import com.mobixournal.desktop.tools.DesktopTool
+import com.mobixournal.desktop.tools.DesktopToolbar
 import com.mobixournal.desktop.tools.FigureStrip
 import com.mobixournal.desktop.tools.InspectorPair
+import com.mobixournal.desktop.tools.LinesToolbarPicker
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
 import com.mobixournal.desktop.tools.SectionCard
@@ -34,6 +37,7 @@ import com.mobixournal.desktop.tools.ShapesToolbarPicker
 import com.mobixournal.desktop.tools.SwitchRow
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.render.Bounds
+import com.mobixournal.render.CircuitFamily
 import com.mobixournal.render.SearchHit
 import com.mobixournal.render.TriangleKind
 import java.io.File
@@ -200,5 +204,40 @@ class DesktopPhase55RenderTest {
                 ShapesToolbarPicker(DesktopTool.POLYGON, strip, onSelect = {}, onDismiss = {})
             }
         }
+        renderPng("p55-lines-picker-dark", 260, 170, light = false) {
+            Box(Modifier.padding(12.dp)) {
+                LinesToolbarPicker(DesktopTool.ARROW, onSelect = {}, onDismiss = {})
+            }
+        }
+        renderPng("p55-circuits-passive-dark", 500, 300, light = false) {
+            Box(Modifier.padding(12.dp)) {
+                CircuitToolbarPicker(CircuitFamily.PASSIVE, emptyMap(), onPickPart = { _, _ -> }, onDismiss = {})
+            }
+        }
+        renderPng("p55-circuits-active-dark", 500, 300, light = false) {
+            Box(Modifier.padding(12.dp)) {
+                CircuitToolbarPicker(CircuitFamily.ACTIVE, emptyMap(), onPickPart = { _, _ -> }, onDismiss = {})
+            }
+        }
+        renderPng("p55-circuits-logic-dark", 500, 300, light = false) {
+            Box(Modifier.padding(12.dp)) {
+                CircuitToolbarPicker(CircuitFamily.LOGIC, emptyMap(), onPickPart = { _, _ -> }, onDismiss = {})
+            }
+        }
+        val toolbarFile = temp.newFile("toolbar-row2.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(1)) }
+        val toolbarState = DesktopShellState(DesktopSettings(temp.newFile("tb-render.properties")))
+        toolbarState.open(toolbarFile)
+        val toolbarTab = toolbarState.active!!
+        renderPng("p55-toolbar-row2-dark", 1200, 64, light = false) {
+            DesktopToolbar(
+                state = toolbarState,
+                activeTab = toolbarTab,
+                onOpenPicker = {},
+                onSavePicker = {},
+                onExportPdfPicker = {},
+                onInsertImagePicker = {},
+            )
+        }
+        toolbarState.tabs.closeAll()
     }
 }

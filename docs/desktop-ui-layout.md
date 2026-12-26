@@ -45,7 +45,21 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
   hover-switching avoids closing on immediate click, and mouse hover syncs with keyboard `highlightedItem`. `F10` / isolated
   `Alt` tap arms the bar; `Ctrl+N`, `Ctrl+O`, and `F12` Preferences work everywhere.
 - **Tab strip** (`TabStrip.kt`, `TabContextMenu.kt`): compact document tabs on `bandAlt` — active tab merges seamlessly into Row 1 (`DesktopTheme.glass`) with a **2 dp top accent line**, dirty dot, right-click context menu, `+`, and a save spinner when writing.
-- **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)** (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`, `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page navigation/add/menu/delete, and Audio transport (Find and Preferences live in the unified title bar). Row 2 (`32 dp`) holds all tools with submenu chevrons (`ShapesToolbarPicker` with contextual Triangle/Trapezoid/Polygon disclosure, STEM, Circuits, Guides, Selection), plus a seamless right half swapping between ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`) with zero canvas jump.
+- **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)**
+  (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`,
+  `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle
+  (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page
+  navigation/add/menu/delete, and Audio transport (Find and Preferences live in the unified title
+  bar). Row 2 (`32 dp`) groups tools into three balanced blocks separated by subtle hairline
+  dividers — **Writing** (`Pen`, `Highlighter`, `Eraser ▾`, `Text ▾`), **Drawing & Insert**
+  (`Lines ▾`, `Shapes ▾`, `Image`, `STEM ▾`, `Circuits ▾`), and **Select, Pan & Page Tools**
+  (`Select ▾`, `Hand`, `Vertical space`, `Guides ▾`) — plus a seamless right half swapping between
+  ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`)
+  with zero canvas jump. `LinesToolbarPicker` lists `Line`, `Spline`, `Arrow`, and `Double arrow`
+  with shortcuts; `ShapesToolbarPicker` shows only closed figures (`Rectangle`, `Ellipse`,
+  `Triangle`, `Trapezoid`, `Polygon`) with contextual Triangle/Trapezoid/Polygon options;
+  `CircuitToolbarPicker` uses a bounded `296 dp` 3-column grid across `Passive`, `Active`, and
+  `Logic` tabs with compact non-truncated labels.
 - **Inline title-bar search** (`HeaderSearch.kt` — `TitleBarSearchField`): a real `BasicTextField` inside the `32 dp` unified title bar (`PointerIcon.Text`, no redundant tooltip). Clicking directly or pressing `Ctrl+F` focuses in-place without opening a second bar above the canvas, expanding from `168 dp` to `260 dp`: an empty focused field shows `×` to exit immediately, and a non-empty query adds match count (`1/3`, `0/0`, `…`) and `↑`/`↓` step buttons. Pressing anywhere outside `TitleBarChromeTracker.searchRect` calls `clearFocus()` and collapses an empty search field immediately.
 - **Resizable left sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`, `PdfContentsSidebar.kt`): drag-resizable pane with segmented **Pages | Layers | Bookmarks** tabs. **Pages** holds thumbnails and search hits, with mutually exclusive bottom action bar and multi-page selection bar (`PageSelectionBar`) so duplicate Delete bars never stack. **Layers** gives full interactive add/visibility/lock/reorder/merge/delete controls. **Bookmarks** holds PDF outlines.
 - **Right STEM Inspector, 340 dp default** (`InspectorPanel.kt`, `InspectorSizing.kt`, `PlotInspector.kt`, `ShapeInspector.kt`): resizable (`300..480 dp`) Classic GTK3 pane using `LocalInspectorPalette` (`InspectorColours.kt`), `DesktopGroupBox`, `DesktopSpinBox`, `DesktopSlider`, `DesktopComboBox`, `LazyTableBody`, and per-curve colour/style/formula/domain editing with summary preservation in `PlotInspector`. Inspector `SwitchRow` checkboxes highlight only the `16 dp` square border on hover/press (no row-wide mobile wash), matching `PropertyCheckboxRow` and `SettingsCheckRow`.
@@ -150,7 +164,7 @@ The drawing, file, and STEM tools live in the horizontal Classic GTK3 toolbar (`
 
 - **2-row classic (default, `64 dp`)**: Row 1 (`32 dp`) holds file, edit, page, and audio controls (Find and Preferences live in the unified title bar); Row 2 (`32 dp`) holds tool slots on the left and context-swapping ink/text formatting controls on the right.
 - **1-row compact (`32 dp`)**: merges essential actions into a single horizontal band for shorter screens.
-- **1-click STEM & contextual shapes**: `f(x)`, tables, circuits, and guides sit directly beside ink tools; `ShapesToolbarPicker` groups Line, Arrow, Double arrow, Rectangle, Ellipse, Triangle, Trapezoid, and Polygon with contextual options for the active family.
+- **1-click STEM & contextual shapes**: `LinesToolbarPicker` holds `Line`, `Spline`, `Arrow`, and `Double arrow` (remembering the last picked stroke tool); `ShapesToolbarPicker` holds the closed figures (`Rectangle`, `Ellipse`, `Triangle`, `Trapezoid`, `Polygon`) with contextual options for the active family; `f(x)`, tables, bounded 3-column circuits (`Passive / Active / Logic`), and guides sit directly beside them.
 - **Hover tooltips**: `DesktopTooltip` shows the command name and shortcut (`Function plot [M]`).
 
 ### 3. Universal shortcuts across all tools (Mobile & Desktop)

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -39,12 +40,15 @@ import com.mobixournal.desktop.shell.PageMenuActions
 import com.mobixournal.desktop.shell.PageMenuPanel
 import com.mobixournal.desktop.shell.PageSidebar
 import com.mobixournal.desktop.shell.ShellCommand
+import com.mobixournal.desktop.tools.CircuitToolbarPicker
 import com.mobixournal.desktop.tools.DesktopSpinBox
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.FigureStrip
+import com.mobixournal.desktop.tools.LinesToolbarPicker
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
 import com.mobixournal.desktop.tools.ShapesToolbarPicker
 import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.render.CircuitFamily
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -254,7 +258,13 @@ class DesktopPhase6RegressionTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Double").assertIsDisplayed()
+        compose.onNodeWithText("Rectangle").assertIsDisplayed()
+        compose.onNodeWithText("Ellipse").assertIsDisplayed()
+        compose.onNodeWithText("Triangle").assertIsDisplayed()
+        compose.onNodeWithText("Trapezoid").assertIsDisplayed()
+        compose.onNodeWithText("Polygon").assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Line").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Double arrow").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Configure angles\u2026").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Triangle options").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Polygon options").fetchSemanticsNodes().isEmpty())
@@ -270,6 +280,78 @@ class DesktopPhase6RegressionTest {
         compose.onNodeWithText("Polygon options").assertIsDisplayed()
         compose.onNodeWithText("Sides").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("Triangle options").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `lines toolbar picker lists line spline arrow and double arrow with shortcuts`() {
+        var picked: DesktopTool? = null
+        var dismissed = false
+        compose.setContent {
+            DesktopTheme.Apply {
+                Box(Modifier.size(480.dp, 260.dp)) {
+                    LinesToolbarPicker(
+                        current = DesktopTool.LINE,
+                        onSelect = { picked = it },
+                        onDismiss = { dismissed = true },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Line").assertIsDisplayed()
+        compose.onNodeWithText("Spline").assertIsDisplayed()
+        compose.onNodeWithText("Arrow").assertIsDisplayed()
+        compose.onNodeWithText("Double arrow").assertIsDisplayed()
+        compose.onNodeWithText("L").assertIsDisplayed()
+        compose.onNodeWithText("Shift+L").assertIsDisplayed()
+        compose.onNodeWithText("A").assertIsDisplayed()
+        compose.onNodeWithText("Shift+A").assertIsDisplayed()
+
+        compose.onNodeWithText("Arrow").performClick()
+        compose.waitForIdle()
+        assertEquals(DesktopTool.ARROW, picked)
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun `circuit toolbar picker stays compact width and shows non-truncated labels across tabs`() {
+        var density = 1f
+        compose.setContent {
+            density = LocalDensity.current.density
+            DesktopTheme.Apply {
+                Box(Modifier.size(1200.dp, 500.dp)) {
+                    CircuitToolbarPicker(
+                        initialFamily = CircuitFamily.PASSIVE,
+                        circuitKinds = emptyMap(),
+                        onPickPart = { _, _ -> },
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Passive").assertIsDisplayed()
+        compose.onNodeWithText("Active").assertIsDisplayed()
+        compose.onNodeWithText("Logic").assertIsDisplayed()
+        compose.onNodeWithText("Switch open").assertIsDisplayed()
+        compose.onNodeWithText("Switch closed").assertIsDisplayed()
+
+        val passiveBounds = compose.onNodeWithText("Passive").fetchSemanticsNode().boundsInWindow
+        val logicBounds = compose.onNodeWithText("Logic").fetchSemanticsNode().boundsInWindow
+        val tabRowWidthDp = (logicBounds.right - passiveBounds.left) / density
+        assertTrue("Expected compact popup width <= 320 dp, got $tabRowWidthDp dp", tabRowWidthDp <= 320f)
+
+        compose.onNodeWithText("Active").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("BJT NPN").assertIsDisplayed()
+        compose.onNodeWithText("DC source").assertIsDisplayed()
+        compose.onNodeWithText("Transformer").assertIsDisplayed()
+
+        compose.onNodeWithText("Logic").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("AND").assertIsDisplayed()
+        compose.onNodeWithText("XNOR").assertIsDisplayed()
+        compose.onNodeWithText("Buffer").assertIsDisplayed()
     }
 
     @Test

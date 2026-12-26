@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
@@ -42,11 +43,14 @@ import com.mobixournal.render.TrapezoidKind
 import com.mobixournal.render.TriangleKind
 import kotlin.math.roundToInt
 
-internal val TOOLBAR_SHAPE_TOOLS = listOf(
+internal val TOOLBAR_LINE_TOOLS = listOf(
     DesktopTool.LINE,
     DesktopTool.SPLINE,
     DesktopTool.ARROW,
     DesktopTool.DOUBLE_ARROW,
+)
+
+internal val TOOLBAR_SHAPE_TOOLS = listOf(
     DesktopTool.RECTANGLE,
     DesktopTool.ELLIPSE,
     DesktopTool.TRIANGLE,
@@ -149,9 +153,8 @@ private fun ShapePickerCell(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Canvas(Modifier.size(14.dp)) { drawToolGlyph(tool.glyph, tint) }
-        val shortLabel = if (tool == DesktopTool.DOUBLE_ARROW) "Double" else tool.label
         Text(
-            text = shortLabel,
+            text = tool.label,
             color = DesktopTheme.ink,
             style = DesktopTheme.label,
             maxLines = 1,
@@ -296,6 +299,16 @@ private fun CompactVariantChip(label: String, active: Boolean, modifier: Modifie
     }
 }
 
+/** Lines & arrows dropdown picker: Line, Spline, Arrow, and Double arrow with shortcuts. */
+@Composable
+internal fun LinesToolbarPicker(
+    current: DesktopTool,
+    onSelect: (DesktopTool) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ToolbarToolListPicker(TOOLBAR_LINE_TOOLS, current, 208.dp, onSelect, onDismiss)
+}
+
 /** STEM dropdown picker: Axes, Plot, and Table. */
 @Composable
 internal fun StemToolbarPicker(
@@ -303,16 +316,27 @@ internal fun StemToolbarPicker(
     onSelect: (DesktopTool) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    ToolbarToolListPicker(TOOLBAR_STEM_TOOLS, current, 190.dp, onSelect, onDismiss)
+}
+
+@Composable
+private fun ToolbarToolListPicker(
+    tools: List<DesktopTool>,
+    current: DesktopTool,
+    width: Dp,
+    onSelect: (DesktopTool) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val provider = rememberToolbarPopupProvider()
     GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = FloatingSurface) {
         Column(
             Modifier
-                .width(190.dp)
+                .width(width)
                 .glassSurface()
                 .padding(DesktopTheme.popupInset),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            TOOLBAR_STEM_TOOLS.forEach { tool ->
+            tools.forEach { tool ->
                 val picked = tool == current
                 Row(
                     Modifier
@@ -357,61 +381,101 @@ internal fun CircuitToolbarPicker(
     GlassPopup(popupPositionProvider = provider, onDismissRequest = onDismiss, properties = FloatingSurface) {
         Column(
             Modifier
+                .width(296.dp)
                 .glassSurface()
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 CircuitFamily.entries.forEach { entry ->
                     val label = when (entry) {
                         CircuitFamily.PASSIVE -> "Passive"
                         CircuitFamily.ACTIVE -> "Active"
                         CircuitFamily.LOGIC -> "Logic"
                     }
-                    CompactVariantChip(label, entry == family, Modifier.width(80.dp)) {
+                    CompactVariantChip(label, entry == family, Modifier.weight(1f)) {
                         family = entry
                     }
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-            family.rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            family.members.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { kind ->
-                        val picked = kind == currentKind
-                        val tint = if (picked) DesktopTheme.ink else DesktopTheme.chromeInk
-                        Column(
-                            Modifier
-                                .width(84.dp)
-                                .clip(DesktopTheme.controlShape)
-                                .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.controlShape)
-                                .border(
-                                    1.dp,
-                                    if (picked) DesktopTheme.accent else Color.Transparent,
-                                    DesktopTheme.controlShape,
-                                )
-                                .hoverFill(DesktopTheme.controlShape, active = picked)
-                                .pointerInput(family, kind) {
-                                    detectTapGestures {
-                                        onPickPart(family, kind)
-                                        onDismiss()
-                                    }
-                                }
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Canvas(Modifier.size(24.dp)) { drawCircuitSymbol(kind, tint) }
-                            Text(
-                                text = circuitKindLabel(kind),
-                                color = DesktopTheme.ink,
-                                style = DesktopTheme.label,
-                                maxLines = 1,
-                            )
+                        CircuitPickerCell(kind, kind == currentKind, Modifier.weight(1f)) {
+                            onPickPart(family, kind)
+                            onDismiss()
                         }
                     }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CircuitPickerCell(
+    kind: ShapeKind,
+    picked: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val tint = if (picked) DesktopTheme.ink else DesktopTheme.chromeInk
+    Column(
+        modifier
+            .clip(DesktopTheme.controlShape)
+            .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.controlShape)
+            .border(
+                1.dp,
+                if (picked) DesktopTheme.accent else Color.Transparent,
+                DesktopTheme.controlShape,
+            )
+            .hoverFill(DesktopTheme.controlShape, active = picked)
+            .pointerInput(kind) {
+                detectTapGestures { onClick() }
+            }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(24.dp)) { drawCircuitSymbol(kind, tint) }
+        Text(
+            text = circuitPickerLabel(kind),
+            color = DesktopTheme.ink,
+            style = DesktopTheme.label,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun circuitPickerLabel(kind: ShapeKind): String = when (kind) {
+    ShapeKind.RESISTOR -> "Resistor"
+    ShapeKind.CAPACITOR -> "Capacitor"
+    ShapeKind.INDUCTOR -> "Inductor"
+    ShapeKind.GROUND -> "Ground"
+    ShapeKind.SWITCH_OPEN -> "Switch open"
+    ShapeKind.SWITCH_CLOSED -> "Switch closed"
+    ShapeKind.JUNCTION -> "Junction"
+    ShapeKind.DIODE -> "Diode"
+    ShapeKind.LED -> "LED"
+    ShapeKind.ZENER_DIODE -> "Zener diode"
+    ShapeKind.OPAMP -> "Op-amp"
+    ShapeKind.BJT_NPN -> "BJT NPN"
+    ShapeKind.BJT_PNP -> "BJT PNP"
+    ShapeKind.DC_SOURCE -> "DC source"
+    ShapeKind.CURRENT_SOURCE -> "Current src"
+    ShapeKind.TRANSFORMER -> "Transformer"
+    ShapeKind.AND_GATE -> "AND"
+    ShapeKind.OR_GATE -> "OR"
+    ShapeKind.NOT_GATE -> "NOT"
+    ShapeKind.NAND_GATE -> "NAND"
+    ShapeKind.NOR_GATE -> "NOR"
+    ShapeKind.XOR_GATE -> "XOR"
+    ShapeKind.XNOR_GATE -> "XNOR"
+    ShapeKind.BUFFER_GATE -> "Buffer"
+    else -> circuitKindLabel(kind)
 }
 
 /** Shared helper for a small dropdown chevron badge inside toolbar tool slots. */
