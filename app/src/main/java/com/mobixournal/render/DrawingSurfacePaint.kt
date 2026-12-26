@@ -202,7 +202,7 @@ internal fun DrawingSurfaceView.pageBitmapFor(box: PageBox, tiles: List<PdfTile>
     val defer = deferRaster()
     return when (val bg = box.page.background) {
         is Background.Pdf -> pdfSourceFor(bg)?.let {
-            if (defer || tiles.isNotEmpty()) it.requestCachedOnly(bg.pageNo, width) else it.request(bg.pageNo, width)
+            if (defer || tiles.isNotEmpty()) it.requestCachedOnly(bg.pageNo, width) else it.request(bg.pageNo, width, holder = this)
         }
         is Background.Pixmap -> if (defer) imageSource.requestCachedOnly(bg.filename, width) else imageSource.request(bg.filename, width)
         else -> null
@@ -265,7 +265,7 @@ internal fun DrawingSurfaceView.pdfTilesFor(box: PageBox): List<PdfTile> {
         (y / box.heightPx).coerceIn(0f, 1f),
         ((x + width) / box.widthPx).coerceIn(0f, 1f),
         ((y + height) / box.heightPx).coerceIn(0f, 1f),
-        queueMissing = !deferRaster(),
+        queueMissing = !deferRaster(), holder = this,
     )
 }
 
@@ -275,7 +275,7 @@ internal fun DrawingSurfaceView.pdfTilesFor(box: PageBox): List<PdfTile> {
  */
 internal fun DrawingSurfaceView.retainPdfPins(visible: List<PageBox>) {
     val src = pdfSource ?: return
-    src.retain(visible.mapNotNullTo(HashSet()) { (it.page.background as? Background.Pdf)?.pageNo })
+    src.retain(visible.mapNotNullTo(HashSet()) { (it.page.background as? Background.Pdf)?.pageNo }, holder = this)
 }
 
 /** Warm PDF and ink caches just outside the viewport so scrolling meets filled caches. */

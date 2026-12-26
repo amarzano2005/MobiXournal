@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pdf-raster-source-and-shared-page-cache-split-view"
+title = "Fix PdfRasterSource bounds/closed safety, shared PdfPageCache Split View collisions, and PdfRepairFiles temp race"
+description = "Made PdfRasterSource.pageCount @Volatile, exposed isClosed, changed pageSizePt to nullable checking closed and bounds under renderLock with runCatching, guarded checkSource under reopenLock/renderLock, and called onSourceChanged() after failed reopen close(). Added internal PdfCacheHolders isolating per-holder pins, soft pins, tile memos, latestPageWidth, and latestTileGrid across Split View panes. Updated PdfPageCache to use PdfCacheHolders, CopyOnWriteArraySet page-ready listeners, clearHolder, and pageSizePtOrNull guards. Added CanvasPdfText.bindPdfSource and passed holder = this from DrawingSurfacePaint while delegating DrawingSurfaceView.setPdfSource. Marked PdfRepairFiles assets/directory @Volatile and published repaired copies via unique createTempFile .part files in publishRepairedFile. Verified PdfCacheHoldersTest and PdfRepairFilesTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal PDF raster lifecycle, shared cache Split View isolation, and repair temp-file fixes with no UI surface changes"
+
+[[task]]
 id = "fix-image-normalize-pdf-vector-background-and-element-renderer"
 title = "Fix ImageNormalize double scaling, PdfVectorPainter state balance, isometric culling, ElementRenderer, and writePagePng"
 description = "Extracted ImageNormalize.buildTransformMatrixValues computing ExifTransform in decoded bitmap coordinates to eliminate double downscaling at inSampleSize >= 2. Guarded empty points, clamped variable-width loops, wrapped saveGraphicsState/beginText in try/finally, and recycled bitmaps in PdfVectorPainter. Extracted BackgroundRenderer.isIsometricSegmentVisible fixing operator precedence for off-screen viewWidthPx == 0f / viewHeightPx == 0f callers. Extracted ElementRenderer.formulaFallbackTextSize safe at scale < 0.5714, synchronized failedImages reads/checks under lock, guarded worker.execute against RejectedExecutionException, and switched sync/async image decode inserts to charge-then-insert via BitmapBudget.chargeIfRegistered. Switched DrawingSurfacePaint.writePagePng from async request() to synchronous render(). Verified PdfVectorPainterTest and RenderMathAndGuardsTest."

@@ -25,8 +25,8 @@ object PdfRepairFiles {
     private val cache = HashMap<String, File>()
     private val lock = Any()
 
-    private var assets: AssetManager? = null
-    private var directory: File? = null
+    @Volatile private var assets: AssetManager? = null
+    @Volatile private var directory: File? = null
 
     /** Point the repair at the app's assets and its cache; called once, from the activity's startup. */
     fun configure(assets: AssetManager, directory: File) {
@@ -63,16 +63,25 @@ object PdfRepairFiles {
         PDDocument.load(source).use { document ->
             val repaired = document.pages.sumOf { page -> PdfFontRepair.repair(document, page) { assets.program(it) } }
             if (repaired == 0 || document.numberOfPages == 0) return null
-            directory.mkdirs()
-            val target = File(directory, "$key.pdf")
-            val writing = File(directory, "$key.part")
-            document.save(writing)
+            return publishRepairedFile(directory, key) { document.save(it) }
+        }
+    }
+
+    /** Write a repaired copy through a unique temp file so concurrent callers never collide. */
+    internal fun publishRepairedFile(directory: File, key: String, write: (File) -> Unit): File? {
+        directory.mkdirs()
+        val target = File(directory, "$key.pdf")
+        val writing = File.createTempFile("$key-", ".part", directory)
+        return try {
+            write(writing)
             // A reader must never see a half-written copy: the rename is the publish.
-            if (!writing.renameTo(target)) {
-                writing.delete()
-                return null
+            when {
+                writing.renameTo(target) -> target
+                target.isFile && target.length() > 0L -> target
+                else -> null
             }
-            return target
+        } finally {
+            if (writing.exists()) writing.delete()
         }
     }
 

@@ -57,6 +57,9 @@ internal class CanvasPdfText {
     /** Called on the main thread when a `.mobix` bundled PDF finishes resolving on a worker thread. */
     var onResolvedPdfFile: ((File) -> Unit)? = null
 
+    /** Per-view listener registered with the shared [PdfPageCache] so Split View panes stay independent. */
+    var pdfPageReadyListener: (() -> Unit)? = null
+
     /** Bundled/external asset keys known missing so frames don't retry resolving endlessly. */
     val unavailableAssets = HashSet<String>()
 
@@ -106,6 +109,26 @@ internal class CanvasPdfText {
         val resolveWorker = Executors.newSingleThreadExecutor { r ->
             Thread(r, "mobix-pdf-resolve").apply { isDaemon = true }
         }
+    }
+}
+
+internal fun DrawingSurfaceView.bindPdfSource(source: PdfPageCache?) {
+    // A view holds exactly one claim on its cache ([PdfPageCache.shared] is refcounted), so being
+    // handed the one it already has means giving the surplus claim straight back.
+    if (source === pdfSource) {
+        if (source != null && source.isShared) source.close()
+        return
+    }
+    pdfSource?.let { old ->
+        pdfTextState.pdfPageReadyListener?.let { old.removeOnPageReadyListener(it) }
+        old.clearHolder(this)
+        old.close()
+    }
+    pdfSource = source
+    if (source != null) {
+        val listener = pdfTextState.pdfPageReadyListener
+            ?: { requestRender() }.also { pdfTextState.pdfPageReadyListener = it }
+        source.addOnPageReadyListener(listener)
     }
 }
 

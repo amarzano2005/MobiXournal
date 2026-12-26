@@ -112,24 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-pdf-raster-source-and-shared-page-cache-split-view"
-title = "Fix PdfRasterSource bounds/closed safety, shared PdfPageCache Split View collisions, and PdfRepairFiles temp race"
-description = "In PdfRasterSource.kt, make pageCount @Volatile, expose isClosed, return nullable pageSizePt, check closed and page in 0 until pageCount under renderLock, wrap openPage in runCatching, check closed inside reopenLock/renderLock, and call onSourceChanged() after failed reopen close(). Add internal PdfCacheHolders.kt to track per-holder pins, soft pins, tile memos, latestPageWidth, and latestTileGrid across Split View panes. Update PdfPageCache.kt to use PdfCacheHolders and a CopyOnWriteArraySet of page-ready listeners, plus pageSizePtOrNull guards. Add CanvasPdfText.bindPdfSource and wire holder = this in DrawingSurfacePaint.kt while shrinking DrawingSurfaceView.setPdfSource. In PdfRepairFiles.kt, mark assets and directory @Volatile and publish repaired PDFs via unique createTempFile .part files in publishRepairedFile. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.PdfCacheHoldersTest --tests com.mobixournal.render.PdfRepairFilesTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 83
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-bitmap-budget-accounting-and-protected-keys"]
-targets = ["app/src/main/java/com/mobixournal/render/PdfRasterSource.kt", "app/src/main/java/com/mobixournal/render/PdfPageCache.kt", "app/src/main/java/com/mobixournal/render/PdfRepairFiles.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfacePaint.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-pdf-search-indexing-and-surface-teardown-leaks"
 title = "Fix incremental PDF search staleness, Background.Pdf.pageNo mapping, MlKitInkEngine dispatch, and surface teardown leaks"
 description = "Add AtomicLong revision to PdfTextIndex bumped on setPageWords and lazy loader writes. Update PageTextIndex.find(doc, pdf, ...) to key pdfToken by identity plus revision using equality (==) and map PDF words via Background.Pdf.pageNo; update DesktopSearchEngine.run to pass pdf to pdf.text.revision as pdfToken. Add MlKitInkEngine.removeOnModelReadyListener and dispatch listener callbacks on the main thread (via injectable mainDispatcher for JVM tests). Wrap CanvasSearch default executors in OwnedExecutor, add close() shutting them down, and guard rebuild/ensureIndex/startIndexing against closed and RejectedExecutionException. Add CanvasPdfText.registerSurfaceListeners and teardownSurface to unregister MlKit listener, close CanvasSearch, call setPdfSource(null), and close initialized imageSource on DrawingSurfaceView.onDetachedFromWindow. Verify with :mobix-core:test --tests com.mobixournal.render.PageTextIndexTest --tests com.mobixournal.render.DocumentSearchTest and :app:testGithubDebugUnitTest --tests com.mobixournal.render.CanvasSearchTest --tests com.mobixournal.render.PdfAnalysisJobsTest --tests com.mobixournal.render.MlKitInkEngineListenerTest."

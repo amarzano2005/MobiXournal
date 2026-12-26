@@ -41,15 +41,21 @@ internal class PdfRasterSource(
      * The renderer is unusable after [close], but the count stays meaningful. Re-read when the
      * source file is replaced ([checkSource]) — the new PDF may have a different page count.
      */
+    @Volatile
     var pageCount: Int = renderer.pageCount
         private set
 
-    /** Page [i]'s (width, height) in points (1/72"), the same unit `.xopp` uses. */
-    fun pageSizePt(i: Int): Pair<Double, Double> {
-        val size = synchronized(renderLock) {
-            renderer.openPage(i).use { Pair(it.width.toDouble(), it.height.toDouble()) }
+    val isClosed: Boolean get() = closed
+
+    /** Page [i]'s (width, height) in points (1/72"), or null if closed or out of bounds. */
+    fun pageSizePt(i: Int): Pair<Double, Double>? {
+        if (closed) return null
+        return synchronized(renderLock) {
+            if (closed || i !in 0 until pageCount) return null
+            runCatching {
+                renderer.openPage(i).use { Pair(it.width.toDouble(), it.height.toDouble()) }
+            }.getOrNull()
         }
-        return size
     }
 
     /** Timestamp of the last stat check so per-frame paint() avoids redundant filesystem syscalls. */
@@ -65,12 +71,14 @@ internal class PdfRasterSource(
         val nowNanos = System.nanoTime()
         if (nowNanos - lastCheckNanos < SOURCE_CHECK_INTERVAL_NS) return
         synchronized(reopenLock) {
+            if (closed) return
             if (nowNanos - lastCheckNanos < SOURCE_CHECK_INTERVAL_NS) return
             lastCheckNanos = nowNanos
             val now = Stamp(source)
             if (now == stamp) return
             try {
                 synchronized(renderLock) {
+                    if (closed) return
                     renderer.close()
                     descriptor.close()
                     renderFile = chooseRenderFile(source)
@@ -81,9 +89,11 @@ internal class PdfRasterSource(
                 }
             } catch (e: Exception) {
                 // The replacement isn't a readable PDF (or vanished). Surface it as "no background"
-                // rather than blank white pages: close makes every later call return null.
+                // rather than blank white pages: close makes every later call return null, and
+                // notifying the cache clears stale sizes/bitmaps.
                 android.util.Log.w("PdfRasterSource", "reopen of ${renderFile.name} failed", e)
                 close()
+                onSourceChanged()
                 return
             }
             onSourceChanged()
@@ -107,25 +117,27 @@ internal class PdfRasterSource(
     ): Bitmap? {
         if (closed) return null
         val bmp = synchronized(renderLock) {
-            if (closed) return null
-            renderer.openPage(page).use { p ->
-                if (p.width <= 0 || p.height <= 0) return null
-                if (tileCol < 0) {
-                    return@use newBitmap(fullW, fullH)?.also { p.render(it, null, null, MODE) }
+            if (closed || page !in 0 until pageCount) return null
+            runCatching {
+                renderer.openPage(page).use { p ->
+                    if (p.width <= 0 || p.height <= 0) return null
+                    if (tileCol < 0) {
+                        return@use newBitmap(fullW, fullH)?.also { p.render(it, null, null, MODE) }
+                    }
+                    val x = tileCol * TILE_PX
+                    val y = tileRow * TILE_PX
+                    val w = minOf(TILE_PX, fullW - x)
+                    val h = minOf(TILE_PX, fullH - y)
+                    if (w <= 0 || h <= 0) return null
+                    // Scale the page to the full grid size, then slide this cell's origin to (0,0) so the
+                    // tile is rendered 1:1 — no upscaling of an already-rasterised bitmap anywhere.
+                    val m = Matrix().apply {
+                        setScale(fullW.toFloat() / p.width, fullH.toFloat() / p.height)
+                        postTranslate(-x.toFloat(), -y.toFloat())
+                    }
+                    newBitmap(w, h)?.also { p.render(it, null, m, MODE) }
                 }
-                val x = tileCol * TILE_PX
-                val y = tileRow * TILE_PX
-                val w = minOf(TILE_PX, fullW - x)
-                val h = minOf(TILE_PX, fullH - y)
-                if (w <= 0 || h <= 0) return null
-                // Scale the page to the full grid size, then slide this cell's origin to (0,0) so the
-                // tile is rendered 1:1 — no upscaling of an already-rasterised bitmap anywhere.
-                val m = Matrix().apply {
-                    setScale(fullW.toFloat() / p.width, fullH.toFloat() / p.height)
-                    postTranslate(-x.toFloat(), -y.toFloat())
-                }
-                newBitmap(w, h)?.also { p.render(it, null, m, MODE) }
-            }
+            }.getOrNull()
         }
         return bmp
     }

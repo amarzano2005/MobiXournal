@@ -803,20 +803,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * Supply the PDF whose pages back this document's `pdf` backgrounds (set on import), or null to
      * clear it (opening a plain `.xopp`). Closes any previously-held rasteriser.
      */
-    fun setPdfSource(source: PdfPageCache?) {
-        // A view holds exactly one claim on its cache ([PdfPageCache.shared] is refcounted), so being
-        // handed the one it already has means giving the surplus claim straight back.
-        if (source === pdfSource) {
-            if (source != null && source.isShared) source.close()
-            return
-        }
-        pdfSource?.onPageReady = null
-        pdfSource?.close()
-        pdfSource = source
-        // Rasterisation runs on a worker; redraw once a sharper page lands. A pan can land a dozen
-        // tiles in one frame's time, so the redraws are coalesced into a single pass.
-        source?.onPageReady = { requestRender() }
-    }
+    fun setPdfSource(source: PdfPageCache?) = bindPdfSource(source)
 
     /**
      * Supply the local copy of each `pixmap` background's picture, keyed by the reference the

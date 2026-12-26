@@ -49,38 +49,46 @@ class PdfPageCache(
      * request (reuse the memoised tile list) from one whose answer may have grown.
      */
     private var generation = 0
-    /** Last tile list handed out per page, valid while grid and [generation] are unchanged. */
-    private val tileMemo = HashMap<Int, TileMemo>()
-
     /**
-     * The tile cells covering the viewport right now, per page. Eviction skips these: without it a
-     * high zoom whose visible tiles plus prefetch ring outgrow [budget] evicts the very tiles being
-     * drawn, so the next frame falls back to the upscaled whole-page bitmap, re-queues them, and the
-     * page flickers between blurry and sharp forever. Kept flat in [pinnedKeys] so the eviction loop
-     * tests membership once per candidate. Pruned by [retain] as pages leave the viewport.
+     * Per-holder pins, memos, and active zoom levels so Split View panes sharing this cache do not
+     * unpin or cancel each other's visible pages and tiles.
      */
-    private val pinnedByPage = HashMap<Int, Set<Key>>()
-    private val pinnedKeys = HashSet<Key>()
-    private val softPinnedByPage = HashMap<Int, Set<Key>>()
-    private val softPinnedKeys = HashSet<Key>()
+    private val holders = PdfCacheHolders()
     private val sizes = HashMap<Int, Pair<Double, Double>>()
-    private val latestPageWidth = HashMap<Int, Int>()
-    private val latestTileGrid = HashMap<Int, TileGrid>()
+    private val pageReadyListeners = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
 
     /** Invoked (on the worker thread) whenever a newly rasterised page enters the cache. */
     @Volatile var onPageReady: (() -> Unit)? = null
 
+    fun addOnPageReadyListener(listener: () -> Unit) {
+        pageReadyListeners.add(listener)
+    }
+
+    fun removeOnPageReadyListener(listener: () -> Unit) {
+        pageReadyListeners.remove(listener)
+    }
+
+    fun clearHolder(holder: Any) {
+        synchronized(lock) { holders.clearHolder(holder) }
+    }
+
     /** The page count from the underlying PDF. */
     val pageCount: Int get() = rasterSource.pageCount
 
-    /** Page [i]'s (width, height) in points (1/72"), the same unit `.xopp` uses. */
-    fun pageSizePt(i: Int): Pair<Double, Double> {
+    private fun pageSizePtOrNull(i: Int): Pair<Double, Double>? {
         rasterSource.checkSource { synchronized(lock) { discardAll() } }
+        if (closed || rasterSource.isClosed || i !in 0 until pageCount) return null
         synchronized(lock) { sizes[i] }?.let { return it }
-        val size = rasterSource.pageSizePt(i)
-        synchronized(lock) { sizes[i] = size }
+        val size = rasterSource.pageSizePt(i) ?: return null
+        synchronized(lock) {
+            if (!closed && !rasterSource.isClosed) sizes[i] = size
+        }
         return size
     }
+
+    /** Page [i]'s (width, height) in points (1/72"), falling back to A4 if closed or out of range. */
+    fun pageSizePt(i: Int): Pair<Double, Double> =
+        pageSizePtOrNull(i) ?: (DrawingSurfaceDefaults.A4_WIDTH_PT to DrawingSurfaceDefaults.A4_HEIGHT_PT)
 
     /**
      * The best whole-page bitmap available for page [i] at [targetWidthPx]. An exact-bucket hit is
@@ -89,34 +97,31 @@ class PdfPageCache(
      * background. In tile mode, tiles own high-resolution sharpness and whole-page rasters are
      * never queued. Null if out of range or closed.
      */
-    fun request(i: Int, targetWidthPx: Int): Bitmap? {
+    fun request(i: Int, targetWidthPx: Int, holder: Any = DEFAULT_HOLDER): Bitmap? {
         if (targetWidthPx <= 0 || i < 0) return null
-        rasterSource.checkSource { synchronized(lock) { discardAll() } }
-        if (closed || i >= pageCount) return null
-        val (pw, ph) = pageSizePt(i)
+        val (pw, ph) = pageSizePtOrNull(i) ?: return null
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
         val inTileMode = PdfTileGeometry.tileScale(pw, ph, budget, targetWidthPx) != null
         synchronized(lock) {
-            latestPageWidth[i] = key.width
+            holders.setPageWidth(holder, i, key.width)
             if (inTileMode) return cache[key] ?: nearest(i, key.width)
-            latestTileGrid.remove(i)
-            if (softPinnedByPage.remove(i) != null) rebuildSoftPinned()
+            holders.clearTileMode(holder, i)
             cache[key]?.let {
-                pinWholePage(i, key)
+                holders.pinWholePage(holder, i, key)
                 return it
             }
             enqueue(key, priority = true)
             val fallbackWidth = nearestWidth(i, key.width) ?: return null
             val fallbackKey = Key(i, fallbackWidth)
-            pinWholePage(i, fallbackKey)
+            holders.pinWholePage(holder, i, fallbackKey)
             return cache[fallbackKey]
         }
     }
 
     /** Return the best already-cached bitmap for page [i] without queuing new background raster work. */
     fun requestCachedOnly(i: Int, targetWidthPx: Int): Bitmap? {
-        if (targetWidthPx <= 0 || i < 0 || closed || i >= pageCount) return null
-        val (pw, ph) = pageSizePt(i)
+        if (targetWidthPx <= 0 || i < 0 || closed || rasterSource.isClosed || i >= pageCount) return null
+        val (pw, ph) = pageSizePtOrNull(i) ?: return null
         val width = PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx)
         synchronized(lock) { return nearest(i, width) }
     }
@@ -136,11 +141,10 @@ class PdfPageCache(
         visRight: Float,
         visBottom: Float,
         queueMissing: Boolean = true,
+        holder: Any = DEFAULT_HOLDER,
     ): List<PdfTile> {
         if (targetWidthPx <= 0 || i < 0) return emptyList()
-        rasterSource.checkSource { synchronized(lock) { discardAll() } }
-        if (closed || i >= pageCount) return emptyList()
-        val (pw, ph) = pageSizePt(i)
+        val (pw, ph) = pageSizePtOrNull(i) ?: return emptyList()
         val wholeW = PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx)
         val scale = PdfTileGeometry.tileScale(pw, ph, budget, targetWidthPx) ?: return emptyList()
         val maxTileBytes = (budget.totalBytes * PdfTileGeometry.VISIBLE_TILE_SHARE).toLong()
@@ -148,12 +152,12 @@ class PdfPageCache(
             pw, ph, scale, wholeW, visLeft, visTop, visRight, visBottom, maxTileBytes,
         ) ?: return emptyList()
         synchronized(lock) {
-            if (queueMissing) latestTileGrid[i] = grid
-            val memo = tileMemo[i]
+            if (queueMissing) holders.setTileGrid(holder, i, grid)
+            val memo = holders.getTileMemo(holder, i)
             if (memo != null && memo.matches(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing)) {
                 val cellCount = (grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1)
                 val complete = memo.tiles.size >= cellCount && memo.tiles.none { it.isStandIn }
-                pin(i, grid, memo.standInGrid, keepWholePage = !complete, wholeTargetWidth = wholeW)
+                pin(holder, i, grid, memo.standInGrid, keepWholePage = !complete, wholeTargetWidth = wholeW)
                 return memo.tiles
             }
             val exact = ArrayList<PdfTile>((grid.c1 - grid.c0 + 1) * (grid.r1 - grid.r0 + 1))
@@ -177,11 +181,15 @@ class PdfPageCache(
                 }
             } else null
             val tiles = if (standInGrid != null) collectStandInTiles(i, standInGrid).also { it.addAll(exact) } else exact
-            pin(i, grid, standInGrid, keepWholePage = missing > 0, wholeTargetWidth = wholeW)
+            pin(holder, i, grid, standInGrid, keepWholePage = missing > 0, wholeTargetWidth = wholeW)
             if (queueMissing && budget.used() < budget.totalBytes * PREFETCH_HEADROOM) {
                 queued += prefetchRing(i, grid, queued)
             }
-            tileMemo[i] = TileMemo(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing, tiles, standInGrid)
+            holders.putTileMemo(
+                holder,
+                i,
+                TileMemo(grid.scale, grid.c0, grid.c1, grid.r0, grid.r1, generation, queueMissing, tiles, standInGrid),
+            )
             return tiles
         }
     }
@@ -221,20 +229,19 @@ class PdfPageCache(
         return count
     }
 
-    /** Caller holds [lock]. Hard-pin page [i]'s whole-page bitmap while not in tile mode. */
-    private fun pinWholePage(i: Int, wholeKey: Key) {
-        val keys = setOf(wholeKey)
-        if (pinnedByPage[i] == keys) return
-        pinnedByPage[i] = keys
-        rebuildPinned()
-    }
-
     /**
      * Caller holds [lock]. Hard-pin page [i]'s visible exact tiles and soft-pin any stand-in tiles
      * or whole-page fallback. Touches soft keys BEFORE exact tiles so exact tiles remain freshest
      * in LRU order.
      */
-    private fun pin(i: Int, grid: TileGrid, standInGrid: TileGrid?, keepWholePage: Boolean, wholeTargetWidth: Int) {
+    private fun pin(
+        holder: Any,
+        i: Int,
+        grid: TileGrid,
+        standInGrid: TileGrid?,
+        keepWholePage: Boolean,
+        wholeTargetWidth: Int,
+    ) {
         val soft = HashSet<Key>()
         if (keepWholePage) {
             nearestWidth(i, wholeTargetWidth)?.let { w ->
@@ -255,46 +262,22 @@ class PdfPageCache(
             hard += key
             cache[key]
         }
-        if (pinnedByPage[i] != hard) {
-            pinnedByPage[i] = hard
-            rebuildPinned()
-        }
-        val changedSoft = if (soft.isEmpty()) softPinnedByPage.remove(i) != null
-        else if (softPinnedByPage[i] != soft) { softPinnedByPage[i] = soft; true } else false
-        if (changedSoft) rebuildSoftPinned()
-    }
-
-    /** Caller holds [lock]. */
-    private fun rebuildPinned() {
-        pinnedKeys.clear()
-        for (keys in pinnedByPage.values) pinnedKeys += keys
-    }
-
-    /** Caller holds [lock]. */
-    private fun rebuildSoftPinned() {
-        softPinnedKeys.clear()
-        for (keys in softPinnedByPage.values) softPinnedKeys += keys
+        holders.pinTiles(holder, i, hard, soft)
     }
 
     /**
-     * Drop the pins of pages that have left the viewport. Call once per frame with the pages being
-     * drawn (matching [PdfPageCache.requestTiles]'s page numbering); without it a scroll would leave
-     * every page it passed pinned and eviction would have nothing left to reclaim.
+     * Drop the pins of pages that have left the viewport for [holder]. Call once per frame with
+     * the pages being drawn (matching [PdfPageCache.requestTiles]'s page numbering).
      */
-    fun retain(pages: Set<Int>) {
-        synchronized(lock) {
-            if (pinnedByPage.keys.retainAll(pages)) rebuildPinned()
-            if (softPinnedByPage.keys.retainAll(pages)) rebuildSoftPinned()
-        }
+    fun retain(pages: Set<Int>, holder: Any = DEFAULT_HOLDER) {
+        synchronized(lock) { holders.retain(holder, pages) }
     }
 
     /** Queue page [i] at [targetWidthPx] for background rasterisation if it isn't cached already. */
     fun prefetch(i: Int, targetWidthPx: Int) {
         if (targetWidthPx <= 0 || i < 0) return
-        rasterSource.checkSource { synchronized(lock) { discardAll() } }
-        if (closed || i >= pageCount) return
         if (budget.used() >= budget.totalBytes * PREFETCH_HEADROOM) return
-        val (pw, ph) = pageSizePt(i)
+        val (pw, ph) = pageSizePtOrNull(i) ?: return
         if (PdfTileGeometry.tileScale(pw, ph, budget, targetWidthPx) != null) return
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
         synchronized(lock) {
@@ -307,9 +290,7 @@ class PdfPageCache(
     /** Rasterise page [i] at [targetWidthPx] synchronously (used off the drawing path, e.g. tests). */
     fun render(i: Int, targetWidthPx: Int): Bitmap? {
         if (targetWidthPx <= 0 || i < 0) return null
-        rasterSource.checkSource { synchronized(lock) { discardAll() } }
-        if (closed || i >= pageCount) return null
-        val (pw, ph) = pageSizePt(i)
+        val (pw, ph) = pageSizePtOrNull(i) ?: return null
         val key = Key(i, PdfTileGeometry.rasterWidth(pw, ph, budget, targetWidthPx))
         synchronized(lock) { cache[key]?.let { return it } }
         return produce(key)
@@ -320,28 +301,11 @@ class PdfPageCache(
         pageWidths.clear()
         tileScaleCounts.clear()
         tileScales.clear()
-        tileMemo.clear()
-        pinnedByPage.clear()
-        pinnedKeys.clear()
-        softPinnedByPage.clear()
-        softPinnedKeys.clear()
+        holders.clearAll()
         sizes.clear()
-        latestPageWidth.clear()
-        latestTileGrid.clear()
     }
 
-    override fun stale(key: Key): Boolean {
-        if (super.stale(key)) return true
-        if (!key.tiled) {
-            if (latestTileGrid.containsKey(key.page)) return true
-            val wanted = latestPageWidth[key.page]
-            return wanted != null && wanted != key.width
-        }
-        val grid = latestTileGrid[key.page] ?: return true
-        return key.width != grid.scale ||
-            key.col !in (grid.c0 - 1)..(grid.c1 + 1) ||
-            key.row !in (grid.r0 - 1)..(grid.r1 + 1)
-    }
+    override fun stale(key: Key): Boolean = super.stale(key) || holders.isStale(key)
 
     /** Caller holds [lock]. Approximate byte footprint of [key] for prefetch headroom gating. */
     private fun estimatedBytes(key: Key): Long {
@@ -367,11 +331,12 @@ class PdfPageCache(
 
     override fun announce() {
         onPageReady?.invoke()
+        for (listener in pageReadyListeners) listener()
     }
 
     override fun produce(key: Key): Bitmap? {
-        if (closed || key.page >= pageCount) return null
-        val (pw, ph) = pageSizePt(key.page)
+        if (closed || rasterSource.isClosed || key.page >= pageCount) return null
+        val (pw, ph) = pageSizePtOrNull(key.page) ?: return null
         val fullW = key.width
         val fullH = (fullW.toLong() * ph / pw).toInt().coerceAtLeast(1)
         val bmp = if (!key.tiled) {
@@ -449,14 +414,11 @@ class PdfPageCache(
         }
     }
 
-    /**
-     * Caller holds [lock]. The tiles on screen right now survive eviction's first pass — see
-     * [pinnedByPage] for what happens when they don't.
-     */
-    override fun spared(key: Key) = key in pinnedKeys
+    /** Caller holds [lock]. The tiles on screen right now survive eviction's first pass. */
+    override fun spared(key: Key) = holders.isPinned(key)
 
     /** Caller holds [lock]. Stand-ins and whole-page fallbacks yield before [spared] visible entries. */
-    override fun softSpared(key: Key) = key in softPinnedKeys
+    override fun softSpared(key: Key) = holders.isSoftPinned(key)
 
     /**
      * How many holders this instance has, for the shared instances handed out by [shared]. Only
@@ -486,6 +448,8 @@ class PdfPageCache(
     }
 
     companion object {
+        private val DEFAULT_HOLDER = Any()
+
         /** Live shared caches by absolute PDF path — see [shared]. Guarded by its own monitor. */
         private val registry = HashMap<String, PdfPageCache>()
 
