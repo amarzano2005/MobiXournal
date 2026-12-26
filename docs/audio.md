@@ -76,7 +76,10 @@ shade's Stop ends it wherever it was started, and closing its tab finishes it.
   not closed — so resuming costs no new file and no gap. **The service outlives nobody**: it answers
   `START_STICKY` so a recording survives the app leaving the screen, but a sticky restart after the
   process was killed arrives with a null intent and the take died with that process, so the service stops
-  itself (`START_NOT_STICKY`) instead of lingering with no notification.
+  itself (`START_NOT_STICKY`) instead of lingering with no notification. Stopping from the editor or
+  teardown calls `stopService` rather than `startService`, so tapping Stop from the shade in the
+  background never throws `IllegalStateException`, and recording and playback are mutually exclusive
+  (starting a take stops active playback, while playback is blocked during recording).
 - **Standalone export (`AudioStandaloneExporter`)** — an option (`saveStandaloneAudio` in settings and the
   audio pop-up) that exports an independent copy of each completed recording into the device's public
   `Music/MobiXournal` or `Recordings/MobiXournal` collection via MediaStore. **What leaves is `.m4a`,

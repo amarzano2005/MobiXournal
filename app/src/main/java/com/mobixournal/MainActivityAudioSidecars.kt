@@ -8,12 +8,27 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 
 /** SAF listing/copying and audio discovery must not run in an open-document callback on main. */
-internal fun MainActivity.syncAudioSidecars(export: Boolean) {
+internal fun MainActivity.syncAudioSidecars(export: Boolean, targetTabId: String? = null) {
     val folder = audioFolder ?: return
-    val document = surface?.toDocument() ?: return
-    val owner = pane.tabs.active?.id
+    val resolved = if (targetTabId == null) {
+        val doc = surface?.toDocument() ?: return
+        pane.tabs.active?.id to doc
+    } else {
+        val ownerPane = panes.firstOrNull { p -> p.tabs.tabs.any { it.id == targetTabId } } ?: return
+        val ownerTab = ownerPane.tabs.tabs.firstOrNull { it.id == targetTabId } ?: return
+        val doc = if (ownerPane.tabs.active?.id == targetTabId) {
+            ownerPane.surface?.toDocument() ?: ownerTab.document
+        } else {
+            ownerTab.document
+        }
+        targetTabId to doc
+    }
+    val owner = resolved.first
+    val document = resolved.second
     val recording = audio.currentFile
-    audioWork.activate(owner)
+    if (!export || owner == pane.tabs.active?.id) {
+        audioWork.activate(owner)
+    }
     audioWork.sidecars = lifecycleScope.launch {
         val job = currentCoroutineContext()
         try {

@@ -112,26 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-audio-service-background-stop-leaks-owner-and-mutex"
-title = "Fix AudioRecordingService background stop crash, leaks, owner sidecar sync, and record/play mutex"
-description = """
-Fix AudioRecordingService background stop IllegalStateException by calling stopService instead of startService in AudioRecordingService.stop(), release wake lock and stopSelf when startForeground fails, add @Volatile + clearCallbacks() wired from MainActivityAudio.detachAudio() and stopRecordingTake(), clear AudioSeekIndex on teardown, route pushAudioSidecars(owner) to the owning tab/document instead of the visible tab, enforce record/play mutual exclusion in AudioSession and MainActivityAudio, guard Opus attempts with OpusAudioRecorder.isAvailable (deleting 0-byte orphan targets on failed start), and update docs/audio.md.
-
-Verify: ./gradlew.bat :app:testGithubDebugUnitTest --tests "com.mobixournal.audio.*" --tests "com.mobixournal.SourceStructureTest" --tests "com.mobixournal.DocsGuardTest""""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 90
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/audio/AudioRecordingService.kt", "app/src/main/java/com/mobixournal/MainActivityAudio.kt", "app/src/main/java/com/mobixournal/MainActivityAudioSidecars.kt", "app/src/main/java/com/mobixournal/audio/AudioSession.kt", "docs/audio.md"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift"
 title = "Fix Opus/AAC/WAV recorder EOS, PCM chunking, lifecycle races, finalizing gate, and WavWriter drift"
 description = """

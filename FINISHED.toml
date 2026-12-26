@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-audio-service-background-stop-leaks-owner-and-mutex"
+title = "Fix AudioRecordingService background stop crash, leaks, owner sidecar sync, and record/play mutex"
+description = "Replaced context.startService with runCatching stopService in AudioRecordingService.stop() to eliminate background ACTION_STOP IllegalStateException; released WakeLock and stopped self on startForeground failure via handleStartForegroundFailure(); added @Volatile callbacks and clearCallbacks() invoked from MainActivityAudio.detachAudio() and stopRecordingTake() (alongside AudioSeekIndex.clear()); routed pushAudioSidecars(owner) and syncAudioSidecars(export, targetTabId) to the owning tab document without clobbering active audioWork owner; enforced record/play mutual exclusion across AudioSession and MainActivityAudio; gated Opus attempts on OpusAudioRecorder.isAvailable and deleted 0-byte orphan targets on failed start; updated docs/audio.md; added AudioRecordingServiceTest. Verified :app:testGithubDebugUnitTest audio + SourceStructureTest + DocsGuardTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: Android audio service lifecycle, sidecar owner routing, and record/play mutual exclusion without UI visual changes"
+
+[[task]]
 id = "scope-android-audio-recording-and-storage-bugs"
 title = "Scope (Wave 6): AudioRecordingService crash/leaks, Opus/AAC/WAV codecs, and audio storage races"
 description = "Investigated Android audio service, MediaCodec/WAV recorders, and audio storage concurrency and broke into 3 atomic tasks: fix-audio-service-background-stop-leaks-owner-and-mutex, fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift, and fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index."

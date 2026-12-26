@@ -87,6 +87,12 @@ class AudioRecordingService : Service() {
             isRunning = true
         }.onFailure { err ->
             android.util.Log.e("AudioRecordingService", "Failed to startForeground", err)
+            handleStartForegroundFailure {
+                releaseWakeLock()
+                isRunning = false
+                paused = false
+                stopSelf()
+            }
         }
     }
 
@@ -161,10 +167,23 @@ class AudioRecordingService : Service() {
             private set
 
         /** Callback invoked when the user taps "Stop" on the persistent notification. */
+        @Volatile
         var onStopRequested: (() -> Unit)? = null
 
         /** Callback invoked when the user taps Pause/Resume on the persistent notification. */
+        @Volatile
         var onPauseRequested: (() -> Unit)? = null
+
+        /** Clear notification callbacks so a destroyed Activity is never retained statically. */
+        fun clearCallbacks() {
+            onStopRequested = null
+            onPauseRequested = null
+        }
+
+        /** Run cleanup when [startForeground] fails so wake lock and service never leak. */
+        internal fun handleStartForegroundFailure(onCleanup: () -> Unit) {
+            onCleanup()
+        }
 
         fun start(context: Context, startTimeMs: Long = System.currentTimeMillis()) {
             val intent = Intent(context, AudioRecordingService::class.java).apply {
@@ -183,10 +202,9 @@ class AudioRecordingService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, AudioRecordingService::class.java).apply {
-                action = ACTION_STOP
+            runCatching {
+                context.stopService(Intent(context, AudioRecordingService::class.java))
             }
-            context.startService(intent)
         }
 
         /**

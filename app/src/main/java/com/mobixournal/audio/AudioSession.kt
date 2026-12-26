@@ -132,19 +132,26 @@ class AudioSession(
      */
     fun startRecording(compressed: Boolean = false): String? {
         if (isRecording) return currentFile
+        stopPlayback()
         if (compressed) {
-            val opusName = audioFileName(clock(), extension = OpusAudioRecorder.CONTAINER_SUFFIX)
-            if (opus.start(store.local(opusName))) {
-                currentFile = opusName
-                onStateChanged?.invoke()
-                return opusName
+            if (OpusAudioRecorder.isAvailable) {
+                val opusName = audioFileName(clock(), extension = OpusAudioRecorder.CONTAINER_SUFFIX)
+                val opusTarget = store.local(opusName)
+                if (opus.start(opusTarget)) {
+                    currentFile = opusName
+                    onStateChanged?.invoke()
+                    return opusName
+                }
+                if (opusTarget.isFile && opusTarget.length() == 0L) opusTarget.delete()
             }
             val aacName = audioFileName(clock(), extension = AacAudioRecorder.CONTAINER_SUFFIX)
-            if (aac.start(store.local(aacName))) {
+            val aacTarget = store.local(aacName)
+            if (aac.start(aacTarget)) {
                 currentFile = aacName
                 onStateChanged?.invoke()
                 return aacName
             }
+            if (aacTarget.isFile && aacTarget.length() == 0L) aacTarget.delete()
         }
         val name = audioFileName(clock())
         if (!wav.start(store.local(name))) return null
@@ -232,9 +239,13 @@ class AudioSession(
     fun bundleableRecording(name: String): File? =
         AudioBundleRule.bundleable(name, currentFile, isRecording, recordingFile(name))
 
-    suspend fun preparePlayback(ref: AudioRef): Boolean = player.prepare(store.local(ref.filename), ref.startMs)
+    suspend fun preparePlayback(ref: AudioRef): Boolean {
+        if (isRecording) return false
+        return player.prepare(store.local(ref.filename), ref.startMs)
+    }
 
     fun playPrepared(ref: AudioRef): Boolean {
+        if (isRecording) return false
         val playing = player.playPrepared(store.local(ref.filename), ref.startMs)
         nowPlaying = ref.filename.takeIf { playing }
         return playing
@@ -246,6 +257,7 @@ class AudioSession(
      * leave things. To carry on from a held position instead, [resume].
      */
     fun play(ref: AudioRef): Boolean {
+        if (isRecording) return false
         val playing = player.play(store.local(ref.filename), ref.startMs)
         nowPlaying = ref.filename.takeIf { playing }
         return playing
@@ -266,6 +278,7 @@ class AudioSession(
 
     /** Sound the clip that is on again from where it is held; false when none is on. */
     fun resume(): Boolean {
+        if (isRecording) return false
         val name = nowPlaying ?: return false
         val playing = player.resume()
         nowPlaying = name.takeIf { playing }

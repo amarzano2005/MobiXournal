@@ -11,6 +11,7 @@ import android.view.Choreographer
 import androidx.core.content.ContextCompat
 import com.mobixournal.audio.AudioRecordingService
 import com.mobixournal.audio.AudioRef
+import com.mobixournal.audio.AudioSeekIndex
 import com.mobixournal.audio.AudioSession
 import com.mobixournal.audio.AudioWaveformExtractor
 import com.mobixournal.audio.WavWriter
@@ -53,6 +54,7 @@ internal fun MainActivity.attachAudio(view: DrawingSurfaceView, p: EditorPane = 
     view.onAudioTap = { ref ->
         when {
             ref == null -> Unit
+            audio.isRecording -> toast("Stop the active recording before playing audio")
             else -> {
                 withPreparedAudio(ref) {
                     if (!audio.playPrepared(ref)) toast("Recording not found: ${ref.filename}") else {
@@ -81,6 +83,10 @@ internal fun MainActivity.scrollToAudioTimestamp(ms: Int) {
 }
 
 internal fun MainActivity.scrubTo(ms: Int) {
+    if (audio.isRecording) {
+        toast("Stop the active recording before playing audio")
+        return
+    }
     if (audio.nowPlaying == null) {
         withAudioCandidate(preparePlayer = true) { candidate ->
             if (candidate != null) {
@@ -129,6 +135,9 @@ internal fun MainActivity.detachAudio() {
     audioWork.cancel()
     karaokeDriver?.stop()
     karaokeDriver = null
+    AudioRecordingService.clearCallbacks()
+    AudioRecordingService.stop(this)
+    AudioSeekIndex.clear()
     // A recording torn down with the activity must not leave the `.m4a` encoder running: the tap is
     // finalised first, so whatever was captured is still a playable file.
     endStandaloneExport()
@@ -181,9 +190,13 @@ internal fun MainActivity.audioUiState(): AudioUiState {
         onToggleRecord = ::toggleRecording,
         onTogglePauseRecord = ::togglePauseRecording,
         onResume = {
-            audio.resume()
-            surface?.let { followRecording(it) }
-            audioTick.value++
+            if (audio.isRecording) {
+                toast("Stop the active recording before playing audio")
+            } else {
+                audio.resume()
+                surface?.let { followRecording(it) }
+                audioTick.value++
+            }
         },
         onPause = {
             audio.pausePlayback()
@@ -277,6 +290,7 @@ internal fun MainActivity.toggleRecording() {
  * tab on screen instead of the one it was recorded in is exactly the confusion this rule removes.
  */
 internal fun MainActivity.stopRecordingTake() {
+    AudioRecordingService.clearCallbacks()
     AudioRecordingService.stop(this)
     val owner = recordingTabId
     val file = audio.stopRecording()
@@ -311,7 +325,7 @@ internal fun MainActivity.stopRecordingTake() {
     } else {
         discardStandaloneExport(standaloneTap)
     }
-    pushAudioSidecars()
+    pushAudioSidecars(owner)
     audioTick.value++
 }
 
@@ -338,6 +352,9 @@ internal fun MainActivity.beginRecording() {
     // compressed stream, while a `.xopp` records the WAV sidecar the desktop plays
     // (`docs/audio.md`). A `.mobix` whose device cannot encode Opus records WAV too.
     requestNotificationPermissionIfNecessary()
+    audioWork.cancelPlayback()
+    karaokeDriver?.stop()
+    miniPlayerVisible.value = false
     val name = audio.startRecording(compressed = saveFormat == SaveFormat.MOBIX)
     if (name != null) {
         // The take is this tab's from its first sample: the id is what every later stamp and the stop
@@ -380,13 +397,18 @@ internal fun MainActivity.adoptAudioFolder(uri: Uri) {
 internal fun MainActivity.pullAudioSidecars() = syncAudioSidecars(export = false)
 
 /** Copy the sidecars the open document references into the nominated folder, beside the .xopp. */
-internal fun MainActivity.pushAudioSidecars() = syncAudioSidecars(export = true)
+internal fun MainActivity.pushAudioSidecars(targetTabId: String? = null) =
+    syncAudioSidecars(export = true, targetTabId = targetTabId)
 
 /**
  * Play audio autonomously without requiring the user to tap a specific stroke on the page,
  * or toggle pause/resume if playback is already active.
  */
 internal fun MainActivity.playAutonomousAudio() {
+    if (audio.isRecording) {
+        toast("Stop the active recording before playing audio")
+        return
+    }
     if (audio.isPlaying) {
         audio.pausePlayback()
         audioTick.value++
