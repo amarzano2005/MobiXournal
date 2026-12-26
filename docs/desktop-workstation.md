@@ -29,8 +29,8 @@ What it does today:
   one page**, with `Ctrl + B` remembered per document (`DesktopSidebar`) — the page alone on the
   true-black desk, and a 24 dp status bar with the page counter, the zoom, the fit mode, the pen stream, the
   display's refresh rate with its frame budget (`120 Hz · 8.3 ms frame`) and the container. The chrome is the **Classic GTK3 palette** (`DesktopTheme`, dark-first with light parity, unified `4 dp` corners,
-  raised bevel controls): a `24 dp` classic **menu bar** (`File / Edit / View / Page / Tools / Help`;
-  `DesktopMenuBar.kt`), a compact **tab strip** (`TabStrip.kt`, `TabContextMenu.kt`), a `2-row` (`64 dp`) or
+  raised bevel controls): a `32 dp` unified **title and menu bar** (`File / Edit / View / Page / Tools / Help`,
+  Find pill, and Preferences gear on `bandAlt`; `DesktopMenuBar.kt`, `DesktopCustomTitleBar.kt`), a compact **tab strip** (`TabStrip.kt`, `TabContextMenu.kt`), a `2-row` (`64 dp`) or
   `1-row` (`32 dp`) horizontal **toolbar** (`DesktopToolbar.kt`, no vertical left tool rail), a full-width
   `34 dp` **docked find bar** (`HeaderSearch.kt` — `DockedFindBar`), a resizable **`Pages | Layers | Bookmarks`**
   sidebar (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`), a `340 dp` **STEM inspector**
@@ -38,8 +38,8 @@ What it does today:
   shadow, slim `10 dp` canvas scrollbars (`PageCanvasScrollbars.kt`), HiDPI-scaled tool cursor (`DesktopCursor.kt`,
   `PageCanvas.kt`), and a `26 dp` linked **status bar** (`DesktopStatus.kt`, `DesktopStatusControls.kt`,
   `display.frameTime` off by default).
-  The window names the document in front and DWM paints that caption in the band's tone and chrome
-  ink (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — Inter with tabular
+  On Windows 11 with JetBrains Runtime, `CustomTitleBar` merges the native caption into that bar (keeping Snap Layouts)
+  and DWM tints the caption frame in `bandAltColourRef` as fallback (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — Inter with tabular
   figures and one screen-space halo under the sheet. The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).
   Wheel scrolls, `Ctrl` + wheel zooms **at the cursor**, middle-drag or `Space` + drag pans, and each has a
   key too (`docs/ui-modernization.md` owns the table). A drag at the canvas's border **scrolls the view**

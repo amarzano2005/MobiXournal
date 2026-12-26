@@ -15,11 +15,11 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ File  Edit  View  Page  Tools  Help                                                   │  menu bar (24 dp)
+│ [i] File Edit View Page Tools Help    Notebook — MobiXournal   [Find… Ctrl+F] ⚙ │─ □ ×│  unified bar (32 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
 │ [Notebook 1 ● ×] [Notebook 2 ×] [+]                                                   │  tab strip
 ├───────────────────────────────────────────────────────────────────────────────────────┤
-│ [▤] New Open Save PDF │ ↶ ↷ │ ✂ ⎘ ⎗ │ ‹ 1 › + ☰ 🗑 │ 🎙               [Find] [Prefs] │  toolbar row 1 (32 dp)
+│ [▤] New Open Save PDF │ ↶ ↷ │ ✂ ⎘ ⎗ │ ‹ 1 › + ☰ 🗑 │ 🎙                               │  toolbar row 1 (32 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
 │ Tools (with submenu chevrons) │ Swatches · Custom · S/M/L · Solid  (or Text controls) │  toolbar row 2 (32 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
@@ -34,9 +34,17 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
 ```
 
 ### 1. Window layout & workspace panes
-- **Classic menu bar, 24 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`): sits on `DesktopTheme.bandAlt`, offering **File / Edit / View / Page / Tools / Help** dropdowns via clamped `GlassPopup` (`MenuSurface`). Dropdowns open on pointer **press**, hover-switching avoids closing on immediate click, mouse hover syncs with keyboard `highlightedItem`, and outside canvas presses disarm an armed bar. `F10` / isolated `Alt` tap arms the bar; `Ctrl+N`, `Ctrl+O`, and `F12` Preferences work everywhere.
+- **Unified title + menu bar, 32 dp** (`DesktopMenuBar.kt`, `DesktopMenuBarModel.kt`, `DesktopCustomTitleBar.kt`): sits on
+  `DesktopTheme.bandAlt` (`#252525` dark / `#E4E4E4` light) via JetBrains Runtime `CustomTitleBar` (preserving native Windows 11
+  Snap Layouts and Aero Snap, with automatic DWM fallback on non-JBR JVMs). The left cluster holds the app icon and
+  **File / Edit / View / Page / Tools / Help** dropdowns via clamped `GlassPopup` (`MenuSurface`), the center displays the document
+  title as a draggable caption region (`TitleBarHitRegion`), and the right cluster holds the recessed **Find… Ctrl+F** pill
+  (document open) and **Preferences** gear (`Ctrl+,`, always visible) beside the reserved native caption inset (collapsed in
+  fullscreen `F11`). Dropdowns open on pointer **press**, hover-switching avoids closing on immediate click, mouse hover syncs with
+  keyboard `highlightedItem`, and outside canvas presses disarm an armed bar. `F10` / isolated `Alt` tap arms the bar; `Ctrl+N`,
+  `Ctrl+O`, and `F12` Preferences work everywhere.
 - **Tab strip** (`TabStrip.kt`, `TabContextMenu.kt`): compact document tabs on `bandAlt` — active tab merges seamlessly into Row 1 (`DesktopTheme.glass`) with a **2 dp top accent line**, dirty dot, right-click context menu, `+`, and a save spinner when writing.
-- **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)** (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`, `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page navigation/add/menu/delete, Audio transport, and right-pinned Find + Preferences (`F12`). Row 2 (`32 dp`) holds all tools with submenu chevrons (`ShapesToolbarPicker` with contextual Triangle/Trapezoid/Polygon disclosure, STEM, Circuits, Guides, Selection), plus a seamless right half swapping between ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`) with zero canvas jump.
+- **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)** (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`, `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page navigation/add/menu/delete, and Audio transport (Find and Preferences live in the unified title bar). Row 2 (`32 dp`) holds all tools with submenu chevrons (`ShapesToolbarPicker` with contextual Triangle/Trapezoid/Polygon disclosure, STEM, Circuits, Guides, Selection), plus a seamless right half swapping between ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`) with zero canvas jump.
 - **Docked full-width Find bar, 34 dp** (`HeaderSearch.kt` — `DockedFindBar`): opens across the workspace under the toolbar (`Ctrl+F`) with a recessed search input, match count, previous/next buttons, and close button.
 - **Resizable left sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`, `PdfContentsSidebar.kt`): drag-resizable pane with segmented **Pages | Layers | Bookmarks** tabs. **Pages** holds thumbnails and search hits, with mutually exclusive bottom action bar and multi-page selection bar (`PageSelectionBar`) so duplicate Delete bars never stack. **Layers** gives full interactive add/visibility/lock/reorder/merge/delete controls. **Bookmarks** holds PDF outlines.
 - **Right STEM Inspector, 340 dp default** (`InspectorPanel.kt`, `InspectorSizing.kt`, `PlotInspector.kt`, `ShapeInspector.kt`): resizable (`300..480 dp`) Classic GTK3 pane using `LocalInspectorPalette` (`InspectorColours.kt`), `DesktopGroupBox`, `DesktopSpinBox`, `DesktopSlider`, `DesktopComboBox`, `LazyTableBody`, and per-curve colour/style/formula/domain editing with summary preservation in `PlotInspector`.
@@ -139,7 +147,7 @@ Two decisions taken while building it:
 ### 2. Tool layout on Desktop
 The drawing, file, and STEM tools live in the horizontal Classic GTK3 toolbar (`DesktopToolbar.kt`), configured by `interface.toolbarLayout` (**Settings → Appearance & Toolbars**):
 
-- **2-row classic (default, `64 dp`)**: Row 1 (`32 dp`) holds file, edit, page, audio, find, and preferences controls; Row 2 (`32 dp`) holds tool slots on the left and context-swapping ink/text formatting controls on the right.
+- **2-row classic (default, `64 dp`)**: Row 1 (`32 dp`) holds file, edit, page, and audio controls (Find and Preferences live in the unified title bar); Row 2 (`32 dp`) holds tool slots on the left and context-swapping ink/text formatting controls on the right.
 - **1-row compact (`32 dp`)**: merges essential actions into a single horizontal band for shorter screens.
 - **1-click STEM & contextual shapes**: `f(x)`, tables, circuits, and guides sit directly beside ink tools; `ShapesToolbarPicker` groups Line, Arrow, Double arrow, Rectangle, Ellipse, Triangle, Trapezoid, and Polygon with contextual options for the active family.
 - **Hover tooltips**: `DesktopTooltip` shows the command name and shortcut (`Function plot [M]`).

@@ -46,6 +46,7 @@ import java.io.File
 import com.mobixournal.desktop.shell.search.setSearchQuery
 import com.mobixournal.desktop.shell.search.stepSearch
 import com.mobixournal.desktop.shell.search.closeSearch
+import com.mobixournal.desktop.shell.search.find
 
 /**
  * The shell as the drawing in `docs/ui-modernization.md` lays it out: a header carrying the tab strip,
@@ -76,6 +77,7 @@ internal fun DesktopShell(
     /** The window's devices, or null in a test that has none — the canvas then keeps the mouse path. */
     tablet: DesktopTablet? = null,
     menuBarState: DesktopMenuBarState = remember { DesktopMenuBarState() },
+    customTitleBar: CustomTitleBarHandle? = null,
     onExit: () -> Unit = {},
 ) {
     SaveWorker(state)
@@ -114,15 +116,16 @@ internal fun DesktopShell(
             },
     ) {
     Column(Modifier.fillMaxSize()) {
-        val menuActions = buildShellMenuBarActions(
+        ShellUnifiedMenuBar(
             state = state,
+            menuBarState = menuBarState,
+            customTitleBar = customTitleBar,
             onOpenPicker = onOpenPicker,
             onSavePicker = onSavePicker,
             onImportPdfPicker = onImportPdfPicker,
             onExportPdfPicker = onExportPdfPicker,
             onExit = onExit,
         )
-        DesktopMenuBar(menuState = menuBarState, actions = menuActions)
         state.active?.let { activeTab ->
             DesktopToolbar(
                 state = state,
@@ -322,6 +325,40 @@ private fun exportPages(title: String, request: (File?) -> ExportRequest) {
         return
     }
     picker(title)?.let { folder -> DesktopExportQueue.request(request(folder)) }
+}
+
+@Composable
+private fun ShellUnifiedMenuBar(
+    state: DesktopShellState,
+    menuBarState: DesktopMenuBarState,
+    customTitleBar: CustomTitleBarHandle?,
+    onOpenPicker: () -> Unit,
+    onSavePicker: () -> Unit,
+    onImportPdfPicker: () -> Unit,
+    onExportPdfPicker: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val menuActions = buildShellMenuBarActions(
+        state = state,
+        onOpenPicker = onOpenPicker,
+        onSavePicker = onSavePicker,
+        onImportPdfPicker = onImportPdfPicker,
+        onExportPdfPicker = onExportPdfPicker,
+        onExit = onExit,
+    )
+    DesktopMenuBar(
+        menuState = menuBarState,
+        actions = menuActions,
+        title = state.active?.let { "${it.title} \u2014 MobiXournal" } ?: "MobiXournal",
+        searchOpen = state.active?.searchOpen == true,
+        preferencesOpen = state.prefs.open,
+        fullScreen = state.prefs.fullScreen,
+        customTitleBar = customTitleBar,
+        onToggleFind = {
+            state.active?.let { if (it.searchOpen) state.closeSearch() else state.find() }
+        },
+        onOpenPreferences = { state.apply(ShellCommand.OPEN_SETTINGS) },
+    )
 }
 
 internal fun buildShellMenuBarActions(

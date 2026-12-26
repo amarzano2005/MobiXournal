@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +41,6 @@ import com.mobixournal.desktop.shell.inkActions
 import com.mobixournal.desktop.shell.isSaving
 import com.mobixournal.desktop.shell.noteEdit
 import com.mobixournal.desktop.shell.rememberSavingTurn
-import com.mobixournal.desktop.shell.search.closeSearch
-import com.mobixournal.desktop.shell.search.find
 import com.mobixournal.render.CircuitFamily
 
 internal val TOOLBAR_ROW_HEIGHT = 32.dp
@@ -58,7 +54,7 @@ private enum class ToolbarMenu { NONE, PAGE, ERASER, TEXT, SHAPES, STEM, CIRCUIT
  * Classic GTK3 / Xournal++ 2-row horizontal toolbar (with optional 1-row compact mode).
  *
  * - Row 1 (32 dp): Sidebar, File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste,
- *   Page navigation/add/menu/delete, Audio transport, and right-pinned Find + Preferences.
+ *   Page navigation/add/menu/delete, and Audio transport (Find and Preferences live in the unified title bar).
  * - Row 2 (32 dp): All tools with submenu chevrons (restoring Shapes variants, Scalene dialog,
  *   STEM, and Circuit pickers) + seamless right half swapping between ink controls and compact
  *   text formatting with zero canvas jump.
@@ -135,15 +131,6 @@ private fun ToolbarActionRow(
                     onAudioTap = { state.selectTool(DesktopTool.AUDIO) },
                     onRecordingFinalized = { state.noteEdit() },
                 )
-            }
-        }
-        Spacer(Modifier.width(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            ToolbarFindButton(active = activeTab.searchOpen) {
-                if (activeTab.searchOpen) state.closeSearch() else state.find()
-            }
-            ToolbarChromeButton(DesktopChromeGlyph.SETTINGS, "Preferences", "Ctrl+,", picked = state.prefs.open) {
-                state.apply(ShellCommand.OPEN_SETTINGS)
             }
         }
     }
@@ -436,13 +423,6 @@ private fun ToolbarCompactRow(
                     onRecordingFinalized = { state.noteEdit() },
                 )
             }
-        }
-        Spacer(Modifier.width(4.dp))
-        ToolbarFindButton(active = activeTab.searchOpen) {
-            if (activeTab.searchOpen) state.closeSearch() else state.find()
-        }
-        ToolbarChromeButton(DesktopChromeGlyph.SETTINGS, "Preferences", "Ctrl+,", picked = state.prefs.open) {
-            state.apply(ShellCommand.OPEN_SETTINGS)
         }
     }
 }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-unified-title-menu-bar"
+title = "Unify desktop title and menu bar via JBR CustomTitleBar"
+description = "Added org.jetbrains.runtime:jbr-api:1.12.0 (gradle/libs.versions.toml, desktop/build.gradle.kts), DesktopTheme.bandAltRgb/bandAltColourRef, DWM CAPTION_COLOR update in DesktopTitleBar.kt, new DesktopCustomTitleBar.kt (CustomTitleBarHandle, TitleBarHitRegion, installCustomTitleBar, rememberCustomTitleBar) wired in DesktopApp.kt, unified 32 dp VS Code-style DesktopMenuBar.kt (app icon, menus, centered draggable title, recessed Find pill, Preferences gear, dynamic right inset collapsed on F11) via ShellUnifiedMenuBar in DesktopShellView.kt, removed duplicated Find/Preferences controls from DesktopToolbar.kt and unused ToolbarFindButton from DesktopToolbarSlots.kt, updated docs/desktop-ui-layout.md, docs/desktop-workstation.md, and docs/interface-contract.md, added unit/render tests in DesktopTitleBarTest.kt and DesktopMenuBarTest.kt. Verified full :desktop:test, DocsGuardTest, DocClaimsTest, PackageStructureTest, SourceStructureTest, ColorContractGuardTest, and :desktop:createDistributable. No Android changes."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "material: opaque bandAlt (#252525 dark / #E4E4E4 light) 32 dp unified title/menu bar via JBR CustomTitleBar with DWM fallback; tokens: DesktopTheme.bandAlt, panelField, border, accent, controlShape (4 dp), label/handleLabel; glyph: DesktopChromeGlyph.SEARCH and SETTINGS vectors; states: default/hover/picked/disabled/focus on menu items, Find pill, and Preferences button; copy: English sentence case; keyboard: Ctrl+F Find, Ctrl+, Preferences, F10/Alt menu bar, F11 fullscreen inset collapse; parity: desktop-only window chrome refinement; docs: desktop-ui-layout.md, desktop-workstation.md, interface-contract.md updated; tests: DesktopTitleBarTest, DesktopMenuBarTest, full :desktop:test, and guard suite green"
+
+[[task]]
 id = "android-stabilization-and-audit-fixes"
 title = "Epic: Android stabilization, GitHub issues #25-#27, and audit bug/race fixes"
 description = "Completed all 7 waves of Android stabilization and GitHub issues #25-#27 fixes across Compose UI/dialogs/presets/dot-taps/PDF relink (Wave 1), EditHistory/tabs/Split View/lifecycle/autosave (Wave 2), MobixPagedReader/TabStore/MobixOpenSessions/conflict merge (Wave 3), BitmapBudget/renderers/PDF cache/search/teardown (Wave 4), Split View surface/undo/input/selection/Markdown (Wave 5), audio service/recorders/WAV drift/store/deferred/waveform/transcoder/seek index (Wave 6), and AppUpdates/UpdateDialog/DesktopUpdates races, context leak, IO-thread state mutations, and evicted-APK Install recovery (Wave 7). Verified full JVM test suites (:mobix-core:test, :desktop:test, :app:testGithubDebugUnitTest), :desktop:createDistributable, signed fast APK via scripts/release-apk.sh --fast, and in-place Google Drive update (ID 1g-KpKMA-6MHiUAFgU9OdQynfSY48cTCa). The emulator verification pass in Wave 7 was explicitly skipped per user request (Salta l'emulatore)."

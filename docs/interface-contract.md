@@ -69,7 +69,7 @@ Every surface is one of three objects. Pick the class from what the element *doe
 
 | Measure | Value | Token |
 |---|---|---|
-| Header / status / menu bar | Android: 40 dp / 24 dp; Desktop: 32 dp toolbar rows / 26 dp status / 24 dp menu | `HEADER_HEIGHT_DP`, `STATUS_HEIGHT_DP`, `DESKTOP_STATUS_HEIGHT_DP` |
+| Header / status / menu bar | Android: 40 dp / 24 dp; Desktop: 32 dp toolbar rows / 26 dp status / 32 dp unified title/menu | `HEADER_HEIGHT_DP`, `STATUS_HEIGHT_DP`, `DESKTOP_STATUS_HEIGHT_DP` |
 | Rail / ribbon band | 40 dp wide / 40 dp tall, 30 dp slots, 5 dp of air | `DESKTOP_RAIL_WIDTH_DP`, `DESKTOP_RIBBON_HEIGHT_DP` |
 | Tool slot | window 30 dp on a 4 dp corner; tablet 40 dp squircle | `COMPACT_BUTTON_SIZE_DP`, `RAIL_SLOT_CORNER_RADIUS_DP` |
 | Header control | 28 dp icon command | `DESKTOP_HEADER_BUTTON_DP` |

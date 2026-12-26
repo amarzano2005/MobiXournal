@@ -22,6 +22,8 @@ jna = "5.14.0"
 # Opus on the window: a pure-Java encoder/decoder, so a recording made on the tablet plays here and the
 # packaged MSI ships no native binary to find (decision 2026-10-29, `docs/audio.md`).
 concentus = "1.0.2"
+# JetBrains Runtime API for native CustomTitleBar integration on Windows 11 (preserves Snap Layouts).
+jbrApi = "1.12.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -45,6 +47,7 @@ pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 mlkit-digital-ink = { group = "com.google.mlkit", name = "digital-ink-recognition", version.ref = "mlkitDigitalInk" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
+jbr-api = { module = "org.jetbrains.runtime:jbr-api", version.ref = "jbrApi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

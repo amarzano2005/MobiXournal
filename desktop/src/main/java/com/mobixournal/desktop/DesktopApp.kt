@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import com.mobixournal.desktop.shell.BACKUP_TYPES
+import com.mobixournal.desktop.shell.CustomTitleBarHandle
 import com.mobixournal.desktop.shell.DOCUMENT_OPEN_TYPES
 import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
@@ -49,6 +50,7 @@ import com.mobixournal.desktop.shell.FullScreenMode
 import com.mobixournal.desktop.shell.IMAGE_TYPES
 import com.mobixournal.desktop.shell.PDF_TYPES
 import com.mobixournal.desktop.shell.applyDarkTitleBar
+import com.mobixournal.desktop.shell.rememberCustomTitleBar
 
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
@@ -99,6 +101,7 @@ fun FrameWindowScope.DesktopApp(
     val scope = rememberCoroutineScope()
     val dialogs = remember { DocumentDialogs(window, state, scope) }
     val menuBarState = remember { DesktopMenuBarState() }
+    val customTitleBar = rememberCustomTitleBar(window)
     val exitWindow: () -> Unit = { if (state.requestExit()) onExit() }
     // Whether anything in the window holds the keyboard. A panel that closes takes its text field with
     // it, and Compose is then left with **no** focused element — the shortcuts would be dead until the
@@ -120,7 +123,7 @@ fun FrameWindowScope.DesktopApp(
     windowKeyboard(focus, keyboardHeld, typing = state.textBox.box != null)
     // The system's title bar cannot be translucent, so it is painted the band's composited colour:
     // one surface from the top of the window down (`DesktopTitleBar`).
-    syncWindowTheme(window, scope, state.prefs.appearance.theme)
+    syncWindowTheme(window, scope, state.prefs.appearance.theme, customTitleBar)
     // `F11` and the Display row only set a flag: taking the whole screen, and asking the panel for the
     // target rate, is the window's own business (`DesktopDisplay`). Keyed on the rate as well, so picking
     // another target while full screen asks the display again without leaving and re-entering the mode.
@@ -128,6 +131,7 @@ fun FrameWindowScope.DesktopApp(
     val targetHz = state.prefs.targetHz
     LaunchedEffect(fullScreen, targetHz) {
         if (fullScreen) FullScreenMode.enter(window, targetHz) else FullScreenMode.leave(window)
+        customTitleBar?.refreshInsets()
     }
     // A window closed while on the whole screen puts the display back: leaving a panel at 144 Hz for the
     // rest of the session is a change the reader never asked the desktop for.
@@ -158,6 +162,7 @@ fun FrameWindowScope.DesktopApp(
             onExportPdfPicker = state::askExportPdfPages,
             tablet = tablet,
             menuBarState = menuBarState,
+            customTitleBar = customTitleBar,
             onExit = exitWindow,
             modifier = Modifier
                 .focusRequester(focus)
@@ -267,8 +272,9 @@ private fun syncWindowTheme(
     window: java.awt.Window,
     scope: kotlinx.coroutines.CoroutineScope,
     themeMode: ThemeMode,
+    customTitleBar: CustomTitleBarHandle?,
 ) {
-    LaunchedEffect(themeMode) {
+    LaunchedEffect(themeMode, customTitleBar) {
         val isLight = if (themeMode == ThemeMode.SYSTEM) {
             withContext(Dispatchers.IO) { DesktopSystemTheme.refresh() }
         } else {
@@ -276,8 +282,9 @@ private fun syncWindowTheme(
         }
         DesktopTheme.use(isLight)
         applyDarkTitleBar(window)
+        customTitleBar?.setDarkControls(!isLight)
     }
-    DisposableEffect(window, themeMode) {
+    DisposableEffect(window, themeMode, customTitleBar) {
         if (themeMode != ThemeMode.SYSTEM) return@DisposableEffect onDispose { }
         val listener = object : WindowFocusListener {
             override fun windowGainedFocus(e: WindowEvent?) {
@@ -286,6 +293,7 @@ private fun syncWindowTheme(
                     if (isLight != DesktopTheme.isLight) {
                         DesktopTheme.use(isLight)
                         applyDarkTitleBar(window)
+                        customTitleBar?.setDarkControls(!isLight)
                     }
                 }
             }

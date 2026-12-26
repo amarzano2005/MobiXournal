@@ -7,14 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -229,50 +227,6 @@ internal fun ToolbarCircuitSlot(
                 onDismiss = onDismiss,
             )
         }
-    }
-}
-
-@Composable
-internal fun ToolbarFindButton(active: Boolean, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val fill = when {
-        active -> DesktopTheme.recessed
-        hovered -> DesktopTheme.hoverSlot
-        else -> Color.Transparent
-    }
-    val borderColor = when {
-        active -> DesktopTheme.border
-        hovered -> DesktopTheme.borderSubtle
-        else -> Color.Transparent
-    }
-    Box {
-        Row(
-            Modifier
-                .height(TOOLBAR_BUTTON_SIZE)
-                .clip(DesktopTheme.controlShape)
-                .background(fill, DesktopTheme.controlShape)
-                .then(
-                    if (borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
-                    else Modifier,
-                )
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = 7.dp)
-                .semantics { contentDescription = "Find in document" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Canvas(Modifier.size(13.dp)) {
-                drawDesktopChromeGlyph(DesktopChromeGlyph.SEARCH, if (active) DesktopTheme.accent else DesktopTheme.chromeInk)
-            }
-            Text("Find", color = if (active) DesktopTheme.accent else DesktopTheme.ink, style = DesktopTheme.label, maxLines = 1)
-        }
-        DesktopTooltip(label = "Find", shortcut = "Ctrl+F", visible = hovered)
     }
 }
 

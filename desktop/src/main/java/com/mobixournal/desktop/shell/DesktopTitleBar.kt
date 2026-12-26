@@ -61,8 +61,8 @@ private const val ATTRIBUTE_BYTES = 4
  * Paint [window]'s native title bar in the app's band colour, and answer whether DWM accepted it.
  *
  * The three colours, in Win32's `COLORREF` order, are the window's own tokens rather than numbers of
- * this file's own: the caption is [DesktopTheme.bandColourRef] (the glass composited over the desk, so
- * the caption and the header band are one surface), the border is the desk's — Windows' default light
+ * this file's own: the caption is [DesktopTheme.bandAltColourRef] (the unified title/menu bar's surface,
+ * so the caption frame and top bar are one tone), the border is the desk's — Windows' default light
  * outline round a black window is the seam this call removes — and the text is the chrome's ink.
  *
  * It is safe to call more than once; DWM simply re-applies the attributes.
@@ -77,7 +77,7 @@ internal fun applyDarkTitleBar(window: Window): Boolean {
     val wantDark = if (DesktopTheme.isLight) 0 else 1
     val dark = setAttribute(library, hwnd, USE_IMMERSIVE_DARK_MODE, wantDark) ||
         setAttribute(library, hwnd, USE_IMMERSIVE_DARK_MODE_LEGACY, wantDark)
-    val caption = setAttribute(library, hwnd, CAPTION_COLOR, DesktopTheme.bandColourRef)
+    val caption = setAttribute(library, hwnd, CAPTION_COLOR, DesktopTheme.bandAltColourRef)
     // The border and the text are the finishing touches: a build that refuses them keeps its caption.
     setAttribute(library, hwnd, BORDER_COLOR, DesktopTheme.deskColourRef)
     setAttribute(library, hwnd, TEXT_COLOR, DesktopTheme.inkColourRef)

@@ -3,10 +3,13 @@ package com.mobixournal.desktop
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
 
+import androidx.compose.ui.geometry.Rect
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.desktop.shell.TitleBarHitRegion
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -66,6 +69,39 @@ class DesktopTitleBarTest {
             0xFFFFFF,
             DesktopTheme.colourRef(DesignTokens.CHROME_INK_DARK_RGB),
         )
+    }
+
+    @Test
+    fun `the unified title bar uses bandAltRgb in dark and light themes`() {
+        try {
+            DesktopTheme.use(false)
+            assertEquals(DesignTokens.DESKTOP_BAND_ALT_DARK_RGB, DesktopTheme.bandAltRgb)
+            assertEquals(0x252525, DesktopTheme.bandAltRgb)
+            assertEquals(DesktopTheme.colourRef(0x252525), DesktopTheme.bandAltColourRef)
+
+            DesktopTheme.use(true)
+            assertEquals(DesignTokens.DESKTOP_BAND_ALT_LIGHT_RGB, DesktopTheme.bandAltRgb)
+            assertEquals(0xE4E4E4, DesktopTheme.bandAltRgb)
+            assertEquals(DesktopTheme.colourRef(0xE4E4E4), DesktopTheme.bandAltColourRef)
+        } finally {
+            DesktopTheme.use(false)
+        }
+    }
+
+    @Test
+    fun `hit region routes left and right clusters as client and center gap as native drag`() {
+        val region = TitleBarHitRegion()
+        assertFalse("empty rects stay draggable", region.isClient(10f, 10f))
+
+        region.leftRect = Rect(8f, 4f, 260f, 28f)
+        region.rightRect = Rect(880f, 4f, 1130f, 28f)
+
+        assertTrue("left menus cluster is client", region.isClient(100f, 16f))
+        assertTrue("right actions cluster is client", region.isClient(950f, 16f))
+        assertFalse("center title gap stays draggable", region.isClient(540f, 16f))
+        assertFalse("right native caption inset stays non-client", region.isClient(1200f, 16f))
+        assertFalse("outside vertically stays draggable", region.isClient(100f, 30f))
+        assertTrue("active menu forces client hit test", region.isClient(540f, 16f, forceClient = true))
     }
 
     /** `desktop/src/main/java/com/mobixournal/desktop`, found from wherever the test is run. */

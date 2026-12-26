@@ -326,6 +326,13 @@ object DesktopTheme {
     /** [bandRgb] in Win32 `COLORREF` order (`0x00BBGGRR`). */
     val bandColourRef: Int get() = colourRef(bandRgb)
 
+    /** Effective RGB of the alternate chrome band (`#252525` dark, `#E4E4E4` light) used by the unified title bar. */
+    val bandAltRgb: Int get() =
+        if (light) DesignTokens.DESKTOP_BAND_ALT_LIGHT_RGB else DesignTokens.DESKTOP_BAND_ALT_DARK_RGB
+
+    /** [bandAltRgb] in Win32 `COLORREF` order (`0x00BBGGRR`). */
+    val bandAltColourRef: Int get() = colourRef(bandAltRgb)
+
     /** Desktop desk colour in Win32 `COLORREF` order (matches window border). */
     val deskColourRef: Int get() = colourRef(
         if (light) DesignTokens.DESKTOP_DESK_LIGHT_RGB else DesignTokens.DESKTOP_DESK_DARK_RGB,

@@ -28,6 +28,8 @@ dependencies {
     implementation(libs.jna)
     // The tablet records Opus in an Ogg container; this is the JVM decoder for it (`docs/audio.md`).
     implementation(libs.concentus)
+    // Native Windows 11 CustomTitleBar support when running on JetBrains Runtime (automatic fallback otherwise).
+    implementation(libs.jbr.api)
     testImplementation(libs.junit)
     testImplementation(compose.desktop.uiTestJUnit4)
     // The `.mobix` fixtures are shared through `mobix-core`'s test fixtures, so this shell's suite

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.ShortcutTable
+import com.mobixournal.desktop.shell.CustomTitleBarHandle
 import com.mobixournal.desktop.shell.DesktopMenuBar
 import com.mobixournal.desktop.shell.DesktopMenuBarActions
 import com.mobixournal.desktop.shell.DesktopMenuBarState
@@ -32,7 +33,9 @@ import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.shell.buildMenuItems
 import com.mobixournal.desktop.shell.mnemonicLabel
 import com.mobixournal.desktop.shell.shellCommand
+import java.io.ByteArrayInputStream
 import java.io.File
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -239,6 +242,60 @@ class DesktopMenuBarTest {
             assertEquals(1, activated)
         } finally {
             dropScene.close()
+        }
+    }
+
+    @Test
+    fun `unified title bar renders at 32dp in dark and light themes with bandAlt surface`() {
+        assertEquals(32.dp, MenuBarMetrics.height)
+        val fakeHandle = object : CustomTitleBarHandle {
+            override val leftInsetDp = 0.dp
+            override val rightInsetDp = 138.dp
+            override fun setDarkControls(dark: Boolean) = Unit
+            override fun setClientHitTest(isClient: Boolean) = Unit
+            override fun refreshInsets() = Unit
+        }
+        val state = DesktopMenuBarState()
+        val heightPx = MenuBarMetrics.height.value.toInt()
+        val widthPx = 1280
+
+        fun renderAndCheck(light: Boolean, hasTab: Boolean): ByteArray {
+            DesktopTheme.use(light)
+            val actions = DesktopMenuBarActions(hasTab = hasTab, canSave = hasTab)
+            val scene = ImageComposeScene(widthPx, heightPx, Density(1f)) {
+                DesktopTheme.Apply {
+                    DesktopMenuBar(
+                        menuState = state,
+                        actions = actions,
+                        title = if (hasTab) "Untitled 1 \u2014 MobiXournal" else "MobiXournal",
+                        customTitleBar = fakeHandle,
+                    )
+                }
+            }
+            return try {
+                Snapshot.sendApplyNotifications()
+                val bytes = requireNotNull(scene.render().encodeToData()?.bytes)
+                val img = ImageIO.read(ByteArrayInputStream(bytes))
+                assertEquals(heightPx, img.height)
+                // Sample an empty background pixel inside the draggable gap between menus and title.
+                val expectedRgb = if (light) 0xE4E4E4 else 0x252525
+                assertEquals(expectedRgb, img.getRGB(360, heightPx / 2) and 0xFFFFFF)
+                bytes
+            } finally {
+                scene.close()
+            }
+        }
+
+        try {
+            val docDark = renderAndCheck(light = false, hasTab = true)
+            val entryDark = renderAndCheck(light = false, hasTab = false)
+            val docLight = renderAndCheck(light = true, hasTab = true)
+            File("build/desktop-render/unified-titlebar-dark.png").apply { parentFile?.mkdirs() }.writeBytes(docDark)
+            File("build/desktop-render/unified-titlebar-light.png").apply { parentFile?.mkdirs() }.writeBytes(docLight)
+            assertFalse("Document bar shows Find pill absent on EntryScreen", docDark.contentEquals(entryDark))
+            assertFalse("Dark and Light unified bars differ", docDark.contentEquals(docLight))
+        } finally {
+            DesktopTheme.use(false)
         }
     }
 }
