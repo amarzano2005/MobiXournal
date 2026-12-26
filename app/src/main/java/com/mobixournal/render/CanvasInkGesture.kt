@@ -57,6 +57,9 @@ internal class InkGesture(
     /** The page the gesture started on — fixed at touch-down, and where the commit appends. */
     var currentPage = 0
 
+    /** Event timestamp (ms) of the stroke's initial down sample, isolated per surface for audio-sync `dtMs`. */
+    var strokeStartEventTimeMs: Long = 0L
+
     /** True while either kind of in-progress ink exists. */
     val inProgress: Boolean get() = current != null || currentStrokes != null
 
@@ -69,6 +72,7 @@ internal class InkGesture(
     fun drop() {
         current = null
         currentStrokes = null
+        strokeStartEventTimeMs = 0L
         pointerRouter.reset()
     }
 }

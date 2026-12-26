@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-split-view-surface-globals-and-lifecycle-cancellation"
-title = "Isolate Split View surface globals and cancel timers/state on lifecycle transitions"
-description = "Move strokeStartEventTimeMs onto InkGesture (reset in drop()) and karaokeState backing field onto DrawingSurfaceView, removing package-level mutable globals. Add abortLiveInteractions(), clearPageIndexedState(), and finishHistoryMove() in CanvasPdfText.kt and wire them into teardownSurface(), load(), applyMirroredDocument(), afterHistoryMove(), and PageCommands callbacks (onPagesChanged and non-Added onLayerStackChanged). Verify with :app:testGithubDebugUnitTest --tests InkGestureTest, PageOpsTest, CanvasLifecycleStateTest, PackageStructureTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 85
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/CanvasInkGesture.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/KaraokeStrokeAnimator.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-undo-double-record-aspect-lock-dimension-label-and-plot-page"
 title = "Fix double Undo on Table/Circuit, stroke aspect-lock Undo, dimension label, and plot page index"
 description = "In DrawingSurfaceView.commitElementEdit(), consume an open GestureSession via session.commit(next) ?: doc so Table/Circuit placement records exactly one undo snapshot. In DrawingSurfaceSelection.setSelectionAspectLocked(), record Undo history and notifyHistory()/relayout() when toggling aspect lock on a Stroke. In DimensionLabel.kt and DrawingSurfaceStrokes.kt, call appendDimensionLabel() for ShapeKind.DIMENSION in the multi-stroke commit branch. In DrawingSurfacePlots.kt and EditorOverlays.kt, pass and honor Placement.pageIndex in insertPlotElement(). Verify with :app:testGithubDebugUnitTest --tests GestureSessionTest, DimensionLabelTest, FunctionPlotTest, PackageStructureTest."

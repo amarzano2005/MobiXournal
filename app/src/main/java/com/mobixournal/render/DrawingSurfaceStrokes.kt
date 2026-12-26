@@ -20,15 +20,13 @@ import com.mobixournal.format.model.TextElement
 import com.mobixournal.format.model.Tool
 import kotlin.math.hypot
 
-internal var strokeStartEventTimeMs: Long = 0L
-
 /**
  * The press that the shared router ([DrawingSurfaceRouter]) turned into a stroke: everything the
  * document needs — the page the gesture works on, its undo baseline, the smoother's scale — is set up
  * here, and the sample itself becomes the stroke's first point.
  */
 internal fun DrawingSurfaceView.startStrokeFrom(start: InkPointer) {
-    strokeStartEventTimeMs = start.timeMs
+    ink.strokeStartEventTimeMs = start.timeMs
     scroll.active = false
     shapeDraft.begin(shape = shapeKind != null)
     holdSnap.reset()
@@ -328,13 +326,14 @@ internal fun DrawingSurfaceView.point(
     vx: Float,
     vy: Float,
     pressure: Float,
-    eventTime: Long = strokeStartEventTimeMs,
+    eventTime: Long = ink.strokeStartEventTimeMs,
     tilt: Float? = null,
     azimuth: Float? = null,
 ): StrokePoint {
     val width = widthForPressure(pressure)
     val (gx, gy) = guided(box, box.toPtX(vx, scrollX), box.toPtY(vy, scrollY))
-    val dt = if (strokeStartEventTimeMs > 0L) (eventTime - strokeStartEventTimeMs).coerceAtLeast(0).toInt() else 0
+    val startMs = ink.strokeStartEventTimeMs
+    val dt = if (startMs > 0L) (eventTime - startMs).coerceAtLeast(0).toInt() else 0
     return StrokePoint(
         x = gx,
         y = gy,

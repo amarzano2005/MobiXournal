@@ -33,12 +33,10 @@ private val defaultKaraokeTipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.FILL
 }
 
-private var surfaceKaraokeState: KaraokeStrokeAnimator.State? = null
-
-/** The current live audio karaoke playback state on this surface. */
+/** The current live audio karaoke playback state on this surface (isolated per view instance). */
 var DrawingSurfaceView.karaokeState: KaraokeStrokeAnimator.State?
-    get() = surfaceKaraokeState
+    get() = karaokeStateValue
     set(value) {
-        surfaceKaraokeState = value
+        karaokeStateValue = value
         render()
     }

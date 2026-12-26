@@ -104,4 +104,20 @@ class InkGestureTest {
         assertSame(replacement, ink.pointerRouter)
         assertEquals("the factory is not consulted for a router that was handed in", 0, built)
     }
+
+    @Test
+    fun `strokeStartEventTimeMs is isolated per InkGesture and cleared by drop`() {
+        val paneA = InkGesture(newRouter = { InkPointerRouter(startOnDown = true) })
+        val paneB = InkGesture(newRouter = { InkPointerRouter(startOnDown = true) })
+
+        paneA.strokeStartEventTimeMs = 1_000L
+        paneB.strokeStartEventTimeMs = 2_500L
+
+        assertEquals(1_000L, paneA.strokeStartEventTimeMs)
+        assertEquals(2_500L, paneB.strokeStartEventTimeMs)
+
+        paneA.drop()
+        assertEquals(0L, paneA.strokeStartEventTimeMs)
+        assertEquals(2_500L, paneB.strokeStartEventTimeMs)
+    }
 }

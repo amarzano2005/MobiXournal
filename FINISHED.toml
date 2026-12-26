@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-split-view-surface-globals-and-lifecycle-cancellation"
+title = "Isolate Split View surface globals and cancel timers/state on lifecycle transitions"
+description = "Moved strokeStartEventTimeMs onto InkGesture (reset in drop()) and karaokeState backing field onto DrawingSurfaceView, removing package-level mutable globals. Added abortLiveInteractions(), clearPageIndexedState(), and finishHistoryMove() in CanvasPdfText.kt and wired them into teardownSurface(), load(), applyMirroredDocument(), afterHistoryMove(), and PageCommands callbacks (onPagesChanged and non-Added onLayerStackChanged). Added CanvasLifecycleStateTest, extended InkGestureTest, removed dead global ref from StrokePointTelemetryTest. Verified InkGestureTest, PageOpsTest, CanvasLifecycleStateTest, StrokePointTelemetryTest, and PackageStructureTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: internal canvas state isolation and lifecycle cancellation with no UI surface changes"
+
+[[task]]
 id = "scope-android-input-gestures-undo-and-markdown-bugs"
 title = "Scope (Wave 5): Canvas input, gestures, timers, Undo integrity, Split View globals, and markdown layout"
 description = "Expanded Wave 5 into five atomic tasks covering Split View surface globals and lifecycle cancellation, Undo integrity/dimension label/plot page index, multitouch/palm-pointer/repaint input fixes and handleTouch length refactor, selection reset/hold-snap/momentum/barrel-latch fixes, and markdown layout/wrapping bugs."

@@ -14,8 +14,6 @@ class StrokePointTelemetryTest {
 
     @Test
     fun strokePointRecordsMillisecondDeltaRelativeToStart() {
-        strokeStartEventTimeMs = 10_000L
-
         // Point at stroke start (t = 10_000ms -> dt = 0ms)
         val p0 = StrokePoint(10.0, 20.0, 1.5, pressure = 0.5f, tilt = 10f, azimuth = 20f, dtMs = 0)
         assertEquals(0, p0.dtMs)

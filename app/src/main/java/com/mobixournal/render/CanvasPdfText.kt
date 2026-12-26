@@ -121,12 +121,70 @@ internal fun DrawingSurfaceView.registerSurfaceListeners() {
     MlKitInkEngine.addOnModelReadyListener(listener)
 }
 
+internal fun DrawingSurfaceView.abortLiveInteractions(
+    resetSplineDraft: Boolean,
+    stopMomentum: Boolean,
+    dismissHud: Boolean = true,
+) {
+    if (dismissHud && hud != null) dismissRadialHud(commit = false)
+    if (stopMomentum) momentum.stop()
+    scroll.stopAutoScroll()
+    holdSnap.reset()
+    cancelPdfTextPress()
+    cancelSelectionDrag()
+    taps.cancelHand()
+    taps.clearPendingLiving()
+    multiTap.reset()
+    session.abort()
+    ink.drop()
+    shapeDraft.finish()
+    if (resetSplineDraft) splineDraft.reset() else splineDraft.cancelDrag()
+    gestures.reset()
+    vspace.reset()
+    guideDrag.end(null)
+    scroll.active = false
+    erasing = false
+    placing = false
+    backgroundSelecting = false
+    textSelecting = false
+    textHandleDrag.grab = null
+}
+
+internal fun DrawingSurfaceView.clearPageIndexedState() {
+    gestures.clearSelection()
+    reportSelectionRect()
+    clearBackgroundRegion()
+    clearTextSelection()
+    clearActivePdfAnnotation()
+    if (splineDraft.active) splineDraft.reset()
+    guideDrag.end(null)
+    if (guideDrag.pose != null && pageSource.pageCount > 0 && guideDrag.page >= pageSource.pageCount) {
+        guideDrag.page = pageSource.pageCount - 1
+    }
+}
+
+internal fun DrawingSurfaceView.finishHistoryMove() {
+    abortLiveInteractions(resetSplineDraft = true, stopMomentum = true)
+    gestures.clearSelection()
+    reportSelectionRect()
+    clearBackgroundRegion()
+    clearTextSelection()
+    clearActivePdfAnnotation()
+    resetPageWindow()
+    onPageCountChanged?.invoke(pageSource.pageCount)
+    relayout()
+    viewport.clamp()
+    render()
+    onLayersChanged?.invoke()
+    notifyHistory()
+}
+
 internal fun DrawingSurfaceView.teardownSurface() {
     resetHeldBarrelTool()
+    abortLiveInteractions(resetSplineDraft = false, stopMomentum = true, dismissHud = false)
     pdfTextState.modelReadyListener?.let(MlKitInkEngine::removeOnModelReadyListener)
     pdfTextState.modelReadyListener = null
     search.close()
-    momentum.stop()
     choreographer.removeFrameCallback(paintCallback)
     paintPosted = false
     setPdfSource(null)

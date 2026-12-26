@@ -293,10 +293,11 @@ class DrawingSurfaceView @JvmOverloads constructor(
         onLayerStackChanged = { page, change, previous, next ->
             rebaseLayerView(page, change)
             activeLayerIndex = change.activeIndex(activeLayerIndex, previous, next)
+            if (change !is LayerStackChange.Added && selection?.pageIndex == page) {
+                gestures.clearSelection(); reportSelectionRect()
+            }
         },
-        // The page list moved under the range: the words it names belong to a sheet that is no longer at that
-        // index, so a selection left over would wash and copy another page's text.
-        onPagesChanged = { clearTextSelection() },
+        onPagesChanged = { clearPageIndexedState() },
         // A page's height (or the count) may have changed, so clamp through the viewport: its clamps
         // are per mode, and a strip's running axis has no range.
         refresh = { relayout(); viewport.clamp(); render() },
@@ -602,6 +603,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Notified when a PDF's outline lands (or is cleared), so the chrome can offer Contents. */
     var onPdfOutlineChanged: ((PdfOutline?) -> Unit)? = null
 
+    internal var karaokeStateValue: KaraokeStrokeAnimator.State? = null
     internal val pdfTextState = CanvasPdfText()
 
     /** The handle this gesture is dragging (`PdfTextHandles`); view state like the range, cleared with it. */
@@ -734,12 +736,15 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Replace the canvas contents with [doc] (all pages, layers, and unmodelled elements). */
     fun load(doc: Document, history: EditHistory<Document>? = null) {
         cancelIndexing()
+        abortLiveInteractions(resetSplineDraft = true, stopMomentum = true)
         this.docValue = if (doc.pages.isEmpty()) doc.copy(pages = listOf(blankPage())) else doc
         scrollY = 0f
         scrollX = 0f
         gestures.clearSelection()
         reportSelectionRect()
         clearBackgroundRegion()
+        clearTextSelection()
+        clearActivePdfAnnotation()
         onSelectionChanged?.invoke(false)
         hiddenLayers.clear()
         activeLayerIndex = -1
@@ -770,12 +775,13 @@ class DrawingSurfaceView @JvmOverloads constructor(
     ) {
         if (incoming === docValue) return
         cancelIndexing()
+        abortLiveInteractions(resetSplineDraft = true, stopMomentum = false)
         docValue = if (incoming.pages.isEmpty()) incoming.copy(pages = listOf(blankPage())) else incoming
-        ink.current = null
-        ink.currentStrokes = null
-        // The document was replaced under any gesture in flight: it has nothing left to close.
-        session.abort()
-        selection = null
+        gestures.clearSelection()
+        reportSelectionRect()
+        clearBackgroundRegion()
+        clearTextSelection()
+        clearActivePdfAnnotation()
         onSelectionChanged?.invoke(false)
         // One history per document: when the mirror hands over the document's stack, the two views
         // undo and redo through the very same snapshots. Without one (a mirror before any edit has
@@ -787,6 +793,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         onPageCountChanged?.invoke(pageSource.pageCount)
         search.reload()
         relayout()
+        viewport.clamp()
         render()
         onLayersChanged?.invoke()
         onDocumentLoaded?.invoke()
@@ -943,14 +950,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         afterHistoryMove()
     }
 
-    private fun afterHistoryMove() {
-        ink.current = null
-        resetPageWindow()
-        relayout()
-        render()
-        onLayersChanged?.invoke()
-        notifyHistory()
-    }
+    private fun afterHistoryMove() = finishHistoryMove()
 
     internal fun notifyHistory() {
         // Revision protects a save from edits committed while its bytes are being written.
