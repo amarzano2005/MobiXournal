@@ -11,15 +11,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.tools.BandEdge
-import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.bandSurface
 
-/** Classic GTK3 document tab bar height (below the 2-row toolbar). */
-internal val TAB_BAR_HEIGHT = 30.dp
+/** Flush editor document tab bar height (Hierarchy B, below the 2-row toolbar). */
+internal val TAB_BAR_HEIGHT = 28.dp
 
 /** Horizontal padding at the outer edges of the header / tab bar. */
 internal val HEADER_EDGE = 8.dp
@@ -53,13 +54,16 @@ internal fun Header(
     onSaveAsTab: (Int) -> Unit = {},
     onExportPdfTab: (Int) -> Unit = {},
 ) {
+    val bottomBorder = DesktopTheme.border
     Row(
         Modifier
             .fillMaxWidth()
             .height(TAB_BAR_HEIGHT)
-            .bandSurface(DesktopTheme.bandAlt)
-            .bandDivider(BandEdge.BOTTOM)
-            .padding(horizontal = HEADER_EDGE),
+            .bandSurface(DesktopTheme.sidebarBand)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawRect(bottomBorder, Offset(0f, size.height - stroke), Size(size.width, stroke))
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabStrip(
@@ -80,6 +84,7 @@ internal fun Header(
             Canvas(Modifier.size(HEADER_GLYPH)) {
                 drawSavingArc(DesktopTheme.accent, turn.value)
             }
+            Spacer(Modifier.width(HEADER_EDGE))
         }
     }
 }

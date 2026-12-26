@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-ink-zone-and-flush-tab-bar"
+title = "Redesign Row 2 ink zone (Proposal A) and flush 28dp tab bar (Hierarchy B)"
+description = "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopToolbarInk.kt: replaced ThicknessDotButton with ThicknessBarButton (horizontal round-capped stroke icons for Fine/Medium/Thick with pt values in tooltips), removed dead pt readout, replaced DesktopComboBox with flat iconographic LineStyleToolbarButton + LineStylePopover (drawn Solid/Dashed/Dash-dot/Dotted previews), and replaced the internal swatch separator with breathing space while keeping the square active swatch. desktop/src/main/java/com/mobixournal/desktop/shell/Header.kt and TabStrip.kt: redesigned tab bar to flush 28dp Hierarchy B on DesktopTheme.sidebarBand with behind-drawn bottom seam, active tab fused into DesktopTheme.desk with a 2dp DesktopTheme.accent top bar and no bottom border, adaptive widths (96..196dp), shared 18dp dirty-dot/close right slot, DesktopChromeGlyph close/add icons, and always-visible bar. Updated DesktopHeaderTest.kt, DesktopLifecycleTest.kt, DesktopTextFeedbackContractTest.kt, DesktopPhase6RegressionTest.kt, DesktopPhase55RenderTest.kt, and docs/desktop-ui-layout.md. DesktopTheme.tabActive and mobix-core were intentionally left unchanged."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "material: FloatingSurface GlassPopup for line-style menu and flat flush Hierarchy B tab bar seamlessly fused into desk; tokens: DesktopTheme sidebarBand, desk, accent, border, hairline, ink, inkSecondary, inkMuted, recessed, hoverSlot, controlShape, popupRowShape, activeSlot; glyph: DesktopChromeGlyph for tab close/add/file icons and drawn stroke bars/line-style previews; states: active, hover, open, dirty dot, and dirty-to-close hover swap; copy: English tooltips with tier and pt values (Fine/Medium/Thick) and concise line-style menu labels; keyboard: preserved Ctrl+W/Ctrl+N shortcuts and accessible content descriptions; docs: docs/desktop-ui-layout.md updated for Tab strip and Row 2 ink zone; tests: 12 desktop test classes and 80/80 app guards passed."
+
+[[task]]
 id = "desktop-toolbar-lines-split-and-circuits-popup"
 title = "Split Lines/Arrows from Shapes, balance Row 2 dividers, and fix Circuits popup"
 description = "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopToolbarPickers.kt: added TOOLBAR_LINE_TOOLS and LinesToolbarPicker (sharing ToolbarToolListPicker with StemToolbarPicker), narrowed TOOLBAR_SHAPE_TOOLS to the five closed figures and dropped the DOUBLE_ARROW shortLabel workaround, bounded CircuitToolbarPicker to 296dp with uniform 3-column grids across Passive/Active/Logic tabs and compact non-truncated circuitPickerLabel labels. desktop/src/main/java/com/mobixournal/desktop/tools/DesktopToolbar.kt: added ToolbarMenu.LINES, remembered lastLine and lastShape faces, and organized Row 2 into three 4|5|4 groups (Pen/Highlighter/Eraser/Text | Lines/Shapes/Image/STEM/Circuits | Select/Hand/Vertical space/Guides). Updated DesktopPhase6RegressionTest.kt, added PNG renders in DesktopPhase55RenderTest.kt, updated docs/desktop-ui-layout.md (wrapped under DocsGuardTest char budget). Verified targeted desktop tests, 80/80 guard tests, and visually inspected rendered PNGs. LivingSlots.circuitKindLabel and mobix-core were intentionally left unchanged."

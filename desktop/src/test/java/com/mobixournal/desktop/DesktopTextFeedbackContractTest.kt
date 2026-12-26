@@ -119,10 +119,10 @@ class DesktopTextFeedbackContractTest {
             "and the entry screen paints no capsule of its own",
             !entry.contains("tabFillResting") && !entry.contains("capsuleShape"),
         )
-        // The strip uses the lifted tabActive surface and 4 dp corner, with no wireframe border on resting tabs.
+        // The strip fuses the active tab into the desk with sharp flush edges and no wireframe border.
         assertTrue(
-            "document tabs wear the flat elevated surface",
-            tabs.contains("DesktopTheme.tabActive") && tabs.contains("DesktopTheme.controlShape"),
+            "document tabs wear the flush desk-fused surface",
+            tabs.contains("DesktopTheme.desk") && tabs.contains("RectangleShape"),
         )
         assertTrue(
             "and no longer the tablet's chip glass",

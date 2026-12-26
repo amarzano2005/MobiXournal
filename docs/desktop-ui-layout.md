@@ -44,20 +44,27 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
   always visible) beside the reserved native caption inset (collapsed in fullscreen `F11`). Dropdowns open on pointer **press**,
   hover-switching avoids closing on immediate click, and mouse hover syncs with keyboard `highlightedItem`. `F10` / isolated
   `Alt` tap arms the bar; `Ctrl+N`, `Ctrl+O`, and `F12` Preferences work everywhere.
-- **Tab strip** (`TabStrip.kt`, `TabContextMenu.kt`): compact document tabs on `bandAlt` — active tab merges seamlessly into Row 1 (`DesktopTheme.glass`) with a **2 dp top accent line**, dirty dot, right-click context menu, `+`, and a save spinner when writing.
+- **Tab strip** (`Header.kt`, `TabStrip.kt`, `TabContextMenu.kt`): flush `28 dp` editor tab bar on
+  `DesktopTheme.sidebarBand` (`#2A2A2A` dark / `#EAEAEA` light), always visible even with one tab.
+  The active tab fuses into `DesktopTheme.desk` (`#222222` / `#C8CCD2`) with no bottom seam and a
+  **2 dp top accent bar** (`DesktopTheme.accent`). Tabs use adaptive width (`96..196 dp`), a shared
+  right `●`/`×` hover slot, `DesktopChromeGlyph` close/add marks, right-click context menu, `+`, and
+  a save spinner when writing.
 - **2-row horizontal toolbar, 64 dp total (optional 1-row compact via `interface.toolbarLayout`)**
   (`DesktopToolbar.kt`, `DesktopToolbarInk.kt`, `DesktopToolbarText.kt`, `DesktopToolbarSlots.kt`,
   `DesktopToolbarPickers.kt`): **no vertical left tool rail**. Row 1 (`32 dp`) holds sidebar toggle
   (`Ctrl+B`), File (New/Open/Save/Export PDF), Undo/Redo, Cut/Copy/Paste, Page
   navigation/add/menu/delete, and Audio transport (Find and Preferences live in the unified title
-  bar). Row 2 (`32 dp`) groups tools into three balanced blocks separated by subtle hairline
-  dividers — **Writing** (`Pen`, `Highlighter`, `Eraser ▾`, `Text ▾`), **Drawing & Insert**
-  (`Lines ▾`, `Shapes ▾`, `Image`, `STEM ▾`, `Circuits ▾`), and **Select, Pan & Page Tools**
-  (`Select ▾`, `Hand`, `Vertical space`, `Guides ▾`) — plus a seamless right half swapping between
-  ink controls and compact text formatting (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`)
-  with zero canvas jump. `LinesToolbarPicker` lists `Line`, `Spline`, `Arrow`, and `Double arrow`
-  with shortcuts; `ShapesToolbarPicker` shows only closed figures (`Rectangle`, `Ellipse`,
-  `Triangle`, `Trapezoid`, `Polygon`) with contextual Triangle/Trapezoid/Polygon options;
+  bar). Row 2 (`32 dp`) keeps three structural dividers separating **Writing** (`Pen`,
+  `Highlighter`, `Eraser ▾`, `Text ▾`), **Drawing & Insert** (`Lines ▾`, `Shapes ▾`, `Image`,
+  `STEM ▾`, `Circuits ▾`), **Select, Pan & Page Tools** (`Select ▾`, `Hand`, `Vertical space`,
+  `Guides ▾`), and the seamless right half swapping between ink controls and compact text formatting
+  (`DesktopToolbarText.kt`, `TextFormattingFlyouts.kt`) with zero canvas jump. The ink zone uses
+  three horizontal stroke-width icons (`Fine`/`Medium`/`Thick` with pt values in tooltips, no
+  static pt readout), a flat iconographic line-style popover (`─── ▾`), square active swatch,
+  eyedropper, and custom colour with zero internal separators. `LinesToolbarPicker` lists `Line`,
+  `Spline`, `Arrow`, and `Double arrow` with shortcuts; `ShapesToolbarPicker` shows only closed
+  figures (`Rectangle`, `Ellipse`, `Triangle`, `Trapezoid`, `Polygon`) with contextual options;
   `CircuitToolbarPicker` uses a bounded `296 dp` 3-column grid across `Passive`, `Active`, and
   `Logic` tabs with compact non-truncated labels.
 - **Inline title-bar search** (`HeaderSearch.kt` — `TitleBarSearchField`): a real `BasicTextField` inside the `32 dp` unified title bar (`PointerIcon.Text`, no redundant tooltip). Clicking directly or pressing `Ctrl+F` focuses in-place without opening a second bar above the canvas, expanding from `168 dp` to `260 dp`: an empty focused field shows `×` to exit immediately, and a non-empty query adds match count (`1/3`, `0/0`, `…`) and `↑`/`↓` step buttons. Pressing anywhere outside `TitleBarChromeTracker.searchRect` calls `clearFocus()` and collapses an empty search field immediately.

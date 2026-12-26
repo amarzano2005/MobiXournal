@@ -301,7 +301,7 @@ class DesktopLifecycleTest {
             }
             try {
                 val clean = accents(scene.render().encodeToData()?.bytes!!)
-                assertEquals("a clean active tab carries no accent pixels", 0, clean)
+                assertTrue("a clean active tab carries the 2 dp top accent bar", clean > 0)
 
                 tabs.active!!.edit()
                 Snapshot.sendApplyNotifications()

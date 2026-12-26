@@ -19,6 +19,7 @@ import com.mobixournal.desktop.sheet.FigureShape
 import com.mobixournal.desktop.shell.DesktopSearch
 import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
+import com.mobixournal.desktop.shell.Header
 import com.mobixournal.desktop.shell.LayerMenuActions
 import com.mobixournal.desktop.shell.LayerRowInfo
 import com.mobixournal.desktop.shell.StatusBar
@@ -29,6 +30,7 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.DesktopToolbar
 import com.mobixournal.desktop.tools.FigureStrip
 import com.mobixournal.desktop.tools.InspectorPair
+import com.mobixournal.desktop.tools.LineStyleToolbarButton
 import com.mobixournal.desktop.tools.LinesToolbarPicker
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
@@ -36,6 +38,7 @@ import com.mobixournal.desktop.tools.SectionCard
 import com.mobixournal.desktop.tools.ShapesToolbarPicker
 import com.mobixournal.desktop.tools.SwitchRow
 import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.CircuitFamily
 import com.mobixournal.render.SearchHit
@@ -237,6 +240,39 @@ class DesktopPhase55RenderTest {
                 onExportPdfPicker = {},
                 onInsertImagePicker = {},
             )
+        }
+        val secondTabFile = temp.newFile("Analisi-2.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(1)) }
+        val thirdTabFile = temp.newFile("Circuiti.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(1)) }
+        toolbarTab.record(toolbarTab.document.snapshot())
+        toolbarState.open(secondTabFile)
+        toolbarState.open(thirdTabFile)
+        toolbarState.active?.let { it.record(it.document.snapshot()) }
+        toolbarState.tabs.activate(0)
+        for ((suffix, isLight) in listOf("dark" to false, "light" to true)) {
+            renderPng("p55-toolbar-and-tabs-$suffix", 1200, 140, light = isLight) {
+                Column(Modifier.fillMaxSize().background(DesktopTheme.desk)) {
+                    DesktopToolbar(
+                        state = toolbarState,
+                        activeTab = toolbarState.active!!,
+                        onOpenPicker = {},
+                        onSavePicker = {},
+                        onExportPdfPicker = {},
+                        onInsertImagePicker = {},
+                    )
+                    Header(
+                        tabs = toolbarState.tabs,
+                        onActivate = {},
+                        onClose = {},
+                        onMove = { _, _ -> },
+                        onNew = {},
+                    )
+                }
+            }
+        }
+        renderPng("p55-linestyle-dark", 120, 44, light = false) {
+            Box(Modifier.padding(8.dp)) {
+                LineStyleToolbarButton(selected = LineStyle.DASH_DOT, onSelect = {})
+            }
         }
         toolbarState.tabs.closeAll()
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.ink.DesktopInk
 import com.mobixournal.desktop.io.DocumentLoader
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.settings.DesktopSettingsState
@@ -43,11 +44,14 @@ import com.mobixournal.desktop.shell.ShellCommand
 import com.mobixournal.desktop.tools.CircuitToolbarPicker
 import com.mobixournal.desktop.tools.DesktopSpinBox
 import com.mobixournal.desktop.tools.DesktopTool
+import com.mobixournal.desktop.tools.DesktopToolbarInk
 import com.mobixournal.desktop.tools.FigureStrip
+import com.mobixournal.desktop.tools.InkActions
 import com.mobixournal.desktop.tools.LinesToolbarPicker
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
 import com.mobixournal.desktop.tools.ShapesToolbarPicker
 import com.mobixournal.format.mobix.SyntheticNotebook
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.render.CircuitFamily
 import java.io.File
 import org.junit.After
@@ -352,6 +356,39 @@ class DesktopPhase6RegressionTest {
         compose.onNodeWithText("AND").assertIsDisplayed()
         compose.onNodeWithText("XNOR").assertIsDisplayed()
         compose.onNodeWithText("Buffer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `toolbar ink zone shows stroke bar buttons and iconographic line style popover without dead readout`() {
+        var selectedStyle: LineStyle? = null
+        compose.setContent {
+            DesktopTheme.Apply {
+                Box(Modifier.size(640.dp, 260.dp)) {
+                    DesktopToolbarInk(
+                        tool = DesktopTool.PEN,
+                        ink = DesktopInk(width = 0.85f, lineStyle = LineStyle.PLAIN),
+                        palette = listOf(0xFF000000.toInt(), 0xFFFF0000.toInt(), 0xFF008000.toInt()),
+                        actions = InkActions(
+                            onLineStyle = { selectedStyle = it },
+                        ),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("0.9 pt").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Solid").fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithContentDescription("Line style: Solid").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Solid").assertIsDisplayed()
+        compose.onNodeWithText("Dashed").assertIsDisplayed()
+        compose.onNodeWithText("Dash-dot").assertIsDisplayed()
+        compose.onNodeWithText("Dotted").assertIsDisplayed()
+
+        compose.onNodeWithText("Dashed").performClick()
+        compose.waitForIdle()
+        assertEquals(LineStyle.DASHED, selectedStyle)
     }
 
     @Test

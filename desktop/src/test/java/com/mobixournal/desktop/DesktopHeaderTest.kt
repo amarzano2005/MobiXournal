@@ -21,8 +21,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Classic GTK3 document tab bar: sits beneath the 2-row toolbar on `bandAlt`, draws the active tab in
- * `tabActive` with zero accent pixels when clean, and lights up an accent dot only when dirty.
+ * Flush 28 dp editor document tab bar (Hierarchy B): sits beneath the 2-row toolbar on
+ * `sidebarBand`, fuses the active tab into `desk` with a `2 dp` top `accent` bar and no bottom
+ * seam, and lights up an accent dot below the bar only when dirty.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class DesktopHeaderTest {
@@ -31,7 +32,7 @@ class DesktopHeaderTest {
     val temp = TemporaryFolder()
 
     @Test
-    fun `clean active tab wears tabActive without accent pixels and bandAlt outside`() {
+    fun `clean active tab fuses into desk with top accent bar and sidebarBand outside`() {
         val tabs = DesktopTabs()
         tabs.open(DocumentLoader.load(twoPages()))
 
@@ -56,21 +57,34 @@ class DesktopHeaderTest {
         val image = ImageIO.read(ByteArrayInputStream(png))
 
         assertEquals(
-            DesktopTheme.bandAlt.toArgb() and 0xFFFFFF,
+            DesktopTheme.sidebarBand.toArgb() and 0xFFFFFF,
             image.getRGB(width - 20, height / 2) and 0xFFFFFF,
         )
         assertEquals(
-            DesktopTheme.tabActive.toArgb() and 0xFFFFFF,
-            image.getRGB(40, 6) and 0xFFFFFF,
+            DesktopTheme.border.toArgb() and 0xFFFFFF,
+            image.getRGB(width - 20, height - 1) and 0xFFFFFF,
+        )
+        assertEquals(
+            DesktopTheme.accent.toArgb() and 0xFFFFFF,
+            image.getRGB(40, 0) and 0xFFFFFF,
+        )
+        assertEquals(
+            DesktopTheme.desk.toArgb() and 0xFFFFFF,
+            image.getRGB(40, 10) and 0xFFFFFF,
+        )
+        assertEquals(
+            "active tab bottom edge fuses into desk without a seam",
+            DesktopTheme.desk.toArgb() and 0xFFFFFF,
+            image.getRGB(40, height - 1) and 0xFFFFFF,
         )
         val accentRgb = DesktopTheme.accent.toArgb() and 0xFFFFFF
-        var accentPixels = 0
+        var bodyAccentPixels = 0
         for (x in 0 until width) {
-            for (y in 0 until height) {
-                if ((image.getRGB(x, y) and 0xFFFFFF) == accentRgb) accentPixels++
+            for (y in 3 until height) {
+                if ((image.getRGB(x, y) and 0xFFFFFF) == accentRgb) bodyAccentPixels++
             }
         }
-        assertEquals("clean active tab carries zero accent pixels", 0, accentPixels)
+        assertEquals("clean active tab carries zero accent pixels below the 2 dp top bar", 0, bodyAccentPixels)
     }
 
     @Test
@@ -100,11 +114,11 @@ class DesktopHeaderTest {
         val accentRgb = DesktopTheme.accent.toArgb() and 0xFFFFFF
         var accentPixels = 0
         for (x in 0 until width) {
-            for (y in 0 until height) {
+            for (y in 3 until height) {
                 if ((image.getRGB(x, y) and 0xFFFFFF) == accentRgb) accentPixels++
             }
         }
-        assertTrue("dirty tab displays accent dot ($accentPixels px)", accentPixels > 10)
+        assertTrue("dirty tab displays accent dot below the top bar ($accentPixels px)", accentPixels > 10)
     }
 
     private fun twoPages(): File = temp.newFile("header.mobix").also { file ->

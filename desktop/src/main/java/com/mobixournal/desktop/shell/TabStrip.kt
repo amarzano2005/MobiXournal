@@ -16,8 +16,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +43,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -66,11 +67,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.zIndex
-import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.io.DesktopContainer
 import com.mobixournal.desktop.settings.DesktopTheme
@@ -85,11 +84,12 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Classic GTK3 document tab strip:
- * - Active tab wears [DesktopTheme.tabActive] with subtle top/side borders and zero accent pixels on
- *   clean documents; unsaved tabs show a single accent dot.
- * - Full title width (no dual-weight 50/50 truncation), file-type icon, middle-click close, horizontal
- *   mouse-wheel scrolling with overflow cue, focus-loss rename commit, and clamped context menu.
+ * Flush 28 dp editor document tab strip (Hierarchy B):
+ * - Strip sits on [DesktopTheme.sidebarBand] with a `1 dp` bottom seam; the active tab fuses into
+ *   [DesktopTheme.desk] with no bottom border and a `2 dp` top [DesktopTheme.accent] bar.
+ * - Adaptive width (`96..196 dp`), file-type icon, shared dirty-dot / close-`×` right slot,
+ *   middle-click close, horizontal mouse-wheel scrolling with overflow cue, focus-loss rename commit,
+ *   and clamped context menu. Always visible even when one tab is open.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -144,7 +144,7 @@ fun TabStrip(
                     val carried = dragFrom == index
                     val shift = if (dragFrom >= 0) ReorderMath.neighborShift(index, dragFrom, landing, carriedWidth) else 0f
                     TabItem(
-                        tab = tab, active = index == tabs.activeIndex, activeDrag = dragFrom >= 0, dragging = carried,
+                        tab = tab, hasStartBorder = index > 0, active = index == tabs.activeIndex, activeDrag = dragFrom >= 0, dragging = carried,
                         landing = dragFrom >= 0 && !carried && landing == index, landingAfter = landing > dragFrom,
                         dragOffset = if (carried) dragX else 0f, neighborShift = shift, renaming = renamingKey == tab.key,
                         onMeasure = { widths[tab.key] = it }, onActivate = { onActivate(index) },
@@ -171,7 +171,6 @@ fun TabStrip(
             }
             TabStripOverflowThumb(scroll, Modifier.matchParentSize())
         }
-        Spacer(Modifier.width(4.dp))
         AddTabButton(onNew)
     }
 }
@@ -193,6 +192,7 @@ private fun TabStripOverflowThumb(scroll: ScrollState, modifier: Modifier) {
 @Composable
 private fun TabItem(
     tab: DesktopTab,
+    hasStartBorder: Boolean,
     active: Boolean,
     activeDrag: Boolean,
     dragging: Boolean,
@@ -225,6 +225,7 @@ private fun TabItem(
     Box(
         Modifier.tabItemReorderModifier(
             tabKey = tab.key,
+            hasStartBorder = hasStartBorder,
             active = active,
             activeDrag = activeDrag,
             dragging = dragging,
@@ -277,44 +278,53 @@ private fun TabItemContent(
     onClose: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxSize().padding(horizontal = 8.dp),
+        Modifier.fillMaxHeight().padding(start = 10.dp, end = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (!renaming) {
-                Canvas(Modifier.size(13.dp)) {
-                    drawDesktopChromeGlyph(
-                        if (isPdfBacked) DesktopChromeGlyph.PDF else DesktopChromeGlyph.DESCRIPTION,
-                        if (isPdfBacked) DesktopTheme.documentRed else DesktopTheme.inkSecondary,
-                    )
-                }
-                Spacer(Modifier.width(5.dp))
-            }
-            if (renaming) {
-                TabRenameField(tab, onDone = onRenameDone)
-            } else {
-                Text(
-                    text = tab.title,
-                    color = if (active) DesktopTheme.ink else DesktopTheme.inkSecondary,
-                    style = DesktopTheme.tab,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+        if (!renaming) {
+            Canvas(Modifier.size(13.dp)) {
+                drawDesktopChromeGlyph(
+                    if (isPdfBacked) DesktopChromeGlyph.PDF else DesktopChromeGlyph.DESCRIPTION,
+                    when {
+                        isPdfBacked -> DesktopTheme.documentRed
+                        active -> DesktopTheme.inkSecondary
+                        else -> DesktopTheme.inkMuted
+                    },
                 )
             }
-            if (tab.isDirty) {
-                Spacer(Modifier.width(5.dp))
-                Box(Modifier.size(DIRTY_DOT_DP.dp).background(DesktopTheme.accent, CircleShape))
-            }
+            Spacer(Modifier.width(6.dp))
         }
-        Spacer(Modifier.width(4.dp))
-        if (active || tab.isDirty || hovered) CloseTabButton(onClose)
+        if (renaming) {
+            TabRenameField(tab, onDone = onRenameDone)
+        } else {
+            Text(
+                text = tab.title,
+                color = if (active) DesktopTheme.ink else DesktopTheme.inkMuted,
+                style = DesktopTheme.tab,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        TabRightSlot(dirty = tab.isDirty, active = active, hovered = hovered, onClose = onClose)
+    }
+}
+
+@Composable
+private fun TabRightSlot(dirty: Boolean, active: Boolean, hovered: Boolean, onClose: () -> Unit) {
+    Box(Modifier.size(CLOSE_BUTTON), contentAlignment = Alignment.Center) {
+        when {
+            hovered || (active && !dirty) -> CloseTabButton(onClose)
+            dirty -> Box(Modifier.size(DIRTY_DOT_DP.dp).background(DesktopTheme.accent, CircleShape))
+        }
     }
 }
 
 @Composable
 private fun Modifier.tabItemReorderModifier(
     tabKey: String,
+    hasStartBorder: Boolean,
     active: Boolean,
     activeDrag: Boolean,
     dragging: Boolean,
@@ -333,7 +343,6 @@ private fun Modifier.tabItemReorderModifier(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit,
 ): Modifier {
-    val shape = DesktopTheme.controlShape
     val springSpec = spring<Float>(
         dampingRatio = ReorderTokens.SPRING_DAMPING_RATIO,
         stiffness = ReorderTokens.SPRING_STIFFNESS,
@@ -349,7 +358,9 @@ private fun Modifier.tabItemReorderModifier(
     val latestDrag by rememberUpdatedState(onDrag)
     val latestDragEnd by rememberUpdatedState(onDragEnd)
     val latestDragCancel by rememberUpdatedState(onDragCancel)
-    val borderColor = DesktopTheme.borderSubtle
+    val accentColor = DesktopTheme.accent
+    val borderColor = DesktopTheme.border
+    val hairlineColor = DesktopTheme.hairline
 
     return this
         .zIndex(if (dragging) 1f else 0f)
@@ -359,27 +370,17 @@ private fun Modifier.tabItemReorderModifier(
             scaleY = liftScale
         }
         .onGloballyPositioned { onMeasure(it.size.width.toFloat()) }
-        .padding(end = TAB_GAP)
         .height(TAB_HEIGHT)
         .widthIn(min = TAB_MIN_WIDTH, max = TAB_MAX_WIDTH)
-        .clip(shape)
-        .background(if (active || dragging) DesktopTheme.tabActive else Color.Transparent, shape)
+        .clip(RectangleShape)
+        .background(if (active || dragging) DesktopTheme.desk else Color.Transparent, RectangleShape)
         .then(
-            if (dragging) Modifier.border(1.dp, DesktopTheme.accent.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), shape)
+            if (dragging) Modifier.border(1.dp, accentColor.copy(alpha = ReorderTokens.LIFT_RIM_ALPHA), RectangleShape)
             else Modifier,
         )
-        .then(if (active || dragging) Modifier else Modifier.hoverFill(shape))
+        .then(if (active || dragging) Modifier else Modifier.hoverFill(RectangleShape))
         .drawBehind {
-            if (active && !dragging) {
-                val stroke = 1.dp.toPx()
-                drawRect(borderColor, Offset(0f, 0f), Size(size.width, stroke))
-                drawRect(borderColor, Offset(0f, 0f), Size(stroke, size.height))
-                drawRect(borderColor, Offset(size.width - stroke, 0f), Size(stroke, size.height))
-            }
-            if (!landing) return@drawBehind
-            val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
-            val x = if (landingAfter) size.width - linePx else 0f
-            drawRect(DesktopTheme.accent, Offset(x, 0f), Size(linePx, size.height))
+            drawTabFrame(active, dragging, hasStartBorder, landing, landingAfter, accentColor, borderColor, hairlineColor)
         }
         .hoverable(pointer)
         .pointerInput(tabKey) {
@@ -408,6 +409,33 @@ private fun Modifier.tabItemReorderModifier(
                 onDragCancel = { latestDragCancel() },
             ) { _, drag -> latestDrag(drag.x) }
         }
+}
+
+private fun DrawScope.drawTabFrame(
+    active: Boolean,
+    dragging: Boolean,
+    hasStartBorder: Boolean,
+    landing: Boolean,
+    landingAfter: Boolean,
+    accentColor: Color,
+    borderColor: Color,
+    hairlineColor: Color,
+) {
+    val stroke = 1.dp.toPx()
+    if (active && !dragging) {
+        drawRect(accentColor, Offset(0f, 0f), Size(size.width, 2.dp.toPx()))
+        drawRect(borderColor, Offset(size.width - stroke, 0f), Size(stroke, size.height))
+        if (hasStartBorder) {
+            drawRect(borderColor, Offset(0f, 0f), Size(stroke, size.height))
+        }
+    } else if (!dragging) {
+        drawRect(hairlineColor, Offset(size.width - stroke, 0f), Size(stroke, size.height))
+    }
+    if (landing) {
+        val linePx = ReorderTokens.LANDING_LINE_DP.dp.toPx()
+        val x = if (landingAfter) size.width - linePx else 0f
+        drawRect(accentColor, Offset(x, 0f), Size(linePx, size.height))
+    }
 }
 
 @Composable
@@ -474,8 +502,8 @@ private fun CloseTabButton(onClose: () -> Unit) {
         size = CLOSE_BUTTON,
         shortcut = "Ctrl+W",
     ) {
-        Canvas(Modifier.size(11.dp)) {
-            drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
+        Canvas(Modifier.size(10.dp)) {
+            drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary)
         }
     }
 }
@@ -485,20 +513,19 @@ private fun AddTabButton(onNew: () -> Unit) {
     DesktopIconButton(
         description = "New notebook",
         onClick = onNew,
-        size = 24.dp,
+        size = TAB_HEIGHT,
         shortcut = "Ctrl+N",
     ) {
-        Canvas(Modifier.size(14.dp)) {
-            drawChromeGlyph(ChromeGlyph.ADD, DesktopTheme.chromeInk)
+        Canvas(Modifier.size(12.dp)) {
+            drawDesktopChromeGlyph(DesktopChromeGlyph.ADD, DesktopTheme.inkSecondary)
         }
     }
 }
 
-private val TAB_HEIGHT = 26.dp
-private val TAB_MIN_WIDTH = 100.dp
-private val TAB_MAX_WIDTH = 200.dp
+private val TAB_HEIGHT = 28.dp
+private val TAB_MIN_WIDTH = 96.dp
+private val TAB_MAX_WIDTH = 196.dp
 private val TAB_RENAME_WIDTH = 128.dp
-private val TAB_GAP = 3.dp
 private val CLOSE_BUTTON = 18.dp
 private const val TAB_FALLBACK_PX = 140f
 private const val DIRTY_DOT_DP = 6
