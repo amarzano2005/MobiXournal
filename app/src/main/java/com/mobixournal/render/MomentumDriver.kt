@@ -16,9 +16,10 @@ import kotlin.math.hypot
  *
  * The physics itself lives in [Fling] and [Momentum]; those are pure and unit-tested.
  */
-internal class MomentumDriver(
-    context: Context,
-    private val choreographer: Choreographer,
+internal class MomentumDriver private constructor(
+    private val maxFlingVelocity: Float,
+    private val postFrame: ((Long) -> Unit) -> Unit,
+    private val removeFrame: ((Long) -> Unit) -> Unit,
     /** True when there is anywhere left to scroll; a glide is pointless otherwise. */
     private val canScroll: () -> Boolean,
     /** Scroll by one step, returning true if the viewport actually moved. */
@@ -29,7 +30,26 @@ internal class MomentumDriver(
     private val cancelQueuedPaint: () -> Unit,
     /** Invoked once when an active glide stops (settled or interrupted). */
     private val onStopped: () -> Unit = {},
-): ScrollMomentum {
+) : ScrollMomentum {
+
+    constructor(
+        context: Context,
+        choreographer: Choreographer,
+        canScroll: () -> Boolean,
+        scrollBy: (Float, Float) -> Boolean,
+        paintFrame: () -> Unit,
+        cancelQueuedPaint: () -> Unit,
+        onStopped: () -> Unit = {},
+    ) : this(
+        maxFlingVelocity = ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat(),
+        postFrame = choreographerFramePoster(choreographer),
+        removeFrame = choreographerFrameRemover(choreographer),
+        canScroll = canScroll,
+        scrollBy = scrollBy,
+        paintFrame = paintFrame,
+        cancelQueuedPaint = cancelQueuedPaint,
+        onStopped = onStopped,
+    )
 
     /** Scales the release velocity fed into a fling; 1 = as-flung, 0 disables momentum. */
     var strength = Momentum.NORMAL
@@ -38,8 +58,7 @@ internal class MomentumDriver(
 
     private val fling = Fling()
     private val velocityEstimator = VelocityEstimator()
-    private val maxFlingVelocity = ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat()
-    private val frameCallback = Choreographer.FrameCallback { onFrame(it) }
+    private val frameTick: (Long) -> Unit = { onFrame(it) }
 
     /** True while a glide is in flight — the view suppresses ordinary repaints during one. */
     var isFlinging = false
@@ -92,7 +111,10 @@ internal class MomentumDriver(
     fun captureRelease(eventTimeMs: Long, x: Float, y: Float) {
         velocityEstimator.add(eventTimeMs, x, y)
         val v = velocityEstimator.velocity()
-        if (hypot(v.vx, v.vy) < Fling.MIN_SPEED_PX) return
+        if (hypot(v.vx, v.vy) < Fling.MIN_SPEED_PX) {
+            clearRelease()
+            return
+        }
         releaseVx = (-v.vx).coerceIn(-maxFlingVelocity, maxFlingVelocity)
         releaseVy = (-v.vy).coerceIn(-maxFlingVelocity, maxFlingVelocity)
     }
@@ -111,7 +133,7 @@ internal class MomentumDriver(
         isFlinging = true
         lastFrameNanos = 0L
         cancelQueuedPaint()
-        choreographer.postFrameCallback(frameCallback)
+        postFrame(frameTick)
     }
 
     /** Halt any in-flight glide (a new touch, a cancel, or detachment). */
@@ -119,9 +141,11 @@ internal class MomentumDriver(
         val wasFlinging = isFlinging
         if (wasFlinging) {
             isFlinging = false
-            choreographer.removeFrameCallback(frameCallback)
+            removeFrame(frameTick)
         }
         fling.stop()
+        clearRelease()
+        velocityEstimator.reset()
         if (wasFlinging) onStopped()
     }
 
@@ -138,6 +162,32 @@ internal class MomentumDriver(
         paintFrame()
         // Stop once too slow, or when both axes are pinned at a bound (nowhere left to glide).
         val stuck = !moved && dt > 0f
-        if (!fling.isMoving || stuck) stop() else choreographer.postFrameCallback(frameCallback)
+        if (!fling.isMoving || stuck) stop() else postFrame(frameTick)
+    }
+
+    internal companion object {
+        private val callbackMap = java.util.WeakHashMap<(Long) -> Unit, Choreographer.FrameCallback>()
+
+        private fun choreographerFramePoster(choreographer: Choreographer): ((Long) -> Unit) -> Unit = { tick ->
+            val cb = callbackMap.getOrPut(tick) { Choreographer.FrameCallback { tick(it) } }
+            choreographer.postFrameCallback(cb)
+        }
+
+        private fun choreographerFrameRemover(choreographer: Choreographer): ((Long) -> Unit) -> Unit = { tick ->
+            callbackMap[tick]?.let(choreographer::removeFrameCallback)
+        }
+
+        fun forTest(
+            maxFlingVelocity: Float = 8000f,
+            postFrame: ((Long) -> Unit) -> Unit = {},
+            removeFrame: ((Long) -> Unit) -> Unit = {},
+            canScroll: () -> Boolean = { true },
+            scrollBy: (Float, Float) -> Boolean = { _, _ -> true },
+            paintFrame: () -> Unit = {},
+            cancelQueuedPaint: () -> Unit = {},
+            onStopped: () -> Unit = {},
+        ): MomentumDriver = MomentumDriver(
+            maxFlingVelocity, postFrame, removeFrame, canScroll, scrollBy, paintFrame, cancelQueuedPaint, onStopped,
+        )
     }
 }

@@ -4,6 +4,9 @@ import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.ShapeVertex
+import com.mobixournal.format.model.SplineElement
 import com.mobixournal.format.model.SplineNode
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
@@ -205,5 +208,67 @@ class CanvasLifecycleStateTest {
         assertNull(controller.selection)
         assertEquals(listOf(false), selectionEvents)
         assertEquals(1, refreshCount)
+    }
+
+    @Test
+    fun `selection gesture controller reset clears splineGrab so later polygon vertex drag stays isolated`() {
+        val spline = SplineElement(
+            nodes = listOf(SplineNode(20.0, 20.0), SplineNode(80.0, 20.0)),
+            closed = false,
+            id = "s1",
+        )
+        val poly = ParametricShapeElement(
+            shape = "POLYGON",
+            vertices = listOf(ShapeVertex(10.0, 10.0), ShapeVertex(60.0, 10.0), ShapeVertex(35.0, 50.0)),
+            strokeColor = 0xFF000000.toInt(),
+            aspectLocked = false,
+            id = "p1",
+        )
+        var doc = Document(
+            pages = listOf(
+                Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(listOf(spline, poly)))),
+            ),
+        )
+        val source = canvasPageSource { doc.pages }
+        val layout = StackedLayout(
+            boxes = listOf(PageBox(0, 0f, 0f, 400f, 400f, 1f, source)),
+            totalHeightPx = 400f,
+            contentWidthPx = 400f,
+        )
+        val controller = SelectionGestureController(
+            document = { doc },
+            pageAt = { doc.pages.getOrNull(it) },
+            setDocument = { doc = it },
+            layout = { layout },
+            viewport = ViewportState(),
+            activeLayerOf = { 0 },
+            snapRotation = { false },
+            beginGesture = {},
+            refresh = {},
+            render = {},
+            onSelectionChanged = {},
+        )
+        // Simulate a previous spline knot grab left behind if reset() forgets splineGrab.
+        val grabField = SelectionGestureController::class.java.getDeclaredField("splineGrab").apply { isAccessible = true }
+        val draggingField = SelectionGestureController::class.java.getDeclaredField("draggingVertex").apply { isAccessible = true }
+        val vertexIdxField = SelectionGestureController::class.java.getDeclaredField("vertexIndex").apply { isAccessible = true }
+        val vertexBaseField = SelectionGestureController::class.java.getDeclaredField("vertexBase").apply { isAccessible = true }
+
+        grabField.set(controller, SplineHandleGrab(spline, 0, SplineHandleKind.KNOT))
+        controller.reset()
+        assertNull("reset() must clear splineGrab", grabField.get(controller))
+
+        // Follow with a polygon vertex drag and ensure the spline is untouched.
+        controller.selection = ActiveSelection(0, setOf(ElementRef(0, 1)))
+        draggingField.setBoolean(controller, true)
+        vertexIdxField.setInt(controller, 0)
+        vertexBaseField.set(controller, poly)
+        controller.dragVertexTo(150f, 150f)
+
+        val currentSpline = doc.pages[0].layers[0].elements[0] as SplineElement
+        val currentPoly = doc.pages[0].layers[0].elements[1] as ParametricShapeElement
+        assertEquals(spline, currentSpline)
+        assertEquals(150.0, currentPoly.vertices[0].x, 1e-6)
+        assertEquals(150.0, currentPoly.vertices[0].y, 1e-6)
     }
 }

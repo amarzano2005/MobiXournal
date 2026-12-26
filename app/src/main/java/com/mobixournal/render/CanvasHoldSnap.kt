@@ -110,6 +110,9 @@ internal class HoldSnap(
                 figure = ShapeAdjuster.adjust(base, anchorX, anchorY, last.x, last.y)
                 samples = points.size
                 onSnapped()
+            } else {
+                // Keep samples in sync on sub-slop micro-jitter so preview()/take() do not drop the snap.
+                samples = points.size
             }
             return
         }

@@ -184,4 +184,21 @@ class HoldSnapTest {
         assertNull(holdSnap.figure)
         assertTrue(!holdSnap.snapped)
     }
+
+    @Test
+    fun `sub-slop micro-jitter after dwell snap keeps preview and commit figure intact`() {
+        points = straight()
+        holdSnap.start(points)
+        clock.rest()
+        val initial = holdSnap.figure!!
+
+        val last = points.last()
+        val jittered = points + StrokePoint(last.x + 0.5, last.y + 0.5, last.width)
+        holdSnap.advance(jittered)
+
+        assertNotNull("preview must survive sub-slop jitter", holdSnap.preview(jittered.size))
+        val taken = holdSnap.take(jittered.size)
+        assertNotNull("take must commit the snapped figure after sub-slop jitter", taken)
+        assertEquals(initial.kind, taken!!.kind)
+    }
 }

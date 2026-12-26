@@ -1,6 +1,7 @@
 package com.mobixournal.render
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
@@ -83,5 +84,27 @@ class MomentumTest {
         val s = Momentum.seed(3000f, 4000f, Momentum.NORMAL, MomentumCurve.QUADRATIC)
         assertEquals(7500f, s.first, 1e-2f)
         assertEquals(10000f, s.second, 1e-2f)
+    }
+
+    @Test fun stopAndSlowCaptureReleaseClearHasRelease() {
+        val driver = MomentumDriver.forTest()
+        driver.rebaseline(0L, 0f, 0f)
+        driver.track(10L, 0f, 100f)
+        driver.captureRelease(20L, 0f, 200f)
+        assertTrue("fast flick should latch release velocity", driver.hasRelease)
+
+        driver.stop()
+        assertFalse("stop() must clear latched release velocity", driver.hasRelease)
+
+        driver.rebaseline(100L, 0f, 0f)
+        driver.track(110L, 0f, 100f)
+        driver.captureRelease(120L, 0f, 200f)
+        assertTrue(driver.hasRelease)
+
+        // Slow lift below MIN_SPEED_PX must clear the stale release velocity.
+        driver.rebaseline(200L, 0f, 0f)
+        driver.track(250L, 0f, 1f)
+        driver.captureRelease(300L, 0f, 1f)
+        assertFalse("slow captureRelease() must clear stale release velocity", driver.hasRelease)
     }
 }

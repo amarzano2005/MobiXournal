@@ -180,6 +180,7 @@ internal class SelectionGestureController(
         draggingVertex = false
         vertexIndex = -1
         vertexBase = null
+        splineGrab = null
         activeDivider = null
         activeTrack = null
         sliderPlotRef = null

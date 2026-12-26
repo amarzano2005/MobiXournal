@@ -384,7 +384,6 @@ internal fun DrawingSurfaceView.commitCurrent() {
     ink.current = null
     val wasShaping = shapeDraft.active
     shapeDraft.finish()
-    val holdWasSnapped = holdSnap.snapped
     // What the hold found is the figure to keep, but only while the stroke has not grown since it
     // fired: a stroke the user carried on drawing is theirs again and gets re-read below.
     val heldFigure = holdSnap.take(raw.size)
@@ -405,7 +404,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
         // on the strokes that weren't recognised (see [recogniseStroke]).
         val recognised = heldFigure ?: recogniseStroke(raw)
         figure = recognised
-        snapped = recognised != null || holdWasSnapped
+        snapped = recognised != null
         recognised?.points
             ?: StrokeSimplifier.simplify(raw, StrokeSimplifier.toleranceFor(pxPerPt, strokePrecision))
     }

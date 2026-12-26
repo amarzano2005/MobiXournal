@@ -263,4 +263,15 @@ class BarrelButtonStateTest {
         assertEquals(317, BarrelButtonState.KEYCODE_BUTTON_STYLUS_PRIMARY)
         assertEquals(318, BarrelButtonState.KEYCODE_BUTTON_STYLUS_SECONDARY)
     }
+
+    @Test
+    fun `firmware clicks do not latch barrel key state`() {
+        assertFalse(shouldLatchBarrelKey(firmwareClick = true))
+        assertTrue(shouldLatchBarrelKey(firmwareClick = false))
+
+        if (shouldLatchBarrelKey(firmwareClick = true)) barrel.onKey(true)
+        assertFalse(barrel.held)
+        assertFalse(barrel.onMotion(0, PointerKind.STYLUS))
+        assertFalse(barrel.held)
+    }
 }

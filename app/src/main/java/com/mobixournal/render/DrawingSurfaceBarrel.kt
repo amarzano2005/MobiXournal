@@ -74,31 +74,37 @@ internal fun isVendorKeycode(keyCode: Int): Boolean {
  *    the glass: the stroke drawn so far is finished first and then the action applies. A click made
  *    right after erasing, without lifting the pen, is exactly the click a user makes.
  */
+internal fun shouldLatchBarrelKey(firmwareClick: Boolean): Boolean = !firmwareClick
+
 internal fun DrawingSurfaceView.pressBarrelButton(eventTime: Long, firmwareClick: Boolean = false) {
+    // The HUD is the button's action when Settings says so: open on the press, commit on the key-up.
+    // It replaces both the click action and the held modifier, which is what choosing it means.
+    if (barrelSummonsHud) {
+        if (shouldLatchBarrelKey(firmwareClick) && barrelButton.onKey(true)) {
+            reportHeldBarrelTool()
+            if (hovering) render()
+        }
+        summonRadialHud()
+        return
+    }
+    if (!shouldLatchBarrelKey(firmwareClick)) {
+        if (!vendorClicks.fires(eventTime)) {
+            diagnostics.note("CLICK swallowed (same gesture)")
+            return
+        }
+        if (ink.inProgress || erasing) endGesture()
+        runBarrelClickAction()
+        return
+    }
     val changed = barrelButton.onKey(true)
     if (changed) {
         reportHeldBarrelTool()
         if (hovering) render()
     }
-    // The HUD is the button's action when Settings says so: open on the press, commit on the key-up.
-    // It replaces both the click action and the held modifier, which is what choosing it means.
-    if (barrelSummonsHud) {
-        summonRadialHud()
-        return
-    }
-    if (firmwareClick) {
-        if (!vendorClicks.fires(eventTime)) {
-            diagnostics.note("CLICK swallowed (same gesture)")
-            return
-        }
-        if (ink.current != null || erasing) endGesture()
-        runBarrelClickAction()
-        return
-    }
     if (!changed) return
     // A double-click is a button-only gesture: with the tip down the button is the held modifier
     // instead, and firing an undo mid-stroke would be exactly wrong.
-    if (ink.current != null || erasing) return
+    if (ink.inProgress || erasing) return
     if (!barrelClicks.press(eventTime)) return
     runBarrelClickAction()
 }

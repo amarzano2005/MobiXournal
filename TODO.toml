@@ -112,23 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-selection-reset-hold-snap-momentum-and-barrel-latch"
-title = "Fix splineGrab reset, HoldSnap micro-jitter, MomentumDriver release, and barrel firmware latch"
-description = "Clear splineGrab in SelectionGestureController.reset(). Update HoldSnap.advance() to keep samples synced on sub-slop micro-jitter after dwell snap, and drop stale holdWasSnapped fallback in DrawingSurfaceStrokes.commitCurrent(). Clear releaseVx/releaseVy in MomentumDriver.stop() and slow captureRelease() (plus velocityEstimator.reset() in stop()). Stop latching barrelButton.onKey(true) for firmwareClick=true in DrawingSurfaceBarrel.pressBarrelButton(). Verify with :app:testGithubDebugUnitTest --tests HoldSnapTest, MomentumTest, BarrelButtonStateTest, SelectionTest, CanvasLifecycleStateTest."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 88
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/render/SelectionGestureController.kt", "app/src/main/java/com/mobixournal/render/CanvasHoldSnap.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/MomentumDriver.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceBarrel.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"
 title = "Fix markdown orphaned headings, multi-style hard-break overflow, and negative nested widths"
 description = "Include leading Space items in MarkdownLayout.nextItemHeight() and Pager.keepTogether() so headings move with their first following line instead of being orphaned. Update TextWrapping.hardBreak() to emit an empty leading chunk when firstWidth < restWidth and the first character overflows firstWidth. Clamp indent and width in MarkdownComposer (emitCode, emitRule, wrapLines) so deep nesting never produces negative or zero widths. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.markdown.*, TextPaginatorTest."

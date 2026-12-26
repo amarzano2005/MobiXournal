@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-selection-reset-hold-snap-momentum-and-barrel-latch"
+title = "Fix splineGrab reset, HoldSnap micro-jitter, MomentumDriver release, and barrel firmware latch"
+description = "Cleared splineGrab in SelectionGestureController.reset(). Updated HoldSnap.advance() to keep samples synchronized on sub-slop micro-jitter after dwell snap, and dropped stale holdWasSnapped fallback in DrawingSurfaceStrokes.commitCurrent(). Cleared releaseVx/releaseVy in MomentumDriver.stop() and slow captureRelease() (with velocityEstimator.reset() in stop()) and added JVM-testable MomentumDriver.forTest(). Added shouldLatchBarrelKey(firmwareClick) in DrawingSurfaceBarrel.kt so firmwareClick=true never latches barrelButton.onKey(true), and checked ink.inProgress. Extended HoldSnapTest, MomentumTest, BarrelButtonStateTest, and CanvasLifecycleStateTest. Verified SourceStructureTest, PackageStructureTest, and CanvasFluidityGuardTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: gesture controller reset, hold-snap, fling momentum, and barrel button state fixes"
+
+[[task]]
 id = "fix-drawing-surface-input-multitouch-palm-pointer-and-repaints"
 title = "Fix multitouch beginScroll, palm-pointer-0 routing, onPointerUp, repaints, and handleTouch length"
 description = "Extracted handleMove() and handleUp() from DrawingSurfaceInput.handleTouch() to bring it under the 100-line ceiling (clearing pre-existing SourceStructureTest failure). Added MotionEvent.trackedPointerIndex() and propagated pointerIndex through non-routed stylus tools (LivingTap, Place, Spline, BackgroundSelect, Select, TextSelect, VerticalSpace, PlacementPick, SelectionHandleResize, SelectionGestureController) so resting palm pointer 0 cannot hijack gestures. Cleaned up all in-progress drafts/timers/sessions in beginScroll(). Updated onPointerUp() to handle text handle, spline, background select, multi-stroke shapes, and transforms, calling endGesture(releaseGuide = false) so unrelated guideDrag stays held. Refreshed layout and notified selection listener in commitMove() (clearing selection on empty refs), called reportSelectionRect()+render() after moves/transforms in endGesture(), and replaced invalidate() with render() in setActiveTableCellHighlight(). Verified SourceStructureTest, PackageStructureTest, CanvasFluidityGuardTest, GestureRouterTest, SelectionTest, and CanvasLifecycleStateTest."
