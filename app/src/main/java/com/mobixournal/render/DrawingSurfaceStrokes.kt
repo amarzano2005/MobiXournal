@@ -354,6 +354,9 @@ internal fun DrawingSurfaceView.commitCurrent() {
 
     val multi = ink.currentStrokes
     if (multi != null) {
+        val wasShaping = shapeDraft.active
+        val sx = shapeDraft.startX; val sy = shapeDraft.startY
+        val ex = shapeDraft.endX; val ey = shapeDraft.endY
         ink.currentStrokes = null
         ink.current = null
         shapeDraft.finish()
@@ -370,6 +373,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
                 )
             },
         )
+        if (wasShaping && shapeKind == ShapeKind.DIMENSION) appendDimensionLabel(sx, sy, ex, ey, strokeColor())
         render()
         return
     }
@@ -432,8 +436,6 @@ internal fun DrawingSurfaceView.commitCurrent() {
             extraAttrs = figureClaim(wasShaping, snapped),
         )
         if (wasShaping) appendFigures(ink.currentPage, listOf(stroke)) else appendStroke(ink.currentPage, stroke)
-        // A dimension line carries its value: the measurement goes in as a text box of its own.
-        if (wasShaping && shapeKind == ShapeKind.DIMENSION) appendDimensionLabel(raw, strokeColor())
     }
     render()
 }

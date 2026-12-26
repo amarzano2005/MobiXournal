@@ -1,6 +1,8 @@
 package com.mobixournal.render
 
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -27,5 +29,14 @@ class DimensionLabelTest {
     @Test
     fun `a long dimension stays readable`() {
         assertEquals("705.6 mm", measurementText(2000.0))
+    }
+
+    @Test
+    fun `dimension shape routes through buildMulti and formats dragged span`() {
+        val sx = 10.0; val sy = 20.0; val ex = 82.0; val ey = 20.0
+        val multi = ShapeBuilder.buildMulti(ShapeKind.DIMENSION, sx, sy, ex, ey, 1.5)
+        assertNotNull("DIMENSION must use buildMulti so commitCurrent labels it in the multi branch", multi)
+        assertEquals(2, multi!!.size)
+        assertEquals("25.4 mm", measurementText(hypot(ex - sx, ey - sy)))
     }
 }

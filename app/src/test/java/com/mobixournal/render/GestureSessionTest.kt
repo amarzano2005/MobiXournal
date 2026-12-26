@@ -115,4 +115,21 @@ class GestureSessionTest {
         assertTrue(session.open(second))
         assertSame(second, session.commit(doc("second edited")))
     }
+
+    @Test
+    fun `commitElementEdit style commit consumes open session so finishGesture does not double-record`() {
+        val doc0 = doc("before")
+        val doc1 = doc("after-table-insert")
+        val history = EditHistory<Document>()
+
+        session.open(doc0)
+        // commitElementEdit consumes the open session baseline once.
+        val before = session.commit(doc1) ?: doc0
+        history.record(before)
+        // endGesture -> finishGesture runs right after and must find the session already closed.
+        session.commit(doc1)?.let(history::record)
+
+        assertSame(doc0, history.undo(doc1))
+        assertFalse("table/circuit insert must push exactly one undo entry", history.canUndo)
+    }
 }

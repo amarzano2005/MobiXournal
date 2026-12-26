@@ -213,4 +213,12 @@ class FunctionPlotTest {
         assertTrue(result.criticalPoints.isNotEmpty())
         assertTrue(result.summaryText.contains("Function Study"))
     }
+
+    @Test
+    fun `resolvePlotInsertPageIndex honors valid placement page and falls back otherwise`() {
+        assertEquals(0, resolvePlotInsertPageIndex(requested = 0, pageCount = 3, visiblePage = 2))
+        assertEquals(2, resolvePlotInsertPageIndex(requested = null, pageCount = 3, visiblePage = 2))
+        assertEquals(1, resolvePlotInsertPageIndex(requested = -1, pageCount = 3, visiblePage = 1))
+        assertEquals(1, resolvePlotInsertPageIndex(requested = 5, pageCount = 3, visiblePage = 1))
+    }
 }

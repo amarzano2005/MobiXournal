@@ -258,6 +258,7 @@ fun BoxScope.EditorOverlays(
                         shadeIntegral = shadeIntegral,
                         infoSide = infoSide,
                         bounds = box,
+                        pageIndex = placed?.pageIndex,
                     )
                     // The slot **stays in hand**, as on the window: the graph lands selected, and the press
                     // that means "this graph" is the pick (`beginPlacementPress`), not another placement — so

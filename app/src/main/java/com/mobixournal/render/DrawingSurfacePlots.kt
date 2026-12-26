@@ -167,6 +167,9 @@ fun DrawingSurfaceView.insertMultiPlot(
  * Its strokes take the width the tool in hand shows ([nominalShapeWidthPt]) — the same number the plain-ink
  * [insertMultiPlot] uses, because a dialog insertion reads no pressure ("one width source", docs/stack.md).
  */
+internal fun resolvePlotInsertPageIndex(requested: Int?, pageCount: Int, visiblePage: Int): Int =
+    requested?.takeIf { it in 0 until pageCount } ?: visiblePage
+
 fun DrawingSurfaceView.insertPlotElement(
     curves: List<PlotCurve>,
     xMin: Double,
@@ -177,9 +180,10 @@ fun DrawingSurfaceView.insertPlotElement(
     infoSide: PlotInfoSide = PlotInfoSide.BELOW,
     shadeIntegral: PlotShading? = null,
     bounds: Bounds? = null,
+    pageIndex: Int? = null,
 ) {
     if (curves.isEmpty()) return
-    val index = visiblePageIndex()
+    val index = resolvePlotInsertPageIndex(pageIndex, doc.pages.size, visiblePageIndex())
     val page = pageAt(index) ?: return
     val (centreX, centreY) = viewportCentrePt(index)
     val element = PlotElementFactory.plotElementIn(

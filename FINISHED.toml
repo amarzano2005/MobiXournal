@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-undo-double-record-aspect-lock-dimension-label-and-plot-page"
+title = "Fix double Undo on Table/Circuit, stroke aspect-lock Undo, dimension label, and plot page index"
+description = "Consumed open GestureSession in DrawingSurfaceView.commitElementEdit() so Table/Circuit placement records one undo entry instead of two. Recorded Undo history, notifyHistory(), and relayout() when toggling Stroke aspect lock in DrawingSurfaceSelection.setSelectionAspectLocked(). Added appendDimensionLabel(sx, sy, ex, ey, colorArgb) and invoked it from the multi-stroke commit branch in DrawingSurfaceStrokes.commitCurrent() for ShapeKind.DIMENSION (removing the unreachable single-stroke call). Added pageIndex parameter and resolvePlotInsertPageIndex() to DrawingSurfacePlots.insertPlotElement() and passed placed?.pageIndex from EditorOverlays. Extended GestureSessionTest, DimensionLabelTest, and FunctionPlotTest. Verified with PackageStructureTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: undo history, dimension label commit, and plot page targeting bug fixes with no UI chrome changes"
+
+[[task]]
 id = "fix-split-view-surface-globals-and-lifecycle-cancellation"
 title = "Isolate Split View surface globals and cancel timers/state on lifecycle transitions"
 description = "Moved strokeStartEventTimeMs onto InkGesture (reset in drop()) and karaokeState backing field onto DrawingSurfaceView, removing package-level mutable globals. Added abortLiveInteractions(), clearPageIndexedState(), and finishHistoryMove() in CanvasPdfText.kt and wired them into teardownSurface(), load(), applyMirroredDocument(), afterHistoryMove(), and PageCommands callbacks (onPagesChanged and non-Added onLayerStackChanged). Added CanvasLifecycleStateTest, extended InkGestureTest, removed dead global ref from StrokePointTelemetryTest. Verified InkGestureTest, PageOpsTest, CanvasLifecycleStateTest, StrokePointTelemetryTest, and PackageStructureTest."

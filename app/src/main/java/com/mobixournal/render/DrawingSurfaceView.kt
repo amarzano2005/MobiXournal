@@ -1150,7 +1150,8 @@ class DrawingSurfaceView @JvmOverloads constructor(
             notifyReadOnlyBlocked()
             return
         }
-        val before = doc
+        if (next === doc) return
+        val before = session.commit(next) ?: doc
         doc = next
         history.record(before)
         notifyHistory()

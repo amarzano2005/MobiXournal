@@ -68,7 +68,17 @@ internal fun measurementLabel(
 internal fun DrawingSurfaceView.appendDimensionLabel(raw: List<StrokePoint>, colorArgb: Int) {
     val start = raw.firstOrNull() ?: return
     val end = raw.lastOrNull() ?: return
-    val label = measurementLabel(start.x, start.y, end.x, end.y, colorArgb) ?: return
+    appendDimensionLabel(start.x, start.y, end.x, end.y, colorArgb)
+}
+
+internal fun DrawingSurfaceView.appendDimensionLabel(
+    sx: Double,
+    sy: Double,
+    ex: Double,
+    ey: Double,
+    colorArgb: Int,
+) {
+    val label = measurementLabel(sx, sy, ex, ey, colorArgb) ?: return
     val updated = ElementEdits.addElement(doc, ink.currentPage, label) { resolvedActiveLayer(it) } ?: return
     doc = updated
     relayout()

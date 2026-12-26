@@ -682,7 +682,13 @@ fun DrawingSurfaceView.setSelectionAspectLocked(locked: Boolean) {
         gestures.aspectLocked = locked
         if (stroke.storedAspectLocked() != locked) {
             val index = selection?.pageIndex ?: pageIndexHolding(stroke) ?: return
-            windowEditPage(index) { page -> ElementEdits.replaceElementOn(page, stroke, stroke.withAspectLocked(locked)) ?: page }
+            val before = doc
+            val edited = windowEditPage(index) { page ->
+                ElementEdits.replaceElementOn(page, stroke, stroke.withAspectLocked(locked)) ?: page
+            }
+            if (edited != null) {
+                history.record(before); notifyHistory(); relayout()
+            }
         }
         render(); return
     }
