@@ -28,6 +28,7 @@ import com.mobixournal.desktop.shell.DesktopMenuBarActions
 import com.mobixournal.desktop.shell.DesktopMenuBarState
 import com.mobixournal.desktop.shell.DesktopMenuId
 import com.mobixournal.desktop.shell.DesktopSearch
+import com.mobixournal.desktop.shell.DesktopShell
 import com.mobixournal.desktop.shell.DesktopShellState
 import com.mobixournal.desktop.shell.DesktopTab
 import com.mobixournal.desktop.shell.MenuBarDropdownPanel
@@ -36,6 +37,8 @@ import com.mobixournal.desktop.shell.MenuBarMetrics
 import com.mobixournal.desktop.shell.MenuMetrics
 import com.mobixournal.desktop.shell.PageMenuActions
 import com.mobixournal.desktop.shell.ShellCommand
+import com.mobixournal.desktop.shell.TitleBarChromeTracker
+import com.mobixournal.desktop.shell.TitleBarSearchField
 import com.mobixournal.desktop.shell.buildMenuItems
 import com.mobixournal.desktop.shell.mnemonicLabel
 import com.mobixournal.desktop.shell.shellCommand
@@ -359,5 +362,125 @@ class DesktopMenuBarTest {
         assertTrue(visibility.visible)
         visibility.onPointerPress()
         assertFalse(visibility.visible)
+    }
+
+    @Test
+    fun `open menu bar switches on hover and dismisses on outside shell press`() {
+        val file = File.createTempFile("menubar-hover-", ".mobix").apply { deleteOnExit() }
+        SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
+        val shell = DesktopShellState().also { it.open(file) }
+        val menuState = DesktopMenuBarState()
+        val scene = ImageComposeScene(1100, 620, Density(1f)) {
+            DesktopTheme.Apply {
+                DesktopShell(state = shell, onOpenPicker = {}, menuBarState = menuState)
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render(0L)
+            // Press on "File" menu item (starts at x=8, ~34px wide).
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                listOf(ComposeScenePointer(PointerId(1), Offset(22f, 16f), true, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(isPrimaryPressed = true),
+                timeMillis = 100L,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                listOf(ComposeScenePointer(PointerId(1), Offset(22f, 16f), false, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(),
+                timeMillis = 132L,
+            )
+            Snapshot.sendApplyNotifications()
+            scene.render(150_000_000L)
+            assertEquals(DesktopMenuId.FILE, menuState.openMenu)
+
+            // Move pointer over "Edit" without clicking: non-modal dropdown lets hover switch menus.
+            scene.sendPointerEvent(
+                PointerEventType.Move,
+                listOf(ComposeScenePointer(PointerId(1), Offset(56f, 16f), false, PointerType.Mouse, 0f)),
+                buttons = PointerButtons(),
+                timeMillis = 250L,
+            )
+            Snapshot.sendApplyNotifications()
+            scene.render(260_000_000L)
+            assertEquals(DesktopMenuId.EDIT, menuState.openMenu)
+
+            // Press outside the menu bar (on the canvas area) to dismiss cleanly.
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                listOf(ComposeScenePointer(PointerId(1), Offset(550f, 340f), true, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(isPrimaryPressed = true),
+                timeMillis = 400L,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                listOf(ComposeScenePointer(PointerId(1), Offset(550f, 340f), false, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(),
+                timeMillis = 432L,
+            )
+            Snapshot.sendApplyNotifications()
+            scene.render(450_000_000L)
+            assertNull(menuState.openMenu)
+            assertFalse(menuState.isActive)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun `empty focused title bar search shows close button and blurs on outside press`() {
+        val file = File.createTempFile("search-blur-", ".mobix").apply { deleteOnExit() }
+        SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
+        val shell = DesktopShellState().also { it.open(file) }
+        val tab = shell.active!!
+        val scene = ImageComposeScene(1100, 620, Density(1f)) {
+            DesktopTheme.Apply {
+                DesktopShell(state = shell, onOpenPicker = {})
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            scene.render(0L)
+            // Click the resting title-bar search box on the top right (before Preferences gear).
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                listOf(ComposeScenePointer(PointerId(1), Offset(980f, 16f), true, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(isPrimaryPressed = true),
+                timeMillis = 100L,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                listOf(ComposeScenePointer(PointerId(1), Offset(980f, 16f), false, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(),
+                timeMillis = 132L,
+            )
+            Snapshot.sendApplyNotifications()
+            val focusedBytes = requireNotNull(scene.render(160_000_000L).encodeToData()?.bytes)
+            assertTrue("Clicking the search box opens/focuses it", tab.searchOpen)
+            File("build/desktop-render/unified-titlebar-search-empty-focused.png")
+                .apply { parentFile?.mkdirs() }
+                .writeBytes(focusedBytes)
+
+            // Click outside on the canvas to blur and collapse the empty search box.
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                listOf(ComposeScenePointer(PointerId(1), Offset(500f, 320f), true, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(isPrimaryPressed = true),
+                timeMillis = 300L,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                listOf(ComposeScenePointer(PointerId(1), Offset(500f, 320f), false, PointerType.Mouse, 1f)),
+                buttons = PointerButtons(),
+                timeMillis = 332L,
+            )
+            Snapshot.sendApplyNotifications()
+            val blurredBytes = requireNotNull(scene.render(360_000_000L).encodeToData()?.bytes)
+            assertFalse("Clicking outside closes empty focused search", tab.searchOpen)
+            assertFalse("Visual state returns to resting bar after outside click", focusedBytes.contentEquals(blurredBytes))
+        } finally {
+            scene.close()
+        }
     }
 }

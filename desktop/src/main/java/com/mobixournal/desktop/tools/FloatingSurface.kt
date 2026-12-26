@@ -28,3 +28,10 @@ internal val FloatingSurface = PopupProperties(focusable = false, dismissOnClick
  * menu means.
  */
 internal val MenuSurface = PopupProperties(focusable = true, dismissOnClickOutside = true)
+
+/**
+ * Non-modal menu bar dropdown surface: never takes keyboard focus and does not auto-dismiss on
+ * outside clicks, allowing pointer hover and clicks to flow smoothly across top-level menus while
+ * the shell's root press handler and OS window-focus listener handle dismissal.
+ */
+internal val NonModalMenuSurface = PopupProperties(focusable = false, dismissOnClickOutside = false)

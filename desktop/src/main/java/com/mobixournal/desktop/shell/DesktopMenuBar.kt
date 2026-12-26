@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -32,6 +33,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -55,13 +57,19 @@ import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.BandEdge
 import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DismissGuard
 import com.mobixournal.desktop.tools.GlassPopup
-import com.mobixournal.desktop.tools.MenuSurface
+import com.mobixournal.desktop.tools.NonModalMenuSurface
 import com.mobixournal.desktop.tools.bandDivider
 import com.mobixournal.desktop.tools.bandSurface
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
+
+/** Tracks root-window bounds of non-modal title-bar controls for outside-click dismissal and blur. */
+internal class TitleBarChromeTracker {
+    var menuRect: Rect = Rect.Zero
+    var searchRect: Rect = Rect.Zero
+    var searchFocused: Boolean = false
+}
 
 /** Metrics for the unified 32 dp VS Code-style title and menu bar. */
 internal object MenuBarMetrics {
@@ -94,13 +102,13 @@ internal fun DesktopMenuBar(
     preferencesOpen: Boolean = false,
     fullScreen: Boolean = false,
     customTitleBar: CustomTitleBarHandle? = null,
+    chromeTracker: TitleBarChromeTracker? = null,
     onSearchQuery: (String) -> Unit = {},
     onSearchNext: () -> Unit = {},
     onSearchPrevious: () -> Unit = {},
     onSearchClose: () -> Unit = {},
     onOpenPreferences: () -> Unit = {},
 ) {
-    val guard = remember { DismissGuard() }
     val density = LocalDensity.current
     val dropPx = with(density) { (MenuBarMetrics.itemHeight + 5.dp).roundToPx() }
     val positionProvider = remember(dropPx) { ClampedDropdownProvider(dropPx) }
@@ -125,10 +133,12 @@ internal fun DesktopMenuBar(
         TitleBarLeftMenus(
             menuState = menuState,
             actions = actions,
-            guard = guard,
             positionProvider = positionProvider,
             customTitleBar = customTitleBar,
-            modifier = Modifier.onGloballyPositioned { hitRegion.leftRect = it.boundsInParent() },
+            modifier = Modifier.onGloballyPositioned {
+                hitRegion.leftRect = it.boundsInParent()
+                chromeTracker?.menuRect = it.boundsInRoot()
+            },
         )
         Box(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -147,6 +157,7 @@ internal fun DesktopMenuBar(
         TitleBarRightActions(
             searchTab = searchTab,
             preferencesOpen = preferencesOpen,
+            chromeTracker = chromeTracker,
             onSearchQuery = onSearchQuery,
             onSearchNext = onSearchNext,
             onSearchPrevious = onSearchPrevious,
@@ -195,7 +206,6 @@ private fun Modifier.titleBarHitTest(
 private fun TitleBarLeftMenus(
     menuState: DesktopMenuBarState,
     actions: DesktopMenuBarActions,
-    guard: DismissGuard,
     positionProvider: PopupPositionProvider,
     customTitleBar: CustomTitleBarHandle?,
     modifier: Modifier = Modifier,
@@ -221,20 +231,15 @@ private fun TitleBarLeftMenus(
                 isOpen = isOpen,
                 isFocused = isFocused,
                 showMnemonic = menuState.isActive,
-                onPress = {
-                    if (isOpen || guard.mayOpen(id)) menuState.pressTopLevel(id)
-                },
+                onPress = { menuState.pressTopLevel(id) },
                 onHover = { menuState.hoverTopLevel(id) },
             ) {
                 if (isOpen) {
                     val items = buildMenuItems(id, actions, documentRed = DesktopTheme.documentRed)
                     GlassPopup(
                         popupPositionProvider = positionProvider,
-                        onDismissRequest = {
-                            guard.closed(id)
-                            menuState.dismiss()
-                        },
-                        properties = MenuSurface,
+                        onDismissRequest = { menuState.dismiss() },
+                        properties = NonModalMenuSurface,
                     ) {
                         MenuBarDropdownPanel(
                             items = items,
@@ -261,6 +266,7 @@ private fun TitleBarLeftMenus(
 private fun TitleBarRightActions(
     searchTab: DesktopTab?,
     preferencesOpen: Boolean,
+    chromeTracker: TitleBarChromeTracker?,
     onSearchQuery: (String) -> Unit,
     onSearchNext: () -> Unit,
     onSearchPrevious: () -> Unit,
@@ -276,6 +282,7 @@ private fun TitleBarRightActions(
         if (searchTab != null) {
             TitleBarSearchField(
                 tab = searchTab,
+                chromeTracker = chromeTracker,
                 onQuery = onSearchQuery,
                 onNext = onSearchNext,
                 onPrevious = onSearchPrevious,

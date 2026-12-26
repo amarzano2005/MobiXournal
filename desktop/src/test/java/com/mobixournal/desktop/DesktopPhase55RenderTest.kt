@@ -26,9 +26,12 @@ import com.mobixournal.desktop.shell.TitleBarSearchField
 import com.mobixournal.desktop.tools.CloseConfirmDialog
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.FigureStrip
+import com.mobixournal.desktop.tools.InspectorPair
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
+import com.mobixournal.desktop.tools.SectionCard
 import com.mobixournal.desktop.tools.ShapesToolbarPicker
+import com.mobixournal.desktop.tools.SwitchRow
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.SearchHit
@@ -151,10 +154,24 @@ class DesktopPhase55RenderTest {
             layers = listOf(LayerRowInfo(0, "Layer 1", visible = true, active = true)),
         )
         renderPng("p55-status-bar-dark", 960, 36, light = false) {
-            StatusBar(tab = tab, frameTime = true, layers = layers)
+            StatusBar(tab = tab, frameTime = false, layers = layers)
         }
         renderPng("p55-status-bar-light", 960, 36, light = true) {
-            StatusBar(tab = tab, frameTime = true, layers = layers)
+            StatusBar(tab = tab, frameTime = false, layers = layers)
+        }
+        renderPng("p55-inspector-checkbox-dark", 340, 120, light = false) {
+            Box(Modifier.fillMaxWidth().background(DesktopTheme.sidebarBand).padding(8.dp)) {
+                SectionCard("Display") {
+                    InspectorPair(
+                        left = { SwitchRow("Critical points", false) {} },
+                        right = { SwitchRow("Derivative", true) {} },
+                    )
+                    InspectorPair(
+                        left = { SwitchRow("Summary", false) {} },
+                        right = { SwitchRow("Shade integral", false) {} },
+                    )
+                }
+            }
         }
         renderPng("p55-checkbox-dark", 280, 90, light = false) {
             Column(Modifier.fillMaxWidth().background(DesktopTheme.sidebarBand).padding(12.dp)) {

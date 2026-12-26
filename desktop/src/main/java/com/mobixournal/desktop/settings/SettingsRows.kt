@@ -170,6 +170,9 @@ internal fun SettingsCheckRow(
     onChange: (Boolean) -> Unit,
 ) {
     val currentChange = rememberUpdatedState(onChange)
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalKeyboardFocusVisible.current
     val searchQuery = LocalSettingsSearchQuery.current
@@ -206,7 +209,7 @@ internal fun SettingsCheckRow(
             .toggleable(
                 value = checked,
                 enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactions,
                 indication = null,
                 role = Role.Checkbox,
                 onValueChange = { currentChange.value(it) },
@@ -214,7 +217,7 @@ internal fun SettingsCheckRow(
             .padding(horizontal = ROW_INSET, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PropertyCheckmark(checked)
+        PropertyCheckmark(checked, hovered = (hovered || pressed) && enabled)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)

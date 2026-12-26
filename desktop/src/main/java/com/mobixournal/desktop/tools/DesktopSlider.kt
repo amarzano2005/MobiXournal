@@ -52,6 +52,7 @@ internal fun DesktopSlider(
     step: Float = 0f,
     snapToStep: Boolean = false,
     enabled: Boolean = true,
+    slim: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalKeyboardFocusVisible.current
@@ -67,10 +68,10 @@ internal fun DesktopSlider(
         return (range.start + index * step).coerceIn(range.start, range.endInclusive)
     }
 
+    val thumbDp = if (slim) 8f else 12f
     fun pickAt(x: Float, width: Float) {
-        val thumbW = 12f
-        val usable = (width - thumbW).coerceAtLeast(1f)
-        val fraction = ((x - thumbW / 2f) / usable).coerceIn(0f, 1f)
+        val usable = (width - thumbDp).coerceAtLeast(1f)
+        val fraction = ((x - thumbDp / 2f) / usable).coerceIn(0f, 1f)
         onValueChange(normalize(range.start + fraction * (range.endInclusive - range.start)))
     }
 
@@ -80,7 +81,7 @@ internal fun DesktopSlider(
     Box(
         modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(if (slim) 20.dp else 24.dp)
             .focusable(enabled)
             .onFocusChanged {
                 focused = it.isFocused
@@ -112,27 +113,92 @@ internal fun DesktopSlider(
             }
             .alpha(if (enabled) 1f else 0.45f),
     ) {
-        val groove = DesktopTheme.panelField
-        val accent = DesktopTheme.accent
-        val border = DesktopTheme.border
-        val bevel = DesktopTheme.bevelHighlight
-        val thumbFill = when {
-            pressed -> DesktopTheme.controlPressed
-            hovered -> DesktopTheme.controlHover
-            else -> DesktopTheme.control
+        DesktopSliderCanvas(
+            fraction = fraction,
+            slim = slim,
+            hovered = hovered,
+            pressed = pressed,
+            focused = focused && keyboard && enabled,
+        )
+    }
+}
+
+@Composable
+private fun DesktopSliderCanvas(
+    fraction: Float,
+    slim: Boolean,
+    hovered: Boolean,
+    pressed: Boolean,
+    focused: Boolean,
+) {
+    val groove = if (slim) DesktopTheme.borderSubtle else DesktopTheme.panelField
+    val accent = DesktopTheme.accent
+    val border = DesktopTheme.border
+    val bevel = DesktopTheme.bevelHighlight
+    val inkSecondary = DesktopTheme.inkSecondary
+    val thumbFill = when {
+        slim && (hovered || pressed) -> accent
+        slim -> inkSecondary
+        pressed -> DesktopTheme.controlPressed
+        hovered -> DesktopTheme.controlHover
+        else -> DesktopTheme.control
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        if (slim) {
+            drawSlimSlider(fraction, groove, accent, thumbFill, focused)
+        } else {
+            drawGtkSlider(fraction, groove, accent, border, thumbFill, bevel, focused, pressed)
         }
-        Canvas(Modifier.fillMaxSize()) {
-            drawGtkSlider(
-                fraction = fraction,
-                groove = groove,
-                accent = accent,
-                border = border,
-                thumbFill = thumbFill,
-                bevel = bevel,
-                focused = focused && keyboard && enabled,
-                pressed = pressed,
-            )
-        }
+    }
+}
+
+private fun DrawScope.drawSlimSlider(
+    fraction: Float,
+    groove: Color,
+    accent: Color,
+    thumbFill: Color,
+    focused: Boolean,
+) {
+    val cy = size.height / 2f
+    val grooveH = 2.dp.toPx()
+    val grooveR = CornerRadius(1.dp.toPx())
+    val thumbW = 8.dp.toPx()
+    val thumbH = 11.dp.toPx()
+    val thumbR = CornerRadius(2.dp.toPx())
+    val trackLeft = thumbW / 2f
+    val trackRight = (size.width - thumbW / 2f).coerceAtLeast(trackLeft)
+    val trackW = (trackRight - trackLeft).coerceAtLeast(1f)
+    val thumbCenterX = trackLeft + trackW * fraction.coerceIn(0f, 1f)
+    val thumbX = thumbCenterX - thumbW / 2f
+    val thumbY = cy - thumbH / 2f
+
+    drawRoundRect(
+        color = groove,
+        topLeft = Offset(0f, cy - grooveH / 2f),
+        size = Size(size.width, grooveH),
+        cornerRadius = grooveR,
+    )
+    drawRoundRect(
+        color = accent,
+        topLeft = Offset(0f, cy - grooveH / 2f),
+        size = Size(thumbCenterX.coerceIn(0f, size.width), grooveH),
+        cornerRadius = grooveR,
+    )
+    drawRoundRect(
+        color = thumbFill,
+        topLeft = Offset(thumbX, thumbY),
+        size = Size(thumbW, thumbH),
+        cornerRadius = thumbR,
+    )
+    if (focused) {
+        val stroke = 1.5.dp.toPx()
+        drawRoundRect(
+            color = accent,
+            topLeft = Offset(thumbX - 1.dp.toPx(), thumbY - 1.dp.toPx()),
+            size = Size(thumbW + 2.dp.toPx(), thumbH + 2.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+            style = Stroke(width = stroke),
+        )
     }
 }
 

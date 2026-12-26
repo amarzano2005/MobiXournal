@@ -54,6 +54,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -213,6 +215,7 @@ internal fun TitleBarSearchField(
     onPrevious: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    chromeTracker: TitleBarChromeTracker? = null,
 ) {
     val focus = remember(tab) { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -222,6 +225,7 @@ internal fun TitleBarSearchField(
     val owner = remember(tab) { Any() }
     DisposableEffect(owner) {
         onDispose {
+            chromeTracker?.searchFocused = false
             WindowKeys.focusControl(owner, false)
             WindowKeys.focusField(owner, false)
         }
@@ -243,6 +247,7 @@ internal fun TitleBarSearchField(
         modifier
             .width(width)
             .height(MenuBarMetrics.findPillHeight)
+            .onGloballyPositioned { chromeTracker?.searchRect = it.boundsInRoot() }
             .clip(DesktopTheme.controlShape)
             .background(DesktopTheme.panelField, DesktopTheme.controlShape)
             .border(1.dp, borderColor, DesktopTheme.controlShape)
@@ -252,7 +257,7 @@ internal fun TitleBarSearchField(
                 indication = null,
                 onClick = { runCatching { focus.requestFocus() } },
             )
-            .padding(start = 7.dp, end = if (tab.searchQuery.isNotEmpty()) 3.dp else 7.dp)
+            .padding(start = 7.dp, end = if (active) 3.dp else 7.dp)
             .semantics { contentDescription = "Find in document" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -273,6 +278,7 @@ internal fun TitleBarSearchField(
             },
             onFocusChanged = { hasFocus ->
                 focused = hasFocus
+                chromeTracker?.searchFocused = hasFocus
                 if (hasFocus) tab.searchOpen = true
                 else if (tab.searchQuery.isEmpty()) tab.searchOpen = false
             },
@@ -358,7 +364,10 @@ private fun TitleBarSearchTrailing(
         Text("Ctrl+F", color = DesktopTheme.inkMuted, style = DesktopTheme.handleLabel, maxLines = 1)
         return
     }
-    if (tab.searchQuery.isEmpty()) return
+    if (tab.searchQuery.isEmpty()) {
+        TitleBarSearchIconButton(DesktopChromeGlyph.CLOSE, "Close search", true, onClose)
+        return
+    }
     val search = tab.search
     val canStep = !tab.isSearchPending && search.total > 0
     val countText = when {

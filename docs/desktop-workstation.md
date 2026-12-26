@@ -36,8 +36,9 @@ What it does today:
   sidebar (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`), a `340 dp` **STEM inspector**
   (`InspectorPanel.kt`, `InspectorSizing.kt`), a `#222222` desk with 4-sided `32 dp` page margins, crisp drop
   shadow, slim `10 dp` canvas scrollbars (`PageCanvasScrollbars.kt`), HiDPI-scaled tool cursor (`DesktopCursor.kt`,
-  `PageCanvas.kt`), and a `26 dp` linked **status bar** (`DesktopStatus.kt`, `DesktopStatusControls.kt`,
-  `display.frameTime` off by default).
+  `PageCanvas.kt`), and a `26 dp` flat **status bar** (`DesktopStatus.kt`, `DesktopStatusControls.kt`,
+  inline page number, flat layer menu/eye toggle, empty center reserved for transient notices, 1-click fit toggle,
+  slim zoom slider, and `display.frameTime` off by default).
   On Windows 11 with JetBrains Runtime, `CustomTitleBar` merges the native caption into that bar (keeping Snap Layouts)
   and DWM tints the caption frame in `bandAltColourRef` as fallback (`DesktopTitleBar.kt`), with the app's art kept for the taskbar (`captionIcon`) — Inter with tabular
   figures and one screen-space halo under the sheet. The art is the tablet's launcher icon **without its navy field**, enlarged inside its tile so the mark reads at taskbar size (`desktop/icon/`).

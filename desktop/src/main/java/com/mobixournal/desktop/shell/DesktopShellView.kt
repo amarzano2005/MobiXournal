@@ -44,6 +44,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.sheet.FitMode
 import com.mobixournal.desktop.sheet.Viewport
@@ -102,6 +103,8 @@ internal fun DesktopShell(
     // The one export in flight, written off the UI thread (`DesktopExportCommands.kt`).
     ExportWorker(state)
     val focusVisibility = LocalDesktopFocusVisibility.current
+    val focusManager = LocalFocusManager.current
+    val chromeTracker = remember { TitleBarChromeTracker() }
     androidx.compose.runtime.CompositionLocalProvider(com.mobixournal.desktop.ink.LocalDesktopEyedropper provides state.eyedropper) {
     Box(
         modifier
@@ -114,14 +117,18 @@ internal fun DesktopShell(
                 }
                 false
             }
-            .pointerInput(menuBarState, focusVisibility) {
+            .pointerInput(menuBarState, focusVisibility, chromeTracker) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.type == PointerEventType.Press) {
+                            val pos = event.changes.firstOrNull()?.position
                             focusVisibility.onPointerPress()
-                            if (menuBarState.armed && menuBarState.openMenu == null) {
+                            if (menuBarState.isActive && (pos == null || !chromeTracker.menuRect.contains(pos))) {
                                 menuBarState.dismiss()
+                            }
+                            if (chromeTracker.searchFocused && (pos == null || !chromeTracker.searchRect.contains(pos))) {
+                                focusManager.clearFocus()
                             }
                         }
                     }
@@ -133,6 +140,7 @@ internal fun DesktopShell(
             state = state,
             menuBarState = menuBarState,
             customTitleBar = customTitleBar,
+            chromeTracker = chromeTracker,
             onOpenPicker = onOpenPicker,
             onSavePicker = onSavePicker,
             onImportPdfPicker = onImportPdfPicker,
@@ -336,6 +344,7 @@ private fun ShellUnifiedMenuBar(
     state: DesktopShellState,
     menuBarState: DesktopMenuBarState,
     customTitleBar: CustomTitleBarHandle?,
+    chromeTracker: TitleBarChromeTracker,
     onOpenPicker: () -> Unit,
     onSavePicker: () -> Unit,
     onImportPdfPicker: () -> Unit,
@@ -358,6 +367,7 @@ private fun ShellUnifiedMenuBar(
         preferencesOpen = state.prefs.open,
         fullScreen = state.prefs.fullScreen,
         customTitleBar = customTitleBar,
+        chromeTracker = chromeTracker,
         onSearchQuery = { query -> state.setSearchQuery(query) },
         onSearchNext = { state.stepSearch(forward = true) },
         onSearchPrevious = { state.stepSearch(forward = false) },

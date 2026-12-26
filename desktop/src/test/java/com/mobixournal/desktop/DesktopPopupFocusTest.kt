@@ -3,6 +3,7 @@ package com.mobixournal.desktop
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.tools.FloatingSurface
 import com.mobixournal.desktop.tools.MenuSurface
+import com.mobixournal.desktop.tools.NonModalMenuSurface
 
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -51,6 +52,7 @@ class DesktopPopupFocusTest {
                 val call = lines.drop(index).takeWhile { it.trim() != "{" }.joinToString("\n")
                 when {
                     call.contains("properties = FloatingSurface") -> Unit
+                    call.contains("properties = NonModalMenuSurface") -> Unit
                     call.contains("properties = MenuSurface") -> keyboardTakers += file.name
                     // `GlassPopup` is this window's own wrapper: its default surface is already the menu's
                     // `FloatingSurface`, so a call site that names none takes nothing from the keyboard.
@@ -68,7 +70,7 @@ class DesktopPopupFocusTest {
         )
         assertEquals(
             "only deliberate menus/combos/pickers take the keyboard",
-            setOf("DesktopMenuBar.kt", "TabStrip.kt", "SettingsSelect.kt", "DesktopComboBox.kt", "TextFormattingFlyouts.kt"),
+            setOf("TabStrip.kt", "SettingsSelect.kt", "DesktopComboBox.kt", "TextFormattingFlyouts.kt"),
             keyboardTakers.toSet(),
         )
     }
@@ -78,6 +80,12 @@ class DesktopPopupFocusTest {
     fun `the shared surface is a non-focusable menu`() {
         assertFalse("it must not take the keyboard", FloatingSurface.focusable)
         assertTrue("a click outside closes it", FloatingSurface.dismissOnClickOutside)
+    }
+
+    @Test
+    fun `the menu bar dropdown is non-modal and non-focusable`() {
+        assertFalse("hover-to-switch menu bar must not steal keyboard focus", NonModalMenuSurface.focusable)
+        assertFalse("root shell handler and window focus listener dismiss it cleanly", NonModalMenuSurface.dismissOnClickOutside)
     }
 
     /** And the menu's surface: the keyboard, because the Pen block names a preset in a field of its own. */

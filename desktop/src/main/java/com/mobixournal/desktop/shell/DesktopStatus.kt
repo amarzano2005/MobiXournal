@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import java.awt.GraphicsEnvironment
@@ -124,7 +125,7 @@ private fun WaitingSentence(opening: String?) {
     )
 }
 
-/** The bottom Classic GTK3 productivity bar: page spinbox, layer combo, status notices and zoom slider. */
+/** The bottom flat desktop status bar (Proposal B): page, layer, transient notices, fit toggle and zoom. */
 @Composable
 internal fun StatusBar(
     tab: DesktopTab?,
@@ -160,14 +161,16 @@ internal fun StatusBar(
                 StatusDivider()
                 StatusLayerCluster(layers, tab.document.readOnly)
             }
-            StatusDivider()
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                StatusCenterReadings(tab, tablet, frameTime, refusal, fit)
+                StatusCenterReadings(tab, tablet, frameTime, refusal)
             }
-            StatusDivider()
             StatusZoomCluster(zoom, tab.widthFitZoom, fit, onCommand, onSetZoomPercent) {
                 BandDoor(zoomLabel(zoom, tab.widthFitZoom), "Reset to 100%", "Ctrl+1") {
                     onCommand(ShellCommand.FIT_WIDTH)
@@ -183,7 +186,6 @@ private fun RowScope.StatusCenterReadings(
     tablet: DesktopTablet?,
     frameTime: Boolean,
     refusal: String?,
-    fit: FitMode,
 ) {
     tab.document.gateNote?.let { note ->
         BandReading(if (tab.document.readOnly) "read-only" else "kept as written", note)
@@ -202,45 +204,8 @@ private fun RowScope.StatusCenterReadings(
         Text(message, color = DesktopTheme.inkSecondary, style = DesktopTheme.label, maxLines = 1)
         Spacer(Modifier.width(12.dp))
     }
-    BandReading(fitLabel(fit), fitTip(fit))
     if (frameTime) {
-        BandGap()
         PenReading(tablet, frameTime = true)
-    }
-    Spacer(Modifier.weight(1f, fill = false))
-    BandGap()
-    Text(
-        text = if (tab.isDirty) "Unsaved" else "Saved",
-        color = DesktopTheme.inkMuted,
-        style = DesktopTheme.label,
-        maxLines = 1,
-    )
-    Spacer(Modifier.width(8.dp))
-    FileReading(tab)
-}
-
-/**
- * The container and the file name, in one reading that **gives way**: the name is elided at the band's own
- * width instead of pushing the progress bar off it, and the pointer gets the whole path in a pill.
- */
-@Composable
-private fun FileReading(tab: DesktopTab) {
-    val pointer = remember { MutableInteractionSource() }
-    val hovered by pointer.collectIsHoveredAsState()
-    Box {
-        Text(
-            text = "${tab.document.container.label} · ${tab.file.name}",
-            color = if (hovered) DesktopTheme.ink else DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .widthIn(max = FILE_NAME_MAX_WIDTH)
-                .clip(BAND_READING_SHAPE)
-                .hoverable(pointer)
-                .padding(horizontal = 4.dp, vertical = 1.dp),
-        )
-        if (hovered) BandTip("${tab.file.absolutePath} · ${tab.document.container.label}", "")
     }
 }
 
@@ -308,11 +273,19 @@ private fun BandReading(text: String, tip: String, accent: String = "", numeric:
 private fun BandDoor(text: String, tip: String, accent: String, onCommand: () -> Unit) {
     val pointer = remember { MutableInteractionSource() }
     val hovered by pointer.collectIsHoveredAsState()
-    Box {
+    Box(
+        Modifier
+            .widthIn(min = 40.dp)
+            .height(20.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
         Text(
             text = text,
-            color = DesktopTheme.accent,
+            color = if (hovered) DesktopTheme.accent else DesktopTheme.ink,
             style = DesktopTheme.numeric,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier
                 .clip(BAND_READING_SHAPE)
                 .desktopTextFeedback()
@@ -404,9 +377,6 @@ private val BAND_TIP_LIFT = 26.dp
 
 /** The refusal badge's wash: its own colour, thin enough that the sentence is still the ink. */
 private const val REFUSAL_WASH = 0.14f
-
-/** How much of the band a file name may take before it is elided: the bar and its air keep the rest. */
-private val FILE_NAME_MAX_WIDTH = 260.dp
 
 /** The empty window's message, or the card standing in for it: a title and a sentence that says what to do. */
 @Composable

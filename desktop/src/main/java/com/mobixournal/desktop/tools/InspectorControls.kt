@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -355,7 +357,7 @@ internal fun ValueField(
 
 /**
  * Desktop property checkbox row: 16 dp square checkbox **on the left** followed by an 8 dp gap and
- * label, with hover fill and keyboard focus ring across the `28 dp` target.
+ * label, highlighting only the checkbox border on hover/press (never a row-wide mobile wash).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -366,13 +368,14 @@ internal fun SwitchRow(
     onToggle: (Boolean) -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 28.dp)
-            .hoverFill(DesktopTheme.controlShape)
             .border(
                 1.dp,
                 if (showFocus) DesktopTheme.accent else Color.Transparent,
@@ -386,10 +389,10 @@ internal fun SwitchRow(
                 role = Role.Checkbox,
                 onValueChange = onToggle,
             )
-            .padding(horizontal = DesktopSpacing.space1),
+            .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PropertyCheckmark(on)
+        PropertyCheckmark(on, hovered = hovered || pressed)
         Spacer(Modifier.width(LANE_CHECK_GAP))
         Text(
             text = label,

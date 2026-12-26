@@ -139,6 +139,15 @@ fun FrameWindowScope.DesktopApp(
     // The window's X asked the shell first (`Main`), and the shell says when every answer is in.
     LaunchedEffect(state.exitAllowed) { if (state.exitAllowed) onExit() }
     installWindowKeys(state, dialogs, menuBarState, exitWindow)
+    // Dismiss any open non-modal menu bar dropdown when switching to another OS window.
+    DisposableEffect(window, menuBarState) {
+        val listener = object : WindowFocusListener {
+            override fun windowGainedFocus(e: WindowEvent) = Unit
+            override fun windowLostFocus(e: WindowEvent) = menuBarState.dismiss()
+        }
+        window.addWindowFocusListener(listener)
+        onDispose { window.removeWindowFocusListener(listener) }
+    }
     // A tab holds a reader's file handle (a `.mobix` archive); closing the window closes them all.
     DisposableEffect(Unit) { onDispose { state.tabs.closeAll() } }
 
