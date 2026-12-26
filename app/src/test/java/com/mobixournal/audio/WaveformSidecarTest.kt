@@ -64,4 +64,20 @@ class WaveformSidecarTest {
         assertTrue(WaveformSidecar.fileFor(audio).isFile)
         assertFalse(java.io.File(audio.parentFile, audio.name + ".wave.tmp").exists())
     }
+
+    @Test
+    fun `concurrent writes leave a valid sidecar and no temp files`() {
+        val audio = temp.newFile("race.ogg").apply { writeBytes(ByteArray(512)) }
+        val threads = (1..6).map { id ->
+            Thread {
+                val samples = List(80) { (id / 10f).coerceIn(0f, 1f) }
+                repeat(20) { WaveformSidecar.write(audio, samples) }
+            }.also { it.start() }
+        }
+        threads.forEach { it.join() }
+
+        val read = WaveformSidecar.read(audio, 80)
+        assertTrue(read != null && read.size == 80)
+        assertTrue(temp.root.listFiles()!!.none { it.name.endsWith(".tmp") })
+    }
 }

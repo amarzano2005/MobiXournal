@@ -6,6 +6,7 @@ import java.nio.file.*
 
 /** Publish only a complete sidecar: a failed/cancelled extraction must preserve the previous file. */
 internal fun adoptAudioFile(target: File, source: InputStream) {
+    target.parentFile?.mkdirs()
     val pending = File.createTempFile("adopt-", ".part", target.parentFile)
     try {
         pending.outputStream().use { out -> source.copyTo(out) }

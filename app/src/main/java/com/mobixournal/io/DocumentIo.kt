@@ -133,7 +133,8 @@ class DocumentIo(
      * open tab and live canvas still carries, so a document being shown, mirrored or kept in the
      * background keeps its reader and only the ones nothing points at are released.
      */
-    fun prunePagedOpens(liveDocumentIds: Collection<String?>) = openSessions.prune(liveDocumentIds)
+    fun prunePagedOpens(liveDocumentIds: Collection<String?>): Set<String> =
+        openSessions.prune(liveDocumentIds)
 
     /**
      * True while [file] is an open `.mobix`'s own archive — the staged copy the session keeps, because

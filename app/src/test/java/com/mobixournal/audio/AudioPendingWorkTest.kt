@@ -71,4 +71,21 @@ class AudioPendingWorkTest {
         )
         assertEquals(listOf(export("lecture.ogg")), AudioPendingWork.read(queue))
     }
+
+    @Test
+    fun `concurrent add and remove preserve unrelated queued jobs`() {
+        val kept = export("keep.ogg")
+        AudioPendingWork.add(queue, kept)
+        val threads = (1..8).map { i ->
+            Thread {
+                val job = export("transient-$i.ogg")
+                repeat(25) {
+                    AudioPendingWork.add(queue, job)
+                    AudioPendingWork.remove(queue, job)
+                }
+            }.also { it.start() }
+        }
+        threads.forEach { it.join() }
+        assertEquals(listOf(kept), AudioPendingWork.read(queue))
+    }
 }

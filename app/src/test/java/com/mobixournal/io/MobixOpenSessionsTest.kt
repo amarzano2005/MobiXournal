@@ -86,6 +86,24 @@ class MobixOpenSessionsTest {
     }
 
     @Test
+    fun pruneReturnsReleasedPathsAndOmitsRetainedSharedPaths() {
+        val shared = temp.newFile("shared-return.mobix").apply { writeText("shared") }
+        val solo = temp.newFile("solo-return.mobix").apply { writeText("solo") }
+        val sessions = MobixOpenSessions()
+
+        sessions.remember("doc_1", shared, null, owned = false)
+        sessions.remember("doc_2", shared, null, owned = false)
+        sessions.remember("doc_1", solo, null, owned = true)
+
+        val releasedFirst = sessions.prune(listOf("doc_2"))
+        assertTrue(solo.absolutePath in releasedFirst)
+        assertFalse(shared.absolutePath in releasedFirst)
+
+        val releasedSecond = sessions.prune(emptyList())
+        assertTrue(shared.absolutePath in releasedSecond)
+    }
+
+    @Test
     fun multipleSimultaneouslyOpenedDocumentsKeepUneditedEligibility() {
         val docA = com.mobixournal.render.blankDocument().copy(title = "A")
         val docB = com.mobixournal.render.blankDocument().copy(title = "B")

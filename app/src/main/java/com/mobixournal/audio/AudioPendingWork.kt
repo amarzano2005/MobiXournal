@@ -1,6 +1,9 @@
 package com.mobixournal.audio
 
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * A post-recording job that has to outlive the session that started it.
@@ -30,11 +33,12 @@ object AudioPendingWork {
     const val FILE_NAME = "audio-pending.txt"
 
     private const val SEPARATOR = '|'
+    private val lock = Any()
 
     fun file(dir: File): File = File(dir, FILE_NAME)
 
     /** The jobs in [file]; empty when it does not exist or cannot be read. */
-    fun read(file: File): List<PendingAudioWork> {
+    fun read(file: File): List<PendingAudioWork> = synchronized(lock) {
         if (!file.isFile) return emptyList()
         val text = runCatching { file.readText() }.getOrNull() ?: return emptyList()
         return decode(text)
@@ -57,23 +61,42 @@ object AudioPendingWork {
         .toList()
 
     /** Add [job] unless it is queued already — a job already waiting needs no second entry. */
-    fun add(file: File, job: PendingAudioWork) {
+    fun add(file: File, job: PendingAudioWork): Unit = synchronized(lock) {
         val jobs = read(file)
         if (job in jobs) return
         write(file, jobs + job)
     }
 
     /** Drop [job] — it finished, or it can never finish. */
-    fun remove(file: File, job: PendingAudioWork) {
+    fun remove(file: File, job: PendingAudioWork): Unit = synchronized(lock) {
         val jobs = read(file)
         if (job !in jobs) return
         write(file, jobs - job)
     }
 
-    fun write(file: File, jobs: List<PendingAudioWork>) {
+    fun write(file: File, jobs: List<PendingAudioWork>): Unit = synchronized(lock) {
         runCatching {
-            file.parentFile?.mkdirs()
-            if (jobs.isEmpty()) file.delete() else file.writeText(encode(jobs))
+            val parent = file.parentFile?.also { it.mkdirs() }
+            if (jobs.isEmpty()) {
+                file.delete()
+                return@runCatching
+            }
+            val temporary = File.createTempFile("audio-pending-", ".tmp", parent)
+            try {
+                temporary.writeText(encode(jobs))
+                try {
+                    Files.move(
+                        temporary.toPath(),
+                        file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            } finally {
+                temporary.delete()
+            }
         }
     }
 

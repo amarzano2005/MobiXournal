@@ -5,6 +5,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -272,9 +274,16 @@ internal object CompressedWaveform {
     private fun peakOf(decoder: MediaCodec, index: Int, info: MediaCodec.BufferInfo): Int {
         if (info.size <= 0) return 0
         val buffer = decoder.getOutputBuffer(index) ?: return 0
-        buffer.position(info.offset)
-        buffer.limit(info.offset + info.size)
-        val samples = buffer.asShortBuffer()
+        return peakOfPcm16(buffer, info.offset, info.size)
+    }
+
+    /** Read 16-bit PCM samples in [ByteOrder.nativeOrder] so direct big-endian buffers never byte-swap. */
+    internal fun peakOfPcm16(buffer: ByteBuffer, offset: Int, size: Int): Int {
+        if (size <= 0) return 0
+        val slice = buffer.duplicate().order(ByteOrder.nativeOrder())
+        slice.position(offset)
+        slice.limit(offset + size)
+        val samples = slice.asShortBuffer()
         var peak = 0
         while (samples.hasRemaining()) peak = max(peak, abs(samples.get().toInt()))
         return peak

@@ -43,4 +43,27 @@ class DeferredRecordingsTest {
         try { store.resolve("a.wav"); fail() } catch (_: java.io.IOException) { }
         assertEquals("new", store.resolve("a.wav")!!.readText())
     }
+
+    @Test fun pruneForArchivesDropsOnlyStaleArchiveEntries() {
+        val store = DeferredRecordings({ File(temp.root, it) }, { name, input -> adoptAudioFile(File(temp.root, name), input) })
+        store.register("gone.ogg", "/tmp/gone.mobix:assets/aud_1.ogg", MobixPayload.of("1".toByteArray()))
+        store.register("keep.ogg", "/tmp/keep.mobix:assets/aud_2.ogg", MobixPayload.of("2".toByteArray()))
+
+        store.pruneForArchives(listOf("/tmp/gone.mobix"))
+
+        assertFalse(store.known("gone.ogg"))
+        assertTrue(store.known("keep.ogg"))
+    }
+
+    @Test fun missingArchiveEntryClearsItselfAndFallsBackToExistingLocalFile() {
+        val local = temp.newFile("rec.ogg").apply { writeText("local-bytes") }
+        val store = DeferredRecordings({ local }, { _, input -> adoptAudioFile(local, input) })
+        store.register(
+            "rec.ogg",
+            "/tmp/deleted.mobix:assets/aud_missing.ogg",
+            MobixPayload.ofSource(open = { throw java.io.FileNotFoundException("archive gone") }),
+        )
+
+        assertEquals("local-bytes", store.resolve("rec.ogg")!!.readText())
+    }
 }

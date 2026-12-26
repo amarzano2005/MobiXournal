@@ -47,4 +47,20 @@ class AudioSeekIndexTest {
         assertTrue("a torn-down session answers nothing",
             AudioSeekIndex.at(1_500, AudioInkAligner.DEFAULT_TIMESTAMP_TOLERANCE_MS).isEmpty())
     }
+
+    @Test fun snapshotQueryAndRetainOnlyAvoidStaleCrossDocumentScrolls() {
+        val doc1 = Any()
+        val doc2 = Any()
+        val snapshot = AudioSeekIndex.timelineOf(doc1, "clip1.ogg") { listOf(stroke(2, 1_000, 2_000)) }
+        AudioSeekIndex.timelineOf(doc2, "clip2.ogg") { listOf(stroke(9, 1_000, 2_000)) }
+
+        assertEquals(listOf(2), AudioSeekIndex.at(snapshot, 1_500, 500).map { it.first })
+        assertEquals(listOf(9), AudioSeekIndex.at(1_500, 500).map { it.first })
+
+        AudioSeekIndex.retainOnly(listOf(doc2))
+        assertEquals(listOf(9), AudioSeekIndex.at(1_500, 500).map { it.first })
+
+        AudioSeekIndex.retainOnly(listOf(doc1))
+        assertTrue(AudioSeekIndex.at(1_500, 500).isEmpty())
+    }
 }

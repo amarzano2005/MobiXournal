@@ -485,7 +485,12 @@ internal fun MainActivity.prunePdfCache() {
     val liveDocuments = panes.flatMap { p ->
         p.tabs.tabs.map { it.document.documentId } + listOf(p.surface?.toDocument()?.documentId)
     }
-    io.prunePagedOpens(liveDocuments)
+    val removedArchives = io.prunePagedOpens(liveDocuments)
+    audio.pruneDeferredForArchives(removedArchives)
+    val liveDocInstances = panes.flatMap { p ->
+        p.tabs.tabs.map { it.document } + listOfNotNull(p.surface?.toDocument())
+    }
+    com.mobixournal.audio.AudioSeekIndex.retainOnly(liveDocInstances)
     // Inactive tabs still own their eagerly resolved copies and their lazy resolver's copies.
     val liveImages = panes.flatMap { p ->
         p.tabs.tabs.flatMap { it.images.values + it.backgrounds?.images.orEmpty().values }

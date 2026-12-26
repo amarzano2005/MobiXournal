@@ -63,8 +63,10 @@ class AudioStore(context: Context) {
         for (name in names) {
             val src = children[sanitize(name)] ?: continue
             val ok = runCatching {
-                staging.readBytes(src).let { local(name).writeBytes(it) }
-            }.isSuccess
+                val input = resolver.openInputStream(src) ?: return@runCatching false
+                input.use { adoptAudioFile(local(name), it) }
+                true
+            }.getOrDefault(false)
             if (ok) pulled += name
         }
         return pulled
@@ -119,14 +121,17 @@ class AudioStore(context: Context) {
         DocumentsContract.createDocument(resolver, parent, mimeFor(name), name)
     }.getOrNull()
 
-    private companion object {
+    internal companion object {
         /**
          * The type of the sidecar document about to be created, by the container its name declares — a
          * provider stores, previews and lists a file by the type it was told, and telling it `audio/x-wav`
-         * about an Ogg stream would be the same lie as naming the file `.wav`.
+         * about an Ogg or MP4 stream would mislabel the container.
          */
-        fun mimeFor(name: String): String =
-            if (name.endsWith(".ogg", ignoreCase = true)) OGG_MIME else WAV_MIME
+        fun mimeFor(name: String): String = when {
+            name.endsWith(".ogg", ignoreCase = true) || name.endsWith(".opus", ignoreCase = true) -> OGG_MIME
+            name.endsWith(".m4a", ignoreCase = true) || name.endsWith(".aac", ignoreCase = true) -> MP4_MIME
+            else -> WAV_MIME
+        }
 
         /** MIME type for a WAV file, used when creating sidecar documents in the SAF tree. */
         const val WAV_MIME = "audio/x-wav"
@@ -134,12 +139,21 @@ class AudioStore(context: Context) {
         /** MIME type for an Ogg/Opus recording (`docs/audio.md`). */
         const val OGG_MIME = "audio/ogg"
 
+        /** MIME type for an AAC/MP4 recording (`docs/audio.md`). */
+        const val MP4_MIME = "audio/mp4"
+
         /**
          * Reduce a `fn` to a bare file name. Desktop Xournal++ writes a plain name, but a
          * hand-edited (or hostile) document could put a path there, and we must never let it escape
          * the audio folder.
          */
-        fun sanitize(filename: String): String =
-            filename.substringAfterLast('/').substringAfterLast('\\').ifBlank { "audio.wav" }
+        fun sanitize(filename: String): String {
+            val bare = filename.substringAfterLast('/').substringAfterLast('\\').trim()
+            return if (bare.isEmpty() || bare == "." || bare == ".." || bare.contains('\u0000')) {
+                "audio.wav"
+            } else {
+                bare
+            }
+        }
     }
 }

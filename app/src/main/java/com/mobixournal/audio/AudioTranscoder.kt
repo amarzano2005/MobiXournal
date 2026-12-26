@@ -40,6 +40,7 @@ object AudioTranscoder {
     private const val TIMEOUT_US = 10_000L
     private const val BYTES_PER_SAMPLE = 2
     private const val MAX_WAIT_STEPS = 200
+    private const val MAX_DECODER_IDLE_STEPS = 500
     private const val MAX_INPUT_BYTES = 64 * 1024
 
     /**
@@ -111,7 +112,9 @@ object AudioTranscoder {
         val info = MediaCodec.BufferInfo()
         var sourceExhausted = false
         var decoderDone = false
+        var idle = 0
         while (!decoderDone) {
+            var progressed = false
             if (!sourceExhausted) {
                 val inIndex = decoder.dequeueInputBuffer(TIMEOUT_US)
                 if (inIndex >= 0) {
@@ -124,21 +127,30 @@ object AudioTranscoder {
                         decoder.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
                         extractor.advance()
                     }
+                    progressed = true
                 }
             }
             val outIndex = decoder.dequeueOutputBuffer(info, TIMEOUT_US)
-            if (outIndex >= 0) {
-                decoderDone = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
-                // Codec configuration is not sound: feeding it to the encoder would put a click in
-                // the file.
-                val audio = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
-                if (info.size > 0 && audio) {
-                    val pcm = decoder.getOutputBuffer(outIndex) ?: return false
-                    pcm.position(info.offset)
-                    pcm.limit(info.offset + info.size)
-                    sink.write(pcm)
+            when {
+                outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> progressed = true
+                outIndex >= 0 -> {
+                    progressed = true
+                    decoderDone = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
+                    // Codec configuration is not sound: feeding it to the encoder would put a click in
+                    // the file.
+                    if (AudioCodecFraming.isMediaOutputSample(info.flags, info.size)) {
+                        val pcm = decoder.getOutputBuffer(outIndex) ?: return false
+                        pcm.position(info.offset)
+                        pcm.limit(info.offset + info.size)
+                        sink.write(pcm)
+                    }
+                    decoder.releaseOutputBuffer(outIndex, false)
                 }
-                decoder.releaseOutputBuffer(outIndex, false)
+            }
+            if (progressed) {
+                idle = 0
+            } else if (++idle >= MAX_DECODER_IDLE_STEPS) {
+                return false
             }
         }
         return sink.finish()
@@ -225,7 +237,7 @@ object AudioTranscoder {
                     else -> {
                         if (index < 0) return false
                         val output = encoder.getOutputBuffer(index)
-                        if (output != null && info.size > 0 && started) {
+                        if (output != null && started && AudioCodecFraming.isMediaOutputSample(info.flags, info.size)) {
                             output.position(info.offset)
                             output.limit(info.offset + info.size)
                             muxer.writeSampleData(trackIndex, output, info)

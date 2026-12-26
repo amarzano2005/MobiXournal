@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
+import java.io.OutputStream
 
 /**
  * Copies a completed audio recording to the device's public media storage (Recordings or Music)
@@ -30,31 +31,39 @@ object AudioStandaloneExporter {
         val copy = portableCopy(context, sourceFile) ?: return false
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                exportViaMediaStore(context, copy.file, copy.mimeType)
+                exportViaMediaStore(context, copy.file, copy.displayName, copy.mimeType)
             } else {
-                exportViaPublicDirectory(copy.file)
+                exportViaPublicDirectory(copy.file, copy.displayName)
             }
         } finally {
             if (copy.temporary) copy.file.delete()
         }
     }
 
-    /** The file the media collection receives, and whether it is a scratch copy to delete afterwards. */
-    private class PortableCopy(val file: File, val mimeType: String, val temporary: Boolean)
+    /** The file the media collection receives, its display name, and whether it is a scratch copy. */
+    private class PortableCopy(
+        val file: File,
+        val displayName: String,
+        val mimeType: String,
+        val temporary: Boolean,
+    )
 
     /**
-     * The exportable shape of [sourceFile]: copied through [AudioTranscoder] into the cache when it is
-     * not already M4A, or handed back untouched when it is — or when the transcode is not possible here.
+     * The exportable shape of [sourceFile]: copied through [AudioTranscoder] into a unique cache
+     * file when it is not already M4A, or handed back untouched when it is — or when the transcode
+     * is not possible here.
      */
     private fun portableCopy(context: Context, sourceFile: File): PortableCopy? {
         if (sourceFile.extension.equals(AudioTranscoder.CONTAINER_SUFFIX, ignoreCase = true)) {
-            return PortableCopy(sourceFile, AudioTranscoder.MIME_TYPE, temporary = false)
+            return PortableCopy(sourceFile, sourceFile.name, AudioTranscoder.MIME_TYPE, temporary = false)
         }
-        val target = File(context.cacheDir, AudioTranscoder.exportedFileName(sourceFile.name))
+        val target = File.createTempFile("standalone-", ".${AudioTranscoder.CONTAINER_SUFFIX}", context.cacheDir)
+        val displayName = AudioTranscoder.exportedFileName(sourceFile.name)
         return if (AudioTranscoder.toM4a(sourceFile, target)) {
-            PortableCopy(target, AudioTranscoder.MIME_TYPE, temporary = true)
+            PortableCopy(target, displayName, AudioTranscoder.MIME_TYPE, temporary = true)
         } else {
-            PortableCopy(sourceFile, mimeTypeFor(sourceFile), temporary = false)
+            target.delete()
+            PortableCopy(sourceFile, sourceFile.name, mimeTypeFor(sourceFile), temporary = false)
         }
     }
 
@@ -67,7 +76,42 @@ object AudioStandaloneExporter {
         else -> "audio/*"
     }
 
-    private fun exportViaMediaStore(context: Context, sourceFile: File, mimeType: String): Boolean {
+    /**
+     * Write into a pending MediaStore row, deleting the row and returning false if opening the
+     * output stream returns null or copying fails.
+     */
+    internal fun writeMediaStoreEntry(
+        openOutput: () -> OutputStream?,
+        copyFrom: (OutputStream) -> Unit,
+        markComplete: () -> Unit,
+        deleteEntry: () -> Unit,
+    ): Boolean {
+        val output = try {
+            openOutput()
+        } catch (_: Throwable) {
+            runCatching { deleteEntry() }
+            return false
+        }
+        if (output == null) {
+            runCatching { deleteEntry() }
+            return false
+        }
+        return try {
+            output.use(copyFrom)
+            markComplete()
+            true
+        } catch (_: Throwable) {
+            runCatching { deleteEntry() }
+            false
+        }
+    }
+
+    private fun exportViaMediaStore(
+        context: Context,
+        sourceFile: File,
+        displayName: String,
+        mimeType: String,
+    ): Boolean {
         return runCatching {
             val resolver = context.contentResolver
             val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
@@ -77,7 +121,7 @@ object AudioStandaloneExporter {
                 "${Environment.DIRECTORY_MUSIC}/$MOBIXOURNAL_FOLDER"
             }
             val details = ContentValues().apply {
-                put(MediaStore.Audio.Media.DISPLAY_NAME, sourceFile.name)
+                put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
                 put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
                 put(MediaStore.Audio.Media.RELATIVE_PATH, directory)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -85,23 +129,26 @@ object AudioStandaloneExporter {
                 }
             }
             val uri = resolver.insert(collection, details) ?: return false
-            resolver.openOutputStream(uri)?.use { out ->
-                sourceFile.inputStream().use { input -> input.copyTo(out) }
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                details.clear()
-                details.put(MediaStore.Audio.Media.IS_PENDING, 0)
-                resolver.update(uri, details, null, null)
-            }
-            true
+            writeMediaStoreEntry(
+                openOutput = { resolver.openOutputStream(uri) },
+                copyFrom = { out -> sourceFile.inputStream().use { input -> input.copyTo(out) } },
+                markComplete = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        details.clear()
+                        details.put(MediaStore.Audio.Media.IS_PENDING, 0)
+                        resolver.update(uri, details, null, null)
+                    }
+                },
+                deleteEntry = { resolver.delete(uri, null, null) },
+            )
         }.getOrDefault(false)
     }
 
-    private fun exportViaPublicDirectory(sourceFile: File): Boolean {
+    private fun exportViaPublicDirectory(sourceFile: File, displayName: String): Boolean {
         return runCatching {
             val base = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
             val dir = File(base, MOBIXOURNAL_FOLDER).also { it.mkdirs() }
-            val target = File(dir, sourceFile.name)
+            val target = File(dir, displayName)
             sourceFile.copyTo(target, overwrite = true)
             target.exists() && target.length() > 0L
         }.getOrDefault(false)

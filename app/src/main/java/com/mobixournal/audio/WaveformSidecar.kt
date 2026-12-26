@@ -3,6 +3,9 @@ package com.mobixournal.audio
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * A recording's envelope, kept **beside it** as a few hundred bytes.
@@ -47,20 +50,29 @@ internal object WaveformSidecar {
         if (samples.isEmpty()) return
         runCatching {
             val sidecar = fileFor(audio)
-            val temporary = File(sidecar.parentFile, sidecar.name + ".tmp")
-            DataOutputStream(temporary.outputStream().buffered()).use { out ->
-                out.writeInt(MAGIC)
-                out.writeInt(VERSION)
-                out.writeLong(audio.length())
-                out.writeLong(audio.lastModified())
-                out.writeInt(samples.size)
-                samples.forEach(out::writeFloat)
-            }
-            // A rename onto the answer is atomic enough: a reader sees the old envelope or the new one,
-            // never half of either.
-            if (!temporary.renameTo(sidecar)) {
-                sidecar.delete()
-                temporary.renameTo(sidecar)
+            sidecar.parentFile?.mkdirs()
+            val temporary = File.createTempFile(sidecar.name + ".", ".tmp", sidecar.parentFile)
+            try {
+                DataOutputStream(temporary.outputStream().buffered()).use { out ->
+                    out.writeInt(MAGIC)
+                    out.writeInt(VERSION)
+                    out.writeLong(audio.length())
+                    out.writeLong(audio.lastModified())
+                    out.writeInt(samples.size)
+                    samples.forEach(out::writeFloat)
+                }
+                try {
+                    Files.move(
+                        temporary.toPath(),
+                        sidecar.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(temporary.toPath(), sidecar.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            } finally {
+                temporary.delete()
             }
         }
     }

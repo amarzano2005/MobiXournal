@@ -112,26 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index"
-title = "Fix AudioStore streaming/MIME/sanitize, DeferredRecordings prune, waveforms, pending work, transcoder, and seek index"
-description = """
-Fix AudioStore.importFrom() to stream atomically via adoptAudioFile (preventing WAV heap OOM and in-place truncation), fix mimeFor(.m4a/.aac/.opus) and sanitize(".."/"."/null), ensure adoptAudioFile creates parent dirs, add DeferredRecordings.pruneForArchives() wired from MobixOpenSessions.prune()/DocumentIo.prunePagedOpens()/MainActivityTabs.prunePdfCache() plus FileNotFoundException stale-entry cleanup, set ByteOrder.nativeOrder() in CompressedWaveform.peakOfPcm16(), use unique temp files with atomic move in WaveformSidecar.write(), synchronize and atomically write AudioPendingWork, use unique transcode temp file and writeMediaStoreEntry() error cleanup in AudioStandaloneExporter, add decoder idle-step guard and BUFFER_FLAG_CODEC_CONFIG filter in AudioTranscoder, and fix AudioSeekIndex WeakReference + synchronized at(timeline, ...) + retainOnly() clearing.
-
-Verify: ./gradlew.bat :app:testGithubDebugUnitTest --tests "com.mobixournal.audio.*" --tests "com.mobixournal.io.MobixOpenSessionsTest" --tests "com.mobixournal.SourceStructureTest" --tests "com.mobixournal.DocsGuardTest""""
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 92
-created = 2026-12-26
-tags = []
-epic = "android-stabilization-and-audit-fixes"
-targets = ["app/src/main/java/com/mobixournal/audio/AudioAdoption.kt", "app/src/main/java/com/mobixournal/audio/AudioStore.kt", "app/src/main/java/com/mobixournal/audio/DeferredRecordings.kt", "app/src/main/java/com/mobixournal/io/MobixOpenSessions.kt", "app/src/main/java/com/mobixournal/io/DocumentIo.kt", "app/src/main/java/com/mobixournal/MainActivityTabs.kt", "app/src/main/java/com/mobixournal/audio/CompressedWaveform.kt", "app/src/main/java/com/mobixournal/audio/WaveformSidecar.kt", "app/src/main/java/com/mobixournal/audio/AudioPendingWork.kt", "app/src/main/java/com/mobixournal/audio/AudioStandaloneExporter.kt", "app/src/main/java/com/mobixournal/audio/AudioTranscoder.kt", "app/src/main/java/com/mobixournal/audio/AudioSeekIndex.kt", "app/src/main/java/com/mobixournal/MainActivityAudioPreview.kt"]
-reviewed = 2026-12-26
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "scope-android-updates-and-stabilization-emulator-verify"
 title = "Scope (Wave 7): AppUpdates race fixes and end-to-end Android stabilization emulator verification"
 description = "Break into two final tasks once Waves 1-6 have shipped: (1) fix AppUpdates cancel+retry attempt race, Activity context leak, IO-thread Compose state mutations, and UpdateDialog stuck Install loop when cached APK is evicted; (2) run an emulator-debug end-to-end verification pass following docs/tools-emulator.md and docs/host-profiles.md covering color picker editing, stationary stylus dot taps, persisted Keep screen on, embedded PDF re-link, Split View rotation and living editors, background notification audio stop, and clean logcat. Deliverable: two concrete atomic tasks in TODO.toml ready to close the stabilization epic."

@@ -36,6 +36,9 @@ class AudioSession(
     override fun register(reference: String, token: String, payload: com.mobixournal.format.mobix.MobixPayload) =
         deferred.register(reference, token, payload)
 
+    /** Drop deferred recording entries belonging to staged archives released during pruning. */
+    fun pruneDeferredForArchives(archivePaths: Collection<String>) = deferred.pruneForArchives(archivePaths)
+
     fun hasRecording(name: String): Boolean = deferred.known(name)
 
     /**

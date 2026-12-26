@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index"
+title = "Fix AudioStore streaming/MIME/sanitize, DeferredRecordings prune, waveforms, pending work, transcoder, and seek index"
+description = "Switched AudioStore.importFrom() to streaming atomic adoptAudioFile() (eliminating WAV heap OOM and in-place truncation); ensured adoptAudioFile() creates parent dirs; updated AudioStore.mimeFor() for .opus/.m4a/.aac and hardened AudioStore.sanitize() against '.', '..' and null bytes; added DeferredRecordings.pruneForArchives() wired through MobixOpenSessions.prune(), DocumentIo.prunePagedOpens(), AudioSession, and MainActivityTabs.prunePdfCache(), plus stale-entry cleanup on FileNotFoundException/NoSuchFileException; read 16-bit PCM in ByteOrder.nativeOrder() via CompressedWaveform.peakOfPcm16(); used unique temp files and atomic moves in WaveformSidecar.write() and AudioPendingWork (with synchronized access); switched AudioStandaloneExporter to unique transcode temp files and writeMediaStoreEntry() row cleanup on null stream or copy error; added MAX_DECODER_IDLE_STEPS guard and CSD filtering to AudioTranscoder; switched AudioSeekIndex to WeakReference with synchronized snapshot at(timeline, ...) and retainOnly() pruning. Added AudioStoreAndWaveformTest and extended DeferredRecordingsTest, MobixOpenSessionsTest, WaveformSidecarTest, AudioPendingWorkTest, and AudioSeekIndexTest. Verified :app:testGithubDebugUnitTest audio + MobixOpenSessionsTest + SourceStructureTest + DocsGuardTest."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-26
+completed = 2026-12-26
+tags = []
+design = "none: audio storage, waveform decoding, pending queue, transcoder, and seek index concurrency fixes"
+
+[[task]]
 id = "fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift"
 title = "Fix Opus/AAC/WAV recorder EOS, PCM chunking, lifecycle races, finalizing gate, and WavWriter drift"
 description = "Fixed WavWriter.durationMs() 88.2->88 truncation drift via WavWriter.durationMs(dataBytes, sampleRate, channels) in mobix-core; added pure AudioCodecFraming helpers (isMediaOutputSample, alignedChunkSize, pcmDurationUs, queueEndOfStream); hardened OpusAudioRecorder and AacAudioRecorder with KEY_MAX_INPUT_SIZE=4096, aligned PCM chunking, BUFFER_FLAG_CODEC_CONFIG filtering, reliable EOS draining with output drain retries, pauseLock wakeup, record.stop() before join(3000), capture-thread-owned cleanup with try/catch/finally, and start() failure rollback; applied identical lifecycle discipline to AudioRecorder; fixed StandaloneAudioTap EOS queueing and CSD filtering; added @Volatile currentFile and finalizingFile gate in AudioSession. Verified :mobix-core:test WavWriterTest and :app:testGithubDebugUnitTest audio + SourceStructureTest."

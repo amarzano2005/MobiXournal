@@ -197,13 +197,13 @@ internal fun MainActivity.requestAudioScroll(ms: Int) {
             // notebook. The walk is deliberately not cancelled mid-way — one that finishes is what makes
             // the next ninety steps free, and it holds one page at a time.
             withPruneLease {
-                AudioSeekIndex.timelineOf(document, clip) {
+                val timeline = AudioSeekIndex.timelineOf(document, clip) {
                     withAudioPreviewPages(document, io.openSessions.stagedOf(document), {}) { safe ->
                         AudioInkAligner.timeline(safe, clip)
                     }
                 }
                 job.ensureActive()
-                AudioSeekIndex.at(ms, AudioInkAligner.DEFAULT_TIMESTAMP_TOLERANCE_MS).firstOrNull()
+                AudioSeekIndex.at(timeline, ms, AudioInkAligner.DEFAULT_TIMESTAMP_TOLERANCE_MS).firstOrNull()
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }

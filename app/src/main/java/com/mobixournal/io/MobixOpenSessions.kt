@@ -195,7 +195,7 @@ internal class MobixOpenSessions {
      * background keeps its reader and only the ones nothing points at are released.
      */
     @Synchronized
-    fun prune(liveDocumentIds: Collection<String?>) {
+    fun prune(liveDocumentIds: Collection<String?>): Set<String> {
         val live = liveDocumentIds.filterNotNull().toSet()
         for (id in readers.keys.filterNot { it in live }) {
             readers.remove(id)?.forEach { reader -> runCatching { reader.close() } }
@@ -210,9 +210,12 @@ internal class MobixOpenSessions {
         val stillRetainedPaths = sources.values
             .flatMap { list -> list.map { it.staged.absolutePath } }
             .toSet()
+        val releasedPaths = LinkedHashSet<String>()
         for (gone in removed) {
-            if (gone.owned && gone.staged.absolutePath !in stillRetainedPaths) {
-                runCatching { gone.staged.delete() }
+            val path = gone.staged.absolutePath
+            if (path !in stillRetainedPaths) {
+                releasedPaths.add(path)
+                if (gone.owned) runCatching { gone.staged.delete() }
             }
         }
         // The mode and the chunk grid are per-document facts of an open, so they are let go with it:
@@ -222,5 +225,6 @@ internal class MobixOpenSessions {
             chunkGrids.remove(id)
             canvases.remove(id)
         }
+        return releasedPaths
     }
 }
