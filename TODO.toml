@@ -112,20 +112,36 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-android-updates-and-stabilization-emulator-verify"
-title = "Scope (Wave 7): AppUpdates race fixes and end-to-end Android stabilization emulator verification"
-description = "Break into two final tasks once Waves 1-6 have shipped: (1) fix AppUpdates cancel+retry attempt race, Activity context leak, IO-thread Compose state mutations, and UpdateDialog stuck Install loop when cached APK is evicted; (2) run an emulator-debug end-to-end verification pass following docs/tools-emulator.md and docs/host-profiles.md covering color picker editing, stationary stylus dot taps, persisted Keep screen on, embedded PDF re-link, Split View rotation and living editors, background notification audio stop, and clean logcat. Deliverable: two concrete atomic tasks in TODO.toml ready to close the stabilization epic."
+id = "fix-app-updates-races-context-leak-and-evicted-apk-install"
+title = "Fix AppUpdates cancel/retry race, Activity context leak, IO-thread state writes, and evicted-APK Install loop"
+description = """
+﻿Fix the verified AppUpdates and UpdateDialog concurrency, lifecycle, and evicted-APK bugs across Android, mobix-core, and Desktop:
+
+Targets:
+- mobix-core/src/main/java/com/mobixournal/update/UpdateCardCopy.kt: in updateCardFor, when downloaded is false, return the offer card with UpdateAction.UPDATE_NOW for READY and UpdateAction.RETRY with UpdateFailure.DOWNLOAD (never INSTALL) for FAILED.
+- app/src/main/java/com/mobixournal/update/AppUpdateSession.kt (new internal class + UpdateState + isOlderAttemptApk): single atomic mutableStateOf(UpdateState()), AtomicInteger attempt/checkAttempt tokens, AtomicReference abort hook keyed by attempt token, immediate context.applicationContext capture on every entry point, all state mutations and installer launch on mainDispatcher, throttled progress updates, clean cancelDownload interrupting the active abort hook on ioDispatcher, reconcileDownloadedFile(), and safe installNow()/installOnMain() checking file.isFile.
+- app/src/main/java/com/mobixournal/update/AppUpdates.kt: delegate public API to AppUpdateSession, add hasDownloadedApk() and reconcileDownloadedFile(), guard cacheDir/updates cleanup with current attempt check and isOlderAttemptApk(name, token), disconnect HttpURLConnection on cancel via registerAbort, delete target on any Throwable, and launch the system installer via applicationContext.
+- app/src/main/java/com/mobixournal/update/UpdateDialog.kt: compute hasApk = AppUpdates.hasDownloadedApk(), reconcile evicted APKs via LaunchedEffect, and pass downloaded = hasApk to updateCardFor.
+- desktop/src/main/java/com/mobixournal/desktop/settings/UpdateDialog.kt and DesktopUpdates.kt: pass downloaded = DesktopUpdates.downloadedFile?.isFile == true to updateCardFor and clear missing artifacts in installNow().
+- docs/updates.md: document Android cancel interruption, main-dispatcher token-guarded state updates, applicationContext retention, and evicted-APK recovery.
+
+Verification:
+- :mobix-core:test (including UpdateCardCopyTest)
+- :desktop:test
+- :app:testGithubDebugUnitTest (including AppUpdateSessionTest, SourceStructureTest, PackageStructureTest, DocsGuardTest, DocClaimsTest, ColorContractGuardTest)
+- :desktop:createDistributable
+- Signed fast release APK via scripts/release-apk.sh --fast and in-place Google Drive update.
+- Emulator pass explicitly skipped per user request ("Salta l'emulatore")."""
 status = "active"
-level = "scope"
+level = "task"
 category = "bug"
 urgency = "normal"
-order = 95
-created = 2026-12-25
-tags = ["android", "updates", "verification", "audit"]
+order = 96
+created = 2026-12-26
+tags = []
 epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup", "fix-bitmap-budget-accounting-and-protected-keys", "fix-image-normalize-pdf-vector-background-and-element-renderer", "fix-pdf-raster-source-and-shared-page-cache-split-view", "fix-pdf-search-indexing-and-surface-teardown-leaks", "fix-split-view-surface-globals-and-lifecycle-cancellation", "fix-undo-double-record-aspect-lock-dimension-label-and-plot-page", "fix-drawing-surface-input-multitouch-palm-pointer-and-repaints", "fix-selection-reset-hold-snap-momentum-and-barrel-latch", "fix-markdown-layout-orphaned-headings-hard-break-and-nesting", "fix-audio-service-background-stop-leaks-owner-and-mutex", "fix-audio-recorders-codec-eos-chunking-lifecycle-and-wav-drift", "fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index"]
-reviewed = 2026-12-25
-rebuild = false
+targets = ["app/src/main/java/com/mobixournal/update/AppUpdates.kt", "app/src/main/java/com/mobixournal/update/UpdateDialog.kt", "mobix-core/src/main/java/com/mobixournal/update/UpdateCardCopy.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopUpdates.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/UpdateDialog.kt", "docs/updates.md"]
+rebuild = true
 emulator_debug = false
 
 [[task]]

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-android-updates-and-stabilization-emulator-verify"
+title = "Scope (Wave 7): AppUpdates race fixes and end-to-end Android stabilization emulator verification"
+description = "Expanded Wave 7 into fix-app-updates-races-context-leak-and-evicted-apk-install covering AppUpdates cancel/retry attempt races, Activity context leak, IO-thread Compose state mutations, and UpdateDialog evicted-APK Install loop. The emulator verification pass was explicitly skipped per user request (Salta l'emulatore)."
+status = "finished"
+level = "scope"
+category = "bug"
+created = 2026-12-25
+completed = 2026-12-26
+tags = ["android", "updates", "verification", "audit"]
+design = "none: scope breakdown only with no direct UI edits"
+
+[[task]]
 id = "fix-audio-store-deferred-waveform-pending-transcoder-and-seek-index"
 title = "Fix AudioStore streaming/MIME/sanitize, DeferredRecordings prune, waveforms, pending work, transcoder, and seek index"
 description = "Switched AudioStore.importFrom() to streaming atomic adoptAudioFile() (eliminating WAV heap OOM and in-place truncation); ensured adoptAudioFile() creates parent dirs; updated AudioStore.mimeFor() for .opus/.m4a/.aac and hardened AudioStore.sanitize() against '.', '..' and null bytes; added DeferredRecordings.pruneForArchives() wired through MobixOpenSessions.prune(), DocumentIo.prunePagedOpens(), AudioSession, and MainActivityTabs.prunePdfCache(), plus stale-entry cleanup on FileNotFoundException/NoSuchFileException; read 16-bit PCM in ByteOrder.nativeOrder() via CompressedWaveform.peakOfPcm16(); used unique temp files and atomic moves in WaveformSidecar.write() and AudioPendingWork (with synchronized access); switched AudioStandaloneExporter to unique transcode temp files and writeMediaStoreEntry() row cleanup on null stream or copy error; added MAX_DECODER_IDLE_STEPS guard and CSD filtering to AudioTranscoder; switched AudioSeekIndex to WeakReference with synchronized snapshot at(timeline, ...) and retainOnly() pruning. Added AudioStoreAndWaveformTest and extended DeferredRecordingsTest, MobixOpenSessionsTest, WaveformSidecarTest, AudioPendingWorkTest, and AudioSeekIndexTest. Verified :app:testGithubDebugUnitTest audio + MobixOpenSessionsTest + SourceStructureTest + DocsGuardTest."
