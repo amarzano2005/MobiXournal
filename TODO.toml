@@ -112,19 +112,88 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-android-input-gestures-undo-and-markdown-bugs"
-title = "Scope (Wave 5): Canvas input, gestures, timers, Undo integrity, Split View globals, and markdown layout"
-description = "Investigate canvas gesture, lifecycle-cancellation, and undo state machines, then break into atomic child tasks covering: (1) moving package-level mutable surfaceKaraokeState and strokeStartEventTimeMs onto DrawingSurfaceView instances for Split View isolation; (2) cancelling autoScrollCallback, holdSnap, pdfTextPress, selectionDrag, session, splineDraft, gestures, and vspace in onDetachedFromWindow, load, applyMirroredDocument, afterHistoryMove, and PageCommands; (3) fixing double Undo on Table and Circuit placement, missing Undo on Stroke setSelectionAspectLocked, dead appendDimensionLabel for ShapeKind.DIMENSION, and ignored Placement.pageIndex in insertPlotElement; (4) fixing DrawingSurfaceInput 2nd-finger beginScroll stuck scroll.active, palm-pointer-0 break on non-routed stylus tools, onPointerUp currentStrokes and guideDrag drops, and missing render() calls in commitMove and setActiveTableCellHighlight; (5) fixing SelectionGestureController.reset (splineGrab), CanvasHoldSnap.advance (samples), MomentumDriver stale releaseVx/Vy, DrawingSurfaceBarrel firmwareClick latch, and render/markdown orphaned headings, hard-break overflow, and negative nested widths. Deliverable: concrete atomic tasks in TODO.toml ready for implementation."
+id = "fix-split-view-surface-globals-and-lifecycle-cancellation"
+title = "Isolate Split View surface globals and cancel timers/state on lifecycle transitions"
+description = "Move strokeStartEventTimeMs onto InkGesture (reset in drop()) and karaokeState backing field onto DrawingSurfaceView, removing package-level mutable globals. Add abortLiveInteractions(), clearPageIndexedState(), and finishHistoryMove() in CanvasPdfText.kt and wire them into teardownSurface(), load(), applyMirroredDocument(), afterHistoryMove(), and PageCommands callbacks (onPagesChanged and non-Added onLayerStackChanged). Verify with :app:testGithubDebugUnitTest --tests InkGestureTest, PageOpsTest, CanvasLifecycleStateTest, PackageStructureTest."
 status = "active"
-level = "scope"
+level = "task"
 category = "bug"
 urgency = "high"
 order = 85
-created = 2026-12-25
-tags = ["android", "input", "gestures", "undo", "markdown", "audit"]
+created = 2026-12-26
+tags = []
 epic = "android-stabilization-and-audit-fixes"
-reviewed = 2026-12-25
-rebuild = false
+targets = ["app/src/main/java/com/mobixournal/render/CanvasInkGesture.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/KaraokeStrokeAnimator.kt", "app/src/main/java/com/mobixournal/render/CanvasPdfText.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-undo-double-record-aspect-lock-dimension-label-and-plot-page"
+title = "Fix double Undo on Table/Circuit, stroke aspect-lock Undo, dimension label, and plot page index"
+description = "In DrawingSurfaceView.commitElementEdit(), consume an open GestureSession via session.commit(next) ?: doc so Table/Circuit placement records exactly one undo snapshot. In DrawingSurfaceSelection.setSelectionAspectLocked(), record Undo history and notifyHistory()/relayout() when toggling aspect lock on a Stroke. In DimensionLabel.kt and DrawingSurfaceStrokes.kt, call appendDimensionLabel() for ShapeKind.DIMENSION in the multi-stroke commit branch. In DrawingSurfacePlots.kt and EditorOverlays.kt, pass and honor Placement.pageIndex in insertPlotElement(). Verify with :app:testGithubDebugUnitTest --tests GestureSessionTest, DimensionLabelTest, FunctionPlotTest, PackageStructureTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 86
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt", "app/src/main/java/com/mobixournal/render/DimensionLabel.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfacePlots.kt", "app/src/main/java/com/mobixournal/ui/EditorOverlays.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-drawing-surface-input-multitouch-palm-pointer-and-repaints"
+title = "Fix multitouch beginScroll, palm-pointer-0 routing, onPointerUp, repaints, and handleTouch length"
+description = "Refactor DrawingSurfaceInput.kt#handleTouch under 100 lines by extracting handleMove() and handleUp() (clearing pre-existing SourceStructureTest failure). Add MotionEvent.trackedPointerIndex() and pass pointerIndex through non-routed stylus tools so resting palm pointer 0 cannot hijack gestures. Clean up all in-progress drafts/timers/sessions in beginScroll(). Commit multi-stroke shapes and preserve unrelated guideDrag in onPointerUp() via endGesture(releaseGuide = false). Refresh/render after commitMove() and transforms, clear selection when moveToPage returns empty refs, and call render() instead of invalidate() in setActiveTableCellHighlight(). Verify with :app:testGithubDebugUnitTest --tests SourceStructureTest, PackageStructureTest, CanvasFluidityGuardTest, GestureRouterTest, SelectionTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 87
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/render/DrawingSurfaceInput.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceLivingTap.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSpline.kt", "app/src/main/java/com/mobixournal/render/BackgroundSelection.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceView.kt", "app/src/main/java/com/mobixournal/render/PlacementPick.kt", "app/src/main/java/com/mobixournal/render/SelectionHandleResize.kt", "app/src/main/java/com/mobixournal/render/SelectionGestureController.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceTable.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-selection-reset-hold-snap-momentum-and-barrel-latch"
+title = "Fix splineGrab reset, HoldSnap micro-jitter, MomentumDriver release, and barrel firmware latch"
+description = "Clear splineGrab in SelectionGestureController.reset(). Update HoldSnap.advance() to keep samples synced on sub-slop micro-jitter after dwell snap, and drop stale holdWasSnapped fallback in DrawingSurfaceStrokes.commitCurrent(). Clear releaseVx/releaseVy in MomentumDriver.stop() and slow captureRelease() (plus velocityEstimator.reset() in stop()). Stop latching barrelButton.onKey(true) for firmwareClick=true in DrawingSurfaceBarrel.pressBarrelButton(). Verify with :app:testGithubDebugUnitTest --tests HoldSnapTest, MomentumTest, BarrelButtonStateTest, SelectionTest, CanvasLifecycleStateTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 88
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/render/SelectionGestureController.kt", "app/src/main/java/com/mobixournal/render/CanvasHoldSnap.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceStrokes.kt", "app/src/main/java/com/mobixournal/render/MomentumDriver.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceBarrel.kt"]
+reviewed = 2026-12-26
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"
+title = "Fix markdown orphaned headings, multi-style hard-break overflow, and negative nested widths"
+description = "Include leading Space items in MarkdownLayout.nextItemHeight() and Pager.keepTogether() so headings move with their first following line instead of being orphaned. Update TextWrapping.hardBreak() to emit an empty leading chunk when firstWidth < restWidth and the first character overflows firstWidth. Clamp indent and width in MarkdownComposer (emitCode, emitRule, wrapLines) so deep nesting never produces negative or zero widths. Verify with :app:testGithubDebugUnitTest --tests com.mobixournal.render.markdown.*, TextPaginatorTest."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "high"
+order = 89
+created = 2026-12-26
+tags = []
+epic = "android-stabilization-and-audit-fixes"
+targets = ["app/src/main/java/com/mobixournal/render/markdown/MarkdownLayout.kt", "app/src/main/java/com/mobixournal/render/TextWrapping.kt", "app/src/main/java/com/mobixournal/render/markdown/MarkdownComposer.kt"]
+reviewed = 2026-12-26
+rebuild = true
 emulator_debug = false
 
 [[task]]
@@ -155,7 +224,7 @@ order = 95
 created = 2026-12-25
 tags = ["android", "updates", "verification", "audit"]
 epic = "android-stabilization-and-audit-fixes"
-depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup", "fix-bitmap-budget-accounting-and-protected-keys", "fix-image-normalize-pdf-vector-background-and-element-renderer", "fix-pdf-raster-source-and-shared-page-cache-split-view", "fix-pdf-search-indexing-and-surface-teardown-leaks"]
+depends_on = ["fix-color-picker-and-width-slot-dialog-crash", "fix-tool-preset-color-leak-back-handler-and-backup-import", "fix-stationary-stylus-dot-taps", "persist-keep-screen-on-and-fix-embedded-pdf-relink", "scope-android-tabs-split-view-and-lifecycle-bugs", "scope-android-io-storage-and-mobix-concurrency-bugs", "scope-android-render-pdf-cache-and-search-bugs", "scope-android-input-gestures-undo-and-markdown-bugs", "scope-android-audio-recording-and-storage-bugs", "fix-edithistory-isolation-and-open-document-races", "fix-activity-lifecycle-split-surface-and-recents-bugs", "fix-tabindex-persistence-mirrorsync-aftersaved-and-autosave", "fix-split-view-living-editor-pane-gating-and-inline-text-cleanup", "fix-mobix-paged-reader-and-store-atomicity", "fix-tabstore-atomicity-and-adopt-save-race", "fix-mobix-open-sessions-and-prune-gate-coordination", "fix-conflict-sibling-merge-and-staging-cleanup", "fix-bitmap-budget-accounting-and-protected-keys", "fix-image-normalize-pdf-vector-background-and-element-renderer", "fix-pdf-raster-source-and-shared-page-cache-split-view", "fix-pdf-search-indexing-and-surface-teardown-leaks", "fix-split-view-surface-globals-and-lifecycle-cancellation", "fix-undo-double-record-aspect-lock-dimension-label-and-plot-page", "fix-drawing-surface-input-multitouch-palm-pointer-and-repaints", "fix-selection-reset-hold-snap-momentum-and-barrel-latch", "fix-markdown-layout-orphaned-headings-hard-break-and-nesting"]
 reviewed = 2026-12-25
 rebuild = false
 emulator_debug = false
