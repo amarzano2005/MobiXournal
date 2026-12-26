@@ -28,8 +28,10 @@ private data class TextDoubleTap(
  * other tool's double-tap already means something of its own (a pen's second tap is a second dot),
  * so a component under the pen is drawn over rather than opened.
  */
-internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
-    val isFingerNav = pointerKindOf(event, 0) == PointerKind.FINGER && !inputSettings.fingerDraws
+internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent, pointerIndex: Int = 0) {
+    val ex = event.getX(pointerIndex)
+    val ey = event.getY(pointerIndex)
+    val isFingerNav = pointerKindOf(event, pointerIndex) == PointerKind.FINGER && !inputSettings.fingerDraws
     val inSelection = selectMode || lassoMode
     val toolKind = shapeKind
     val isPlotTool = placeKind == PlaceKind.PLOT
@@ -37,7 +39,7 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
         taps.clearPendingLiving()
         return
     }
-    val box = layout.pageAt(event.x + scrollX, event.y + scrollY) ?: run {
+    val box = layout.pageAt(ex + scrollX, ey + scrollY) ?: run {
         taps.clearPendingLiving()
         return
     }
@@ -45,16 +47,16 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
         taps.clearPendingLiving()
         return
     }
-    val hit = livingEditHit(page, box.toPtX(event.x, scrollX), box.toPtY(event.y, scrollY))
+    val hit = livingEditHit(page, box.toPtX(ex, scrollX), box.toPtY(ey, scrollY))
     if (hit == null) {
         if (inSelection || isFingerNav) {
-            val xPt = box.toPtX(event.x, scrollX)
-            val yPt = box.toPtY(event.y, scrollY)
+            val xPt = box.toPtX(ex, scrollX)
+            val yPt = box.toPtY(ey, scrollY)
             val textEl = ElementEdits.pickText(doc, box.index, xPt, yPt)
             val ref = textEl?.let { findElementRef(page, it) }
             if (textEl != null && ref != null) {
                 taps.livingDown(
-                    event.eventTime, event.x, event.y,
+                    event.eventTime, ex, ey,
                     box.index to ref,
                     TextDoubleTap(box.index, textEl, ref),
                 )
@@ -76,7 +78,7 @@ internal fun DrawingSurfaceView.recordLivingDoubleTapDown(event: MotionEvent) {
         }
     }
     val key = box.index to hit.ref
-    taps.livingDown(event.eventTime, event.x, event.y, key, box.index to hit)
+    taps.livingDown(event.eventTime, ex, ey, key, box.index to hit)
 }
 
 /**

@@ -136,7 +136,7 @@ internal fun DrawingSurfaceView.beginPlacementPress(event: MotionEvent, pointerI
     if (!plotSlot && shapeKind == null) return false
     val chosen = selection ?: return false
     // Interact with the currently active selection's handles or body first.
-    if (gestures.pressSelection(event)) return true
+    if (gestures.pressSelection(event, pointerIndex)) return true
     // Model 1: tapping outside the active selection always deselects it without immediately drawing a new object.
     clearSelection()
     reportSelectionRect()

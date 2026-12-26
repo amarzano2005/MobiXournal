@@ -13,6 +13,13 @@ import android.view.ViewConfiguration
 import com.mobixournal.format.model.Tool
 import kotlin.math.hypot
 
+/** Resolve [pointerId] to its index in this [MotionEvent], defaulting to 0 when untracked (-1) and -1 if absent. */
+internal fun MotionEvent.trackedPointerIndex(pointerId: Int): Int {
+    if (pointerId < 0) return 0
+    val idx = findPointerIndex(pointerId)
+    return if (idx >= 0) idx else -1
+}
+
 /**
  * The touch state machine, minus the framework override: null means "not ours", and the override
  * above hands those events on to [SurfaceView].
@@ -44,78 +51,9 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
             // A second finger is a pinch, not a hold.
             taps.cancelHand(); cancelSelectionDrag(); cancelPdfTextPress(); onPointerDown(event)
         }
-        MotionEvent.ACTION_MOVE -> {
-            // A grabbed handle owns every move of its gesture until it lifts.
-            if (textHandleDrag.grab != null) { textHandleMove(event); return true }
-            if (splineDraft.draggingGesture) { handleSplineMove(event); return true }
-            taps.handMove(event.x, event.y)
-            multiTap.onMove(event.eventTime, event.pointerCount, event::getPointerId, event::getX, event::getY)
-            trackSelectionDragArm(event)
-            // Past the slop the hold was a pan, and the pan keeps the gesture it already began.
-            trackPdfTextPress(event)
-            // The guide is dragged by its own finger and runs *alongside* the other gestures —
-            // holding it steady while the pen rules along it is the whole point.
-            if (guideDrag.dragging) guideDrag.move(event)
-            // A held barrel is a live modifier, not only a pointer-down decision: pressing it
-            // mid-stroke ends the ink drawn so far and hands the rest of the gesture to the eraser,
-            // the way desktop Xournal++ switches tools under the pen.
-            if (ink.current != null && !shapeDraft.active) switchStrokeToErase(event)
-            // Which gesture this move belongs to is decided in one place, by priority (`CanvasGestureRouter`).
-            when (GestureRouter.route(gestureSituation())) {
-                CanvasGesture.PAN -> doScroll(event)
-                CanvasGesture.ERASE -> if (session.routed) feedPointerSamples(event) else eraseMove(event)
-                CanvasGesture.PLACE -> placeMove(event)
-                CanvasGesture.BACKGROUND_SELECT -> backgroundSelectMove(event)
-                CanvasGesture.SLIDE_PARAM -> gestures.slideParam(event)
-                CanvasGesture.DIVIDER -> gestures.dragDivider(event)
-                CanvasGesture.VERTEX -> {
-                    gestures.dragVertex(event)
-                    scroll.updateDrag(event.x, event.y)
-                }
-                CanvasGesture.RESIZE -> {
-                    gestures.resizeSelect(event)
-                    scroll.updateDrag(event.x, event.y)
-                }
-                CanvasGesture.ROTATE -> {
-                    gestures.rotateSelect(event)
-                    scroll.updateDrag(event.x, event.y)
-                }
-                CanvasGesture.MOVE -> {
-                    gestures.moveSelect(event)
-                    scroll.updateDrag(event.x, event.y)
-                }
-                CanvasGesture.VERTICAL_SPACE -> {
-                    vspace.move(event.y)
-                    scroll.updateDrag(event.x, event.y)
-                }
-                CanvasGesture.BAND -> {
-                    // Dragging the marquee itself into an edge band scrolls the page too, so a
-                    // selection can reach past the viewport without letting go and panning first.
-                    scroll.updateDrag(event.x, event.y)
-                    gestures.bandMove(event)
-                }
-                CanvasGesture.TEXT_SELECT -> textSelectMove(event)
-                CanvasGesture.INK -> feedPointerSamples(event)
-                CanvasGesture.NONE -> Unit
-            }
-        }
+        MotionEvent.ACTION_MOVE -> handleMove(event)
         MotionEvent.ACTION_POINTER_UP -> onPointerUp(event)
-        MotionEvent.ACTION_UP -> when {
-            textHandleDrag.grab != null -> endTextHandleDrag()
-            splineDraft.draggingGesture -> handleSplineUp()
-            backgroundSelecting -> commitBackgroundSelect()
-            else -> {
-                cancelSelectionDrag()
-                cancelPdfTextPress()
-                if (scroll.active && finishMultiFingerTap(event)) { cancelGesture(); render(); return true }
-                if (gestures.banding) gestures.bandMove(event)
-                captureReleaseVelocity(event); handleHandTapUp()
-                // The router hears the lift too, so its contact map is empty for the next gesture.
-                if (session.routed) routePointer(event, event.actionIndex, InkPointerPhase.UP)
-                // The lift's own point: a **plot** placement's drag is the box between the press and it.
-                endGesture(event.getX(event.actionIndex), event.getY(event.actionIndex))
-            }
-        }
+        MotionEvent.ACTION_UP -> handleUp(event)
         MotionEvent.ACTION_CANCEL -> {
             resetHeldBarrelTool()
             taps.cancelHand(); cancelSelectionDrag(); cancelPdfTextPress()
@@ -127,6 +65,82 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
         else -> return null
     }
     return true
+}
+
+private fun DrawingSurfaceView.handleMove(event: MotionEvent) {
+    // A grabbed handle owns every move of its gesture until it lifts.
+    if (textHandleDrag.grab != null) { textHandleMove(event); return }
+    if (splineDraft.draggingGesture) { handleSplineMove(event); return }
+    taps.handMove(event.x, event.y)
+    multiTap.onMove(event.eventTime, event.pointerCount, event::getPointerId, event::getX, event::getY)
+    trackSelectionDragArm(event)
+    // Past the slop the hold was a pan, and the pan keeps the gesture it already began.
+    trackPdfTextPress(event)
+    // The guide is dragged by its own finger and runs *alongside* the other gestures —
+    // holding it steady while the pen rules along it is the whole point.
+    if (guideDrag.dragging) guideDrag.move(event)
+    // A held barrel is a live modifier, not only a pointer-down decision: pressing it
+    // mid-stroke ends the ink drawn so far and hands the rest of the gesture to the eraser,
+    // the way desktop Xournal++ switches tools under the pen.
+    if (ink.current != null && !shapeDraft.active) switchStrokeToErase(event)
+    // Which gesture this move belongs to is decided in one place, by priority (`CanvasGestureRouter`).
+    val dragIdx = event.trackedPointerIndex(gestures.activePointerId)
+    val vspaceIdx = event.trackedPointerIndex(session.pointerId)
+    when (GestureRouter.route(gestureSituation())) {
+        CanvasGesture.PAN -> doScroll(event)
+        CanvasGesture.ERASE -> if (session.routed) feedPointerSamples(event) else eraseMove(event)
+        CanvasGesture.PLACE -> placeMove(event)
+        CanvasGesture.BACKGROUND_SELECT -> backgroundSelectMove(event)
+        CanvasGesture.SLIDE_PARAM -> gestures.slideParam(event)
+        CanvasGesture.DIVIDER -> gestures.dragDivider(event)
+        CanvasGesture.VERTEX -> {
+            gestures.dragVertex(event)
+            if (dragIdx >= 0) scroll.updateDrag(event.getX(dragIdx), event.getY(dragIdx))
+        }
+        CanvasGesture.RESIZE -> {
+            gestures.resizeSelect(event)
+            if (dragIdx >= 0) scroll.updateDrag(event.getX(dragIdx), event.getY(dragIdx))
+        }
+        CanvasGesture.ROTATE -> {
+            gestures.rotateSelect(event)
+            if (dragIdx >= 0) scroll.updateDrag(event.getX(dragIdx), event.getY(dragIdx))
+        }
+        CanvasGesture.MOVE -> {
+            gestures.moveSelect(event)
+            if (dragIdx >= 0) scroll.updateDrag(event.getX(dragIdx), event.getY(dragIdx))
+        }
+        CanvasGesture.VERTICAL_SPACE -> if (vspaceIdx >= 0) {
+            vspace.move(event.getY(vspaceIdx))
+            scroll.updateDrag(event.getX(vspaceIdx), event.getY(vspaceIdx))
+        }
+        CanvasGesture.BAND -> {
+            // Dragging the marquee itself into an edge band scrolls the page too, so a
+            // selection can reach past the viewport without letting go and panning first.
+            if (dragIdx >= 0) scroll.updateDrag(event.getX(dragIdx), event.getY(dragIdx))
+            gestures.bandMove(event)
+        }
+        CanvasGesture.TEXT_SELECT -> textSelectMove(event)
+        CanvasGesture.INK -> feedPointerSamples(event)
+        CanvasGesture.NONE -> Unit
+    }
+}
+
+private fun DrawingSurfaceView.handleUp(event: MotionEvent) = when {
+    textHandleDrag.grab != null -> endTextHandleDrag()
+    splineDraft.draggingGesture -> handleSplineUp()
+    backgroundSelecting -> commitBackgroundSelect()
+    else -> {
+        cancelSelectionDrag()
+        cancelPdfTextPress()
+        if (scroll.active && finishMultiFingerTap(event)) { cancelGesture(); render() } else {
+            if (gestures.banding) gestures.bandMove(event)
+            captureReleaseVelocity(event); handleHandTapUp()
+            // The router hears the lift too, so its contact map is empty for the next gesture.
+            if (session.routed) routePointer(event, event.actionIndex, InkPointerPhase.UP)
+            // The lift's own point: a **plot** placement's drag is the box between the press and it.
+            endGesture(event.getX(event.actionIndex), event.getY(event.actionIndex))
+        }
+    }
 }
 
 /**
@@ -249,12 +263,17 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
     // A finger laid on the guide manipulates it, whatever the active tool — the pen keeps
     // drawing against it meanwhile, exactly as you'd hold a real setsquare down and rule along it.
     if (kind == PointerKind.FINGER && guideDrag.begin(event, pointerIndex)) return
+    val isPen = kind == PointerKind.STYLUS || kind == PointerKind.ERASER_TIP
+    val claimPointer: () -> Unit = {
+        session.pointerId = event.getPointerId(pointerIndex)
+        session.penOwned = isPen
+    }
     // Record a double-tap candidate on down without swallowing drags; lift opens the editor if un-dragged.
-    recordLivingDoubleTapDown(event)
+    recordLivingDoubleTapDown(event, pointerIndex)
     // Touching a slider anchored to an active plot adjusts the parameter — never a stroke.
-    if (gestures.tryBeginSlide(event)) return
+    if (gestures.tryBeginSlide(event, pointerIndex)) { claimPointer(); return }
     // Touching a divider line inside an active table resizes that column or row.
-    if (gestures.tryBeginDividerDrag(event)) return
+    if (gestures.tryBeginDividerDrag(event, pointerIndex)) { claimPointer(); return }
     // Play-object is a pure query — it never edits the document, so it short-circuits the whole
     // gesture machinery rather than earning a GestureIntent of its own. A finger is the one pointer
     // that is not the query: with finger-draw off it navigates the page (one finger pans, two pinch),
@@ -271,9 +290,9 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
     // placement press (a placement mode, so no object would be drawn there), so a finger panning the page, an
     // eraser tip and a barrel modifier all keep the gesture they were classified with.
     val placingPlot = intent == GestureIntent.PLACE && placeKind == PlaceKind.PLOT
-    if ((intent == GestureIntent.DRAW || placingPlot) && beginPlacementPress(event, pointerIndex)) return
+    if ((intent == GestureIntent.DRAW || placingPlot) && beginPlacementPress(event, pointerIndex)) { claimPointer(); return }
     if ((intent == GestureIntent.DRAW || kind == PointerKind.FINGER) && selection != null) {
-        if (gestures.pressSelection(event)) return
+        if (gestures.pressSelection(event, pointerIndex)) { claimPointer(); return }
         if (intent == GestureIntent.DRAW) clearSelection()
     }
     if (placingPlot && selection != null) {
@@ -282,8 +301,7 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
         render()
         return
     }
-    session.penOwned = (kind == PointerKind.STYLUS || kind == PointerKind.ERASER_TIP) &&
-        (intent == GestureIntent.DRAW || intent == GestureIntent.ERASE)
+    session.penOwned = isPen && (intent == GestureIntent.DRAW || intent == GestureIntent.ERASE)
     when (intent) {
         // Ink and the eraser go through the shared router, which decides when a stroke begins and
         // ends and reports an erase hit (`DrawingSurfaceRouter.kt`). A fresh router per gesture keeps
@@ -293,7 +311,7 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
             ink.pointerRouter = newPointerRouter()
             routePointer(event, pointerIndex, InkPointerPhase.DOWN)
         }
-        GestureIntent.PLACE -> beginPlace(event, pointerIndex)
+        GestureIntent.PLACE -> { claimPointer(); beginPlace(event, pointerIndex) }
         GestureIntent.PAN -> beginScroll(event)
         GestureIntent.SELECT -> {
             val held = barrelButton.held && (kind == PointerKind.STYLUS || kind == PointerKind.UNKNOWN)
@@ -302,13 +320,13 @@ internal fun DrawingSurfaceView.beginPointer(event: MotionEvent, pointerIndex: I
                 BarrelAction.SELECT_LASSO -> true
                 else -> lassoMode
             }
-            beginSelect(event, lasso)
+            claimPointer(); beginSelect(event, lasso, pointerIndex)
         }
-        GestureIntent.BACKGROUND_SELECT -> beginBackgroundSelect(event)
-        GestureIntent.SELECT_TEXT -> beginTextSelect(event)
-        GestureIntent.VERTICAL_SPACE -> beginVerticalSpace(event)
+        GestureIntent.BACKGROUND_SELECT -> { claimPointer(); beginBackgroundSelect(event, pointerIndex) }
+        GestureIntent.SELECT_TEXT -> { claimPointer(); beginTextSelect(event, pointerIndex) }
+        GestureIntent.VERTICAL_SPACE -> { claimPointer(); beginVerticalSpace(event, pointerIndex) }
         GestureIntent.DRAW -> {
-            if (splineMode && handleSplineDown(event, pointerIndex)) return
+            if (splineMode && handleSplineDown(event, pointerIndex)) { claimPointer(); return }
             session.routed = true
             ink.pointerRouter = newPointerRouter()
             routePointer(event, pointerIndex, InkPointerPhase.DOWN)
@@ -358,9 +376,22 @@ internal fun DrawingSurfaceView.onPointerUp(event: MotionEvent) {
     // The router learns about every lift, so a contact it is holding (a palm, a second finger) leaves
     // its map instead of looking like a finger that never came up.
     if (session.routed) routePointer(event, upIdx, InkPointerPhase.UP)
-    if (upId == session.pointerId && (ink.current != null || erasing)) {
-        endGesture()
-        return
+    if (upId == session.pointerId) {
+        when {
+            textHandleDrag.grab != null -> {
+                endTextHandleDrag(); session.pointerId = -1; session.penOwned = false; return
+            }
+            splineDraft.draggingGesture -> {
+                handleSplineUp(); session.pointerId = -1; session.penOwned = false; return
+            }
+            backgroundSelecting -> {
+                commitBackgroundSelect(); session.pointerId = -1; session.penOwned = false; return
+            }
+            ink.inProgress || erasing || placing || gestures.transforming ||
+                gestures.banding || textSelecting || vspace.active -> {
+                endGesture(event.getX(upIdx), event.getY(upIdx), releaseGuide = false); return
+            }
+        }
     }
     // The span also jumps when a finger leaves; re-baseline it so the drop isn't read as a pinch-out,
     // mirroring the focus/velocity reset that goes with it.
@@ -448,16 +479,21 @@ internal fun DrawingSurfaceView.buttonKindOf(event: MotionEvent): PointerKind {
 
 /** A second finger (or the Hand tool) started panning: abandon any partial stroke/erase/place. */
 internal fun DrawingSurfaceView.beginScroll(event: MotionEvent) {
-    if (erasing) settleInterruptedMutations()
-    ink.current = null
-    erasing = false
-    placing = false
+    val hadVisualDraft = ink.inProgress || gestures.banding || backgroundSelecting ||
+        vspace.active || splineDraft.draggingGesture
+    if (erasing || gestures.transforming || vspace.active) settleInterruptedMutations() else session.abort()
+    scroll.stopAutoScroll(); holdSnap.reset()
+    ink.current = null; ink.currentStrokes = null; shapeDraft.finish(); splineDraft.cancelDrag()
+    erasing = false; placing = false; backgroundSelecting = false
+    textSelecting = false; textHandleDrag.grab = null
+    gestures.reset(); vspace.reset()
     scroll.begin(
         focusX = focusX(event, skip = -1),
         focusY = focusY(event, skip = -1),
         span = spanOf(event),
         timeMs = event.eventTime,
     )
+    if (hadVisualDraft) render()
 }
 
 /**
@@ -479,8 +515,12 @@ internal fun DrawingSurfaceView.doScroll(event: MotionEvent) {
  * The gesture's own lift, at [upX]/[upY] — the point the frame is on, which a **plot** placement's drag needs as
  * the box's second corner. A caller with no press point to speak of leaves the defaults (the press itself).
  */
-internal fun DrawingSurfaceView.endGesture(upX: Float = placeDownX, upY: Float = placeDownY) {
-    guideDrag.end(null)
+internal fun DrawingSurfaceView.endGesture(
+    upX: Float = placeDownX,
+    upY: Float = placeDownY,
+    releaseGuide: Boolean = true,
+) {
+    if (releaseGuide) guideDrag.end(null)
     // Snapshot then clear the mode flags first, so any render() inside a commit (e.g. the
     // rubber-band) sees the gesture already ended and doesn't paint a stale marquee/overlay.
     val wasScrolling = scroll.active
@@ -525,7 +565,10 @@ internal fun DrawingSurfaceView.endGesture(upX: Float = placeDownX, upY: Float =
     ink.pointerRouter.reset()
     if (wasScrolling) scroll.glide()
     if (wasPinching || (wasScrolling && !momentum.isFlinging)) flushViewportReports()
-    if (wasPinching) render()
+    if (wasPinching || wasMoving || wasTransforming) {
+        if (wasMoving || wasTransforming) reportSelectionRect()
+        render()
+    }
     if (committed && (wasErasing || wasMoving || wasTransforming || wasVspacing)) {
         search.edited(midGesture = false)
     }

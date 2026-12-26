@@ -1164,11 +1164,11 @@ class DrawingSurfaceView @JvmOverloads constructor(
     // `DrawingSurfaceSelection.kt`; only the vertical-space drag stays here.
 
     /** Down with the vertical-space tool: clear the other modes and hand off to [VerticalSpaceDrag]. */
-    internal fun beginVerticalSpace(event: MotionEvent) {
+    internal fun beginVerticalSpace(event: MotionEvent, pointerIndex: Int = 0) {
         scroll.active = false; erasing = false; placing = false; ink.current = null; ink.currentStrokes = null
-        val page = vspace.begin(event.x, event.y) ?: return
+        val page = vspace.begin(event.getX(pointerIndex), event.getY(pointerIndex)) ?: return
         ink.currentPage = page
-        session.pointerId = event.getPointerId(0)
+        session.pointerId = event.getPointerId(pointerIndex)
         render()
     }
 

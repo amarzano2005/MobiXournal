@@ -43,7 +43,10 @@ internal fun handleResizeStart(
     selection: ActiveSelection?,
     page: Page?,
     aspectLocked: Boolean = false,
+    pointerIndex: Int = 0,
 ): ResizeStart? {
+    val ex = event.getX(pointerIndex)
+    val ey = event.getY(pointerIndex)
     val pad = DrawingSurfaceDefaults.SELECT_PAD_PX
     val boxWpx = (b.width * box.scale).toFloat()
     val boxHpx = (b.height * box.scale).toFloat()
@@ -52,10 +55,10 @@ internal fun handleResizeStart(
     val reachX = DrawingSurfaceDefaults.handleReach(boxWpx, flatX)
     val reachY = DrawingSurfaceDefaults.handleReach(boxHpx, flatY)
     fun grabs(hx: Float, hy: Float): Boolean =
-        abs(event.x - hx) <= reachX && abs(event.y - hy) <= reachY
+        abs(ex - hx) <= reachX && abs(ey - hy) <= reachY
     fun start(axis: ResizeAxis, anchorX: Double, anchorY: Double): ResizeStart {
-        val startPtX = box.toPtX(event.x, viewport.scrollX)
-        val startPtY = box.toPtY(event.y, viewport.scrollY)
+        val startPtX = box.toPtX(ex, viewport.scrollX)
+        val startPtY = box.toPtY(ey, viewport.scrollY)
         return ResizeStart(axis, anchorX, anchorY, startPtX, startPtY)
     }
 
@@ -127,19 +130,22 @@ internal fun shaftResizeStart(
     box: PageBox,
     viewport: ViewportState,
     shaft: SelectionShaft,
+    pointerIndex: Int = 0,
 ): ResizeStart? {
+    val ex = event.getX(pointerIndex)
+    val ey = event.getY(pointerIndex)
     val lenPx = (shaft.length * box.scale).toFloat()
     val reach = min(DrawingSurfaceDefaults.HANDLE_HIT_PX, lenPx / 3f).coerceAtLeast(1f)
     fun onEnd(x: Double, y: Double): Boolean =
-        abs(event.x - box.toViewX(x, viewport.scrollX)) <= reach &&
-            abs(event.y - box.toViewY(y, viewport.scrollY)) <= reach
+        abs(ex - box.toViewX(x, viewport.scrollX)) <= reach &&
+            abs(ey - box.toViewY(y, viewport.scrollY)) <= reach
     val anchor = when {
         onEnd(shaft.tailX, shaft.tailY) -> shaft.tipX to shaft.tipY
         onEnd(shaft.tipX, shaft.tipY) -> shaft.tailX to shaft.tailY
         else -> return null
     }
-    val startPtX = box.toPtX(event.x, viewport.scrollX)
-    val startPtY = box.toPtY(event.y, viewport.scrollY)
+    val startPtX = box.toPtX(ex, viewport.scrollX)
+    val startPtY = box.toPtY(ey, viewport.scrollY)
     return ResizeStart(ResizeAxis.SHAFT, anchor.first, anchor.second, startPtX, startPtY)
 }
 
@@ -160,6 +166,7 @@ internal fun turnKnob(
     viewport: ViewportState,
     shaft: SelectionShaft?,
     singleElement: Element? = null,
+    pointerIndex: Int = 0,
 ): TurnKnob? {
     val gapPt = (DrawingSurfaceDefaults.ROTATE_ARM_PX / box.scale).toDouble()
     val turn = shaft?.let { shaftTurn(it, gapPt) }
@@ -174,7 +181,7 @@ internal fun turnKnob(
     val knobY = turn?.let { box.toViewY(it.ringY, viewport.scrollY) }
         ?: stem?.let { box.toViewY(it.knobY, viewport.scrollY) }
         ?: ((b.top + b.bottom) / 2 * box.scale + box.topPx - viewport.scrollY).toFloat()
-    if (hypot(event.x - knobX, event.y - knobY) > DrawingSurfaceDefaults.HANDLE_HIT_PX) return null
+    if (hypot(event.getX(pointerIndex) - knobX, event.getY(pointerIndex) - knobY) > DrawingSurfaceDefaults.HANDLE_HIT_PX) return null
     return TurnKnob(
         pivotX = turn?.pivotX ?: (b.left + b.right) / 2,
         pivotY = turn?.pivotY ?: (b.top + b.bottom) / 2,

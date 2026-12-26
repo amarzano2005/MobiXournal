@@ -12,7 +12,7 @@ fun DrawingSurfaceView.setActiveTableCellHighlight(
     val next = table?.let { Triple(it, row, col) }
     if (gestures.activeTableCellHighlight == next) return
     gestures.activeTableCellHighlight = next
-    invalidate()
+    render()
 }
 
 /** Draws an accent highlight around the table cell currently active in the live inspector. */

@@ -27,12 +27,12 @@ import com.mobixournal.format.XoppColor.withAlpha
 // --- selection: rubber-band / tap to select, drag to move, delete ------------------------------
 
 /** Down in Select mode: clear the other modes and let [SelectionGestureController] take it. */
-internal fun DrawingSurfaceView.beginSelect(event: MotionEvent, lasso: Boolean = lassoMode) {
+internal fun DrawingSurfaceView.beginSelect(event: MotionEvent, lasso: Boolean = lassoMode, pointerIndex: Int = 0) {
     scroll.active = false
     erasing = false
     placing = false
     ink.current = null
-    gestures.beginSelect(event, lasso)
+    gestures.beginSelect(event, lasso, pointerIndex)
 }
 
 /** Delete every selected element as one undoable edit. */
@@ -181,8 +181,8 @@ private fun DrawingSurfaceView.pasteOnto(pageIndex: Int, elements: List<Element>
 // --- PDF text selection -------------------------------------------------------------------------
 
 /** Down with the text-select tool: anchor the selection at the word the touch actually hits. */
-internal fun DrawingSurfaceView.beginTextSelect(event: MotionEvent) {
-    beginTextSelectAt(event.x, event.y)
+internal fun DrawingSurfaceView.beginTextSelect(event: MotionEvent, pointerIndex: Int = 0) {
+    if (beginTextSelectAt(event.getX(pointerIndex), event.getY(pointerIndex))) session.pointerId = event.getPointerId(pointerIndex)
 }
 
 /**
@@ -230,12 +230,13 @@ internal fun DrawingSurfaceView.beginTextSelectAt(
 
 /** Drag: extend the selection to the character or word nearest the touch on the anchored sheet. */
 internal fun DrawingSurfaceView.textSelectMove(event: MotionEvent) {
+    val idx = event.trackedPointerIndex(session.pointerId); if (idx < 0) return
     val index = pdfTextIndex ?: return
     val box = layout.boxes.getOrNull(textSelPage) ?: return
     val sheet = PdfSheetRef.of(pageAt(textSelPage) ?: return) ?: return
     val current = currentTextRange(sheet)
-    val ptX = box.toPtX(event.x, scrollX)
-    val ptY = box.toPtY(event.y, scrollY)
+    val ptX = box.toPtX(event.getX(idx), scrollX)
+    val ptY = box.toPtY(event.getY(idx), scrollY)
     val extended = if (current.anchorChar >= 0) {
         PdfTextSelection.extendChar(index, current, sheet, ptX, ptY)
     } else {

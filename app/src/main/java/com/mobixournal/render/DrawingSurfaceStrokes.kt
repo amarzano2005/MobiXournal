@@ -232,6 +232,7 @@ internal fun DrawingSurfaceView.beginPlace(event: MotionEvent, pointerIndex: Int
     erasing = false
     ink.current = null
     placing = true
+    session.pointerId = event.getPointerId(pointerIndex)
     placeDownX = event.getX(pointerIndex)
     placeDownY = event.getY(pointerIndex)
 }
@@ -242,7 +243,8 @@ internal fun DrawingSurfaceView.beginPlace(event: MotionEvent, pointerIndex: Int
  */
 internal fun DrawingSurfaceView.placeMove(event: MotionEvent) {
     if (placeKind == PlaceKind.PLOT) return
-    if (hypot(event.x - placeDownX, event.y - placeDownY) > DrawingSurfaceDefaults.TAP_SLOP_PX) placing = false
+    val idx = event.trackedPointerIndex(session.pointerId); if (idx < 0) return
+    if (hypot(event.getX(idx) - placeDownX, event.getY(idx) - placeDownY) > DrawingSurfaceDefaults.TAP_SLOP_PX) placing = false
 }
 
 /**

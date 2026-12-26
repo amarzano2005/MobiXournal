@@ -77,7 +77,7 @@ internal fun DrawingSurfaceView.handleSplineDown(event: MotionEvent, pointerInde
 
     if (!splineDraft.active) {
         // 1. If a spline (or other element) is already selected, let its knots/handles/rotate/move win.
-        if (selection != null && gestures.pressSelection(event)) return true
+        if (selection != null && gestures.pressSelection(event, pointerIndex)) return true
         // 2. If the user tapped an existing SplineElement on the page, select it and immediately start drag.
         val page = doc.pages.getOrNull(pageIdx)
         if (page != null) {
@@ -85,7 +85,7 @@ internal fun DrawingSurfaceView.handleSplineDown(event: MotionEvent, pointerInde
             if (existing != null) {
                 gestures.selection = ActiveSelection(pageIdx, setOf(existing))
                 reportSelectionRect()
-                gestures.pressSelection(event)
+                gestures.pressSelection(event, pointerIndex)
                 render()
                 return true
             }
@@ -136,6 +136,7 @@ internal fun DrawingSurfaceView.handleSplineDown(event: MotionEvent, pointerInde
     splineDraft.draggingHandles = false
     splineDraft.downX = x
     splineDraft.downY = y
+    session.pointerId = event.getPointerId(pointerIndex)
     splineDraft.onChanged?.invoke()
     render()
     return true
@@ -143,8 +144,9 @@ internal fun DrawingSurfaceView.handleSplineDown(event: MotionEvent, pointerInde
 
 internal fun DrawingSurfaceView.handleSplineMove(event: MotionEvent) {
     if (!splineDraft.draggingGesture || splineDraft.nodes.isEmpty()) return
-    val x = event.x
-    val y = event.y
+    val idx = event.trackedPointerIndex(session.pointerId); if (idx < 0) return
+    val x = event.getX(idx)
+    val y = event.getY(idx)
     val box = layout.boxes.getOrNull(splineDraft.pageIndex) ?: return
     val hx = box.toPtX(x, viewport.scrollX)
     val hy = box.toPtY(y, viewport.scrollY)

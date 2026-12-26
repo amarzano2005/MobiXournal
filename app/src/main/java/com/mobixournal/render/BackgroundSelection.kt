@@ -14,28 +14,31 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Down with the background-select tool: clear other edit modes and start a rectangle marquee. */
-internal fun DrawingSurfaceView.beginBackgroundSelect(event: MotionEvent) {
+internal fun DrawingSurfaceView.beginBackgroundSelect(event: MotionEvent, pointerIndex: Int = 0) {
+    val ex = event.getX(pointerIndex); val ey = event.getY(pointerIndex)
     scroll.active = false
     erasing = false
     placing = false
     ink.current = null
     gestures.clearSelection()
     clearTextSelection()
-    val page = layout.pageAt(event.x + scrollX, event.y + scrollY) ?: return
+    val page = layout.pageAt(ex + scrollX, ey + scrollY) ?: return
     clearBackgroundRegion()
     backgroundSelecting = true
+    session.pointerId = event.getPointerId(pointerIndex)
     backgroundSelectPage = page.index
-    backgroundSelectX0 = event.x
-    backgroundSelectY0 = event.y
-    backgroundSelectX1 = event.x
-    backgroundSelectY1 = event.y
+    backgroundSelectX0 = ex
+    backgroundSelectY0 = ey
+    backgroundSelectX1 = ex
+    backgroundSelectY1 = ey
     render()
 }
 
 /** Drag the live background-copy rectangle. */
 internal fun DrawingSurfaceView.backgroundSelectMove(event: MotionEvent) {
-    backgroundSelectX1 = event.x
-    backgroundSelectY1 = event.y
+    val idx = event.trackedPointerIndex(session.pointerId); if (idx < 0) return
+    backgroundSelectX1 = event.getX(idx)
+    backgroundSelectY1 = event.getY(idx)
     render()
 }
 

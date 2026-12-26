@@ -5,6 +5,9 @@ import com.mobixournal.format.model.Document
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.Page
 import com.mobixournal.format.model.SplineNode
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -106,5 +109,101 @@ class CanvasLifecycleStateTest {
         assertTrue(vspace.active)
         vspace.reset()
         assertFalse(vspace.active)
+    }
+
+    @Test
+    fun `commitMove re-homes selection, notifies listener, and refreshes layout`() {
+        val movedStroke = Stroke(
+            Tool.PEN,
+            0xFF000000.toInt(),
+            "round",
+            listOf(StrokePoint(10.0, 550.0, 1.5), StrokePoint(40.0, 580.0, 1.5)),
+            uniformWidth = false,
+        )
+        var doc = Document(
+            pages = listOf(
+                Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(listOf(movedStroke)))),
+                Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(emptyList()))),
+            ),
+        )
+        val source = canvasPageSource { doc.pages }
+        val layout = StackedLayout(
+            boxes = listOf(
+                PageBox(0, 0f, 0f, 400f, 400f, 1f, source),
+                PageBox(1, 420f, 0f, 400f, 400f, 1f, source),
+            ),
+            totalHeightPx = 820f,
+            contentWidthPx = 400f,
+        )
+        var refreshCount = 0
+        val selectionEvents = mutableListOf<Boolean>()
+        val controller = SelectionGestureController(
+            document = { doc },
+            pageAt = { doc.pages.getOrNull(it) },
+            setDocument = { doc = it },
+            layout = { layout },
+            viewport = ViewportState(),
+            activeLayerOf = { 0 },
+            snapRotation = { false },
+            beginGesture = {},
+            refresh = { refreshCount++ },
+            render = {},
+            onSelectionChanged = { selectionEvents += it },
+        )
+        controller.selection = ActiveSelection(0, setOf(ElementRef(0, 0)))
+
+        controller.commitMove()
+
+        assertEquals(1, controller.selection?.pageIndex)
+        assertEquals(setOf(ElementRef(0, 0)), controller.selection?.refs)
+        assertEquals(listOf(true), selectionEvents)
+        assertEquals(1, refreshCount)
+    }
+
+    @Test
+    fun `commitMove clears selection when moveToPage yields empty refs`() {
+        val stroke = Stroke(
+            Tool.PEN,
+            0xFF000000.toInt(),
+            "round",
+            listOf(StrokePoint(10.0, 550.0, 1.5), StrokePoint(40.0, 580.0, 1.5)),
+            uniformWidth = false,
+        )
+        val stalePage0 = Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(listOf(stroke))))
+        val emptyPage0 = Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(emptyList())))
+        val emptyPage1 = Page(400.0, 400.0, Background.Solid(0xFFFFFFFF.toInt(), "plain"), listOf(Layer(emptyList())))
+        val stalePages = listOf(stalePage0, emptyPage1)
+        var doc = Document(pages = listOf(emptyPage0, emptyPage1))
+        val staleSource = canvasPageSource { stalePages }
+        val layout = StackedLayout(
+            boxes = listOf(
+                PageBox(0, 0f, 0f, 400f, 400f, 1f, staleSource),
+                PageBox(1, 420f, 0f, 400f, 400f, 1f, staleSource),
+            ),
+            totalHeightPx = 820f,
+            contentWidthPx = 400f,
+        )
+        var refreshCount = 0
+        val selectionEvents = mutableListOf<Boolean>()
+        val controller = SelectionGestureController(
+            document = { doc },
+            pageAt = { stalePages.getOrNull(it) },
+            setDocument = { doc = it },
+            layout = { layout },
+            viewport = ViewportState(),
+            activeLayerOf = { 0 },
+            snapRotation = { false },
+            beginGesture = {},
+            refresh = { refreshCount++ },
+            render = {},
+            onSelectionChanged = { selectionEvents += it },
+        )
+        controller.selection = ActiveSelection(0, setOf(ElementRef(0, 0)))
+
+        controller.commitMove()
+
+        assertNull(controller.selection)
+        assertEquals(listOf(false), selectionEvents)
+        assertEquals(1, refreshCount)
     }
 }

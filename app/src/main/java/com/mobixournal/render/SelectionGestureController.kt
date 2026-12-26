@@ -86,8 +86,9 @@ internal class SelectionGestureController(
     var tracingLasso = false
         private set
     private var bandPrecision: PointerPrecision = PointerPrecision.TOUCH_FINGER
+    var activePointerId: Int = -1; private set
 
-    private fun precisionOf(event: MotionEvent): PointerPrecision = when (event.getToolType(0)) {
+    private fun precisionOf(event: MotionEvent, pointerIndex: Int = 0): PointerPrecision = when (event.getToolType(pointerIndex)) {
         MotionEvent.TOOL_TYPE_STYLUS, MotionEvent.TOOL_TYPE_ERASER -> PointerPrecision.TOUCH_STYLUS
         MotionEvent.TOOL_TYPE_MOUSE -> PointerPrecision.DESKTOP
         else -> PointerPrecision.TOUCH_FINGER
@@ -169,6 +170,7 @@ internal class SelectionGestureController(
     fun reset() {
         magnet.reset()
         endMagnet.reset()
+        activePointerId = -1
         moving = false
         resizing = false
         rotating = false
@@ -195,20 +197,23 @@ internal class SelectionGestureController(
      * **rotates**, and inside the outline **moves**; otherwise it starts a new rubber-band (or lasso).
      * The handle hit-tests run in view px against the drawn outline.
      */
-    fun beginSelect(event: MotionEvent, lasso: Boolean) {
+    fun beginSelect(event: MotionEvent, lasso: Boolean, pointerIndex: Int = 0) {
         val sel = selection
-        if (sel != null && dispatchHandle(event, sel)) return
-        beginBand(event, lasso)
+        if (sel != null && dispatchHandle(event, sel, pointerIndex)) return
+        beginBand(event, lasso, pointerIndex)
     }
 
     /**
      * The selection's own half of a press — its grips, sliders, dividers or body — for a caller that is not
      * a select tool and must not start a marquee when it misses (`PlacementPick.kt`).
      */
-    fun pressSelection(event: MotionEvent): Boolean = selection?.let { dispatchHandle(event, it) } ?: false
+    fun pressSelection(event: MotionEvent, pointerIndex: Int = 0): Boolean =
+        selection?.let { dispatchHandle(event, it, pointerIndex) } ?: false
 
-    /** Try to start a resize/rotate/move for [sel] from a down at (event.x, event.y); else false. */
-    private fun dispatchHandle(event: MotionEvent, sel: ActiveSelection): Boolean {
+    /** Try to start a resize/rotate/move for [sel] from a down at [pointerIndex]; else false. */
+    private fun dispatchHandle(event: MotionEvent, sel: ActiveSelection, pointerIndex: Int = 0): Boolean {
+        val ex = event.getX(pointerIndex); val ey = event.getY(pointerIndex)
+        val pid = event.getPointerId(pointerIndex)
         val box = layout().boxes.getOrNull(sel.pageIndex) ?: return false
         val page = pageAt(sel.pageIndex) ?: return false
         val b = SelectionTester.boundsOf(page, sel.refs) ?: return false
@@ -219,65 +224,56 @@ internal class SelectionGestureController(
             val plot = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? PlotElement
             if (plot != null && plot.parameters.isNotEmpty()) {
                 val tracks = PlotSliders.computeSliderTracks(plot, box, viewport.scrollX, viewport.scrollY)
-                val hit = PlotSliders.hitTestSlider(tracks, event.x, event.y)
-                if (hit != null) {
-                    beginSlide(hit, ref, event.x)
-                    return true
-                }
+                val hit = PlotSliders.hitTestSlider(tracks, ex, ey)
+                if (hit != null) { activePointerId = pid; beginSlide(hit, ref, ex); return true }
             }
             val table = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? TableElement
             if (table != null) {
-                val hit = TableDividers.hitTest(table, ref, box, viewport.scrollX, viewport.scrollY, event.x, event.y)
-                if (hit != null) {
-                    beginDividerDrag(hit)
-                    return true
-                }
+                val hit = TableDividers.hitTest(table, ref, box, viewport.scrollX, viewport.scrollY, ex, ey)
+                if (hit != null) { activePointerId = pid; beginDividerDrag(hit); return true }
             }
             val shape = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
                 as? ParametricShapeElement
             if (shape != null && !aspectLocked) {
-                val hit = vertexHandleAt(shape, box, event.x, event.y)
-                if (hit >= 0) { beginVertexDrag(shape, hit); return true }
+                val hit = vertexHandleAt(shape, box, ex, ey)
+                if (hit >= 0) { activePointerId = pid; beginVertexDrag(shape, hit); return true }
             }
             val spline = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? SplineElement
             if (spline != null) {
-                val grab = hitTestSplineHandle(spline, box, viewport.scrollX, viewport.scrollY, event.x, event.y)
-                if (grab != null) { selectedSplineNodeIndex = grab.nodeIndex; draggingVertex = true; splineGrab = grab; snapshot(); refresh(); return true }
+                val grab = hitTestSplineHandle(spline, box, viewport.scrollX, viewport.scrollY, ex, ey)
+                if (grab != null) { activePointerId = pid; selectedSplineNodeIndex = grab.nodeIndex; draggingVertex = true; splineGrab = grab; snapshot(); refresh(); return true }
             }
         }
 
         // A selected line or arrow: its two ends are its only handles, and they are asked first.
-        if (beginShaftResize(event, box)) return true
+        if (beginShaftResize(event, box, pointerIndex)) return true
 
         // Rotate knob, offered only when every element is a stroke (`turnKnob` places it).
         if (isAllStrokes(sel)) {
             val singleEl = sel.refs.singleOrNull()?.let { r -> page.layers.getOrNull(r.layerIndex)?.elements?.getOrNull(r.elementIndex) }
-            val knob = turnKnob(event, b, box, viewport, shaftOfSelection(sel), singleEl)
-            if (knob != null) {
-                beginRotate(event, box, knob.pivotX, knob.pivotY)
-                return true
-            }
+            val knob = turnKnob(event, b, box, viewport, shaftOfSelection(sel), singleEl, pointerIndex)
+            if (knob != null) { activePointerId = pid; beginRotate(event, box, knob.pivotX, knob.pivotY, pointerIndex); return true }
         }
         // Handle resize (skipped for a single parametric shape unless aspect-lock is active).
         val inBody = insideSelectionBody(
-            event.x, event.y,
+            ex, ey,
             box.toViewX(b.left, viewport.scrollX), box.toViewY(b.top, viewport.scrollY),
             box.toViewX(b.right, viewport.scrollX), box.toViewY(b.bottom, viewport.scrollY),
             box.scale,
         )
-        if (!inBody && beginHandleResize(event, box, b, page)) return true
-        val ptX = box.toPtX(event.x, viewport.scrollX); val ptY = box.toPtY(event.y, viewport.scrollY)
+        if (!inBody && beginHandleResize(event, box, b, page, pointerIndex)) return true
+        val ptX = box.toPtX(ex, viewport.scrollX); val ptY = box.toPtY(ey, viewport.scrollY)
         val singleEl = sel.refs.singleOrNull()?.let { r -> page.layers.getOrNull(r.layerIndex)?.elements?.getOrNull(r.elementIndex) }
-        val movePadPt = ElementInteraction.pickPadPt(box.scale, precisionOf(event), density())
+        val movePadPt = ElementInteraction.pickPadPt(box.scale, precisionOf(event, pointerIndex), density())
         val hitsBody = hitsAndroidSelectionBody(singleEl, b, ptX, ptY, aspectLocked, shaftOfSelection(sel) != null, movePadPt)
-        if (hitsBody) { beginMove(event, box); return true }
+        if (hitsBody) { activePointerId = pid; beginMove(event, box, pointerIndex); return true }
         return false
     }
 
     /** Start the resize a touch at ([event]) on one of [b]'s handles means; false when it is on none. */
-    private fun beginHandleResize(event: MotionEvent, box: PageBox, b: Bounds, page: Page?): Boolean {
-        val start = handleResizeStart(event, box, b, viewport, selection, page, aspectLocked) ?: return false
-        beginResize(start)
+    private fun beginHandleResize(event: MotionEvent, box: PageBox, b: Bounds, page: Page?, pointerIndex: Int = 0): Boolean {
+        val start = handleResizeStart(event, box, b, viewport, selection, page, aspectLocked, pointerIndex) ?: return false
+        activePointerId = event.getPointerId(pointerIndex); beginResize(start)
         return true
     }
 
@@ -286,10 +282,10 @@ internal class SelectionGestureController(
      * is on neither. Asked **before** the body, because a short shaft fills its own inset box and a move
      * there would swallow the lengthening press.
      */
-    private fun beginShaftResize(event: MotionEvent, box: PageBox): Boolean {
+    private fun beginShaftResize(event: MotionEvent, box: PageBox, pointerIndex: Int = 0): Boolean {
         val shaft = selection?.let { shaftOfSelection(it) } ?: return false
-        val start = shaftResizeStart(event, box, viewport, shaft) ?: return false
-        beginResize(start)
+        val start = shaftResizeStart(event, box, viewport, shaft, pointerIndex) ?: return false
+        activePointerId = event.getPointerId(pointerIndex); beginResize(start)
         return true
     }
 
@@ -347,7 +343,7 @@ internal class SelectionGestureController(
      * Move the dragged corner to the pointer (snapping sides to 0/30/45/90° when [snapVertices] holds).
      * Re-applied from the live base each frame so the drag accumulates no rounding drift.
      */
-    fun dragVertex(event: MotionEvent) = dragVertexTo(event.x, event.y)
+    fun dragVertex(event: MotionEvent) { val idx = event.trackedPointerIndex(activePointerId); if (idx >= 0) dragVertexTo(event.getX(idx), event.getY(idx)) }
 
     /** Re-apply a live corner/spline handle drag at a view-px position (shared with edge auto-scroll). */
     fun dragVertexTo(viewX: Float, viewY: Float) {
@@ -392,7 +388,7 @@ internal class SelectionGestureController(
     }
 
     /** Checks whether a touch hits a parameter slider of a single selected plot. */
-    fun tryBeginSlide(event: MotionEvent): Boolean {
+    fun tryBeginSlide(event: MotionEvent, pointerIndex: Int = 0): Boolean {
         val sel = selection ?: return false
         val box = layout().boxes.getOrNull(sel.pageIndex) ?: return false
         val page = pageAt(sel.pageIndex) ?: return false
@@ -401,8 +397,8 @@ internal class SelectionGestureController(
         val plot = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? PlotElement ?: return false
         if (plot.parameters.isEmpty()) return false
         val tracks = PlotSliders.computeSliderTracks(plot, box, viewport.scrollX, viewport.scrollY)
-        val hit = PlotSliders.hitTestSlider(tracks, event.x, event.y) ?: return false
-        beginSlide(hit, ref, event.x)
+        val hit = PlotSliders.hitTestSlider(tracks, event.getX(pointerIndex), event.getY(pointerIndex)) ?: return false
+        activePointerId = event.getPointerId(pointerIndex); beginSlide(hit, ref, event.getX(pointerIndex))
         return true
     }
 
@@ -432,8 +428,8 @@ internal class SelectionGestureController(
 
     fun slideParam(event: MotionEvent) {
         val track = activeTrack ?: return
-        val newVal = track.valueForTouch(event.x)
-        applySliderValue(newVal)
+        val idx = event.trackedPointerIndex(activePointerId); if (idx < 0) return
+        applySliderValue(track.valueForTouch(event.getX(idx)))
     }
 
     fun commitSlide() {
@@ -443,15 +439,15 @@ internal class SelectionGestureController(
     }
 
     /** Checks whether a touch hits a row or column divider of a single selected table. */
-    fun tryBeginDividerDrag(event: MotionEvent): Boolean {
+    fun tryBeginDividerDrag(event: MotionEvent, pointerIndex: Int = 0): Boolean {
         val sel = selection ?: return false
         val box = layout().boxes.getOrNull(sel.pageIndex) ?: return false
         val page = pageAt(sel.pageIndex) ?: return false
         if (sel.refs.size != 1) return false
         val ref = sel.refs.first()
         val table = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex) as? TableElement ?: return false
-        val hit = TableDividers.hitTest(table, ref, box, viewport.scrollX, viewport.scrollY, event.x, event.y) ?: return false
-        beginDividerDrag(hit)
+        val hit = TableDividers.hitTest(table, ref, box, viewport.scrollX, viewport.scrollY, event.getX(pointerIndex), event.getY(pointerIndex)) ?: return false
+        activePointerId = event.getPointerId(pointerIndex); beginDividerDrag(hit)
         return true
     }
 
@@ -463,17 +459,18 @@ internal class SelectionGestureController(
 
     fun dragDivider(event: MotionEvent) {
         val hit = activeDivider ?: return
+        val idx = event.trackedPointerIndex(activePointerId); if (idx < 0) return
         val sel = selection ?: return
         val box = layout().boxes.getOrNull(sel.pageIndex) ?: return
         val page = pageAt(sel.pageIndex) ?: return
         val table = page.layers.getOrNull(hit.tableRef.layerIndex)?.elements?.getOrNull(hit.tableRef.elementIndex) as? TableElement ?: return
 
         val newTable = if (hit.isColumn) {
-            val touchXPt = box.toPtX(event.x, viewport.scrollX)
+            val touchXPt = box.toPtX(event.getX(idx), viewport.scrollX)
             val newWidth = (touchXPt - hit.startPt).coerceAtLeast(TableElementFactory.MIN_COL_WIDTH_PT)
             TableElementFactory.updateColWidth(table, hit.index, newWidth)
         } else {
-            val touchYPt = box.toPtY(event.y, viewport.scrollY)
+            val touchYPt = box.toPtY(event.getY(idx), viewport.scrollY)
             val newHeight = (touchYPt - hit.startPt).coerceAtLeast(TableElementFactory.MIN_ROW_HEIGHT_PT)
             TableElementFactory.updateRowHeight(table, hit.index, newHeight)
         }
@@ -489,22 +486,22 @@ internal class SelectionGestureController(
         activeDivider = null
     }
 
-    private fun beginMove(event: MotionEvent, box: PageBox) {
+    private fun beginMove(event: MotionEvent, box: PageBox, pointerIndex: Int = 0) {
         magnet.reset()
         moving = true
         snapshot()
-        moveStartPtX = box.toPtX(event.x, viewport.scrollX)
-        moveStartPtY = box.toPtY(event.y, viewport.scrollY)
+        moveStartPtX = box.toPtX(event.getX(pointerIndex), viewport.scrollX)
+        moveStartPtY = box.toPtY(event.getY(pointerIndex), viewport.scrollY)
         livePointerPtX = moveStartPtX
         livePointerPtY = moveStartPtY
     }
 
-    private fun beginRotate(event: MotionEvent, box: PageBox, pivotX: Double, pivotY: Double) {
+    private fun beginRotate(event: MotionEvent, box: PageBox, pivotX: Double, pivotY: Double, pointerIndex: Int = 0) {
         rotating = true
         snapshot()
         rotatePivotX = pivotX
         rotatePivotY = pivotY
-        rotateStartAngle = atan2(box.toPtY(event.y, viewport.scrollY) - pivotY, box.toPtX(event.x, viewport.scrollX) - pivotX)
+        rotateStartAngle = atan2(box.toPtY(event.getY(pointerIndex), viewport.scrollY) - pivotY, box.toPtX(event.getX(pointerIndex), viewport.scrollX) - pivotX)
     }
 
     /** Latch the document a transform starts from, both as the undo point and as the live base. */
@@ -515,7 +512,7 @@ internal class SelectionGestureController(
     }
 
     /** Drag the selection: translate the elements from their gesture-start positions, live. */
-    fun moveSelect(event: MotionEvent) = moveTo(event.x, event.y)
+    fun moveSelect(event: MotionEvent) { val idx = event.trackedPointerIndex(activePointerId); if (idx >= 0) moveTo(event.getX(idx), event.getY(idx)) }
 
     /**
      * Re-apply the live move for a **view-px** pointer position. Exposed apart from [moveSelect] so
@@ -549,7 +546,7 @@ internal class SelectionGestureController(
      * for a single figure — and an edge drag scales **only its own axis**. Either way the transform is recomputed from
      * the gesture-start snapshot each frame, so a long drag accumulates no rounding drift.
      */
-    fun resizeSelect(event: MotionEvent) = resizeSelectTo(event.x, event.y)
+    fun resizeSelect(event: MotionEvent) { val idx = event.trackedPointerIndex(activePointerId); if (idx >= 0) resizeSelectTo(event.getX(idx), event.getY(idx)) }
 
     /** Re-apply a live resize at a view-px position (shared with edge auto-scroll). */
     fun resizeSelectTo(viewX: Float, viewY: Float) = transform { sel, start, box ->
@@ -576,7 +573,7 @@ internal class SelectionGestureController(
     }
 
     /** Rotate the selection's strokes by the angle swept around the pivot since the gesture start. */
-    fun rotateSelect(event: MotionEvent) = rotateSelectTo(event.x, event.y)
+    fun rotateSelect(event: MotionEvent) { val idx = event.trackedPointerIndex(activePointerId); if (idx >= 0) rotateSelectTo(event.getX(idx), event.getY(idx)) }
 
     /** Re-apply a live rotation at a view-px position (shared with edge auto-scroll). */
     fun rotateSelectTo(viewX: Float, viewY: Float) = transform { sel, start, box ->
@@ -619,29 +616,29 @@ internal class SelectionGestureController(
         val dy = (srcBox.topPx - target.topPx) / target.scale.toDouble()
         val (pages, refs) = SelectionOps.moveToPage(document().pages, sel.pageIndex, target.index, sel.refs, s, dx, dy)
         setDocument(document().copy(pages = pages))
-        selection = ActiveSelection(target.index, refs)
+        selection = if (refs.isEmpty()) null else ActiveSelection(target.index, refs)
+        onSelectionChanged(selection != null)
+        refresh()
     }
 
-    private fun beginBand(event: MotionEvent, lasso: Boolean) {
+    private fun beginBand(event: MotionEvent, lasso: Boolean, pointerIndex: Int = 0) {
+        val ex = event.getX(pointerIndex); val ey = event.getY(pointerIndex)
         clearSelection()
+        activePointerId = event.getPointerId(pointerIndex)
         banding = true
-        bandPage = layout().pageAt(event.x + viewport.scrollX, event.y + viewport.scrollY)?.index ?: 0
+        bandPage = layout().pageAt(ex + viewport.scrollX, ey + viewport.scrollY)?.index ?: 0
         val box = layout().boxes.getOrNull(bandPage)
-        val start = if (box != null) {
-            Vec2(box.toPtX(event.x, viewport.scrollX), box.toPtY(event.y, viewport.scrollY))
-        } else {
-            Vec2(0.0, 0.0)
-        }
+        val start = if (box != null) Vec2(box.toPtX(ex, viewport.scrollX), box.toPtY(ey, viewport.scrollY)) else Vec2(0.0, 0.0)
         bandStart = start
         bandEnd = start
-        bandPrecision = precisionOf(event)
+        bandPrecision = precisionOf(event, pointerIndex)
         tracingLasso = lasso
         lassoPoly.clear()
-        if (tracingLasso) addLassoPoint(event.x, event.y)
+        if (tracingLasso) addLassoPoint(ex, ey)
         render()
     }
 
-    fun bandMove(event: MotionEvent) = bandTo(event.x, event.y)
+    fun bandMove(event: MotionEvent) { val idx = event.trackedPointerIndex(activePointerId); if (idx >= 0) bandTo(event.getX(idx), event.getY(idx)) }
 
     /**
      * Re-apply the live marquee end from a **view-px** pointer position. The shared body of [bandMove]
