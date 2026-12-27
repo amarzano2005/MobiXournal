@@ -103,7 +103,7 @@ buttons and the commands behind them cannot disagree.
 
 **The menu's shape** is the tablet's on both shells: a page **navigator** at the top (the sheet
 in view between the arrows that step it), a unified **Page setup** hero row onto the horizontal
-page-setup dialog (`DialogWidth.Studio` on desktop, divider-free open left preview stage with `ChromeGlyph.LOOP` rotate, explicit `mm | in | pt` toggle, 5 preset paper tints plus `+` custom tint picker, format presets plus `Custom…` and `W ⇄ H`, tinted paper-pattern tiles with corrected `ruled` margin line, discrete `1..10 mm` + `Custom…` rule spacing chips dimmed on `plain`, and `Stationery` tiles with Cornell `+ Layer` buffered until **Apply**, backed by `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
+page-setup dialog (on desktop: compact Classic GTK3 two-column `DialogWidth.Studio` modal without bottom dead space — recessed live preview well with `Portrait | Landscape` toggle on the left; `Dimensions` group with `Format`/`Unit` combo boxes and intrinsic-width `W ⇄ H` spin boxes, `Paper` group with six tinted pattern tiles, `Rule spacing` spin box dimmed on `plain`, and `18 dp` square `4 dp` background swatches with `+` custom picker, plus a single-line Cornell notes overlay checkbox buffered until **Apply**; Android keeps its chip/stationery flow backed by `PageTemplates` / `PageSetupSpecs` in `mobix-core`), two **quick sizes**
 that nudge the measure by the shared `PageSizeStep` without opening a dialog (each row gives its number
 a fixed, trailing-aligned slot in tabular figures — `TabularFiguresStyle` — so the two measures end on
 the same line and the arrows never touch the digits), and *Add page* / *Remove page*. Both shells keep

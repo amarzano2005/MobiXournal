@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,14 +93,16 @@ private fun OffRow(onClick: () -> Unit, onDismiss: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .hoverFill(DesktopTheme.popupRowShape, active = false)
+            .height(DesktopTheme.popupRowHeight)
+            .clip(DesktopTheme.popupRowShape)
+            .hoverFill(DesktopTheme.popupRowShape)
             .pointerInput(onClick) {
                 detectTapGestures {
                     onClick()
                     onDismiss()
                 }
             }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(18.dp)) { drawChromeGlyph(ChromeGlyph.CLOSE, DesktopTheme.chromeInk) }
@@ -111,23 +115,22 @@ private fun OffRow(onClick: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun PickerRow(tool: DesktopTool, picked: Boolean, onPick: () -> Unit) {
     val glyph = if (picked) DesktopTheme.accent else DesktopTheme.chromeInk
+    val labelInk = if (picked) DesktopTheme.accent else DesktopTheme.ink
     Row(
         Modifier
             .fillMaxWidth()
-            .hoverFill(DesktopTheme.popupRowShape, active = picked)
-            .then(
-                if (picked) Modifier.background(DesktopTheme.activeSlot, DesktopTheme.popupRowShape)
-                else Modifier,
-            )
+            .height(DesktopTheme.popupRowHeight)
+            .clip(DesktopTheme.popupRowShape)
+            .hoverFill(DesktopTheme.popupRowShape)
             .pointerInput(tool) { detectTapGestures { onPick() } }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(18.dp)) { drawToolGlyph(tool, glyph) }
         Spacer(Modifier.width(8.dp))
-        Text(tool.label, color = DesktopTheme.ink, style = DesktopTheme.label)
+        Text(tool.label, color = labelInk, style = DesktopTheme.label)
         Spacer(Modifier.width(12.dp))
-        Text(tool.shortcut, color = DesktopTheme.accent, style = DesktopTheme.numeric)
+        Text(tool.shortcut, color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
     }
 }
 

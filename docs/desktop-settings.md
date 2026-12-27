@@ -58,7 +58,7 @@ Every stored answer lives in `DesktopSettings` (`%APPDATA%\MobiXournal\desktop.p
 
 ### Page & Paper
 
-A two-column **Default sheet studio** inside `SettingsStudioWell`: live proportional paper preview, orientation toggle, and tabular size readout on the left; `Unit` (`mm` / `cm` / `in` / `pt`), format chips, paper ruling tiles, inline paper tint dots with an **inline** custom color picker, rule spacing, and quick-size step on the right.
+A compact two-column **Default new page** studio inside `SettingsStudioWell`: recessed live paper preview, tabular size readout, and `Portrait | Landscape` segmented toggle on the left; `Format` combo box (`124 dp`), `Unit` segmented control (`mm` / `in` / `pt`), intrinsic-width `Size` (`W ⇄ H`) spin boxes, six tinted paper ruling tiles, `Rule spacing` spin box (`92 dp`, dimmed on `plain`), and `18 dp` square (`4 dp` corner) paper tint swatches with an inline custom color picker on the right. Below it, **Page resizing** carries the `Quick-size step` spin box (`96 dp`, `mm`).
 
 ### Shapes & Navigation
 

@@ -16,8 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,14 +50,15 @@ internal fun MenuRow(
             if (enabled) onHover()
         }
     } else {
-        Modifier.hoverFill(RectangleShape)
+        Modifier.hoverFill(DesktopTheme.popupRowShape)
     }
     Row(
         Modifier
             .fillMaxWidth()
             .height(MenuMetrics.rowHeight)
+            .clip(DesktopTheme.popupRowShape)
             .then(
-                if (highlighted && enabled) Modifier.background(DesktopTheme.hoverSlot, RectangleShape)
+                if (highlighted && enabled) Modifier.background(DesktopTheme.hoverSlot, DesktopTheme.popupRowShape)
                 else Modifier,
             )
             .then(hoverMod)
@@ -86,20 +87,22 @@ internal fun MenuRow(
     }
 }
 
-/** Crisp 1 dp menu separator flush with adjacent rows. */
+/** Crisp 1 dp menu separator with vertical air matching A1 list menus. */
 @Composable
 internal fun MenuDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+    Box(Modifier.fillMaxWidth().height(MenuMetrics.dividerHeight), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+    }
 }
 
-/** Shared geometry constants for desktop popup menus. */
+/** Shared geometry constants for desktop popup menus (universal A1 inset rule). */
 internal object MenuMetrics {
     val width = 272.dp
-    val inset = 0.dp
-    val rowInset = 12.dp
+    val inset = DesktopTheme.popupInset
+    val rowInset = 8.dp
     val rowHeight = 28.dp
     val glyph = 16.dp
     val glyphGap = 8.dp
-    val dividerAir = 0.dp
-    val dividerHeight = 1.dp
+    val dividerAir = 3.dp
+    val dividerHeight = 7.dp
 }

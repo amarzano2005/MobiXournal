@@ -86,7 +86,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                 .clip(DesktopTheme.surfaceShape)
                 .background(DesktopTheme.popupSurface)
                 .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
-                .padding(8.dp),
+                .padding(DesktopTheme.popupInset),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             BasicTextField(
@@ -120,7 +120,7 @@ internal fun FontPickerFlyout(selectedFont: String, onPick: (String) -> Unit, on
                             Modifier
                                 .fillMaxWidth()
                                 .clip(DesktopTheme.popupRowShape)
-                                .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
+                                .hoverFill(DesktopTheme.popupRowShape)
                                 .clickable { onPick(fam) }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                         ) {
@@ -155,7 +155,7 @@ internal fun SizePickerFlyout(selectedSize: Int, onPick: (Int) -> Unit, onDismis
                 .background(DesktopTheme.popupSurface)
                 .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
                 .verticalScroll(rememberScrollState())
-                .padding(4.dp),
+                .padding(DesktopTheme.popupInset),
         ) {
             RIBBON_SIZES.forEach { sz ->
                 val active = sz == selectedSize
@@ -163,7 +163,7 @@ internal fun SizePickerFlyout(selectedSize: Int, onPick: (Int) -> Unit, onDismis
                     Modifier
                         .fillMaxWidth()
                         .clip(DesktopTheme.popupRowShape)
-                        .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
+                        .hoverFill(DesktopTheme.popupRowShape)
                         .clickable { onPick(sz) }
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -338,19 +338,19 @@ internal fun LineSpacingFlyout(current: Double, onPick: (Double) -> Unit, onDism
                 .clip(DesktopTheme.surfaceShape)
                 .background(DesktopTheme.popupSurface)
                 .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.surfaceShape)
-                .padding(6.dp),
+                .padding(DesktopTheme.popupInset),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text("Line spacing", color = DesktopTheme.inkMuted, style = DesktopTheme.label, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+            Text("Line spacing", color = DesktopTheme.inkMuted, style = DesktopTheme.label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             options.forEach { (label, value) ->
                 val active = abs(current - value) < 0.05
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(DesktopTheme.popupRowShape)
-                        .background(if (active) DesktopTheme.activeSlot else Color.Transparent)
+                        .hoverFill(DesktopTheme.popupRowShape)
                         .clickable { onPick(value) }
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(label, color = if (active) DesktopTheme.accent else DesktopTheme.ink, style = DesktopTheme.label)

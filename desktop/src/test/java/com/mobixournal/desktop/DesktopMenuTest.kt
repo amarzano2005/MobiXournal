@@ -12,6 +12,7 @@ import com.mobixournal.desktop.tools.glassSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.snapshots.Snapshot
@@ -44,7 +45,7 @@ class DesktopMenuTest {
     val temp = TemporaryFolder()
 
     private val width = MenuMetrics.width.value
-    private val height: Float = with(MenuMetrics) { (rowHeight * 4 + dividerHeight).value + 4f }
+    private val height: Float = with(MenuMetrics) { (inset * 2 + rowHeight * 4 + dividerHeight).value + 4f }
 
     @Test
     fun `menu rows dispatch enabled clicks and ignore disabled ones`() {
@@ -53,7 +54,7 @@ class DesktopMenuTest {
         var pdfClicks = 0
         val scene = ImageComposeScene(width.toInt(), height.toInt(), Density(1f)) {
             Box(Modifier.size(width.dp, height.dp).background(DesktopTheme.desk)) {
-                Column(Modifier.glassSurface().width(MenuMetrics.width)) {
+                Column(Modifier.glassSurface().width(MenuMetrics.width).padding(MenuMetrics.inset)) {
                     MenuRow("New", ChromeGlyph.NEW, shortcut = "Ctrl+N", onClick = { newClicks++ })
                     MenuRow("Save", ChromeGlyph.SAVE, enabled = false, shortcut = "Ctrl+S", onClick = { saveClicks++ })
                     MenuDivider()
@@ -68,10 +69,11 @@ class DesktopMenuTest {
             }
         }
         try {
+            val inset = MenuMetrics.inset.value
             val r = MenuMetrics.rowHeight.value
-            tap(scene, width / 2f, r * 0.5f, 1_000L)
-            tap(scene, width / 2f, r * 1.5f, 1_500L)
-            tap(scene, width / 2f, r * 2.5f + MenuMetrics.dividerHeight.value, 2_000L)
+            tap(scene, width / 2f, inset + r * 0.5f, 1_000L)
+            tap(scene, width / 2f, inset + r * 1.5f, 1_500L)
+            tap(scene, width / 2f, inset + r * 2.5f + MenuMetrics.dividerHeight.value, 2_000L)
             assertEquals(1, newClicks)
             assertEquals(0, saveClicks)
             assertEquals(1, pdfClicks)
@@ -81,19 +83,20 @@ class DesktopMenuTest {
     }
 
     @Test
-    fun `hovering a menu row lights edge to edge and pdf glyph is red`() {
+    fun `hovering a menu row uses A1 inset highlight and pdf glyph is red`() {
         val scene = ImageComposeScene(width.toInt(), height.toInt(), Density(1f)) {
             Box(Modifier.size(width.dp, height.dp).background(DesktopTheme.desk)) {
-                Column(Modifier.glassSurface().width(MenuMetrics.width)) {
+                Column(Modifier.glassSurface().width(MenuMetrics.width).padding(MenuMetrics.inset)) {
                     MenuRow("Export PDF\u2026", ChromeGlyph.PDF, iconTone = DesktopTheme.documentRed, onClick = {})
                     MenuRow("Export As\u2026", ChromeGlyph.EXPORT, onClick = {})
                 }
             }
         }
+        val inset = MenuMetrics.inset.value
         val (plain, lit) = try {
             Snapshot.sendApplyNotifications()
             val before = requireNotNull(scene.render().encodeToData()?.bytes)
-            mouse(scene, PointerEventType.Move, width / 2f, MenuMetrics.rowHeight.value / 2f, 1_000L, pressed = false)
+            mouse(scene, PointerEventType.Move, width / 2f, inset + MenuMetrics.rowHeight.value / 2f, 1_000L, pressed = false)
             Snapshot.sendApplyNotifications()
             val after = requireNotNull(scene.render().encodeToData()?.bytes)
             before to after
@@ -102,10 +105,11 @@ class DesktopMenuTest {
         }
         val before = ImageIO.read(ByteArrayInputStream(plain))
         val after = ImageIO.read(ByteArrayInputStream(lit))
-        val y = (MenuMetrics.rowHeight.value / 2f).toInt()
-        assertTrue("left edge lights up", (after.getRGB(4, y) and 0xFF) > (before.getRGB(4, y) and 0xFF))
-        assertTrue("right edge lights up", (after.getRGB(width.toInt() - 5, y) and 0xFF) > (before.getRGB(width.toInt() - 5, y) and 0xFF))
-        val glyphX = (MenuMetrics.rowInset + MenuMetrics.glyph / 2).value.toInt()
+        val y = (inset + MenuMetrics.rowHeight.value / 2f).toInt()
+        assertEquals("outer 4 dp inset stays unlit", before.getRGB(2, y), after.getRGB(2, y))
+        assertTrue("left inner row edge lights up", (after.getRGB(8, y) and 0xFF) > (before.getRGB(8, y) and 0xFF))
+        assertTrue("right inner row edge lights up", (after.getRGB(width.toInt() - 9, y) and 0xFF) > (before.getRGB(width.toInt() - 9, y) and 0xFF))
+        val glyphX = (MenuMetrics.inset + MenuMetrics.rowInset + MenuMetrics.glyph / 2).value.toInt()
         var redPx = 0
         for (px in (glyphX - 8)..(glyphX + 8)) {
             for (py in (y - 8)..(y + 8)) {

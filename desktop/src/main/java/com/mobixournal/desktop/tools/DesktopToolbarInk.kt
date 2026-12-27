@@ -271,18 +271,9 @@ private fun LineStylePopover(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(28.dp)
+                        .height(DesktopTheme.popupRowHeight)
                         .clip(DesktopTheme.popupRowShape)
-                        .background(
-                            if (picked) DesktopTheme.activeSlot else Color.Transparent,
-                            DesktopTheme.popupRowShape,
-                        )
-                        .border(
-                            1.dp,
-                            if (picked) DesktopTheme.accent else Color.Transparent,
-                            DesktopTheme.popupRowShape,
-                        )
-                        .hoverFill(DesktopTheme.popupRowShape, active = picked)
+                        .hoverFill(DesktopTheme.popupRowShape)
                         .clickable { onSelect(style) }
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -293,7 +284,7 @@ private fun LineStylePopover(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = lineStyleLabel(style),
-                        color = DesktopTheme.ink,
+                        color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
                         style = DesktopTheme.label,
                         maxLines = 1,
                     )

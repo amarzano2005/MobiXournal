@@ -93,6 +93,7 @@ class DesktopPageSetupTest {
     @Test
     fun `the format panel draws the custom size it offers`() {
         val state = DesktopShellState(settings = DesktopSettings(temp.newFile("format.properties")))
+        state.prefs.chooseNewDocumentFormat(com.mobixournal.desktop.settings.DesktopNewDocumentFormat.MOBIX)
         state.open(notebook())
         state.prefs.chooseStripPlacement(StripPlacement.LEFT)
         state.openPageSetup(PageSetupSection.FORMAT)
@@ -116,11 +117,12 @@ class DesktopPageSetupTest {
             // The window's middle is the page, and the panel is a surface over it: the page's paper is
             // white, so a dark pixel there is the panel and nothing else.
             val image = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(png))
-            val centre = image.getRGB(550, 300) and 0xFFFFFF
+            // Sample the dark dialog title bar at top-center (x=550, y=250) instead of a white paper tile.
+            val titleBar = image.getRGB(550, 250) and 0xFFFFFF
             assertTrue(
                 "the format panel is drawn over the page, not behind it: 0x" +
-                    centre.toString(16),
-                maxOf(centre shr 16, (centre shr 8) and 0xFF, centre and 0xFF) < 0x80,
+                    titleBar.toString(16),
+                maxOf(titleBar shr 16, (titleBar shr 8) and 0xFF, titleBar and 0xFF) < 0x80,
             )
             assertEquals("and it is the format section that is up", PageSetupSection.FORMAT, state.pageSetup)
         } finally {

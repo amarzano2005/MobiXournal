@@ -27,7 +27,7 @@ class DesktopTextFeedbackContractTest {
         // own button (`SettingsCommand`). Both used to pair an accent word with an underline, and on the
         // rail that pair drew an L around the selected section's name.
         "settings/SettingsRows.kt" to listOf("SettingsTextAction", "SettingsPill"),
-        "shell/PageSetup.kt" to listOf("SetupChip"),
+        // PageSetup now uses Classic GTK3 DesktopComboBox, DesktopSpinBox, and DesktopCheckboxRow.
         "shell/HeaderAudioPill.kt" to listOf("SpeedButton"),
         "shell/DesktopStatus.kt" to listOf("BandDoor", "PdfTextBandNotice"),
         "shell/PdfContentsSidebar.kt" to listOf("ContentsRowAction"),
@@ -102,9 +102,9 @@ class DesktopTextFeedbackContractTest {
         val menu = File(source, "shell/DesktopMenu.kt").readText()
         val entry = File(source, "shell/EntryScreen.kt").readText()
         val tabs = File(source, "shell/TabStrip.kt").readText()
-        // The overflow menu is the flat list now: one row per command, lighting edge-to-edge inside the
-        // clipped glass surface, and no embossed chip or tile left anywhere in it (`docs/desktop-ui-layout.md`).
-        assertTrue("main-menu commands are one uniform row", menu.contains("hoverFill(RectangleShape)"))
+        // Desktop list menus follow the universal A1 inset rule: 4 dp container padding, 4 dp row radius,
+        // neutral hoverSlot wash, and no embossed chip or tile left anywhere in them.
+        assertTrue("main-menu commands use the universal A1 row shape", menu.contains("hoverFill(DesktopTheme.popupRowShape)"))
         assertTrue(
             "and no command chip or tile survives",
             !menu.contains(".hoverCapsule(") && !menu.contains("MenuChip") && !menu.contains("MenuTile"),

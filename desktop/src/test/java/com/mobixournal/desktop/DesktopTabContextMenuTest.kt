@@ -102,7 +102,7 @@ class DesktopTabContextMenuTest {
             val bytes = requireNotNull(scene.render().encodeToData()?.bytes)
             File("build/desktop-render/desktop-tab-context-menu.png").apply { parentFile?.mkdirs() }.writeBytes(bytes)
             // Close (0), Close others (1), Divider, Rename (2)
-            val renameY = MenuMetrics.rowHeight.value * 2 + MenuMetrics.dividerHeight.value + MenuMetrics.rowHeight.value / 2f
+            val renameY = MenuMetrics.inset.value + MenuMetrics.rowHeight.value * 2 + MenuMetrics.dividerHeight.value + MenuMetrics.rowHeight.value / 2f
             scene.sendPointerEvent(
                 PointerEventType.Press,
                 listOf(ComposeScenePointer(PointerId(1), Offset(60f, renameY), true, PointerType.Mouse, 1f)),

@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.Canvas
@@ -11,12 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
@@ -55,22 +49,18 @@ import com.mobixournal.desktop.sheet.drawPaper
 import com.mobixournal.desktop.tools.ColourPickerPanel
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
+import com.mobixournal.desktop.tools.DesktopCheckboxRow
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopGroupBox
-import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
+import com.mobixournal.desktop.tools.DesktopSpinBox
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.ValueField
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Page
 import com.mobixournal.render.BackgroundRuling
 import com.mobixournal.render.BackgroundRulings
 import com.mobixournal.render.PageSetupSpecs
 import com.mobixournal.render.PageSizeUnit
-import com.mobixournal.render.PageTemplates
-import com.mobixournal.render.Stationery
 import kotlin.math.abs
 
 /** Which focus the unified page-setup surface was opened from. */
@@ -91,9 +81,9 @@ internal object PageSetup {
 }
 
 /**
- * Unified **Page setup** modal on desktop: open borderless left preview stage beside format,
- * tinted paper tiles, discrete rule spacing chips, and buffered stationery templates committed
- * as one undo step on **Apply**.
+ * Compact Classic GTK3 **Page setup** modal dialog: recessed live preview beside intrinsic-width
+ * Dimensions, Paper ruling tiles, Rule spacing spin box, square `4 dp` background swatches, and a
+ * single-line Cornell notes overlay checkbox, committed as one undo step on **Apply**.
  */
 @Composable
 internal fun BoxScope.PageSetupHost(state: DesktopShellState) {
@@ -148,12 +138,10 @@ private fun PageSetupPanel(
     var style by remember(page) { mutableStateOf(solid?.style ?: defaults.style) }
     var rulingMm by remember(page) { mutableDoubleStateOf(initialMm) }
     var colorArgb by remember(page) { mutableIntStateOf(solid?.color ?: defaults.colorArgb) }
-    var selectedTemplate by remember(page) { mutableStateOf<Stationery?>(null) }
     var addCornellLayer by remember(page) { mutableStateOf(false) }
     var customMode by remember(page) {
         mutableStateOf(PageSetup.PRESETS.none { matchesSize(page.width, page.height, it.widthPt, it.heightPt) })
     }
-    var resetCounter by remember(page) { mutableIntStateOf(0) }
     val isDefault = abs(widthPt - defaults.widthPt) <= 1.0 &&
         abs(heightPt - defaults.heightPt) <= 1.0 &&
         (solid == null || (style == defaults.style && (style == "plain" || abs(rulingMm - defaults.rulingMm) < 0.05) && colorArgb == defaults.colorArgb)) &&
@@ -161,15 +149,19 @@ private fun PageSetupPanel(
 
     DesktopDialogFrame(
         title = "Page setup",
-        subtitle = "Current page",
         width = DialogWidth.Studio,
         onDismiss = onDone,
         footer = {
             DesktopButton(label = "Use defaults", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
-                widthPt = defaults.widthPt; heightPt = defaults.heightPt
+                widthPt = defaults.widthPt
+                heightPt = defaults.heightPt
                 customMode = PageSetup.PRESETS.none { matchesSize(defaults.widthPt, defaults.heightPt, it.widthPt, it.heightPt) }
-                selectedTemplate = null; addCornellLayer = false; resetCounter++
-                if (solid != null) { style = defaults.style; rulingMm = defaults.rulingMm; colorArgb = defaults.colorArgb }
+                addCornellLayer = false
+                if (solid != null) {
+                    style = defaults.style
+                    rulingMm = defaults.rulingMm
+                    colorArgb = defaults.colorArgb
+                }
             })
             DesktopButton(label = "Save as default", variant = DesktopButtonVariant.Secondary, enabled = !isDefault, onClick = {
                 defaults.setSize(widthPt, heightPt)
@@ -188,132 +180,142 @@ private fun PageSetupPanel(
         } else {
             page.background
         }
-        val scroll = rememberScrollState()
-        Row(
-            Modifier.fillMaxWidth().weight(1f, fill = false),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            PageSetupPreviewColumn(
-                widthPt = widthPt, heightPt = heightPt, background = draftBg, isSolid = solid != null,
-                showCornellOverlay = addCornellLayer, unit = state.prefs.pageSizeUnit,
-                onRotate = { val w = widthPt; widthPt = heightPt; heightPt = w },
-                onUnit = state.prefs::pickPageSizeUnit, onColor = { colorArgb = it },
-                onPickCustomTint = { onPickCustomTint(colorArgb) { picked -> colorArgb = picked } },
-                modifier = Modifier.width(216.dp),
-            )
-            PageSetupControlsPane(
-                scroll = scroll, solid = solid != null, widthPt = widthPt, heightPt = heightPt,
-                style = style, rulingMm = rulingMm, colorArgb = colorArgb, unit = state.prefs.pageSizeUnit,
-                customMode = customMode, selectedTemplate = selectedTemplate, addCornellLayer = addCornellLayer,
-                resetKey = resetCounter, modifier = Modifier.weight(1f),
-                onSize = { w, h, custom -> widthPt = w; heightPt = h; customMode = custom },
-                onStyle = { style = it; selectedTemplate = null },
-                onSpacing = { rulingMm = it; selectedTemplate = null },
-                onStationery = { kind ->
-                    if (kind == Stationery.CORNELL) addCornellLayer = !addCornellLayer
-                    else {
-                        selectedTemplate = kind
-                        resolveTemplateRuling(kind)?.let { (tplStyle, mm) ->
-                            style = tplStyle
-                            if (mm != null) { rulingMm = mm; resetCounter++ }
-                        }
-                    }
-                },
-            )
-        }
-    }
-}
-
-private fun resolveTemplateRuling(kind: Stationery): Pair<String, Double?>? =
-    PageTemplates.styleOf(kind)?.let { tplStyle ->
-        val pt = BackgroundRuling.parse(PageTemplates.configOf(kind)).number(BackgroundRuling.KEY_SPACING)
-        tplStyle to pt?.let(PageSetupSpecs::rulingMmFromPt)
-    }
-
-@Composable
-private fun PageSetupControlsPane(
-    scroll: androidx.compose.foundation.ScrollState,
-    solid: Boolean,
-    widthPt: Double,
-    heightPt: Double,
-    style: String,
-    rulingMm: Double,
-    colorArgb: Int,
-    unit: PageSizeUnit,
-    customMode: Boolean,
-    selectedTemplate: Stationery?,
-    addCornellLayer: Boolean,
-    resetKey: Int,
-    onSize: (Double, Double, Boolean) -> Unit,
-    onStyle: (String) -> Unit,
-    onSpacing: (Double) -> Unit,
-    onStationery: (Stationery) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier) {
-        Column(
-            Modifier.fillMaxWidth().padding(end = 10.dp).verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            DesktopGroupBox("Format") {
-                FormatSection(
-                    widthPt = widthPt,
-                    heightPt = heightPt,
-                    unit = unit,
-                    customMode = customMode,
-                    showHeading = false,
-                    onSize = onSize,
-                )
-            }
-            DesktopGroupBox("Paper") {
-                PaperSection(
-                    isSolid = solid,
-                    style = style,
-                    rulingMm = rulingMm,
-                    colorArgb = colorArgb,
-                    resetKey = resetKey,
-                    onStyle = onStyle,
-                    onSpacing = onSpacing,
-                )
-            }
-            DesktopGroupBox("Templates") {
-                TemplatesSection(
-                    isSolid = solid,
-                    selected = selectedTemplate,
-                    addCornellLayer = addCornellLayer,
-                    onStationery = onStationery,
-                )
-            }
-        }
-        DesktopVerticalScrollbar(
-            scroll = scroll,
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        PageSetupBody(
+            widthPt = widthPt,
+            heightPt = heightPt,
+            draftBg = draftBg,
+            solid = solid != null,
+            style = style,
+            rulingMm = rulingMm,
+            colorArgb = colorArgb,
+            unit = state.prefs.pageSizeUnit,
+            customMode = customMode,
+            addCornellLayer = addCornellLayer,
+            onUnit = state.prefs::pickPageSizeUnit,
+            onSize = { w, h, custom -> widthPt = w; heightPt = h; customMode = custom },
+            onOrientation = { landscape ->
+                val minDim = minOf(widthPt, heightPt)
+                val maxDim = maxOf(widthPt, heightPt)
+                widthPt = if (landscape) maxDim else minDim
+                heightPt = if (landscape) minDim else maxDim
+            },
+            onStyle = { style = it },
+            onSpacing = { rulingMm = it },
+            onColor = { colorArgb = it },
+            onPickCustomTint = { onPickCustomTint(colorArgb) { picked -> colorArgb = picked } },
+            onCornell = { addCornellLayer = it },
         )
     }
 }
 
 @Composable
-private fun PageSetupPreviewColumn(
+private fun PageSetupBody(
+    widthPt: Double,
+    heightPt: Double,
+    draftBg: Background,
+    solid: Boolean,
+    style: String,
+    rulingMm: Double,
+    colorArgb: Int,
+    unit: PageSizeUnit,
+    customMode: Boolean,
+    addCornellLayer: Boolean,
+    onUnit: (PageSizeUnit) -> Unit,
+    onSize: (Double, Double, Boolean) -> Unit,
+    onOrientation: (Boolean) -> Unit,
+    onStyle: (String) -> Unit,
+    onSpacing: (Double) -> Unit,
+    onColor: (Int) -> Unit,
+    onPickCustomTint: () -> Unit,
+    onCornell: (Boolean) -> Unit,
+) {
+    val scroll = rememberScrollState()
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        PagePreviewWell(
+            widthPt = widthPt,
+            heightPt = heightPt,
+            background = draftBg,
+            showCornellOverlay = addCornellLayer,
+            unit = unit,
+            wellHeight = 180.dp,
+            onOrientation = onOrientation,
+            modifier = Modifier.width(176.dp),
+        )
+        Column(
+            Modifier.weight(1f).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DesktopGroupBox("Dimensions", itemSpacing = 8.dp) {
+                FormatSection(
+                    widthPt = widthPt,
+                    heightPt = heightPt,
+                    unit = unit,
+                    customMode = customMode,
+                    showUnitCombo = true,
+                    spinWidth = 98.dp,
+                    onUnit = onUnit,
+                    onSize = onSize,
+                )
+            }
+            DesktopGroupBox("Paper", itemSpacing = 8.dp) {
+                PaperSection(
+                    isSolid = solid,
+                    style = style,
+                    rulingMm = rulingMm,
+                    colorArgb = colorArgb,
+                    onStyle = onStyle,
+                    onSpacing = onSpacing,
+                    onColor = onColor,
+                    onPickCustomTint = onPickCustomTint,
+                )
+            }
+            DesktopCheckboxRow(
+                label = "Add Cornell notes overlay layer",
+                checked = addCornellLayer,
+                onChange = onCornell,
+            )
+        }
+    }
+}
+
+/** Shared recessed paper preview well with tabular dimensions and explicit Portrait/Landscape toggle. */
+@Composable
+internal fun PagePreviewWell(
     widthPt: Double,
     heightPt: Double,
     background: Background,
-    isSolid: Boolean,
     showCornellOverlay: Boolean,
     unit: PageSizeUnit,
-    onRotate: () -> Unit,
-    onUnit: (PageSizeUnit) -> Unit,
-    onColor: (Int) -> Unit,
-    onPickCustomTint: () -> Unit,
+    wellHeight: Dp,
+    onOrientation: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val landscape = widthPt > heightPt
     val preset = PageSetupSpecs.presetFor(widthPt, heightPt)?.name ?: "Custom"
-    val orientation = if (widthPt <= heightPt) "Portrait" else "Landscape"
+    val orientation = if (landscape) "Landscape" else "Portrait"
     val colorArgb = (background as? Background.Solid)?.color ?: PageSetupSpecs.DEFAULT_COLOR
     val tint = PageSetupSpecs.tintForColor(colorArgb)
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(196.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(wellHeight)
+                .clip(DesktopTheme.controlShape)
+                .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
+                .padding(12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
                 val ratio = (widthPt / heightPt).toFloat().coerceIn(0.25f, 4f)
                 val drawW = if (size.width / size.height > ratio) size.height * ratio else size.width
                 val drawH = drawW / ratio
@@ -329,59 +331,71 @@ private fun PageSetupPreviewColumn(
                     }
                 }
             }
-            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                DesktopIconButton(description = "Rotate orientation", onClick = onRotate, size = 32.dp) {
-                    Canvas(Modifier.size(16.dp)) { drawChromeGlyph(ChromeGlyph.LOOP, DesktopTheme.ink) }
-                }
-            }
         }
-        Spacer(Modifier.height(6.dp))
-        Text("${unit.print(widthPt)} × ${unit.print(heightPt)} ${unit.label}", color = DesktopTheme.ink, style = DesktopTheme.numeric, textAlign = TextAlign.Center)
-        Text("$preset · $orientation", color = DesktopTheme.inkMuted, style = DesktopTheme.label, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (candidate in PageSizeUnit.entries) {
-                SetupChip(label = candidate.label, picked = candidate == unit, onClick = { onUnit(candidate) })
-            }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "${unit.print(widthPt)} × ${unit.print(heightPt)} ${unit.label}",
+                color = DesktopTheme.ink,
+                style = DesktopTheme.numeric,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                "$preset · $orientation",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                textAlign = TextAlign.Center,
+            )
         }
-        if (isSolid) {
-            Spacer(Modifier.height(12.dp))
-            PaperTintDots(colorArgb = colorArgb, onSelect = onColor, onPickCustom = onPickCustomTint)
-        }
+        PageOrientationToggle(landscape = landscape, onSelect = onOrientation)
     }
 }
 
+/** Crisp `18 dp` square (`4 dp` corner) paper tint swatches with `+` custom swatch and active tint name. */
 @Composable
 internal fun PaperTintDots(colorArgb: Int, onSelect: (Int) -> Unit, onPickCustom: () -> Unit) {
     val opaque = colorArgb or 0xFF000000.toInt()
     val isCustom = PageSetupSpecs.TINTS.none { it.argb == opaque }
+    val activeTint = PageSetupSpecs.tintForColor(opaque)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         for (tint in PageSetupSpecs.TINTS) {
             val active = opaque == tint.argb
             Box(
                 Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(Color(tint.argb))
-                    .border(if (active) 2.dp else 1.dp, if (active) DesktopTheme.accent else DesktopTheme.borderStrong, CircleShape)
+                    .size(18.dp)
+                    .clip(DesktopTheme.controlShape)
+                    .background(Color(tint.argb), DesktopTheme.controlShape)
+                    .border(
+                        if (active) 2.dp else 1.dp,
+                        if (active) DesktopTheme.accent else DesktopTheme.borderStrong,
+                        DesktopTheme.controlShape,
+                    )
                     .semantics { contentDescription = "Paper tint ${tint.label}" }
                     .clickable(role = Role.RadioButton) { onSelect(tint.argb) },
             )
         }
         Box(
             Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(if (isCustom) Color(opaque) else DesktopTheme.control)
-                .border(if (isCustom) 2.dp else 1.dp, if (isCustom) DesktopTheme.accent else DesktopTheme.borderStrong, CircleShape)
+                .size(18.dp)
+                .clip(DesktopTheme.controlShape)
+                .background(if (isCustom) Color(opaque) else DesktopTheme.control, DesktopTheme.controlShape)
+                .border(
+                    if (isCustom) 2.dp else 1.dp,
+                    if (isCustom) DesktopTheme.accent else DesktopTheme.borderStrong,
+                    DesktopTheme.controlShape,
+                )
                 .semantics { contentDescription = "Custom paper tint" }
                 .clickable(role = Role.Button, onClick = onPickCustom),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(11.dp)) {
-                drawChromeGlyph(ChromeGlyph.ADD, if (isCustom) Color(PageSetupSpecs.contrastingLineArgb(opaque)) else DesktopTheme.inkSecondary)
+            Canvas(Modifier.size(10.dp)) {
+                drawChromeGlyph(
+                    ChromeGlyph.ADD,
+                    if (isCustom) Color(PageSetupSpecs.contrastingLineArgb(opaque)) else DesktopTheme.inkSecondary,
+                )
             }
         }
+        Spacer(Modifier.width(2.dp))
+        Text(activeTint.label, color = DesktopTheme.inkMuted, style = DesktopTheme.label, maxLines = 1)
     }
 }
 
@@ -391,75 +405,67 @@ private fun PaperSection(
     style: String,
     rulingMm: Double,
     colorArgb: Int,
-    resetKey: Int,
     onStyle: (String) -> Unit,
     onSpacing: (Double) -> Unit,
+    onColor: (Int) -> Unit,
+    onPickCustomTint: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!isSolid) {
-            Text("Paper ruling is unavailable on PDF or image backgrounds.", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+            Text(
+                "Paper ruling is unavailable on PDF or image backgrounds.",
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.body,
+            )
             return
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for ((value, label) in PageSetup.STYLES) {
-                PaperPatternTile(style = value, label = label, picked = style == value, onClick = { onStyle(value) }, modifier = Modifier.weight(1f), tintArgb = colorArgb)
+                PaperPatternTile(
+                    style = value,
+                    label = label,
+                    picked = style == value,
+                    onClick = { onStyle(value) },
+                    modifier = Modifier.weight(1f),
+                    tintArgb = colorArgb,
+                )
             }
         }
-        val enabled = style != "plain"
-        val isPreset = PageSetup.SPACING_MM.any { abs(rulingMm - it) < 0.05 }
-        var customSpacing by remember(resetKey) { mutableStateOf(!isPreset) }
-        Column(Modifier.fillMaxWidth().padding(top = 6.dp).alpha(if (enabled) 1f else 0.42f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionLabel("Rule spacing")
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (mm in PageSetup.SPACING_MM) {
-                    SetupChip(label = "${mm.toInt()} mm", picked = !customSpacing && abs(rulingMm - mm) < 0.05) {
-                        if (enabled) { customSpacing = false; onSpacing(mm) }
-                    }
-                }
-                SetupChip(label = "Custom…", picked = customSpacing) { if (enabled) customSpacing = true }
-            }
-            if (enabled && customSpacing) {
-                Box(Modifier.width(100.dp)) {
-                    ValueField(initial = formatDimension(rulingMm), numeric = true) { raw ->
-                        raw.replace(',', '.').trim().toDoubleOrNull()?.let { onSpacing(PageSetupSpecs.sanitizeRulingMm(it)) }
-                    }
-                }
-            }
+        val spacingEnabled = style != "plain"
+        Row(
+            Modifier.fillMaxWidth().alpha(if (spacingEnabled) 1f else 0.45f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                "Rule spacing",
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.label,
+                modifier = Modifier.width(80.dp),
+            )
+            DesktopSpinBox(
+                value = rulingMm,
+                onValueChange = { onSpacing(PageSetupSpecs.sanitizeRulingMm(it)) },
+                range = 1.0..25.0,
+                step = 0.5,
+                decimals = 1,
+                suffix = "mm",
+                enabled = spacingEnabled,
+                modifier = Modifier.width(92.dp),
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                "Background",
+                color = DesktopTheme.inkSecondary,
+                style = DesktopTheme.label,
+                modifier = Modifier.width(80.dp),
+            )
+            PaperTintDots(colorArgb = colorArgb, onSelect = onColor, onPickCustom = onPickCustomTint)
         }
     }
-}
-
-@Composable
-private fun TemplatesSection(isSolid: Boolean, selected: Stationery?, addCornellLayer: Boolean, onStationery: (Stationery) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (isSolid) {
-            for (kind in Stationery.entries.filter { it != Stationery.CORNELL }) {
-                TemplateMiniTile(kind = kind, picked = kind == selected, onClick = { onStationery(kind) })
-            }
-            Spacer(Modifier.width(8.dp))
-        }
-        TemplateMiniTile(kind = Stationery.CORNELL, picked = addCornellLayer, onClick = { onStationery(Stationery.CORNELL) }, badge = "+ Layer")
-    }
-}
-
-/** One group's heading, in the muted chrome ink the rest of the window uses. */
-@Composable
-internal fun SectionLabel(text: String) {
-    Text(text, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-}
-
-/** A wrapping row of chips. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ChipRow(content: @Composable androidx.compose.foundation.layout.FlowRowScope.() -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
-}
-
-/** One choice of a segmented/chip group using the shared `chip` recipe (no underline). */
-@Composable
-internal fun SetupChip(label: String, picked: Boolean, onClick: () -> Unit) {
-    DesktopTextAction(
-        label, onClick, picked = picked, chip = true, showUnderline = false,
-        minHeight = 28.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-    )
 }

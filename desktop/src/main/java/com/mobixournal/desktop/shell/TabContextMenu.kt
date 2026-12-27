@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -67,7 +68,7 @@ internal fun TabContextMenuPanel(
     onDismiss: () -> Unit,
 ) {
     val items = buildTabContextItems(tab, tabCount, actions, documentRed = DesktopTheme.documentRed)
-    Column(Modifier.glassSurface().width(MenuMetrics.width)) {
+    Column(Modifier.glassSurface().width(MenuMetrics.width).padding(MenuMetrics.inset)) {
         items.forEach { entry ->
             when (entry) {
                 MenuBarEntry.Divider -> MenuDivider()

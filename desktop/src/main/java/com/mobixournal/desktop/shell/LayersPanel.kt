@@ -37,8 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -73,28 +73,26 @@ internal fun LayersPanel(actions: LayerMenuActions) {
         Modifier
             .glassSurface()
             .width(LayerMenuMetrics.width)
-            .padding(top = LayerMenuMetrics.padding),
+            .padding(LayerMenuMetrics.padding),
         verticalArrangement = Arrangement.spacedBy(LayerMenuMetrics.gap),
     ) {
         LayerMenuHeading("Layers")
         if (actions.layers.isEmpty()) {
             Box(
                 Modifier.fillMaxWidth().height(LayerMenuMetrics.rowHeight)
-                    .padding(horizontal = LayerMenuMetrics.contentInset),
+                    .padding(horizontal = LayerMenuMetrics.rowInset),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text("No layers", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             }
         }
-        Box(Modifier.padding(horizontal = LayerMenuMetrics.padding)) {
-            LayerDragStack(actions.layers, actions.moveLayer) { info, grip ->
-                LayerListRow(
-                    info = info,
-                    grip = grip,
-                    onActivate = { actions.activate(info.index) },
-                    onToggle = { actions.toggleHidden(info.index, info.visible) },
-                )
-            }
+        LayerDragStack(actions.layers, actions.moveLayer) { info, grip ->
+            LayerListRow(
+                info = info,
+                grip = grip,
+                onActivate = { actions.activate(info.index) },
+                onToggle = { actions.toggleHidden(info.index, info.visible) },
+            )
         }
         LayerMenuRule()
         LayerMenuHeading("This layer")
@@ -108,11 +106,11 @@ internal fun LayersPanel(actions: LayerMenuActions) {
             actions.delete()
         }
         LayerMenuRule()
-        LayerMenuRow(ChromeGlyph.ADD, "Add layer", enabled = actions.canManage, atBottom = !actions.hasSelection) {
+        LayerMenuRow(ChromeGlyph.ADD, "Add layer", enabled = actions.canManage) {
             actions.addLayer()
         }
         if (actions.hasSelection) {
-            LayerMenuRow(ChromeGlyph.PASTE, "Move selection to this layer", enabled = actions.canManage, atBottom = true) {
+            LayerMenuRow(ChromeGlyph.PASTE, "Move selection to this layer", enabled = actions.canManage) {
                 actions.moveSelectionHere()
             }
         }
@@ -135,15 +133,22 @@ private fun LayerListRow(
     var hovered by remember { mutableStateOf(false) }
     val currentActivate by rememberUpdatedState(onActivate)
     val currentToggle by rememberUpdatedState(onToggle)
-    val fill = when {
-        info.active -> DesktopTheme.activeSlot
-        hovered -> DesktopTheme.hoverSlot
-        else -> Color.Transparent
+    val fill = if (hovered) DesktopTheme.hoverSlot else Color.Transparent
+    val labelInk = when {
+        !info.visible -> DesktopTheme.inkMuted
+        info.active -> DesktopTheme.accent
+        else -> DesktopTheme.ink
+    }
+    val eyeInk = when {
+        !info.visible -> DesktopTheme.inkMuted
+        info.active -> DesktopTheme.accent
+        else -> DesktopTheme.inkSecondary
     }
     Row(
         Modifier
             .fillMaxWidth()
             .height(LayerMenuMetrics.rowHeight)
+            .clip(DesktopTheme.popupRowShape)
             .background(fill, DesktopTheme.popupRowShape)
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
@@ -161,14 +166,14 @@ private fun LayerListRow(
             Canvas(Modifier.size(LayerMenuMetrics.rowGlyph)) {
                 drawChromeGlyph(
                     if (info.visible) ChromeGlyph.VISIBILITY else ChromeGlyph.VISIBILITY_OFF,
-                    if (info.visible) DesktopTheme.inkSecondary else DesktopTheme.inkMuted,
+                    eyeInk,
                 )
             }
         }
         Spacer(Modifier.width(LayerMenuMetrics.glyphGap))
         Text(
             info.label,
-            color = if (info.visible) DesktopTheme.ink else DesktopTheme.inkMuted,
+            color = labelInk,
             style = DesktopTheme.body,
             maxLines = 1,
             modifier = Modifier.weight(1f),
@@ -184,7 +189,7 @@ private fun LayerMenuHeading(text: String) {
         Modifier
             .fillMaxWidth()
             .height(LayerMenuMetrics.headingHeight)
-            .padding(start = LayerMenuMetrics.contentInset),
+            .padding(start = LayerMenuMetrics.rowInset),
         contentAlignment = Alignment.CenterStart,
     ) {
         GroupHeading(text)
@@ -205,7 +210,6 @@ private fun LayerMenuRow(
     glyph: ChromeGlyph,
     label: String,
     enabled: Boolean,
-    atBottom: Boolean = false,
     onClick: () -> Unit,
 ) {
     var hovered by remember { mutableStateOf(false) }
@@ -214,14 +218,15 @@ private fun LayerMenuRow(
         Modifier
             .fillMaxWidth()
             .height(LayerMenuMetrics.rowHeight)
+            .clip(DesktopTheme.popupRowShape)
             .background(
                 if (hovered && enabled) DesktopTheme.hoverSlot else Color.Transparent,
-                if (atBottom) RectangleShape else DesktopTheme.popupRowShape,
+                DesktopTheme.popupRowShape,
             )
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
             .pointerInput(label, enabled) { if (enabled) detectTapGestures { currentClick() } }
-            .padding(horizontal = LayerMenuMetrics.contentInset),
+            .padding(horizontal = LayerMenuMetrics.rowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(LayerMenuMetrics.glyphSlot), contentAlignment = Alignment.CenterStart) {
@@ -244,7 +249,7 @@ private fun LayerMenuRow(
 @Composable
 private fun LayerMenuRule() {
     Box(
-        Modifier.fillMaxWidth().height(LayerMenuMetrics.ruleHeight).padding(horizontal = LayerMenuMetrics.padding),
+        Modifier.fillMaxWidth().height(LayerMenuMetrics.ruleHeight),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))

@@ -244,7 +244,7 @@ class DesktopMenuBarTest {
             Snapshot.sendApplyNotifications()
             val bytes = requireNotNull(dropScene.render().encodeToData()?.bytes)
             File("build/desktop-render/desktop-menu-bar-file.png").apply { parentFile?.mkdirs() }.writeBytes(bytes)
-            val y = MenuMetrics.rowHeight.value / 2f
+            val y = MenuMetrics.inset.value + MenuMetrics.rowHeight.value / 2f
             dropScene.sendPointerEvent(
                 PointerEventType.Press,
                 listOf(ComposeScenePointer(PointerId(1), Offset(60f, y), true, PointerType.Mouse, 1f)),

@@ -341,10 +341,9 @@ private fun ToolbarToolListPicker(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(28.dp)
+                        .height(DesktopTheme.popupRowHeight)
                         .clip(DesktopTheme.popupRowShape)
-                        .background(if (picked) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.popupRowShape)
-                        .hoverFill(DesktopTheme.popupRowShape, active = picked)
+                        .hoverFill(DesktopTheme.popupRowShape)
                         .pointerInput(tool) {
                             detectTapGestures {
                                 onSelect(tool)
@@ -358,8 +357,13 @@ private fun ToolbarToolListPicker(
                     Canvas(Modifier.size(16.dp)) {
                         drawToolGlyph(tool.glyph, if (picked) DesktopTheme.accent else DesktopTheme.chromeInk)
                     }
-                    Text(tool.label, color = DesktopTheme.ink, style = DesktopTheme.label, modifier = Modifier.weight(1f))
-                    Text(tool.shortcut, color = DesktopTheme.accent, style = DesktopTheme.numeric)
+                    Text(
+                        tool.label,
+                        color = if (picked) DesktopTheme.accent else DesktopTheme.ink,
+                        style = DesktopTheme.label,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(tool.shortcut, color = DesktopTheme.inkMuted, style = DesktopTheme.numeric)
                 }
             }
         }

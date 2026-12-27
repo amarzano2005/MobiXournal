@@ -47,7 +47,7 @@ class DesktopShapeFeedbackTest {
         val rect = sources()
             .filter { Regex("""hoverFill\(\s*RectangleShape""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(root()).invariantSeparatorsPath }
-            .filterNot { it == "shell/DesktopMenu.kt" || it == "shell/TabStrip.kt" }
+            .filterNot { it == "shell/TabStrip.kt" }
         assertTrue("no hover lights the bounds as a rectangle: $rect", rect.isEmpty())
         val rows = File(root(), "settings/SettingsRows.kt").readText()
         val row = body(rows, "internal fun SettingsRow(")
@@ -72,6 +72,26 @@ class DesktopShapeFeedbackTest {
             "the step must light its own control corner, and had no hover answer at all before",
             body.contains("hoverFill(DesktopTheme.controlShape)"),
         )
+    }
+
+    @Test
+    fun `desktop list menus follow A1 inset shape and muted shortcut rule`() {
+        val listMenus = listOf(
+            "shell/DesktopMenu.kt",
+            "tools/ToolGroupPicker.kt",
+            "tools/DesktopToolbarPickers.kt",
+            "tools/DesktopToolbarInk.kt",
+            "shell/LayersPanel.kt",
+        )
+        val accentShortcut = Regex("""color\s*=\s*DesktopTheme\.accent,\s*style\s*=\s*DesktopTheme\.numeric""")
+        listMenus.forEach { rel ->
+            val text = File(root(), rel).readText()
+            assertTrue("$rel must use DesktopTheme.popupRowShape", text.contains("DesktopTheme.popupRowShape"))
+            assertTrue(
+                "$rel must render menu shortcuts in muted ink, never DesktopTheme.accent",
+                !accentShortcut.containsMatchIn(text),
+            )
+        }
     }
 
     /** Every Kotlin source of the window. */

@@ -140,20 +140,7 @@ internal fun DesktopMenuBar(
                 chromeTracker?.menuRect = it.boundsInRoot()
             },
         )
-        Box(
-            Modifier.weight(1f).padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (customTitleBar != null) {
-                Text(
-                    text = title,
-                    color = DesktopTheme.inkMuted,
-                    style = DesktopTheme.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        Spacer(Modifier.weight(1f))
         TitleBarRightActions(
             searchTab = searchTab,
             preferencesOpen = preferencesOpen,
@@ -366,6 +353,7 @@ internal fun MenuBarDropdownPanel(
         Modifier
             .glassSurface()
             .width(MenuMetrics.width)
+            .padding(MenuMetrics.inset)
             .then(
                 if (onHighlightItem != null) Modifier.onPointerEvent(PointerEventType.Exit) { onHighlightItem(-1) }
                 else Modifier,

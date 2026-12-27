@@ -206,13 +206,8 @@ shape, so it keeps `PillTextInset` (12 dp), because a curve eats into a label's 
 Both numbers are declared in `mobix-core`'s `PanelAir`; each shell only converts them to `dp`, so the
 tablet and the window cannot disagree about how tight an edge is.
 
-A **list** is the one case where the container keeps no horizontal air of its own. A row's highlight is
-painted by the row's own node, so padding the list sideways leaves every selected answer as a square
-band that stops short of the strip's curve — the lit part no longer wears the surface's shape. The list
-pads its rows **vertically** only, the panel's rounded clip supplies the ends, and each row carries the
-inset its own label needs (`OptionMenuItem`'s 16 dp).
-In **Layers**, the last action row extends to the bottom edge so its highlight follows the popup's
-lower corners. The row still provides its own content inset.
+A **list menu on desktop** follows the universal **A1** rule across the menu bar (`File`–`Help`), tab context menu, toolbar pickers (`ToolGroupPicker`, `ToolbarToolListPicker`, `LineStylePopover`), font/size/line-spacing flyouts, `LayersPanel`, and combo boxes: the popup container carries `DesktopTheme.popupInset` (`4 dp`) padding on all four sides, every row uses `DesktopTheme.popupRowShape` (`4 dp` corner radius) with neutral `DesktopTheme.hoverSlot` hover highlight, the currently active choice uses a clean `DesktopTheme.accent` indicator (`✓` or icon + label, without a colliding steel fill box), and keyboard shortcuts render right-aligned in `DesktopTheme.inkMuted` (never accent blue).
+On Android, a **list** keeps no horizontal air of its own so a row's highlight runs edge-to-edge under the panel's rounded clip, padding vertically only with `OptionMenuItem`'s 16 dp inset.
 
 A **tablet settings card** keeps its horizontal air and rounded clipping. Desktop Preferences uses flat neutral group headings (`GroupHeading` with optional right-aligned `Reset` link over a `1 dp` bottom divider), reserving recessed `SettingsStudioWell` containers (`4 dp` corners, `groupSurface` fill, `borderSubtle` outline) strictly for interactive visual studios, while live desktop inspectors sit in the `340 dp` resizable lane (`INSPECTOR_WIDTH`) with flat `DesktopGroupBox` sections and `1 dp` dividers. Palette tokens and minimum hit targets stay consistent within each shell. A desktop Settings row does not light under the pointer at all: the control at its end answers the pointer, so the list stays a list instead of a stack of mobile list items, and `DesktopSettingsStyleTest` checks the pixels.
 Its focus ring belongs to the keyboard: desktop chrome disables Material ripples via `NoDesktopIndication` (`LocalIndication` in `DesktopTheme.Apply`) and tracks keyboard-only focus visibility (`LocalKeyboardFocusVisible`, enabled on `Tab` / keyboard navigation and cleared on any pointer press), so clicking with the mouse never leaves a stuck accent ring or mobile flash while typing inputs keep their active border. Dialog checkbox and radio rows highlight only their indicator mark on hover.
