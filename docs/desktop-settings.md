@@ -7,7 +7,7 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 ## What it is
 
-`Ctrl+,` or `F12` (or the toolbar Preferences button / menu bar row) opens the draggable Classic GTK3 **Preferences window** over a scrim with `4 dp` corners and opaque chrome (`DesktopTheme.settingsPanel`). It opens centred at up to `920 × 640 dp` and drags by its title bar (clamped inside the window; offset is not persisted), swallowing pointer/wheel events so nothing behind it inks or scrolls. Nested pickers use the same opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
+`Ctrl+,` or `F12` (or `File ▸ Settings`) opens the draggable Classic GTK3 **Preferences window** over a scrim with `4 dp` corners and opaque chrome (`DesktopTheme.settingsPanel`). It opens centred at up to `920 × 640 dp` and drags by its title bar (clamped inside the window; offset is not persisted), swallowing pointer/wheel events so nothing behind it inks or scrolls. Nested pickers use the same opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
 
 The window uses a desktop-native taxonomy independent of Android's mobile settings list. The window's own index is therefore **ten sections**, in the three groups below.
 

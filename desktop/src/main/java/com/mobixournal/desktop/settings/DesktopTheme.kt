@@ -68,9 +68,14 @@ object DesktopTheme {
         if (light) DesignTokens.DESKTOP_BAND_ALT_LIGHT_RGB else DesignTokens.DESKTOP_BAND_ALT_DARK_RGB,
     )
 
-    /** Document tab bar / menu bar band. */
+    /** Unified title / menu bar band (`#222222` dark, `#E4E4E4` light). */
     val headerBand: Color get() = tokenColour(
         if (light) DesignTokens.DESKTOP_HEADER_LIGHT_RGB else DesignTokens.DESKTOP_HEADER_DARK_RGB,
+    )
+
+    /** Medium resting border for the inline title-bar Find field (`#525252` dark, `#A8AEB6` light). */
+    val titleSearchBorder: Color get() = tokenColour(
+        if (light) DesignTokens.DESKTOP_TITLE_SEARCH_BORDER_LIGHT_RGB else DesignTokens.DESKTOP_TITLE_SEARCH_BORDER_DARK_RGB,
     )
 
     /** Property / toolbar plane. */
@@ -337,12 +342,19 @@ object DesktopTheme {
     /** [bandRgb] in Win32 `COLORREF` order (`0x00BBGGRR`). */
     val bandColourRef: Int get() = colourRef(bandRgb)
 
-    /** Effective RGB of the alternate chrome band (`#252525` dark, `#E4E4E4` light) used by the unified title bar. */
+    /** Effective RGB of the alternate chrome band (`#252525` dark, `#E4E4E4` light). */
     val bandAltRgb: Int get() =
         if (light) DesignTokens.DESKTOP_BAND_ALT_LIGHT_RGB else DesignTokens.DESKTOP_BAND_ALT_DARK_RGB
 
     /** [bandAltRgb] in Win32 `COLORREF` order (`0x00BBGGRR`). */
     val bandAltColourRef: Int get() = colourRef(bandAltRgb)
+
+    /** Effective RGB of the unified title/menu bar (`#222222` dark, `#E4E4E4` light). */
+    val headerBandRgb: Int get() =
+        if (light) DesignTokens.DESKTOP_HEADER_LIGHT_RGB else DesignTokens.DESKTOP_HEADER_DARK_RGB
+
+    /** [headerBandRgb] in Win32 `COLORREF` order (`0x00BBGGRR`). */
+    val headerBandColourRef: Int get() = colourRef(headerBandRgb)
 
     /** Desktop desk colour in Win32 `COLORREF` order (matches window border). */
     val deskColourRef: Int get() = colourRef(

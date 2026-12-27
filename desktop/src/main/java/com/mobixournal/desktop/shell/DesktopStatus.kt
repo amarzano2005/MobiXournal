@@ -140,7 +140,7 @@ internal fun StatusBar(
     onSetZoomPercent: (Int) -> Unit = {},
     onCommand: (ShellCommand) -> Unit = {},
 ) {
-    Column(Modifier.fillMaxWidth().bandSurface(DesktopTheme.bandAlt)) {
+    Column(Modifier.fillMaxWidth().bandSurface(DesktopTheme.sidebarBand)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
         Row(
             Modifier

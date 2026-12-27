@@ -161,30 +161,9 @@ internal fun DesktopShell(
                 onInsertImagePicker = onInsertImagePicker,
                 audio = DesktopAudioSession,
             )
-            Header(
-                tabs = state.tabs,
-                saving = state.isSaving,
-                onActivate = { index -> state.tabs.activate(index) },
-                onClose = { index -> state.requestCloseTab(index) },
-                onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
-                onSaveTab = { index ->
-                    state.tabs.activate(index)
-                    state.saveOrPick(onSavePicker)
-                },
-                onSaveAsTab = { index ->
-                    state.tabs.activate(index)
-                    onSavePicker()
-                },
-                onExportPdfTab = { index ->
-                    state.tabs.activate(index)
-                    onExportPdfPicker()
-                },
-                onMove = { from, to -> state.tabs.move(from, to) },
-                onNew = { state.newDocument() },
-            )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker)
+            WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker, onSavePicker, onExportPdfPicker)
         }
         StatusBar(
             tab = state.active,
@@ -244,13 +223,15 @@ private fun BoxScope.WorkspaceBody(
     tablet: DesktopTablet?,
     onOpen: () -> Unit,
     onImportPdf: () -> Unit,
+    onSavePicker: () -> Unit,
+    onExportPdfPicker: () -> Unit,
 ) {
     val tab = state.active
     ScreenEntrance(key = tab == null) {
         when {
             tab == null && state.failure != null -> Notice(state.failure!!.title, state.failure!!.detail)
             tab == null -> EntryScreen(state, onOpen, onImportPdf)
-            else -> PageWorkspace(state, tab, tablet)
+            else -> PageWorkspace(state, tab, tablet, onSavePicker, onExportPdfPicker)
         }
     }
     val failure = rememberClosingValue(state.failure)
@@ -360,7 +341,6 @@ private fun ShellUnifiedMenuBar(
         actions = menuActions,
         title = state.active?.let { "${it.title} \u2014 MobiXournal" } ?: "MobiXournal",
         searchTab = state.active,
-        preferencesOpen = state.prefs.open,
         fullScreen = state.prefs.fullScreen,
         customTitleBar = customTitleBar,
         chromeTracker = chromeTracker,
@@ -368,7 +348,6 @@ private fun ShellUnifiedMenuBar(
         onSearchNext = { state.stepSearch(forward = true) },
         onSearchPrevious = { state.stepSearch(forward = false) },
         onSearchClose = { state.closeSearch() },
-        onOpenPreferences = { state.apply(ShellCommand.OPEN_SETTINGS) },
     )
 }
 

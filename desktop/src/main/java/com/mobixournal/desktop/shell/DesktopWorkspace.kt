@@ -8,6 +8,7 @@ import com.mobixournal.desktop.ink.TabletWintab
 import com.mobixournal.desktop.ink.dialHost
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.PdfIndexLoader
+import com.mobixournal.desktop.io.saveOrPick
 import com.mobixournal.render.PdfOutlineSeeding
 import com.mobixournal.desktop.settings.InspectorPolicy
 import com.mobixournal.desktop.settings.LocalNavigationState
@@ -66,7 +67,13 @@ import com.mobixournal.desktop.shell.search.showSearchHit
  */
 
 @Composable
-internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: DesktopTablet?) {
+internal fun PageWorkspace(
+    state: DesktopShellState,
+    tab: DesktopTab,
+    tablet: DesktopTablet?,
+    onSavePicker: () -> Unit = {},
+    onExportPdfPicker: () -> Unit = {},
+) {
     CompositionLocalProvider(LocalNavigationState provides state.prefs.navigation) {
         Row(Modifier.fillMaxSize()) {
             // Docked bands snap without layout animations (`docs/interface-contract.md` §7), avoiding
@@ -74,7 +81,30 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
             if (state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
-            WorkspaceCanvas(state, tab, tablet)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Header(
+                    tabs = state.tabs,
+                    saving = state.isSaving,
+                    onActivate = { index -> state.tabs.activate(index) },
+                    onClose = { index -> state.requestCloseTab(index) },
+                    onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
+                    onSaveTab = { index ->
+                        state.tabs.activate(index)
+                        state.saveOrPick(onSavePicker)
+                    },
+                    onSaveAsTab = { index ->
+                        state.tabs.activate(index)
+                        onSavePicker()
+                    },
+                    onExportPdfTab = { index ->
+                        state.tabs.activate(index)
+                        onExportPdfPicker()
+                    },
+                    onMove = { from, to -> state.tabs.move(from, to) },
+                    onNew = { state.newDocument() },
+                )
+                WorkspaceCanvas(state, tab, tablet, Modifier.weight(1f).fillMaxWidth())
+            }
             if (state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
                 InspectorLane(state = state, tab = tab)
             }
@@ -83,12 +113,13 @@ internal fun PageWorkspace(state: DesktopShellState, tab: DesktopTab, tablet: De
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
+private fun WorkspaceCanvas(
     state: DesktopShellState,
     tab: DesktopTab,
     tablet: DesktopTablet?,
+    modifier: Modifier = Modifier,
 ) {
-    Box(Modifier.weight(1f).fillMaxHeight()) {
+    Box(modifier) {
         // The PDF's text layer and Contents, read once per file off the UI thread and published
         // on the tab: the selection, the magnetic highlighter and the sidebar all read it there.
         PdfIndexLoader(tab)

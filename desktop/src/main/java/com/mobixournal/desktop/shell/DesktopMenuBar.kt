@@ -50,13 +50,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.appIcon
-import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.BandEdge
-import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.NonModalMenuSurface
 import com.mobixournal.desktop.tools.bandDivider
@@ -79,18 +76,16 @@ internal object MenuBarMetrics {
     val edgePadding = 8.dp
     val findPillHeight = 22.dp
     val iconSize = 16.dp
-    val prefsButtonSize = 24.dp
-    val prefsGlyphSize = 14.dp
 }
 
 /**
  * The unified 32 dp title + menu bar (`File / Edit / View / Page / Tools / Help`) at the top of the
- * window on [DesktopTheme.bandAlt].
+ * window on [DesktopTheme.headerBand].
  *
  * When a [customTitleBar] is active (Windows 11 on JBR), the left cluster carries the app icon and
- * menus, the center displays the document title and serves as a native draggable caption area, and
- * the right cluster carries the recessed Find pill, Preferences gear, separator, and reserved inset
- * for native caption buttons so Aero Snap and Snap Layouts continue to work.
+ * menus, the center serves as a native draggable caption area, and the right cluster carries the
+ * bordered Find pill and reserved inset for native caption buttons so Aero Snap and Snap Layouts
+ * continue to work. Preferences live in `File ▸ Settings` (`Ctrl+,`).
  */
 @Composable
 internal fun DesktopMenuBar(
@@ -99,7 +94,6 @@ internal fun DesktopMenuBar(
     modifier: Modifier = Modifier,
     title: String = "MobiXournal",
     searchTab: DesktopTab? = null,
-    preferencesOpen: Boolean = false,
     fullScreen: Boolean = false,
     customTitleBar: CustomTitleBarHandle? = null,
     chromeTracker: TitleBarChromeTracker? = null,
@@ -107,7 +101,6 @@ internal fun DesktopMenuBar(
     onSearchNext: () -> Unit = {},
     onSearchPrevious: () -> Unit = {},
     onSearchClose: () -> Unit = {},
-    onOpenPreferences: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val dropPx = with(density) { (MenuBarMetrics.itemHeight + 5.dp).roundToPx() }
@@ -121,7 +114,7 @@ internal fun DesktopMenuBar(
         modifier
             .fillMaxWidth()
             .height(MenuBarMetrics.height)
-            .bandSurface(DesktopTheme.bandAlt)
+            .bandSurface(DesktopTheme.headerBand)
             .bandDivider(BandEdge.BOTTOM)
             .titleBarHitTest(customTitleBar, hitRegion, activeMenuState)
             .padding(
@@ -143,18 +136,15 @@ internal fun DesktopMenuBar(
         Spacer(Modifier.weight(1f))
         TitleBarRightActions(
             searchTab = searchTab,
-            preferencesOpen = preferencesOpen,
             chromeTracker = chromeTracker,
             onSearchQuery = onSearchQuery,
             onSearchNext = onSearchNext,
             onSearchPrevious = onSearchPrevious,
             onSearchClose = onSearchClose,
-            onOpenPreferences = onOpenPreferences,
             modifier = Modifier.onGloballyPositioned { hitRegion.rightRect = it.boundsInParent() },
         )
         if (customTitleBar != null && !fullScreen) {
-            Spacer(Modifier.width(6.dp))
-            Box(Modifier.width(1.dp).height(16.dp).background(DesktopTheme.borderSubtle))
+            Spacer(Modifier.width(10.dp))
             Spacer(Modifier.width(customTitleBar.rightInsetDp))
         }
     }
@@ -252,44 +242,30 @@ private fun TitleBarLeftMenus(
 @Composable
 private fun TitleBarRightActions(
     searchTab: DesktopTab?,
-    preferencesOpen: Boolean,
     chromeTracker: TitleBarChromeTracker?,
     onSearchQuery: (String) -> Unit,
     onSearchNext: () -> Unit,
     onSearchPrevious: () -> Unit,
     onSearchClose: () -> Unit,
-    onOpenPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (searchTab == null) {
+        Spacer(modifier)
+        return
+    }
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (searchTab != null) {
-            TitleBarSearchField(
-                tab = searchTab,
-                chromeTracker = chromeTracker,
-                onQuery = onSearchQuery,
-                onNext = onSearchNext,
-                onPrevious = onSearchPrevious,
-                onClose = onSearchClose,
-            )
-        }
-        DesktopIconButton(
-            description = "Preferences",
-            onClick = onOpenPreferences,
-            size = MenuBarMetrics.prefsButtonSize,
-            picked = preferencesOpen,
-            shortcut = "Ctrl+,",
-        ) {
-            Canvas(Modifier.size(MenuBarMetrics.prefsGlyphSize)) {
-                drawDesktopChromeGlyph(
-                    DesktopChromeGlyph.SETTINGS,
-                    if (preferencesOpen) DesktopTheme.accent else DesktopTheme.chromeInk,
-                )
-            }
-        }
+        TitleBarSearchField(
+            tab = searchTab,
+            chromeTracker = chromeTracker,
+            onQuery = onSearchQuery,
+            onNext = onSearchNext,
+            onPrevious = onSearchPrevious,
+            onClose = onSearchClose,
+        )
     }
 }
 

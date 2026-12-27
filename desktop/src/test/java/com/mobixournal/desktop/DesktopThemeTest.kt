@@ -167,7 +167,8 @@ class DesktopThemeTest {
         assertEquals(0x22 / 255f, DesktopTheme.desk.blue, tolerance)
 
         assertEquals(0x25 / 255f, DesktopTheme.bandAlt.red, tolerance)
-        assertEquals(0x25 / 255f, DesktopTheme.headerBand.red, tolerance)
+        assertEquals(0x22 / 255f, DesktopTheme.headerBand.red, tolerance)
+        assertEquals(0x52 / 255f, DesktopTheme.titleSearchBorder.red, tolerance)
         assertEquals(0x2E / 255f, DesktopTheme.floating.red, tolerance)
         assertEquals("a floating surface is opaque too", 1f, DesktopTheme.floating.alpha, tolerance)
         assertEquals("and the panel is that same tone", DesktopTheme.panel, DesktopTheme.floating)

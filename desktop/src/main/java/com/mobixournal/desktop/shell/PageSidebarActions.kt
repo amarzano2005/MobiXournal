@@ -64,7 +64,7 @@ internal fun SidebarPagesActionBar(
             Modifier
                 .fillMaxWidth()
                 .height(ACTION_BAR_HEIGHT)
-                .background(DesktopTheme.bandAlt)
+                .background(DesktopTheme.sidebarBand)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -155,7 +155,7 @@ private fun SidebarLayersActionBar(actions: LayerMenuActions) {
             Modifier
                 .fillMaxWidth()
                 .height(ACTION_BAR_HEIGHT)
-                .background(DesktopTheme.bandAlt)
+                .background(DesktopTheme.sidebarBand)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),

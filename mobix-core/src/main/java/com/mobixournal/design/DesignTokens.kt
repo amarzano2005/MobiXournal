@@ -105,18 +105,19 @@ object DesignTokens {
     const val DESKTOP_BAND_ALT_DARK_RGB: Int = 0x252525
     const val DESKTOP_BAND_ALT_LIGHT_RGB: Int = 0xE4E4E4
 
-    /** Document tab bar / menu bar plane. */
-    const val DESKTOP_HEADER_DARK_RGB: Int = 0x252525
+    /** Document tab bar / unified title bar plane (`#222222` dark, `#E4E4E4` light). */
+    const val DESKTOP_HEADER_DARK_RGB: Int = 0x222222
     const val DESKTOP_HEADER_LIGHT_RGB: Int = 0xE4E4E4
+    /** Medium resting border for the inline title-bar Find field. */
+    const val DESKTOP_TITLE_SEARCH_BORDER_DARK_RGB: Int = 0x525252
+    const val DESKTOP_TITLE_SEARCH_BORDER_LIGHT_RGB: Int = 0xA8AEB6
 
     /** Active toolbar / property bar plane. */
     const val DESKTOP_PROP_BAR_DARK_RGB: Int = 0x2E2E2E
     const val DESKTOP_PROP_BAR_LIGHT_RGB: Int = 0xF0F0F0
-
-    /** Docked sidebars (Pages / Layers / Outline / Inspector). */
+    /** Docked sidebars (Pages / Layers / Outline / Inspector), tab strip, and status bar. */
     const val DESKTOP_SIDEBAR_DARK_RGB: Int = 0x2A2A2A
     const val DESKTOP_SIDEBAR_LIGHT_RGB: Int = 0xEAEAEA
-
     /** Popups, menus, and dropdowns. */
     const val DESKTOP_SURFACE_DARK_RGB: Int = 0x2E2E2E
     const val DESKTOP_SURFACE_LIGHT_RGB: Int = 0xFFFFFF

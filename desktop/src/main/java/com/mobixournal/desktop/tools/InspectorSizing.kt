@@ -36,10 +36,10 @@ internal class InspectorSizing {
     BoxWithConstraints(modifier) {
         Row(Modifier.width(sizing.effective(maxWidth)).fillMaxHeight()) {
             InspectorResizeHandle(sizing)
-            // The flat dock's material, with the single hairline drawn by the resize handle itself.
+            // Unified perimeter material, with the single hairline drawn by the resize handle itself.
             Column(
                 Modifier.weight(1f).fillMaxHeight()
-                    .bandSurface(DesktopTheme.glass),
+                    .bandSurface(DesktopTheme.sidebarBand),
                 content = content,
             )
         }
@@ -54,7 +54,7 @@ internal class InspectorSizing {
     val focusOwner = remember { Any() }
     DisposableEffect(focusOwner) { onDispose { WindowKeys.focusControl(focusOwner, false) } }
     Box(Modifier.width(6.dp).fillMaxHeight()
-        .background(DesktopTheme.glass)
+        .background(DesktopTheme.sidebarBand)
         .hoverFill(DesktopTheme.controlShape)
         .drawBehind {
             val stroke = if (showFocus || dragging) 2.dp.toPx() else 1.dp.toPx()

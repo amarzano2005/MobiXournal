@@ -72,17 +72,19 @@ class DesktopTitleBarTest {
     }
 
     @Test
-    fun `the unified title bar uses bandAltRgb in dark and light themes`() {
+    fun `the unified title bar uses headerBandRgb in dark and light themes`() {
         try {
             DesktopTheme.use(false)
-            assertEquals(DesignTokens.DESKTOP_BAND_ALT_DARK_RGB, DesktopTheme.bandAltRgb)
-            assertEquals(0x252525, DesktopTheme.bandAltRgb)
-            assertEquals(DesktopTheme.colourRef(0x252525), DesktopTheme.bandAltColourRef)
+            assertEquals(DesignTokens.DESKTOP_HEADER_DARK_RGB, DesktopTheme.headerBandRgb)
+            assertEquals(0x222222, DesktopTheme.headerBandRgb)
+            assertEquals(DesktopTheme.colourRef(0x222222), DesktopTheme.headerBandColourRef)
+            assertEquals(0x52 / 255f, DesktopTheme.titleSearchBorder.red, 0.005f)
 
             DesktopTheme.use(true)
-            assertEquals(DesignTokens.DESKTOP_BAND_ALT_LIGHT_RGB, DesktopTheme.bandAltRgb)
-            assertEquals(0xE4E4E4, DesktopTheme.bandAltRgb)
-            assertEquals(DesktopTheme.colourRef(0xE4E4E4), DesktopTheme.bandAltColourRef)
+            assertEquals(DesignTokens.DESKTOP_HEADER_LIGHT_RGB, DesktopTheme.headerBandRgb)
+            assertEquals(0xE4E4E4, DesktopTheme.headerBandRgb)
+            assertEquals(DesktopTheme.colourRef(0xE4E4E4), DesktopTheme.headerBandColourRef)
+            assertEquals(0xA8 / 255f, DesktopTheme.titleSearchBorder.red, 0.005f)
         } finally {
             DesktopTheme.use(false)
         }

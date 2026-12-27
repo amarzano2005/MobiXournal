@@ -242,7 +242,7 @@ internal fun TitleBarSearchField(
     val borderColor = when {
         focused -> DesktopTheme.accent
         hovered -> DesktopTheme.inkMuted
-        else -> DesktopTheme.border
+        else -> DesktopTheme.titleSearchBorder
     }
     val iconTint = if (tab.searchQuery.isNotBlank()) DesktopTheme.accent else DesktopTheme.inkMuted
 
@@ -252,7 +252,7 @@ internal fun TitleBarSearchField(
             .height(MenuBarMetrics.findPillHeight)
             .onGloballyPositioned { chromeTracker?.searchRect = it.boundsInRoot() }
             .clip(DesktopTheme.controlShape)
-            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .background(DesktopTheme.headerBand, DesktopTheme.controlShape)
             .border(1.dp, borderColor, DesktopTheme.controlShape)
             .pointerHoverIcon(PointerIcon.Text)
             .hoverable(interactions)

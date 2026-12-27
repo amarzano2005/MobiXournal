@@ -70,7 +70,7 @@ class DesktopStatusTest {
     @Test
     fun `the band is flat, unrepeated, and a refusal does not end it`() {
         val source = File(root(), "shell/DesktopStatus.kt").readText()
-        assertTrue("the band uses tonal surface separation", source.contains("bandSurface(DesktopTheme.bandAlt)"))
+        assertTrue("the band uses tonal surface separation", source.contains("bandSurface(DesktopTheme.sidebarBand)"))
         assertFalse("and casts no shadow", source.contains("shadow("))
         assertFalse("and skips wireframe bandDivider lines", source.contains("bandDivider("))
         assertFalse("the search count lives in the header field", source.contains("SearchCount"))

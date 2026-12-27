@@ -266,7 +266,7 @@ class DesktopMenuBarTest {
     }
 
     @Test
-    fun `unified title bar renders at 32dp in dark and light themes with bandAlt surface`() {
+    fun `unified title bar renders at 32dp in dark and light themes with headerBand surface`() {
         assertEquals(32.dp, MenuBarMetrics.height)
         val fakeHandle = object : CustomTitleBarHandle {
             override val leftInsetDp = 0.dp
@@ -320,8 +320,8 @@ class DesktopMenuBarTest {
                 val bytes = requireNotNull(scene.render().encodeToData()?.bytes)
                 val img = ImageIO.read(ByteArrayInputStream(bytes))
                 assertEquals(heightPx, img.height)
-                // Sample an empty background pixel inside the draggable gap between menus and title.
-                val expectedRgb = if (light) 0xE4E4E4 else 0x252525
+                // Sample an empty background pixel inside the draggable gap between menus and Find field.
+                val expectedRgb = if (light) 0xE4E4E4 else 0x222222
                 assertEquals(expectedRgb, img.getRGB(360, heightPx / 2) and 0xFFFFFF)
                 bytes
             } finally {
@@ -455,7 +455,7 @@ class DesktopMenuBarTest {
         try {
             Snapshot.sendApplyNotifications()
             scene.render(0L)
-            // Click the resting title-bar search box on the top right (before Preferences gear).
+            // Click the resting title-bar search box on the top right.
             scene.sendPointerEvent(
                 PointerEventType.Press,
                 listOf(ComposeScenePointer(PointerId(1), Offset(980f, 16f), true, PointerType.Mouse, 1f)),
@@ -492,6 +492,42 @@ class DesktopMenuBarTest {
             val blurredBytes = requireNotNull(scene.render(360_000_000L).encodeToData()?.bytes)
             assertFalse("Clicking outside closes empty focused search", tab.searchOpen)
             assertFalse("Visual state returns to resting bar after outside click", focusedBytes.contentEquals(blurredBytes))
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun `center column tab strip aligns above canvas beside open sidebar`() {
+        val file = File.createTempFile("center-tabs-", ".mobix").apply { deleteOnExit() }
+        SyntheticNotebook.write(file, SyntheticNotebook.pages(2))
+        val shell = DesktopShellState().also {
+            it.prefs.chooseNewDocumentFormat(com.mobixournal.desktop.settings.DesktopNewDocumentFormat.MOBIX)
+            it.open(file)
+        }
+        assertTrue("Multi-page document opens with sidebar visible", shell.sidebarVisible)
+        val scene = ImageComposeScene(1100, 620, Density(1f)) {
+            DesktopTheme.Apply {
+                DesktopShell(state = shell, onOpenPicker = {})
+            }
+        }
+        try {
+            Snapshot.sendApplyNotifications()
+            val bytes = requireNotNull(scene.render().encodeToData()?.bytes)
+            val img = ImageIO.read(ByteArrayInputStream(bytes))
+            File("build/desktop-render/center-tabs-sidebar-open-dark.png")
+                .apply { parentFile?.mkdirs() }
+                .writeBytes(bytes)
+            // Unified title bar (y=16) is headerBand (#222222), status bar (y=607) is sidebarBand (#2A2A2A).
+            assertEquals(0x222222, img.getRGB(550, 16) and 0xFFFFFF)
+            assertEquals(0x2A2A2A, img.getRGB(550, 607) and 0xFFFFFF)
+            // Left sidebar spans straight beneath the 2-row toolbar (32 + 64 = 96 dp); top padding is sidebarBand, not desk.
+            assertEquals(0x2A2A2A, img.getRGB(16, 100) and 0xFFFFFF)
+            assertEquals(0x2A2A2A, img.getRGB(16, 400) and 0xFFFFFF)
+            // Center-column active tab starts to the right of the 240 dp sidebar with top accent seam + desk body/bottom edge.
+            assertEquals(0x4A86D4, img.getRGB(280, 96) and 0xFFFFFF)
+            assertEquals(0x222222, img.getRGB(280, 100) and 0xFFFFFF)
+            assertEquals(0x222222, img.getRGB(280, 123) and 0xFFFFFF)
         } finally {
             scene.close()
         }

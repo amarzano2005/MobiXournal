@@ -438,12 +438,11 @@ class DesktopInspectorLaneTest {
         assertTrue(message, !nearLane(image.getRGB(lanePixelX, lanePixelY) and 0xFFFFFF))
 
     /**
-     * The lane's fill composited over the desk: `DesktopTheme.glass` at its own alpha — the **band** material,
-     * the same one the page sidebar wears on the other side of the canvas, not the settings surface's lighter
-     * tone. The lane used to be a settings column, which made it a third material beside the bands.
+     * The lane's fill composited over the desk: `DesktopTheme.sidebarBand` — the unified perimeter
+     * material shared with the page sidebar, tab strip, and status bar.
      */
     private fun nearLane(actual: Int): Boolean {
-        val fill = DesktopTheme.glass
+        val fill = DesktopTheme.sidebarBand
         val desk = DesktopTheme.desk
         val alpha = fill.alpha
         fun over(foreground: Float, background: Float): Int =

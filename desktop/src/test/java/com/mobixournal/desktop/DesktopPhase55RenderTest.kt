@@ -152,7 +152,7 @@ class DesktopPhase55RenderTest {
         }
         tab.search = findHits
         renderPng("p55-find-bar-dark", 320, 40, light = false) {
-            Box(Modifier.background(DesktopTheme.bandAlt).padding(horizontal = 12.dp, vertical = 9.dp)) {
+            Box(Modifier.background(DesktopTheme.headerBand).padding(horizontal = 12.dp, vertical = 9.dp)) {
                 TitleBarSearchField(tab, onQuery = {}, onNext = {}, onPrevious = {}, onClose = {})
             }
         }
