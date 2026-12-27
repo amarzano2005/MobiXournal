@@ -15,11 +15,13 @@ import com.mobixournal.desktop.glyphs.DesktopGlyphPart.SvgStroke
  */
 internal enum class DesktopSettingsGlyph {
     STYLUS,
+    DIAL,
     EDITOR,
     TOOLBAR,
     FIGURES,
     COLORS,
     RING,
+    PAGE,
     GESTURES,
     SHORTCUTS,
     AUDIO,
@@ -41,6 +43,27 @@ private val desktopSettingsArtMap: Map<DesktopSettingsGlyph, DesktopGlyphArt> by
                     poly(4.5f to 19.5f, 5.5f to 14.5f, 15.8f to 4.2f, 19.8f to 8.2f, 9.5f to 18.5f, closed = true),
                     Line(13.2f, 6.8f, 17.2f, 10.8f),
                     Line(5.5f, 14.5f, 9.5f, 18.5f),
+                ),
+            ),
+        )
+        put(
+            DesktopSettingsGlyph.DIAL,
+            DesktopGlyphArt(
+                listOf(
+                    Circle(12f, 12f, 8f),
+                    Circle(12f, 12f, 2f, filled = true),
+                    Line(12f, 6.2f, 12f, 9f),
+                ),
+            ),
+        )
+        put(
+            DesktopSettingsGlyph.PAGE,
+            DesktopGlyphArt(
+                listOf(
+                    poly(5.5f to 3.5f, 14f to 3.5f, 18.5f to 8f, 18.5f to 20.5f, 5.5f to 20.5f, closed = true),
+                    poly(14f to 3.5f, 14f to 8f, 18.5f to 8f),
+                    Line(8.5f, 12f, 15.5f, 12f),
+                    Line(8.5f, 15.5f, 15.5f, 15.5f),
                 ),
             ),
         )
@@ -176,10 +199,8 @@ private val desktopSettingsArtMap: Map<DesktopSettingsGlyph, DesktopGlyphArt> by
             DesktopSettingsGlyph.DOCUMENTS,
             DesktopGlyphArt(
                 listOf(
-                    poly(5.5f to 3.5f, 14f to 3.5f, 18.5f to 8f, 18.5f to 20.5f, 5.5f to 20.5f, closed = true),
-                    poly(14f to 3.5f, 14f to 8f, 18.5f to 8f),
-                    Line(8.5f, 12f, 15.5f, 12f),
-                    Line(8.5f, 15.5f, 15.5f, 15.5f),
+                    SvgStroke("M3.5 7.5 A1.8 1.8 0 0 1 5.3 5.7 H9.5 L11.5 8 H18.7 A1.8 1.8 0 0 1 20.5 9.8 V17.5 A1.8 1.8 0 0 1 18.7 19.3 H5.3 A1.8 1.8 0 0 1 3.5 17.5 Z"),
+                    Line(3.5f, 10.5f, 20.5f, 10.5f),
                 ),
             ),
         )

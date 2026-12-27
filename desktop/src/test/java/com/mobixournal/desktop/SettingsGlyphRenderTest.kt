@@ -2,8 +2,8 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.SettingsSectionRow
-import com.mobixournal.desktop.glyphs.drawSettingsGlyph
-import com.mobixournal.desktop.glyphs.glyph
+import com.mobixournal.desktop.glyphs.DesktopSettingsGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopSettingsGlyph
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -36,7 +36,7 @@ class SettingsGlyphRenderTest {
     @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun `every glyph draws ink at index size`() {
-        for (glyph in SettingsGlyph.entries) {
+        for (glyph in DesktopSettingsGlyph.entries) {
             val ink = inkPixels(renderCell(glyph, INDEX_DP))
             assertTrue("$glyph draws no ink at ${INDEX_DP}dp", ink > INDEX_MIN_INK)
         }
@@ -57,7 +57,7 @@ class SettingsGlyphRenderTest {
 
     /** One glyph, painted by the window's own adapter into its own cell. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun renderCell(glyph: SettingsGlyph, dp: Int): BufferedImage {
+    private fun renderCell(glyph: DesktopSettingsGlyph, dp: Int): BufferedImage {
         val scene = ImageComposeScene(width = dp + 8, height = dp + 8, density = Density(1f)) {
             GlyphCell(glyph, dp)
         }
@@ -73,12 +73,12 @@ class SettingsGlyphRenderTest {
     /** All the glyphs in a row-per-line grid on white, so the strokes are seen against a page. */
     private fun sheet(cellPx: Int, drawnAt: Int): BufferedImage {
         val columns = 7
-        val rows = (SettingsGlyph.entries.size + columns - 1) / columns
+        val rows = (DesktopSettingsGlyph.entries.size + columns - 1) / columns
         val sheet = BufferedImage(cellPx * columns, cellPx * rows, BufferedImage.TYPE_INT_ARGB)
         val graphics = sheet.createGraphics()
         graphics.color = java.awt.Color.WHITE
         graphics.fillRect(0, 0, sheet.width, sheet.height)
-        SettingsGlyph.entries.forEachIndexed { index, glyph ->
+        DesktopSettingsGlyph.entries.forEachIndexed { index, glyph ->
             val cell = renderCell(glyph, drawnAt)
             graphics.drawImage(cell, (index % columns) * cellPx, (index / columns) * cellPx, null)
         }
@@ -99,8 +99,8 @@ class SettingsGlyphRenderTest {
 }
 
 @Composable
-private fun GlyphCell(glyph: SettingsGlyph, dp: Int) {
+private fun GlyphCell(glyph: DesktopSettingsGlyph, dp: Int) {
     Box(Modifier.size(dp.dp)) {
-        Canvas(Modifier.size(dp.dp)) { drawSettingsGlyph(glyph, Color.Black) }
+        Canvas(Modifier.size(dp.dp)) { drawDesktopSettingsGlyph(glyph, Color.Black) }
     }
 }

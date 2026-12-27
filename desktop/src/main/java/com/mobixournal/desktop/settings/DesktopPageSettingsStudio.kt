@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,13 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.sheet.drawPaper
@@ -45,7 +38,6 @@ import com.mobixournal.desktop.tools.ColourPickerPanel
 import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.Field
-import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.ValueField
 import com.mobixournal.format.model.Background
 import com.mobixournal.render.PageSetupSpecs
@@ -54,11 +46,7 @@ import com.mobixournal.render.PageSizeUnit
 import com.mobixournal.render.decimalText
 import kotlin.math.abs
 
-/**
- * Open, borderless **Default sheet** studio inside Settings ▸ Page, aligned with Android's
- * `PageSheetStudio`: floating preview stage, tinted paper tiles, discrete rule spacing chips,
- * quick-size step chips, and an outlined danger `Restore to defaults` footer.
- */
+/** **Default Sheet Studio** inside Settings ▸ Page & Paper with inline paper tint picker. */
 @Composable
 internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
     val d = policy.pageDefaults
@@ -74,55 +62,67 @@ internal fun DefaultSheetSettingsStudio(policy: DesktopSettingsState) {
         abs(d.stepMm - PageSizeStep.DEFAULT_MM) < 0.05 &&
         unit == PageSizeUnit.MM
 
-    SettingsGroup("Default sheet") {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
-                StudioPreviewColumn(
-                    d = d,
-                    unit = unit,
-                    onUnit = policy::pickPageSizeUnit,
-                    onRotate = { d.setSize(d.heightPt, d.widthPt) },
-                    onPickCustomTint = { pickingTint = true },
-                    modifier = Modifier.width(204.dp),
-                )
-                StudioControlsColumn(d = d, unit = unit, resetKey = resetCounter, modifier = Modifier.weight(1f))
-            }
-            SettingsResetFooter(enabled = !atDefaults) {
-                d.reset()
-                policy.pickPageSizeUnit(PageSizeUnit.MM)
-                resetCounter++
+    SettingsGroup(
+        title = "Default sheet studio",
+        onReset = {
+            d.reset()
+            policy.pickPageSizeUnit(PageSizeUnit.MM)
+            pickingTint = false
+            resetCounter++
+            policy.noteChange("Default sheet restored")
+        },
+        resetEnabled = !atDefaults,
+    ) {
+        Box(Modifier.padding(vertical = 8.dp)) {
+            SettingsStudioWell {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        StudioPreviewColumn(
+                            d = d,
+                            unit = unit,
+                            onRotate = { d.setSize(d.heightPt, d.widthPt) },
+                            onPickCustomTint = { pickingTint = !pickingTint },
+                            modifier = Modifier.width(208.dp),
+                        )
+                        StudioControlsColumn(
+                            d = d,
+                            unit = unit,
+                            onUnit = policy::pickPageSizeUnit,
+                            resetKey = resetCounter,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (pickingTint) {
+                        ColourPickerPanel(
+                            title = "Paper tint",
+                            initial = d.colorArgb,
+                            onSet = { picked ->
+                                pickingTint = false
+                                d.setBackground(d.style, d.rulingMm, picked)
+                            },
+                            onCancel = { pickingTint = false },
+                        )
+                    }
+                }
             }
         }
-    }
-    if (pickingTint) {
-        GlassPopup(
-            popupPositionProvider = CenteredPopupProvider,
-            onDismissRequest = { pickingTint = false },
-            properties = PopupProperties(focusable = true),
-        ) {
-            ColourPickerPanel(
-                title = "Paper tint",
-                initial = d.colorArgb,
-                onSet = { picked -> pickingTint = false; d.setBackground(d.style, d.rulingMm, picked) },
-                onCancel = { pickingTint = false },
-            )
-        }
-    }
-}
-
-private object CenteredPopupProvider : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
-        IntOffset(
-            x = ((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0),
-            y = ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0),
+        Text(
+            "Applies to newly created pages and documents. Existing notebooks keep their original page geometry.",
+            color = DesktopTheme.inkMuted,
+            style = DesktopTheme.label,
+            modifier = Modifier.padding(top = 4.dp),
         )
+    }
 }
 
 @Composable
 private fun StudioPreviewColumn(
     d: DesktopPageDefaultsState,
     unit: PageSizeUnit,
-    onUnit: (PageSizeUnit) -> Unit,
     onRotate: () -> Unit,
     onPickCustomTint: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,18 +142,19 @@ private fun StudioPreviewColumn(
                 }
             }
             Box(Modifier.align(Alignment.BottomEnd).padding(2.dp)) {
-                DesktopIconButton(description = "Rotate orientation", onClick = onRotate, size = 30.dp) {
-                    Canvas(Modifier.size(15.dp)) { drawChromeGlyph(ChromeGlyph.LOOP, DesktopTheme.ink) }
+                DesktopIconButton(description = "Rotate orientation", onClick = onRotate, size = 28.dp) {
+                    Canvas(Modifier.size(14.dp)) { drawChromeGlyph(ChromeGlyph.LOOP, DesktopTheme.ink) }
                 }
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("${unit.print(d.widthPt)} × ${unit.print(d.heightPt)} ${unit.label}", color = DesktopTheme.ink, style = DesktopTheme.numeric, textAlign = TextAlign.Center)
+        Text(
+            "${unit.print(d.widthPt)} × ${unit.print(d.heightPt)} ${unit.label}",
+            color = DesktopTheme.ink,
+            style = DesktopTheme.numeric,
+            textAlign = TextAlign.Center,
+        )
         Text("$preset · $orientation", color = DesktopTheme.inkMuted, style = DesktopTheme.label, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (u in PageSizeUnit.entries) StudioChip(u.label, unit == u) { onUnit(u) }
-        }
         Spacer(Modifier.height(10.dp))
         PaperTintDots(colorArgb = d.colorArgb, onSelect = { d.setBackground(d.style, d.rulingMm, it) }, onPickCustom = onPickCustomTint)
     }
@@ -163,6 +164,7 @@ private fun StudioPreviewColumn(
 private fun StudioControlsColumn(
     d: DesktopPageDefaultsState,
     unit: PageSizeUnit,
+    onUnit: (PageSizeUnit) -> Unit,
     resetKey: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -175,6 +177,15 @@ private fun StudioControlsColumn(
     var customStep by remember(resetKey) { mutableStateOf(!isStepPreset) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            StudioLabel("Unit")
+            SettingsSegmentedControl(
+                options = PageSizeUnit.entries,
+                selected = unit,
+                optionLabel = { it.label },
+                onSelect = onUnit,
+            )
+        }
         StudioLabel("Format")
         StudioChips {
             for (preset in PageSetupSpecs.PRESETS) {
@@ -187,10 +198,17 @@ private fun StudioControlsColumn(
         }
         if (customMode) StudioCustomSizeFields(d, unit)
 
-        StudioLabel("Paper")
+        StudioLabel("Paper ruling")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for ((value, label) in PageSetupSpecs.STYLES) {
-                PaperPatternTile(style = value, label = label, picked = d.style == value, onClick = { d.setBackground(value, d.rulingMm, d.colorArgb) }, modifier = Modifier.weight(1f), tintArgb = d.colorArgb)
+                PaperPatternTile(
+                    style = value,
+                    label = label,
+                    picked = d.style == value,
+                    onClick = { d.setBackground(value, d.rulingMm, d.colorArgb) },
+                    modifier = Modifier.weight(1f),
+                    tintArgb = d.colorArgb,
+                )
             }
         }
         val spacingEnabled = d.style != "plain"
@@ -266,7 +284,12 @@ private fun StudioChips(content: @Composable androidx.compose.foundation.layout.
 @Composable
 private fun StudioChip(label: String, picked: Boolean, onClick: () -> Unit) {
     DesktopTextAction(
-        label, onClick, picked = picked, chip = true, showUnderline = false,
-        minHeight = 26.dp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        label,
+        onClick,
+        picked = picked,
+        chip = true,
+        showUnderline = false,
+        minHeight = 26.dp,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     )
 }

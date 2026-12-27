@@ -136,16 +136,16 @@ class DesktopSettingsStyleTest {
         val row = SettingsMetrics.ROW_HEIGHT.value
         val control = SettingsMetrics.CONTROL_HEIGHT.value
         val page = SettingsMetrics.PAGE_MAX_WIDTH.value
-        assertEquals("the index carries navigation names cleanly", 224.0, index.toDouble(), 0.0)
+        assertEquals("the index carries navigation names cleanly", 216.0, index.toDouble(), 0.0)
         assertEquals("one setting is one 40 dp row", 40.0, row.toDouble(), 0.0)
         assertTrue("a control sits inside its row: $control dp", control in 24f..32f && control < row)
-        assertEquals("the page column is capped at 600 dp", 600.0, page.toDouble(), 0.0)
+        assertEquals("the page column is capped at 660 dp", 660.0, page.toDouble(), 0.0)
     }
 
     /** The actual Stylus page must no longer render a steel pill behind the selected preset name. */
     @Test
     fun `the preset strip follows the unfilled text rule on the real settings page`() {
-        val bands = pillBands(pixels(state(DesktopSettingSection.INPUT)))
+        val bands = pillBands(pixels(state(DesktopSettingSection.STYLUS)))
         assertTrue("preset names must not acquire filled pills: $bands", bands.isEmpty())
     }
 
@@ -219,7 +219,7 @@ class DesktopSettingsStyleTest {
      */
     @Test
     fun `the selected section carries one indicator, not two`() {
-        val pixels = pixels(state(DesktopSettingSection.WORKSPACE))
+        val pixels = pixels(state(DesktopSettingSection.APPEARANCE))
         val accent = DesktopTheme.accent.toArgb() and 0xFFFFFF
         val panelWidth = minOf((width * 0.9f).toInt(), SettingsMetrics.PANEL_MAX_WIDTH.value.toInt())
         val panelHeight = minOf((height * 0.88f).toInt(), SettingsMetrics.PANEL_MAX_HEIGHT.value.toInt())

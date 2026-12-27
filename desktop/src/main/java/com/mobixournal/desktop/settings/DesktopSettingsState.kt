@@ -32,16 +32,8 @@ import com.mobixournal.render.PressureCurve
 import java.io.File
 
 /**
- * The window's **Settings**, as state: whether the surface is up, which section it shows, what the search
- * field holds, and every choice the sections change.
- *
- * It is a piece of the shell's state, not a second copy of it ([DesktopShellState] owns one at
- * `state.prefs`), for the reason [DesktopInkState] is: the settings file is where a choice *lives*, this is
- * what the chrome **reads**, and every setter writes both — so the window obeys a change the moment the row
- * is clicked, and a restart finds the same answer. A row that only wrote the file would be a setting the
- * window forgot until it was reopened.
- *
- * The draggable Settings surface floats over the page; its layout is owned by SettingsSurface.
+ * Live desktop **Settings** state owned by `DesktopShellState.prefs`. Writes propagate immediately
+ * to both Compose snapshot state and the `desktop.properties` store.
  */
 class DesktopSettingsState(private val store: DesktopSettings) {
 
@@ -189,13 +181,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var toggleSelectionTool by mutableStateOf(toolNamed(store.toggleSelection, DesktopTool.MARQUEE))
         private set
 
-    /**
-     * The window's save/open dialog for a settings backup, installed by the shell.
-     *
-     * The surface has no window to hang a native dialog on, the same reason `DesktopExportQueue` takes its
-     * PDF destination this way. Null in a test, which is also why the two rows work without one: they
-     * answer a sentence instead of opening a dialog nothing can answer.
-     */
+    /** Native backup save/open dialog installed by the shell (null in unit tests). */
     var pickBackupFile: ((save: Boolean, onPicked: (File?) -> Unit) -> Unit)? = null
 
     /** What the last export/import or reset said, shown in its group on the Backup page. */
@@ -204,10 +190,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var resetNotice by mutableStateOf<String?>(null)
         private set
 
-    /**
-     * Called after an imported backup has been read back into this state — the shell refreshes what it
-     * holds outside the settings surface with it (the two inks and the palette).
-     */
+    /** Called after backup import or global reset to refresh shell ink/palette state. */
     var confirmingSettingsReset by mutableStateOf(false)
     var onRestored: (() -> Unit)? = null
 
@@ -271,22 +254,14 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var shortcutConflictReason by mutableStateOf<String?>(null)
         private set
 
-    /**
-     * The Shortcuts row waiting for a key, or null — the **window** binds the press, because a row never
-     * sees one while the surface captures keys. While this is set, [keyAction] answers NONE.
-     */
+    /** Shortcut row currently waiting for a key press (null when none). */
     var armedShortcut by mutableStateOf<String?>(null)
         private set
 
     /** The table the window resolves keys through: the factory rows with [shortcuts] laid over them. */
     val shortcutTable: Map<String, String> get() = ShortcutTable.merged(shortcuts)
 
-    /**
-     * The rectangle this choice maps, or null for the whole surface.
-     *
-     * The window's reader is opened from it ([DesktopTablet.open]), so the value the rows change and the
-     * value the pen is mapped through cannot disagree.
-     */
+    /** The mapped rectangle, or null for the full tablet surface. */
     val windowArea: TabletWindowArea? get() = store.windowArea()
 
     /** The default sheet a new page is born on — the format section's stored pair, read here for a row. */
@@ -304,10 +279,19 @@ class DesktopSettingsState(private val store: DesktopSettings) {
             return left.firstOrNull { it == section } ?: left.firstOrNull()
         }
 
+    /** Brief calm confirmation shown in the Preferences footer after a change. */
+    var lastActionNotice by mutableStateOf<String?>(null)
+        private set
+
+    fun noteChange(message: String) {
+        lastActionNotice = message
+    }
+
     /** Open the surface, clearing any previous search and resetting drag offset. */
     fun openAt(section: DesktopSettingSection = this.section) {
         this.section = section
         query = ""
+        lastActionNotice = null
         resetPanelOffset()
         open = true
     }
@@ -319,6 +303,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         typing = false
         query = ""
         armedShortcut = null
+        lastActionNotice = null
         resetPanelOffset()
     }
 
@@ -355,13 +340,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         shownSection?.let { section = it }
     }
 
-    /**
-     * What one key means while the surface is up.
-     *
-     * The decision is a value so it can be tested: Compose's `KeyEvent` cannot be built outside a real
-     * window, and "`Esc` clears the search before it closes the surface" is exactly the kind of rule worth
-     * pinning (`DesktopSettingsTest`).
-     */
+    /** Maps a key press while Preferences is open (`Esc` precedence: reset → preset → search → close). */
     fun keyAction(key: Key): SettingsKeyAction = when {
         !open -> SettingsKeyAction.NONE
         key == Key.Escape && confirmingSettingsReset -> SettingsKeyAction.CANCEL_RESET
@@ -400,11 +379,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         SettingsKeyAction.CAPTURE -> true
     }
 
-    /**
-     * The window's own door: one key event from the root preview handler.
-     *
-     * It is called **before** the shortcut table, so its answer is final for as long as the surface is up.
-     */
+    /** Root preview key handler, called before the shortcut table while Preferences is open. */
     fun onKey(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown && press(event.key)
 
     // --- the choices, each one a hook as well as a key -------------------------------------------
@@ -477,12 +452,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         store.toggleSelection = tool.name
     }
 
-    /**
-     * Honour pressure, or draw every sample at the tool's width — the tablet's switch, live per sample.
-     *
-     * The two numbers beside it stay where they are while it is off, exactly as the tablet keeps them: a
-     * filter that is switched off is not a filter whose settings are lost.
-     */
+    /** Honour pen pressure, keeping the floor and multiplier values when turned off. */
     fun choosePressureEnabled(value: Boolean) {
         pressureEnabled = value
         PressureFeel.enabled = value
@@ -516,12 +486,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         choosePressureMultiplier(factory.pressureMultiplier)
     }
 
-    /**
-     * Apply the preset [id]: its two numbers become the live filter, and the file remembers the choice.
-     *
-     * The one entry point both doors call — a menu chip and a row of the Stylus page do exactly this — so a
-     * preset cannot mean one thing in the menu and another in Settings.
-     */
+    /** Apply preset [id] as the live pressure filter and persist selection. */
     fun applyPenPreset(id: String) {
         // The selection moves first, inside `select`: these two setters rewrite the live preset, and one
         // that was still the previous preset would take the new preset's numbers into its own entry.
@@ -544,12 +509,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Save the live numbers under the typed name and make the new preset the live one. */
     fun commitPresetSave() = presetState.commit(minimumPressure, pressureMultiplier)
 
-    /**
-     * Delete the preset [id] — the last one is kept, because the live filter is always one of them.
-     *
-     * Deleting the live preset hands the pen the next preset's numbers as well as the highlight, so the
-     * chip in the accent and the two sliders never describe two different pens.
-     */
+    /** Delete preset [id]; keeps at least one preset and re-applies the next if deleted was live. */
     fun deletePreset(id: String) {
         val wasLive = selectedPenPresetId == id
         if (!presetState.remove(id)) return
@@ -612,12 +572,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         store.activeArea = value
     }
 
-    /**
-     * Widen or narrow the mapped area, and keep the height in step while the aspect lock is on.
-     *
-     * The lock is the same statement as the sliders': both spans are percentages **of the surface**, so equal
-     * ones are the tablet's own shape. Writing both here is what makes the height row move with this one.
-     */
+    /** Update area width %; keeps height matched when [aspectLock] is enabled. */
     fun chooseAreaWidth(percent: Int) {
         val width = percent.coerceIn(DesktopSettings.AREA_PERCENT_RANGE)
         areaWidthPercent = width
@@ -657,12 +612,33 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         store.shortcuts = shortcuts
     }
 
+    /** Restore a single shortcut [id] to its factory key. */
+    fun resetShortcut(id: String) {
+        if (id !in ShortcutTable.defaults()) return
+        shortcuts = shortcuts - id
+        shortcutConflict = null
+        shortcutConflictReason = null
+        store.shortcuts = shortcuts
+        lastActionNotice = "Shortcut restored to default"
+    }
+
+    /** Explicitly clear/unbind a single shortcut [id]. */
+    fun clearShortcut(id: String) {
+        if (id !in ShortcutTable.defaults()) return
+        shortcuts = shortcuts + (id to ShortcutKeys.UNBOUND)
+        shortcutConflict = null
+        shortcutConflictReason = null
+        store.shortcuts = shortcuts
+        lastActionNotice = "Shortcut cleared"
+    }
+
     /** Give every row its factory key back, and clear any conflict message. */
     fun restoreShortcuts() {
         shortcuts = emptyMap()
         shortcutConflict = null
         shortcutConflictReason = null
         store.shortcuts = emptyMap()
+        lastActionNotice = "All shortcuts restored to defaults"
     }
 
     /** Clear the conflict sentence after it has been read or dismissed. */
@@ -678,12 +654,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         if (value) chooseAreaWidth(areaWidthPercent)
     }
 
-    /**
-     * Ask the display for [value] Hz while the window is full screen, and remember the wish.
-     *
-     * A machine with no such mode says so in the status bar instead: the display's real rate is what
-     * [refreshLabel] always reports, so the row can be set and the readout stay true.
-     */
+    /** Requested full-screen refresh rate in Hz (ignored if the display lacks that mode). */
     fun chooseTargetHz(value: Int) {
         targetHz = value
         store.targetHz = value

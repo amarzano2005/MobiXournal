@@ -7,6 +7,7 @@ import com.mobixournal.desktop.ink.PressureFeel
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopNewDocumentFormat
 import com.mobixournal.desktop.settings.DesktopSettingSection
+import com.mobixournal.desktop.settings.ShortcutTable
 import com.mobixournal.desktop.settings.DesktopSettings
 import com.mobixournal.desktop.settings.DesktopSettingsState
 import com.mobixournal.desktop.sheet.RingContents
@@ -288,11 +289,11 @@ class DesktopSettingsTest {
 
         policy.typing = true
         policy.search("wintab")
-        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
-        assertEquals("the page follows the list", DesktopSettingSection.INPUT, policy.shownSection)
+        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
+        assertEquals("the page follows the list", DesktopSettingSection.STYLUS, policy.shownSection)
 
         policy.search("toolbar")
-        assertEquals(listOf(DesktopSettingSection.WORKSPACE), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.APPEARANCE), policy.sections)
 
         policy.search("zzz")
         assertTrue("nothing matches, and the page says so", policy.sections.isEmpty())
@@ -307,15 +308,28 @@ class DesktopSettingsTest {
         val policy = DesktopSettingsState(store())
         policy.openAt()
         policy.search("wintab")
-        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
 
         // Blurring the search field does not wipe the results while the word is still in the field
         policy.typing = false
-        assertEquals(listOf(DesktopSettingSection.INPUT), policy.sections)
+        assertEquals(listOf(DesktopSettingSection.STYLUS), policy.sections)
 
         // Clearing query restores all sections
         policy.search("")
         assertEquals(DesktopSettingSection.ORDERED, policy.sections)
+    }
+
+    @Test
+    fun `per-row reset and clear shortcuts persist and update customized count`() {
+        val policy = DesktopSettingsState(store())
+        val base = com.mobixournal.desktop.settings.customizedCount(policy)
+        assertEquals("a fresh default store has 0 customized settings", 0, base)
+        policy.rebind(ShortcutTable.entries.first().id, "Alt+Q")
+        assertEquals(base + 1, com.mobixournal.desktop.settings.customizedCount(policy))
+        policy.clearShortcut(ShortcutTable.entries.first().id)
+        assertEquals("", ShortcutTable.key(policy.shortcutTable, ShortcutTable.entries.first().id))
+        policy.resetShortcut(ShortcutTable.entries.first().id)
+        assertEquals(base, com.mobixournal.desktop.settings.customizedCount(policy))
     }
 
     @Test

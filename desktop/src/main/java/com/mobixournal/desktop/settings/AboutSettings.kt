@@ -7,10 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
@@ -36,155 +32,81 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 
-/**
- * **About**: build summary card (version, formats, update check & diagnostics copy), project feedback
- * links, and credits/license inside unified tonal property groups.
- */
+/** **About** page: desktop build well, feedback links, and credits/license. */
 @Composable
 internal fun AboutSettings() {
-    AboutBuildGroup()
+    AboutBuildWell()
     AboutProjectGroup()
     AboutCreditsGroup()
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutBuildGroup() {
+private fun AboutBuildWell() {
     var copied by remember { mutableStateOf(false) }
     val isDark = DesktopTheme.ink.luminance() > 0.5f
     val icon = remember(isDark) { brandMark(isDark) }
     val updateAnswer = DesktopUpdates.answerLine()
     val statusText = when {
-        copied -> "Copied to clipboard."
+        copied -> "Diagnostics copied to clipboard."
         updateAnswer != null -> updateAnswer
         else -> null
     }
-    SettingsGroup("Build") {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(DesktopSpacing.space3)) {
-            val wide = maxWidth >= 600.dp
-            if (wide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space4),
-                ) {
-                    AboutBrandIdentity(icon = icon, modifier = Modifier.weight(1f))
-                    AboutBuildActions(
-                        statusText = statusText,
-                        alignEnd = true,
-                        onCopyDetails = { copied = copyAppDetailsToClipboard() },
-                    )
-                }
+    SettingsStudioWell(Modifier.padding(bottom = 16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
+        ) {
+            if (icon != null) {
+                Image(painter = icon, contentDescription = "MobiXournal", modifier = Modifier.size(48.dp))
             } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
-                ) {
-                    AboutBrandIdentity(icon = icon, modifier = Modifier.fillMaxWidth())
-                    AboutBuildActions(
-                        statusText = statusText,
-                        alignEnd = false,
-                        onCopyDetails = { copied = copyAppDetailsToClipboard() },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AboutBrandIdentity(
-    icon: androidx.compose.ui.graphics.painter.Painter?,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space3),
-    ) {
-        if (icon != null) {
-            Image(
-                painter = icon,
-                contentDescription = "MobiXournal",
-                modifier = Modifier.size(56.dp),
-            )
-        } else {
-            Box(
-                Modifier
-                    .size(56.dp)
-                    .background(DesktopTheme.accent.copy(alpha = 0.14f), DesktopTheme.controlShape)
-                    .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
-            }
-        }
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-            ) {
-                Text(
-                    "MobiXournal Desktop",
-                    color = DesktopTheme.ink,
-                    style = DesktopTheme.heading,
-                    maxLines = 1,
-                )
                 Box(
                     Modifier
+                        .size(48.dp)
                         .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        "v$DESKTOP_VERSION",
-                        color = DesktopTheme.ink,
-                        style = DesktopTheme.numeric,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    Text("MX", color = DesktopTheme.accent, style = DesktopTheme.heading)
                 }
             }
-            Spacer(Modifier.height(DesktopSpacing.space1))
-            Text(
-                "Reads & writes .xopp and .mobix",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.label,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AboutBuildActions(
-    statusText: String?,
-    alignEnd: Boolean,
-    onCopyDetails: () -> Unit,
-) {
-    Column(
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-    ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-            verticalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
-        ) {
-            DesktopButton(
-                label = "Check for updates",
-                variant = DesktopButtonVariant.Secondary,
-                style = DesktopTheme.label,
-                minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                onClick = { DesktopUpdates.offerOrCheck() },
-                modifier = Modifier.reportHelp("Checks GitHub for a newer version."),
-            )
-            DesktopButton(
-                label = "Copy app details",
-                variant = DesktopButtonVariant.Ghost,
-                style = DesktopTheme.label,
-                minHeight = SettingsMetrics.CONTROL_HEIGHT,
-                onClick = onCopyDetails,
-                modifier = Modifier.reportHelp("Version, Windows build and supported formats."),
-            )
+            Column(Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2),
+                ) {
+                    Text("MobiXournal Desktop", color = DesktopTheme.ink, style = DesktopTheme.subtitle, maxLines = 1)
+                    Box(
+                        Modifier
+                            .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text("v$DESKTOP_VERSION", color = DesktopTheme.accent, style = DesktopTheme.numeric, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "Independent note-taking and scientific drafting. Native .mobix and lossless .xopp.",
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(DesktopSpacing.space2)) {
+                DesktopButton(
+                    label = "Check for updates",
+                    variant = DesktopButtonVariant.Secondary,
+                    style = DesktopTheme.label,
+                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                    onClick = { DesktopUpdates.offerOrCheck() },
+                )
+                DesktopButton(
+                    label = if (copied) "Copied!" else "Copy diagnostics",
+                    variant = DesktopButtonVariant.Secondary,
+                    style = DesktopTheme.label,
+                    minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                    onClick = { copied = copyAppDetailsToClipboard() },
+                )
+            }
         }
         SmoothExpandVisibility(visible = statusText != null) {
             statusText?.let {
@@ -192,6 +114,7 @@ private fun AboutBuildActions(
                     text = it,
                     color = DesktopTheme.inkMuted,
                     style = DesktopTheme.label,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
@@ -200,39 +123,33 @@ private fun AboutBuildActions(
 
 @Composable
 private fun AboutProjectGroup() {
-    SettingsGroup("Feedback", summary = "Opens the project page in your browser.") {
-        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp)) {
-            SettingsAdaptiveGrid(itemCount = 2, columns = 2) { idx ->
+    SettingsGroup("Feedback & source", summary = "Opens the project page in your browser.") {
+        Box(Modifier.padding(vertical = 8.dp)) {
+            SettingsAdaptiveGrid(itemCount = 2, columns = 2, spacing = 10.dp) { idx ->
                 val isBug = idx == 0
                 val glyph = if (isBug) ChromeGlyph.DESCRIPTION else ChromeGlyph.ADD
                 val title = if (isBug) "Report a problem" else "Suggest an idea"
                 val note = if (isBug) {
-                    "Report what you did, what happened, and your version details."
+                    "Attach diagnostics and describe how to reproduce an issue."
                 } else {
-                    "Suggest a feature or improvement."
+                    "Propose drafting tools, hardware support, or workflow improvements."
                 }
                 val url = ProjectLinks.newIssue(if (isBug) ProjectLinks.BUG_TEMPLATE else ProjectLinks.FEATURE_TEMPLATE)
-                SettingsSchematicTile(
-                    selected = false,
-                    onClick = { openPage(url) },
-                ) {
+                SettingsSchematicTile(selected = false, onClick = { openPage(url) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Canvas(Modifier.size(16.dp)) { drawChromeGlyph(glyph, DesktopTheme.accent) }
                         Spacer(Modifier.width(8.dp))
-                        Text(title, color = DesktopTheme.ink, style = DesktopTheme.subtitle)
+                        Text(title, color = DesktopTheme.ink, style = DesktopTheme.heading)
                     }
-                    Spacer(Modifier.height(5.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
                 }
             }
         }
-        SettingsRow(
-            label = "Project repository",
-            note = "Source code, releases and existing reports.",
-        ) {
+        SettingsRow(label = "Project repository", note = "Source code, releases, and documentation.") {
             DesktopButton(
                 label = "Open on GitHub",
-                variant = com.mobixournal.desktop.tools.DesktopButtonVariant.Secondary,
+                variant = DesktopButtonVariant.Secondary,
                 style = DesktopTheme.label,
                 minHeight = SettingsMetrics.CONTROL_HEIGHT,
                 onClick = { openProjectPage() },
@@ -243,23 +160,14 @@ private fun AboutProjectGroup() {
 
 @Composable
 private fun AboutCreditsGroup() {
-    SettingsGroup("Credits & License") {
-        SettingsRow(
-            label = "Lineage",
-            note = "Continues NeXopp by Brian Monroe (bamonroe). Original portions copyright Brian Monroe.",
-        ) {
+    SettingsGroup("Credits & license") {
+        SettingsRow(label = "Lineage", note = "Continues NeXopp by Brian Monroe (bamonroe).") {
             Text("NeXopp", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
         }
-        SettingsRow(
-            label = "Interoperability",
-            note = "Reads and writes the .xopp format. Unofficial; not affiliated with or endorsed by Xournal++ authors.",
-        ) {
-            Text("Xournal++", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
+        SettingsRow(label = "Interoperability", note = "Unofficial; not affiliated with or endorsed by Xournal++ authors.") {
+            Text("Xournal++ (.xopp)", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
         }
-        SettingsRow(
-            label = "License",
-            note = "Free software provided without warranty.",
-        ) {
+        SettingsRow(label = "License", note = "Free software provided without warranty.") {
             Text("GNU GPL v2 or later", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
         }
     }

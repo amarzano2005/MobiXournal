@@ -2,10 +2,7 @@ package com.mobixournal.desktop
 
 import com.mobixournal.desktop.glyphs.DesktopSettingsGlyph
 import com.mobixournal.desktop.glyphs.desktopSettingsGlyphArt
-import com.mobixournal.desktop.glyphs.glyph
-import com.mobixournal.desktop.glyphs.toDesktopSettingsGlyph
 import com.mobixournal.desktop.settings.DesktopSettingSection
-import com.mobixournal.design.SettingsGlyph
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,13 +11,16 @@ import org.junit.Test
 class DesktopSettingsGlyphTest {
 
     private val sectionGlyph = mapOf(
-        DesktopSettingSection.INPUT to SettingsGlyph.STYLUS,
-        DesktopSettingSection.CANVAS to SettingsGlyph.FIGURES,
-        DesktopSettingSection.PALETTE_RING to SettingsGlyph.RING,
-        DesktopSettingSection.WORKSPACE to SettingsGlyph.APPEARANCE,
-        DesktopSettingSection.SHORTCUTS to SettingsGlyph.SHORTCUTS,
-        DesktopSettingSection.FILES to SettingsGlyph.DOCUMENTS,
-        DesktopSettingSection.ABOUT to SettingsGlyph.ABOUT,
+        DesktopSettingSection.STYLUS to DesktopSettingsGlyph.STYLUS,
+        DesktopSettingSection.DIAL to DesktopSettingsGlyph.DIAL,
+        DesktopSettingSection.PALETTE_RING to DesktopSettingsGlyph.RING,
+        DesktopSettingSection.PAGE to DesktopSettingsGlyph.PAGE,
+        DesktopSettingSection.SHAPES_NAVIGATION to DesktopSettingsGlyph.FIGURES,
+        DesktopSettingSection.APPEARANCE to DesktopSettingsGlyph.APPEARANCE,
+        DesktopSettingSection.SHORTCUTS to DesktopSettingsGlyph.SHORTCUTS,
+        DesktopSettingSection.FILES to DesktopSettingsGlyph.DOCUMENTS,
+        DesktopSettingSection.AUDIO to DesktopSettingsGlyph.AUDIO,
+        DesktopSettingSection.ABOUT to DesktopSettingsGlyph.ABOUT,
     )
 
     @Test
@@ -30,7 +30,7 @@ class DesktopSettingsGlyphTest {
         assertEquals(glyphs.size, glyphs.toSet().size)
         for (section in DesktopSettingSection.entries) {
             assertEquals(sectionGlyph.getValue(section), section.glyph)
-            val art = desktopSettingsGlyphArt(section.glyph.toDesktopSettingsGlyph())
+            val art = desktopSettingsGlyphArt(section.glyph)
             assertTrue("${section.title} desktop glyph must have >= 2 parts", art.parts.size >= 2)
         }
     }

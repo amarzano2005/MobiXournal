@@ -225,7 +225,7 @@ class PenPresetTest {
     @Test
     fun `escape closes the name field before it closes the surface`() {
         val state = policy("escape.properties")
-        state.openAt(DesktopSettingSection.INPUT)
+        state.openAt(DesktopSettingSection.STYLUS)
         state.beginPresetSave()
 
         assertEquals(SettingsKeyAction.CANCEL_PRESET, state.keyAction(Key.Escape))

@@ -4,8 +4,8 @@ import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
-import com.mobixournal.desktop.tools.DesktopGroupBox
 import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.tools.GroupHeading
 import com.mobixournal.desktop.tools.drawGtkSlider
 
 import androidx.compose.foundation.Canvas
@@ -75,11 +75,11 @@ import kotlin.math.roundToInt
 /** The surface's measures, in one place on a strict 4 dp grid. */
 internal object SettingsMetrics {
 
-    val PANEL_MAX_WIDTH = 840.dp
-    val PANEL_MAX_HEIGHT = 580.dp
+    val PANEL_MAX_WIDTH = 920.dp
+    val PANEL_MAX_HEIGHT = 640.dp
 
     /** The index column: clean section glyphs and names without truncation. */
-    val INDEX_WIDTH = 224.dp
+    val INDEX_WIDTH = 216.dp
 
     /** One setting is one compact desktop row: 40 dp minimum height. */
     val ROW_HEIGHT = 40.dp
@@ -87,47 +87,96 @@ internal object SettingsMetrics {
     /** The standard desktop compact control height inside a row. */
     val CONTROL_HEIGHT = 28.dp
 
-    /** The page's own column, capped at 600 dp so ultrawide monitors keep a crisp reading measure. */
-    val PAGE_MAX_WIDTH = 600.dp
+    /** The page's own column, capped at 660 dp so ultrawide monitors keep a crisp reading measure. */
+    val PAGE_MAX_WIDTH = 660.dp
 
-    /** The index's row: compact 34 dp height on desktop. */
-    val INDEX_ROW_HEIGHT = 34.dp
+    /** The index's row: compact 32 dp height on desktop. */
+    val INDEX_ROW_HEIGHT = 32.dp
 
-    val GROUP_NAME_ABOVE = 12.dp
+    val GROUP_NAME_ABOVE = 18.dp
 }
 
 /**
- * Classic GTK3 `GtkFrame` property group with subtle `1 dp` dividers between consecutive visible rows.
+ * Flat desktop settings group: a neutral [GroupHeading] with an optional right-aligned `Reset`
+ * link over a crisp `1 dp` bottom divider — no outer box around ordinary rows.
  */
 @Composable
 internal fun SettingsGroup(
     title: String,
     summary: String? = null,
+    onReset: (() -> Unit)? = null,
+    resetEnabled: Boolean = false,
+    resetLabel: String = "Reset",
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Spacer(Modifier.height(SettingsMetrics.GROUP_NAME_ABOVE))
-    DesktopGroupBox(
-        title = title,
-        itemSpacing = 0.dp,
-        trailing = trailing,
-    ) {
+    Column(Modifier.fillMaxWidth().padding(bottom = SettingsMetrics.GROUP_NAME_ABOVE)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawLine(
+                        color = DesktopTheme.borderSubtle,
+                        start = Offset(0f, size.height),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+                .padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.weight(1f)) {
+                GroupHeading(title)
+            }
+            if (trailing != null) {
+                trailing()
+            } else if (onReset != null && resetEnabled) {
+                DesktopTextAction(
+                    label = resetLabel,
+                    onClick = onReset,
+                    tone = DesktopTheme.accent,
+                    style = DesktopTheme.label,
+                    minHeight = 22.dp,
+                    chip = false,
+                    showUnderline = false,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                )
+            }
+        }
         if (!summary.isNullOrBlank()) {
             Text(
                 text = summary,
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.label,
-                modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 4.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
             )
         }
         SettingsGroupContainer(content)
     }
 }
 
+/** Recessed container reserved strictly for interactive visual studios (curves, maps, previews, ring). */
+@Composable
+internal fun SettingsStudioWell(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.groupSurface, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.borderSubtle, DesktopTheme.controlShape)
+            .padding(12.dp),
+        content = content,
+    )
+}
+
 @Composable
 private fun SettingsGroupContainer(content: @Composable () -> Unit) {
     val dividerOffsets = remember { mutableListOf<Float>() }
-    val dividerColor = DesktopTheme.borderSubtle
+    val dividerColor = DesktopTheme.borderSubtle.copy(alpha = 0.45f)
     androidx.compose.ui.layout.Layout(
         content = content,
         modifier = Modifier
@@ -333,36 +382,13 @@ internal fun SettingsCommand(
     }
 }
 
-/** One action inside [SettingsCommandRow], carrying its own hover-help [note]. */
+/** One action descriptor used by Backup actions. */
 internal data class SettingsCommandAction(
     val label: String,
     val note: String? = null,
     val variant: DesktopButtonVariant = DesktopButtonVariant.Secondary,
     val onClick: () -> Unit,
 )
-
-/**
- * **A horizontal row of related commands** (such as About's build actions or project links), wrapping
- * gracefully if the panel narrows while keeping each button's hover help and `DesktopButton` states.
- */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-internal fun SettingsCommandRow(
-    vararg actions: SettingsCommandAction,
-    spacing: Dp = 6.dp,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = spacing),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        actions.forEach { action ->
-            Box(Modifier.reportHelp(action.note)) {
-                DesktopButton(action.label, action.onClick, variant = action.variant, style = DesktopTheme.body)
-            }
-        }
-    }
-}
 
 /** Composition local feeding row descriptions to the Preferences footer help bar. */
 internal val LocalSettingsHelp = compositionLocalOf<MutableState<String>?> { null }
@@ -379,14 +405,6 @@ internal fun Modifier.reportHelp(note: String?): Modifier {
     return this
         .onPointerEvent(PointerEventType.Enter) { help.value = sentence }
         .onPointerEvent(PointerEventType.Exit) { if (help.value == sentence) help.value = "" }
-}
-
-/** A setting available only on the tablet build. */
-@Composable
-internal fun SettingsUnavailable(label: String, note: String) {
-    SettingsRow(label = label, note = note) {
-        Text("Tablet only", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-    }
 }
 
 /** Inline result message shown below a command row. */

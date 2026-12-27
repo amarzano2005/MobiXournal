@@ -369,12 +369,12 @@ class DesktopRingTest {
             "desktop/src/main/java/com/mobixournal/desktop/settings/RingSettings.kt",
         ).readText()
         assertTrue(
-            "the chooser must gate directly on the live pick",
-            source.contains("val faceIndex = picked") && source.contains("if (faceIndex != null && face != null)"),
+            "the ring studio uses the docked slot editor directly on the selected index",
+            source.contains("RingSlotEditor(") && source.contains("selectedIndex = selected"),
         )
         assertFalse(
-            "native popup chooser must not be wrapped in GlassPresence or rememberClosingValue",
-            source.contains("GlassPresence(") || source.contains("rememberClosingValue("),
+            "ring chooser must not be wrapped in GlassPopup, GlassPresence, or rememberClosingValue",
+            source.contains("GlassPopup(") || source.contains("GlassPresence(") || source.contains("rememberClosingValue("),
         )
     }
 

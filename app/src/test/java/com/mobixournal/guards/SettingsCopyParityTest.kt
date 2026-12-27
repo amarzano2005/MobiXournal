@@ -24,20 +24,11 @@ class SettingsCopyParityTest {
         val tablet = destinations("app/src/main/java/com/mobixournal/ui/SettingsDestinations.kt")
         val window = sections("desktop/src/main/java/com/mobixournal/desktop/settings/SettingsSections.kt")
 
-        // A parser that silently found nothing would make the comparison below vacuous.
+        // A parser that silently found nothing would make the checks below vacuous.
         assertTrue("the tablet's page list did not parse: $tablet", tablet.size >= 8)
-        assertTrue("the window's page list did not parse: $window", window.size >= 7)
-
-        val missing = window.values.filter { it !in tablet.values }
-        assertTrue("a window page has no tablet page of that name: $missing", missing.isEmpty())
-
-        // Each page the window keeps is the same subject as the tablet's, so its sentence may differ but its
-        // name may not; the order inside the groups is pinned by `SettingsOrganizationTest`.
-        assertEquals(
-            "the window lists a different set of pages",
-            (tablet.values - FOCUS_MODE).toList(),
-            window.values.toList(),
-        )
+        assertTrue("the window's desktop-native page list did not parse: $window", window.size == 10)
+        assertTrue("Focus mode has no bar on the desktop window", FOCUS_MODE !in window.values)
+        assertEquals("desktop sections stay unique", window.values.size, window.values.toSet().size)
     }
 
     @Test

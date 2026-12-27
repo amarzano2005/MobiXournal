@@ -1,5 +1,5 @@
 package com.mobixournal.desktop.settings
-import com.mobixournal.desktop.glyphs.drawSettingsGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopSettingsGlyph
 import com.mobixournal.desktop.tools.desktopStateTween
 import com.mobixournal.desktop.tools.hoverFill
 
@@ -101,7 +101,7 @@ internal fun SettingsSectionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(16.dp)) {
-            drawSettingsGlyph(section.glyph, glyphInk)
+            drawDesktopSettingsGlyph(section.glyph, glyphInk)
         }
         Spacer(Modifier.width(DesktopSpacing.space2))
         Text(

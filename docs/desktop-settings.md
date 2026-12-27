@@ -7,267 +7,86 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 ## What it is
 
-`Ctrl+,` or `F12` (or the toolbar Preferences button / menu bar row) opens the draggable Classic GTK3 **Preferences window** over a scrim with `4 dp` corners and opaque chrome (`DesktopTheme.settingsPanel`). It opens centred and drags by its title bar (clamped so it cannot leave the window; offset is not persisted), swallowing pointer/wheel events so nothing behind it inks or scrolls. Nested pickers use the same opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
+`Ctrl+,` or `F12` (or the toolbar Preferences button / menu bar row) opens the draggable Classic GTK3 **Preferences window** over a scrim with `4 dp` corners and opaque chrome (`DesktopTheme.settingsPanel`). It opens centred at up to `920 × 640 dp` and drags by its title bar (clamped inside the window; offset is not persisted), swallowing pointer/wheel events so nothing behind it inks or scrolls. Nested pickers use the same opaque [desktop popup recipe](interface-contract.md#1-material-three-classes-no-fourth).
 
-The index lists the tablet's **eight pages in three groups**, minus **Focus mode**, which the window has no bar for.
-The window's own index is therefore **seven sections**, in the three groups below.
+The window uses a desktop-native taxonomy independent of Android's mobile settings list. The window's own index is therefore **ten sections**, in the three groups below.
 
-- **Drafting** contains **Input**, **Canvas**, and **Palette & Ring**.
-- **Interface** contains **Appearance & Toolbars** and **Shortcuts**.
-- **System** contains **Files** and **About**.
+- **Input** contains **Stylus & Tablet**, **Wheel & Dial**, and **Palette & Ring**.
+- **Workspace** contains **Page & Paper**, **Shapes & Navigation**, **Appearance & Layout**, and **Shortcuts**.
+- **System** contains **Files & Backup**, **Audio**, and **About**.
 
-A page the tablet splits in two is one page here: **Palette & Ring** is its Colors and Ring, **Appearance & Toolbars** is its Appearance and Toolbars, and **Files** is its Documents and Storage plus the window's own **Audio** and **Backup** sections.
-Each page below is named as the index names it.
+The title bar shows a subtle count badge whenever settings differ from factory defaults (`N customized`), and the footer shows calm live status (`Changes apply immediately` or brief action confirmations) beside a secondary **Close** button.
 
-**About** (`AboutSettings.kt`) groups the **build** card (app icon, version `Version` → *1.7.2*, *Check for updates*, *Copy app details*), **project** door cards (*Report a problem* and *Suggest an idea* via `ProjectLinks` issue forms, plus *Open on GitHub*), and credits/licence. Desktop omits mobile-only Editor, Gestures, and Storage pages; each page uses aligned rows (`SettingsRows.kt`) capped at `600 dp`.
+Groups use flat neutral headings (`GroupHeading`, `13 sp` Medium, never a fold) with a right-aligned **Reset** link (shown only when modified) over a crisp `1 dp` bottom divider. Recessed `SettingsStudioWell` containers (`groupSurface` with `borderSubtle` outline and `4 dp` corners) are reserved strictly for interactive visual studios (pressure curve, active area map, radial ring editor, default sheet preview, dial status banner, and about card).
 
-Settings groups use Classic GTK3 `DesktopGroupBox` containers ([desktop-controls.md](desktop-controls.md)): a neutral inset heading (`13 sp` Medium, never a fold) with `4 dp` corners and `borderSubtle` outline. The modal pairs a full-height navigation sidebar (header, search field, desktop section glyphs) with a unified content header and slim `DesktopScrollbars`.
+The sidebar (`216 dp`) carries the **search field** (`Ctrl+F` focuses it while Preferences is open). Typing searches across all ten sections at once, dimming non-matching sidebar rows while rendering matching controls inline with **Open section →** links. Clearing with `×` or `Esc` restores the active section.
 
-The selected section in the sidebar is marked **once**: a quiet `activeSlot` fill with an accented glyph and primary ink label, without a left edge stripe or underline.
+## Grammar and controls
 
-The sidebar header carries the unified **search field** on its `panelField` fill with `borderStrong` and the accent border while focused; a section stays in the list when its title, summary, aliases or commands match, and the filter stays active while browsing results until cleared with `×` or `Esc`. Queries match all words, including area names; results and fallback pages follow the visible index order. It is deliberately not focused on opening so shortcuts remain available until clicked.
+Every page uses one consistent desktop grammar capped at `660 dp`:
 
-The panel remembers its last visited section for the current window. A caller can still explicitly
-request a section, such as **Stylus** from the pen menu. Switching sections starts the content at its heading; both navigation and content have themed scrollbars for longer lists.
+- **Toggles** use left-aligned flat square checkboxes (`SettingsCheckRow`); the whole row is the hit target.
+- **Short mutually exclusive choices** (2–3 options) use a recessed segmented control (`SettingsSegmentedRow`).
+- **Longer or dynamic lists** use a Classic GTK3 combo box (`SettingsChoiceRow` / `SettingsSelect`).
+- **Numeric ranges** use a compact slider paired with a recessed `58 dp` tabular readout box (`SettingsFullSliderRow`).
+- **Readouts** end in tabular ink values with no control.
+- **Commands** use `DesktopButton` (`Secondary` or `DestructiveOutline`).
 
-### Labels and explanations
+Every stored answer lives in `DesktopSettings` (`%APPDATA%\MobiXournal\desktop.properties`), is written immediately on change, and is restored on launch.
 
-Rows keep a 40 dp minimum height, the name and its note on the left and the control at the right edge hugging its
-own words — not a fixed share of the row, which wrapped a note beside a small checkbox. Explanations are
-visible beneath their labels, up to two lines; the hover footer remains available for the complete sentence. Each page starts with its unified header title and summary, while the sidebar footer shows the full sentence on pointer hover. A **group** may carry one summary sentence (`Pen palette`) under its neutral heading. Rows sit inside the group's `8 dp` `groupSurface` container with automatic `1 dp` dividers between consecutive rows.
+## Input
 
-### The page's grammar
+### Stylus & Tablet
 
-One rule per kind of thing, so a reader can tell an answer from an action at a glance:
+- **Pressure**: `Pressure sensitivity` (`tablet.pressureEnabled`), a compact preset selector (`+ New`, `Rename`, `Delete` with inline name editor), a live **Pressure curve** studio (`PressureCurve.penFactor` graph plus tapered stroke preview), and `Minimum pressure` / `Pressure multiplier` sliders. Moving a slider updates the active preset live.
+- **Hardware & stream**: `Pen stream` (`Automatic` / `Wintab` / `Windows Ink`), `Stroke precision` (`Economy` / `Balanced` / `High` / `Maximum`), and `Active device` status with **Reconnect**.
+- **Active area**: `Mapped surface` (`Full` / `Tablet`); when `Tablet` is selected, a live proportional tablet map previews the centered rectangle beside `Width`, `Height`, and `Aspect lock`.
 
-- a **value** uses a compact `DesktopSlider` row (`SettingsFullSliderRow`: label and note on the left, horizontal track + tabular readout on the right, stacking cleanly below `420 dp`), or `DesktopSpinBox` where exact stepping applies;
-- a **choice** uses `DesktopComboBox` (`SettingsChoiceRow`: `Stream`, `Theme`, `Toolbar layout`, `Microphone`, `Output`); format cards under `Documents` use `4 dp` schematic tiles (`SettingsAdaptiveGrid` + `SettingsSchematicTile`);
-- **Presets** (`StylusPresetCarousel`) display single-bordered preset chips with inline pencil (`Rename`) and `×` (`Delete`, omitted on the factory `Default` preset) icon actions inside each chip, a `+ New` button on the presets header, and compact `Save`/`Cancel` buttons on the inline name editor (shared with the `PenParametersModal`);
-- a **toggle** uses a flat square checkbox (`SettingsCheckRow`), and the whole row is the hit area — no mobile pill switches;
-- a **readout** ends in a word or a number with no control at all, at the row's own inset so its small type sits
-  on the labels' column (`Version` → *1.7.2*);
-- a **command** is the window's **secondary button**, its own inset landing the label on the rows' column
-  (`Export settings…`, `SettingsCommand`). The reset footer follows the
-  [shared reset rule](interface-contract.md#settings-reset-actions).
+### Wheel & Dial
 
-A **destructive** mark is never a command row: it is a red glyph on the thing it destroys — the × on a pen
-preset — because "delete which one?" is a question a row at the bottom of a list cannot answer.
+- Top status well reporting the active dial/wheel channel and registered tool count.
+- **Windows radial menu**: six-tile visual strip (`Zoom`, `Pen size`, `Scroll`, `Undo / Redo`, `Tools`, `Pages`) synchronized with `Default mode (on launch)`. Selecting a tool sets the launch default without overriding the active Windows radial tool mid-session.
+- **Behavior**: `Default mode (on launch)`, `Button click`, `Zoom anchor` (`Cursor` / `Center`), `Sensitivity`, `Invert rotation`, and `Haptic detents`.
 
-A row that has a mechanism behind it is a real control and changes the open window the moment it is
-clicked. A row the window cannot answer is **drawn and disabled with one sentence saying what is
-missing** — never invented and never silently dropped, because a list that pretends a setting does not
-exist is how the two shells drifted apart in the first place. The rule for a live row is the one the
-section lives by: **a hook, a key, and a test** (`DesktopSettingsTest`, `DesktopSettingsStyleTest`).
+### Palette & Ring
 
-Every stored answer lives in `DesktopSettings` (`%APPDATA%\MobiXournal\desktop.properties`), is written
-the moment the row is clicked, and is read back by the next window — a setting that only reached Compose
-state would look right until the next launch.
+- **Color palettes**: a single group with a `Pen` / `Highlighter` segmented switcher, left-aligned drag grips, inline hex/color editing (`ColourPickerPanel`), `+ Add color`, and per-palette reset.
+- **Pen-tip ring**: a two-column studio with the interactive ring canvas on the left and a docked **Slot editor** on the right (`Tools` / `Colors` / `Widths`, item picker, `+ Add slot`, `Remove slot`) — no detached floating popup.
+- **Shortcut**: the summon key bound to `ShellCommand.RADIAL_HUD`.
 
-## Appearance & Toolbars, the appearance — the tone and the status bar
+## Workspace
 
-**Theme** (`interface.theme`) is the window's tone — **System**, **Dark** or **Light**, System when the file says nothing: the window asks Windows' own *Choose your mode* once, and a host that cannot be asked is dark.
-One flag decides every colour in `DesktopTheme`, so desk, bands, ink and rims turn over together.
-Under **Appearance & Toolbars**, display controls and status readouts have separate groups:
+### Page & Paper
 
-- **Full screen** (`F11`, or the row's checkbox). The window takes the whole screen through its own
-  placement (`FullScreenMode`), and gives it back to the placement it had. Deliberately **not stored**: a
-  window opens as a window, and a file that remembered "full screen" would take the desk from a
-  double-click.
-- **Target rate** — 60, 90, 120 or 144 Hz (`display.targetHz`, default 120), and the row **exists only
-  while the window is full screen**. A refresh rate is the panel's mode, not something a window can apply
-  to itself, so offering it windowed would be exactly the dead setting this section exists to avoid. While
-  full screen, choosing a rate asks the display again without leaving and re-entering the mode.
-- **Display** reports the actual refresh rate in its group. **Frame time** (`display.frameTime`, default `false`) and the painting readout live under **Status bar**.
+A two-column **Default sheet studio** inside `SettingsStudioWell`: live proportional paper preview, orientation toggle, and tabular size readout on the left; `Unit` (`mm` / `cm` / `in` / `pt`), format chips, paper ruling tiles, inline paper tint dots with an **inline** custom color picker, rule spacing, and quick-size step on the right.
 
-`DesktopDisplay.kt` is that conversation with the platform, and its rule is the refusal: a laptop panel
-has no 144 Hz mode and a remote session refuses every mode change, so `requestRefresh` answers `false`,
-changes nothing, and the status bar keeps reporting the true rate — a target that read back as applied
-would make the readout the one line in the window that lies. The mode is matched on the display's **own
-resolution and bit depth** and on the **exact** rate: a 90 Hz target answered with 60 Hz is a setting that
-did nothing while looking applied — one row that did not happen, not an error dialog.
+### Shapes & Navigation
 
-Nothing in the window writes the display's mode except a full-screen request, and leaving full screen (or
-closing the window) puts the panel's previous mode back.
+- **Shape recognition**: `Snap when` (`Off` / `On lift` / `On hold`) and conditional `Recognition sensitivity`.
+- **Geometry defaults**: left-aligned `Snap to grid`, `Default proportion lock` (`Locked` / `Unlocked`), `Default triangle`, and `Default trapezoid` with **Customize angles…** opening the unified Scalene dialog when scalene is selected.
+- **Zoom & scrolling**: `Zoom on open` (`Automatic`, `Fit page`, `Fit width`, `Free zoom`), `Wheel & dial zoom step`, `Keyboard zoom step`, `Smooth scrolling`, `Scroll distance`, and conditional `Scroll fluidity`.
 
-## Shortcuts — the key table, as a page
+### Appearance & Layout
 
-Every command the window has is a row: the tools (their slot's key), and the shell's own commands (open, save,
-save as, export, the clipboard, pages, zoom, full screen, Settings) — **sorted into families** in the strips' own
-order (`ShortcutFamilies`: switches, ink, selection and text, shapes, STEM, guides, document — including `New notebook` `Ctrl+N` beside `Open` `Ctrl+O` — editing, view, the pen) and
-**searchable** by name, by the chord the window holds or by the tool a key picks. Each group is a **heading over
-its rows** and nothing else: no separate *Detect* row, and no group that repeats its own name as a row.
+- **Theme**: three clickable preview cards (`System`, `Classic Dark`, `Classic Light`).
+- **Toolbar & panels**: two schematic cards for `Toolbar layout` (`2-row Classic` / `1-row Compact`), `Pages sidebar` (`Auto` / `Always` / `Never`), and `Inspector panel` (`Auto` / `Never`, controlling `interface.inspectorPolicy`). The obsolete toolbar button reorder list has been removed because the Classic GTK3 horizontal toolbar defines fixed layouts.
+- **Display & diagnostics**: `Full-screen target rate` (always editable, reporting the current detected refresh rate) and `Show frame time in status bar` with a live paint-time readout when enabled.
 
-**Specific parts have rows.** The three circuit slots pick their part from a palette; every part of the three
-families has a row under its own slot (*Resistor*, *LED*, *XOR gate*), **unbound** until a key is pressed into
-it, as the tablet's per-tool fields start — and such a key picks the family's slot **and** arms the part.
+### Shortcuts
 
-Renaming is **click the row, then press the key**: the row lights with *Press a key…*, and the next press this
-table has a name for is bound to it. The press is the **window's** — the arm is `DesktopSettingsState.armedShortcut`,
-read by `DesktopShellState.onKey` before any focusable row sees it, which is what used to fail. `Esc` puts the
-waiting row away, clicking into the search field does too, and neither touches the table.
+Category filter bar (`All`, `Tools`, `View`, `Document`, `Edit`, `Modified`), **Reset all keys**, a single-occurrence conflict notice banner when a key is displaced or refused, inline toggle variant choosers for `Toggle eraser` and `Toggle selection`, and per-row **Reset** / **Clear** actions. Click a binding to arm capture; press `Esc` to cancel.
 
-The rule is **one key, one command** and it is `ShortcutKeys.bind`'s (in `mobix-core`): the key's previous
-holder loses it, and the conflict line names the command that did — a key is never silently stolen. A stored
-row whose value is `ShortcutKeys.UNBOUND` (`-`) is a command that deliberately has no key, so a displaced row
-cannot find its factory key again at the next start. **Restore to defaults** writes nothing at all, which is the
-same statement: the factory table is every row that is not in the file. A conflict is reported in a **Binding**
-card above the groups, and only while it is the last thing that happened — it is an answer, not a section.
+## System
 
-`interface.shortcuts` holds only the rows that **differ** from the factory ones, as `id:key` pairs, so a build
-that adds a command ships it with its own key instead of with none. The key a press makes is `ShortcutTable.name`'s
-(`Ctrl+Shift+S`, `PageDown`, `Space`) — the same string the pill prints, the file stores and the row shows — and
-`ShortcutTable.entries` is the one list the page draws and the keyboard resolves through. The codec, the conflict
-rule and the reset are the tablet's too; the defaults are not, because a phone's commands are not a window's.
+### Files & Backup
 
-### Toggle — the switch keys
+- **New documents**: `.mobix` (recommended) vs `.xopp` schematic cards, `Embed PDF backgrounds`, `Save automatically`, and `Default location`.
+- **Settings backup & reset**: aligned rows for **Export settings…**, **Import settings…**, and **Reset all settings…** (destructive outline opening a centered confirmation dialog while leaving notebooks intact). Backup export/import uses `DesktopSettingsBackup` wholesale restore.
 
-The page **leads with a Tool toggles group**, before the two tables: three commands (`Toggle eraser`,
-`Toggle hand`, `Toggle selection`) that behave like a stylus button rather than like a tool's slot. A
-press picks the tool, and the next press puts back the tool that was in hand — `Alt+E` the eraser,
-`Alt+H` the hand, `Alt+S` the selection. The rule is `ToolToggle`'s, as a pure function: the eraser
-and the selection are **families of two** on the page (partial and whole-stroke, rectangle and loop),
-so a press while *either* member is in hand already counts as "there" and goes back rather than jumping
-to the sibling. A last tool that is itself in the family cannot be the answer, so the pen is.
+### Audio
 
-Which member a press **picks** is a choice, answered **in the toggle's own row** — *Partial / Whole stroke*
-beside `Toggle eraser`, *Lasso / Marquee* beside `Toggle selection` — and stored as `interface.toggleEraser`
-and `interface.toggleSelection`. The hand has no siblings, so its row is alone. Under **Canvas**,
-**Sensitivity** (`figure.recognizeSensitivity`, `0.6×–1.4×`, default `1.0×`) scales `ShapeRecognizer`
-tolerances when `Snap when` is active.
+Dedicated top-level section with `Microphone` and `Output` device selectors (falling back cleanly to **System default** if a saved device disappears), a live **Test mic** monitor (`DesktopMicMonitor`) driving the level meter inside Settings without writing a file, recording format/folder readouts, and conditional external export controls when `Save separate audio` is enabled.
 
-The bindings the table does **not** own stay in `DesktopKeys.unlistedCommand`: `=` arriving as `Shift+0` on an
-Italian keyboard, the keypad's `+`/`-`, `Backspace` beside `Delete`, and the arrows beside the page keys. They
-are not rows, so they are not remappable.
+### About
 
-## Input — the tablet's own page
-
-Under **Input**, in two groups — the pen's **Pressure** (whether a press changes the
-width, and the preset that names its two numbers followed by those numbers) and the **Active area** the device
-reads — because the hand decides how hard it presses while the device decides how far that hand travels:
-
-- **Pressure → Stream** (`tablet.penStream`): *Automatic* tries Wintab — the driver's `Wintab32.dll`, whose
-  packets carry the pressure at the tablet's own rate — and falls back to Windows Ink, which walks the
-  digitizer list with `GetPointerPenInfo`; *Windows Ink* skips the driver library, for a pen whose Wintab
-  reports a contact the pointer stream reports better. The choice **reopens the readers** with the next
-  frame (`DesktopTablet.open` is keyed on it), so a switch is never a stroke that jumps half way through
-  one, and the status bar keeps naming the stream actually open — a preference this host cannot honour
-  says so instead of looking applied.
-- **Pressure → Pressure sensitivity** (`tablet.pressureEnabled`, on by default), then **Minimum pressure**
-  (`tablet.minimumPressure`) and **Pressure multiplier** (`tablet.pressureMultiplier`): the tablet's Stylus rows, and
-  the two numbers of desktop Xournal++'s own filter (`docs/stylus.md`). The floor is the thinnest line a
-  light press can draw, the multiplier how far above 1.00 a light writer reaches the full width; both belong
-  to the **preset in use** and are read by the same shared filter the phone and the desktop vector painter
-  use, so a stroke is the same width on either shell. A `tablet.pressureExponent` written by an earlier
-  build is **ignored**: the row is gone and so is the shaping, because a knob no surface shows is a
-  difference nobody can see between the phone's widths and the window's. With sensitivity **off** every
-  stroke is drawn at its
-  set width and the sliders show their stored values. The surface's hamburger menu offers **Pen parameters…**,
-  opening the floating `PenParametersModal` with those same drawing rows, presets (`DesktopDialogFrame`),
-  and a `DestructiveOutline` **Restore defaults** action so they can be tuned mid-drawing without opening
-  full Settings — the stream itself remains on the Settings page only, since which driver is open is not
-  a fact about the stroke being made.
-- **Pressure → Presets** — named pairs as single-bordered `28 dp` chips on the `4 dp` corner (`borderStrong` at rest, accent border with `14%` wash when active; [§6](interface-contract.md#6-states-five-all-of-them-drawn)). One click applies it (`tablet.penPresets`, `tablet.selectedPenPreset`), the inline pencil icon renames that preset in place, a **red ×** removes it when more than one exists, and `+ New` opens the name field (`DesktopTextField`). Moving a slider edits the active preset's values.
-- **Stroke precision** uses the [same four levels as Android](gestures.md#stroke-smoothing). **Restore to defaults** in **Pressure curve** restores the floor and multiplier (0.05 and 1.00×).
-- **Active area → Mapped surface** (`tablet.activeArea`): *Full* is the driver's own **system context**, the
-  surface every other program on the machine sees, and it is what the window has always read. *Tablet* maps
-  a **centred rectangle** of that surface onto the window's client area instead, so a small movement of the
-  hand covers the page.
-- **Width** and **Height** (`tablet.areaWidthPct`, `tablet.areaHeightPct`, 10…100 %) and **Aspect lock**
-  (`tablet.aspectLock`, on by default). The percentages are of the **surface**, not millimetres, because the
-  driver declares its axes in counts and no physical size this shell can trust — and both spans being
-  percentages is what makes the lock one line of arithmetic: an equal pair *is* the tablet's own shape, so
-  the lock moves the height with the width. A *Tablet* area grown to 100 % on both axes is the whole
-  surface, and the reader takes the system context rather than opening a second one for the same rectangle.
-
-The mechanism is a real context of the window's own: `TabletAreaMap` turns the rectangle into the driver's
-`lcInOrg`/`lcInExt` (the device axes, `DVC_X`/`DVC_Y`) and the client area into `lcOut`, with
-`CXO_SYSTEM` cleared — a screen-mapped context would ignore every field. A driver that declares no usable
-axis, or a context it refuses to open, **keeps the system context** rather than leaving a dead pen.
-
-## Palette & Ring, the ring — what each face holds
-
-Under **Palette & Ring**, beside the palette's own rows ([colours.md](colours.md)): **the ring as it is drawn at the pen** — one glass disc, the same faces in
-the same order — not a list of rows, so the page answers *what does my ring look like*. **Clicking a face**
-opens its chooser, the three families the ring can hold, each with every answer it has: **Colours** (the
-palette's swatches, the custom HEX one included), **Tools** (every tool the window puts in hand, from the pen
-to a logic gate) and **Widths** (the pen's three slots, each marked by a dot as thick as its stroke). *Remove this position* leaves the ring. The first pick
-**pins** it — an untouched ring is *automatic*: the palette's first five colours, the widths and the six tools
-(Line, Lasso, Marquee, Highlighter, Eraser, Pen), following the palette — and **Restore to defaults** brings that back. Sixteen faces at most, stored as one line
-(`ring.slots`: `c:` a colour, `w:` a width, `t:` a tool); a ring with no faces does not open. **Key** is the
-Shortcuts table's *Ring at the pen* row, under the group **Shortcut**, armed from here — the waiting row
-wears the key chip's own box rimmed in the accent, and the chooser opens beside the disc, moved back until it
-fits the panel rather than off its edge. There is no *side button* row: on a PC a pen's buttons arrive as
-keyboard keys, so the key is the whole door.
-
-## Appearance & Toolbars — toolbar layout and button order
-
-Under **Appearance & Toolbars**, two groups configure the horizontal Classic GTK3 toolbar (`DesktopToolbar.kt`):
-
-- **Toolbar → Toolbar layout** (`interface.toolbarLayout`): **2-row classic** (default, separating file/page controls from tools and context-swapping ink/text controls) or **1-row compact** (merged single band). There is no vertical left tool rail.
-- **Buttons**: one row per **slot** with a drag handle (plus keyboard arrow stepping) and **Insert image** (`interface.imageAfter`), driving `DesktopSettingsState.toolGroups`. Users can **Add divider**, drag-reorder, or **Remove** dividers (`DIV_*` / `NO_DIVIDERS` in `toolOrder`). **Restore to defaults** restores slot order, dividers, and Insert image placement.
-
-## Canvas, the figures — a width of their own
-
-Under **Canvas**: the **preset** (the tablet's three S/M/L slots, `PenPalette.DEFAULT_WIDTHS`) and a
-**slider** for anything between them (`figures.width`). A figure has no **taper** — it is one width — and
-the pen's pressure filters that width ([stack.md](stack.md), one width source), so this value is the base a
-rectangle, an arrow or a circuit is stroked with, and it is why a figure can match a light pen stroke
-instead of the pen's widest slot. A table's card carries the weight its box was dragged at, and prints it
-before Place; a **plot** comes from its card, which reads no pressure, so it keeps this value verbatim. The pen's own widths stay in
-the strip's colour capsule, per tool. **Snap to grid** aligns the endpoints of new figures and circuit parts to the page ruling. Pins take priority.
-
-The page also carries the two figures whose shape a drag does not fully say: a **triangle**'s kind
-(equilateral, right-angled, isosceles, scalene) and a **trapezoid**'s (isosceles, right-angled, scalene),
-with the angles a scalene one is built from (`figure.*`, read and written by `FigureSettings`). They are the
-tablet's own four and three, so a figure is the same on both shells; the rows only appear where they apply
-(the scalene's angles are not shown for an equilateral triangle).
-
-## Files, documents — the container a new file is born as
-
-Under **Files**: **New document** (`documents.format`) is the tablet's three-way choice: **`.mobix`**
-keeps figures and tables as recipes, **`.xopp`** is a plain gzip document for desktop Xournal++, and
-**zipped `.xopp`** carries its attachments inside one file. The tab a new document opens in is written as
-that container, and its proposed name carries the same suffix (`Untitled 1.mobix`), so the first save writes
-what the setting promised. **Save As** still switches either way, and an opened document keeps its own
-format whatever this row says (`docs/mobix-format.md`).
-
-## Files, audio — the microphone and the output
-
-Under **Audio**, **Microphone** (`audio.inputDevice`) and **Output** (`audio.outputDevice`) are the devices
-this machine has, by the platform's own names, with **System default** as the first answer — the answer a
-fresh install has, stored as the *absence* of the key rather than as an empty name. The list is read again
-every time the page opens, because a headset can be plugged in while the window runs.
-
-A name that is **no longer on the machine** drops to the system default, in the store as well; the recorder and
-player fall back to default if a device disappears mid-session (`DesktopAudioDevices.kt`, `chooseDevice`).
-
-**Outside the app**: **Save separate audio** (`audio.saveExternally`) and its **folder** (`audio.exportFolder`,
-changed with the row's secondary **Choose…**/**Change…** button rather than by clicking the row)
-copy takes externally on completion while keeping them in the document. **Input level** monitors the microphone.
-
-## Canvas, navigation — zoom stepping and smooth scrolling
-
-Under **Canvas**: document opening (`interface.fitOnOpen`, **Fit width** by default — a document opens at
-100 %, its width filling the window), the sidebar policy (`interface.sidebarPolicy`), and canvas navigation feel:
-
-- **Zoom step**: **Wheel & dial rate** (`navigation.zoomStepWheel`, 2…30%, default 12%) sets the exponential zoom
-  factor per mouse wheel notch (`Ctrl + wheel`) or dial click; **Keyboard shortcut step**
-  (`navigation.zoomStepKeyboard`, 5…75%, default 25%) sets the scaling factor for `Ctrl +` and `Ctrl -`. Both
-  rates are bounded by the window's limits — **25 % … 3 200 % of the 100 % scale** (`Viewport.MIN_ZOOM`/
-  `MAX_ZOOM`), so the readout reaches those two numbers on any page.
-- **Scrolling**: **Smooth scrolling** (`navigation.smoothScroll`, on by default) glides between wheel notches with
-  an immediate lead response followed by exponential decay; **Scroll distance** (`navigation.scrollStepDp`,
-  16…160 dp, default 64 dp) sets travel per notch, and **Scroll fluidity** (`navigation.scrollFluidity`, 10…90%,
-  default 60%) balances responsiveness and glide. **Restore to defaults** at the end of **Zoom steps & scrolling** restores the values in that group.
-
-## Files, backup — the settings, in a file
-
-Under **Files**: **Export settings…** writes every choice in `desktop.properties` to a file with a stamp
-(`backup.format` / `backup.version`), and **Import settings…** reads one back (`DesktopSettingsBackup`). The
-import is **wholesale**: a backup is a configuration, so a key it does not carry is a key that was not set
-when it was written. A file that is not a backup, or one written by a newer build, is **refused with its
-reason** and nothing changes — the sentence appears under the rows, not in a dialog. A successful import re-reads the inks and palette live. **Export**, **Import**, and **Reset all settings…** share equal height and stack when narrow. Backup and reset notices clear mutually in `DesktopSettingsState` so stale feedback never lingers; the global reset opens a centred Classic GTK3 confirmation dialog leaving notebook files intact.
-
-## About
-
-Under **About** (`AboutSettings.kt`), the build card places app identity and version on the left with **Check for updates**, **Copy app details**, and the version/clipboard status line right-aligned beside it. Under **Canvas → Default sheet** (`DesktopPageSettingsStudio.kt`), an open preview stage (`mm | in | pt`, preset tints plus `+` custom tint) pairs with format, tinted paper tiles, `1..10 mm` + `Custom…` rule spacing, `25 / 50 / 100 mm` + `Custom…` quick-size step, and an outlined danger `Restore to defaults` footer.
+Compact `SettingsStudioWell` build card (brand icon, `MobiXournal Desktop`, `Version` → *1.7.2* badge, **Check for updates**, **Copy diagnostics**), **Feedback & source** cards (`Report a problem`, `Suggest an idea`, `Open on GitHub`), and credits/license (`NeXopp`, `Xournal++ (.xopp)`, `GNU GPL v2 or later`).

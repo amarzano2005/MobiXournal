@@ -115,13 +115,13 @@ class ToolToggleTest {
     @Test
     fun `settings remember the last section and explicit callers can still pick Stylus`() {
         val policy = DesktopSettingsState(DesktopSettings(file("sections.properties")))
-        policy.openAt(DesktopSettingSection.WORKSPACE)
+        policy.openAt(DesktopSettingSection.APPEARANCE)
         policy.close()
 
         policy.openAt()
-        assertEquals(DesktopSettingSection.WORKSPACE, policy.section)
+        assertEquals(DesktopSettingSection.APPEARANCE, policy.section)
         assertTrue(policy.open)
-        policy.openAt(DesktopSettingSection.INPUT)
-        assertEquals(DesktopSettingSection.INPUT, policy.section)
+        policy.openAt(DesktopSettingSection.STYLUS)
+        assertEquals(DesktopSettingSection.STYLUS, policy.section)
     }
 }

@@ -128,4 +128,37 @@ class DesktopAudioSettingsTest {
             chooseDevice("Studio Mic", available),
         )
     }
+
+    @Test
+    fun `mic monitor starts reads peak level and stops cleanly`() {
+        var stopped = false
+        val fakeLine = object : com.mobixournal.desktop.audio.CaptureLine {
+            private var emitted = false
+            override fun start() {}
+            override fun read(buffer: ByteArray): Int {
+                if (emitted) {
+                    Thread.sleep(5)
+                    return 0
+                }
+                emitted = true
+                // 16384 in little-endian 16-bit PCM = 0.5 peak
+                buffer[0] = 0x00
+                buffer[1] = 0x40
+                return 2
+            }
+            override fun stop() { stopped = true }
+            override fun close() {}
+        }
+        val monitor = com.mobixournal.desktop.audio.DesktopMicMonitor { _, _, _ -> fakeLine }
+        org.junit.Assert.assertTrue(monitor.start(null))
+        val deadline = System.currentTimeMillis() + 1_000
+        while (monitor.level < 0.4f && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+        org.junit.Assert.assertTrue("expected peak near 0.5, got ${monitor.level}", monitor.level in 0.49f..0.51f)
+        monitor.stop()
+        org.junit.Assert.assertTrue(stopped)
+        org.junit.Assert.assertFalse(monitor.active)
+        assertEquals(0f, monitor.level, 0.0001f)
+    }
 }

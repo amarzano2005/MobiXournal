@@ -1,19 +1,12 @@
 package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.tools.SmoothExpandVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
@@ -32,41 +25,47 @@ internal fun BackupSettings(policy: DesktopSettingsState) {
 
 @Composable
 internal fun BackupActions(onExport: () -> Unit, onImport: () -> Unit, onReset: () -> Unit, notice: String? = null) {
-    SettingsGroup("Backup & reset") {
-        val actions = listOf(
-            SettingsCommandAction("Export", "Save all settings to a backup file.", onClick = onExport),
-            SettingsCommandAction("Import", "Restore settings from a backup file.", onClick = onImport),
-            SettingsCommandAction("Reset all settings…", variant = DesktopButtonVariant.DestructiveOutline, onClick = onReset),
-        )
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp)) {
-            if (maxWidth >= 440.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    actions.forEach { action ->
-                        BackupButton(action, Modifier.weight(1f))
-                    }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    actions.forEach { action ->
-                        BackupButton(action, Modifier.fillMaxWidth())
-                    }
-                }
-            }
+    SettingsGroup("Settings backup & reset") {
+        SettingsRow(
+            label = "Export settings",
+            note = "Save a portable backup file with your preferences, palettes, and shortcuts.",
+        ) {
+            DesktopButton(
+                label = "Export settings…",
+                variant = DesktopButtonVariant.Secondary,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                style = DesktopTheme.label,
+                onClick = onExport,
+            )
+        }
+        SettingsRow(
+            label = "Import settings",
+            note = "Replace current desktop settings from an exported backup file.",
+        ) {
+            DesktopButton(
+                label = "Import settings…",
+                variant = DesktopButtonVariant.Secondary,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                style = DesktopTheme.label,
+                onClick = onImport,
+            )
+        }
+        SettingsRow(
+            label = "Reset all settings",
+            note = "Restore every preference on this device to factory defaults. Notebooks stay intact.",
+        ) {
+            DesktopButton(
+                label = "Reset all settings…",
+                variant = DesktopButtonVariant.DestructiveOutline,
+                minHeight = SettingsMetrics.CONTROL_HEIGHT,
+                style = DesktopTheme.label,
+                onClick = onReset,
+            )
         }
         SmoothExpandVisibility(visible = notice != null) {
             notice?.let { SettingsAnswer(it) }
         }
     }
-}
-
-@Composable
-private fun BackupButton(action: SettingsCommandAction, modifier: Modifier) {
-    DesktopButton(
-        label = action.label,
-        onClick = action.onClick,
-        variant = action.variant,
-        modifier = modifier.reportHelp(action.note),
-    )
 }
 
 @Composable

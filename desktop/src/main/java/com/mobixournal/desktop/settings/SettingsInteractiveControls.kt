@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.tools.desktopStateTween
+import com.mobixournal.desktop.tools.gtkBevelBorder
 import com.mobixournal.desktop.tools.hoverFill
 
 import androidx.compose.animation.animateColorAsState
@@ -29,9 +30,93 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected as selectedSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/**
+ * Recessed GTK segmented control well for 2–4 short mutually exclusive choices.
+ */
+@Composable
+internal fun <T> SettingsSegmentedControl(
+    options: List<T>,
+    selected: T,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .height(SettingsMetrics.CONTROL_HEIGHT)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (option in options) {
+            val active = option == selected
+            Box(
+                modifier = Modifier
+                    .height(22.dp)
+                    .clip(DesktopTheme.controlShape)
+                    .then(
+                        if (active) {
+                            Modifier
+                                .background(DesktopTheme.control, DesktopTheme.controlShape)
+                                .gtkBevelBorder(
+                                    border = DesktopTheme.border,
+                                    bevelHighlight = DesktopTheme.bevelHighlight,
+                                    cornerRadius = DesktopTheme.controlRadius,
+                                )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics { selectedSemantics = active }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(option) },
+                    )
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = optionLabel(option),
+                    color = if (active) DesktopTheme.ink else DesktopTheme.inkSecondary,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+/** A settings row pairing a label/note on the left with [SettingsSegmentedControl] on the right. */
+@Composable
+internal fun <T> SettingsSegmentedRow(
+    label: String,
+    note: String? = null,
+    options: List<T>,
+    selected: T,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    SettingsRow(label = label, note = note) {
+        SettingsSegmentedControl(
+            options = options,
+            selected = selected,
+            optionLabel = optionLabel,
+            onSelect = onSelect,
+        )
+    }
+}
 
 /**
  * A **choice**, as a settings row: the name and its sentence at the left, the window's select at the right.
@@ -94,7 +179,7 @@ internal fun SettingsFullSliderRow(
                 }
                 Spacer(Modifier.width(DesktopSpacing.space4))
                 Row(
-                    modifier = Modifier.width(232.dp),
+                    modifier = Modifier.width(226.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SettingsSliderTrack(
@@ -106,15 +191,24 @@ internal fun SettingsFullSliderRow(
                         onValue = onValue,
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.width(DesktopSpacing.space3))
-                    Text(
-                        readout,
-                        color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
-                        style = DesktopTheme.numeric,
-                        maxLines = 1,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier.width(44.dp),
-                    )
+                    Spacer(Modifier.width(DesktopSpacing.space2))
+                    Box(
+                        modifier = Modifier
+                            .width(58.dp)
+                            .height(26.dp)
+                            .clip(DesktopTheme.controlShape)
+                            .background(DesktopTheme.panelField, DesktopTheme.controlShape)
+                            .border(1.dp, DesktopTheme.border, DesktopTheme.controlShape)
+                            .padding(horizontal = 7.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Text(
+                            readout,
+                            color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted,
+                            style = DesktopTheme.numeric,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         } else {
