@@ -247,9 +247,9 @@ class DesktopTab(
         private set
 
     init {
-        if (recoveredFrom != null || unsaved) {
-            // The snapshot is newer than the file it stands for, and a new page has no file at all, so
-            // both start with unpublished work.
+        if (recoveredFrom != null || unsaved || document.mergeNote != null) {
+            // The snapshot is newer than the file it stands for, and a new page or merged conflict copy
+            // has unpublished work.
             savePoint = NO_SAVE_POINT
             isDirty = true
         }
@@ -498,6 +498,7 @@ class DesktopTab(
         staged.close()
         if (!keepsModel) document = DocumentLoader.load(target).also { it.audioStore = audioStore }
         unsaved = false
+        document.mergeNote = null
         // The closed archive's pages are what the old steps would restore; after a save the file is the
         // new baseline, so the history starts here and the save point moves with it.
         forgetHistory()
@@ -512,6 +513,7 @@ class DesktopTab(
             com.mobixournal.desktop.audio.DesktopAudioSession.rehome(oldKey, key)
             title = reloaded.file.name
             unsaved = false
+            document.mergeNote = null
         }
         forgetHistory(dirty)
     }
@@ -530,6 +532,7 @@ class DesktopTab(
         }
         unsaved = false
         pendingAudio = false
+        document.mergeNote = null
         // **The steps stay.** A save over the tab's own file does not close the document the history's
         // snapshots describe, so there is nothing to forget: the file now holds the state the history is at,
         // and moving the *save point* there is exactly what makes the tab clean while `Ctrl+Z` keeps working.

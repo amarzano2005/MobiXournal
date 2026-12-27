@@ -92,7 +92,11 @@ class DesktopDocument(
      * `.xopp`, a recovered tab, or a file this build wrote itself.
      */
     val gate: MobixOpenVerdict? = null,
+    mergeNote: String? = null,
 ) : AutoCloseable {
+
+    /** Notice shown on the status band when a sync conflict sibling was merged on open; cleared on save. */
+    var mergeNote: String? by mutableStateOf(mergeNote)
 
     /** True when the gate forbids writing this file back: the pages may be read, nothing written. */
     val readOnly: Boolean get() = gate?.mayWrite == false
@@ -517,7 +521,9 @@ object DocumentLoader {
     internal fun openMobix(file: File, entries: MobixEntrySource): DesktopDocument {
         val reader = MobixPagedReader(entries)
         return try {
-            val mobix = MobixDocument.openPaged(reader)
+            var mobix = MobixDocument.openPaged(reader)
+            val merged = if (file.isFile) DesktopConflictMerge.mergeIfConflictExists(file, mobix) else null
+            if (merged != null) mobix = merged.document
             // Decided here, once: the band's sentence and the disabled Save are two readings of this.
             val gate = mobix.verdict(DesktopSaves.APP_VERSION)
             val model = mobix.toDocument()
@@ -546,6 +552,7 @@ object DocumentLoader {
                 // from: the bundle is tried first so the file stands alone, the folder is the fallback.
                 backdrop = PageBackdrop(bundled = reader.assetSource::bytes, documentDir = file.parentFile),
                 gate = gate,
+                mergeNote = merged?.note,
             )
         } catch (failure: Throwable) {
             // The reader owns the file handle; a rejected archive must not keep it open.
@@ -563,15 +570,15 @@ object DocumentLoader {
     }
 
     private fun openZippedXopp(file: File): DesktopDocument {
-        val loaded = file.inputStream().buffered().use { input -> XoppZip.open(
-            input,
+        val loaded = XoppZip.openFile(
+            file,
             pdfFile = {
                 // The package's background has to land somewhere: the codec hands back a file the caller
                 // allocated, never a shared name (two open packages must not overwrite each other).
                 Files.createTempFile("mobixournal-desktop-bg", ".pdf").toFile().also { it.deleteOnExit() }
             },
             imageFile = { Files.createTempFile("mobixournal-desktop-img", ".bin").toFile().also { it.deleteOnExit() } },
-        ) }
+        )
         val document = loaded.doc.reviveFromBridge()
         return DesktopDocument(
             file = file,

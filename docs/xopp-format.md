@@ -283,3 +283,7 @@ actual bridge comment is collected during tokenization rather than by retaining 
 String entry points remain adapters. Reader and input-stream ownership stays with the caller.
 Memory still includes the parsed document, the largest text/attribute/comment token and any preserved
 unknown subtree; streaming XML does not make the resulting `.xopp` model paged.
+Both gzip and ZIP `.xopp` paths buffer streams at 64 KiB and use `Deflater.BEST_SPEED` for XML.
+`XoppNumbers` formats/parses stroke coordinates and streams Base64 without per-token `Formatter` or
+`substring` churn; `XoppZip.openFile` reads `content.xml` via `ZipFile` central directory lookup, and
+`XoppZip.saveOver` copies unchanged attachments verbatim in one pass via `MobixZip`.

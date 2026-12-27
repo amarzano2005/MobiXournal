@@ -30,6 +30,14 @@ class XmlWriter(private val out: Appendable) {
         return this
     }
 
+    /** Write an attribute whose already-safe value is streamed directly by [write]. */
+    fun attrRaw(name: String, write: (Appendable) -> Unit): XmlWriter {
+        out.append(' ').append(name).append("=\"")
+        write(out)
+        out.append('"')
+        return this
+    }
+
     /** Write element text content (escaped). Must follow [start]. */
     fun text(value: String): XmlWriter {
         closeTag()
@@ -41,6 +49,13 @@ class XmlWriter(private val out: Appendable) {
     fun rawText(value: String): XmlWriter {
         closeTag()
         out.append(value)
+        return this
+    }
+
+    /** Stream raw, already-safe text directly into the output sink without building a String. */
+    fun rawText(write: (Appendable) -> Unit): XmlWriter {
+        closeTag()
+        write(out)
         return this
     }
 

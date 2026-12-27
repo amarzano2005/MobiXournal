@@ -105,12 +105,12 @@ not the position's, so a reordered page is still the same page), entries this bu
 written back untouched, and a payload read from a file and never inspected is re-written rather than
 orphaned.
 
-**Merging two copies is wired, but has no surface.** `MobixMergeEngine` in `format/mobix/` reconciles
-three sides (base, local, remote) per page and per element id, and the app calls it on the `.mobix` open
-path: when a conflict sibling exists, the merge runs before the editor shows the document, and the
-outcome is recorded as a notification on the loaded file. No screen displays that notification yet, so
-the merge is silent; there is no sync UI and no account. The engine is also exercised directly as a
-library, which is why the identity work above pays for it.
+**Merging two copies is live on both shells.** `MobixMergeEngine` in `format/mobix/` runs on the
+`.mobix` open path, reconciling local and remote copies per page and per element id when a
+Syncthing/Nextcloud conflict sibling exists beside a paginated `.mobix`, archiving the merged sibling
+under `.mobix-conflicts/`. Both shells surface the shared `MobixMergeNotice` summary: Android shows it
+in the floating glass toast and Desktop displays a `conflict merged` status-band reading (tooltip
+with full details) and starts the tab dirty until saved. There is still no sync UI or account layer.
 
 **What a reader refuses, rather than opening something it cannot keep:** a page (or chunk) the manifest
 names but the archive does not carry (a corrupt file, never an empty page), a `formatVersion` from a

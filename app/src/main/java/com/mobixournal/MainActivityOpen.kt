@@ -255,6 +255,7 @@ internal fun MainActivity.loadDocument(
                                 it.copy(opening = false, isReadOnly = notice.readOnly)
                             }
                         }
+                        loaded.conflictNotification?.let(::toast)
                         snapshotActiveTab(owner)
                         pullAudioSidecars()
                         tabsTick.value++
@@ -270,7 +271,8 @@ internal fun MainActivity.loadDocument(
                 )
                 return true
             }
-            notice?.let { toast(it.body) }
+            val openMessage = listOfNotNull(notice?.body, loaded.conflictNotification).joinToString(" ").takeIf { it.isNotEmpty() }
+            openMessage?.let(::toast)
             applyLoadedDoc(loaded, isReadOnly = notice?.readOnly == true, targetPane = targetPane, tabId = targetTabId)
         }
     }

@@ -1,8 +1,17 @@
 package com.mobixournal.format
 
 import com.mobixournal.format.model.Document
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.FilterInputStream
+import java.io.FilterOutputStream
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.OutputStream
+import java.io.OutputStreamWriter
+import java.util.zip.Deflater
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -13,6 +22,9 @@ import java.util.zip.GZIPOutputStream
  */
 object Xopp {
 
+    /** Stream buffer size used across `.xopp` gzip/ZIP I/O to avoid JDK 512 B default churn. */
+    internal const val IO_BUFFER_BYTES = 64 * 1024
+
     /**
      * The tag of the comment a `.mobix` **bridge block** rides in (`Document.bridge`):
      * `<!-- mobix:meta {…} -->`. Desktop Xournal++ ignores it and may drop it on its own save, which is
@@ -22,8 +34,11 @@ object Xopp {
 
     /** Read a `.xopp` stream (gzip + XML) into a [Document]. Does not close [input]. */
     fun open(input: InputStream): Document {
-        val protected = object : java.io.FilterInputStream(input) { override fun close() = Unit }
-        return GZIPInputStream(protected).reader(Charsets.UTF_8).use { parseXml(it) }
+        val protected = object : FilterInputStream(input) { override fun close() = Unit }
+        val buffered = BufferedInputStream(protected, IO_BUFFER_BYTES)
+        return GZIPInputStream(buffered, IO_BUFFER_BYTES).use { gz ->
+            BufferedReader(InputStreamReader(gz, Charsets.UTF_8), IO_BUFFER_BYTES).use { parseXml(it) }
+        }
     }
 
     /**
@@ -37,11 +52,24 @@ object Xopp {
     /** Parse incrementally without taking ownership of the caller's reader. */
     fun parseXml(reader: java.io.Reader): Document = XoppReader(reader).read()
 
-    /** Serialise a [Document] to `.xopp` bytes (XML + gzip) on [output]. Does not close it. */
+    /** Serialise a [Document] to `.xopp` bytes (XML + fast gzip) on [output]. Does not close it. */
     fun save(doc: Document, output: OutputStream) {
-        GZIPOutputStream(output).use { gz ->
-            gz.writer(Charsets.UTF_8).use { w -> XoppWriter(w).write(doc) }
+        val protected = object : FilterOutputStream(output) {
+            override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+            override fun close() = out.flush()
         }
+        val buffered = BufferedOutputStream(protected, IO_BUFFER_BYTES)
+        object : GZIPOutputStream(buffered, IO_BUFFER_BYTES) {
+            init {
+                def.setLevel(Deflater.BEST_SPEED)
+            }
+        }.use { gz ->
+            val writer = BufferedWriter(OutputStreamWriter(gz, Charsets.UTF_8), IO_BUFFER_BYTES)
+            XoppWriter(writer).write(doc)
+            writer.flush()
+            gz.finish()
+        }
+        buffered.flush()
     }
 
     /** Serialise a [Document] to XML text (no gzip) — for tests and drift checks. */

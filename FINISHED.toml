@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-merge-conflict-notice-ui"
+title = "Surface MobixMergeEngine conflict resolution notices on Android and Desktop"
+description = "Added mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeNotice.kt and MobixMergeNoticeTest.kt. Android: routed DocumentIo.kt through MobixMergeNotice.format and surfaced conflictNotification via floating glass toast in MainActivityOpen.kt (both direct open and post-consent). Desktop: added DesktopConflictMerge.kt (merging Syncthing/Nextcloud conflict siblings and archiving under .mobix-conflicts/), mergeNote state on DesktopDocument in DocumentLoader.kt, dirty-on-merge and clear-on-save in DesktopTab.kt, status-band BandReading in DesktopStatus.kt, and DesktopConflictMergeTest.kt. Updated docs/xopp-bridge.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: Android floating glass toast and Desktop BandReading inside opaque status band; copy: shared English MobixMergeNotice text without internal class names; states: dismissible toast on Android and tooltip-backed badge clearing on save on Desktop; parity: both shells surface identical merge outcome copy"
+
+[[task]]
+id = "xopp-io-fast-codec-and-mobix-buffering"
+title = "Optimize .xopp codec I/O, add XoppZip openFile/saveOver, and buffer .mobix writers"
+description = "Added mobix-core/src/main/java/com/mobixournal/format/XoppNumbers.kt (fast fixed-8 formatting with tie fallback, substring-free parseDouble, chunked 48 KiB Base64 streaming), streaming attrRaw/rawText on XmlWriter.kt, zero-intermediate writeStroke/writeImage/writeTexImage in XoppWriter.kt, single-pass readStroke and emptyMap extras fast path in XoppReader.kt, 64 KiB buffering and Deflater.BEST_SPEED in Xopp.kt, optional deflateLevel on MobixZip.Writer, XoppZip.openFile and raw-copy XoppZip.saveOver (wired into DocumentIo.kt and DocumentLoader.kt), and explicit 64 KiB BufferedOutputStream wrapping in MobixContainer.kt and MobixIncrementalSaver.kt. Added XoppNumbersTest.kt and XoppIoBenchmarkTest.kt (gzip save 216.97->44.51 ms, gzip open 144.72->64.97 ms, zip save 104.59->24.86 ms, zip open 92.66->41.83 ms, openFile 36.86 ms) and expanded XoppZipTest.kt. Updated docs/benchmarks.md and docs/xopp-format.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "none: format codec and I/O buffering changes with no UI surface"
+
+[[task]]
 id = "mobix-incremental-save-zip64"
 title = "Add ZIP64 read and write support to MobixZip and MobixIncrementalSave"
 description = "Added mobix-core/src/main/java/com/mobixournal/format/mobix/MobixZip64.kt (Zip64Thresholds, 0x0001 extra fields, 64-bit 24B data descriptor, ZIP64 EOCD + Locator). Extended MobixZip.Writer and MobixZip.Index in MobixZipRewrite.kt for full APPNOTE ZIP64 read/write while emitting byte-identical classic ZIP below thresholds and keeping MobixSafetyCaps.Default intact. Narrowed ClassicZipLimits.kt to non-negative bounds and nameBytes <= 0xFFFF. Added MobixZip64Test.kt (JDK ZipFile + raw round-trip + classic output checks); updated ClassicZipLimitsTest.kt, MobixArchivePolicyBenchmarkTest.kt, docs/benchmarks.md, and docs/mobix-format.md."

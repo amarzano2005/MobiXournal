@@ -14,6 +14,7 @@ import com.mobixournal.format.mobix.MobixDocument
 import com.mobixournal.format.mobix.MobixEntrySource
 import com.mobixournal.format.mobix.MobixFormat
 import com.mobixournal.format.mobix.MobixMergeEngine
+import com.mobixournal.format.mobix.MobixMergeNotice
 import com.mobixournal.format.mobix.MobixOpenOutcome
 import com.mobixournal.format.mobix.MobixPageReuse
 import com.mobixournal.format.mobix.MobixPagedReader
@@ -239,7 +240,7 @@ class DocumentIo(
                     // A ZIP package carries its PDF inside, so the background needs no sibling file.
                     // A ZIP package's pictures ride inside it too, keyed by the entry name an attached
                     // `pixmap` background points at, so they resolve without touching the filesystem.
-                    XoppZip.open(input, pdfStore::newFile, imageStore::newFile)
+                    XoppZip.openFile(staged, pdfStore::newFile, imageStore::newFile)
                         .let { (doc, pdf, images) ->
                             val revived = doc.reviveFromBridge()
                             LoadedFile.Doc(
@@ -403,14 +404,8 @@ class DocumentIo(
         val mergeResult = MobixMergeEngine.merge(local = baseDoc, remote = remote)
         if (!mergeResult.hasRemoteChanges) return null
 
+        val note = MobixMergeNotice.format(mergeResult) ?: return null
         conflictFileToArchive?.let(::archiveConflictFile)
-
-        val note = buildString {
-            append("Sync conflict resolved: ")
-            if (mergeResult.adoptedRemotePages > 0) append("${mergeResult.adoptedRemotePages} remote page(s) adopted. ")
-            if (mergeResult.elementMergedPages > 0) append("${mergeResult.elementMergedPages} page(s) merged at element level.")
-        }.trim()
-
         return mergeResult.mergedDocument to note
     }
 

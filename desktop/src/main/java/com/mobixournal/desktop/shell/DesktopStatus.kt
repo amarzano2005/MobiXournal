@@ -195,6 +195,10 @@ private fun RowScope.StatusCenterReadings(
         BandReading(if (tab.document.readOnly) "read-only" else "kept as written", note)
         BandGap()
     }
+    tab.document.mergeNote?.let { note ->
+        BandReading(com.mobixournal.format.mobix.MobixMergeNotice.DESKTOP_BADGE_LABEL, note)
+        BandGap()
+    }
     portabilityLabel(tab.document.portability)?.let { label ->
         BandReading(label, portabilityTip(tab.document.portability))
         BandGap()

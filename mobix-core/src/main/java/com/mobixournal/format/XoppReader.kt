@@ -78,8 +78,11 @@ class XoppReader(reader: java.io.Reader) {
     }
 
     /** The attributes of the element at the cursor minus [known], in source order. */
-    private fun extras(known: Set<String>): Map<String, String> =
-        r.attributes().filterKeys { it !in known }.toMap(LinkedHashMap())
+    private fun extras(known: Set<String>): Map<String, String> {
+        val attrs = r.attributes()
+        if (attrs.isEmpty() || attrs.keys.all { it in known }) return emptyMap()
+        return attrs.filterKeys { it !in known }.toMap(LinkedHashMap())
+    }
 
     private fun readPage(): Page {
         val width = r.attr("width")?.toDoubleOrNull() ?: 0.0
@@ -177,73 +180,52 @@ class XoppReader(reader: java.io.Reader) {
         val capStyle = r.attr("capStyle")
         val lineStyle = LineStyle.fromXml(r.attr("style"))
         val fill = r.attr("fill")?.toIntOrNull()?.coerceIn(0, 255)
-        val extra = r.attributes()
-            .filterKeys { it !in strokeKnownAttrs }
-            .toMap(LinkedHashMap<String, String>())
-        
-        // Parse widths and coordinates into primitive arrays to avoid boxing churn.
-        // For a 79k-stroke document this cuts GC pressure from ~35 MB/frame to ~2 MB.
+        val extra = extras(strokeKnownAttrs)
+
+        // Single-pass parse into a growable primitive width buffer and direct coordinate parsing
+        // without allocating a String per numeric token.
         val widthsStr = r.attr("width") ?: ""
-        val coordsStr = readTextContent().trim()
-        
-        // Count width tokens to allocate exact-size array
+        var widths = DoubleArray(4)
         var widthCount = 0
         var wIdx = 0
-        while (wIdx < widthsStr.length) {
-            while (wIdx < widthsStr.length && widthsStr[wIdx].isWhitespace()) wIdx++
-            if (wIdx < widthsStr.length) {
-                widthCount++
-                while (wIdx < widthsStr.length && !widthsStr[wIdx].isWhitespace()) wIdx++
-            }
+        val wLen = widthsStr.length
+        while (wIdx < wLen) {
+            while (wIdx < wLen && widthsStr[wIdx].isWhitespace()) wIdx++
+            if (wIdx >= wLen) break
+            val start = wIdx
+            while (wIdx < wLen && !widthsStr[wIdx].isWhitespace()) wIdx++
+            if (widthCount == widths.size) widths = widths.copyOf(widths.size * 2)
+            widths[widthCount++] = XoppNumbers.parseDouble(widthsStr, start, wIdx) ?: 1.0
         }
-        val widths = DoubleArray(widthCount) { 1.0 }
-        var wi = 0
-        var wsIdx = 0
-        while (wsIdx < widthsStr.length && wi < widthCount) {
-            while (wsIdx < widthsStr.length && widthsStr[wsIdx].isWhitespace()) wsIdx++
-            if (wsIdx < widthsStr.length) {
-                val start = wsIdx
-                while (wsIdx < widthsStr.length && !widthsStr[wsIdx].isWhitespace()) wsIdx++
-                widths[wi++] = widthsStr.substring(start, wsIdx).toDoubleOrNull() ?: 1.0
-            }
-        }
-        
-        // Count coordinate tokens to allocate exact-size array
-        var coordCount = 0
+        val uniform = widthCount <= 1
+        val uniformWidth = if (widthCount > 0) widths[0] else 1.0
+
+        val coordsStr = readTextContent().trim()
+        val cLen = coordsStr.length
+        val points = ArrayList<StrokePoint>((cLen / 24).coerceAtLeast(if (uniform) 2 else widthCount))
         var cIdx = 0
-        while (cIdx < coordsStr.length) {
-            while (cIdx < coordsStr.length && coordsStr[cIdx].isWhitespace()) cIdx++
-            if (cIdx < coordsStr.length) {
-                coordCount++
-                while (cIdx < coordsStr.length && !coordsStr[cIdx].isWhitespace()) cIdx++
-            }
-        }
-        
-        // Parse coordinates directly into StrokePoint array (no intermediate boxed list)
-        val pointCount = coordCount / 2
-        val points = ArrayList<StrokePoint>(pointCount)
-        var p = 0 // point index (for width lookup)
-        var csIdx = 0
-        while (csIdx < coordsStr.length && p < pointCount) {
-            // Parse x
-            while (csIdx < coordsStr.length && coordsStr[csIdx].isWhitespace()) csIdx++
-            val xStart = csIdx
-            while (csIdx < coordsStr.length && !coordsStr[csIdx].isWhitespace()) csIdx++
-            val x = coordsStr.substring(xStart, csIdx).toDoubleOrNull() ?: 0.0
-            
-            // Parse y
-            while (csIdx < coordsStr.length && coordsStr[csIdx].isWhitespace()) csIdx++
-            val yStart = csIdx
-            while (csIdx < coordsStr.length && !coordsStr[csIdx].isWhitespace()) csIdx++
-            val y = coordsStr.substring(yStart, csIdx).toDoubleOrNull() ?: 0.0
-            
-            val uniform = widths.size <= 1
-            val w = if (uniform) widths.getOrElse(0) { 1.0 } else widths.getOrElse(p) { 1.0 }
-            points += StrokePoint(x, y, w)
+        var p = 0
+        while (cIdx < cLen) {
+            while (cIdx < cLen && coordsStr[cIdx].isWhitespace()) cIdx++
+            if (cIdx >= cLen) break
+            val xStart = cIdx
+            while (cIdx < cLen && !coordsStr[cIdx].isWhitespace()) cIdx++
+            val xEnd = cIdx
+
+            while (cIdx < cLen && coordsStr[cIdx].isWhitespace()) cIdx++
+            if (cIdx >= cLen) break // ignore trailing incomplete coordinate pair
+            val yStart = cIdx
+            while (cIdx < cLen && !coordsStr[cIdx].isWhitespace()) cIdx++
+            val yEnd = cIdx
+
+            val x = XoppNumbers.parseDouble(coordsStr, xStart, xEnd) ?: 0.0
+            val y = XoppNumbers.parseDouble(coordsStr, yStart, yEnd) ?: 0.0
+            val w = if (uniform) uniformWidth else if (p < widthCount) widths[p] else 1.0
+            points.add(StrokePoint(x, y, w))
             p++
         }
-        
-        return Stroke(tool, color, capStyle, points, widths.size <= 1, lineStyle, fill, extra)
+
+        return Stroke(tool, color, capStyle, points, uniform, lineStyle, fill, extra)
     }
 
     private fun readText(): TextElement {

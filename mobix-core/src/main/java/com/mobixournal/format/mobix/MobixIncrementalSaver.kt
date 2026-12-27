@@ -74,7 +74,8 @@ internal object MobixIncrementalSaver {
         var streamedBytes = 0L
         var rewrittenBytes = 0L
 
-        val zip = MobixZip.Writer(output)
+        val buffered = if (output is java.io.BufferedOutputStream) output else java.io.BufferedOutputStream(output, 64 * 1024)
+        val zip = MobixZip.Writer(buffered)
         // Container rule 1: mimetype first, STORED, and never recompressed.
         zip.putStored(MobixFormat.MIMETYPE_ENTRY, MobixFormat.MIMETYPE.toByteArray(Charsets.UTF_8))
 

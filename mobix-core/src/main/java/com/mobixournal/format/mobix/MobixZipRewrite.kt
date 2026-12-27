@@ -215,6 +215,7 @@ internal object MobixZip {
     class Writer(
         private val out: OutputStream,
         private val thresholds: Zip64Thresholds = Zip64Thresholds.Standard,
+        private val deflateLevel: Int = Deflater.DEFAULT_COMPRESSION,
     ) {
 
         private class Centred(
@@ -298,7 +299,7 @@ internal object MobixZip {
             val counted = CountingOutputStream(out)
             val crc = CRC32()
             var size = 0L
-            val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+            val deflater = Deflater(deflateLevel, true)
             val deflating = DeflaterOutputStream(counted, deflater, COPY_BUFFER_BYTES, true)
             try {
             payload.open().use { input ->
@@ -450,7 +451,7 @@ internal object MobixZip {
         }
 
         private fun deflate(bytes: ByteArray): ByteArray {
-            val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+            val deflater = Deflater(deflateLevel, true)
             try {
                 deflater.setInput(bytes)
                 deflater.finish()

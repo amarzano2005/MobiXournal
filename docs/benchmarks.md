@@ -86,10 +86,13 @@ the ones in the metadata block is not averaged with it.
 
 # scroll page-in, dense tessellation across zoom scales, and 16-edit autosave burst
 ./gradlew :mobix-core:test --tests "com.mobixournal.format.mobix.MobixResponsivenessBenchmarkTest"
+
+# .xopp gzip and ZIP-package save/open performance
+./gradlew :mobix-core:test --tests "com.mobixournal.format.XoppIoBenchmarkTest"
 ```
 
-Each writes its report under the module's `build/reports/` (`mobix-responsiveness.txt` for the
-responsiveness suite) and prints it, so `--info` shows the same text.
+Each writes its report under the module's `build/reports/` (`mobix-responsiveness.txt` and `xopp-io.txt`
+for the two suites above) and prints it, so `--info` shows the same text.
 The report states the metadata block first, then the rows. Read the block before the rows: a figure from
 another OS or JDK is a different measurement that happens to share a name.
 

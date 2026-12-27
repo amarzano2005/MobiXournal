@@ -249,7 +249,8 @@ object MobixContainer {
         require(entries.distinctBy { it.name }.size == entries.size) {
             "duplicate entry names: ${entries.groupBy { it.name }.filterValues { it.size > 1 }.keys}"
         }
-        ZipOutputStream(output).use { zip ->
+        val buffered = if (output is java.io.BufferedOutputStream) output else java.io.BufferedOutputStream(output, STREAM_BUFFER_BYTES)
+        ZipOutputStream(buffered).use { zip ->
             putStored(zip, MobixFormat.MIMETYPE_ENTRY, MobixFormat.MIMETYPE.toByteArray(Charsets.UTF_8))
             for (entry in entries) {
                 if (MobixFormat.shouldStoreUncompressed(entry.name)) {
@@ -262,6 +263,8 @@ object MobixContainer {
                     zip.closeEntry()
                 }
             }
+            zip.finish()
+            buffered.flush()
         }
     }
 

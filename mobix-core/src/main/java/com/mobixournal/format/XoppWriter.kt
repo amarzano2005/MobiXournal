@@ -17,8 +17,6 @@ import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.format.model.TextElement
 import com.mobixournal.format.xml.XmlWriter
-import java.util.Base64
-import java.util.Locale
 
 /** Serialises a [Document] back to `.xopp` XML, mirroring desktop Xournal++'s element order. */
 class XoppWriter(out: Appendable) {
@@ -103,22 +101,30 @@ class XoppWriter(out: Appendable) {
         w.start("stroke").attr("tool", s.tool.xml)
         for ((k, v) in s.extraAttrs) w.attr(k, v)
         w.attr("color", XoppColor.format(s.color))
-        val width = if (s.uniformWidth || s.points.isEmpty()) {
-            num(s.points.firstOrNull()?.width ?: 1.0)
+        if (s.uniformWidth || s.points.isEmpty()) {
+            w.attrRaw("width") { out -> XoppNumbers.appendFixed8(out, s.points.firstOrNull()?.width ?: 1.0) }
         } else {
-            s.points.joinToString(" ") { num(it.width) }
+            w.attrRaw("width") { out ->
+                val pts = s.points
+                for (i in pts.indices) {
+                    if (i > 0) out.append(' ')
+                    XoppNumbers.appendFixed8(out, pts[i].width)
+                }
+            }
         }
-        w.attr("width", width)
         s.fill?.let { w.attr("fill", it.toString()) }
         if (s.lineStyle != LineStyle.PLAIN) w.attr("style", s.lineStyle.xml)
         s.capStyle?.let { w.attr("capStyle", it) }
-        val coords = buildString {
-            s.points.forEachIndexed { i, p ->
-                if (i > 0) append(' ')
-                append(num(p.x)).append(' ').append(num(p.y))
+        w.rawText { out ->
+            val pts = s.points
+            for (i in pts.indices) {
+                if (i > 0) out.append(' ')
+                val p = pts[i]
+                XoppNumbers.appendFixed8(out, p.x)
+                out.append(' ')
+                XoppNumbers.appendFixed8(out, p.y)
             }
-        }
-        w.text(coords).end().newline()
+        }.end().newline()
     }
 
     private fun writeText(t: TextElement) {
@@ -134,7 +140,7 @@ class XoppWriter(out: Appendable) {
         writeExtras(img.extraAttrs)
         w.attr("left", num(img.left)).attr("top", num(img.top))
             .attr("right", num(img.right)).attr("bottom", num(img.bottom))
-            .rawText(Base64.getEncoder().encodeToString(img.data)).end().newline()
+            .rawText { XoppNumbers.writeBase64(it, img.data) }.end().newline()
     }
 
     private fun writeTexImage(t: TexImageElement) {
@@ -151,7 +157,7 @@ class XoppWriter(out: Appendable) {
         // would make the next read decode it as base64 and hand back garbage.
         val png = t.data
         when {
-            png != null -> w.rawText(Base64.getEncoder().encodeToString(png))
+            png != null -> w.rawText { XoppNumbers.writeBase64(it, png) }
             !t.latexInAttribute -> w.text(t.latex)
         }
         w.end().newline()
@@ -184,6 +190,6 @@ class XoppWriter(out: Appendable) {
         const val DEFAULT_TITLE = "Xournal++ document - see https://xournalpp.github.io/"
 
         /** Fixed 8-decimal form, matching desktop Xournal++'s writer; locale-independent. */
-        private fun num(v: Double): String = String.format(Locale.US, "%.8f", v)
+        private fun num(v: Double): String = StringBuilder(24).also { XoppNumbers.appendFixed8(it, v) }.toString()
     }
 }

@@ -1,15 +1,21 @@
 package com.mobixournal.format
 
+import com.mobixournal.format.mobix.MobixPayload
+import com.mobixournal.format.mobix.MobixZip
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Document
 import java.io.BufferedOutputStream
+import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.File
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.OutputStream
 import java.io.OutputStreamWriter
 import java.util.zip.CRC32
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
@@ -78,7 +84,7 @@ object XoppZip {
             putText(zip, "mimetype", MIMETYPE)
             putText(zip, "META-INF/version", "current=${doc.fileVersion}\nmin=1")
             zip.putNextEntry(ZipEntry("content.xml"))
-            val writer = OutputStreamWriter(zip, Charsets.UTF_8)
+            val writer = BufferedWriter(OutputStreamWriter(zip, Charsets.UTF_8), Xopp.IO_BUFFER_BYTES)
             XoppWriter(writer).write(doc)
             writer.flush()
             zip.closeEntry()
@@ -126,6 +132,99 @@ object XoppZip {
         val pdf = resolveEmbeddedPdf(declared, pdfCandidates, images)
         pdfCandidates.values.forEach { candidate -> if (candidate !== pdf) candidate.delete() }
         return Loaded(doc, pdf, images)
+    }
+
+    /**
+     * Read a ZIP-package `.xopp` directly from [file] via [ZipFile] central directory lookup.
+     *
+     * Parses `content.xml` first without scanning attachments, then extracts only the chosen PDF
+     * entry (avoiding wasted writes/deletes for unrelated PDF entries) and any image attachments.
+     */
+    fun openFile(file: File, pdfFile: () -> File, imageFile: (() -> File)? = null): Loaded =
+        ZipFile(file).use { zip ->
+            val contentEntry = zip.getEntry("content.xml")
+                ?: throw IllegalArgumentException("content.xml missing from ZIP .xopp")
+            val doc = zip.getInputStream(contentEntry).use { raw ->
+                BufferedReader(InputStreamReader(raw, Charsets.UTF_8), Xopp.IO_BUFFER_BYTES).use { reader ->
+                    Xopp.parseXml(reader)
+                }
+            }
+            val declared = doc.pages
+                .firstNotNullOfOrNull { (it.background as? Background.Pdf)?.filename }
+                ?.takeIf { it.isNotEmpty() }
+            val entries = zip.entries().asSequence().filter { !it.isDirectory }.toList()
+            val pdfEntry = selectPdfEntry(declared, entries)
+            val pdf = pdfEntry?.let { entry ->
+                pdfFile().also { out ->
+                    zip.getInputStream(entry).use { src ->
+                        out.outputStream().use { dst -> src.copyTo(dst, Xopp.IO_BUFFER_BYTES) }
+                    }
+                }
+            }
+            val images = LinkedHashMap<String, File>()
+            if (imageFile != null) {
+                for (entry in entries) {
+                    val name = entry.name
+                    if (name == "content.xml" || name == "mimetype" || name == "META-INF/version") continue
+                    if (pdfEntry != null && name == pdfEntry.name) continue
+                    images[name] = imageFile().also { out ->
+                        zip.getInputStream(entry).use { src ->
+                            out.outputStream().use { dst -> src.copyTo(dst, Xopp.IO_BUFFER_BYTES) }
+                        }
+                    }
+                }
+            }
+            Loaded(doc, pdf, images)
+        }
+
+    /**
+     * Save [doc] as a ZIP-package `.xopp` over [source] without re-reading unchanged attachments.
+     *
+     * Entries listed in [unchangedEntries] that exist in [source] are copied verbatim in a single
+     * pass via [MobixZip.Index] / [MobixZip.Writer]; `content.xml` is written fresh at `BEST_SPEED`.
+     */
+    fun saveOver(
+        source: File,
+        doc: Document,
+        pdf: File?,
+        output: OutputStream,
+        attachments: Map<String, File> = emptyMap(),
+        unchangedEntries: Set<String> = emptySet(),
+    ) {
+        val buffered = if (output is BufferedOutputStream) output else BufferedOutputStream(output, Xopp.IO_BUFFER_BYTES)
+        MobixZip.Index(source).use { index ->
+            val writer = MobixZip.Writer(buffered, deflateLevel = Deflater.BEST_SPEED)
+            writer.putStored("mimetype", MIMETYPE.toByteArray(Charsets.UTF_8))
+            writer.putDeflated("META-INF/version", "current=${doc.fileVersion}\nmin=1".toByteArray(Charsets.UTF_8))
+            val xmlBytes = java.io.ByteArrayOutputStream(64 * 1024).also { baos ->
+                BufferedWriter(OutputStreamWriter(baos, Charsets.UTF_8), Xopp.IO_BUFFER_BYTES).use { w ->
+                    XoppWriter(w).write(doc)
+                }
+            }.toByteArray()
+            writer.putDeflated("content.xml", xmlBytes)
+            if (pdf != null) {
+                val raw = if (PDF_ENTRY in unchangedEntries) index.rawEntry(PDF_ENTRY) else null
+                if (raw != null) writer.putRaw(PDF_ENTRY, raw) else writer.putStored(PDF_ENTRY, MobixPayload.of(pdf))
+            }
+            attachments.forEach { (name, file) ->
+                if (name != PDF_ENTRY) {
+                    val raw = if (name in unchangedEntries) index.rawEntry(name) else null
+                    if (raw != null) writer.putRaw(name, raw) else writer.putStored(name, MobixPayload.of(file))
+                }
+            }
+            writer.finish()
+        }
+        buffered.flush()
+    }
+
+    private fun selectPdfEntry(declared: String?, entries: List<ZipEntry>): ZipEntry? {
+        if (declared != null) {
+            val base = declared.substringAfterLast('/')
+            entries.firstOrNull { it.name == declared }?.let { return it }
+            entries.firstOrNull { it.name.substringAfterLast('/') == base }?.let { return it }
+        }
+        entries.firstOrNull { it.name == PDF_ENTRY }?.let { return it }
+        return entries.filter { it.name.endsWith(".pdf", ignoreCase = true) }.singleOrNull()
     }
 
     private fun resolveEmbeddedPdf(
