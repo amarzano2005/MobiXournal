@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-scroll-zoom-and-mobix-performance"
+title = "Scope: improve editing, scrolling, and zoom performance across mobix-core rendering and I/O"
+description = "Investigated performance bottlenecks across mobix-core, Android, and Desktop: existing benchmarks lack scroll page-in, dense-page tessellation, and autosave-burst coverage; MobixPagedReader defaults to cacheBudget=5 with synchronous UI-thread page decodes and no async lookahead; Android StrokePainter lacks an identity-keyed path cache and both shells lack zoom-aware stroke LOD; Android InkCache picks queued jobs arbitrarily with retain margin 1 and Desktop PageBackdrop lacks stand-in tiles, prefetch ring, and active-zoom deferral; Desktop already ships a delta recovery journal (DesktopRecoveryJournal/RecoveryZipMarker) while Android MobixTabSnapshots re-encodes full archives on every edit (decision: promote the shared WAL into mobix-core and keep v1 strokes strictly JSON to preserve spec/schema/ conformance); MobixZipRewrite and ClassicZipLimits stop at classic 32-bit/65534 ZIP limits without ZIP64. Broke into six atomic child tasks: mobix-scroll-zoom-autosave-benchmarks, mobix-paged-reader-async-prefetch, stroke-lod-and-android-path-cache, render-cache-priority-and-zoom-transitions, mobix-shared-session-wal-and-codec-trim, and mobix-incremental-save-zip64. No code or docs were changed in this scope pass."
+status = "finished"
+level = "scope"
+category = "refactor"
+created = 2026-12-18
+completed = 2026-12-27
+tags = ["mobix", "performance", "rendering"]
+design = "none: scope investigation and breakdown into six atomic child tasks, no code or UI surface changed"
+
+[[task]]
 id = "mobix-v1-golden-migration-corpus"
 title = "Add deterministic v1 migration golden corpus and identity-migration tests"
 description = "Added dependency-free deterministic scripts/make-mobix-migration-corpus.py (--check mode, fixed ZIP timestamps, Unix create_system, mode 0644) and generated 5 v1 baseline archives, README.md, and checksums.sha256 under mobix-core/src/test/resources/fixtures/mobix-v1-migration/ without altering fixtures/mobix-v1/ or spec/corpus-verdicts.csv. Added MobixGoldenMigrationTest.kt covering checksums, identity 1->1 key-order and content preservation across all 24 fixtures (19 v1 + 5 migration), and a test-local synthetic v1->v2->v1 harness verifying precondition refusal, checkpoint abort, byte-level round-trip, and AtomicPublish.restore recovery while keeping CURRENT_FORMAT_VERSION == 1 and MobixMigrations.steps empty. Fixed capability string syntax and outline target key (page) caught by the test. Updated docs/mobix-schema-spec.md and docs/tools.md."
