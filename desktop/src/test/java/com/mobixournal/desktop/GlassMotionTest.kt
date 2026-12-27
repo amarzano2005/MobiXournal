@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -137,7 +138,10 @@ class GlassMotionTest {
             val full = advance(scene, to = 200).getRGB(centreX, centreY)
 
             visible.value = false
-            val closing = advance(scene, to = 200L + 48L)
+            Snapshot.sendApplyNotifications()
+            // 3-frame handoff: GlassPresence -> closing -> desktopSurfaceFade animateTo start (t=248);
+            // at t=264 (playTime=16ms, before the 70ms wall-clock EXIT_HOLD_MS) the panel is mid-fade.
+            val closing = advance(scene, to = 200L + 64L)
             assertTrue(
                 "mid-exit the surface is still composed and fading out: ${Integer.toHexString(closing.getRGB(centreX, centreY))}",
                 luminance(closing.getRGB(centreX, centreY)) > luminance(full),
