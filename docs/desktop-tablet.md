@@ -30,8 +30,10 @@ it is looking for):
   tenths of a degree, opened with `CXO_MESSAGES`, mask `0x15C2` (correct `wintab.h` indices: `DVC_X = 12`,
   `DVC_NPRESSURE = 15`). That is also why Xournal++ reads this pen directly.
 - **Windows Ink (`WM_POINTER`) is a first-class `PenPacketSource`.** `TabletInk` installs its hook via
-  `Win32WindowHook` (`comctl32!SetWindowSubclass` with `SetWindowLongPtrW(GWLP_WNDPROC)` fallback,
-  auto-unhooking on `WM_NCDESTROY`) so it composes cleanly alongside JBR `CustomTitleBar`, AWT and IME.
+  `Win32WindowHook` (`comctl32!SetWindowSubclass`, bootstrapped onto the HWND-owning thread
+  `AWT-Windows` via a one-shot thread-local `WH_GETMESSAGE` hook when called cross-thread, with
+  `SetWindowLongPtrW(GWLP_WNDPROC)` fallback and auto-unhook on `WM_NCDESTROY`) so it composes cleanly
+  alongside JBR `CustomTitleBar`, AWT and IME.
   It handles `WM_POINTERENTER`, `WM_POINTERDOWN`, `WM_POINTERUPDATE`, `WM_POINTERUP`, `WM_POINTERLEAVE`
   and `WM_POINTERCAPTURECHANGED`, draining `GetPointerPenInfoHistory` in chronological order (Win32
   returns newest-first), converting to client pixels with `ScreenToClient`, and emitting `PenPacket`

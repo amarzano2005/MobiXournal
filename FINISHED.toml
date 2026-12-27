@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-desktop-comctl32-subclass-bootstrap"
+title = "Bootstrap comctl32 SetWindowSubclass on HWND owner thread"
+description = "Bootstrapped comctl32!SetWindowSubclass onto the HWND-owning thread (AWT-Windows) via a one-shot thread-local WH_GETMESSAGE hook and cross-thread WM_APP_REMOVE_SUBCLASS teardown in desktop/src/main/java/com/mobixournal/desktop/ink/Win32Subclass.kt (retaining GWLP_WNDPROC fallback when refused or unavailable, with zero AWT calls inside Win32 callbacks). Added desktop/src/test/java/com/mobixournal/desktop/Win32SubclassTest.kt (5 unit tests covering same-thread, cross-thread bootstrap, cross-thread close, hook failure fallback, and rejected SetWindowSubclass fallback) and updated docs/desktop-tablet.md. Verified targeted desktop tests (Win32SubclassTest, Tablet*, PenPacket*, Dial*), all app guard tests (DocsGuardTest + SourceStructureTest), :desktop:createDistributable, and live MobiXournal.exe smoke test confirming 'ink: window subclass installed (comctl32)' with no GWLP_WNDPROC fallback in tablet-events.log and clean window exit."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "none: Win32 window-subclass threading fix with no UI surface change"
+
+[[task]]
 id = "fix-desktop-wintab-startup-deadlock"
 title = "Fix MobiXournal startup deadlock between AWT-Windows and AWTTreeLock"
 description = "Changed TabletWintab.open, logOpenSummary, and deviceContext to take Win32 hwnd Pointer and read client geometry solely via GetClientRect (removed java.awt.Window import from TabletWintab.kt). Updated DesktopTablet Request to store hwnd from openedInk?.hook?.hwnd instead of Window. Added regression test in TabletWintabTest.kt asserting TabletWintab.open never takes java.awt.Window. Verified :desktop:test Tablet*, SourceStructureTest, DocsGuardTest, rebuilt :desktop:createDistributable, and smoke-tested MobiXournal.exe (window opened cleanly and tablet-events.log recorded client rect 1582x1016)."
