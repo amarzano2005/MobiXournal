@@ -441,7 +441,7 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
         val mode = state.prefs.dial.defaultMode
         if (mode != appliedDefaultMode) {
             appliedDefaultMode = mode
-            tablet.applyDefaultMode(mode, state.prefs.dial.hapticDetents)
+            tablet.onDefaultModeChanged(mode)
         }
     }
     var appliedHaptics by remember { mutableStateOf(state.prefs.dial.hapticDetents) }
@@ -483,9 +483,12 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
             },
             onClick = {
                 EventQueue.invokeLater {
+                    val prev = tablet.dialEngine.activeMode
                     tablet.noteRadialHardware()
                     val reading = tablet.dialEngine.onClick(state.prefs.dial.asConfig(), state.dialHost())
-                    tablet.noteDialMode(tablet.dialEngine.activeMode, fromRadialHardware = true)
+                    val next = tablet.dialEngine.activeMode
+                    tablet.noteDialMode(next, fromRadialHardware = true)
+                    if (next != prev) tablet.selectRadialMode(next, state.prefs.dial.hapticDetents)
                     tablet.dialHud.show(reading)
                 }
             },

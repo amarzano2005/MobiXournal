@@ -150,8 +150,8 @@ class TabletDialAbiTest {
                             first.isToolActive(),
                         )
                         assertTrue(
-                            "5-tool radial menu items must be appended: $logs",
-                            logs.any { it.contains("dial: menu items appended count=5/5") },
+                            "6-tool radial menu items must be appended: $logs",
+                            logs.any { it.contains("dial: menu items appended count=6/6") },
                         )
                         assertTrue(
                             "ControlAcquired/ControlLost/haptic must succeed: $logs",
@@ -165,6 +165,8 @@ class TabletDialAbiTest {
                                 "Invoked must fire on menu selection when focused: $logs",
                                 logs.any { it.contains("dial: menu item invoked mode=PEN_SIZE") },
                             )
+                            assertTrue(first.selectMode(DialMode.PAGE_NAV, hapticDetents = true))
+                            assertEquals("logs=$logs", DialMode.PAGE_NAV, first.syncSelectedTool(notify = false))
                         }
                     } finally {
                         first.close()
@@ -179,6 +181,38 @@ class TabletDialAbiTest {
                         )
                     } finally {
                         second.close()
+                    }
+                }
+            } finally {
+                frame.dispose()
+            }
+        }
+    }
+
+    @Test
+    fun `opening with a non-first initial mode applies it on focus instead of snapping to zoom`() {
+        assumeTrue(Platform.isWindows())
+        EventQueue.invokeAndWait {
+            val frame = Frame("DialInitialModeTest")
+            frame.setBounds(100, 100, 240, 240)
+            frame.isVisible = true
+            try {
+                val logs = java.util.Collections.synchronizedList(mutableListOf<String>())
+                val dial = TabletDial.open(
+                    frame,
+                    onRotation = {},
+                    onClick = {},
+                    log = { logs += it },
+                    initialMode = DialMode.UNDO_REDO,
+                )
+                if (dial != null) {
+                    try {
+                        dial.syncOnWindowFocus()
+                        if (frame.isFocused) {
+                            assertEquals("logs=$logs", DialMode.UNDO_REDO, dial.syncSelectedTool(notify = false))
+                        }
+                    } finally {
+                        dial.close()
                     }
                 }
             } finally {

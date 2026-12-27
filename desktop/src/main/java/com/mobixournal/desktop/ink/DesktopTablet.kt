@@ -151,21 +151,23 @@ internal class DesktopTablet {
         else -> "Not detected"
     }
 
-    /** Apply a user-changed default mode (updates both engine and radial controller). */
-    fun applyDefaultMode(mode: DialMode, hapticDetents: Boolean) {
-        dialEngine.syncDefaultMode(mode)
-        dialActiveMode = dialEngine.activeMode
-        dialReader?.selectMode(dialEngine.activeMode, hapticDetents)
+    /** Update the active engine mode when Settings' default mode changes — only for Raw Input / non-radial channels. */
+    fun onDefaultModeChanged(mode: DialMode) {
+        if (defaultModeAppliesLive(dial, dialChannel)) {
+            dialEngine.syncDefaultMode(mode)
+            dialActiveMode = dialEngine.activeMode
+        }
+    }
+
+    /** Switch the active Windows radial menu tool explicitly (e.g., button click = Cycle dial mode). */
+    fun selectRadialMode(mode: DialMode, hapticDetents: Boolean) {
+        dialActiveMode = mode
+        dialReader?.selectMode(mode, hapticDetents)
     }
 
     /** Apply a user-changed haptic-detents toggle without overwriting the active radial tool. */
     fun applyHapticDetents(hapticDetents: Boolean) {
         dialReader?.updateHapticDetents(hapticDetents)
-    }
-
-    /** Sync active mode and adaptive haptic settings with the radial controller. */
-    fun syncDialConfig(config: DialConfig) {
-        applyDefaultMode(config.defaultMode, config.hapticDetents)
     }
 
     /** Update active dial mode after a radial menu invocation or click-to-cycle. */
@@ -454,10 +456,7 @@ internal class DesktopTablet {
         val listener = object : WindowFocusListener {
             override fun windowGainedFocus(event: WindowEvent?) {
                 windowFocused = true
-                dialReader?.let { reader ->
-                    val active = reader.syncSelectedTool(notify = true)
-                    if (active == null) reader.selectTool()
-                }
+                dialReader?.syncOnWindowFocus()
                 targetInk?.post(Win32WindowApi.WM_APP_FOCUS, 1L, 0L)
             }
 
@@ -525,8 +524,12 @@ internal class DesktopTablet {
         TabletTimerKind.AREA_UPDATE -> Win32WindowApi.TIMER_AREA_UPDATE
     }
 
-    private companion object {
+    internal companion object {
         const val SHUTDOWN_TIMEOUT_MS = 300L
+
+        /** True when changing Settings' Default mode should immediately update the active engine mode. */
+        fun defaultModeAppliesLive(dialAttached: Boolean, dialChannel: String?): Boolean =
+            !dialAttached || dialChannel == "Raw Input"
 
         val DEVICE_CHANGES = setOf(
             InkUser32.DBT_DEVICEARRIVAL,

@@ -1,5 +1,6 @@
 package com.mobixournal.desktop
 
+import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.DialClickAction
 import com.mobixournal.desktop.ink.DialMode
 import com.mobixournal.desktop.ink.DialZoomAnchor
@@ -58,5 +59,18 @@ class DesktopDialSettingsTest {
         assertFalse(reloaded.invertRotation)
         assertEquals(1.0f, reloaded.sensitivity, 1e-5f)
         assertTrue(reloaded.hapticDetents)
+    }
+
+    @Test
+    fun `changing default mode applies live only for non-radial or raw input channels`() {
+        assertTrue(DesktopTablet.defaultModeAppliesLive(dialAttached = false, dialChannel = null))
+        assertTrue(DesktopTablet.defaultModeAppliesLive(dialAttached = true, dialChannel = "Raw Input"))
+        assertFalse(DesktopTablet.defaultModeAppliesLive(dialAttached = true, dialChannel = null))
+        assertFalse(DesktopTablet.defaultModeAppliesLive(dialAttached = true, dialChannel = "Radial Controller"))
+
+        val tablet = DesktopTablet()
+        tablet.onDefaultModeChanged(DialMode.SCROLL)
+        assertEquals(DialMode.SCROLL, tablet.dialActiveMode)
+        assertEquals(DialMode.SCROLL, tablet.dialEngine.activeMode)
     }
 }

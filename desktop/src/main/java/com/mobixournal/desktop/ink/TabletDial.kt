@@ -341,55 +341,96 @@ internal class TabletDial private constructor(
     @Volatile
     private var hapticDetents: Boolean = initialHapticDetents
 
+    @Volatile
+    private var initialSelectionPending: Boolean = true
+
+    private var pendingProgrammaticMode: DialMode? = initialMode
+
     /** Re-select this window's active custom tool (after focus regain or reconnect). */
-    fun selectTool(): Boolean = staLoop.invoke(false) {
-        val entry = dialMenu.entryFor(currentMode) ?: return@invoke false
+    fun selectTool(): Boolean = staLoop.invoke(false) { selectToolOnSta() }
+
+    private fun selectToolOnSta(): Boolean {
+        val entry = dialMenu.entryFor(currentMode) ?: return false
+        pendingProgrammaticMode = entry.mode
         val hr = call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item)
         log("dial: tool re-selected mode=${entry.mode.name} hr=${hresult(hr)}")
-        hr >= 0
+        return hr >= 0
     }
 
     /** Switch the radial menu selection and update rotation resolution / haptic feedback on the STA. */
     fun selectMode(mode: DialMode, hapticDetents: Boolean): Boolean = staLoop.invoke(false) {
+        initialSelectionPending = false
         currentMode = mode
         this.hapticDetents = hapticDetents
         val entry = dialMenu.entryFor(mode)
-        val selOk = if (entry != null) {
-            call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item) >= 0
-        } else {
-            false
-        }
+        pendingProgrammaticMode = entry?.mode
+        val selOk = entry != null && call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item) >= 0
         configureDialFeel(controller, mode, hapticDetents, log)
         selOk
     }
 
     /** Update automatic haptic feedback on the STA without resetting the currently selected radial mode. */
     fun updateHapticDetents(enabled: Boolean) {
-        staLoop.post {
-            hapticDetents = enabled
-            configureDialFeel(controller, currentMode, enabled, log)
+        staLoop.post { hapticDetents = enabled; configureDialFeel(controller, currentMode, enabled, log) }
+    }
+
+    internal fun markHardwareInteraction() { hardwareSeen = true; initialSelectionPending = false }
+    internal fun onControlLostOnSta() { initialSelectionPending = false; pendingProgrammaticMode = null }
+
+    internal fun onControlAcquiredOnSta() {
+        if (initialSelectionPending) applyPendingInitialSelectionOnSta(clearEvenIfUnconfirmed = false)
+        else syncSelectedOnSta(notify = true)
+    }
+
+    /** Apply pending startup selection once focus settles, or sync the active radial tool afterwards. */
+    fun syncOnWindowFocus() {
+        staLoop.invoke(Unit) {
+            if (initialSelectionPending) applyPendingInitialSelectionOnSta(clearEvenIfUnconfirmed = true)
+            else if (syncSelectedOnSta(notify = true) == null) selectToolOnSta()
         }
     }
 
     /** Query Windows' active radial menu item and sync [currentMode] / feel / listener if it changed. */
-    fun syncSelectedTool(notify: Boolean = true): DialMode? = staLoop.invoke(null) {
-        syncSelectedOnSta(notify)
+    fun syncSelectedTool(notify: Boolean = true): DialMode? = staLoop.invoke(null) { syncSelectedOnSta(notify) }
+
+    private fun readSelectedModeOnSta(): DialMode? {
+        val out = PointerByReference()
+        if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return null
+        val selected = out.value ?: return null
+        return dialMenu.modeOf(combase, selected).also { release(selected) }
+    }
+
+    private fun applyPendingInitialSelectionOnSta(clearEvenIfUnconfirmed: Boolean) {
+        val active = readSelectedModeOnSta()
+        if (active == currentMode) {
+            initialSelectionPending = false
+            pendingProgrammaticMode = null
+            configureDialFeel(controller, currentMode, hapticDetents, log)
+            log("dial: initial radial item confirmed=${currentMode.name}")
+            return
+        }
+        val entry = dialMenu.entryFor(currentMode) ?: run { initialSelectionPending = false; return }
+        pendingProgrammaticMode = entry.mode
+        val hr = call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item)
+        configureDialFeel(controller, currentMode, hapticDetents, log)
+        val verified = readSelectedModeOnSta()
+        if (verified == entry.mode || clearEvenIfUnconfirmed) {
+            initialSelectionPending = false
+            log("dial: initial radial item applied=${entry.mode.name} hr=${hresult(hr)} active=${verified?.name ?: "null"}")
+        } else {
+            log("dial: initial radial item deferred=${entry.mode.name} hr=${hresult(hr)} active=${verified?.name ?: "null"}")
+        }
     }
 
     internal fun syncSelectedOnSta(notify: Boolean): DialMode? {
-        val out = PointerByReference()
-        if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return null
-        val selected = out.value
-        if (selected == null) {
-            log("dial: selected menu item is null (system tool)")
+        val mode = readSelectedModeOnSta()
+        if (mode == null) {
+            log("dial: selected menu item is null or unknown")
             return null
         }
-        val mode = dialMenu.modeOf(combase, selected)
-        release(selected)
-        log("dial: active radial item=${mode?.name ?: "unknown"}")
-        if (mode != null && mode != currentMode) {
-            currentMode = mode
-            hardwareSeen = true
+        log("dial: active radial item=${mode.name}")
+        if (mode != currentMode) {
+            currentMode = mode; hardwareSeen = true
             configureDialFeel(controller, mode, hapticDetents, log)
             if (notify) onModeSelectedCallback(mode)
         }
@@ -397,6 +438,12 @@ internal class TabletDial private constructor(
     }
 
     internal fun applyInvokedModeOnSta(mode: DialMode) {
+        if (pendingProgrammaticMode == mode) {
+            pendingProgrammaticMode = null
+            return
+        }
+        pendingProgrammaticMode = null
+        initialSelectionPending = false
         hardwareSeen = true
         if (mode != currentMode) {
             currentMode = mode
@@ -406,14 +453,7 @@ internal class TabletDial private constructor(
     }
 
     /** True when the menu's active custom tool is any of this window's registered items. */
-    fun isToolActive(): Boolean = staLoop.invoke(false) {
-        val out = PointerByReference()
-        if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return@invoke false
-        val selected = out.value ?: return@invoke false
-        val ours = dialMenu.modeOf(combase, selected) != null
-        release(selected)
-        ours
-    }
+    fun isToolActive(): Boolean = staLoop.invoke(false) { readSelectedModeOnSta() != null }
 
     override fun close() {
         staLoop.quit()
@@ -458,15 +498,12 @@ internal class TabletDial private constructor(
             val readyLatch = CountDownLatch(1)
             val closedLatch = CountDownLatch(1)
             val result = AtomicReference<TabletDial?>(null)
-            val thread = Thread(
-                {
-                    runStaThread(
-                        combase, user32, kernel32, hwnd, initialMode, hapticDetents,
-                        onRotation, onClick, onModeSelected, onControlChanged, log, readyLatch, closedLatch, result,
-                    )
-                },
-                "mobix-dial-sta",
-            )
+            val thread = Thread({
+                runStaThread(
+                    combase, user32, kernel32, hwnd, initialMode, hapticDetents,
+                    onRotation, onClick, onModeSelected, onControlChanged, log, readyLatch, closedLatch, result,
+                )
+            }, "mobix-dial-sta")
             thread.isDaemon = true
             thread.start()
             runCatching { readyLatch.await(5, TimeUnit.SECONDS) }
@@ -502,14 +539,15 @@ internal class TabletDial private constructor(
             val instanceRef = AtomicReference<TabletDial?>(null)
             val resources = openOnStaThread(
                 combase, hwnd, initialMode, hapticDetents,
-                onRotation = { deg -> instanceRef.get()?.hardwareSeen = true; onRotation(deg) },
-                onClick = { instanceRef.get()?.hardwareSeen = true; onClick() },
+                onRotation = { deg -> instanceRef.get()?.markHardwareInteraction(); onRotation(deg) },
+                onClick = { instanceRef.get()?.markHardwareInteraction(); onClick() },
                 onModeSelected = { mode ->
                     staLoop.post { instanceRef.get()?.applyInvokedModeOnSta(mode) }
                 },
                 onControlChanged = { acquired ->
-                    if (acquired) {
-                        staLoop.post { instanceRef.get()?.syncSelectedOnSta(notify = true) }
+                    staLoop.post {
+                        if (acquired) instanceRef.get()?.onControlAcquiredOnSta()
+                        else instanceRef.get()?.onControlLostOnSta()
                     }
                     onControlChanged(acquired)
                 },

@@ -16,7 +16,7 @@ internal fun WheelDialSettings(policy: DesktopSettingsState, tablet: DesktopTabl
     SettingsGroup("Wheel & Dial") {
         SettingsChoiceRow(
             label = "Default mode",
-            note = "Initial tool on launch (and active mode for Raw Input wheels). Choosing a tool in the Windows radial menu overrides it immediately.",
+            note = "Initial tool selected on launch (and active mode for Raw Input wheels). Changing it does not override the current Windows radial menu tool.",
             options = DialMode.entries,
             selected = dial.defaultMode,
             optionLabel = { it.label },

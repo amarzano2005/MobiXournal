@@ -133,11 +133,13 @@ it is looking for):
 
 `TabletDial` binds Windows' `RadialController` over COM vtables (`windows.ui.input.h` /
 `RadialControllerInterop.h`, `IUnknown` + `Invoke` at slot 3, free-threaded marshaler) on a dedicated
-STA thread (`DialStaLoop`). `TabletDialConfig.kt` clears built-in tools, populates a 5-tool native
-radial menu (**Zoom**, **Pen size**, **Scroll**, **Undo / Redo**, **Tools**), wires `Invoked`,
-`ControlAcquired` and `ControlLost` (delegate IIDs verified against `Windows.UI.winmd`), switches
-rotation resolution and automatic haptic feedback per mode (`1°` continuous for Zoom/Scroll, detented
-clicks for stepped modes), and participates in `Tools → Reconnect tablet`.
+STA thread (`DialStaLoop`). `TabletDialConfig.kt` clears built-in tools, populates a 6-tool native
+radial menu (**Zoom**, **Pen size**, **Scroll**, **Undo / Redo**, **Tools**, **Pages**), wires
+`Invoked`, `ControlAcquired` and `ControlLost` (delegate IIDs verified against `Windows.UI.winmd`),
+switches rotation resolution and automatic haptic feedback per mode (`1°` continuous for Zoom/Scroll,
+detented clicks for stepped modes), and participates in `Tools → Reconnect tablet`. `Default mode` is
+applied on initial `ControlAcquired`/focus at launch (and live for Raw Input wheels) without
+overriding an active Windows radial-menu selection during a session.
 
 Both channels route through the unified JVM-testable `DialActionEngine` (`DialModel.kt`,
 `DesktopDial.kt`): continuous analog zoom anchored to the cursor or page centre, scroll, pen width,
