@@ -72,9 +72,17 @@ internal fun DrawingSurfaceView.routePointer(
  * page edit, a relayout and a repaint, so one bite per event is plenty and ten per frame would be a
  * visible stutter under a fast rub.
  */
+/** True when a non-pen pointer attempts to continue a gesture owned by a stylus or eraser tip. */
+internal fun isMismatchedPenMove(penOwned: Boolean, kind: PointerKind): Boolean =
+    penOwned && kind != PointerKind.STYLUS && kind != PointerKind.ERASER_TIP
+
 internal fun DrawingSurfaceView.feedPointerSamples(event: MotionEvent) {
     val index = event.findPointerIndex(session.pointerId)
     if (index < 0) return
+    if (isMismatchedPenMove(session.penOwned, pointerKindOf(event, index))) {
+        endGesture(releaseGuide = false)
+        return
+    }
     if (ink.current != null || ink.currentStrokes != null) {
         for (h in 0 until event.historySize) {
             routePointer(event, index, InkPointerPhase.MOVE, history = h, force = false)

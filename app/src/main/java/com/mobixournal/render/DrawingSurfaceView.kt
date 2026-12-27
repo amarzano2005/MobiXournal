@@ -1344,6 +1344,14 @@ class DrawingSurfaceView @JvmOverloads constructor(
         momentum.stop()
     }
 
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) {
+            hovering = false
+            if (ink.inProgress || erasing) endGesture()
+        }
+    }
+
     override fun onDetachedFromWindow() {
         teardownSurface()
         super.onDetachedFromWindow()

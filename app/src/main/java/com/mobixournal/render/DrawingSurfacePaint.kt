@@ -92,10 +92,7 @@ internal fun DrawingSurfaceView.paint() {
     // in which a frame draws the page fitted to the old extent is exactly the one worth seeing.
     val viewportBefore = viewport.viewWidth.toInt()
     val stackStale = viewport.viewWidth != width.toFloat() || viewport.viewHeight != height.toFloat()
-    if (stackStale) {
-        relayout()
-        viewport.centerHorizontal()
-    }
+    if (stackStale) relayoutPreservingAnchor(width, height)
     val provisional = stackStale || canvas.width != width || canvas.height != height
     // The pen-diagnostics panel's extent line; nothing at all unless the panel is open.
     reportFrameExtent(

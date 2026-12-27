@@ -132,4 +132,16 @@ class GestureSessionTest {
         assertSame(doc0, history.undo(doc1))
         assertFalse("table/circuit insert must push exactly one undo entry", history.canUndo)
     }
+
+    @Test
+    fun `commit clears pointer owner flags even when baseline is null`() {
+        session.pointerId = 5
+        session.penOwned = true
+        session.routed = true
+
+        assertNull(session.commit(doc("unchanged")))
+        assertEquals(-1, session.pointerId)
+        assertFalse(session.penOwned)
+        assertFalse(session.routed)
+    }
 }

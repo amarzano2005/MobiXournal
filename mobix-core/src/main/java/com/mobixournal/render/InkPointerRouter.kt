@@ -212,7 +212,9 @@ class InkPointerRouter(
     }
 
     private fun onMove(pointer: InkPointer): List<InkEvent> {
-        if (pointer.id !in down) return emptyList()
+        val existing = down[pointer.id] ?: return emptyList()
+        // Never let a non-pen contact reusing an orphaned pen pointer ID overwrite or continue a pen stroke.
+        if (existing.isPen && !pointer.isPen) return emptyList()
         down[pointer.id] = pointer
         if (down.size >= 2) return navigate()
         if (pointer.id != owner) return emptyList()

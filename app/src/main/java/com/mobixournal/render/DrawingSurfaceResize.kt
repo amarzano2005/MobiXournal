@@ -60,8 +60,7 @@ internal fun DrawingSurfaceView.repaintForExtent(widthPx: Int, heightPx: Int) {
     viewport.placedViewHeight = heightPx.toFloat()
     val changed = viewport.viewWidth != widthPx.toFloat() || viewport.viewHeight != heightPx.toFloat()
     if (changed) {
-        relayoutFor(widthPx, heightPx)
-        viewport.centerHorizontal()
+        relayoutPreservingAnchor(widthPx, heightPx)
     }
     holder.setSizeFromLayout()
     requestRender()
@@ -141,11 +140,58 @@ internal fun DrawingSurfaceView.reportFrameExtent(
     )
 }
 
+/** Captured page-local viewport focus preserved across width/orientation changes. */
+internal data class ResizeAnchor(
+    val pageIndex: Int,
+    val xFrac: Float,
+    val yFrac: Float,
+    val hadScrollX: Boolean,
+    val hadScrollY: Boolean,
+)
+
+internal fun captureResizeAnchor(layout: StackedLayout, viewport: ViewportState): ResizeAnchor? {
+    if (viewport.viewWidth <= 0f || viewport.viewHeight <= 0f || layout.boxes.isEmpty()) return null
+    val focusX = viewport.scrollX + viewport.usableCenterX()
+    val focusY = viewport.scrollY + viewport.usableCenterY()
+    val box = layout.nearestPage(focusX, focusY) ?: return null
+    if (box.heightPx <= 0f || box.widthPx <= 0f) return null
+    return ResizeAnchor(
+        pageIndex = box.index,
+        xFrac = ((focusX - box.leftPx) / box.widthPx).coerceIn(0f, 1f),
+        yFrac = ((focusY - box.topPx) / box.heightPx).coerceIn(0f, 1f),
+        hadScrollX = viewport.maxScrollX() > 0.5f,
+        hadScrollY = viewport.scrollY > 0.5f,
+    )
+}
+
+internal fun applyResizeAnchor(anchor: ResizeAnchor?, layout: StackedLayout, viewport: ViewportState) {
+    val box = anchor?.let { layout.boxes.getOrNull(it.pageIndex) }
+    if (anchor == null || box == null) {
+        viewport.centerHorizontal()
+        return
+    }
+    if (anchor.hadScrollX && box.widthPx > 0f) {
+        viewport.scrollToX(box.leftPx + anchor.xFrac * box.widthPx - viewport.usableCenterX())
+    } else {
+        viewport.centerHorizontal()
+    }
+    if (anchor.hadScrollY && box.heightPx > 0f) {
+        viewport.scrollToY(box.topPx + anchor.yFrac * box.heightPx - viewport.usableCenterY())
+    } else {
+        viewport.scrollToY(0f)
+    }
+}
+
+internal fun DrawingSurfaceView.relayoutPreservingAnchor(widthPx: Int, heightPx: Int) {
+    val anchor = captureResizeAnchor(layout, viewport)
+    relayoutFor(widthPx, heightPx)
+    applyResizeAnchor(anchor, layout, viewport)
+}
+
 /** Compose size, native layout and surface callbacks may all report the same geometry. */
 internal fun DrawingSurfaceView.relayoutForResize(): Boolean {
     if (viewport.viewWidth == width.toFloat() && viewport.viewHeight == height.toFloat()) return false
-    relayout()
-    viewport.centerHorizontal()
+    relayoutPreservingAnchor(width, height)
     return true
 }
 

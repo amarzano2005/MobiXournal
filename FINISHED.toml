@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-xopp-audio-prompt-stray-strokes-and-rotation-jump"
+title = "Fix XOPP audio folder toast spam, stray stylus strokes, and rotation page jump"
+description = "Fixed three post-stabilization Android regressions. (1) Audio folder toast spam: added AudioFolderPromptGate, wired folderPromptGate and localSidecarNames in AudioSession, moved local sidecar presence check off main into SaveWriteResult in MainActivitySaves, passed quiet/localAudio into afterSaved, cleared gate on adoptAudioFolder (MainActivityAudio) and closeTab (MainActivityTabs). (2) Stray stylus strokes: GestureSession.commit now always resets pointer owner flags; InkPointerRouter.onMove ignores non-pen moves reusing a pen pointer ID; DrawingSurfaceRouter adds isMismatchedPenMove guard; DrawingSurfaceInput clears hovering and closes orphaned gestures on ACTION_DOWN, stylus hover entry/move, onPointerDown, and resets in onPointerUp else; DrawingSurfaceView.onWindowFocusChanged closes orphaned strokes on focus loss. (3) Rotation page jump: added ResizeAnchor/captureResizeAnchor/applyResizeAnchor/relayoutPreservingAnchor in DrawingSurfaceResize and wired repaintForExtent, relayoutForResize, and DrawingSurfacePaint stackStale relayout. Tests: AudioFolderPromptGateTest, GestureSessionTest, InkPointerRouterTest, CanvasLifecycleStateTest, ViewportStateTest. Docs: docs/audio.md, docs/stylus.md. Verified: :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:createDistributable, scripts/release-apk.sh --fast (59250308 bytes, signed)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "none: internal save-prompt gating, input pointer lifecycle guards, and viewport resize anchoring with no layout, token, or glyph changes"
+
+[[task]]
 id = "desktop-ink-zone-and-flush-tab-bar"
 title = "Redesign Row 2 ink zone (Proposal A) and flush 28dp tab bar (Hierarchy B)"
 description = "desktop/src/main/java/com/mobixournal/desktop/tools/DesktopToolbarInk.kt: replaced ThicknessDotButton with ThicknessBarButton (horizontal round-capped stroke icons for Fine/Medium/Thick with pt values in tooltips), removed dead pt readout, replaced DesktopComboBox with flat iconographic LineStyleToolbarButton + LineStylePopover (drawn Solid/Dashed/Dash-dot/Dotted previews), and replaced the internal swatch separator with breathing space while keeping the square active swatch. desktop/src/main/java/com/mobixournal/desktop/shell/Header.kt and TabStrip.kt: redesigned tab bar to flush 28dp Hierarchy B on DesktopTheme.sidebarBand with behind-drawn bottom seam, active tab fused into DesktopTheme.desk with a 2dp DesktopTheme.accent top bar and no bottom border, adaptive widths (96..196dp), shared 18dp dirty-dot/close right slot, DesktopChromeGlyph close/add icons, and always-visible bar. Updated DesktopHeaderTest.kt, DesktopLifecycleTest.kt, DesktopTextFeedbackContractTest.kt, DesktopPhase6RegressionTest.kt, DesktopPhase55RenderTest.kt, and docs/desktop-ui-layout.md. DesktopTheme.tabActive and mobix-core were intentionally left unchanged."

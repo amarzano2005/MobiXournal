@@ -33,6 +33,9 @@ class AudioSession(
     private val store = AudioStore(context)
     private val deferred = DeferredRecordings(store::local, store::adopt)
 
+    /** Deduplicates the `.xopp` audio-folder prompt per tab and set of local sidecars. */
+    val folderPromptGate = AudioFolderPromptGate()
+
     override fun register(reference: String, token: String, payload: com.mobixournal.format.mobix.MobixPayload) =
         deferred.register(reference, token, payload)
 
@@ -332,6 +335,9 @@ class AudioSession(
         val referenced = documentAudioFiles(doc)
         return referenced - store.present(referenced)
     }
+
+    /** The sidecar names [doc] references that are already present in app-private local storage. */
+    fun localSidecarNames(doc: Document): Set<String> = store.present(documentAudioFiles(doc))
 
     /**
      * The sidecars [doc] references that are **compressed** (anything that is not a `.wav`) — the ones

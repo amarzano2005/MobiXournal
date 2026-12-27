@@ -271,4 +271,16 @@ class CanvasLifecycleStateTest {
         assertEquals(150.0, currentPoly.vertices[0].x, 1e-6)
         assertEquals(150.0, currentPoly.vertices[0].y, 1e-6)
     }
+
+    @Test
+    fun `isMismatchedPenMove rejects only non-pen moves for pen-owned gestures`() {
+        assertFalse(isMismatchedPenMove(penOwned = true, kind = PointerKind.STYLUS))
+        assertFalse(isMismatchedPenMove(penOwned = true, kind = PointerKind.ERASER_TIP))
+        assertTrue(isMismatchedPenMove(penOwned = true, kind = PointerKind.FINGER))
+        assertTrue(isMismatchedPenMove(penOwned = true, kind = PointerKind.UNKNOWN))
+        assertFalse(isMismatchedPenMove(penOwned = false, kind = PointerKind.FINGER))
+        assertFalse(isMismatchedPenMove(penOwned = false, kind = PointerKind.UNKNOWN))
+        assertFalse(isMismatchedPenMove(penOwned = false, kind = PointerKind.STYLUS))
+        assertFalse(isMismatchedPenMove(penOwned = false, kind = PointerKind.ERASER_TIP))
+    }
 }

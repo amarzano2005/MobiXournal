@@ -193,4 +193,21 @@ class InkPointerRouterTest {
         assertTrue(up.single() is InkEvent.GestureEnd)
         assertNull("nothing was drawn", events.firstOrNull { it is InkEvent.StrokeStart })
     }
+
+    @Test
+    fun aNonPenMoveReusingAPenPointerIdIsIgnored() {
+        val router = InkPointerRouter(
+            settings = InputSettings(fingerDraws = true),
+            activeTool = { ActiveTool.PEN },
+            startOnDown = true,
+        )
+        val down = router.onPointer(pen(10f, 10f, id = 3, phase = InkPointerPhase.DOWN, tool = PointerKind.STYLUS))
+        assertTrue(down.single() is InkEvent.StrokeStart)
+
+        val spoofedMove = router.onPointer(pen(200f, 200f, id = 3, phase = InkPointerPhase.MOVE, tool = PointerKind.FINGER))
+        assertTrue("non-pen move must not continue pen stroke", spoofedMove.isEmpty())
+
+        val realMove = router.onPointer(pen(16f, 12f, id = 3, phase = InkPointerPhase.MOVE, tool = PointerKind.STYLUS))
+        assertTrue(realMove.single() is InkEvent.StrokeSample)
+    }
 }

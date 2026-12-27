@@ -58,9 +58,10 @@ internal class GestureSession {
      * gesture is closed — owner cleared, router flag cleared — so nothing of it reaches the next one.
      */
     fun commit(document: Document): Document? {
-        val start = baseline ?: return null
+        val start = baseline
         reset()
-        return if (document === start) null else start
+        if (start == null || document === start) return null
+        return start
     }
 
     /** End the gesture with nothing to undo: a cancelled event, or a document that replaced the one it opened on. */

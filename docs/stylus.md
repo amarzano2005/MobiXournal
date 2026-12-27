@@ -36,7 +36,8 @@ highlighter tap (`DOWN` → `UP` with no `MOVE`) completes with one sample, both
 `InkGeometry.ensureDotPoints` into a **2-point coincident round-cap stroke** matching desktop Xournal++
 dot storage so it renders visibly and round-trips through `.mobix`, `.xopp`, PDF, and SVG export. A
 **second finger** ends the stroke it interrupts and starts a pan; once a **pen** owns a gesture, a later finger is a resting palm
-and is ignored; an **eraser** contact is reported as a hit, and the split at that hit is `PageEraser`'s.
+and is ignored; stylus hover entry, window focus loss, and pen-owner tool-kind validation close orphaned
+strokes before a later contact can bridge across them; an **eraser** contact is reported as a hit, and the split at that hit is `PageEraser`'s.
 The Android surface keeps the document-shaped half — page box, guide snapping, `StrokeSmoother`,
 hold-to-snap, the commit and its undo step — and the entry points the router does **not** own, each
 listed in `DrawingSurfaceRouter.kt`'s header: barrel and vendor keys, the barrel pressed mid-stroke

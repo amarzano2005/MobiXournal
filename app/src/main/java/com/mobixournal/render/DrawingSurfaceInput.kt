@@ -31,6 +31,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
     if (barrelButton.onMotion(event.buttonState, buttonKindOf(event))) reportHeldBarrelTool()
     when (event.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
+            hovering = false
             momentum.stop()
             scroll.beginEdgeDrag(event.x, event.y)
             // The open ring takes the touch. Held (a hover gesture) it is cancelled by a tip that
@@ -45,6 +46,7 @@ internal fun DrawingSurfaceView.handleTouch(event: MotionEvent): Boolean? {
             }
             // A press on a selection **handle** is the handle's, before the press is classified.
             if (beginTextHandleDrag(event)) return true
+            if (ink.inProgress || erasing) endGesture()
             beginDownGesture(event)
         }
         MotionEvent.ACTION_POINTER_DOWN -> {
@@ -223,6 +225,13 @@ internal fun DrawingSurfaceView.handleHover(event: MotionEvent): Boolean? {
         barrelClicks.reset(); vendorClicks.reset(); resetHeldBarrelTool()
     }
     val kind = pointerKindOf(event, 0)
+    // A stylus reporting hover is off the glass: close any orphaned pen gesture before a later touch bridges it.
+    if ((kind == PointerKind.STYLUS || kind == PointerKind.ERASER_TIP) &&
+        (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER || event.actionMasked == MotionEvent.ACTION_HOVER_MOVE) &&
+        session.penOwned && (ink.inProgress || erasing)
+    ) {
+        endGesture(releaseGuide = false)
+    }
     // The ring tracks the nib even with the hover preview switched off — it is a control being
     // pointed at, not a preview dot, so the showHover gate below is not its gate.
     if (hud != null) {
@@ -349,7 +358,8 @@ internal fun DrawingSurfaceView.onPointerDown(event: MotionEvent) {
     val kind = pointerKindOf(event, idx)
     when {
         kind == PointerKind.STYLUS || kind == PointerKind.ERASER_TIP -> {
-            abandonInProgress()
+            hovering = false
+            if (session.penOwned && (ink.inProgress || erasing)) endGesture(releaseGuide = false) else abandonInProgress()
             beginPointer(event, idx)
         }
         // Palm / finger resting while the pen writes: the router drops it as well, and answers nothing.
@@ -391,6 +401,7 @@ internal fun DrawingSurfaceView.onPointerUp(event: MotionEvent) {
                 gestures.banding || textSelecting || vspace.active -> {
                 endGesture(event.getX(upIdx), event.getY(upIdx), releaseGuide = false); return
             }
+            else -> { session.abort(); ink.pointerRouter.reset(); return }
         }
     }
     // The span also jumps when a finger leaves; re-baseline it so the drop isn't read as a pinch-out,

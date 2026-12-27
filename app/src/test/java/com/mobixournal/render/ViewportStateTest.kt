@@ -258,4 +258,55 @@ class ViewportStateTest {
         assertEquals(ptXBefore, ptXAfter, 0.5f)
         assertEquals(ptYBefore, ptYAfter, 0.5f)
     }
+
+    @Test fun `resize anchor preserves page and focal fraction across landscape portrait round trip`() {
+        val pages = List(5) { testPage(595.0, 842.0) }
+        val v = ViewportState()
+        fun stackFor(widthPx: Int, heightPx: Int): StackedLayout {
+            val stacked = PageStacker.stack(pages = pages, viewWidthPx = widthPx, gapPx = 20f, zoom = v.zoom)
+            v.setBounds(widthPx.toFloat(), heightPx.toFloat(), stacked.contentWidthPx, stacked.totalHeightPx)
+            return stacked
+        }
+
+        // Start in landscape (1600x1000) scrolled to 40% into page 2.
+        var layout = stackFor(1600, 1000)
+        val initialTarget = layout.boxes[2].topPx + layout.boxes[2].heightPx * 0.40f - v.usableCenterY()
+        v.scrollToY(initialTarget)
+        val originalScrollY = v.scrollY
+        val focusBefore = layout.nearestPage(v.scrollX + v.usableCenterX(), v.scrollY + v.usableCenterY())!!
+        assertEquals(2, focusBefore.index)
+        val yFracBefore = (v.scrollY + v.usableCenterY() - focusBefore.topPx) / focusBefore.heightPx
+
+        // Rotate to portrait (1000x1600).
+        val toPortrait = captureResizeAnchor(layout, v)
+        layout = stackFor(1000, 1600)
+        applyResizeAnchor(toPortrait, layout, v)
+        val focusPortrait = layout.nearestPage(v.scrollX + v.usableCenterX(), v.scrollY + v.usableCenterY())!!
+        assertEquals(2, focusPortrait.index)
+        val yFracPortrait = (v.scrollY + v.usableCenterY() - focusPortrait.topPx) / focusPortrait.heightPx
+        assertEquals(yFracBefore, yFracPortrait, 0.01f)
+
+        // Rotate back to landscape (1600x1000).
+        val toLandscape = captureResizeAnchor(layout, v)
+        layout = stackFor(1600, 1000)
+        applyResizeAnchor(toLandscape, layout, v)
+        val focusBack = layout.nearestPage(v.scrollX + v.usableCenterX(), v.scrollY + v.usableCenterY())!!
+        assertEquals(2, focusBack.index)
+        assertEquals(originalScrollY, v.scrollY, 1f)
+    }
+
+    @Test fun `resize anchor keeps top of document at zero and returns null before first layout`() {
+        val pages = List(4) { testPage(842.0, 595.0) } // landscape slides
+        val v = ViewportState()
+        val unlaidOut = PageStacker.stack(pages = pages, viewWidthPx = 1600, gapPx = 20f, zoom = 1f)
+        assertEquals(null, captureResizeAnchor(unlaidOut, v))
+
+        v.setBounds(1600f, 1000f, unlaidOut.contentWidthPx, unlaidOut.totalHeightPx)
+        v.scrollToY(0f)
+        val anchor = captureResizeAnchor(unlaidOut, v)
+        val portrait = PageStacker.stack(pages = pages, viewWidthPx = 1000, gapPx = 20f, zoom = 1f)
+        v.setBounds(1000f, 1600f, portrait.contentWidthPx, portrait.totalHeightPx)
+        applyResizeAnchor(anchor, portrait, v)
+        assertEquals(0f, v.scrollY, 0f)
+    }
 }

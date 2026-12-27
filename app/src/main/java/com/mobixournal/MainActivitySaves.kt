@@ -13,6 +13,13 @@ import com.mobixournal.tabs.PendingSave
 import com.mobixournal.panes.EditorPane
 import java.io.File
 
+private data class SaveWriteResult(
+    val identified: com.mobixournal.format.model.Document,
+    val uncompiled: List<com.mobixournal.render.Uncompilable>,
+    val readBack: ReadBack,
+    val localAudio: Set<String>,
+)
+
 /**
  * The internal marker for a write in flight. It is **not** copy: nothing draws it, because the Save
  * control's own arc already says the document is being written (`SaveActivity`, `ui/SaveControl.kt`). It
@@ -117,14 +124,19 @@ internal fun MainActivity.saveDocument(
             encoded.file.delete()
         }
         exportAudioFolder?.let { audio.exportSidecars(it, identified) }
-        Triple(identified, encoded.uncompiled, readBack)
+        val localAudio = if (request.format != SaveFormat.MOBIX && exportAudioFolder == null) {
+            audio.localSidecarNames(identified)
+        } else {
+            emptySet()
+        }
+        SaveWriteResult(identified, encoded.uncompiled, readBack, localAudio)
     }) { result ->
         SaveActivity.end()
         result.onFailure {
             onFailure()
             toast("Save failed: ${it.message}")
-        }.onSuccess { (identified, uncompiled, readBack) ->
-            afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision)
+        }.onSuccess { (identified, uncompiled, readBack, localAudio) ->
+            afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision, quiet, localAudio)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
             // Only a file that reads back **different** is a save that may be incomplete. A provider that
             // will not open the file back (a cloud provider answering from its sync state) says nothing
@@ -159,6 +171,8 @@ private fun MainActivity.afterSaved(
     identified: com.mobixournal.format.model.Document,
     revision: Int,
     audioRevision: Int,
+    quiet: Boolean,
+    localAudio: Set<String>,
 ) {
     io.persist(uri)
     val title = displayName(uri)
@@ -214,7 +228,7 @@ private fun MainActivity.afterSaved(
     // does not take the background out from under the document on disk.
     if (request.format == SaveFormat.ORIGINAL) io.retainLinkedPdf(identified)
     prunePdfCache()
-    if (request.format != SaveFormat.MOBIX && audioFolder == null && documentAudioFiles(identified).isNotEmpty()) {
+    if (audio.folderPromptGate.shouldPrompt(request.tabId, request.format, audioFolder != null, quiet, localAudio)) {
         toast("Choose an audio folder so recordings are saved beside this file")
     }
 }

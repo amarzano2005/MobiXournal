@@ -172,7 +172,9 @@ are captured into an app-private directory (always available, no permission need
 nominates an **audio folder** once from the Audio pop-up; that persisted `OpenDocumentTree` grant is the
 sidecars' home on disk. Opening a document pulls the files it references in; saving (and stopping a
 recording) pushes them back out. Without a nominated folder audio still records and plays for the session
-— only the hand-off to and from the desktop is missing, and the app says so. `fn` is reduced to a bare file
+— only the hand-off to and from the desktop is missing, and the app says so. The `.xopp` audio-folder
+prompt appears only on manual saves when unexported local recordings exist, once per recording set
+(`AudioFolderPromptGate`). `fn` is reduced to a bare file
 name before use, so a hand-edited path in a document can't escape that folder.
 
 ## Leaving the app
