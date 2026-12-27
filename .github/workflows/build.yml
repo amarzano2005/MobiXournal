@@ -262,6 +262,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Detect Android-only release
+        id: mode
+        run: |
+          if grep -q "No Desktop release" "docs/releases/${{ github.ref_name }}.md"; then
+            echo "android_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download the APK built on Ubuntu
         uses: actions/download-artifact@v4
         with:
@@ -269,6 +278,7 @@ jobs:
           path: assets
 
       - name: Download the setup and portable zip built on Windows
+        if: steps.mode.outputs.android_only != 'true'
         uses: actions/download-artifact@v4
         with:
           name: mobixournal-desktop-installer
@@ -277,9 +287,14 @@ jobs:
       # The tag names the tablet's build, so a title written from it alone called 2.3.0's page
       # `Release v2.3.0` while the window shipped 1.3.0 beside it — and that title was corrected by hand
       # through the API. Both numbers live in the Gradle files, so the title is read from them.
-      - name: Name the release after both builds
+      - name: Name the release after the shipped builds
         id: versions
-        run: python3 scripts/todo/todo.py release-name >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "${{ steps.mode.outputs.android_only }}" = "true" ]; then
+            echo "name=Release ${{ github.ref_name }} (Android)" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/todo/todo.py release-name >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create the release with both installers
         uses: softprops/action-gh-release@v2

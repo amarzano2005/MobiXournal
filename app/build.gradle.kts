@@ -18,8 +18,8 @@ android {
         // The tablet app's own line, at 2.0.0. The Windows window numbers itself separately
         // (desktop/build.gradle.kts, from 1.0.0): no version is derived from the other, and
         // `scripts/todo.sh versions` reads both.
-        versionCode = 26
-        versionName = "2.7.2"
+        versionCode = 27
+        versionName = "2.7.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

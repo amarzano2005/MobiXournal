@@ -17,7 +17,7 @@ kind = "finished"
 purpose = "The archive of completed work for this project."
 documentation_map = "AGENTS.md"
 order = "newest first"
-latest_release = "2.7.2"
+latest_release = "2.7.3"
 
 [meta.rules]
 finish_work = "Tasks arrive here via `todo.py done <id> --shipped`, which replaces the plan with what actually shipped; newest first, append-only."
@@ -33,6 +33,7 @@ level = "task"
 category = "bug"
 created = 2026-12-28
 completed = 2026-12-28
+release = "2.7.3"
 tags = ["ci", "android", "desktop"]
 design = "material: removed one-time PlayBetaNoticeDialog floating card from github flavor; states: dialog no longer shown on launch; copy: none added."
 
@@ -45,6 +46,7 @@ level = "task"
 category = "feature"
 created = 2026-12-28
 completed = 2026-12-28
+release = "2.7.3"
 tags = ["mobix", "compaction", "android", "desktop", "ui"]
 design = "material: Classic GTK3 File menu item and DesktopDialogFrame modal on Desktop, overflow Command Sheet row and InWindowFloatingDialog on Android using SettingsGlyph.STORAGE and DesktopTheme tokens; states: hidden on ineligible/clean documents, shown with reclaimable size when orphans exist, Save & free up space when dirty, confirmation preview before rewriting, completion and error feedback; copy: plain English Free up space, Save & free up space, Removed N unused item(s), freed X."
 
@@ -57,6 +59,7 @@ level = "task"
 category = "feature"
 created = 2026-12-28
 completed = 2026-12-28
+release = "2.7.3"
 tags = []
 design = "material: dashed accent snap guide and degree badge on canvas chrome; states: idle, dwell-snapped, detent-snapped, cleared on lift or cancel; copy: English degree readout (e.g. 45°); parity: identical ShapeAdjuster detents, visual guides, mouse and pen hold-to-snap, multi-stroke arrow pins, and 2-step undo across Android and Desktop (plus CLOCK_TICK haptic on Android)"
 
@@ -69,6 +72,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: Android floating glass toast and Desktop BandReading inside opaque status band; copy: shared English MobixMergeNotice text without internal class names; states: dismissible toast on Android and tooltip-backed badge clearing on save on Desktop; parity: both shells surface identical merge outcome copy"
 
@@ -81,6 +85,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: format codec and I/O buffering changes with no UI surface"
 
@@ -93,6 +98,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "performance", "zip64"]
 design = "none: ZIP64 container read/write engine and tests with no UI surface"
 
@@ -105,6 +111,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "performance", "autosave"]
 design = "none: session snapshot WAL storage and JSON codec allocation trim with no UI surface"
 
@@ -117,6 +124,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["rendering", "performance", "android", "desktop"]
 design = "none: off-screen cache scheduling and PDF tile stand-in fallback with no new UI widget"
 
@@ -129,6 +137,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["rendering", "performance", "android", "desktop"]
 design = "none: internal stroke tessellation and path caching with no UI layout or copy changed"
 
@@ -141,6 +150,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "performance", "rendering"]
 design = "none: background page prefetching and cache sizing with no visual UI control changed"
 
@@ -153,6 +163,7 @@ level = "task"
 category = "test"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "performance", "benchmarks"]
 design = "none: JVM benchmark suite and docs only with no UI surface"
 
@@ -165,6 +176,7 @@ level = "scope"
 category = "refactor"
 created = 2026-12-18
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "performance", "rendering"]
 design = "none: scope investigation and breakdown into six atomic child tasks, no code or UI surface changed"
 
@@ -177,6 +189,7 @@ level = "task"
 category = "test"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "migration", "fixtures", "testing"]
 design = "none: test fixture generator, golden archives, and JUnit migration harness with no UI surface"
 
@@ -189,6 +202,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["desktop", "android", "mobix", "compaction", "ui"]
 design = "material: Classic GTK3 menu bar item on desktop and overflow Command Sheet action row on Android with SettingsGlyph.STORAGE; states: enabled on saved editable .mobix, disabled on read-only/unsaved/.xopp/.pmobix, busy transfer overlay on Android, no-op notice, and compacted/error feedback; copy: English Compact unused assets, No unused assets to remove., and Save your changes before compacting unused assets."
 
@@ -201,6 +215,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "assets", "compaction"]
 design = "none: platform-free compaction engine in mobix-core with no UI surface"
 
@@ -213,6 +228,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["android", "mobix", "backup", "saf"]
 design = "material: InWindowFloatingDialog frosted glass card with modal scrim; states: open, dismissing, confirm restore off-thread, cancel, and error toast; copy: English Restore backup? with Cancel and Restore backup buttons"
 
@@ -225,6 +241,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["desktop", "mobix", "backup"]
 design = "material: existing opaque popupSurface OpenFailureCard with danger rim and raised Classic GTK3 Secondary DesktopButton; states: default, hover, pressed, focused, disabled on action button plus Entry Screen and active-tab presentation; copy: English Restore backup with actionable failure details"
 
@@ -237,6 +254,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = ["mobix", "backup", "publish"]
 design = "none: platform-free file publish and restore utility in mobix-core with no UI surface"
 
@@ -249,6 +267,7 @@ level = "scope"
 category = "refactor"
 created = 2026-12-02
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: scope investigation and breakdown into six atomic child tasks, no code or UI surface changed"
 
@@ -261,6 +280,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: opaque sidebarBand/desk with borderless 276 dp inspector and 216 dp Pages|Bookmarks Option B sidebar (no Edit footer, no resting sidebar footer) plus 248 dp status-bar Layers popover; tokens: DesktopTheme derived seam/toolbarSep/inspectorWell/inspectorWellHoverBorder/treeGuide (zero Color(0x) literals, zero DesignTokens.kt edits); glyph: added GRID_VIEW, LIST_VIEW, MERGE_DOWN to DesktopChromeGlyph (zero Unicode chevrons); states: five states on InspectorWell/InspectorColorWell/InspectorEquationDot/InspectorTonalButton/SwitchRow/StatusLayerPopoverContent with keyboard-only LocalKeyboardFocusVisible and WindowKeys.focusControl; docs: updated docs/interface-contract.md, docs/desktop-controls.md, docs/desktop-ui-layout.md; tests: full :desktop:test + :app:testGithubDebugUnitTest guards green + visual PNG verification"
 
@@ -273,6 +293,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: unified #2E2E2E/#F0F0F0 workspace chrome across toolbar, tab strip, left sidebar, right inspector, and status bar; tokens: DESKTOP_SIDEBAR_DARK_RGB=0x2E2E2E and DESKTOP_SIDEBAR_LIGHT_RGB=0xF0F0F0; docs: updated interface-contract.md and desktop-ui-layout.md; tests: targeted desktop tests and 146/146 guard tests green"
 
@@ -285,6 +306,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: opaque 3-tier GTK3 chrome with unified sidebarBand perimeter; tokens: DESKTOP_HEADER_DARK_RGB=0x222222 and DESKTOP_TITLE_SEARCH_BORDER_* in DesignTokens; states: Find pill rest/hover/focus borders verified across Dark and Light renders; copy: Preferences access moved cleanly to File -> Settings and Ctrl+,; docs: updated interface-contract, desktop-ui-layout, desktop-workstation, and desktop-settings; tests: 54/54 targeted desktop tests and 146/146 guard tests green"
 
@@ -297,6 +319,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: single-instance OS IPC and window focus handoff with no UI chrome changes"
 
@@ -309,6 +332,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: Classic GTK3 raised bevel buttons; tokens: DesktopTheme.dangerFill, onAccent, controlShape, accent; states: tight checkbox/radio hover strictly on indicator+label, rest/hover/pressed DestructiveFilled; copy: existing US English labels; docs: interface-contract.md, desktop-settings.md; tests: PropertyControlsTest, DesktopPhase55RenderTest, and 146/146 guards green."
 
@@ -321,6 +345,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: Classic GTK3 opaque popup/dialog surfaces with 4 dp inset/radius; tokens: DesktopTheme.popupInset, popupRowShape, hoverSlot, accent, inkMuted, controlShape; states: rest, neutral hoverSlot, clean accent active, disabled, muted shortcuts; parity: Desktop-only chrome rule documented separately from Android; copy: concise US English labels; docs: interface-contract.md, desktop-settings.md, pages-and-paper.md; tests: full :desktop:test and 146/146 guards green."
 
@@ -333,6 +358,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: separated opaque Classic GTK3 desktop pure-alpha micro-fade and root-mounted modal scrims from Android GlassMotion; tokens: added DesignTokens.DesktopMotion with docs/ui-modernization.md JSON parity and DesktopThemeTest check; states: instant 0ms inline states with zero animateColorAsState, fixed SettingsSelectCapsule hover/press, unified keyboard-only desktopFocusRing; keyboard: fixed Preferences Tab/Ctrl+F/arrow passthrough, modal focus trap via DesktopModalGuard, focusNavigation on slider/combo/select, and WindowKeys popup menu deferral; docs: updated docs/interface-contract.md and docs/ui-modernization.md; tests: fixed DesktopShapeContractTest and DesktopShapeFeedbackTest, updated motion/popup/theme tests, added DesktopFocusContractTest"
 
@@ -345,6 +371,7 @@ level = "task"
 category = "chore"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: simplified Classic GTK3 Preferences title bar with no extra badge; tokens: removed unused border import and customizedCount helper; copy: removed customized count label from UI and docs; docs: updated docs/desktop-settings.md; tests: updated DesktopSettingsTest shortcut reset test and passed guard suite"
 
@@ -357,6 +384,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: opaque Classic GTK3 settingsPanel (#2E2E2E/#F0F0F0) with 4 dp corners, flat GroupHeading dividers and SettingsStudioWell studios; tokens: DesignTokens DESKTOP_* only; glyph: dedicated DesktopSettingsGlyph including new DIAL and PAGE icons; states: hover, pressed, keyboard-only focus ring, disabled and active slot verified across all 10 pages; copy: concise US English across all controls and status notices; keyboard: Ctrl+F search focus, Esc precedence, per-row shortcut capture/reset/clear; docs: docs/desktop-settings.md and docs/interface-contract.md updated; tests: targeted :desktop:test suites green, :app guard suite 146/146 green, visual PNG inspection and MobiXournal.exe smoke launch green"
 
@@ -369,6 +397,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "copy: Updated Default mode helper note in DialSettingsPage.kt to concise English stating it applies on launch and does not override an active Windows radial menu selection; parity: Windows RadialController menu now includes all 6 modes (Zoom, Pen size, Scroll, Undo / Redo, Tools, Pages) matching Settings Default mode options; docs: updated docs/desktop-tablet.md in the same commit; tests: added startup UNDO_REDO, PAGE_NAV, and defaultModeAppliesLive checks alongside 146/146 guard tests and live jshell + executable verification."
 
@@ -381,6 +410,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: WinRT COM delegate null-arg and radial menu selection sync bug fix (plus 1-line settings note clarification)"
 
@@ -393,6 +423,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: Classic GTK3 flat dark controls and 4 dp HUD overlay; states: checked/unchecked/disabled/hover settings controls, click-through auto-fading HUD; copy: all labels and status readouts in concise English"
 
@@ -405,6 +436,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: Win32 window-subclass threading fix with no UI surface change"
 
@@ -417,6 +449,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: startup thread-deadlock fix in Win32 Wintab open path, no UI changes"
 
@@ -429,6 +462,7 @@ level = "task"
 category = "feature"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "material: SettingsRow inside existing Classic GTK3 Pen input SettingsGroup and Tools dropdown item; tokens: DesktopTheme.inkSecondary, DesktopTheme.label, DesktopTheme.body, DesktopButtonVariant.Secondary; glyph: ChromeGlyph.LOOP; states: enabled when tablet coordinator attached, disabled when null, hover/press via DesktopButton; copy: English sentence case ('Reconnect tablet', 'Active device', 'Reconnect', 'Mouse (no tablet detected)'); parity: desktop-only Win32 tablet subsystem (no Android equivalent)."
 
@@ -441,6 +475,7 @@ level = "task"
 category = "bug"
 created = 2026-12-27
 completed = 2026-12-27
+release = "2.7.3"
 tags = []
 design = "none: internal save-prompt gating, input pointer lifecycle guards, and viewport resize anchoring with no layout, token, or glyph changes"
 
@@ -453,6 +488,7 @@ level = "task"
 category = "feature"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: FloatingSurface GlassPopup for line-style menu and flat flush Hierarchy B tab bar seamlessly fused into desk; tokens: DesktopTheme sidebarBand, desk, accent, border, hairline, ink, inkSecondary, inkMuted, recessed, hoverSlot, controlShape, popupRowShape, activeSlot; glyph: DesktopChromeGlyph for tab close/add/file icons and drawn stroke bars/line-style previews; states: active, hover, open, dirty dot, and dirty-to-close hover swap; copy: English tooltips with tier and pt values (Fine/Medium/Thick) and concise line-style menu labels; keyboard: preserved Ctrl+W/Ctrl+N shortcuts and accessible content descriptions; docs: docs/desktop-ui-layout.md updated for Tab strip and Row 2 ink zone; tests: 12 desktop test classes and 80/80 app guards passed."
 
@@ -465,6 +501,7 @@ level = "task"
 category = "feature"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: FloatingSurface GlassPopup with glassSurface and hairline divider across Lines, Shapes, and Circuits popups; tokens: DesktopTheme controlShape, popupRowShape, activeSlot, accent, chromeInk, inkMuted, and 296dp/208dp/304dp popup widths; glyph: dedicated desktop tool glyphs and real CircuitInk symbol previews; states: active border/fill, hoverFill, and tab switching preserved; copy: concise English labels (Switch open, Switch closed, BJT NPN, DC source, Current src, AND..Buffer) with no truncation; keyboard: tool shortcuts right-aligned in LinesToolbarPicker and StemToolbarPicker; docs: docs/desktop-ui-layout.md updated for Row 2 grouping and pickers; tests: DesktopPhase2ToolbarTest, DesktopPhase55RenderTest, DesktopPhase6RegressionTest, DesktopPopupFocusTest, DesktopShapeContractTest, and 80/80 app guards passed."
 
@@ -477,6 +514,7 @@ level = "task"
 category = "feature"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: opaque Classic GTK3 bandAlt/sidebarBand with flat status items (zero resting frames) and non-modal GlassPopup dropdowns; tokens: DesktopTheme controlShape 4dp, bandAlt, hoverSlot, panelField, accent, ink/inkSecondary/inkMuted; glyph: DesktopChromeGlyph LAYERS/EYE/EYE_OFF/FIT_WIDTH/FIT_PAGE/MINUS/PLUS/CHEVRON_DOWN/CHECK/CLOSE; states: rest, hover, press, keyboard-only focus via LocalKeyboardFocusVisible, active/disabled; copy: English sentence case, no internal names; parity: desktop-only shell polish preserving Android and mobix-core contracts"
 
@@ -489,6 +527,7 @@ level = "task"
 category = "feature"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: opaque GTK3 panelField inline search bar and zero-op NoDesktopIndication removing Android ripples globally; tokens: DesktopTheme.bandAlt/panelField/border/accent/controlShape tokens reused without new colors; states: resting/hover/focus/active states restrained to indicator marks and border, non-text focus rings gated on LocalKeyboardFocusVisible while text inputs keep active accent border; keyboard: Ctrl+F focuses inline search, Enter/Shift+Enter step matches, Esc clears/closes, Tab enables focus rings and pointer press clears them; docs: updated desktop-ui-layout.md, desktop-workstation.md, and interface-contract.md; tests: DesktopMenuBarTest, DesktopPhase55RenderTest, full :desktop:test, and guard suite passed."
 
@@ -501,6 +540,7 @@ level = "task"
 category = "feature"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: opaque bandAlt (#252525 dark / #E4E4E4 light) 32 dp unified title/menu bar via JBR CustomTitleBar with DWM fallback; tokens: DesktopTheme.bandAlt, panelField, border, accent, controlShape (4 dp), label/handleLabel; glyph: DesktopChromeGlyph.SEARCH and SETTINGS vectors; states: default/hover/picked/disabled/focus on menu items, Find pill, and Preferences button; copy: English sentence case; keyboard: Ctrl+F Find, Ctrl+, Preferences, F10/Alt menu bar, F11 fullscreen inset collapse; parity: desktop-only window chrome refinement; docs: desktop-ui-layout.md, desktop-workstation.md, interface-contract.md updated; tests: DesktopTitleBarTest, DesktopMenuBarTest, full :desktop:test, and guard suite green"
 
@@ -513,6 +553,7 @@ level = "epic"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "stability", "audit", "github-issues"]
 design = "material: FloatingDialog and toolbar surfaces preserved across Waves 1-7; states: fixed color picker, tool preset, Split View, audio, and update dialog state transitions; copy: all in-app copy remains English; parity: shared mobix-core geometry, audio WAV duration, and UpdateCardCopy behavior aligned across Android and Desktop"
 
@@ -525,6 +566,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: FloatingDialog glass surface unchanged; states: UpdateCard reconciles evicted cached APK back to Update now or Try again instead of looping on Install; copy: English UpdateCardCopy sentences preserved with download fallback when file is missing; parity: Android and Desktop both check downloadedFile?.isFile == true and clear missing artifacts in installNow"
 
@@ -537,6 +579,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "updates", "verification", "audit"]
 design = "none: scope breakdown only with no direct UI edits"
 
@@ -549,6 +592,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: audio storage, waveform decoding, pending queue, transcoder, and seek index concurrency fixes"
 
@@ -561,6 +605,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal audio codec, recorder threading, finalizing gate, and WAV duration math"
 
@@ -573,6 +618,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: Android audio service lifecycle, sidecar owner routing, and record/play mutual exclusion without UI visual changes"
 
@@ -585,6 +631,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "mobix-core", "audio", "concurrency", "audit"]
 design = "none: scope investigation only, no UI surface changed"
 
@@ -597,6 +644,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: markdown pagination and line-wrapping layout fixes with no UI chrome changes"
 
@@ -609,6 +657,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: gesture controller reset, hold-snap, fling momentum, and barrel button state fixes"
 
@@ -621,6 +670,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: touch routing, multitouch cancellation, palm-rejection pointer tracking, and canvas repaint bug fixes"
 
@@ -633,6 +683,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: undo history, dimension label commit, and plot page targeting bug fixes with no UI chrome changes"
 
@@ -645,6 +696,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal canvas state isolation and lifecycle cancellation with no UI surface changes"
 
@@ -657,6 +709,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "input", "gestures", "undo", "markdown", "audit"]
 design = "none: scope breakdown into five atomic Wave 5 tasks"
 
@@ -669,6 +722,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal PDF search indexing, ML Kit dispatch, and surface teardown fixes with no UI surface changes"
 
@@ -681,6 +735,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal PDF raster lifecycle, shared cache Split View isolation, and repair temp-file fixes with no UI surface changes"
 
@@ -693,6 +748,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal rendering, export, and image decode bug fixes with no UI surface changes"
 
@@ -705,6 +761,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal bitmap budget and cache concurrency fixes with no UI surface changes"
 
@@ -717,6 +774,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "render", "pdf", "cache", "search", "audit"]
 design = "none: scope expansion into atomic tasks with no UI surface changes"
 
@@ -729,6 +787,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal conflict-sibling merge and staging temp-file cleanup fixes with no UI surface changes"
 
@@ -741,6 +800,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal session retention and prune-coordination fixes with no UI surface changes"
 
@@ -753,6 +813,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal TabStore atomicity and concurrency fixes with no UI surface changes"
 
@@ -765,6 +826,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: internal reader synchronization and storage atomicity fixes with no UI surface changes"
 
@@ -777,6 +839,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "mobix-core", "io", "concurrency", "audit"]
 design = "none: scope breakdown into concrete I/O and concurrency tasks with no UI surface changes"
 
@@ -789,6 +852,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "material: existing FloatingSurface and DialogPresence wrappers unchanged; states: idle, editing, pane-switch, tab-switch, and split-exit states verified across both panes; parity: single-pane and split-pane living-editor anchoring aligned with no duplicate dialogs"
 
@@ -801,6 +865,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: session persistence, mirror synchronization, save commit, and autosave tracking fixes with no UI layout changes"
 
@@ -813,6 +878,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: lifecycle, background overlay tracking, and Split surface disposal fixes with no new UI surfaces or styling changes"
 
@@ -825,6 +891,7 @@ level = "task"
 category = "bug"
 created = 2026-12-26
 completed = 2026-12-26
+release = "2.7.3"
 tags = []
 design = "none: fixes EditHistory isolation and background document-open state races with no UI layout or visual changes"
 
@@ -837,6 +904,7 @@ level = "scope"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "tabs", "split-view", "lifecycle", "audit"]
 design = "none: scope expansion produced atomic TODO tasks with no code or UI changes"
 
@@ -849,6 +917,7 @@ level = "task"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "mobix-core", "pdf", "settings", "issue-25"]
 design = "material: standard SettingsGroup/SwitchRow in AppearanceSection and InWindowFloatingDialog radio card in ImportPdfDialog; states: persisted Keep screen on toggle synced between overflow menu and Settings, and Re-link missing PDF radio defaults on when missingPdfBackground is true while hiding range/bookmark fields; copy: concise English labels and subtitles; docs: updated docs/xopp-bridge.md; tests: XoppZipTest, AppSettingsBackupTest, PdfImportPromptTest, SettingsCopyParityTest, and DocsGuardTest passed"
 
@@ -861,6 +930,7 @@ level = "task"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "desktop", "stylus", "issue-27"]
 design = "none: stylus dot-tap stroke commit and canvas dot rendering fix with no chrome or control changes"
 
@@ -873,6 +943,7 @@ level = "task"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "ui", "settings"]
 design = "states: highlighter presets and tool switching keep pen and highlighter color/width isolated, and backup import preserves onboarding and fallback gestureVariants; keyboard: Back dismisses editingPlot before exiting; tests: ToolPresetTest, ToolSwitchTest, AppSettingsBackupTest, and DocsGuardTest passed"
 
@@ -885,6 +956,7 @@ level = "task"
 category = "bug"
 created = 2026-12-25
 completed = 2026-12-26
+release = "2.7.3"
 tags = ["android", "ui", "issue-26"]
 design = "material: unchanged FloatingDialog and ToolbarPopup glass surfaces; states: HSV/hue drag gestures preserve latest state, reopening resets drafts, atomic swatch edit+select updates palette and active colour together, and WidthSlotSliderDialog closing animation uses rememberClosingArgument without OOB; copy: unchanged English labels; tests: PaletteColorsTest and DocsGuardTest passed (SourceStructureTest passed on all touched files)"
 
@@ -897,6 +969,7 @@ level = "task"
 category = "feature"
 created = 2026-12-25
 completed = 2026-12-25
+release = "2.7.3"
 tags = []
 design = "material: Classic GTK3 opaque neutral planes dark-first with light parity, 4 dp unified corners, raised bevel controls and 1 dp borders; tokens: DESKTOP_* tokens in DesignTokens wrapped solely by DesktopTheme with zero raw colour/sp/shape literals; glyph: dedicated desktop symbolic vectors in desktop/glyphs decoupled from mobix-core and zero Unicode chevrons; states: default/hover/pressed/picked/disabled/focus drawn across DesktopButton variants, linked status controls and flat checkboxes; copy: English sentence case across all desktop chrome, dialogs and notices; keyboard: Ctrl+N, Ctrl+O, F12, F10/Alt menu bar and ShortcutFamilies DOCUMENT coverage; parity: Android UI/tokens untouched and cross-shell settings sections preserved; docs: updated interface-contract, desktop-ui-layout, desktop-workstation, desktop-controls, desktop-settings, desktop-documents, code-structure, updates, testing and guide-settings-and-shortcuts; tests: :mobix-core:test, full :desktop:test (1,363+ passed), DocsGuardTest, DocClaimsTest, PackageStructureTest, ColorContractGuardTest, SettingsCopyParityTest"
 
@@ -909,6 +982,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: strictly 3 opaque neutral planes with borderStrong edges on popups and LineStyleCycleButton; tokens: updated DesignTokens DESKTOP_*_RGB and docs parity; states: active tab, menu trigger, dropdown and Find share #282828; tests: 84 desktop tests plus DocsGuardTest, ModernThemeTest and SourceStructureTest passing"
 
@@ -921,6 +995,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: collapsed to 4 opaque neutral planes with borderStrong popup edge; tokens: updated DesignTokens DESKTOP_*_RGB and DesktopTheme.tabActive with doc parity; states: active MenuBarTopItem matches dropdown, FindTriggerPill solid, hover clears on panel exit; tests: 84 desktop tests plus DocsGuardTest, ModernThemeTest and SourceStructureTest passing"
 
@@ -933,6 +1008,7 @@ level = "task"
 category = "feature"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: flat opaque tonal hierarchy (desk #0B0B0E through popup #24242E, no wireframe bandDivider grid or idle control borders, Android glass untouched); tokens: updated DESKTOP_* RGB/alpha constants in DesignTokens.kt and docs/ui-modernization.md; states: default/hover/picked/disabled/focus preserved across menu bar, tab strip, contextual bar, primary rail, and unified sidebar with 2 dp accent indicator on active tab and active rail tool; copy: English labels and shortcuts throughout; tests: 76/76 targeted desktop tests plus DocsGuardTest and ModernThemeTest passed, renders inspected"
 
@@ -945,6 +1021,7 @@ level = "task"
 category = "feature"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: opaque popupSurface with 1 dp hairline via GlassPopup and MenuSurface; tokens: hoverSlot/ink/inkMuted/documentRed/hairline; glyph: ChromeGlyph entries with 16 dp aligned slot; states: rest/hover/disabled; copy: English labels and shortcuts; parity: desktop-only tab context menu reusing shared close/save/export commands"
 
@@ -957,6 +1034,7 @@ level = "task"
 category = "feature"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: activeSlot highlight and underlined mnemonic text on armed menu bar; tokens: activeSlot/hoverSlot/chromeInk/ink; glyph: none added; states: armed/open/highlighted/disabled skipped; copy: English; parity: desktop keyboard convention preserving shared ShortcutTable defaults"
 
@@ -969,6 +1047,7 @@ level = "task"
 category = "feature"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: opaque flat band and popupSurface with 1 dp hairline and no GlassPresence; tokens: bandSurface/activeSlot/hoverSlot/chromeInk/ink/inkMuted/documentRed/label/numeric; glyph: ChromeGlyph and SettingsGlyph with 16 dp slot reservation; states: rest/hover/focused/open/disabled; copy: English labels and shortcuts; parity: desktop-only menu bar reusing shared catalogue glyphs"
 
@@ -981,6 +1060,7 @@ level = "scope"
 category = "feature"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "none: scope item only, interface verification recorded on child tasks"
 
@@ -993,6 +1073,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
 
@@ -1005,6 +1086,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
 
@@ -1017,6 +1099,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: opaque flat desktop bands and panels; tokens: DesignTokens DESKTOP_RAIL_WIDTH_DP=40, DESKTOP_RIBBON_HEIGHT_DP=40, DesktopTheme slotBadge/handleLabel, zero raw sp outside DesktopTheme; glyph: ChromeGlyph catalogue unchanged; states: resting/hover/focus/active/disabled preserved, Move grip hidden at rest and revealed on hover or drag; copy: English unchanged; parity: desktop-only density tightening, Android untouched"
 
@@ -1029,6 +1112,7 @@ level = "scope"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "none: scope breakdown into atomic child tasks"
 
@@ -1041,6 +1125,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "material: flat opaque desktop surfaces preserved and drag shadowElevation removed from TabStrip; states: unchanged interaction states with non-overshooting DesignTokens motion; tokens: desktop and sectionMotion values mirrored in ui-modernization.md JSON and full desktop Color(0x / raw .sp guards expanded; parity: native popups immediate without GlassPresence, docked bands snap without animation, docs/interface-contract.md updated"
 
@@ -1053,6 +1138,7 @@ level = "task"
 category = "refactor"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "none: pointer gesture physics and scroll-controller refactor reusing existing canvas, marquee, and handle surfaces without changing chrome layout, tokens, or English copy."
 
@@ -1065,6 +1151,7 @@ level = "task"
 category = "bug"
 created = 2026-12-23
 completed = 2026-12-23
+release = "2.7.3"
 tags = []
 design = "none: internal pointer ownership, per-tab state persistence, and Wintab reconnect hardening with no visual surface changes."
 
