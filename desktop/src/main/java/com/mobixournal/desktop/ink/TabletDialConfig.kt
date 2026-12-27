@@ -43,6 +43,24 @@ internal const val IID_INSPECTABLE = "AF86E2E0-B12D-4C6A-9C5A-D7AA65101E90"
 
 private const val SLOT_GET_FOR_WINDOW = 6 // IRadialControllerConfigurationInterop
 private const val SLOT_SET_DEFAULT_MENU_ITEMS = 6 // IRadialControllerConfiguration
+private const val SLOT_GET_MENU = 6 // IRadialController
+private const val SLOT_PUT_ROTATION_RESOLUTION = 8 // IRadialController
+private const val SLOT_PUT_HAPTIC_FEEDBACK = 10 // IRadialController
+private const val SLOT_MENU_GET_ITEMS = 6 // IRadialControllerMenu
+private const val SLOT_MENU_SELECT_ITEM = 10 // IRadialControllerMenu
+private const val SLOT_VECTOR_APPEND = 13 // IVector<T>
+private const val SLOT_VECTOR_CLEAR = 15 // IVector<T>
+private const val SLOT_CREATE_FROM_KNOWN_ICON = 7 // IRadialControllerMenuItemStatics
+private const val SLOT_ITEM_ADD_INVOKED = 9 // IRadialControllerMenuItem
+private const val SLOT_ITEM_REMOVE_INVOKED = 10 // IRadialControllerMenuItem
+
+private const val CLASS_MENU_ITEM = "Windows.UI.Input.RadialControllerMenuItem"
+private const val IID_ITEM_STATICS = "249E0887-D842-4524-9DF8-E0D647EDC887"
+
+/** Verified from `Windows.UI.winmd` — closed generic delegate IIDs for radial controller events. */
+internal const val IID_CONTROL_ACQUIRED_HANDLER = "4EC5F3FD-B217-5452-A2BD-9725CE9F6675"
+internal const val IID_CONTROL_LOST_HANDLER = "5E0F93B1-C2F2-5351-82AA-6CF5F4C2D068"
+internal const val IID_MENU_ITEM_INVOKED_HANDLER = "5C90D6FB-E4F8-5BE2-8544-9DE33F82C41A"
 
 private const val HRESULT_BOUNDS = 0x8000000B.toInt()
 private const val HRESULT_OUT_OF_MEMORY = 0x8007000E.toInt()
@@ -251,6 +269,163 @@ internal fun clearDefaultDialMenuItems(
         return null
     }
     return config
+}
+
+internal data class RadialMenuEntry(
+    val mode: DialMode,
+    val item: Pointer,
+    val invokedHandler: ComHandler,
+    val invokedToken: Long,
+)
+
+/**
+ * Multi-tool radial controller menu: holds the menu pointer, its item vector, all registered custom
+ * entries (each with its own `Invoked` delegate), the configuration object that keeps built-in tools
+ * cleared, and the companion empty iterable.
+ */
+internal class MultiDialMenu(
+    val menu: Pointer,
+    val items: Pointer,
+    val entries: List<RadialMenuEntry>,
+    val config: Pointer?,
+    @Suppress("unused") val emptyItems: EmptySystemMenuItems?,
+) {
+    fun entryFor(mode: DialMode): RadialMenuEntry? =
+        entries.firstOrNull { it.mode == mode } ?: entries.firstOrNull()
+
+    fun matchesItem(candidate: Pointer): Boolean = entries.any { it.item == candidate }
+
+    fun releaseAll() {
+        for (entry in entries) {
+            if (entry.invokedToken != 0L) {
+                runCatching { call(entry.item, SLOT_ITEM_REMOVE_INVOKED, entry.invokedToken) }
+            }
+            entry.invokedHandler.releaseMarshaler()
+            release(entry.item)
+        }
+        release(config)
+        release(items)
+        release(menu)
+    }
+}
+
+/**
+ * Apply per-mode rotation resolution and automatic haptic feedback to [controller].
+ * Continuous modes (`Zoom`, `Scroll`) use 1° without clicks; discrete modes use detents + haptics.
+ */
+internal fun configureDialFeel(
+    controller: Pointer,
+    mode: DialMode,
+    hapticDetents: Boolean,
+    log: (String) -> Unit,
+) {
+    val resolution = if (mode.continuous) 1.0 else mode.resolutionDeg
+    val resHr = call(controller, SLOT_PUT_ROTATION_RESOLUTION, resolution)
+    val hapticsOn = if (!mode.continuous && hapticDetents) 1.toByte() else 0.toByte()
+    val hapHr = call(controller, SLOT_PUT_HAPTIC_FEEDBACK, hapticsOn)
+    log("dial: mode=${mode.name} res=${resolution}° hr=${hresult(resHr)}, haptic=${hapticsOn != 0.toByte()} hr=${hresult(hapHr)}")
+}
+
+/**
+ * Build the 5-item native Windows radial menu, clear built-in system tools (`Volume`, `Scroll`,
+ * `Zoom`, `Undo`), and select [initialMode].
+ */
+internal fun buildRadialMenu(
+    combase: CombaseLibrary,
+    controller: Pointer,
+    hwnd: Pointer,
+    initialMode: DialMode,
+    onModeInvoked: (DialMode) -> Unit,
+    log: (String) -> Unit,
+): MultiDialMenu? {
+    val menuRef = PointerByReference()
+    val menuHr = call(controller, SLOT_GET_MENU, menuRef)
+    val menu = menuRef.value
+    if (menuHr < 0 || menu == null) {
+        log("dial: the dial's menu is not available (${hresult(menuHr)})")
+        release(menu)
+        return null
+    }
+    val itemsRef = PointerByReference()
+    val itemsHr = call(menu, SLOT_MENU_GET_ITEMS, itemsRef)
+    val items = itemsRef.value
+    if (items == null || itemsHr < 0) {
+        log("dial: menu items vector unavailable (${hresult(itemsHr)})")
+        release(items)
+        release(menu)
+        return null
+    }
+    val entries = createRadialMenuEntries(combase, onModeInvoked, log)
+    if (entries.isEmpty()) {
+        release(items)
+        release(menu)
+        return null
+    }
+    runCatching { call(items, SLOT_VECTOR_CLEAR) }
+    var appendedCount = 0
+    for (entry in entries) {
+        if (call(items, SLOT_VECTOR_APPEND, entry.item) >= 0) appendedCount++
+    }
+    log("dial: menu items appended count=$appendedCount/${entries.size}")
+    if (appendedCount == 0) {
+        entries.forEach {
+            if (it.invokedToken != 0L) runCatching { call(it.item, SLOT_ITEM_REMOVE_INVOKED, it.invokedToken) }
+            it.invokedHandler.releaseMarshaler()
+            release(it.item)
+        }
+        release(items)
+        release(menu)
+        return null
+    }
+    val emptyItems = EmptySystemMenuItems(log)
+    val config = clearDefaultDialMenuItems(combase, hwnd, emptyItems, log)
+    val multiMenu = MultiDialMenu(menu, items, entries, config, emptyItems)
+    val initialEntry = multiMenu.entryFor(initialMode)
+    if (initialEntry != null) {
+        val selected = call(menu, SLOT_MENU_SELECT_ITEM, initialEntry.item)
+        log("dial: menu item selected mode=${initialEntry.mode.name} hr=${hresult(selected)}")
+    }
+    return multiMenu
+}
+
+private fun createRadialMenuEntries(
+    combase: CombaseLibrary,
+    onModeInvoked: (DialMode) -> Unit,
+    log: (String) -> Unit,
+): List<RadialMenuEntry> {
+    val statics = TabletDial.activationFactory(combase, CLASS_MENU_ITEM, IID_ITEM_STATICS, log) ?: return emptyList()
+    val entries = mutableListOf<RadialMenuEntry>()
+    try {
+        for (mode in DialMode.RADIAL_MENU_MODES) {
+            val text = TabletDial.hstring(combase, mode.label) ?: continue
+            val out = PointerByReference()
+            val hr = call(statics, SLOT_CREATE_FROM_KNOWN_ICON, text, mode.knownIcon, out)
+            combase.WindowsDeleteString(text)
+            val item = out.value
+            if (hr < 0 || item == null) {
+                log("dial: CreateFromKnownIcon(${mode.label}) refused (${hresult(hr)})")
+                release(item)
+                continue
+            }
+            val handler = ComHandler(
+                invoke = {
+                    log("dial: menu item invoked mode=${mode.name}")
+                    onModeInvoked(mode)
+                },
+                log = log,
+                delegateIid = IID_MENU_ITEM_INVOKED_HANDLER,
+            )
+            val tokenBuf = Memory(8)
+            val invHr = call(item, SLOT_ITEM_ADD_INVOKED, handler.objectPointer, tokenBuf)
+            if (invHr < 0) {
+                log("dial: add_Invoked(${mode.label}) refused (${hresult(invHr)})")
+            }
+            entries += RadialMenuEntry(mode, item, handler, if (invHr >= 0) tokenBuf.getLong(0) else 0L)
+        }
+    } finally {
+        release(statics)
+    }
+    return entries
 }
 
 internal interface DialUser32 : StdCallLibrary {

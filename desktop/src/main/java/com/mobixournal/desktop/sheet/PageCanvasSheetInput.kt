@@ -53,6 +53,7 @@ internal fun Modifier.sheetInput(
     overPage: Boolean = true,
     /** Whether the hover pointer sits over selectable PDF text for cursor affordance. */
     overPdfWord: Boolean = false,
+    onDialWheel: ((Float, Float, androidx.compose.ui.geometry.Offset) -> Boolean)? = null,
 ): Modifier = this
     .pointerHoverIcon(
         // The desk is not paper: a pen's ring, a hand or a caret over the void promises a gesture nothing
@@ -61,7 +62,7 @@ internal fun Modifier.sheetInput(
         else PointerIcon.Default,
     )
     .hoverTracking(pointer, followMouse)
-    .pageWheelScroll(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, edge = pointer.edge)
+    .pageWheelScroll(tab, sheet, dialWheel, density, navigation, scroller, onFit, onViewport, edge = pointer.edge, onDialWheel = onDialWheel)
     .sheetGestures(
         tab, panMode, tool, ink, shapeInk, pen, sheet, pointer, draft, targets, onViewport, onEdited,
         hud = hud,

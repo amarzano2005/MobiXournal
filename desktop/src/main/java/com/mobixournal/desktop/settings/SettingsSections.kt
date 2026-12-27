@@ -91,7 +91,8 @@ enum class DesktopSettingSection(
         "Input",
         "Pressure curve, presets and tablet mapping.",
         "input stylus pen tablet wintab windows ink pressure stream driver sensitivity multiplier " +
-            "minimum curve active area eraser tip thickness preset presets name save profile hover finger",
+            "minimum curve active area eraser tip thickness preset presets name save profile hover finger " +
+            "dial wheel knob rotary haptic radial invert anchor",
         SettingsGlyph.STYLUS,
     ),
     CANVAS(
@@ -243,6 +244,7 @@ internal fun DesktopSettingPage(
 private fun StylusSettings(policy: DesktopSettingsState, tablet: DesktopTablet? = null) {
     StylusPressureGroup(policy, tablet)
     StylusAreaGroup(policy)
+    WheelDialSettings(policy, tablet)
 }
 
 /**

@@ -2,8 +2,10 @@ package com.mobixournal.desktop.shell
 import com.mobixournal.desktop.sheet.placeCircuit
 import com.mobixournal.desktop.ink.ColourEditorTarget
 import com.mobixournal.desktop.ink.DesktopTablet
+import com.mobixournal.desktop.ink.DialHudOverlay
 import com.mobixournal.desktop.ink.TabletInk
 import com.mobixournal.desktop.ink.TabletWintab
+import com.mobixournal.desktop.ink.dialHost
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.PdfIndexLoader
 import com.mobixournal.render.PdfOutlineSeeding
@@ -127,6 +129,23 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
             pen = tablet?.pen,
             packets = tablet?.packets,
             dialWheel = { tablet?.dialWheelRecently() == true },
+            onDialWheel = { dx, dy, anchorDp ->
+                val stamp = tablet?.consumeDialWheel(dx, dy)
+                if (stamp?.isDial != true) {
+                    false
+                } else {
+                    val reading = tablet.dialEngine.onRawWheelNotches(
+                        rawNotches = stamp.notches,
+                        config = state.prefs.dial.asConfig(),
+                        anchorDp = anchorDp.x to anchorDp.y,
+                        zoomStepWheel = state.prefs.navigation.zoomStepWheel,
+                        scrollStepDp = state.prefs.navigation.scrollStepDp,
+                        host = state.dialHost(),
+                    )
+                    tablet.dialHud.show(reading)
+                    true
+                }
+            },
             onLiveDrag = { cancel -> state.liveDrag = cancel },
             selectionBar = selectionBarFor(state, tab),
             onViewport = { tab.viewport = it },
@@ -146,6 +165,7 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
                 onRelease = { state.ring.release() },
             ),
         )
+        DialHudOverlay(tablet?.dialHud)
     }
 }
 

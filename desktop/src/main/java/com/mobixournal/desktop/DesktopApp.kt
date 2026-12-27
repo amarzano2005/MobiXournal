@@ -8,9 +8,8 @@ import com.mobixournal.desktop.shell.WindowKeys
 
 import androidx.compose.runtime.rememberCoroutineScope
 import com.mobixournal.desktop.shell.openInBackground
-import com.mobixournal.desktop.ink.dialFit
-import com.mobixournal.desktop.ink.DialNotchAccumulator
-import com.mobixournal.desktop.ink.dialWheelZoom
+import com.mobixournal.desktop.ink.currentCanvasAnchorDp
+import com.mobixournal.desktop.ink.dialHost
 import com.mobixournal.desktop.io.askExportPdfPages
 import com.mobixournal.desktop.io.askImportPdf
 import com.mobixournal.desktop.ink.DesktopTablet
@@ -435,9 +434,11 @@ internal class DocumentDialogs(
 @Composable
 private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTablet {
     val tablet = remember { DesktopTablet() }
-    val notches = remember { DialNotchAccumulator() }
     val penStream = state.prefs.penStream
     val windowArea = state.prefs.windowArea
+    LaunchedEffect(state.prefs.dial.defaultMode, state.prefs.dial.hapticDetents) {
+        tablet.syncDialConfig(state.prefs.dial.asConfig())
+    }
     DisposableEffect(penStream, windowArea) {
         val pendingLock = Any()
         var pendingDegrees = 0.0
@@ -454,12 +455,35 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
                             pendingDegrees = 0.0
                             d
                         }
-                        val stepNotches = notches.add(delta)
-                        if (stepNotches != 0) state.dialWheelZoom(stepNotches)
+                        tablet.noteRadialHardware()
+                        val reading = tablet.dialEngine.onRadialDegrees(
+                            rawDegrees = delta,
+                            config = state.prefs.dial.asConfig(),
+                            anchorDp = state.currentCanvasAnchorDp(),
+                            zoomStepWheel = state.prefs.navigation.zoomStepWheel,
+                            scrollStepDp = state.prefs.navigation.scrollStepDp,
+                            host = state.dialHost(),
+                        )
+                        tablet.dialHud.show(reading)
                     }
                 }
             },
-            onClick = { EventQueue.invokeLater { notches.reset(); state.dialFit() } },
+            onClick = {
+                EventQueue.invokeLater {
+                    tablet.noteRadialHardware()
+                    val reading = tablet.dialEngine.onClick(state.prefs.dial.asConfig(), state.dialHost())
+                    tablet.noteDialMode(tablet.dialEngine.activeMode, fromRadialHardware = true)
+                    tablet.dialHud.show(reading)
+                }
+            },
+            onModeSelected = { mode ->
+                EventQueue.invokeLater {
+                    tablet.noteDialMode(mode, fromRadialHardware = true)
+                    tablet.dialHud.show(tablet.dialEngine.selectMode(mode))
+                }
+            },
+            initialDialMode = state.prefs.dial.defaultMode,
+            hapticDetents = state.prefs.dial.hapticDetents,
             log = { message ->
                 println("MobiXournal tablet: $message")
                 TabletEventLog.log(message)
@@ -474,7 +498,7 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
                     state.panMode = false
                     state.ring.release()
                     state.ring.dismiss()
-                    notches.reset()
+                    tablet.dialEngine.reset()
                     if (hadPan || hadRingOpen || hadRingHeld) {
                         TabletEventLog.log(
                             "tablet: reset stale state panMode=$hadPan ringOpen=$hadRingOpen " +
@@ -484,7 +508,7 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
                 }
             },
         )
-        onDispose { notches.reset(); tablet.close() }
+        onDispose { tablet.dialEngine.reset(); tablet.dialHud.clear(); tablet.close() }
     }
     return tablet
 }

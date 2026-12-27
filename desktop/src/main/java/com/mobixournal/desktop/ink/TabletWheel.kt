@@ -92,11 +92,17 @@ private val TABLET_DEVICE_HINTS = listOf(
     "ugee",
     "veikk",
     "xencelabs",
+    "artisul",
+    "parblo",
+    "bosto",
+    "simbans",
     "vid_256c", // Huion / Gaomon
     "vid_056a", // Wacom
     "vid_28bd", // XP-Pen / Ugee / Hanvon
     "vid_2feb", // Veikk
     "vid_32b6", // Xencelabs
+    "vid_2179", // Parblo
+    "vid_0b57", // Hanvon / Bosto
 )
 
 /** True when a raw-input device interface path belongs to a known drawing tablet. */
@@ -126,6 +132,14 @@ internal class TabletWheel internal constructor(
     var lastDevice: String? = null
         private set
 
+    /** True once a wheel notch from a recognised drawing tablet virtual HID stack has arrived. */
+    @Volatile
+    var dialHardwareSeen: Boolean = false
+        private set
+
+    /** Exact FIFO correlation between Win32 `WM_INPUT` wheel stamps and Compose scroll events. */
+    val correlator = WheelEventCorrelator()
+
     private var rawBuffer: Memory = Memory(INITIAL_BUFFER_BYTES.toLong())
     private val sizeRef = IntByReference()
     private val deviceNames = ConcurrentHashMap<Long, String>()
@@ -137,9 +151,14 @@ internal class TabletWheel internal constructor(
         return (System.nanoTime() - at) / 1_000_000L <= maxAgeMs
     }
 
+    /** Consume the earliest matching Raw Input stamp for a Compose scroll event. */
+    fun consumeStamp(scrollDeltaX: Float, scrollDeltaY: Float): RawWheelStamp? =
+        correlator.consume(scrollDeltaX, scrollDeltaY)
+
     /** Drop cached `hDevice -> path` entries after `WM_DEVICECHANGE` so reused handles re-query. */
     fun clearDeviceCache() {
         deviceNames.clear()
+        correlator.clear()
     }
 
     /** Decode one `WM_INPUT`'s `HRAWINPUT` (`lParam`) via `GetRawInputData`. */
@@ -169,17 +188,20 @@ internal class TabletWheel internal constructor(
         val wheelBits = flags and (RawInputUser32.RI_MOUSE_WHEEL or RawInputUser32.RI_MOUSE_HWHEEL)
         if (wheelBits == 0) return
         val data = (raw.ulButtons ushr 16).toShort().toInt()
-        val notches = data / RawInputUser32.WHEEL_DELTA
+        val rawNotches = data.toFloat() / RawInputUser32.WHEEL_DELTA.toFloat()
+        val horizontal = wheelBits == RawInputUser32.RI_MOUSE_HWHEEL
         val device = deviceName(raw.hDevice)
         lastDevice = device
         val dial = isTabletDevice(device)
+        correlator.record(rawNotches, horizontal = horizontal, isDial = dial)
         onEvent?.invoke(
-            "raw wheel notches=$notches hw=" + (wheelBits == RawInputUser32.RI_MOUSE_HWHEEL) +
-                " dial=$dial device=${device ?: "-"}",
+            "raw wheel notches=${String.format(Locale.ROOT, "%.2f", rawNotches)} hw=$horizontal " +
+                "dial=$dial device=${device ?: "-"}",
         )
         if (!dial) return
+        dialHardwareSeen = true
         lastDialNanos = System.nanoTime()
-        onNotches(notches)
+        onNotches(data / RawInputUser32.WHEEL_DELTA)
     }
 
     private fun deviceName(device: Pointer?): String? {
@@ -201,6 +223,7 @@ internal class TabletWheel internal constructor(
     override fun close() {
         lastDialNanos = 0L
         deviceNames.clear()
+        correlator.clear()
         runCatching {
             val device = RawInputDevice().apply {
                 usUsagePage = RawInputUser32.HID_USAGE_PAGE_GENERIC
@@ -235,7 +258,8 @@ internal class TabletWheel internal constructor(
             val device = RawInputDevice().apply {
                 usUsagePage = RawInputUser32.HID_USAGE_PAGE_GENERIC
                 usUsage = RawInputUser32.HID_USAGE_GENERIC_MOUSE
-                dwFlags = RawInputUser32.RIDEV_INPUTSINK
+                // Foreground capture only (`dwFlags = 0`): avoids background WM_INPUT traffic on 1000 Hz+ mice.
+                dwFlags = 0
                 hwndTarget = hwnd
                 write()
             }

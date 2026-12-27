@@ -132,6 +132,14 @@ class TabletDialAbiTest {
                             "MobiXournal tool must be active immediately after clearing built-in tools",
                             first.isToolActive(),
                         )
+                        assertTrue(
+                            "5-tool radial menu items must be appended: $logs",
+                            logs.any { it.contains("dial: menu items appended count=5/5") },
+                        )
+                        assertTrue(
+                            "ControlAcquired/ControlLost/haptic must succeed: $logs",
+                            logs.any { it.contains("acquired hr=0x00000000, lost hr=0x00000000") },
+                        )
                     } finally {
                         first.close()
                     }

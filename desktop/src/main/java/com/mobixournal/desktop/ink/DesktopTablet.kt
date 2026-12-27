@@ -114,16 +114,74 @@ internal class DesktopTablet {
     var status by mutableStateOf(TabletStatus())
         private set
 
+    /** Unified Wheel & Dial engine and transient click-through canvas HUD. */
+    val dialEngine = DialActionEngine()
+    val dialHud = DialHudState()
+
+    var dialActiveMode by mutableStateOf(DialMode.ZOOM)
+        private set
+
+    var dialHardwareSeen by mutableStateOf(false)
+        private set
+
+    var dialChannel by mutableStateOf<String?>(null)
+        private set
+
     val pen: PenContactStream? get() = wintab ?: ink
 
     val packets: PenPacketSource? get() = wintab ?: ink?.takeIf { source == PenSource.INK }
 
     fun dialWheelRecently(): Boolean = wheel?.recentDial() == true
 
+    /** Consume the earliest matching Raw Input wheel stamp for Compose's scroll event. */
+    fun consumeDialWheel(scrollDeltaX: Float, scrollDeltaY: Float): RawWheelStamp? {
+        val stamp = wheel?.consumeStamp(scrollDeltaX, scrollDeltaY) ?: return null
+        if (stamp.isDial && (!dialHardwareSeen || dialChannel != "Raw Input")) {
+            dialHardwareSeen = true
+            dialChannel = "Raw Input"
+        }
+        return stamp
+    }
+
+    /** Honest status string for `Settings → Input → Wheel & Dial → Dial status`. */
+    fun dialStatusSummary(): String = when {
+        dialHardwareSeen && dialChannel != null -> "$dialChannel \u00B7 ${dialActiveMode.label}"
+        dial -> "Windows Wheel ready \u2014 turn dial to detect"
+        wheel != null -> "Raw Input ready \u2014 turn dial to detect"
+        else -> "Not detected"
+    }
+
+    /** Sync active mode and adaptive haptic settings with the radial controller. */
+    fun syncDialConfig(config: DialConfig) {
+        dialEngine.syncDefaultMode(config.defaultMode)
+        dialActiveMode = dialEngine.activeMode
+        dialReader?.selectMode(dialEngine.activeMode, config.hapticDetents)
+    }
+
+    /** Update active dial mode after a radial menu invocation or click-to-cycle. */
+    fun noteDialMode(mode: DialMode, fromRadialHardware: Boolean = false) {
+        dialActiveMode = mode
+        if (fromRadialHardware) {
+            dialHardwareSeen = true
+            dialChannel = "Radial Controller"
+        }
+    }
+
+    /** Mark that a real rotation or click arrived from the Windows `RadialController`. */
+    fun noteRadialHardware() {
+        if (!dialHardwareSeen || dialChannel != "Radial Controller") {
+            dialHardwareSeen = true
+            dialChannel = "Radial Controller"
+        }
+    }
+
     /** Trigger a safe manual reconnect on the HWND thread (called from Tools menu or Settings). */
     fun reconnect() {
-        val target = ink ?: return
-        target.post(Win32WindowApi.WM_APP_RECONNECT)
+        val target = ink
+        if (target != null) {
+            target.post(Win32WindowApi.WM_APP_RECONNECT)
+        }
+        dialReader?.selectTool()
     }
 
     fun open(
@@ -136,10 +194,15 @@ internal class DesktopTablet {
         prefer: PenStream = PenStream.DEFAULT,
         area: TabletWindowArea? = null,
         onReconnect: (() -> Unit)? = null,
+        initialDialMode: DialMode = DialMode.ZOOM,
+        hapticDetents: Boolean = true,
+        onModeSelected: (DialMode) -> Unit = {},
     ) {
         val gen = generation.incrementAndGet()
         windowFocused = window.isFocused
         packetsSeen = 0L
+        dialEngine.syncDefaultMode(initialDialMode)
+        dialActiveMode = initialDialMode
 
         val openedWheel = TabletWheel.open(window, log, onNotches = {}, onEvent = onEvent)
         val openedInk = TabletInk.open(
@@ -160,7 +223,15 @@ internal class DesktopTablet {
         wheel = openedWheel
         ink = openedInk
 
-        dialReader = TabletDial.open(window, onRotation, onClick, log)
+        dialReader = TabletDial.open(
+            window = window,
+            onRotation = onRotation,
+            onClick = onClick,
+            log = log,
+            initialMode = initialDialMode,
+            hapticDetents = hapticDetents,
+            onModeSelected = onModeSelected,
+        )
         dial = dialReader?.attached == true
         attachWindowFocus(window, openedInk)
 
@@ -429,6 +500,11 @@ internal class DesktopTablet {
         ink = null
         source = PenSource.MOUSE
         dial = false
+        dialActiveMode = DialMode.ZOOM
+        dialHardwareSeen = false
+        dialChannel = null
+        dialEngine.reset()
+        dialHud.clear()
         status = TabletStatus()
     }
 

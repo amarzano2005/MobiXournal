@@ -120,20 +120,34 @@ it is looking for):
   ring at the pointer (`PointerIcon.Default` stays visible on every tool) and an eraser mark for erasers.
   `PenPacketStroke.publishHover` drives the ring from driver readings (one update per frame); proximity
   exit clears it, and mouse moves resume once readings go quiet (`HOVER_STALE_NANOS`).
-- **The dial is a wheel, not a pointer.** Turning it sends `WM_MOUSEWHEEL` (`delta=+120`, `extra=-`).
-  `TabletWheel` registers `RIDEV_INPUTSINK` raw mouse input and decodes `WM_INPUT` via
-  `GetRawInputData(hRawInput, RID_INPUT, ...)` into a reusable buffer (never dereferencing `HRAWINPUT` as a
-  pointer). It caches `hDevice -> path` from `GetRawInputDeviceInfoW` (cleared on `WM_DEVICECHANGE`) and
-  matches vendor HID hints across Huion, Gaomon, Wacom, XP-Pen, Ugee, Veikk and Xencelabs (`isTabletDevice`).
-  Raw input is observational: Compose still receives the wheel event, and the canvas asks
-  `DesktopTablet.dialWheelRecently()` to zoom at the cursor instead of scrolling (`DialWheelSceneTest`).
-  `TabletWheelRawInputTest` verifies the x64 layout, `GetRawInputData` path and cache invalidation.
+- **The dial is a wheel, not a pointer.** Turning it sends `WM_MOUSEWHEEL` (or `WM_MOUSEHWHEEL` on some
+  rings). `TabletWheel` registers foreground-only raw mouse input (`dwFlags = 0`, zero background CPU
+  overhead on high-polling mice) and decodes `WM_INPUT` via `GetRawInputData(hRawInput, RID_INPUT, ...)`
+  into a reusable buffer (never dereferencing `HRAWINPUT` as a pointer). It preserves fractional
+  high-resolution deltas (`data / 120f`), caches `hDevice -> path` from `GetRawInputDeviceInfoW`
+  (cleared on `WM_DEVICECHANGE`), and matches vendor HID hints across Huion, Gaomon, Wacom, XP-Pen,
+  Ugee, Veikk, Xencelabs, Artisul, Parblo, Bosto and Simbans (`isTabletDevice`). `WheelEventCorrelator`
+  pairs each `WM_INPUT` stamp with Compose's `PointerEventType.Scroll` in FIFO order so interleaved
+  dial/mouse turns and heavy-frame stalls never misattribute a notch (`WheelEventCorrelatorTest`,
+  `TabletWheelRawInputTest`, `DialWheelSceneTest`).
 
-`TabletDial` still binds Windows' `RadialController` over COM vtables (`windows.ui.input.h` /
+`TabletDial` binds Windows' `RadialController` over COM vtables (`windows.ui.input.h` /
 `RadialControllerInterop.h`, `IUnknown` + `Invoke` at slot 3, free-threaded marshaler) on a dedicated
-STA thread (`DialStaLoop`). `TabletDialConfig.kt` clears built-in tools, appends and selects
-**MobiXournal**, and re-selects it on focus. Tests: `DialStaLoopTest`, `TabletDialAbiTest`,
-`TabletDialTest`, `TabletLifecycleTest`, `TabletInkPacketTest`, `TabletWintabTest`,
-`TabletReaderStateTest`.
+STA thread (`DialStaLoop`). `TabletDialConfig.kt` clears built-in tools, populates a 5-tool native
+radial menu (**Zoom**, **Pen size**, **Scroll**, **Undo / Redo**, **Tools**), wires `Invoked`,
+`ControlAcquired` and `ControlLost` (delegate IIDs verified against `Windows.UI.winmd`), switches
+rotation resolution and automatic haptic feedback per mode (`1°` continuous for Zoom/Scroll, detented
+clicks for stepped modes), and participates in `Tools → Reconnect tablet`.
+
+Both channels route through the unified JVM-testable `DialActionEngine` (`DialModel.kt`,
+`DesktopDial.kt`): continuous analog zoom anchored to the cursor or page centre, scroll, pen width,
+rate-limited Undo/Redo, page navigation, tool cycling, rotation inversion, sensitivity multiplier, and
+4 configurable centre-button actions (default **Fit page**). Users configure everything under
+**Settings → Input → Wheel & Dial** (`DesktopDialStore.kt`, `DialSettingsPage.kt`) with an honest
+live status readout (`Radial Controller` / `Raw Input` vs `ready — turn dial to detect`), and a
+click-through Classic GTK3 `DialHudOverlay` flashes briefly while turning or switching modes (`0 paints/s`
+when idle). Tests: `DialStaLoopTest`, `DialActionEngineTest`, `DesktopDialSettingsTest`,
+`WheelEventCorrelatorTest`, `TabletDialAbiTest`, `TabletDialTest`, `TabletLifecycleTest`,
+`TabletInkPacketTest`, `TabletWintabTest`, `TabletReaderStateTest`.
 
 The active area, the hand's pan and the measurement against Xournal++ are [desktop-pen-feel.md](desktop-pen-feel.md)'s.

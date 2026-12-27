@@ -148,7 +148,7 @@ internal fun PageCanvas(
      * True when the notch came from the tablet's **dial** rather than the mouse: Windows sends both as
      * `WM_MOUSEWHEEL`, so the notch's device is what decides (`TabletWheel`) — the dial zooms.
      */
-    dialWheel: () -> Boolean = { false },
+    dialWheel: () -> Boolean = { false }, onDialWheel: ((Float, Float, Offset) -> Boolean)? = null,
     /** The drag in flight that `Esc` cancels, or null; the shell holds the other end. */
     onLiveDrag: ((() -> Unit)?) -> Unit = {},
     /** What the selection bar may offer; the default draws none (a canvas on its own has no clipboard). */
@@ -190,7 +190,7 @@ internal fun PageCanvas(
             measurer = state.measurer,
             density = state.density,
             panMode = panMode,
-            dialWheel = dialWheel,
+            dialWheel = dialWheel, onDialWheel = onDialWheel,
             onLiveDrag = onLiveDrag,
             selectionBar = selectionBar,
             origin = { state.canvas.memory.origin },
@@ -346,7 +346,7 @@ internal fun SheetCanvas(
     measurer: TextMeasurer,
     density: Float,
     panMode: Boolean,
-    dialWheel: () -> Boolean,
+    dialWheel: () -> Boolean, onDialWheel: ((Float, Float, Offset) -> Boolean)? = null,
     onLiveDrag: ((() -> Unit)?) -> Unit,
     onViewport: (Viewport) -> Unit,
     onFit: (FitMode) -> Unit,
@@ -384,7 +384,7 @@ internal fun SheetCanvas(
                         ),
                         density = density, onViewport = onViewport, onFit = onFit, onEdited = onEdited,
                         hud = hud, navigation = navigation, scroller = scroller,
-                        overPage = overPage.value, overPdfWord = overPdfWord.value,
+                        overPage = overPage.value, overPdfWord = overPdfWord.value, onDialWheel = onDialWheel,
                     )
                 },
             ),

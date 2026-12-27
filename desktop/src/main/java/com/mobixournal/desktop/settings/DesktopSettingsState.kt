@@ -106,6 +106,9 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     /** Navigation preferences: zoom steps and smooth scrolling. */
     val navigation = DesktopNavigationState(store.navigation)
 
+    /** Wheel & Dial preferences: mode, click action, anchor, invert, sensitivity, and haptics. */
+    internal val dial = DesktopDialState(store)
+
     /** Whether the status bar reports the paint time per frame. */
     var frameTime by mutableStateOf(store.frameTime)
         private set
@@ -569,6 +572,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
         appearance.reload()
         ring.reload()
         navigation.reload()
+        dial.reload()
         frameTime = store.frameTime
         targetHz = store.targetHz
         penStream = store.penStream

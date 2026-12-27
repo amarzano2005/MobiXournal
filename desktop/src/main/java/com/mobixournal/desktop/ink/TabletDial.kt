@@ -79,19 +79,16 @@ internal fun comGuid(text: String): Memory {
 // among the interface's own methods, counted from 6 in declaration order.
 internal const val SLOT_RELEASE = 2
 private const val SLOT_CREATE_FOR_WINDOW = 6 // IRadialControllerInterop
-private const val SLOT_GET_MENU = 6 // IRadialController
-private const val SLOT_PUT_ROTATION_RESOLUTION = 8 // IRadialController
+private const val SLOT_ADD_CONTROL_LOST = 17 // IRadialController
+private const val SLOT_REMOVE_CONTROL_LOST = 18 // IRadialController
 private const val SLOT_ADD_ROTATION_CHANGED = 19 // IRadialController
 private const val SLOT_REMOVE_ROTATION_CHANGED = 20 // IRadialController
 private const val SLOT_ADD_BUTTON_CLICKED = 21 // IRadialController
 private const val SLOT_REMOVE_BUTTON_CLICKED = 22 // IRadialController
-private const val SLOT_MENU_GET_ITEMS = 6 // IRadialControllerMenu
+private const val SLOT_ADD_CONTROL_ACQUIRED = 23 // IRadialController
+private const val SLOT_REMOVE_CONTROL_ACQUIRED = 24 // IRadialController
 private const val SLOT_MENU_GET_SELECTED_ITEM = 9 // IRadialControllerMenu
 private const val SLOT_MENU_SELECT_ITEM = 10 // IRadialControllerMenu
-private const val SLOT_CREATE_FROM_KNOWN_ICON = 7 // IRadialControllerMenuItemStatics
-private const val SLOT_VECTOR_APPEND = 13 // IVector<T>: GetAt, get_Size, GetView, IndexOf, SetAt, InsertAt,
-// RemoveAt, then Append
-private const val SLOT_VECTOR_CLEAR = 15 // IVector<T>: ..., Append, RemoveAtEnd, Clear
 private const val SLOT_ROTATION_DELTA = 6 // IRadialControllerRotationChangedEventArgs
 
 /** A WinRT object's method at [slot]: the function pointer, with `this` still to be passed. */
@@ -311,135 +308,99 @@ private fun rotationHandler(onRotation: (Double) -> Unit, log: (String) -> Unit)
 }
 
 /**
- * The dial's menu as this window holds it: the menu, its item vector, this window's own item, the
- * configuration object that keeps the built-in tools cleared, and the empty iterable handed to it — an
- * object the WinRT call may still marshal, so it stays alive as long as the menu does.
- */
-private class DialMenu(
-    val menu: Pointer,
-    val items: Pointer,
-    val item: Pointer,
-    val config: Pointer?,
-    @Suppress("unused") val emptyItems: EmptySystemMenuItems?,
-)
-
-/**
- * A live `RadialController` bound to [TabletDial.open]'s window.
- *
- * [attached] is what the status bar reports: a controller exists and this window is registered for its
- * rotation. Whether a dial is on the desk is Windows' business — rotation simply arrives when one is.
+ * A live `RadialController` bound to [TabletDial.open]'s window with a 5-tool native radial menu,
+ * adaptive rotation resolution / automatic haptic feedback, and `ControlAcquired` / `ControlLost`.
  */
 internal class TabletDial private constructor(
     private val staLoop: DialStaLoop,
     private val closedLatch: CountDownLatch,
-    private val menu: Pointer,
-    private val item: Pointer,
+    private val controller: Pointer,
+    private val dialMenu: MultiDialMenu,
+    initialMode: DialMode,
     private val log: (String) -> Unit,
 ) : AutoCloseable {
 
     /** True once the rotation event is registered — the one claim this class makes. */
     val attached: Boolean = true
 
-    /**
-     * Make this window's custom tool the **active** one again, and answer whether the menu took it.
-     *
-     * Windows attaches a condition to both events: it raises neither while a **built-in tool** is active,
-     * and it reports `ControlLost` when the app goes to the background or the radial menu is opened. The
-     * active tool is therefore not a fact of the window but of the moment — a reader who turned the dial
-     * over another app, or who pressed the dial long enough for the radial menu to appear, comes back to a
-     * window whose tool has been switched underneath it. Re-selecting it is what turns that silence back
-     * into a zoom.
-     */
+    /** True once a real rotation, button click, or radial menu invocation arrived from hardware. */
+    @Volatile
+    var hardwareSeen: Boolean = false
+        internal set
+
+    @Volatile
+    private var currentMode: DialMode = initialMode
+
+    /** Re-select this window's active custom tool (after focus regain or reconnect). */
     fun selectTool(): Boolean = staLoop.invoke(false) {
-        val hr = call(menu, SLOT_MENU_SELECT_ITEM, item)
-        log("dial: tool re-selected hr=${hresult(hr)}")
+        val entry = dialMenu.entryFor(currentMode) ?: return@invoke false
+        val hr = call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item)
+        log("dial: tool re-selected mode=${entry.mode.name} hr=${hresult(hr)}")
         hr >= 0
     }
 
-    /** True when the menu's active custom tool is this window's own item (a built-in tool answers false). */
+    /** Switch the radial menu selection and update rotation resolution / haptic feedback on the STA. */
+    fun selectMode(mode: DialMode, hapticDetents: Boolean): Boolean {
+        currentMode = mode
+        return staLoop.invoke(false) {
+            val entry = dialMenu.entryFor(mode)
+            val selOk = if (entry != null) {
+                call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item) >= 0
+            } else {
+                false
+            }
+            configureDialFeel(controller, mode, hapticDetents, log)
+            selOk
+        }
+    }
+
+    /** True when the menu's active custom tool is any of this window's registered items. */
     fun isToolActive(): Boolean = staLoop.invoke(false) {
         val out = PointerByReference()
-        if (call(menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return@invoke false
+        if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return@invoke false
         val selected = out.value ?: return@invoke false
-        val ours = selected == item
+        val ours = dialMenu.matchesItem(selected)
         release(selected)
         ours
     }
 
     override fun close() {
         staLoop.quit()
-        // Waiting for the pump from inside the pump would only wait for itself; the resources are released
-        // by `runPump`'s own exit either way.
         if (staLoop.isPumpThread()) return
         runCatching { closedLatch.await(2, TimeUnit.SECONDS) }
     }
 
     companion object {
-
-        /** `RuntimeClass_Windows_UI_Input_RadialController` — the controller's activation class. */
         private const val CLASS_CONTROLLER = "Windows.UI.Input.RadialController"
-
-        /** `RuntimeClass_Windows_UI_Input_RadialControllerMenuItem`. */
-        private const val CLASS_MENU_ITEM = "Windows.UI.Input.RadialControllerMenuItem"
-
-        /** The item's label in the dial's menu. */
         const val MENU_LABEL = "MobiXournal"
-
-        /** `IRadialControllerInterop`, quoted from `RadialControllerInterop.h`. */
         private const val IID_INTEROP = "1B0535C9-57AD-45C1-9D79-AD5C34360513"
-
-        /** `IRadialController`, quoted from `windows.ui.input.h`. */
         private const val IID_CONTROLLER = "3055D1C8-DF51-43D4-B23B-0E1037467A09"
-
-        /** `IRadialControllerMenuItemStatics`, quoted from `windows.ui.input.h`. */
-        private const val IID_ITEM_STATICS = "249E0887-D842-4524-9DF8-E0D647EDC887"
-
-        /** `RadialControllerMenuKnownIcon.Zoom` — the item's icon is a magnifier, which is what it does. */
-        private const val KNOWN_ICON_ZOOM = 1
-
-        /** Degrees between rotation events: one, the finest step Windows accepts. */
-        private const val ROTATION_RESOLUTION_DEGREES = 1.0
-
-        /** `RO_INIT_SINGLETHREADED`: the apartment a WinRT factory needs on the calling thread — an STA, because the window's own event thread is the one with a message loop that delivers the dial's events. */
         private const val RO_INIT_SINGLETHREADED = 0
-
-        /** `RPC_E_CHANGED_MODE`: the thread is already in the *other* apartment — usable as it is. */
         private val RPC_E_CHANGED_MODE = 0x80010106.toInt()
 
-        /**
-         * Bind a controller to [window] and register its events, or answer null.
-         *
-         * [onRotation] receives the signed delta in degrees, [onClick] the dial's own button. Both run
-         * on whichever thread Windows raises the event on — a caller with state to touch must marshal
-         * to its UI thread, which is what `DesktopApp` does. [log] gets one line per step, which is how
-         * a reader can tell "no dial connected" from "the activation was refused".
-         */
         fun open(
             window: Window,
             onRotation: (Double) -> Unit,
             onClick: () -> Unit,
             log: (String) -> Unit,
+            initialMode: DialMode = DialMode.ZOOM,
+            hapticDetents: Boolean = true,
+            onModeSelected: (DialMode) -> Unit = {},
+            onControlChanged: (Boolean) -> Unit = {},
         ): TabletDial? {
-            val combase = runCatching {
-                Native.load("combase", CombaseLibrary::class.java) as CombaseLibrary
-            }.getOrElse {
+            val combase = runCatching { Native.load("combase", CombaseLibrary::class.java) as CombaseLibrary }.getOrElse {
                 log("dial: combase unavailable (${it.message})")
                 return null
             }
-            val user32 = runCatching {
-                Native.load("user32", DialUser32::class.java) as DialUser32
-            }.getOrElse {
+            val user32 = runCatching { Native.load("user32", DialUser32::class.java) as DialUser32 }.getOrElse {
                 log("dial: user32 unavailable (${it.message})")
                 return null
             }
-            val kernel32 = runCatching {
-                Native.load("kernel32", DialKernel32::class.java) as DialKernel32
-            }.getOrElse {
+            val kernel32 = runCatching { Native.load("kernel32", DialKernel32::class.java) as DialKernel32 }.getOrElse {
                 log("dial: kernel32 unavailable (${it.message})")
                 return null
             }
-            val hwnd = runCatching { Native.getWindowPointer(window) }.getOrNull()
-            if (hwnd == null) {
+            val hwnd = runCatching { Native.getWindowPointer(window) }.getOrNull() ?: run {
                 log("dial: the window has no handle yet")
                 return null
             }
@@ -448,7 +409,10 @@ internal class TabletDial private constructor(
             val result = AtomicReference<TabletDial?>(null)
             val thread = Thread(
                 {
-                    runStaThread(combase, user32, kernel32, hwnd, onRotation, onClick, log, readyLatch, closedLatch, result)
+                    runStaThread(
+                        combase, user32, kernel32, hwnd, initialMode, hapticDetents,
+                        onRotation, onClick, onModeSelected, onControlChanged, log, readyLatch, closedLatch, result,
+                    )
                 },
                 "mobix-dial-sta",
             )
@@ -463,15 +427,17 @@ internal class TabletDial private constructor(
             user32: DialUser32,
             kernel32: DialKernel32,
             hwnd: Pointer,
+            initialMode: DialMode,
+            hapticDetents: Boolean,
             onRotation: (Double) -> Unit,
             onClick: () -> Unit,
+            onModeSelected: (DialMode) -> Unit,
+            onControlChanged: (Boolean) -> Unit,
             log: (String) -> Unit,
             readyLatch: CountDownLatch,
             closedLatch: CountDownLatch,
             result: AtomicReference<TabletDial?>,
         ) {
-            // WinRT activation and RadialController's hidden InteractiveObjectDeviceManager window
-            // require an STA thread that actively pumps a Win32 message loop (GetMessageW/DispatchMessageW).
             val apartment = combase.RoInitialize(RO_INIT_SINGLETHREADED)
             if (apartment < 0 && apartment != RPC_E_CHANGED_MODE) {
                 log("dial: RoInitialize refused (${hresult(apartment)})")
@@ -480,18 +446,29 @@ internal class TabletDial private constructor(
                 return
             }
             val initializedApartment = apartment == HRESULT_OK
-            // Force Windows to create this thread's message queue before any PostThreadMessageW call.
             user32.PeekMessageW(Memory(DialStaLoop.MSG_BYTES), null, 0, 0, DialStaLoop.PM_NOREMOVE)
             val staLoop = DialStaLoop(user32, kernel32.GetCurrentThreadId())
-
-            val resources = openOnStaThread(combase, hwnd, onRotation, onClick, log)
+            val instanceRef = AtomicReference<TabletDial?>(null)
+            val resources = openOnStaThread(
+                combase, hwnd, initialMode, hapticDetents,
+                onRotation = { deg -> instanceRef.get()?.hardwareSeen = true; onRotation(deg) },
+                onClick = { instanceRef.get()?.hardwareSeen = true; onClick() },
+                onModeSelected = { mode ->
+                    instanceRef.get()?.let { it.hardwareSeen = true; it.currentMode = mode }
+                    onModeSelected(mode)
+                },
+                onControlChanged = onControlChanged,
+                log = log,
+            )
             if (resources == null) {
                 if (initializedApartment) runCatching { combase.RoUninitialize() }
                 readyLatch.countDown()
                 closedLatch.countDown()
                 return
             }
-            result.set(TabletDial(staLoop, closedLatch, resources.menu.menu, resources.menu.item, log))
+            val dial = TabletDial(staLoop, closedLatch, resources.controller, resources.menu, initialMode, log)
+            instanceRef.set(dial)
+            result.set(dial)
             readyLatch.countDown()
             staLoop.runPump {
                 resources.releaseAll()
@@ -502,19 +479,20 @@ internal class TabletDial private constructor(
 
         private class DialResources(
             val controller: Pointer,
-            val menu: DialMenu,
+            val menu: MultiDialMenu,
             val handlers: List<ComHandler>,
             val rotationToken: Long,
             val buttonToken: Long,
+            val acquiredToken: Long,
+            val lostToken: Long,
         ) {
             fun releaseAll() {
-                runCatching { call(controller, SLOT_REMOVE_ROTATION_CHANGED, rotationToken) }
-                runCatching { call(controller, SLOT_REMOVE_BUTTON_CLICKED, buttonToken) }
+                if (rotationToken != 0L) runCatching { call(controller, SLOT_REMOVE_ROTATION_CHANGED, rotationToken) }
+                if (buttonToken != 0L) runCatching { call(controller, SLOT_REMOVE_BUTTON_CLICKED, buttonToken) }
+                if (acquiredToken != 0L) runCatching { call(controller, SLOT_REMOVE_CONTROL_ACQUIRED, acquiredToken) }
+                if (lostToken != 0L) runCatching { call(controller, SLOT_REMOVE_CONTROL_LOST, lostToken) }
                 handlers.forEach { it.releaseMarshaler() }
-                release(menu.config)
-                release(menu.item)
-                release(menu.items)
-                release(menu.menu)
+                menu.releaseAll()
                 release(controller)
             }
         }
@@ -522,8 +500,12 @@ internal class TabletDial private constructor(
         private fun openOnStaThread(
             combase: CombaseLibrary,
             hwnd: Pointer,
+            initialMode: DialMode,
+            hapticDetents: Boolean,
             onRotation: (Double) -> Unit,
             onClick: () -> Unit,
+            onModeSelected: (DialMode) -> Unit,
+            onControlChanged: (Boolean) -> Unit,
             log: (String) -> Unit,
         ): DialResources? {
             val interop = activationFactory(combase, CLASS_CONTROLLER, IID_INTEROP, log) ?: return null
@@ -536,119 +518,58 @@ internal class TabletDial private constructor(
                 return null
             }
             log("dial: controller bound to the window")
-
-            // A dial reports in ten-degree steps by default; one degree is what makes a slow turn look
-            // like a zoom rather than like the ten notches of a wheel.
-            val resolution = call(controller, SLOT_PUT_ROTATION_RESOLUTION, ROTATION_RESOLUTION_DEGREES)
-            log("dial: rotation resolution 1°, hr=${hresult(resolution)}")
-
-            val wired = menuOf(combase, controller, hwnd, log)
-            if (wired == null) {
+            configureDialFeel(controller, initialMode, hapticDetents, log)
+            val wired = buildRadialMenu(
+                combase, controller, hwnd, initialMode,
+                onModeInvoked = { mode ->
+                    configureDialFeel(controller, mode, hapticDetents, log)
+                    onModeSelected(mode)
+                },
+                log = log,
+            ) ?: run {
                 release(controller)
                 return null
             }
-
             val rotation = rotationHandler(onRotation, log)
-            val button = ComHandler(
-                {
-                    log("dial: button clicked")
-                    onClick()
-                },
-                log,
-                IID_BUTTON_HANDLER,
-            )
+            val button = ComHandler({ log("dial: button clicked"); onClick() }, log, IID_BUTTON_HANDLER)
+            val acquired = ComHandler({ log("dial: control acquired"); onControlChanged(true) }, log, IID_CONTROL_ACQUIRED_HANDLER)
+            val lost = ComHandler({ log("dial: control lost"); onControlChanged(false) }, log, IID_CONTROL_LOST_HANDLER)
             val rotationToken = Memory(8)
             val buttonToken = Memory(8)
+            val acquiredToken = Memory(8)
+            val lostToken = Memory(8)
             val rotationHr = call(controller, SLOT_ADD_ROTATION_CHANGED, rotation.objectPointer, rotationToken)
             val buttonHr = call(controller, SLOT_ADD_BUTTON_CLICKED, button.objectPointer, buttonToken)
-            log("dial: rotation hr=${hresult(rotationHr)}, button hr=${hresult(buttonHr)}")
+            val acquiredHr = call(controller, SLOT_ADD_CONTROL_ACQUIRED, acquired.objectPointer, acquiredToken)
+            val lostHr = call(controller, SLOT_ADD_CONTROL_LOST, lost.objectPointer, lostToken)
+            log(
+                "dial: rotation hr=${hresult(rotationHr)}, button hr=${hresult(buttonHr)}, " +
+                    "acquired hr=${hresult(acquiredHr)}, lost hr=${hresult(lostHr)}",
+            )
             if (rotationHr < 0) {
-                rotation.releaseMarshaler()
-                button.releaseMarshaler()
-                release(wired.config)
-                release(wired.items)
-                release(wired.menu)
-                release(wired.item)
+                listOf(rotation, button, acquired, lost).forEach { it.releaseMarshaler() }
+                wired.releaseAll()
                 release(controller)
                 return null
             }
             return DialResources(
                 controller = controller,
                 menu = wired,
-                handlers = listOf(rotation, button),
+                handlers = listOf(rotation, button, acquired, lost),
                 rotationToken = rotationToken.getLong(0),
-                buttonToken = buttonToken.getLong(0),
+                buttonToken = if (buttonHr >= 0) buttonToken.getLong(0) else 0L,
+                acquiredToken = if (acquiredHr >= 0) acquiredToken.getLong(0) else 0L,
+                lostToken = if (lostHr >= 0) lostToken.getLong(0) else 0L,
             )
         }
 
-        /**
-         * Append this window's tool to the dial's menu, clear Windows' built-in tools from the context,
-         * and **select** our tool, or answer null.
-         *
-         * All three steps belong to opening the dial rather than being a nicety: Windows raises no
-         * rotation at all while a built-in tool (such as **Volume**) is active, and `SelectMenuItem`
-         * alone leaves **Volume** active until the built-in tools are removed via
-         * `RadialControllerConfiguration::SetDefaultMenuItems` after the custom item is appended.
-         */
-        private fun menuOf(
-            combase: CombaseLibrary,
-            controller: Pointer,
-            hwnd: Pointer,
-            log: (String) -> Unit,
-        ): DialMenu? {
-            val item = menuItem(combase, log)
-            val menuRef = PointerByReference()
-            val menuHr = call(controller, SLOT_GET_MENU, menuRef)
-            val menu = menuRef.value
-            if (item == null || menuHr < 0 || menu == null) {
-                log("dial: the dial's menu is not available (${hresult(menuHr)})")
-                release(item)
-                release(menu)
-                return null
-            }
-            val itemsRef = PointerByReference()
-            val itemsHr = call(menu, SLOT_MENU_GET_ITEMS, itemsRef)
-            val items = itemsRef.value
-            if (items != null) runCatching { call(items, SLOT_VECTOR_CLEAR) }
-            val appended = if (items != null) call(items, SLOT_VECTOR_APPEND, item) else itemsHr
-            log("dial: menu item appended hr=${hresult(appended)}")
-            if (items == null || appended < 0) {
-                release(items)
-                release(menu)
-                release(item)
-                return null
-            }
-            val emptyItems = EmptySystemMenuItems(log)
-            val config = clearDefaultDialMenuItems(combase, hwnd, emptyItems, log)
-            val selected = call(menu, SLOT_MENU_SELECT_ITEM, item)
-            log("dial: menu item selected hr=${hresult(selected)}")
-            return DialMenu(menu, items, item, config, emptyItems)
-        }
-
-        /** The dial's menu entry, created through the item runtime class's statics. */
-        private fun menuItem(combase: CombaseLibrary, log: (String) -> Unit): Pointer? {
-            val statics = activationFactory(combase, CLASS_MENU_ITEM, IID_ITEM_STATICS, log) ?: return null
-            val text = hstring(combase, MENU_LABEL) ?: return null
-            val out = PointerByReference()
-            val hr = call(statics, SLOT_CREATE_FROM_KNOWN_ICON, text, KNOWN_ICON_ZOOM, out)
-            combase.WindowsDeleteString(text)
-            release(statics)
-            if (hr < 0) {
-                log("dial: CreateFromKnownIcon refused (${hresult(hr)})")
-                return null
-            }
-            return out.value
-        }
-
-        /** `RoGetActivationFactory` for [runtimeClass], asking for the interop interface [iid]. */
         internal fun activationFactory(
             combase: CombaseLibrary,
             runtimeClass: String,
             iid: String,
             log: (String) -> Unit,
         ): Pointer? {
-            val classId = hstring(combase, runtimeClass)
-            if (classId == null) {
+            val classId = hstring(combase, runtimeClass) ?: run {
                 log("dial: cannot name $runtimeClass")
                 return null
             }
@@ -662,7 +583,7 @@ internal class TabletDial private constructor(
             return out.value
         }
 
-        private fun hstring(combase: CombaseLibrary, text: String): Pointer? {
+        internal fun hstring(combase: CombaseLibrary, text: String): Pointer? {
             val out = PointerByReference()
             val hr = combase.WindowsCreateString(WString(text), text.length, out)
             return if (hr >= 0) out.value else null

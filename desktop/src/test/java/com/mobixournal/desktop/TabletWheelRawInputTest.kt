@@ -74,14 +74,42 @@ class TabletWheelRawInputTest {
         wheel.clearDeviceCache()
         wheel.handle(hRawTablet)
         assertEquals(3, fake.nameLookups)
+        assertTrue(wheel.dialHardwareSeen)
     }
 
-    private fun mouseWheelReport(hDevice: Long, wheelDelta: Int): ByteArray {
+    @Test
+    fun `correlator preserves fractional high-res deltas and horizontal wheel direction`() {
+        val tabletHandle = 0x1001L
+        val fake = FakeRawInputUser32(
+            devicePaths = mapOf(tabletHandle to """\\?\HID#VID_256C&PID_006E#6&abc"""),
+        )
+        val wheel = TabletWheel(fake, Pointer.createConstant(0x9999L), {}, null)
+        val hRawFine = 0xCAFE_0001L
+        val hRawHoriz = 0xCAFE_0002L
+        fake.reports[hRawFine] = wheelReport(tabletHandle, RawInputUser32.RI_MOUSE_WHEEL, wheelDelta = 30)
+        fake.reports[hRawHoriz] = wheelReport(tabletHandle, RawInputUser32.RI_MOUSE_HWHEEL, wheelDelta = -60)
+
+        wheel.handle(hRawFine)
+        wheel.handle(hRawHoriz)
+
+        val fine = wheel.consumeStamp(0f, -0.25f)
+        assertTrue(fine != null && fine.isDial && !fine.horizontal)
+        assertEquals(0.25f, fine!!.notches, 1e-5f)
+
+        val horiz = wheel.consumeStamp(0.5f, 0f)
+        assertTrue(horiz != null && horiz.isDial && horiz.horizontal)
+        assertEquals(-0.5f, horiz!!.notches, 1e-5f)
+    }
+
+    private fun mouseWheelReport(hDevice: Long, wheelDelta: Int): ByteArray =
+        wheelReport(hDevice, RawInputUser32.RI_MOUSE_WHEEL, wheelDelta)
+
+    private fun wheelReport(hDevice: Long, flag: Int, wheelDelta: Int): ByteArray {
         val raw = RawInput().apply {
             dwType = RawInputUser32.RIM_TYPEMOUSE
             dwSize = RawInput.SIZE_BYTES
             this.hDevice = Pointer.createConstant(hDevice)
-            ulButtons = RawInputUser32.RI_MOUSE_WHEEL or (wheelDelta shl 16)
+            ulButtons = flag or (wheelDelta shl 16)
         }
         raw.write()
         return raw.pointer.getByteArray(0, RawInput.SIZE_BYTES)

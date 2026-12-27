@@ -84,7 +84,8 @@ internal fun wheelViewport(
     val delta = change.scrollDelta
     val fitted = viewport.copy(zoom = zoom)
     return if (forceZoom || event.keyboardModifiers.isCtrlPressed) {
-        val factor = exp((-delta.y * zoomRate)).coerceIn(0.5f, 2f)
+        val zoomAxis = if (delta.y != 0f) -delta.y else if (forceZoom) delta.x else 0f
+        val factor = exp((zoomAxis * zoomRate)).coerceIn(0.5f, 2f)
         val anchor = change.position / density
         onFit(FitMode.NONE)
         fitted.zoomBy(factor, anchor.x, anchor.y, pageW, pageH, viewW, viewH, margin = PAGE_MARGIN_DP)
@@ -112,6 +113,7 @@ internal fun Modifier.pageWheelScroll(
     onViewport: (Viewport) -> Unit,
     /** The canvas's edge reading, so a notch that hits a side flashes it (`EdgeBump`). */
     edge: EdgeBumpState? = null,
+    onDialWheel: ((scrollDeltaX: Float, scrollDeltaY: Float, anchorDp: androidx.compose.ui.geometry.Offset) -> Boolean)? = null,
 ): Modifier = this
     // No press handler: cancelling the glide on a pointer press took the press with it, so the hand's
     // pan did nothing after a wheel notch until the tool was changed. A glide now ends by itself when
@@ -121,6 +123,11 @@ internal fun Modifier.pageWheelScroll(
         // not carry the sheet along behind it.
         if (!PointerOwnership.pageIsLive) return@onPointerEvent
         val change = event.changes.firstOrNull() ?: return@onPointerEvent
+        val scrollDelta = change.scrollDelta
+        if (onDialWheel != null && onDialWheel(scrollDelta.x, scrollDelta.y, change.position / density)) {
+            scroller.cancel()
+            return@onPointerEvent
+        }
         val isZoom = dialWheel() || event.keyboardModifiers.isCtrlPressed
         if (isZoom) {
             scroller.cancel()

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "upgrade-desktop-wheel-dial-sota"
+title = "Upgrade Windows Wheel & Dial to unified multi-tool engine"
+description = "Upgraded both Windows dial paths behind a unified DialActionEngine: (1) Switched TabletWheel Raw Input to foreground-only (dwFlags=0), added fixed-size FIFO WheelEventCorrelator, fractional high-res deltas (data/120f), HWHEEL zoom support in PageCanvasWheel, and expanded tablet HID hints (Artisul, Parblo, Bosto, Simbans); (2) Expanded TabletDial/TabletDialConfig with a 5-tool native Windows radial menu (Zoom, Pen size, Scroll, Undo / Redo, Tools), MenuItem.Invoked, ControlAcquired/ControlLost, per-mode rotation resolution and automatic haptic feedback (all IIDs verified against Windows.UI.winmd); (3) Added DialModel, DialActionEngine, DesktopDial.dialHost(), continuous analog zoom anchored to cursor or page centre, rate-limited Undo/Redo, and 4 click actions (default Fit page); (4) Added Settings -> Input -> Wheel & Dial (DesktopDialStore, DialSettingsPage) with honest status readout and click-through Classic GTK3 DialHudOverlay (0 paints/s when idle), plus Reconnect tablet radial refresh. Added WheelEventCorrelatorTest, DialActionEngineTest, DesktopDialSettingsTest; extended TabletWheelRawInputTest and TabletDialAbiTest; updated docs/desktop-tablet.md. Verified targeted desktop tests (including live Windows TabletDialAbiTest), 146/146 app guard tests, :desktop:createDistributable, and live MobiXournal.exe smoke test (all HR=0x00000000, menu items 5/5, control acquired, comctl32 subclass, clean exit)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: Classic GTK3 flat dark controls and 4 dp HUD overlay; states: checked/unchecked/disabled/hover settings controls, click-through auto-fading HUD; copy: all labels and status readouts in concise English"
+
+[[task]]
 id = "fix-desktop-comctl32-subclass-bootstrap"
 title = "Bootstrap comctl32 SetWindowSubclass on HWND owner thread"
 description = "Bootstrapped comctl32!SetWindowSubclass onto the HWND-owning thread (AWT-Windows) via a one-shot thread-local WH_GETMESSAGE hook and cross-thread WM_APP_REMOVE_SUBCLASS teardown in desktop/src/main/java/com/mobixournal/desktop/ink/Win32Subclass.kt (retaining GWLP_WNDPROC fallback when refused or unavailable, with zero AWT calls inside Win32 callbacks). Added desktop/src/test/java/com/mobixournal/desktop/Win32SubclassTest.kt (5 unit tests covering same-thread, cross-thread bootstrap, cross-thread close, hook failure fallback, and rejected SetWindowSubclass fallback) and updated docs/desktop-tablet.md. Verified targeted desktop tests (Win32SubclassTest, Tablet*, PenPacket*, Dial*), all app guard tests (DocsGuardTest + SourceStructureTest), :desktop:createDistributable, and live MobiXournal.exe smoke test confirming 'ink: window subclass installed (comctl32)' with no GWLP_WNDPROC fallback in tablet-events.log and clean window exit."
