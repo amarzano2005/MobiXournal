@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-unify-perimeter-to-toolbar-tone"
+title = "Match desktop perimeter chrome to toolbar tone"
+description = "Updated DesignTokens.kt (DESKTOP_SIDEBAR_DARK_RGB=0x2E2E2E, DESKTOP_SIDEBAR_LIGHT_RGB=0xF0F0F0), SettingsSurface.kt (SettingsIndex uses groupSurface), DesktopMenuBarTest.kt, DesktopThemeTest.kt, docs/interface-contract.md, and docs/desktop-ui-layout.md. Rebuilt :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: unified #2E2E2E/#F0F0F0 workspace chrome across toolbar, tab strip, left sidebar, right inspector, and status bar; tokens: DESKTOP_SIDEBAR_DARK_RGB=0x2E2E2E and DESKTOP_SIDEBAR_LIGHT_RGB=0xF0F0F0; docs: updated interface-contract.md and desktop-ui-layout.md; tests: targeted desktop tests and 146/146 guard tests green"
+
+[[task]]
 id = "desktop-chrome-perimeter-and-center-tabs"
 title = "Unify desktop chrome perimeter, center TabStrip, and clean title bar"
 description = "Updated DesignTokens.kt (DESKTOP_HEADER_DARK_RGB=0x222222, DESKTOP_TITLE_SEARCH_BORDER_*), DesktopTheme.kt, DesktopTitleBar.kt, DesktopMenuBar.kt (removed Preferences gear and caption divider), HeaderSearch.kt (headerBand fill + titleSearchBorder), DesktopShellView.kt & DesktopWorkspace.kt (moved Header TabStrip into center column above canvas between left sidebar and right inspector), DesktopStatus.kt, PageSidebarActions.kt, and InspectorSizing.kt (unified sidebarBand perimeter). Updated DesktopThemeTest, DesktopTitleBarTest, DesktopMenuBarTest (plus center-column layout pixel check), DesktopStatusTest, DesktopInspectorLaneTest, DesktopPhase55RenderTest, and docs (interface-contract.md, desktop-ui-layout.md, desktop-workstation.md, desktop-settings.md). Rebuilt :desktop:createDistributable and synced installed exe."

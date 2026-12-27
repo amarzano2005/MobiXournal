@@ -284,7 +284,7 @@ private fun SettingsIndex(policy: DesktopSettingsState, searchFocus: FocusReques
         if (query.isEmpty()) DesktopSettingSection.ORDERED.toSet()
         else matchingSections(policy, query)
     }
-    Column(Modifier.width(SettingsMetrics.INDEX_WIDTH).fillMaxHeight().background(DesktopTheme.sidebarBand)) {
+    Column(Modifier.width(SettingsMetrics.INDEX_WIDTH).fillMaxHeight().background(DesktopTheme.groupSurface)) {
         Box(
             Modifier
                 .fillMaxWidth()

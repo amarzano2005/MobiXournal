@@ -47,7 +47,7 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
   `Alt` tap arms the bar; `Ctrl+N`, `Ctrl+O`, and `F12` Preferences work everywhere.
 - **Tab strip** (`Header.kt`, `TabStrip.kt`, `TabContextMenu.kt`): flush `28 dp` editor tab bar mounted in
   the center column above the canvas (between the left sidebar and right inspector) on
-  `DesktopTheme.sidebarBand` (`#2A2A2A` dark / `#EAEAEA` light), always visible even with one tab.
+  `DesktopTheme.sidebarBand` (`#2E2E2E` dark / `#F0F0F0` light, matching the toolbar), always visible even with one tab.
   The active tab fuses into `DesktopTheme.desk` (`#222222` / `#C8CCD2`) with no bottom seam and a
   **2 dp top accent bar** (`DesktopTheme.accent`). Tabs use adaptive width (`96..196 dp`), a shared
   right `●`/`×` hover slot, `DesktopChromeGlyph` close/add marks, right-click context menu, `+`, and
@@ -103,7 +103,7 @@ A stored format is not an answer, so an install older than the card is asked onc
 keep theirs, and Save As still switches.
 
 **Desktop decisions (updated 2026-12-25):**
-- **Classic GTK3 opaque palette, dark-first with light parity — not Mica.** Windows 11 Mica stays excluded so wallpaper tint never drifts; desktop uses `DESKTOP_*` tokens (`#222222` header/desk/active tab, `#2A2A2A` unified perimeter for tab strip/sidebar/inspector/status bar, `#2E2E2E` toolbars/dialogs, `#3A3A3A` bevel controls, `#212121` recessed inputs, `#525252` title-bar Find border, `#4A86D4` accent) with unified `4 dp` corners (`DesktopThemeTest`).
+- **Classic GTK3 opaque palette, dark-first with light parity — not Mica.** Windows 11 Mica stays excluded so wallpaper tint never drifts; desktop uses `DESKTOP_*` tokens (`#222222` header/desk/active tab, `#2E2E2E` unified toolbar/tab strip/sidebar/inspector/status bar/dialogs, `#3A3A3A` bevel controls, `#212121` recessed inputs, `#525252` title-bar Find border, `#4A86D4` accent) with unified `4 dp` corners (`DesktopThemeTest`).
 - **Horizontal toolbar layout (`ToolbarLayout`)**: `2-row` classic (`64 dp`: two `32 dp` rows, default) or `1-row` compact (`32 dp`) persisted as `interface.toolbarLayout`, with no vertical left tool rail.
 - **Integrated text formatting (`DesktopToolbarText.kt`)**: when the Text tool or an inline `TextBoxHost` is active, the right half of toolbar Row 2 swaps smoothly to compact Font, Size, `B/I/U/S`, Ink/Highlight colour pickers (`TextFormattingFlyouts.kt`), alignment, lists, and spacing with zero vertical canvas jump; text-box handles and drag cursors lock cleanly across the whole gesture.
 - **Dedicated desktop glyph sets**: `desktop/src/main/java/com/mobixournal/desktop/glyphs/` owns `DesktopToolGlyph`, `DesktopChromeGlyph`, and `DesktopSettingsGlyph`, decoupled from `mobix-core` catalogues (`ChromeGlyphsTest`).

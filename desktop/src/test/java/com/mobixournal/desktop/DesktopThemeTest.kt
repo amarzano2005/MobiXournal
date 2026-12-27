@@ -181,6 +181,7 @@ class DesktopThemeTest {
         assertEquals(0x3A / 255f, DesktopTheme.control.red, tolerance)
         assertEquals(0x21 / 255f, DesktopTheme.panelField.red, tolerance)
         assertEquals("property bar matches primary chrome", DesktopTheme.glass, DesktopTheme.propBar)
+        assertEquals("workspace perimeter matches primary chrome", DesktopTheme.glass, DesktopTheme.sidebarBand)
         assertEquals("active tab matches primary chrome", DesktopTheme.glass, DesktopTheme.tabActive)
         assertEquals("settings panel matches primary chrome", DesktopTheme.glass, DesktopTheme.settingsPanel)
         assertEquals("the resting chip is opaque too", 1f, DesktopTheme.tabFillResting.alpha, tolerance)
