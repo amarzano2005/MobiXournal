@@ -71,7 +71,7 @@ class DesktopBackupRestoreTest {
         try {
             val failure = runCatching {
                 tab.saveBack(replace = { _, dest ->
-                    if (dest == backup) throw IOException("backup locked")
+                    if (dest.canonicalFile == backup.canonicalFile) throw IOException("backup locked")
                 })
             }.exceptionOrNull()
             assertTrue(failure is IOException)

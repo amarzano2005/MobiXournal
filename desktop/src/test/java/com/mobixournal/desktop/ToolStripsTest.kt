@@ -451,7 +451,7 @@ class ToolStripsTest {
             scene.close()
         }
 
-        fun sheetAt(px: Int, py: Int) = (image.getRGB(px, py) and 0xFF) >= 0xD0
+        fun sheetAt(px: Int, py: Int) = (image.getRGB(px, py) and 0xFFFFFF) == 0xFFFFFF
         assertTrue("row 2 hides the sheet", !sheetAt(windowW - 60, menuH + 48))
         assertEquals(
             "and wears the GTK3 band colour",

@@ -33,11 +33,14 @@ class CrossShellParityGuardTest {
         // through javax.sound.sampled; the tablet records to a SAF folder and has no device picker
         // (docs/desktop-settings.md, Audio).
         "AUDIO",
+        // The window's Wheel & Dial section configures Windows Radial / Gaomon hardware dials
+        // (docs/desktop-tablet.md); Android has no equivalent controller settings.
+        "DIAL",
     )
 
     /**
-     * Sections that were unmapped and are now classified: `FOCUS_MODE` (tablet only) and `AUDIO`
-     * (window only) sit in [declaredPlatformOnlySections] with the reason written beside each. The
+     * Sections that were unmapped and are now classified: `FOCUS_MODE` (tablet only) and `AUDIO` /
+     * `DIAL` (window only) sit in [declaredPlatformOnlySections] with the reason written beside each. The
      * set stays here, empty, so a new unmapped section cannot hide in a renamed list.
      */
     /**
@@ -45,15 +48,15 @@ class CrossShellParityGuardTest {
      * mirroring [sharedToolEquivalents] where Desktop groups related subsections into fewer panes.
      */
     private val sharedSectionEquivalents: Map<String, Set<String>> = mapOf(
-        "STYLUS" to setOf("INPUT"),
-        "NAVIGATION" to setOf("CANVAS"),
-        "FIGURES" to setOf("CANVAS"),
+        "STYLUS" to setOf("STYLUS"),
+        "NAVIGATION" to setOf("SHAPES_NAVIGATION"),
+        "FIGURES" to setOf("SHAPES_NAVIGATION"),
         "COLORS" to setOf("PALETTE_RING"),
         "RING" to setOf("PALETTE_RING"),
-        "TOOLBAR" to setOf("WORKSPACE"),
-        "APPEARANCE" to setOf("WORKSPACE"),
+        "TOOLBAR" to setOf("APPEARANCE"),
+        "APPEARANCE" to setOf("APPEARANCE"),
         "SHORTCUTS" to setOf("SHORTCUTS"),
-        "DOCUMENTS" to setOf("FILES"),
+        "DOCUMENTS" to setOf("FILES", "PAGE"),
         "BACKUP" to setOf("FILES"),
         "ABOUT" to setOf("ABOUT"),
     )

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-ci-parity-backup-light-and-drop-beta-notice"
+title = "Fix CI parity/backup/light-theme test failures and remove Play closed beta notice"
+description = "Updated CrossShellParityGuardTest.kt (added DIAL to declaredPlatformOnlySections and mapped STYLUS, SHAPES_NAVIGATION, PALETTE_RING, APPEARANCE, SHORTCUTS, FILES, PAGE, ABOUT). Fixed DesktopBackupRestoreTest.kt to compare dest.canonicalFile == backup.canonicalFile (handles Windows 8.3 RUNNER~1 paths). Fixed ToolStripsTest.kt sheetAt() to check 0xFFFFFF instead of blue >= 0xD0 (fixes light-theme #F0F0F0 band false positive on CI). Removed PlayBetaDialog.kt, its EditorScreen.kt call site (698 lines), and unused playBetaNoticeSeen prefs from UpdatePreferences.kt."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-28
+completed = 2026-12-28
+tags = ["ci", "android", "desktop"]
+design = "material: removed one-time PlayBetaNoticeDialog floating card from github flavor; states: dialog no longer shown on launch; copy: none added."
+
+[[task]]
 id = "compaction-proactive-free-up-space-ux"
 title = "Replace Compact unused assets with proactive Free up space UX"
 description = "Replaced always-visible technical Compact unused assets controls with proactive Free up space UX in mobix-core (CompactionAvailability.kt: CompactionOffer, isEligibleDocument, shouldShowAction, probeFile, menuLabel, confirmTitle/Body/ButtonLabel), Desktop (DesktopCompaction.kt with DesktopCompactionState and SAVE_IO probe without Dispatchers.Main.immediate so headless Compose tests run cleanly, DesktopCompactionDialog.kt with DesktopDialogFrame/SettingsGlyph.STORAGE, conditional File menu item in DesktopMenuBarModel.kt and DesktopShellView.kt), and Android (CompactionAction.kt, EditorOverflowViews.kt hiding row when clean and showing trailing reclaimable size or Save · size, MainActivityCompaction.kt with local staged-only probe and InWindowFloatingDialog confirmation card, MainActivitySaves.kt probing encoded.file before delete and adding optional onSuccess callback, DocumentIo.kt stagedArchiveFor, MainActivity.kt staying at 697 lines). Updated CompactionAvailabilityTest.kt and DesktopCompactionTest.kt; updated docs/chrome.md, docs/desktop-documents.md, and docs/guide-limitations.md."
