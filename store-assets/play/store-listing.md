@@ -53,13 +53,13 @@ KEY FEATURES
   - Offline full-text search across typed notes, LaTeX, and handwriting (with optional on-device ML Kit handwriting model)
 ```
 
-### Release Notes — What's new in 2.7.3 (446 / 500 chars)
+### Release Notes — What's new in 2.7.3 (472 / 500 chars)
 ```text
 • Upgraded shape recognition: loop trimming, conic fits, regularity snapping, 15°/45°/90° angle guides with haptics, and 2-step undo
 • Proactive "Free up space" cleanup for unused .mobix files with savings preview and backup safety
 • Pre-write SAF recovery backups, conflict-merge notices, and ZIP64 support
 • Faster .xopp/.mobix I/O, paging prefetch, and zoom-aware stroke rendering
-• Fixes for #25–#27, tabs/Split View, audio, and PDF stability
+• Fixes for PDF linking, color picker, stylus taps, tabs/Split View, and audio stability
 ```
 
 ---
