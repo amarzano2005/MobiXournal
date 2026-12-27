@@ -221,14 +221,13 @@ class MobixArchivePolicyBenchmarkTest {
 
     @Test
     fun `the safety caps refuse before classic ZIP does, and the guards name their limit`() {
-        // The guards themselves: a truncated 32-bit field is never published.
-        val sizeGuard = assertThrows(IOException::class.java) { ClassicZipLimits.field(0xFFFFFFFFL) }
-        assertTrue("the size guard says what happened", sizeGuard.message!!.contains("ZIP size limit"))
-        val entryGuard = assertThrows(IOException::class.java) { ClassicZipLimits.entry(0xFFFE, 0, 5, 10, 10) }
-        assertTrue("the entry guard says what happened", entryGuard.message!!.contains("ZIP entry limit"))
-        // One below each guard is accepted, so the boundary is exactly the documented one.
-        ClassicZipLimits.entry(0xFFFD, 0, 5, 10, 10)
-        ClassicZipLimits.field(0xFFFFFFFEL)
+        // The basic guards reject negative values and oversized entry names; large fields widen to ZIP64.
+        val negGuard = assertThrows(IOException::class.java) { ClassicZipLimits.field(-1L) }
+        assertTrue("negative field rejected", negGuard.message!!.contains("negative"))
+        val nameGuard = assertThrows(IOException::class.java) { ClassicZipLimits.entry(0, 0, 0x10000, 10, 10) }
+        assertTrue("oversized entry name rejected", nameGuard.message!!.contains("65535"))
+        ClassicZipLimits.entry(0xFFFE, 0, 5, 0xFFFFFFFFL, 10)
+        ClassicZipLimits.field(0xFFFFFFFFL)
 
         val first = File(temp.root, "entries-probe.mobix")
         SyntheticNotebook.write(first, SyntheticNotebook.pages(1))
@@ -278,11 +277,13 @@ class MobixArchivePolicyBenchmarkTest {
             zipRefusal.message!!.contains("more than 20000 entries"),
         )
 
-        // One more pad and the writer itself refuses the 65 535th entry.
-        val pastWriterLimit = assertThrows(IOException::class.java) {
-            archive(File(temp.root, "entries-past-zip-limit.mobix"), 65_531)
+        // One more pad and the writer emits ZIP64; MobixSafetyCaps still refuses it on read.
+        val pastClassic = File(temp.root, "entries-past-classic.mobix")
+        val pastClassicMs = archive(pastClassic, 65_531)
+        val zip64Refusal = assertThrows(MobixContainer.MalformedMobixException::class.java) {
+            MobixContainer.open(pastClassic.inputStream().buffered())
         }
-        assertTrue("the writer's own guard fires at the classic-ZIP entry limit", pastWriterLimit.message!!.contains("ZIP entry limit"))
+        assertTrue("ZIP64 archive still refused by entry cap", zip64Refusal.message!!.contains("more than 20000 entries"))
 
         val text = buildString {
             appendLine("MobiXournal container policy — where an archive actually stops")
@@ -291,10 +292,10 @@ class MobixArchivePolicyBenchmarkTest {
             appendLine("| Bound | Value | Who enforces it | What happened |")
             appendLine("|---|---|---|---|")
             appendLine("| Entries, read | 20 000 | `MobixSafetyCaps.maxEntries` | 20 000 opens (19 999 payload entries plus the mimetype); 20 001 refused, naming the limit |")
-            appendLine("| Entries, written | 65 534 | `ClassicZipLimits.entry` | 65 534 written; the 65 535th throws \"ZIP entry limit\" |")
+            appendLine("| Entries, written | ZIP64 | `MobixZip64` | 65 534 classic ZIP; 65 535 written as ZIP64 and still refused by the 20 000 read cap |")
             appendLine("| One entry, inflated | 256 MiB | `MobixSafetyCaps.maxEntryBytes` | refused while reading, before allocation |")
             appendLine("| Archive, inflated | 1 GiB | `MobixSafetyCaps.maxArchiveBytes` | refused while reading |")
-            appendLine("| Any ZIP field | 4 GiB − 1 | `ClassicZipLimits.field` | throws \"ZIP size limit\"; no truncated field is published |")
+            appendLine("| Any ZIP field | ZIP64 | `ClassicZipLimits.field` | classic 32-bit below 4 GiB − 1; widens to ZIP64 past it |")
             appendLine("| Expansion ratio | 1000× | `MobixSafetyCaps.maxExpansionRatio` | refused from the directory, before inflating |")
             appendLine()
             appendLine("| Archive | Entries | File (B) | Write (ms) | Verdict |")
@@ -302,12 +303,10 @@ class MobixArchivePolicyBenchmarkTest {
             appendLine("| at the reader cap | 20 000 | ${atCap.length()} | $atCapMs | opens |")
             appendLine("| one past the reader cap | 20 001 | ${overCap.length()} | $overCapMs | refused by the cap |")
             appendLine("| at the classic-ZIP writer limit | 65 534 | ${atWriterLimit.length()} | $atWriterLimitMs | written, then refused by the cap |")
+            appendLine("| past classic entry limit (ZIP64) | 65 535 | ${pastClassic.length()} | $pastClassicMs | written as ZIP64, then refused by the cap |")
             appendLine()
-            appendLine("A 4 GiB archive was **not** materialised: only its guard was exercised, and this table says so")
-            appendLine("rather than implying a real file was written. The binding limits are the 256 MiB entry and")
-            appendLine("1 GiB archive caps, an order of magnitude below classic ZIP's 4 GiB, so ZIP64 stays deferred")
-            appendLine("with a stated trigger: the first legitimate document that needs a single entry or a total past")
-            appendLine("1 GiB. The caps move before the container does.")
+            appendLine("A 4 GiB archive was **not** materialised; `MobixZip64Test` exercises the full read/write path via")
+            appendLine("configurable thresholds while `MobixSafetyCaps.Default` caps hostile reads well below 4 GiB.")
         }
         report("mobix-archive-boundary.txt", text)
 

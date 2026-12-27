@@ -340,8 +340,8 @@ class MobixPagedReader(
         /** Default sliding window radius around current page ($\pm 2$ pages). */
         const val DEFAULT_WINDOW_RADIUS = 2
 
-        /** Default in-memory page cache budget (current page $\pm 2$ = 5 pages). */
-        const val DEFAULT_CACHE_BUDGET = 5
+        /** Default in-memory page cache budget (12 pages so rapid back-and-forth scrolls stay warm). */
+        const val DEFAULT_CACHE_BUDGET = 12
 
         /** Open a `.mobix` file using paged on-demand reading. */
         fun open(file: File, cacheBudget: Int = DEFAULT_CACHE_BUDGET): MobixPagedReader =

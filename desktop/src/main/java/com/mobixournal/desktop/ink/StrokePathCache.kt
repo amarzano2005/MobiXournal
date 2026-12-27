@@ -10,6 +10,7 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkGeometry
+import com.mobixournal.render.StrokeLod
 import com.mobixournal.collections.IdentityLruCache
 
 /**
@@ -104,9 +105,12 @@ internal object StrokePathCache {
      * same stroke at the same scale may both build it and agree on the answer, which is cheaper than one of
      * them waiting a page for the other.
      */
+    private const val LOW_ZOOM_LOD_SCALE = 0.75f
+
     fun of(stroke: Stroke, scale: Float): Shapes {
         synchronized(this) { byStroke[stroke]?.get(scale)?.let { return it.shapes } }
-        val shapes = build(stroke.points, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
+        val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
+        val shapes = build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
         synchronized(this) {
             val perScale = byStroke[stroke].orEmpty()
             // Filled by another lane while this one was building: its geometry is already the answer.
@@ -120,8 +124,10 @@ internal object StrokePathCache {
     }
 
     /** Build stroke geometry without polluting [byStroke] (used for sidebar thumbnails). */
-    fun uncached(stroke: Stroke, scale: Float): Shapes =
-        build(stroke.points, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
+    fun uncached(stroke: Stroke, scale: Float): Shapes {
+        val pts = if (scale < LOW_ZOOM_LOD_SCALE) StrokeLod.simplifyForScale(stroke.points, scale) else stroke.points
+        return build(pts, stroke.tool, stroke.lineStyle, scale, smooth = !isFigure(stroke))
+    }
 
     /**
      * The shapes of a **draft** in progress.

@@ -25,6 +25,78 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-incremental-save-zip64"
+title = "Add ZIP64 read and write support to MobixZip and MobixIncrementalSave"
+description = "Added mobix-core/src/main/java/com/mobixournal/format/mobix/MobixZip64.kt (Zip64Thresholds, 0x0001 extra fields, 64-bit 24B data descriptor, ZIP64 EOCD + Locator). Extended MobixZip.Writer and MobixZip.Index in MobixZipRewrite.kt for full APPNOTE ZIP64 read/write while emitting byte-identical classic ZIP below thresholds and keeping MobixSafetyCaps.Default intact. Narrowed ClassicZipLimits.kt to non-negative bounds and nameBytes <= 0xFFFF. Added MobixZip64Test.kt (JDK ZipFile + raw round-trip + classic output checks); updated ClassicZipLimitsTest.kt, MobixArchivePolicyBenchmarkTest.kt, docs/benchmarks.md, and docs/mobix-format.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "performance", "zip64"]
+design = "none: ZIP64 container read/write engine and tests with no UI surface"
+
+[[task]]
+id = "mobix-shared-session-wal-and-codec-trim"
+title = "Share MobixSessionJournal WAL across shells and trim stroke codec allocations"
+description = "Promoted DesktopRecoveryJournal and RecoveryZipMarker into shared mobix-core MobixSessionJournal.kt and ZipCommentWatermark.kt (compacting via AtomicPublish.commitStaged before deleting superseded deltas); refactored Desktop wrappers to delegate unchanged. Wired MobixSessionJournal delta appends, auto-compaction, stale-delta discard, and restore compaction into Android MobixTabSnapshots.kt. Pre-sized stroke point lists/maps in MobixElementCodec.kt and added zero-allocation unknownFields fast path and pre-sized obj helper in MobixJson.kt while keeping .mobix v1 strokes strictly JSON. Added MobixSessionJournalTest.kt and expanded TabSnapshotsTest.kt. Updated docs/document-session.md and docs/mobix-format.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "performance", "autosave"]
+design = "none: session snapshot WAL storage and JSON codec allocation trim with no UI surface"
+
+[[task]]
+id = "render-cache-priority-and-zoom-transitions"
+title = "Prioritize visible InkCache jobs and add Desktop PDF stand-in tiles"
+description = "Added app/src/main/java/com/mobixournal/render/InkCachePolicy.kt (visible-first, non-prefetch before prefetch, center-nearest scheduling, stale prefetch pruning) wired into InkCache.pump(), raised INK_RETAIN_MARGIN from 1 to 2, and updated InkRetentionTest.kt. Added desktop/src/main/java/com/mobixournal/desktop/sheet/PageBackdropTilePlan.kt and wired stand-in tile fallback, bounded 1-cell prefetchRing (4 tiles/frame under 75% cache), and 120 ms idle wheel/dial zoom deferral (markZoomBurst/isZoomBurstActive with scheduled settle bumpVersion) across PageBackdrop.kt, PageCanvasWheel.kt, and PageView.kt. Added InkCachePolicyTest.kt and DesktopBackdropTileTest.kt. Updated docs/rendering.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["rendering", "performance", "android", "desktop"]
+design = "none: off-screen cache scheduling and PDF tile stand-in fallback with no new UI widget"
+
+[[task]]
+id = "stroke-lod-and-android-path-cache"
+title = "Add zoom-aware stroke LOD and Android stroke path cache"
+description = "Added mobix-core/src/main/java/com/mobixournal/render/StrokeLod.kt (pure scale-aware simplification preserving endpoints, >=35 deg corners, and width deltas; no-op <=3 pts or >=2.0x) and app/src/main/java/com/mobixournal/render/AndroidStrokePathCache.kt (bounded identity-LRU with PointPathLru for JVM testing, 8192 entries / 500000 weighted points / 2x pressure / oversized bypass). Wired unit-scale path replay and <1.0x LOD into Android StrokePainter.kt (live appendOnly drafts exact and uncached) and <0.75x LOD into Desktop StrokePathCache.kt. Added StrokeLodTest.kt and AndroidStrokePathCacheTest.kt. Updated docs/rendering.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["rendering", "performance", "android", "desktop"]
+design = "none: internal stroke tessellation and path caching with no UI layout or copy changed"
+
+[[task]]
+id = "mobix-paged-reader-async-prefetch"
+title = "Add async lookahead prefetching to MobixPagedReader and both shells"
+description = "Raised MobixPagedReader.DEFAULT_CACHE_BUDGET from 5 to 12 (back-scroll evicted inflations dropped from 15 to 8 in MobixResponsivenessBenchmarkTest). Added mobix-core/src/main/java/com/mobixournal/format/mobix/PagePrefetcher.kt (coalescing low-priority daemon worker), default PageSource.prefetch wired in PagedMobix and CanvasPageSource.kt, Android DrawingSurfacePaint.kt lookahead avoiding off-screen sync box.page reads, Desktop desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopPagePrefetch.kt wired from DesktopWorkspace.kt (leaving PageCanvas.kt untouched at 699L), and PagePrefetcherTest.kt. Updated docs/data-path.md and docs/rendering.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "performance", "rendering"]
+design = "none: background page prefetching and cache sizing with no visual UI control changed"
+
+[[task]]
+id = "mobix-scroll-zoom-autosave-benchmarks"
+title = "Add scroll, zoom, and autosave responsiveness benchmarks"
+description = "Added mobix-core/src/test/java/com/mobixournal/format/mobix/MobixResponsivenessBenchmarkTest.kt measuring lazy scroll page-in (200 dense pages), 2000-stroke taperShapes tessellation across 0.25x/1.0x/4.0x, and 16-edit autosave burst over a 200-page .mobix with 2 MiB PDF asset (1 warm-up + 9 measured runs, p50/p95, BenchmarkEnvironment block, report at mobix-core/build/reports/mobix-responsiveness.txt, deterministic work-count assertions only). Updated docs/benchmarks.md."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "performance", "benchmarks"]
+design = "none: JVM benchmark suite and docs only with no UI surface"
+
+[[task]]
 id = "scope-scroll-zoom-and-mobix-performance"
 title = "Scope: improve editing, scrolling, and zoom performance across mobix-core rendering and I/O"
 description = "Investigated performance bottlenecks across mobix-core, Android, and Desktop: existing benchmarks lack scroll page-in, dense-page tessellation, and autosave-burst coverage; MobixPagedReader defaults to cacheBudget=5 with synchronous UI-thread page decodes and no async lookahead; Android StrokePainter lacks an identity-keyed path cache and both shells lack zoom-aware stroke LOD; Android InkCache picks queued jobs arbitrarily with retain margin 1 and Desktop PageBackdrop lacks stand-in tiles, prefetch ring, and active-zoom deferral; Desktop already ships a delta recovery journal (DesktopRecoveryJournal/RecoveryZipMarker) while Android MobixTabSnapshots re-encodes full archives on every edit (decision: promote the shared WAL into mobix-core and keep v1 strokes strictly JSON to preserve spec/schema/ conformance); MobixZipRewrite and ClassicZipLimits stop at classic 32-bit/65534 ZIP limits without ZIP64. Broke into six atomic child tasks: mobix-scroll-zoom-autosave-benchmarks, mobix-paged-reader-async-prefetch, stroke-lod-and-android-path-cache, render-cache-priority-and-zoom-transitions, mobix-shared-session-wal-and-codec-trim, and mobix-incremental-save-zip64. No code or docs were changed in this scope pass."

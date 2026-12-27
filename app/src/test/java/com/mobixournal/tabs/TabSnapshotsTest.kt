@@ -269,4 +269,31 @@ class TabSnapshotsTest {
         assertTrue(switched.hydrated)
         assertEquals(pictureEntry, (switched.document.pages[0].background as Background.Pixmap).bundledAsset)
     }
+
+    @Test fun `session journal deltas keep baseline intact and compact on restore`() {
+        val dir = tmp.newFolder()
+        val baseline = File(dir, "t1.mobix")
+        baseline.writeBytes(sourceArchive().readBytes())
+        val initialBytes = baseline.readBytes()
+
+        val journal = com.mobixournal.format.mobix.MobixSessionJournal(baseline)
+        val edited = liveDoc().copy(title = "board-updated")
+        journal.layered().use { source ->
+            val prev = requireNotNull(com.mobixournal.format.mobix.MobixManifest.read(source))
+            val carried = source.entryNames.filter { it.startsWith(MobixFormat.ASSETS_DIR) }
+                .associateWith { name -> MobixPayload.ofSource({ source.openEntry(name) }) }
+            val plan = MobixDocument.of(edited, appVersion, 2L, payloads = carried, previousManifest = prev)
+                .encode(2L)
+            journal.appendDelta(plan, source)
+        }
+        assertArrayEquals("baseline unchanged after delta", initialBytes, baseline.readBytes())
+        assertTrue(journal.hasUncompactedDeltas())
+        journal.compact()
+        assertFalse(journal.hasUncompactedDeltas())
+        MobixEntrySource.fromFile(baseline).use { source ->
+            val reopened = MobixDocument.open(source).toDocument()
+            assertEquals("board-updated", reopened.title)
+            assertEquals(pictureEntry, (reopened.pages[0].background as Background.Pixmap).bundledAsset)
+        }
+    }
 }

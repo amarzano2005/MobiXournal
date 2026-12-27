@@ -111,7 +111,9 @@ A `.mobix` is read as its own document, not through the `.xopp` model:
   (`materialise-only-the-visible-pages-in-the-canvas`): a
   `StackedLayout` places every page from `pageSize(i)` and its `PageBox` resolves its page through the
   source only when the box is drawn, so a 200-page `.mobix` is laid out without opening a page and
-  materialises exactly the pages in the viewport.
+  materialises exactly the pages in the viewport. `MobixPagedReader` keeps a 12-page LRU budget and
+  exposes asynchronous lookahead prefetching (`PagePrefetcher` on `PageSource.prefetch`), so both shells
+  warm adjacent pages off the UI thread without blocking scroll frames.
 
   **A background a page names and does not have is reported when that page is read.** Adoption is lazy,
   so a `.mobix` whose `assets/` entry for a page's picture or PDF is absent cannot be reported at the

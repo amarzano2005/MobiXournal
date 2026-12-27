@@ -275,15 +275,17 @@ internal fun DrawingSurfaceView.retainPdfPins(visible: List<PageBox>) {
     src.retain(visible.mapNotNullTo(HashSet()) { (it.page.background as? Background.Pdf)?.pageNo }, holder = this)
 }
 
-/** Warm PDF and ink caches just outside the viewport so scrolling meets filled caches. */
+/** Warm PDF, ink, and lazy `.mobix` page caches outside the viewport without blocking on UI thread. */
 internal fun DrawingSurfaceView.prefetchAround(visible: List<PageBox>) {
     if (visible.isEmpty()) return
     val first = visible.first().index
     val last = visible.last().index
+    pageSource.prefetch(listOf(first - 2, first - 1, last + 1, last + 2))
     for (i in intArrayOf(first - 1, last + 1)) {
         val box = layout.boxes.getOrNull(i) ?: continue
+        val loaded = pageSource.loadedPage(i) ?: continue
         if (pdfSource != null) {
-            (box.page.background as? Background.Pdf)?.let { pdfSourceFor(it)?.prefetch(it.pageNo, box.widthPx.toInt()) }
+            (loaded.background as? Background.Pdf)?.let { pdfSourceFor(it)?.prefetch(it.pageNo, box.widthPx.toInt()) }
         }
         if (inkCacheUsable && !scroll.pinching) inkCache.prefetch(box, hiddenLayersFor(box))
     }

@@ -178,7 +178,10 @@ internal fun DrawScope.drawInteractivePdfUnderlay(
     val visT = ((0f - oy) / hPx).coerceIn(0f, 1f)
     val visR = ((size.width - ox) / wPx).coerceIn(0f, 1f)
     val visB = ((size.height - oy) / hPx).coerceIn(0f, 1f)
-    val frame = backdrop.pdfFrame(bg, page.width, page.height, pxPerPt, visL, visT, visR, visB)
+    val frame = backdrop.pdfFrame(
+        bg, page.width, page.height, pxPerPt, visL, visT, visR, visB,
+        deferNewWork = backdrop.isZoomBurstActive(),
+    )
     frame.base?.let { bmp ->
         drawImage(
             bmp,

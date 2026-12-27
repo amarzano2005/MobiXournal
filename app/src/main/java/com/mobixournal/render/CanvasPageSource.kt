@@ -39,6 +39,10 @@ internal fun canvasPageSource(pages: () -> List<Page>): PageSource = object : Pa
         require(index in list.indices) { "page index $index out of bounds (0..${list.size - 1})" }
         return list[index]
     }
+
+    override fun loadedPage(index: Int): Page? = currentSource().loadedPage(index)
+
+    override fun prefetch(indices: Iterable<Int>) = currentSource().prefetch(indices)
 }
 
 /**

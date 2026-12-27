@@ -229,6 +229,14 @@ Desktop `StrokePathCache` uses identity-keyed LRU retention: at most 16,384 reco
 identities, additionally bounded by 1,000,000 and 200,000 weighted input points respectively. A pressure
 outline counts twice; these are retention budgets, not exact native-byte estimates. Oversized geometry
 is drawn without caching. Eviction changes rebuild cost, never the stroke model or pressure rule.
+Android `StrokePainter` caches unit-scale committed paths via `AndroidStrokePathCache` (8,192 entries,
+500,000 weighted points, pressure 2×) replayed through canvas translation/scale. Zoom-aware
+`StrokeLod.simplifyForScale` applies only to committed low-zoom renders (Android `< 1.0×`, Desktop
+`< 0.75×`), keeping live drafts and `>= 2.0×` views exact without mutating stored stroke points.
+Android `InkCache` schedules visible non-prefetch jobs first (`InkCachePolicy`), keeps a 2-page margin
+(`INK_RETAIN_MARGIN = 2`), and both shells prefetch adjacent `.mobix` pages asynchronously. Desktop
+`PageBackdrop` draws cached stand-in tiles across zoom buckets, prefetches a 1-cell ring (4 tiles/frame
+under 75% cache), and defers new PDF work during wheel/dial zoom bursts (120 ms idle settle).
 Both desktop caches are asked from **two lanes** — the canvas on the window's thread and the page list's
 thumbnails on their own — so only their maps are guarded: a stroke's outline is built and a page's
 backdrop raster is rendered *outside* the lock, or a background thumbnail would hold the monitor for a

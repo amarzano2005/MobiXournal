@@ -131,6 +131,7 @@ internal fun Modifier.pageWheelScroll(
         val isZoom = dialWheel() || event.keyboardModifiers.isCtrlPressed
         if (isZoom) {
             scroller.cancel()
+            tab.document.backdrop.markZoomBurst()
             wheelViewport(
                 event, sheet.viewport, sheet.zoom, density, sheet.pageW, sheet.pageH,
                 sheet.viewW, sheet.viewH, onFit,

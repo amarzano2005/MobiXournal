@@ -89,6 +89,12 @@ interface PageSource : AutoCloseable {
     fun loadedPage(index: Int): Page? = null
 
     /**
+     * Request asynchronous background warm-up for [indices] without blocking the caller.
+     * In-memory sources ignore this; reader-backed `.mobix` sources coalesce onto a daemon worker.
+     */
+    fun prefetch(indices: Iterable<Int>) = Unit
+
+    /**
      * The size of page [index], which a layout places every page by.
      *
      * The default reads the page ([page]), which is all a store that only holds page models can do.
@@ -179,6 +185,8 @@ private class MaterializedPages(private val pages: List<Page>) : PageSource {
 /** A [PageSource] over a paged `.mobix`, delegating counting, ids and materialisation to [reader]. */
 private class PagedMobix(private val reader: MobixPagedReader) : PageSource {
 
+    private val prefetcher by lazy { PagePrefetcher(reader) }
+
     override val pageCount: Int get() = reader.pageCount
 
     override fun pageId(index: Int): String? = reader.pageId(index)
@@ -186,6 +194,11 @@ private class PagedMobix(private val reader: MobixPagedReader) : PageSource {
     override fun page(index: Int): Page = reader.getPage(index)
 
     override fun loadedPage(index: Int): Page? = reader.cachedPage(index)
+
+    override fun prefetch(indices: Iterable<Int>) {
+        val list = indices.toList()
+        if (list.isNotEmpty()) prefetcher.request(list.toIntArray())
+    }
 
     /**
      * The parts the reader's own manifest lists — its `pages[]`, or its `chunks[]` for an infinite
@@ -214,5 +227,8 @@ private class PagedMobix(private val reader: MobixPagedReader) : PageSource {
         return super.pageSize(index)
     }
 
-    override fun close() = reader.close()
+    override fun close() {
+        prefetcher.close()
+        reader.close()
+    }
 }

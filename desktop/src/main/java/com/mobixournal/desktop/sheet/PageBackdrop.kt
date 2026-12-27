@@ -16,6 +16,8 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -67,6 +69,25 @@ class PageBackdrop(
     private val executor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "mobix-desktop-backdrop").apply { isDaemon = true }
     }
+    private val zoomSettle = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "mobix-backdrop-settle").apply { isDaemon = true }
+    }
+    @Volatile
+    private var lastZoomBurstNanos = 0L
+    private var pendingSettle: ScheduledFuture<*>? = null
+
+    /** Record active wheel/dial zoom activity so new PDF rasters defer until 120 ms idle. */
+    fun markZoomBurst(nowNanos: Long = System.nanoTime()) {
+        lastZoomBurstNanos = nowNanos
+        synchronized(zoomSettle) {
+            pendingSettle?.cancel(false)
+            pendingSettle = zoomSettle.schedule({ bumpVersion() }, PageBackdropTilePlan.ZOOM_SETTLE_MS + 5L, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** True while wheel/dial zoom is still inside the 120 ms settle window. */
+    fun isZoomBurstActive(nowNanos: Long = System.nanoTime()): Boolean =
+        PageBackdropTilePlan.isZoomBurstActive(lastZoomBurstNanos, nowNanos)
 
     /** Incremented when a background backdrop render completes so interactive sheets re-record cleanly. */
     var version by mutableIntStateOf(0)
@@ -136,6 +157,7 @@ class PageBackdrop(
         visTop: Float,
         visRight: Float,
         visBottom: Float,
+        deferNewWork: Boolean = false,
     ): PdfBackdropFrame {
         val resolved = PdfPageReferences.resolve(background, pdfReference())
             ?: return PdfBackdropFrame(base = null, tiles = emptyList(), unavailable = true)
@@ -150,16 +172,20 @@ class PageBackdrop(
         var base: ImageBitmap? = synchronized(this) { cache[exactKey]?.bitmap }
         if (base == null) {
             base = synchronized(this) { nearestWholeCached(resolved) }
-            if (base == null && targetScale > BASE_SCALE) {
-                val baseKey = keyOf(resolved, BASE_SCALE)!!
-                enqueueWhole(baseKey, resolved, BASE_SCALE)
+            if (!deferNewWork) {
+                if (base == null && targetScale > BASE_SCALE) {
+                    val baseKey = keyOf(resolved, BASE_SCALE)!!
+                    enqueueWhole(baseKey, resolved, BASE_SCALE)
+                }
+                enqueueWhole(exactKey, resolved, targetScale)
             }
-            enqueueWhole(exactKey, resolved, targetScale)
         }
-        prefetchNeighbor(resolved, resolved.pageNo - 1)
-        prefetchNeighbor(resolved, resolved.pageNo + 1)
+        if (!deferNewWork) {
+            prefetchNeighbor(resolved, resolved.pageNo - 1)
+            prefetchNeighbor(resolved, resolved.pageNo + 1)
+        }
 
-        val tiles = collectTiles(resolved, pageWidthPt, pageHeightPt, pxPerPt, visLeft, visTop, visRight, visBottom)
+        val tiles = collectTiles(resolved, pageWidthPt, pageHeightPt, pxPerPt, visLeft, visTop, visRight, visBottom, deferNewWork)
         val unavailable = synchronized(this) { docKey in failedDocs }
         return PdfBackdropFrame(base = base, tiles = tiles, unavailable = unavailable)
     }
@@ -173,6 +199,7 @@ class PageBackdrop(
         visTop: Float,
         visRight: Float,
         visBottom: Float,
+        deferNewWork: Boolean,
     ): List<PdfBackdropTile> {
         val longPt = max(pageWidthPt, pageHeightPt)
         if (longPt <= 0.0 || longPt * pxPerPt <= MAX_WHOLE_PAGE_DIM_PX) return emptyList()
@@ -187,28 +214,78 @@ class PageBackdrop(
         val r1 = floor((visBottom.coerceIn(0f, 1f) * fullH - 1f).coerceAtLeast(0f) / TILE_PX).toInt().coerceIn(0, rows - 1)
         if (c1 < c0 || r1 < r0) return emptyList()
 
-        val out = ArrayList<PdfBackdropTile>((c1 - c0 + 1) * (r1 - r0 + 1))
+        val exact = ArrayList<PdfBackdropTile>((c1 - c0 + 1) * (r1 - r0 + 1))
+        var missingAny = false
         var queued = 0
         for (r in r0..r1) {
             for (c in c0..c1) {
                 val tKey = tileKeyOf(resolved, tileScale, c, r)
                 val bmp = synchronized(this) { cache[tKey]?.bitmap }
                 if (bmp != null) {
-                    out += PdfBackdropTile(
-                        bitmap = bmp,
-                        left = (c * TILE_PX).toFloat() / fullW,
-                        top = (r * TILE_PX).toFloat() / fullH,
-                        right = min((c + 1) * TILE_PX, fullW).toFloat() / fullW,
-                        bottom = min((r + 1) * TILE_PX, fullH).toFloat() / fullH,
-                    )
-                } else if (queued < MAX_TILES_PER_FRAME) {
-                    queued++
-                    enqueueTile(tKey, resolved, tileScale, c, r, fullW, fullH)
+                    exact += tileOf(bmp, c, r, fullW, fullH)
+                } else {
+                    missingAny = true
+                    if (!deferNewWork && queued < MAX_TILES_PER_FRAME) {
+                        queued++
+                        enqueueTile(tKey, resolved, tileScale, c, r, fullW, fullH)
+                    }
                 }
             }
         }
+        val standIns = if (missingAny) {
+            collectStandInTiles(resolved, tileScale, pageWidthPt, pageHeightPt, visLeft, visTop, visRight, visBottom)
+        } else {
+            emptyList()
+        }
+        val allowPrefetch = synchronized(this) { PageBackdropTilePlan.canPrefetch(cacheBytes, MAX_CACHE_BYTES, deferNewWork) }
+        if (allowPrefetch) {
+            val ring = PageBackdropTilePlan.prefetchRing(c0, c1, r0, r1, cols, rows)
+            for (cell in ring) {
+                val rKey = tileKeyOf(resolved, tileScale, cell.col, cell.row)
+                val already = synchronized(this) { cache.containsKey(rKey) }
+                if (!already) enqueueTile(rKey, resolved, tileScale, cell.col, cell.row, fullW, fullH)
+            }
+        }
+        return if (standIns.isEmpty()) exact else standIns + exact
+    }
+
+    private fun collectStandInTiles(
+        resolved: Background.Pdf,
+        wantedScale: Float,
+        pageWidthPt: Double,
+        pageHeightPt: Double,
+        visLeft: Float,
+        visTop: Float,
+        visRight: Float,
+        visBottom: Float,
+    ): List<PdfBackdropTile> {
+        val prefix = tilePrefixOf(resolved)
+        val cachedScales = synchronized(this) {
+            cache.keys.asSequence()
+                .filter { it.startsWith(prefix) }
+                .mapNotNull { it.substringAfter("|s=", "").substringBefore("|c=", "").toFloatOrNull() }
+                .toSet()
+        }
+        val standInScale = PageBackdropTilePlan.nearestStandInScale(cachedScales, wantedScale) ?: return emptyList()
+        val sFullW = (pageWidthPt * standInScale).roundToInt().coerceAtLeast(1)
+        val sFullH = (pageHeightPt * standInScale).roundToInt().coerceAtLeast(1)
+        val cells = PageBackdropTilePlan.overlappingCells(sFullW, sFullH, TILE_PX, visLeft, visTop, visRight, visBottom)
+        val out = ArrayList<PdfBackdropTile>(cells.size)
+        for (cell in cells) {
+            val key = tileKeyOf(resolved, standInScale, cell.col, cell.row)
+            val bmp = synchronized(this) { cache[key]?.bitmap } ?: continue
+            out += tileOf(bmp, cell.col, cell.row, sFullW, sFullH)
+        }
         return out
     }
+
+    private fun tileOf(bmp: ImageBitmap, c: Int, r: Int, fullW: Int, fullH: Int): PdfBackdropTile = PdfBackdropTile(
+        bitmap = bmp,
+        left = (c * TILE_PX).toFloat() / fullW,
+        top = (r * TILE_PX).toFloat() / fullH,
+        right = min((c + 1) * TILE_PX, fullW).toFloat() / fullW,
+        bottom = min((r + 1) * TILE_PX, fullH).toFloat() / fullH,
+    )
 
     private fun prefetchNeighbor(baseRef: Background.Pdf, pageNo: Int) {
         if (pageNo < 0) return
@@ -334,8 +411,11 @@ class PageBackdrop(
         is Background.Solid -> null
     }
 
+    private fun tilePrefixOf(background: Background.Pdf): String =
+        "pdftile|${background.bundledAsset}|${background.domain}|${background.filename}|${background.pageNo}|s="
+
     private fun tileKeyOf(background: Background.Pdf, scale: Float, col: Int, row: Int): String =
-        "pdftile|${background.bundledAsset}|${background.domain}|${background.filename}|${background.pageNo}|s=$scale|c=$col|r=$row"
+        "${tilePrefixOf(background)}$scale|c=$col|r=$row"
 
     private fun render(background: Background, scale: Float): ImageBitmap? = when (background) {
         is Background.Pixmap -> bytesOf(background.bundledAsset, background.domain, background.filename)

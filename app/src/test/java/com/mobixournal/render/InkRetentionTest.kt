@@ -36,11 +36,11 @@ class InkRetentionTest {
         PageStacker.stack(pages(count), viewWidthPx = 1000, gapPx = 8f, zoom = 1f).boxes
 
     @Test
-    fun `a scroll keeps the pages on screen and one either side`() {
+    fun `a scroll keeps the pages on screen and two either side`() {
         val boxes = boxes(10)
         assertEquals(
-            "the two pages on screen, plus the one a flick would return to on either side",
-            setOf(3, 4, 5, 6),
+            "the two pages on screen, plus the two a flick would return to on either side",
+            setOf(2, 3, 4, 5, 6, 7),
             retainedAround(boxes.subList(4, 6), pageCount = 10),
         )
     }
@@ -48,8 +48,8 @@ class InkRetentionTest {
     @Test
     fun `the margin stops at the ends of the document`() {
         val boxes = boxes(10)
-        assertEquals("the first page has no page before it", setOf(0, 1), retainedAround(boxes.subList(0, 1), 10))
-        assertEquals("nor the last one after it", setOf(8, 9), retainedAround(boxes.subList(9, 10), 10))
+        assertEquals("the first page has no page before it", setOf(0, 1, 2), retainedAround(boxes.subList(0, 1), 10))
+        assertEquals("nor the last one after it", setOf(7, 8, 9), retainedAround(boxes.subList(9, 10), 10))
     }
 
     @Test

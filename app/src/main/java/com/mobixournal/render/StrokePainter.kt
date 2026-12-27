@@ -20,7 +20,9 @@ import com.mobixournal.format.model.Tool
  * pen tapers with pressure, painted as a single filled variable-width outline. A [LineStyle] other than plain paints the outline as a
  * single dashed/dotted path (constant width), and a non-null fill floods the closed outline first.
  */
-class StrokePainter {
+class StrokePainter(
+    private val pathCache: AndroidStrokePathCache? = AndroidStrokePathCache(),
+) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -71,7 +73,9 @@ class StrokePainter {
         }
         draftIdentity = if (appendOnly) pts else null
         if (pts.size < 2) return
-        if (fill != null) fillOutline(canvas, pts, color, fill, tool, scale, offsetX, offsetY)
+        val useCache = !appendOnly && scale >= 1.0f && pathCache != null
+        val drawPts = if (!appendOnly && scale < 1.0f) StrokeLod.simplifyForScale(pts, scale) else pts
+        if (fill != null) fillOutline(canvas, drawPts, color, fill, tool, scale, offsetX, offsetY)
         paint.color = renderColor(tool, color)
         paint.strokeCap = when (capStyle) {
             "butt" -> Paint.Cap.BUTT
@@ -80,14 +84,14 @@ class StrokePainter {
         }
         try {
             when (val mode = RenderMode.of(tool, lineStyle)) {
-                RenderMode.Styled -> drawStyledLine(canvas, pts, lineStyle, scale, offsetX, offsetY)
-                RenderMode.Band -> drawBand(canvas, pts, scale, offsetX, offsetY)
+                RenderMode.Styled -> drawStyledLine(canvas, drawPts, lineStyle, scale, offsetX, offsetY, useCache)
+                RenderMode.Band -> drawBand(canvas, drawPts, scale, offsetX, offsetY, useCache)
                 // A stroke whose points all share one width (a shape, any constant-width pen)
                 // is a plain stroke, not a variable-width one — see [drawUniformLine]. Only a genuine
                 // pressure taper needs the filled outline.
                 RenderMode.Pressure ->
-                    if (uniformWidth(pts)) drawUniformLine(canvas, pts, scale, offsetX, offsetY)
-                    else drawPressureLine(canvas, pts, scale, offsetX, offsetY)
+                    if (uniformWidth(drawPts)) drawUniformLine(canvas, drawPts, scale, offsetX, offsetY, useCache)
+                    else drawPressureLine(canvas, drawPts, scale, offsetX, offsetY, useCache)
             }
         } finally {
             paint.strokeCap = Paint.Cap.ROUND
@@ -103,12 +107,19 @@ class StrokePainter {
      */
     private fun drawUniformLine(
         canvas: Canvas, pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
+        useCache: Boolean,
     ) {
-        paint.strokeWidth = (pts[0].width * scale).toFloat()
         if (InkGeometry.isZeroLength(pts)) {
+            paint.strokeWidth = (pts[0].width * scale).toFloat()
             canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
             return
         }
+        if (useCache && pathCache != null) {
+            paint.strokeWidth = pts[0].width.toFloat()
+            drawCached(canvas, pathCache.polyline(pts), paint, scale, offsetX, offsetY)
+            return
+        }
+        paint.strokeWidth = (pts[0].width * scale).toFloat()
         path.rewind()
         buildPath(pts, scale, offsetX, offsetY, close = false)
         canvas.drawPath(path, paint)
@@ -142,11 +153,27 @@ class StrokePainter {
      */
     private fun drawPressureLine(
         canvas: Canvas, pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
+        useCache: Boolean,
     ) {
         if (pts.size < 2) return
         outlinePaint.color = paint.color
+        if (useCache && pathCache != null) {
+            drawCached(canvas, pathCache.pressureOutline(pts), outlinePaint, scale, offsetX, offsetY)
+            return
+        }
         buildPressureOutline(pts, scale, offsetX, offsetY)
         canvas.drawPath(path, outlinePaint)
+    }
+
+    /** Replay a unit-scale cached [Path] via canvas matrix transform (no per-frame tessellation). */
+    private fun drawCached(
+        canvas: Canvas, cached: Path, targetPaint: Paint, scale: Float, offsetX: Float, offsetY: Float,
+    ) {
+        canvas.save()
+        canvas.translate(offsetX, offsetY)
+        canvas.scale(scale, scale)
+        canvas.drawPath(cached, targetPaint)
+        canvas.restore()
     }
 
     /** Build [path] from [InkGeometry.taperShapes] (convex discs + bitangent quads), ready for a single fill. */
@@ -184,14 +211,22 @@ class StrokePainter {
      */
     private fun drawStyledLine(
         canvas: Canvas, pts: List<StrokePoint>, lineStyle: LineStyle,
-        scale: Float, offsetX: Float, offsetY: Float,
+        scale: Float, offsetX: Float, offsetY: Float, useCache: Boolean,
     ) {
         val w = bandWidth(pts)
-        paint.strokeWidth = w.toFloat() * scale
         if (InkGeometry.isZeroLength(pts)) {
+            paint.strokeWidth = w.toFloat() * scale
             canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
             return
         }
+        if (useCache && pathCache != null) {
+            paint.strokeWidth = w.toFloat()
+            paint.pathEffect = dashEffect(lineStyle, w, 1f)
+            drawCached(canvas, pathCache.polyline(pts), paint, scale, offsetX, offsetY)
+            paint.pathEffect = null
+            return
+        }
+        paint.strokeWidth = w.toFloat() * scale
         paint.pathEffect = dashEffect(lineStyle, w, scale)
         path.rewind()
         buildPath(pts, scale, offsetX, offsetY, close = false)
@@ -212,12 +247,17 @@ class StrokePainter {
      */
     private fun drawBand(
         canvas: Canvas, pts: List<StrokePoint>, scale: Float, offsetX: Float, offsetY: Float,
+        useCache: Boolean,
     ) {
         setMultiply(paint)
-        paint.strokeWidth = bandWidth(pts).toFloat() * scale
         if (InkGeometry.isZeroLength(pts)) {
+            paint.strokeWidth = bandWidth(pts).toFloat() * scale
             canvas.drawPoint(offsetX + (pts[0].x * scale).toFloat(), offsetY + (pts[0].y * scale).toFloat(), paint)
+        } else if (useCache && pathCache != null) {
+            paint.strokeWidth = bandWidth(pts).toFloat()
+            drawCached(canvas, pathCache.polyline(pts), paint, scale, offsetX, offsetY)
         } else {
+            paint.strokeWidth = bandWidth(pts).toFloat() * scale
             path.rewind()
             buildPath(pts, scale, offsetX, offsetY, close = false)
             canvas.drawPath(path, paint)

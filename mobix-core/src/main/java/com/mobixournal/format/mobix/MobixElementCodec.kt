@@ -170,7 +170,9 @@ object MobixElementCodec {
             }
         }
         boundsOf(s.points)?.let { out[BOUNDS] = it }
-        out["points"] = JsonNode.arr(s.points.map(::encodePoint))
+        val encodedPoints = ArrayList<JsonNode>(s.points.size)
+        for (i in s.points.indices) encodedPoints.add(encodePoint(s.points[i]))
+        out["points"] = JsonNode.arr(encodedPoints)
         val attrsToWrite = if (audio != null) {
             s.extraAttrs.filterKeys { it != "fn" && it != "ts" }
         } else {
@@ -180,15 +182,23 @@ object MobixElementCodec {
         MobixJson.putUnknown(out, s.unknown)
     }
 
-    private fun encodePoint(p: StrokePoint): JsonNode = MobixJson.obj { out ->
-        out["x"] = JsonNode.of(p.x)
-        out["y"] = JsonNode.of(p.y)
-        out["width"] = JsonNode.of(p.width)
-        p.pressure?.let { out["pressure"] = JsonNode.of(it.toDouble()) }
-        p.tilt?.let { out["tilt"] = JsonNode.of(it.toDouble()) }
-        p.azimuth?.let { out["azimuth"] = JsonNode.of(it.toDouble()) }
-        p.dtMs?.let { out["dtMs"] = JsonNode.of(it) }
-        MobixJson.putUnknown(out, p.unknown)
+    private fun encodePoint(p: StrokePoint): JsonNode {
+        val expected = 3 +
+            (if (p.pressure != null) 1 else 0) +
+            (if (p.tilt != null) 1 else 0) +
+            (if (p.azimuth != null) 1 else 0) +
+            (if (p.dtMs != null) 1 else 0) +
+            p.unknown.size
+        return MobixJson.obj(expected) { out ->
+            out["x"] = JsonNode.of(p.x)
+            out["y"] = JsonNode.of(p.y)
+            out["width"] = JsonNode.of(p.width)
+            p.pressure?.let { out["pressure"] = JsonNode.of(it.toDouble()) }
+            p.tilt?.let { out["tilt"] = JsonNode.of(it.toDouble()) }
+            p.azimuth?.let { out["azimuth"] = JsonNode.of(it.toDouble()) }
+            p.dtMs?.let { out["dtMs"] = JsonNode.of(it) }
+            MobixJson.putUnknown(out, p.unknown)
+        }
     }
 
     private fun encodeText(t: TextElement): JsonNode.Obj = MobixJson.obj { out ->
@@ -358,11 +368,15 @@ object MobixElementCodec {
         // what bounds the model — and a fresh stroke that large is a file, not a drawing
         // (`MobixSafetyCaps.maxPointsPerStroke`).
         caps.refuseBeyondStrokePoints(points.size)
+        val decodedPoints = ArrayList<StrokePoint>(points.size)
+        for (i in points.indices) {
+            decodePoint(points[i])?.let(decodedPoints::add)
+        }
         return Stroke(
             tool = tool,
             color = XoppColor.parse(node.getStrOrNull("color")),
             capStyle = node.getStrOrNull("capStyle"),
-            points = points.mapNotNull { decodePoint(it) },
+            points = decodedPoints,
             uniformWidth = node.has("lineWidth"),
             lineStyle = style,
             fill = node.getIntOrNull("fill"),

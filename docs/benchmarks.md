@@ -83,9 +83,13 @@ the ones in the metadata block is not averaged with it.
 
 # the container's knobs: compression per content class, the archive boundary, a 1000-page search
 ./gradlew :mobix-core:test --tests "com.mobixournal.format.mobix.MobixArchivePolicyBenchmarkTest"
+
+# scroll page-in, dense tessellation across zoom scales, and 16-edit autosave burst
+./gradlew :mobix-core:test --tests "com.mobixournal.format.mobix.MobixResponsivenessBenchmarkTest"
 ```
 
-Each writes its report under the module's `build/reports/` and prints it, so `--info` shows the same text.
+Each writes its report under the module's `build/reports/` (`mobix-responsiveness.txt` for the
+responsiveness suite) and prints it, so `--info` shows the same text.
 The report states the metadata block first, then the rows. Read the block before the rows: a figure from
 another OS or JDK is a different measurement that happens to share a name.
 
@@ -170,13 +174,13 @@ JSON and does nothing for media, where the selective policy saves 1 620 bytes an
 | Bound | Value | What happens |
 |---|---|---|
 | Entries, read | 20 000 (`MobixSafetyCaps.maxEntries`) | 20 000 opens (19 999 payload entries plus the mimetype); 20 001 refused, naming the limit |
-| Entries, written | 65 534 (`ClassicZipLimits.entry`) | 65 534 written; the 65 535th throws `ZIP entry limit` |
+| Entries, written | ZIP64 (`MobixZip64`) | classic ZIP up to 65 534; past classic thresholds writes ZIP64 EOCD + Locator |
 | One entry / the archive | 256 MiB / 1 GiB | refused while reading, before allocation |
-| Any ZIP field | 4 GiB − 1 | throws `ZIP size limit`; no truncated field is published |
+| Any ZIP field | ZIP64 (`MobixZip64`) | classic 32-bit below 4 GiB − 1; `0x0001` extra fields & 64-bit descriptors past it |
 
-A 4 GiB archive was not materialised — only its guard was exercised, and the report says so. The binding
-limits sit an order of magnitude below classic ZIP's 4 GiB, so **ZIP64 stays deferred** with a stated
-trigger: the first legitimate document needing a single entry or a total past 1 GiB. The caps move first.
+A 4 GiB archive was not materialised — `MobixZip64Test` exercises the full read/write path via
+configurable thresholds. `MobixSafetyCaps.Default` hostile-read caps still stop untrusted files well
+below classic ZIP's limits.
 
 **A derived index.** A thousand-page document, 8 000 text boxes, searched through the reader's own surface:
 every page is decoded once, the hit is found on page 500, and the first search takes 261 ms against 83 ms

@@ -19,6 +19,10 @@ object MobixJson {
     fun obj(fill: (LinkedHashMap<String, JsonNode>) -> Unit): JsonNode.Obj =
         JsonNode.Obj(LinkedHashMap<String, JsonNode>().also(fill))
 
+    /** A JSON object pre-sized for [expectedFields] entries to avoid per-object hash table growth. */
+    fun obj(expectedFields: Int, fill: (LinkedHashMap<String, JsonNode>) -> Unit): JsonNode.Obj =
+        JsonNode.Obj(LinkedHashMap<String, JsonNode>((expectedFields * 4) / 3 + 1).also(fill))
+
     /**
      * The `bounds` object for a rectangle, in the order the schema writes it.
      *
@@ -46,10 +50,13 @@ object MobixJson {
      * The fields of [node] this codec did **not** consume, in source order — the retention channel of
      * `docs/mobix-elements.md`: a known type keeps what it did not read instead of dropping it.
      */
-    fun unknownFields(node: JsonNode.Obj, known: Set<String>): Map<String, JsonNode> =
-        LinkedHashMap<String, JsonNode>().also { out ->
-            node.map.forEach { (key, value) -> if (key !in known) out[key] = value }
+    fun unknownFields(node: JsonNode.Obj, known: Set<String>): Map<String, JsonNode> {
+        val map = node.map
+        if (map.size <= known.size && map.keys.all { it in known }) return emptyMap()
+        return LinkedHashMap<String, JsonNode>().also { out ->
+            map.forEach { (key, value) -> if (key !in known) out[key] = value }
         }
+    }
 
     /**
      * Write [unknown] after the known fields, in its recorded order and never over one the codec

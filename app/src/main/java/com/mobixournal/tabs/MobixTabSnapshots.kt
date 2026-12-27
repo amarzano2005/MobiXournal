@@ -1,6 +1,16 @@
 package com.mobixournal.tabs
 
+import com.mobixournal.BuildConfig
 import com.mobixournal.format.SaveFormat
+import com.mobixournal.format.mobix.CanvasMode
+import com.mobixournal.format.mobix.MobixDocument
+import com.mobixournal.format.mobix.MobixFormat
+import com.mobixournal.format.mobix.MobixManifest
+import com.mobixournal.format.mobix.MobixPageReuse
+import com.mobixournal.format.mobix.MobixPayload
+import com.mobixournal.format.mobix.MobixSessionJournal
+import com.mobixournal.format.mobix.PageSource
+import com.mobixournal.format.model.Background
 import com.mobixournal.io.DocumentIo
 import com.mobixournal.io.LoadedFile
 import java.io.File
@@ -62,8 +72,10 @@ class MobixTabSnapshots(
                     pending.copyTo(file, overwrite = true)
                     pending.delete()
                 }
+                MobixSessionJournal(file).discardAll()
                 return
             }
+            if (file.isFile && tryAppendDelta(file, tab)) return
         }
         val encoded = io.encode(
             document = tab.document,
@@ -77,12 +89,61 @@ class MobixTabSnapshots(
         )
         try {
             if (!encoded.file.renameTo(file)) encoded.file.copyTo(file, overwrite = true)
+            if (tab.format == SaveFormat.MOBIX) MobixSessionJournal(file).discardAll()
         } finally {
             encoded.file.delete()
         }
     }
 
+    /**
+     * Append an immutable delta record over an existing `.mobix` baseline instead of rewriting
+     * multi-MB bundled PDFs/audio on every edit. Returns false whenever a full snapshot is safer.
+     */
+    private fun tryAppendDelta(file: File, tab: OpenTab): Boolean = runCatching {
+        val journal = MobixSessionJournal(file)
+        val appended = journal.layered().use { source ->
+            val previous = MobixManifest.read(source) ?: return@use false
+            val docId = tab.document.documentId
+            if (docId == null || previous.documentId != docId || previous.canvasMode != CanvasMode.PAGINATED) {
+                return@use false
+            }
+            val pageSource = PageSource.of(tab.document)
+            for (i in 0 until pageSource.pageCount) {
+                val loaded = pageSource.loadedPage(i) ?: continue
+                when (val bg = loaded.background) {
+                    is Background.Pdf -> if (bg.bundledAsset == null || bg.bundledAsset !in source.entryNames) return@use false
+                    is Background.Pixmap -> if (bg.bundledAsset == null || bg.bundledAsset !in source.entryNames) return@use false
+                    is Background.Solid -> Unit
+                }
+            }
+            val reuse = MobixPageReuse.of(tab.document.pages, source, previous.canvasMode, previous)
+            val carried = source.entryNames.filter { it.startsWith(MobixFormat.ASSETS_DIR) }
+                .associateWith { name -> MobixPayload.ofSource({ source.openEntry(name) }) }
+            val now = System.currentTimeMillis()
+            val model = MobixDocument.of(
+                document = tab.document,
+                appVersion = BuildConfig.VERSION_NAME,
+                nowMillis = now,
+                canvasMode = previous.canvasMode,
+                reuse = reuse,
+                payloads = carried,
+                previousManifest = previous,
+            )
+            val plan = model.encode(now, { null }, { audio(it)?.let(MobixPayload::of) }, reuse)
+            journal.appendDelta(plan, source)
+            true
+        }
+        if (appended && journal.shouldCompact()) journal.compact()
+        appended
+    }.getOrDefault(false)
+
     override fun read(file: File, tab: OpenTab): SnapshotRead? = runCatching {
+        if (file.name.endsWith(TabSnapshots.MOBIX_SUFFIX) && file.isFile) {
+            runCatching {
+                val journal = MobixSessionJournal(file)
+                if (journal.hasUncompactedDeltas()) journal.compact()
+            }
+        }
         // Sniff the written snapshot container via io.read so .mobix, ZIPPED .xopp (with bg.pdf +
         // images), and ORIGINAL .xopp all restore bundled assets and revive mobix:meta living entities.
         (io.read(file, file.name, null) as? LoadedFile.Doc)

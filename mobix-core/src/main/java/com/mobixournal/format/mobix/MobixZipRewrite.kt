@@ -159,13 +159,27 @@ internal object MobixZip {
             val headerOffset = readInt(raf).toLong() and 0xFFFFFFFFL
             raf.seek(at + CENTRAL_HEADER_SIZE)
             val name = ByteArray(nameLength).also { raf.readFully(it) }.toString(Charsets.UTF_8)
-            // An entry this code cannot rewrite faithfully is reported as absent rather than half-copied.
-            // Bit 3 (a data descriptor) is *not* a problem here: the central directory is the record that
-            // has the real sizes, which is why it is what this reads — the local header of such an entry
-            // says zero.
-            val usable = flags and FLAG_ENCRYPTED == 0 &&
-                compressed != ZIP64_MARKER && size != ZIP64_MARKER && headerOffset != ZIP64_MARKER
-            if (usable) out += Record(name, method, crc, size, compressed, headerOffset)
+            val needCompressed = compressed == ZIP64_MARKER
+            val needSize = size == ZIP64_MARKER
+            val needOffset = headerOffset == ZIP64_MARKER
+            var realCompressed = compressed
+            var realSize = size
+            var realOffset = headerOffset
+            var extraOk = true
+            if (needCompressed || needSize || needOffset) {
+                val extra = if (extraLength > 0) ByteArray(extraLength).also { raf.readFully(it) } else ByteArray(0)
+                val decoded = MobixZip64.decodeCentralExtra(extra, needSize, needCompressed, needOffset)
+                if (decoded == null) {
+                    extraOk = false
+                } else {
+                    decoded.size?.let { realSize = it }
+                    decoded.compressedSize?.let { realCompressed = it }
+                    decoded.localHeaderOffset?.let { realOffset = it }
+                }
+            }
+            val usable = flags and FLAG_ENCRYPTED == 0 && extraOk &&
+                realCompressed >= 0L && realSize >= 0L && realOffset >= 0L
+            if (usable) out += Record(name, method, crc, realSize, realCompressed, realOffset)
             at += CENTRAL_HEADER_SIZE + nameLength + extraLength + commentLength
         }
         return out
@@ -183,14 +197,25 @@ internal object MobixZip {
         for (at in window - EOCD_SIZE downTo 0) {
             if (tail.intAt(at) != EOCD_SIGNATURE) continue
             if (at + EOCD_SIZE + tail.shortAt(at + 20) == window) {
-                return EndRecord(tail.intAt(at + 16).toLong() and 0xFFFFFFFFL, tail.shortAt(at + 10))
+                val eocdFileOffset = (length - window) + at
+                val classicOffset = tail.intAt(at + 16).toLong() and 0xFFFFFFFFL
+                val classicCount = tail.shortAt(at + 10)
+                if (classicOffset == ZIP64_MARKER || classicCount == MobixZip64.SENTINEL_SHORT) {
+                    val end64 = MobixZip64.readEndRecord64(raf, eocdFileOffset) ?: return null
+                    if (end64.entryCount > Int.MAX_VALUE.toLong()) return null
+                    return EndRecord(end64.cdOffset, end64.entryCount.toInt())
+                }
+                return EndRecord(classicOffset, classicCount)
             }
         }
         return null
     }
 
-    /** A minimal writer: local headers whose sizes are known, then the central directory, then the EOCD. */
-    class Writer(private val out: OutputStream) {
+    /** A minimal writer: classic ZIP below [thresholds], APPNOTE ZIP64 beyond them. */
+    class Writer(
+        private val out: OutputStream,
+        private val thresholds: Zip64Thresholds = Zip64Thresholds.Standard,
+    ) {
 
         private class Centred(
             val name: String,
@@ -200,6 +225,7 @@ internal object MobixZip {
             val compressedSize: Long,
             val offset: Long,
             val flags: Int,
+            val zip64Local: Boolean,
         )
 
         private val centred = mutableListOf<Centred>()
@@ -221,9 +247,12 @@ internal object MobixZip {
             val offset = written
             val nameBytes = name.toByteArray(Charsets.UTF_8)
             ClassicZipLimits.entry(centred.size, offset, nameBytes.size, size, size)
-            val header = localHeader(nameBytes.size, ZipEntry.STORED, crc, size, size)
+            val zip64Local = thresholds.needsField64(size)
+            val extra = if (zip64Local) MobixZip64.encodeLocalExtra(size, size) else ByteArray(0)
+            val header = localHeader(nameBytes.size, ZipEntry.STORED, crc, size, size, extra = extra)
             out.write(header)
             out.write(nameBytes)
+            if (extra.isNotEmpty()) out.write(extra)
             payload.open().use { input ->
                 val buffer = ByteArray(COPY_BUFFER_BYTES)
                 while (true) {
@@ -232,8 +261,8 @@ internal object MobixZip {
                     if (n > 0) out.write(buffer, 0, n)
                 }
             }
-            written += header.size + nameBytes.size + size
-            centred += Centred(name, ZipEntry.STORED, crc, size, size, offset, 0)
+            written += header.size + nameBytes.size + extra.size + size
+            centred += Centred(name, ZipEntry.STORED, crc, size, size, offset, 0, zip64Local)
         }
 
         /** [bytes] deflated fresh: content this save produced. */
@@ -249,7 +278,10 @@ internal object MobixZip {
         fun putDeflated(name: String, payload: MobixPayload) {
             val offset = written
             val nameBytes = name.toByteArray(Charsets.UTF_8)
-            ClassicZipLimits.entry(centred.size, offset, nameBytes.size, payload.length, 0)
+            ClassicZipLimits.entry(centred.size, offset, nameBytes.size, payload.length.coerceAtLeast(0L), 0)
+            val zip64Stream = thresholds.maxClassicField < Zip64Thresholds.Standard.maxClassicField ||
+                thresholds.needsField64(payload.length)
+            val extra = if (zip64Stream) MobixZip64.encodeLocalExtra(0L, 0L) else ByteArray(0)
             val header = localHeader(
                 nameLength = nameBytes.size,
                 method = ZipEntry.DEFLATED,
@@ -257,9 +289,11 @@ internal object MobixZip {
                 compressed = 0L,
                 size = 0L,
                 flags = FLAG_DATA_DESCRIPTOR,
+                extra = extra,
             )
             out.write(header)
             out.write(nameBytes)
+            if (extra.isNotEmpty()) out.write(extra)
 
             val counted = CountingOutputStream(out)
             val crc = CRC32()
@@ -276,24 +310,23 @@ internal object MobixZip {
                     crc.update(buffer, 0, n)
                     deflating.write(buffer, 0, n)
                     size += n
-                    ClassicZipLimits.field(size)
-                    ClassicZipLimits.field(counted.count)
+                    if (!zip64Stream && (thresholds.needsField64(size) || thresholds.needsField64(counted.count))) {
+                        throw java.io.IOException("Streamed entry exceeded classic ZIP size without ZIP64 header")
+                    }
                 }
             }
             deflating.finish()
             } finally { deflater.end() }
             val compressed = counted.count
-            ClassicZipLimits.field(compressed)
+            if (!zip64Stream && thresholds.needsField64(compressed)) {
+                throw java.io.IOException("Streamed entry exceeded classic ZIP size without ZIP64 header")
+            }
 
-            val descriptor = ByteArray(DATA_DESCRIPTOR_SIZE)
-            descriptor.writeIntLe(0, DESCRIPTOR_SIGNATURE)
-            descriptor.writeIntLe(4, crc.value)
-            descriptor.writeIntLe(8, compressed)
-            descriptor.writeIntLe(12, size)
+            val descriptor = MobixZip64.encodeDataDescriptor(crc.value, compressed, size, zip64 = zip64Stream)
             out.write(descriptor)
 
-            written += header.size + nameBytes.size + compressed + descriptor.size
-            centred += Centred(name, ZipEntry.DEFLATED, crc.value, size, compressed, offset, FLAG_DATA_DESCRIPTOR)
+            written += header.size + nameBytes.size + extra.size + compressed + descriptor.size
+            centred += Centred(name, ZipEntry.DEFLATED, crc.value, size, compressed, offset, FLAG_DATA_DESCRIPTOR, zip64Stream)
         }
 
         /** [entry]'s bytes copied verbatim — nothing is inflated, deflated or rewritten. */
@@ -301,12 +334,15 @@ internal object MobixZip {
             val offset = written
             val nameBytes = name.toByteArray(Charsets.UTF_8)
             ClassicZipLimits.entry(centred.size, offset, nameBytes.size, entry.size, entry.compressedSize)
-            val header = localHeader(nameBytes.size, entry.method, entry.crc, entry.compressedSize, entry.size)
+            val zip64Local = thresholds.needsField64(entry.size) || thresholds.needsField64(entry.compressedSize)
+            val extra = if (zip64Local) MobixZip64.encodeLocalExtra(entry.size, entry.compressedSize) else ByteArray(0)
+            val header = localHeader(nameBytes.size, entry.method, entry.crc, entry.compressedSize, entry.size, extra = extra)
             out.write(header)
             out.write(nameBytes)
+            if (extra.isNotEmpty()) out.write(extra)
             entry.copyTo(out)
-            written += header.size + nameBytes.size + entry.compressedSize
-            centred += Centred(name, entry.method, entry.crc, entry.size, entry.compressedSize, offset, 0)
+            written += header.size + nameBytes.size + extra.size + entry.compressedSize
+            centred += Centred(name, entry.method, entry.crc, entry.size, entry.compressedSize, offset, 0, zip64Local)
         }
 
         /**
@@ -321,69 +357,92 @@ internal object MobixZip {
             compressed: Long,
             size: Long,
             flags: Int = 0,
+            extra: ByteArray = ByteArray(0),
         ): ByteArray {
+            val zip64 = extra.isNotEmpty()
             val header = ByteArray(LOCAL_HEADER_SIZE)
             header.writeIntLe(0, LOCAL_SIGNATURE)
-            header.writeShortLe(4, VERSION_NEEDED)
+            header.writeShortLe(4, if (zip64) MobixZip64.VERSION_NEEDED_ZIP64 else VERSION_NEEDED)
             header.writeShortLe(6, flags)
             header.writeShortLe(8, method)
             header.writeShortLe(10, dosTime)
             header.writeShortLe(12, dosDate)
             header.writeIntLe(14, crc)
-            header.writeIntLe(18, compressed)
-            header.writeIntLe(22, size)
+            header.writeIntLe(18, if (zip64) ZIP64_MARKER else compressed)
+            header.writeIntLe(22, if (zip64) ZIP64_MARKER else size)
             header.writeShortLe(26, nameLength)
-            header.writeShortLe(28, 0)
+            header.writeShortLe(28, extra.size)
             return header
         }
 
-        /**
-         * One entry: [data] is exactly what the archive stores and [uncompressedSize] what it expands
-         * to, so the compressed size is never stated twice (and can never disagree with the bytes).
-         */
         private fun put(name: String, method: Int, crc: Long, data: ByteArray, uncompressedSize: Long) {
             val offset = written
             val nameBytes = name.toByteArray(Charsets.UTF_8)
             ClassicZipLimits.entry(centred.size, offset, nameBytes.size, uncompressedSize, data.size.toLong())
-            val header = localHeader(nameBytes.size, method, crc, data.size.toLong(), uncompressedSize)
+            val zip64Local = thresholds.needsField64(uncompressedSize) || thresholds.needsField64(data.size.toLong())
+            val extra = if (zip64Local) MobixZip64.encodeLocalExtra(uncompressedSize, data.size.toLong()) else ByteArray(0)
+            val header = localHeader(nameBytes.size, method, crc, data.size.toLong(), uncompressedSize, extra = extra)
             out.write(header)
             out.write(nameBytes)
+            if (extra.isNotEmpty()) out.write(extra)
             out.write(data)
-            written += header.size + nameBytes.size + data.size
-            centred += Centred(name, method, crc, uncompressedSize, data.size.toLong(), offset, 0)
+            written += header.size + nameBytes.size + extra.size + data.size
+            centred += Centred(name, method, crc, uncompressedSize, data.size.toLong(), offset, 0, zip64Local)
         }
 
-        /** Write the central directory and the end record; report the archive's size in bytes. */
+        /** Write the central directory and EOCD (plus ZIP64 EOCD & Locator when thresholds are crossed). */
         fun finish(): Long {
             val start = written
             ClassicZipLimits.field(start)
             for (entry in centred) {
                 val nameBytes = entry.name.toByteArray(Charsets.UTF_8)
+                val needSize = thresholds.needsField64(entry.size)
+                val needCompressed = thresholds.needsField64(entry.compressedSize)
+                val needOffset = thresholds.needsField64(entry.offset)
+                val extra = MobixZip64.encodeCentralExtra(
+                    needSize, entry.size,
+                    needCompressed, entry.compressedSize,
+                    needOffset, entry.offset,
+                )
+                val ver = if (entry.zip64Local || extra.isNotEmpty()) MobixZip64.VERSION_NEEDED_ZIP64 else VERSION_NEEDED
                 val record = ByteArray(CENTRAL_HEADER_SIZE)
                 record.writeIntLe(0, CENTRAL_SIGNATURE)
-                record.writeShortLe(4, VERSION_NEEDED)
-                record.writeShortLe(6, VERSION_NEEDED)
+                record.writeShortLe(4, ver)
+                record.writeShortLe(6, ver)
                 record.writeShortLe(8, entry.flags)
                 record.writeShortLe(10, entry.method)
                 record.writeShortLe(12, dosTime)
                 record.writeShortLe(14, dosDate)
                 record.writeIntLe(16, entry.crc)
-                record.writeIntLe(20, entry.compressedSize)
-                record.writeIntLe(24, entry.size)
+                record.writeIntLe(20, if (needCompressed) ZIP64_MARKER else entry.compressedSize)
+                record.writeIntLe(24, if (needSize) ZIP64_MARKER else entry.size)
                 record.writeShortLe(28, nameBytes.size)
-                record.writeIntLe(42, entry.offset)
+                record.writeShortLe(30, extra.size)
+                record.writeIntLe(42, if (needOffset) ZIP64_MARKER else entry.offset)
                 out.write(record)
                 out.write(nameBytes)
-                written += record.size + nameBytes.size
+                if (extra.isNotEmpty()) out.write(extra)
+                written += record.size + nameBytes.size + extra.size
             }
             val directorySize = written - start
             ClassicZipLimits.field(directorySize)
+            val needCount64 = thresholds.needsEntryCount64(centred.size)
+            val needDirSize64 = thresholds.needsField64(directorySize)
+            val needDirOffset64 = thresholds.needsField64(start)
+            if (needCount64 || needDirSize64 || needDirOffset64) {
+                val eocd64Offset = written
+                val eocd64 = MobixZip64.encodeEocd64(centred.size.toLong(), directorySize, start)
+                val locator = MobixZip64.encodeLocator64(eocd64Offset)
+                out.write(eocd64)
+                out.write(locator)
+                written += eocd64.size + locator.size
+            }
             val eocd = ByteArray(EOCD_SIZE)
             eocd.writeIntLe(0, EOCD_SIGNATURE)
-            eocd.writeShortLe(8, centred.size)
-            eocd.writeShortLe(10, centred.size)
-            eocd.writeIntLe(12, directorySize)
-            eocd.writeIntLe(16, start)
+            eocd.writeShortLe(8, if (needCount64) MobixZip64.SENTINEL_SHORT else centred.size)
+            eocd.writeShortLe(10, if (needCount64) MobixZip64.SENTINEL_SHORT else centred.size)
+            eocd.writeIntLe(12, if (needDirSize64) ZIP64_MARKER else directorySize)
+            eocd.writeIntLe(16, if (needDirOffset64) ZIP64_MARKER else start)
             out.write(eocd)
             written += eocd.size
             out.flush()

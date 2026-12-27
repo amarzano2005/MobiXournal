@@ -15,6 +15,7 @@ import com.mobixournal.desktop.settings.LocalNavigationState
 import com.mobixournal.desktop.settings.RailSide
 import com.mobixournal.desktop.settings.SidebarPolicy
 import com.mobixournal.desktop.sheet.HudUi
+import com.mobixournal.desktop.sheet.DesktopPagePrefetch
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.SelectionAction
 import com.mobixournal.desktop.sheet.SelectionBarUi
@@ -123,6 +124,7 @@ private fun WorkspaceCanvas(
         // The PDF's text layer and Contents, read once per file off the UI thread and published
         // on the tab: the selection, the magnetic highlighter and the sidebar all read it there.
         PdfIndexLoader(tab)
+        DesktopPagePrefetch(tab)
         PageCanvas(
             tab = tab,
             panMode = state.panMode,

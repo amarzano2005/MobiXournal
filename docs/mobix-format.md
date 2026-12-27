@@ -277,9 +277,7 @@ The container's layout is what makes these four engine properties possible. Each
      edited page of a 200-page notebook costs **2 ms and one page opened**, against **13 ms and 399** for
      the path it replaced — constant, not proportional to the notebook. The on-device round trip is run:
      the *Document saving* row above holds what the emulator pass measured.
-   The raw incremental writer rejects ZIP64 sentinel sizes/offsets and entry-count overflow before
-   publication (`ClassicZipLimitsTest`). A save that exceeds these classic ZIP limits fails safely;
-   Save As to a new file uses the standard writer instead. The raw path does not emit ZIP64.
+   The raw incremental writer supports APPNOTE ZIP64 (`MobixZip64`: `0x0001` extra fields, 64-bit data descriptors, ZIP64 EOCD + Locator) past classic 32-bit / 65 535 thresholds while emitting byte-identical classic ZIP below them; `ClassicZipLimits` validates non-negative values and `nameBytes <= 0xFFFF`, and `MobixSafetyCaps.Default` hostile-read limits remain unchanged. Both shells share `MobixSessionJournal` for delta session snapshots; `.mobix` v1 strokes stay strictly JSON (pre-sized codec lists/maps) for `spec/schema/` conformance.
 
 3. **GPU Texture Layering & Path Tessellation Cache** — **live (off-screen raster)**:
    - Static elements (paper rulings, PDF page backgrounds, committed lower layers) are rendered once into

@@ -317,8 +317,15 @@ class InkCache(
                     jobs.clear()
                     return
                 }
-                val next = jobs.values.firstOrNull()
+                val nextIndex = InkCachePolicy.pickNextIndex(
+                    jobs = jobs.values.map { InkCachePolicy.JobKey(it.index, it.prefetch) },
+                    visiblePages = visiblePages,
+                    retained = retained,
+                )
+                val next = nextIndex?.let { jobs[it] }
                 if (next == null) {
+                    // Drop any stale speculative prefetch jobs outside retained.
+                    jobs.entries.removeAll { it.value.prefetch && it.key !in retained }
                     working = false
                     return
                 }
@@ -447,7 +454,7 @@ internal fun hasVisibleElements(page: Page, hidden: Set<Int>): Boolean {
  * reading-speed scroll without holding a document's worth of bitmaps — the shared budget still
  * evicts them first ([InkCache.trim]).
  */
-internal const val INK_RETAIN_MARGIN = 1
+internal const val INK_RETAIN_MARGIN = 2
 
 /** The on-screen pages plus [margin] either side, as the set [InkCache.retain] keeps. */
 internal fun retainedAround(
