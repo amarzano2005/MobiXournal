@@ -164,6 +164,17 @@ class TabletWintabTest {
     }
 
     @Test
+    fun `wintab open never takes an AWT Window so AWT-Windows cannot deadlock on AWTTreeLock`() {
+        val openMethods = com.mobixournal.desktop.ink.TabletWintab.Companion::class.java.declaredMethods
+            .filter { it.name == "open" }
+        assertTrue("TabletWintab.open must exist", openMethods.isNotEmpty())
+        assertTrue(
+            "TabletWintab.open must accept an HWND Pointer rather than java.awt.Window",
+            openMethods.none { m -> m.parameterTypes.any { it == java.awt.Window::class.java } },
+        )
+    }
+
+    @Test
     fun `wintab lifecycle message and info constants match wintab h`() {
         assertEquals(0x7FF0, WintabApi.WT_PACKET)
         assertEquals(0x7FF1, WintabApi.WT_CTXOPEN)

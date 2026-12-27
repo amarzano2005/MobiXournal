@@ -5,7 +5,6 @@ import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.IntByReference
-import java.awt.Window
 import java.nio.charset.Charset
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.PI
@@ -311,7 +310,7 @@ internal class TabletWintab private constructor(
             runCatching { Native.load("wintab32", WintabApi::class.java) as WintabApi }.getOrNull()
 
         fun open(
-            window: Window,
+            hwnd: Pointer,
             log: (String) -> Unit,
             onSample: ((PenContact) -> Unit)? = null,
             onEvent: ((String) -> Unit)? = null,
@@ -322,10 +321,6 @@ internal class TabletWintab private constructor(
         ): TabletWintab? {
             val api = cachedApi ?: loadApi() ?: run {
                 log("wintab: not loadable")
-                return null
-            }
-            val hwnd = runCatching { Native.getWindowPointer(window) }.getOrNull() ?: run {
-                log("wintab: the window has no handle yet")
                 return null
             }
             val user32 = runCatching {
@@ -359,7 +354,7 @@ internal class TabletWintab private constructor(
             context.pktData = WintabApi.PK_STATUS or WintabApi.PK_BUTTONS or WintabApi.PK_X or
                 WintabApi.PK_Y or WintabApi.PK_NORMAL_PRESSURE or WintabApi.PK_ORIENTATION
             context.pktMode = 0
-            val narrow = area?.let { deviceContext(api, user32, hwnd, window, context, deviceIndex, it, log) }
+            val narrow = area?.let { deviceContext(api, user32, hwnd, context, deviceIndex, it, log) }
             context.write()
             val handle = runCatching { api.WTOpenA(hwnd, context, true) }.getOrNull() ?: run {
                 log("wintab: WTOpenA refused")
@@ -371,7 +366,7 @@ internal class TabletWintab private constructor(
             if (!systemSpace) log("wintab: ${area?.describe()}, mapped onto the window's client area")
             val sig = buildSignature(api, deviceIndex, pressure.axMax, context)
             val screenY = ScreenYMapping.of(context.sysOrgY, context.sysExtY)
-            logOpenSummary(window, windowApi, hwnd, sig, screenY, context.pktData, log)
+            logOpenSummary(user32, windowApi, hwnd, sig, screenY, context.pktData, log)
             return TabletWintab(
                 api = api,
                 user32 = user32,
@@ -417,7 +412,7 @@ internal class TabletWintab private constructor(
         }
 
         private fun logOpenSummary(
-            window: Window,
+            user32: InkUser32,
             windowApi: Win32WindowApi?,
             hwnd: Pointer,
             sig: WintabDeviceSignature,
@@ -431,14 +426,10 @@ internal class TabletWintab private constructor(
                     "rate ${sig.pktRate}/s, mask 0x${pktData.toString(16)}",
             )
             if (isWindowMinimized(windowApi, hwnd)) return
-            runCatching {
-                val scale = window.graphicsConfiguration.defaultTransform.scaleX
-                val insets = window.insets
-                log(
-                    "wintab: window origin ${window.locationOnScreen} scale=$scale " +
-                        "insets=${insets.left},${insets.top}",
-                )
-            }.onFailure { log("wintab: window geometry unavailable (${it.message})") }
+            val rect = InkRect()
+            if (runCatching { user32.GetClientRect(hwnd, rect) }.getOrDefault(false)) {
+                log("wintab: client rect ${rect.right - rect.left}x${rect.bottom - rect.top}")
+            }
         }
 
         private fun readDeviceName(api: WintabApi, deviceIndex: Int): String {
@@ -476,7 +467,6 @@ internal class TabletWintab private constructor(
             api: WintabApi,
             user32: InkUser32,
             hwnd: Pointer,
-            window: Window,
             context: WintabLogContext,
             deviceIndex: Int,
             area: TabletWindowArea,
@@ -495,15 +485,11 @@ internal class TabletWintab private constructor(
                 return false
             }
             val rect = InkRect()
-            val clientSize = if (runCatching { user32.GetClientRect(hwnd, rect) }.getOrDefault(false)) {
+            val size = if (runCatching { user32.GetClientRect(hwnd, rect) }.getOrDefault(false)) {
                 (rect.right - rect.left) to (rect.bottom - rect.top)
             } else {
                 null
             }
-            val size = clientSize?.takeIf { it.first > 0 && it.second > 0 }
-                ?: runCatching {
-                    window.insets.let { window.width - it.left - it.right to window.height - it.top - it.bottom }
-                }.getOrNull()
             if (size == null || size.first <= 0 || size.second <= 0) {
                 log("wintab: the window has no client area yet, so the area cannot be mapped")
                 return false

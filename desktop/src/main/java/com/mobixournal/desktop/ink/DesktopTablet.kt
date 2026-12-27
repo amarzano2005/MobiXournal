@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mobixournal.desktop.settings.PenStream
+import com.sun.jna.Pointer
 import java.awt.EventQueue
 import java.awt.Window
 import java.awt.event.WindowEvent
@@ -57,7 +58,7 @@ internal data class TabletStatus(
 internal class DesktopTablet {
 
     private data class Request(
-        val window: Window,
+        val hwnd: Pointer?,
         val onRotation: (Double) -> Unit,
         val onClick: () -> Unit,
         val log: (String) -> Unit,
@@ -137,8 +138,6 @@ internal class DesktopTablet {
         onReconnect: (() -> Unit)? = null,
     ) {
         val gen = generation.incrementAndGet()
-        val wanted = Request(window, onRotation, onClick, log, onSample, onEvent, prefer, area, onReconnect)
-        request = wanted
         windowFocused = window.isFocused
         packetsSeen = 0L
 
@@ -153,6 +152,8 @@ internal class DesktopTablet {
             onPenDetected = { dispatchOnHwnd(gen, TabletEvent.InkPenSeen) },
             windowActive = { windowFocused },
         )
+        val wanted = Request(openedInk?.hook?.hwnd, onRotation, onClick, log, onSample, onEvent, prefer, area, onReconnect)
+        request = wanted
         nativeWheel = openedWheel
         nativeInk = openedInk
         nativeGeneration = gen
@@ -308,9 +309,10 @@ internal class DesktopTablet {
     private fun openNativeWintab(gen: Long, wanted: Request) {
         nativeWintab?.close()
         nativeWintab = null
+        val hwnd = wanted.hwnd ?: return
         val api = ensureWintabApi()
         val opened = TabletWintab.open(
-            window = wanted.window,
+            hwnd = hwnd,
             log = wanted.log,
             onSample = wanted.onSample,
             onEvent = wanted.onEvent,

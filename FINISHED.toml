@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-desktop-wintab-startup-deadlock"
+title = "Fix MobiXournal startup deadlock between AWT-Windows and AWTTreeLock"
+description = "Changed TabletWintab.open, logOpenSummary, and deviceContext to take Win32 hwnd Pointer and read client geometry solely via GetClientRect (removed java.awt.Window import from TabletWintab.kt). Updated DesktopTablet Request to store hwnd from openedInk?.hook?.hwnd instead of Window. Added regression test in TabletWintabTest.kt asserting TabletWintab.open never takes java.awt.Window. Verified :desktop:test Tablet*, SourceStructureTest, DocsGuardTest, rebuilt :desktop:createDistributable, and smoke-tested MobiXournal.exe (window opened cleanly and tablet-events.log recorded client rect 1582x1016)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "none: startup thread-deadlock fix in Win32 Wintab open path, no UI changes"
+
+[[task]]
 id = "overhaul-desktop-tablet-integration"
 title = "Overhaul Windows desktop graphics tablet integration"
 description = "Implemented Win32Subclass.kt (comctl32 SetWindowSubclass with GWLP_WNDPROC fallback and WM_NCDESTROY cleanup), extracted WintabNative.kt (WTEnable, WTOverlap, WTGetA, WTSetA, WT_INFOCHANGE, WT_CTXCLOSE, WT_PROXIMITY, WintabDeviceSignature), added pure TabletLifecycle.kt state machine, refactored TabletWintab.kt (WTI_DEVICES+deviceIndex pressure refresh, synthetic lift, matchesContext, dynamic updateGeometry skipping IsIconic), upgraded TabletInk.kt to PenPacketSource via GetPointerPenInfoHistory reversed chronologically, refactored DesktopTablet.kt to run all Wintab calls and Win32 timers on AWT-Windows with generation-guarded EventQueue.invokeLater publishing and honest PenSource reporting, switched DesktopWorkspace.kt to tablet?.packets, fixed TabletWheel.kt to read WM_INPUT via GetRawInputData with reusable buffer, device-name cache and multi-vendor tablet hints, moved withFrameNanos after flush in PenPacketStrokes.kt and PenPacketPan.kt, added Tools -> Reconnect tablet (DesktopMenuBarModel.kt, DesktopShellView.kt, DesktopApp.kt) and Settings -> Input -> Pen input Active device status + Reconnect button (SettingsSurface.kt, SettingsSections.kt). Added TabletLifecycleTest, TabletWheelRawInputTest, TabletInkPacketTest; updated TabletWintabTest, DesktopMenuBarTest, docs/desktop-tablet.md (trimmed to 137 lines) and docs/desktop-pen-feel.md. Verified desktop tablet/menu/settings tests and all 146 com.mobixournal.guards.* tests green."
