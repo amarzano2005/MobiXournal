@@ -26,25 +26,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.ContentsRowLayout
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.render.OutlineRow
 
 /**
- * One Contents row in the desktop sidebar: chevron + single-line title on the left, muted page number
- * on the right (replaced on hover/focus by rename/delete actions without reflowing the title).
+ * Compact desktop bookmark tree row: working branch chevrons at **all depths**, subtle tree guide
+ * lines, single-line title, and right-aligned tabular page number (swapping to rename/delete on
+ * hover/focus for editable notebook bookmarks).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -80,19 +82,26 @@ internal fun OutlineRowView(
     val interactions = remember { MutableInteractionSource() }
     val rowHovered by interactions.collectIsHoveredAsState()
     val rowFocused by interactions.collectIsFocusedAsState()
-    val startIndent = if (heading) {
-        0f
-    } else {
-        minOf(20f + ((row.depth - 1).coerceAtLeast(0) * 14f), (rowWidthDp - 96f).coerceAtLeast(16f))
-    }
+    val depth = row.depth.coerceAtLeast(0)
+    val startIndent = minOf(depth * 13f, (rowWidthDp - 96f).coerceAtLeast(0f))
+    val guideColor = DesktopTheme.treeGuide
     val showActions = (rowHovered || rowFocused) && (onRename != null || onDelete != null)
+
     Row(
         modifier
             .fillMaxWidth()
-            .padding(top = if (showChapterGap) 6.dp else 0.dp)
+            .padding(top = if (showChapterGap) 4.dp else 0.dp)
+            .drawBehind {
+                for (level in 1..depth) {
+                    val x = (level * 13f - 5f).dp.toPx()
+                    if (x < size.width) {
+                        drawLine(guideColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                    }
+                }
+            }
             .hoverFill(
                 DesktopTheme.controlShape,
-                base = if (row.current) DesktopTheme.accent.copy(alpha = 0.13f) else Color.Transparent,
+                base = if (row.current) DesktopTheme.activeSlot else Color.Transparent,
                 focused = rowFocused,
             )
             .combinedClickable(
@@ -107,16 +116,14 @@ internal fun OutlineRowView(
                 contentDescription = ContentsRowLayout.announcement(row.title, number)
             }
             .padding(
-                start = startIndent.dp,
-                top = if (heading) 4.dp else 3.dp,
-                bottom = if (heading) 4.dp else 3.dp,
+                start = (4f + startIndent).dp,
+                top = 3.dp,
+                bottom = 3.dp,
                 end = 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (heading) {
-            ContentsChevron(row = row, onToggle = onToggle)
-        }
+        ContentsChevron(row = row, onToggle = onToggle)
         OutlineRowTitle(row = row, heading = heading, target = target)
         Box(
             modifier = Modifier.width(38.dp).height(18.dp),
@@ -136,7 +143,6 @@ internal fun OutlineRowView(
     }
 }
 
-/** Hover/focus inline actions for a notebook bookmark: Rename (pencil) and Delete (close). */
 @Composable
 private fun ContentsRowActions(
     title: String,
@@ -151,14 +157,14 @@ private fun ContentsRowActions(
             ContentsGlyphAction(
                 description = "Rename ${title.ifBlank { "bookmark" }}",
                 onClick = onRename,
-            ) { color -> drawChromeGlyph(ChromeGlyph.EDIT, color) }
+            ) { color -> drawDesktopChromeGlyph(DesktopChromeGlyph.EDIT, color) }
         }
         if (onDelete != null) {
             ContentsGlyphAction(
                 description = "Delete ${title.ifBlank { "bookmark" }}",
                 destructive = true,
                 onClick = onDelete,
-            ) { color -> drawChromeGlyph(ChromeGlyph.CLOSE, color) }
+            ) { color -> drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, color) }
         }
     }
 }
@@ -191,11 +197,10 @@ private fun ContentsGlyphAction(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(11.dp)) { drawGlyph(tint) }
+        Canvas(Modifier.size(10.dp)) { drawGlyph(tint) }
     }
 }
 
-/** A row's title on one clean line, with the full name behind a hover tooltip when truncated. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: Int?) {
@@ -222,7 +227,7 @@ private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: 
                 heading -> DesktopTheme.ink
                 else -> DesktopTheme.inkSecondary
             },
-            style = if (heading) DesktopTheme.heading else DesktopTheme.field,
+            style = DesktopTheme.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
@@ -230,18 +235,17 @@ private fun RowScope.OutlineRowTitle(row: OutlineRow, heading: Boolean, target: 
     }
 }
 
-/** The branch control, or a matching empty gutter so top-level chapters share one vertical edge. */
+/** Branch chevron rendered at every depth (`0, 1, 2, ...`), or empty spacer for leaf rows. */
 @Composable
 private fun ContentsChevron(row: OutlineRow, onToggle: (() -> Unit)?) {
     if (!row.branch || onToggle == null) {
-        Spacer(Modifier.width(20.dp))
+        Spacer(Modifier.width(16.dp))
         return
     }
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     Box(
         Modifier
-            .padding(end = 4.dp)
             .size(16.dp)
             .hoverFill(DesktopTheme.controlShape, focused = focused)
             .clickable(
@@ -255,9 +259,9 @@ private fun ContentsChevron(row: OutlineRow, onToggle: (() -> Unit)?) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(11.dp)) {
-            drawChromeGlyph(
-                if (row.expanded) ChromeGlyph.CHEVRON_DOWN else ChromeGlyph.CHEVRON_RIGHT,
+        Canvas(Modifier.size(10.dp)) {
+            drawDesktopChromeGlyph(
+                if (row.expanded) DesktopChromeGlyph.CHEVRON_DOWN else DesktopChromeGlyph.CHEVRON_RIGHT,
                 DesktopTheme.inkSecondary,
             )
         }

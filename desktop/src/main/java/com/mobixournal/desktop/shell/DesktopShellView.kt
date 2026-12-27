@@ -172,6 +172,7 @@ internal fun DesktopShell(
             refusal = state.pageRefusal,
             opening = DesktopOpens.opening,
             layers = state.layersSection.menuActions(),
+            onOpenPageSetup = { state.openPageSetup(PageSetupSection.PAPER) },
             onSelectPage = { index -> state.active?.let { selectPage(it, index) } },
             onSetZoomPercent = { pct ->
                 state.active?.let { tab ->

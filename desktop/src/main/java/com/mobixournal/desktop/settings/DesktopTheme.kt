@@ -183,6 +183,21 @@ object DesktopTheme {
     /** Crisp 1 dp divider between chrome bands and list rows. */
     val hairline: Color get() = borderSubtle
 
+    /** Whisper-quiet structural seam (dark in dark mode, faint ink in light mode). */
+    val seam: Color get() = if (light) ink.copy(alpha = 0.09f) else border.copy(alpha = 0.55f)
+
+    /** Soft intra-toolbar vertical separator. */
+    val toolbarSep: Color get() = ink.copy(alpha = if (light) 0.09f else 0.07f)
+
+    /** Quiet borderless tonal field surface inside calm inspectors (`#222222` dark, `#E4E4E4` light). */
+    val inspectorWell: Color get() = if (light) bandAlt else desk
+
+    /** Subtle hover ring around borderless tonal inspector wells. */
+    val inspectorWellHoverBorder: Color get() = ink.copy(alpha = if (light) 0.14f else 0.12f)
+
+    /** Faint vertical guide rule for nested bookmark tree rows. */
+    val treeGuide: Color get() = ink.copy(alpha = if (light) 0.08f else 0.07f)
+
     /** Strong outer border a control, input, popup or dialog wears. */
     val borderStrong: Color get() = border
 

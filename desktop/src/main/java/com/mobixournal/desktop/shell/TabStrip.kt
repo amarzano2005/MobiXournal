@@ -359,8 +359,8 @@ private fun Modifier.tabItemReorderModifier(
     val latestDragEnd by rememberUpdatedState(onDragEnd)
     val latestDragCancel by rememberUpdatedState(onDragCancel)
     val accentColor = DesktopTheme.accent
-    val borderColor = DesktopTheme.border
-    val hairlineColor = DesktopTheme.hairline
+    val borderColor = DesktopTheme.seam
+    val hairlineColor = DesktopTheme.toolbarSep
 
     return this
         .zIndex(if (dragging) 1f else 0f)
@@ -476,7 +476,7 @@ private fun TabRenameField(tab: DesktopTab, onDone: () -> Unit) {
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-private class ClampedTabMenuProvider(
+internal class ClampedTabMenuProvider(
     private val localOffset: IntOffset,
     private val marginPx: Int,
 ) : PopupPositionProvider {

@@ -1,7 +1,9 @@
 package com.mobixournal.desktop.shell
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,306 +11,352 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.tools.DesktopButton
-import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopIconButton
-import com.mobixournal.desktop.tools.DesktopTooltip
+import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.GroupHeading
+import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.tools.hoverFill
 
-private val ACTION_BAR_HEIGHT = 32.dp
-private val ACTION_ICON_SIZE = 26.dp
-
-/** Compact Classic GTK3 bottom toolbar for page operations on the sidebar's Pages tab. */
-@Composable
-internal fun SidebarPagesActionBar(
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    canDuplicate: Boolean,
-    canAdd: Boolean,
-    canDelete: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onDuplicate: () -> Unit,
-    onAdd: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(ACTION_BAR_HEIGHT)
-                .background(DesktopTheme.sidebarBand)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            SidebarActionGlyph(DesktopChromeGlyph.ARROW_UP, "Move page up", canMoveUp, onClick = onMoveUp)
-            SidebarActionGlyph(DesktopChromeGlyph.ARROW_DOWN, "Move page down", canMoveDown, onClick = onMoveDown)
-            SidebarActionGlyph(DesktopChromeGlyph.DUPLICATE, "Duplicate page", canDuplicate, onClick = onDuplicate)
-            SidebarActionGlyph(DesktopChromeGlyph.ADD, "Add page after current", canAdd, onClick = onAdd)
-            Spacer(Modifier.weight(1f))
-            SidebarActionGlyph(
-                glyph = DesktopChromeGlyph.DELETE,
-                label = "Delete page",
-                enabled = canDelete,
-                destructive = true,
-                onClick = onDelete,
-            )
-        }
-    }
-}
-
 /**
- * Full interactive Classic GTK3 Layers pane for the left sidebar, wired to [LayerMenuActions]
- * (activate, toggle visibility, reorder via drag or arrows, inline rename, merge down, add, delete,
- * and move selection to active layer).
+ * Full-featured **Layers manager popover** anchored above the bottom status bar,
+ * keeping the left sidebar strictly focused on document navigation (`Pages` and `Bookmarks`).
  */
 @Composable
-internal fun SidebarLayersPane(
-    tab: DesktopTab,
-    actions: LayerMenuActions,
+internal fun StatusLayerPopoverContent(
+    layers: LayerMenuActions,
+    readOnly: Boolean,
+    backgroundSummary: String,
+    onOpenPageSetup: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val resolved = if (actions.canManage || actions.layers.isNotEmpty()) {
-        actions
-    } else {
-        fallbackLayerActions(tab)
-    }
-    Column(modifier) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-            GroupHeading("Layers")
-        }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
-            if (resolved.layers.isEmpty()) {
-                Text(
-                    text = "No layers",
-                    color = DesktopTheme.inkMuted,
-                    style = DesktopTheme.label,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    val ordered = remember(layers.layers) { layers.layers.reversed() }
+    var renamingIndex by remember { mutableStateOf<Int?>(null) }
+    val scroll = rememberScrollState()
+    val maxIdx = layers.layers.lastIndex
+
+    Column(
+        modifier
+            .glassSurface()
+            .width(248.dp)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        GroupHeading(
+            title = "Layers",
+            ink = DesktopTheme.inkMuted,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+            trailing = {
+                DesktopTextAction(
+                    label = "+ New layer",
+                    enabled = !readOnly && layers.canManage,
+                    tone = DesktopTheme.accent,
+                    minHeight = 20.dp,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp),
+                    showUnderline = false,
+                    onClick = { layers.addLayer() },
                 )
-            } else {
-                LayerDragStack(
-                    layers = resolved.layers,
-                    onMove = resolved.moveLayer,
-                    maxHeight = null,
-                    showScrollbar = true,
-                ) { info, grip ->
-                    SidebarLayerRow(
-                        info = info,
-                        grip = grip,
-                        onActivate = { resolved.activate(info.index) },
-                        onRename = { if (resolved.canManage) resolved.rename(info.index) },
-                        onToggle = { resolved.toggleHidden(info.index, info.visible) },
-                    )
-                }
+            },
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 260.dp)
+                .verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            ordered.forEach { layer ->
+                StatusLayerManagerRow(
+                    layer = layer,
+                    readOnly = readOnly,
+                    canMoveUp = !readOnly && layers.canManage && maxIdx > 0 && layer.index < maxIdx,
+                    canMoveDown = !readOnly && layers.canManage && maxIdx > 0 && layer.index > 0,
+                    canMergeDown = !readOnly && layers.canManage && layers.layers.size > 1 && layer.index > 0,
+                    canDelete = !readOnly && layers.canManage && layers.layers.size > 1,
+                    renaming = renamingIndex == layer.index,
+                    onActivate = { layers.activate(layer.index) },
+                    onToggleVisible = { layers.toggleHidden(layer.index, layer.visible) },
+                    onBeginRename = { if (!readOnly && layers.canManage) renamingIndex = layer.index },
+                    onCommitRename = { nextName ->
+                        renamingIndex = null
+                        layers.renameTo(layer.index, nextName)
+                    },
+                    onCancelRename = { renamingIndex = null },
+                    onMoveUp = { layers.moveLayer(layer.index, layer.index + 1) },
+                    onMoveDown = { layers.moveLayer(layer.index, layer.index - 1) },
+                    onMergeDown = {
+                        layers.activate(layer.index)
+                        layers.mergeDown()
+                    },
+                    onDelete = {
+                        layers.activate(layer.index)
+                        layers.delete()
+                    },
+                )
             }
         }
-        if (resolved.hasSelection && resolved.canManage) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                DesktopButton(
-                    label = "Move selection to active layer",
-                    variant = DesktopButtonVariant.Secondary,
-                    onClick = resolved.moveSelectionHere,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        SidebarLayersActionBar(resolved)
+        StatusLayerPopoverFooter(
+            layers = layers,
+            readOnly = readOnly,
+            backgroundSummary = backgroundSummary,
+            onOpenPageSetup = onOpenPageSetup,
+            onDismiss = onDismiss,
+        )
     }
 }
 
 @Composable
-private fun SidebarLayersActionBar(actions: LayerMenuActions) {
-    val lastIdx = actions.layers.lastIndex
-    val canUp = actions.canManage && lastIdx > 0 && actions.activeIndex < lastIdx
-    val canDown = actions.canManage && lastIdx > 0 && actions.activeIndex > 0
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+private fun StatusLayerPopoverFooter(
+    layers: LayerMenuActions,
+    readOnly: Boolean,
+    backgroundSummary: String,
+    onOpenPageSetup: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (layers.hasSelection && layers.canManage && !readOnly) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp).height(1.dp).background(DesktopTheme.seam))
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(ACTION_BAR_HEIGHT)
-                .background(DesktopTheme.sidebarBand)
+                .height(24.dp)
+                .clip(DesktopTheme.popupRowShape)
+                .hoverFill(DesktopTheme.popupRowShape)
+                .clickable(role = Role.Button) { layers.moveSelectionHere(); onDismiss() }
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            SidebarActionGlyph(DesktopChromeGlyph.ADD, "Add layer", actions.canManage, onClick = actions.addLayer)
-            SidebarActionGlyph(
-                DesktopChromeGlyph.EDIT,
-                "Rename layer",
-                actions.canManage,
-            ) { actions.rename(actions.activeIndex) }
-            SidebarActionGlyph(
-                DesktopChromeGlyph.ARROW_UP,
-                "Move layer up",
-                canUp,
-            ) { actions.moveLayer(actions.activeIndex, actions.activeIndex + 1) }
-            SidebarActionGlyph(
-                DesktopChromeGlyph.ARROW_DOWN,
-                "Move layer down",
-                canDown,
-            ) { actions.moveLayer(actions.activeIndex, actions.activeIndex - 1) }
-            SidebarActionGlyph(
-                DesktopChromeGlyph.MINUS,
-                "Merge layer down",
-                actions.canMergeDown,
-                onClick = actions.mergeDown,
+            Text("Move selection to active layer", color = DesktopTheme.accent, style = DesktopTheme.label, maxLines = 1)
+        }
+    }
+    if (backgroundSummary.isNotBlank()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp).height(1.dp).background(DesktopTheme.seam))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Background · $backgroundSummary",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.weight(1f))
-            SidebarActionGlyph(
-                glyph = DesktopChromeGlyph.DELETE,
-                label = "Delete layer",
-                enabled = actions.canDelete,
-                destructive = true,
-                onClick = actions.delete,
+            DesktopTextAction(
+                label = "Setup…",
+                enabled = !readOnly,
+                tone = DesktopTheme.accent,
+                minHeight = 20.dp,
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp),
+                showUnderline = false,
+                onClick = { onDismiss(); onOpenPageSetup() },
             )
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SidebarLayerRow(
-    info: LayerRowInfo,
-    grip: @Composable () -> Unit,
+private fun StatusLayerManagerRow(
+    layer: LayerRowInfo,
+    readOnly: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    canMergeDown: Boolean,
+    canDelete: Boolean,
+    renaming: Boolean,
     onActivate: () -> Unit,
-    onRename: () -> Unit,
-    onToggle: () -> Unit,
+    onToggleVisible: () -> Unit,
+    onBeginRename: () -> Unit,
+    onCommitRename: (String) -> Unit,
+    onCancelRename: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onMergeDown: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    val fill = if (info.active) DesktopTheme.activeSlot else Color.Transparent
-    val eyeInteractions = remember { MutableInteractionSource() }
-    val eyeHovered by eyeInteractions.collectIsHoveredAsState()
-    val eyeLabel = if (info.visible) "Hide layer" else "Show layer"
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val eyeLabel = if (layer.visible) "Hide ${layer.label}" else "Show ${layer.label}"
+
     Row(
         Modifier
             .fillMaxWidth()
-            .height(LayerMenuMetrics.rowHeight)
-            .clip(DesktopTheme.controlShape)
-            .background(fill, DesktopTheme.controlShape)
-            .hoverFill(DesktopTheme.controlShape, active = info.active)
+            .height(26.dp)
+            .clip(DesktopTheme.popupRowShape)
+            .background(if (layer.active) DesktopTheme.activeSlot else Color.Transparent, DesktopTheme.popupRowShape)
+            .hoverFill(DesktopTheme.popupRowShape, active = layer.active)
             .combinedClickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
                 onClick = onActivate,
-                onDoubleClick = onRename,
-            ),
+                onDoubleClick = onBeginRename,
+            )
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(
-            Modifier
-                .width(2.dp)
-                .fillMaxHeight()
-                .background(if (info.active) DesktopTheme.accent else Color.Transparent),
-        )
-        Spacer(Modifier.width(6.dp))
-        Box {
-            Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(DesktopTheme.controlShape)
-                    .hoverFill(DesktopTheme.controlShape)
-                    .clickable(
-                        interactionSource = eyeInteractions,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onToggle,
-                    )
-                    .semantics { contentDescription = eyeLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(Modifier.size(14.dp)) {
-                    drawDesktopChromeGlyph(
-                        if (info.visible) DesktopChromeGlyph.EYE else DesktopChromeGlyph.EYE_OFF,
-                        if (info.visible) DesktopTheme.inkSecondary else DesktopTheme.inkMuted,
-                    )
-                }
+        DesktopIconButton(description = eyeLabel, onClick = onToggleVisible, size = 20.dp, tooltip = eyeLabel) {
+            Canvas(Modifier.size(12.dp)) {
+                drawDesktopChromeGlyph(
+                    if (layer.visible) DesktopChromeGlyph.EYE else DesktopChromeGlyph.EYE_OFF,
+                    if (layer.visible) DesktopTheme.inkSecondary else DesktopTheme.inkMuted,
+                )
             }
-            DesktopTooltip(label = eyeLabel, visible = eyeHovered)
         }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = info.label,
-            color = if (info.visible) DesktopTheme.ink else DesktopTheme.inkMuted,
-            style = DesktopTheme.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        grip()
+        if (renaming) {
+            InlineLayerRenameField(
+                initial = layer.label,
+                onCommit = onCommitRename,
+                onCancel = onCancelRename,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Text(
+                text = layer.label,
+                color = if (layer.visible) DesktopTheme.ink else DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (!renaming && hovered && !readOnly) {
+            Row(horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
+                LayerMiniIcon(DesktopChromeGlyph.ARROW_UP, "Move layer up", canMoveUp, onClick = onMoveUp)
+                LayerMiniIcon(DesktopChromeGlyph.ARROW_DOWN, "Move layer down", canMoveDown, onClick = onMoveDown)
+                LayerMiniIcon(DesktopChromeGlyph.MERGE_DOWN, "Merge layer down", canMergeDown, onClick = onMergeDown)
+                LayerMiniIcon(DesktopChromeGlyph.DELETE, "Delete layer", canDelete, destructive = true, onClick = onDelete)
+            }
+        } else if (!renaming) {
+            Text(
+                text = "${layer.elementCount}",
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.numeric,
+                maxLines = 1,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun SidebarActionGlyph(
+private fun LayerMiniIcon(
     glyph: DesktopChromeGlyph,
     label: String,
     enabled: Boolean,
     destructive: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val tint = when {
-        !enabled -> DesktopTheme.inkMuted
-        destructive && hovered -> DesktopTheme.danger
-        hovered -> DesktopTheme.ink
-        else -> DesktopTheme.inkSecondary
-    }
     DesktopIconButton(
         description = label,
         onClick = onClick,
-        size = ACTION_ICON_SIZE,
+        size = 18.dp,
         enabled = enabled,
         tooltip = label,
     ) {
-        Canvas(Modifier.size(14.dp)) { drawDesktopChromeGlyph(glyph, tint) }
+        Canvas(Modifier.size(10.dp)) {
+            drawDesktopChromeGlyph(
+                glyph,
+                when {
+                    !enabled -> DesktopTheme.inkMuted
+                    destructive -> DesktopTheme.danger
+                    else -> DesktopTheme.inkSecondary
+                },
+            )
+        }
     }
 }
 
 @Composable
-private fun fallbackLayerActions(tab: DesktopTab): LayerMenuActions {
-    val page = remember(tab, tab.page, tab.document.edits) {
-        runCatching { tab.document.page(tab.page) }.getOrNull()
+private fun InlineLayerRenameField(
+    initial: String,
+    onCommit: (String) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier,
+) {
+    var text by remember(initial) { mutableStateOf(initial) }
+    val focus = remember { FocusRequester() }
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusField(owner, false) } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    Box(
+        modifier
+            .height(20.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.inspectorWell, DesktopTheme.controlShape)
+            .border(1.dp, DesktopTheme.accent, DesktopTheme.controlShape)
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            textStyle = DesktopTheme.label.copy(color = DesktopTheme.ink),
+            cursorBrush = SolidColor(DesktopTheme.accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onCommit(text.trim()) }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focus)
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) false
+                    else when (event.key) {
+                        Key.Escape -> { onCancel(); true }
+                        else -> false
+                    }
+                }
+                .semantics { contentDescription = "Rename layer field" },
+        )
     }
-    val layers = page?.layers.orEmpty()
-    val active = if (page != null) tab.inkLayer(page) else 0
-    return LayerMenuActions(
-        layers = layers.indices.map { index ->
-            LayerRowInfo(
-                index = index,
-                label = layers[index].label(index),
-                visible = !tab.isLayerHidden(tab.page, index),
-                active = index == active,
-            )
-        },
-        activeIndex = active,
-        activate = { index -> tab.pickActiveLayer(index) },
-        toggleHidden = { index, _ -> tab.toggleLayer(tab.page, index) },
-    )
+    LaunchedEffect(Unit) { WindowKeys.focusField(owner, true) }
 }

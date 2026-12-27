@@ -68,7 +68,7 @@ class DesktopPopupFocusTest {
         )
         assertEquals(
             "only deliberate menus/combos/pickers take the keyboard",
-            setOf("TabStrip.kt", "SettingsSelect.kt", "DesktopComboBox.kt", "TextFormattingFlyouts.kt"),
+            setOf("TabStrip.kt", "SettingsSelect.kt", "DesktopComboBox.kt", "TextFormattingFlyouts.kt", "PageSidebarRows.kt", "InspectorWells.kt"),
             keyboardTakers.toSet(),
         )
     }

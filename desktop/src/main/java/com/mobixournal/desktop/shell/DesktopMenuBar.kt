@@ -115,7 +115,10 @@ internal fun DesktopMenuBar(
             .fillMaxWidth()
             .height(MenuBarMetrics.height)
             .bandSurface(DesktopTheme.headerBand)
-            .bandDivider(BandEdge.BOTTOM)
+            .then(
+                if (DesktopTheme.isLight) Modifier.bandDivider(BandEdge.BOTTOM, DesktopTheme.seam)
+                else Modifier,
+            )
             .titleBarHitTest(customTitleBar, hitRegion, activeMenuState)
             .padding(
                 start = MenuBarMetrics.edgePadding,

@@ -81,13 +81,13 @@ class PageSelectionSceneTest {
         val tab = tab()
         val scene = scene(tab)
         try {
-            // Click a lower row: if the carousel jumped the selected page to the top, a second click at the
+            // Click a lower row (col 0, row 1): if the carousel jumped the selected page to the top, a second click at the
             // same y coordinate would hit a different row below it.
-            click(scene, 120f, 280f, at = 500L)
+            click(scene, 60f, 220f, at = 500L)
             val firstRow = picks.single()
             assertTrue("a lower row was clicked", firstRow > 0)
 
-            click(scene, 120f, 280f, at = 700L)
+            click(scene, 60f, 220f, at = 700L)
             assertEquals("the row stayed at the same position in the carousel", listOf(firstRow, firstRow), picks)
         } finally {
             scene.close()
@@ -99,12 +99,12 @@ class PageSelectionSceneTest {
         val tab = tab()
         val scene = scene(tab)
         try {
-            click(scene, 120f, 120f, at = 1_000L, ctrl = true)
-            click(scene, 120f, 280f, at = 1_200L, ctrl = true)
+            click(scene, 60f, 90f, at = 1_000L, ctrl = true)
+            click(scene, 60f, 220f, at = 1_200L, ctrl = true)
             assertEquals("two rows were picked", 2, picks.size)
 
-            // The bar sits at the bottom of the list while pages are picked, its delete on the right.
-            click(scene, 206f, 1_076f, at = 1_400L)
+            // The contextual 26 dp selection strip sits at the bottom of the list while 2+ pages are picked; Delete is rightmost.
+            click(scene, 224f, 1_087f, at = 1_400L)
 
             assertEquals("one delete", 1, removed.size)
             assertEquals("and it names both picked rows", picks.toSet(), removed.single())
@@ -118,16 +118,16 @@ class PageSelectionSceneTest {
         val tab = tab()
         val scene = scene(tab)
         try {
-            click(scene, 120f, 120f, at = 2_000L, ctrl = true)
-            click(scene, 120f, 280f, at = 2_200L, ctrl = true)
+            click(scene, 60f, 90f, at = 2_000L, ctrl = true)
+            click(scene, 60f, 220f, at = 2_200L, ctrl = true)
 
             var at = 2_400L
-            press(scene, 120f, 120f, at, ctrl = true)
+            press(scene, 60f, 90f, at, ctrl = true)
             for (step in 1..6) {
                 at += 16L
-                move(scene, 120f, 120f + step * 30f, at)
+                move(scene, 60f, 90f + step * 30f, at)
             }
-            release(scene, 120f, 300f, at + 16L)
+            release(scene, 60f, 270f, at + 16L)
 
             assertEquals("one release, one move", 1, moved.size)
             assertEquals("it carries the pick", picks.toSet(), moved.single().first)

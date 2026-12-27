@@ -136,12 +136,13 @@ internal fun StatusBar(
     /** The file an open is reading, by its name, or `null`. */
     opening: String? = null,
     layers: LayerMenuActions = LayerMenuActions(),
+    onOpenPageSetup: () -> Unit = {},
     onSelectPage: (Int) -> Unit = {},
     onSetZoomPercent: (Int) -> Unit = {},
     onCommand: (ShellCommand) -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().bandSurface(DesktopTheme.sidebarBand)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.seam))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -156,10 +157,13 @@ internal fun StatusBar(
             val zoom = tab.viewport.zoom
             val page = remember(tab, tab.page) { runCatching { tab.document.page(tab.page) }.getOrNull() }
             val fit = page?.let { tab.fitFor(it.width.toFloat(), it.height.toFloat()) } ?: tab.fit
+            val bgSummary = page?.let {
+                pageBackgroundLabel(it.background) ?: if (it.background is com.mobixournal.format.model.Background.Pdf) "PDF" else "Plain"
+            }.orEmpty()
             StatusPageCluster(tab.page, tab.pageCount, onSelectPage)
             if (layers.canManage && layers.layers.isNotEmpty()) {
                 StatusDivider()
-                StatusLayerCluster(layers, tab.document.readOnly)
+                StatusLayerCluster(layers, tab.document.readOnly, bgSummary, onOpenPageSetup)
             }
             Row(
                 Modifier

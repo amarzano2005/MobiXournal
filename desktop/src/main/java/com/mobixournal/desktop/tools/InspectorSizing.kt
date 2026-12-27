@@ -26,7 +26,7 @@ import com.mobixournal.desktop.shell.WindowKeys
 internal class InspectorSizing {
     var width by mutableStateOf(INSPECTOR_WIDTH)
         private set
-    fun resize(delta: Dp) { width = (width - delta).coerceIn(300.dp, 480.dp) }
+    fun resize(delta: Dp) { width = (width - delta).coerceIn(240.dp, 420.dp) }
     fun reset() { width = INSPECTOR_WIDTH }
     fun effective(available: Dp): Dp = minOf(width, (available * 0.55f).coerceAtLeast(0.dp))
 }
@@ -57,10 +57,11 @@ internal class InspectorSizing {
         .background(DesktopTheme.sidebarBand)
         .hoverFill(DesktopTheme.controlShape)
         .drawBehind {
-            val stroke = if (showFocus || dragging) 2.dp.toPx() else 1.dp.toPx()
-            val x = stroke / 2f
-            drawLine(if (showFocus || dragging) DesktopTheme.accent else DesktopTheme.hairline,
-                Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+            if (showFocus || dragging) {
+                val stroke = 2.dp.toPx()
+                val x = stroke / 2f
+                drawLine(DesktopTheme.accent, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
+            }
         }
         .semantics { contentDescription = "Resize inspector. Left and Right adjust width; Home resets." }
         .pointerHoverIcon(PointerIcon(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.E_RESIZE_CURSOR)))

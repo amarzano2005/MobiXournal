@@ -392,7 +392,7 @@ class DesktopPhase6RegressionTest {
     }
 
     @Test
-    fun `page sidebar shows either pages action bar or multi-selection bar never both`() {
+    fun `page sidebar hides bottom footer at rest and shows selection strip on multi-select`() {
         val file = temp.newFile("sidebar-bar.mobix").also {
             SyntheticNotebook.write(it, SyntheticNotebook.pages(3))
         }
@@ -404,19 +404,15 @@ class DesktopPhase6RegressionTest {
                     cache = mutableMapOf(),
                     onSelectPage = {},
                     revision = 0,
-                    modifier = Modifier.size(240.dp, 640.dp),
+                    modifier = Modifier.size(216.dp, 640.dp),
                 )
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Add page after current").assertIsDisplayed()
-        assertTrue(compose.onAllNodesWithText("2 pages selected").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("2 sel.").fetchSemanticsNodes().isEmpty())
 
         compose.runOnUiThread { tab.pickedPages = PageSelection(setOf(0, 1), 1) }
         compose.waitForIdle()
-        compose.onNodeWithText("2 pages selected").assertIsDisplayed()
-        assertTrue(
-            compose.onAllNodesWithContentDescription("Add page after current").fetchSemanticsNodes().isEmpty(),
-        )
+        compose.onNodeWithText("2 sel.").assertIsDisplayed()
     }
 }

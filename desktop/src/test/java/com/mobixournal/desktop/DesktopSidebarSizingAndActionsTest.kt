@@ -21,8 +21,8 @@ import com.mobixournal.desktop.shell.PageSidebar
 import com.mobixournal.desktop.shell.SIDEBAR_DEFAULT_WIDTH
 import com.mobixournal.desktop.shell.SIDEBAR_MAX_WIDTH
 import com.mobixournal.desktop.shell.SIDEBAR_MIN_WIDTH
-import com.mobixournal.desktop.shell.SidebarLayersPane
 import com.mobixournal.desktop.shell.SidebarSizing
+import com.mobixournal.desktop.shell.StatusLayerPopoverContent
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.render.SearchHit
 import org.junit.Assert.assertEquals
@@ -52,7 +52,7 @@ class DesktopSidebarSizingAndActionsTest {
     }
 
     @Test
-    fun searchResultsStayVisibleOnLayersAndBookmarksTabs() {
+    fun searchResultsStayVisibleOnPagesAndBookmarksTabs() {
         val file = temp.newFile("search.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(3)) }
         val tab = DesktopTabs().also { it.open(DocumentLoader.load(file)) }.active!!
         tab.searchQuery = "alpha"
@@ -61,7 +61,7 @@ class DesktopSidebarSizingAndActionsTest {
             hits = listOf(SearchHit(pageIndex = 1, boxes = emptyList(), snippet = "alpha match here")),
             current = 0,
         )
-        tab.contentsView = DesktopSidebarView.LAYERS
+        tab.contentsView = DesktopSidebarView.PAGES
         compose.setContent {
             DesktopTheme.Apply {
                 PageSidebar(
@@ -70,7 +70,7 @@ class DesktopSidebarSizingAndActionsTest {
                     onSelectPage = {},
                     revision = 0,
                     sizing = SidebarSizing(),
-                    modifier = Modifier.size(240.dp, 600.dp),
+                    modifier = Modifier.size(216.dp, 600.dp),
                 )
             }
         }
@@ -81,22 +81,17 @@ class DesktopSidebarSizingAndActionsTest {
     }
 
     @Test
-    fun sidebarLayersPaneWiresAddRenameDeleteAndVisibility() {
-        val file = temp.newFile("layers-pane.mobix").also { SyntheticNotebook.write(it, SyntheticNotebook.pages(1)) }
-        val tab = DesktopTabs().also { it.open(DocumentLoader.load(file)) }.active!!
+    fun statusLayerPopoverWiresAddVisibilityAndBackgroundSetup() {
         var adds = 0
-        var renames = -1
-        var deletes = 0
         var toggled = -1
+        var openedSetup = 0
         val actions = LayerMenuActions(
             layers = listOf(
-                LayerRowInfo(index = 0, label = "Background", visible = true, active = false),
-                LayerRowInfo(index = 1, label = "Ink", visible = true, active = true),
+                LayerRowInfo(index = 0, label = "Background", visible = true, active = false, elementCount = 2),
+                LayerRowInfo(index = 1, label = "Ink", visible = true, active = true, elementCount = 5),
             ),
             activeIndex = 1,
             addLayer = { adds++ },
-            rename = { renames = it },
-            delete = { deletes++ },
             toggleHidden = { index, _ -> toggled = index },
             canManage = true,
             canMergeDown = true,
@@ -105,20 +100,23 @@ class DesktopSidebarSizingAndActionsTest {
         compose.setContent {
             DesktopTheme.Apply {
                 MaterialTheme {
-                    SidebarLayersPane(tab = tab, actions = actions, modifier = Modifier.size(240.dp, 400.dp))
+                    StatusLayerPopoverContent(
+                        layers = actions,
+                        readOnly = false,
+                        backgroundSummary = "Graph 5 mm",
+                        onOpenPageSetup = { openedSetup++ },
+                        onDismiss = {},
+                    )
                 }
             }
         }
-        compose.onNodeWithContentDescription("Add layer").performClick()
-        compose.onNodeWithContentDescription("Rename layer").performClick()
-        compose.onNodeWithContentDescription("Delete layer").performClick()
-        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Hide layer"))[0].performClick()
+        compose.onNodeWithText("+ New layer").performClick()
+        compose.onNodeWithContentDescription("Hide Ink").performClick()
+        compose.onNodeWithText("Setup…").performClick()
         compose.runOnIdle {
             assertEquals(1, adds)
-            assertEquals(1, renames)
-            assertEquals(1, deletes)
             assertEquals(1, toggled)
+            assertEquals(1, openedSetup)
         }
-        tab.document.close()
     }
 }

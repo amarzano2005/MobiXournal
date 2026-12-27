@@ -1,8 +1,7 @@
 package com.mobixournal.desktop.tools
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,8 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.PenPalette
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.ink.DesktopInk
-import com.mobixournal.desktop.settings.DesktopSpacing
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.sheet.plotWithEquation
 import com.mobixournal.desktop.sheet.plotWithoutEquation
@@ -29,26 +29,14 @@ import com.mobixournal.render.PlotElementFactory
 
 private const val MAX_EQUATIONS = 6
 
-/** Placement question for a new function plot: live preview, equations, 2-col domain, 2×2 display flags. */
+/** Placement question for a new function plot: calm preview well, equations, 2-col domain, 2×2 display. */
 @Composable
 internal fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     LaunchedEffect(shapeInk.colour) { pending.syncDefaultColour(shapeInk.colour) }
-    SectionCard(
-        title = "Preview",
-        first = true,
-        trailing = {
-            Text(
-                "[${pending.xMin}, ${pending.xMax}]",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-            )
-        },
-    ) { PlotQuestionPreview(pending, shapeInk) }
+    SectionCard(first = true) { PlotQuestionPreview(pending, shapeInk) }
     SectionCard(
         title = "Equations",
-        trailing = {
-            AddEquationAction(enabled = pending.formulas.size < MAX_EQUATIONS) { pending.addFormula() }
-        },
+        trailing = { AddEquationButton(enabled = pending.formulas.size < MAX_EQUATIONS) { pending.addFormula() } },
     ) {
         for (index in pending.formulas.indices) {
             EquationRow(
@@ -64,8 +52,8 @@ internal fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
     }
     SectionCard("Domain") {
         InspectorPair(
-            left = { CompactDraftField("From", pending.xMin) { pending.xMin = it } },
-            right = { CompactDraftField("To", pending.xMax) { pending.xMax = it } },
+            left = { InspectorDraftNumericWell("From", pending.xMin, step = 1.0) { pending.xMin = it } },
+            right = { InspectorDraftNumericWell("To", pending.xMax, step = 1.0) { pending.xMax = it } },
         )
         if (pending.domain == null) {
             Text("To must be greater than From", color = DesktopTheme.danger, style = DesktopTheme.label)
@@ -81,12 +69,12 @@ internal fun PlotQuestion(pending: PendingPlacement, shapeInk: DesktopInk) {
             right = { SwitchRow("Shade integral", pending.shade) { pending.shade = it } },
         )
         if (pending.includeSummary) {
-            ReportSideChoice(pending.infoSide) { pending.infoSide = it }
+            InspectorSelectWell("Report", PlotInfoSide.entries, pending.infoSide, { it.label }) { pending.infoSide = it }
         }
         if (pending.shade) {
             InspectorPair(
-                left = { CompactDraftField("From", pending.shadeFrom) { pending.shadeFrom = it } },
-                right = { CompactDraftField("To", pending.shadeTo) { pending.shadeTo = it } },
+                left = { InspectorDraftNumericWell("From", pending.shadeFrom, step = 0.5) { pending.shadeFrom = it } },
+                right = { InspectorDraftNumericWell("To", pending.shadeTo, step = 0.5) { pending.shadeTo = it } },
             )
         }
     }
@@ -175,68 +163,54 @@ internal fun updatePlotDomain(
     )
 }
 
-/** Live editor body for an existing [PlotElement]. */
+/** Live editor body for an existing [PlotElement] — calm, borderless, 2-col symmetry, zero duplicates. */
 @Composable
 internal fun PlotBody(plot: PlotElement, commit: (Element) -> Unit) {
     var selectedCurveIndex by remember(plot.id) { mutableIntStateOf(0) }
     val selectedCurve = if (plot.curves.isEmpty()) 0 else selectedCurveIndex.coerceIn(plot.curves.indices)
-    SectionCard(
-        title = "Preview",
-        first = true,
-        trailing = {
-            Text(
-                "[${formatNumber(plot.xMin)}, ${formatNumber(plot.xMax)}]",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.numeric,
-            )
-        },
-    ) { PlotInkPreview(plot, "Type an equation to draw it here") }
+    val curve = plot.curves.getOrNull(selectedCurve)
+    SectionCard(first = true) { PlotInkPreview(plot, "Type an equation to draw it here") }
     SectionCard(
         title = "Equations",
         trailing = {
-            AddEquationAction(enabled = plot.curves.size < MAX_EQUATIONS) {
+            AddEquationButton(enabled = plot.curves.size < MAX_EQUATIONS) {
                 selectedCurveIndex = plot.curves.size
                 commit(plotWithEquation(plot, PenPalette.COLORS[plot.curves.size % PenPalette.COLORS.size]))
             }
         },
     ) {
-        PlotEquations(
-            plot = plot,
-            selectedCurve = selectedCurve,
-            onSelectCurve = { selectedCurveIndex = it },
-            commit = commit,
-        )
+        PlotEquations(plot, selectedCurve, { selectedCurveIndex = it }, commit)
     }
-    PlotDomainSection(plot, commit)
-    PlotDisplaySection(plot, commit)
-    PlotLookSection(
-        plot = plot,
-        selectedCurve = selectedCurve,
-        onSelectCurve = { selectedCurveIndex = it },
-        commit = commit,
-    )
-}
-
-@Composable
-private fun PlotDomainSection(plot: PlotElement, commit: (Element) -> Unit) {
     SectionCard("Domain") {
         InspectorPair(
             left = {
-                CompactNumberField("From", plot.xMin) { value ->
+                InspectorNumericWell("From", plot.xMin, step = 1.0) { value ->
                     if (value < plot.xMax) commit(updatePlotDomain(plot, xMin = value))
                 }
             },
             right = {
-                CompactNumberField("To", plot.xMax) { value ->
+                InspectorNumericWell("To", plot.xMax, step = 1.0) { value ->
                     if (value > plot.xMin) commit(updatePlotDomain(plot, xMax = value))
                 }
             },
         )
-        CompactNumberField("Samples", plot.samples.toDouble()) { value ->
-            val rounded = value.toInt()
-            if (rounded in 8..4000 && rounded != plot.samples) commit(plot.copy(samples = rounded))
-        }
+        InspectorPair(
+            left = {
+                InspectorNumericWell("Width", curve?.strokeWidth ?: 1.0, suffix = "pt", step = 0.5, min = 0.2) { value ->
+                    if (curve != null && value > 0 && value != curve.strokeWidth) {
+                        commit(restylePlotCurve(plot, selectedCurve, strokeWidth = value))
+                    }
+                }
+            },
+            right = {
+                InspectorNumericWell("Samples", plot.samples.toDouble(), step = 20.0, min = 8.0, max = 4000.0) { value ->
+                    val rounded = value.toInt()
+                    if (rounded in 8..4000 && rounded != plot.samples) commit(plot.copy(samples = rounded))
+                }
+            },
+        )
     }
+    PlotDisplaySection(plot, commit)
 }
 
 @Composable
@@ -255,17 +229,19 @@ private fun PlotDisplaySection(plot: PlotElement, commit: (Element) -> Unit) {
             },
         )
         if (plot.summaryText != null) {
-            ReportSideChoice(plot.infoSide) { side -> commit(plot.copy(infoSide = side)) }
+            InspectorSelectWell("Report", PlotInfoSide.entries, plot.infoSide, { it.label }) { side ->
+                commit(plot.copy(infoSide = side))
+            }
         }
         plot.shadeIntegral?.let { shade ->
             InspectorPair(
                 left = {
-                    CompactNumberField("From", shade.from) { value ->
+                    InspectorNumericWell("From", shade.from, step = 0.5) { value ->
                         if (value < shade.to) commit(withFlags(plot, shade = shade.copy(from = value)))
                     }
                 },
                 right = {
-                    CompactNumberField("To", shade.to) { value ->
+                    InspectorNumericWell("To", shade.to, step = 0.5) { value ->
                         if (value > shade.from) commit(withFlags(plot, shade = shade.copy(to = value)))
                     }
                 },
@@ -275,67 +251,12 @@ private fun PlotDisplaySection(plot: PlotElement, commit: (Element) -> Unit) {
 }
 
 @Composable
-private fun PlotLookSection(
-    plot: PlotElement,
-    selectedCurve: Int,
-    onSelectCurve: (Int) -> Unit,
-    commit: (Element) -> Unit,
-) {
-    val curve = plot.curves.getOrNull(selectedCurve)
-    SectionCard(
-        title = "Look",
-        trailing = {
-            Box(Modifier.width(112.dp)) {
-                CompactNumberField("W", curve?.strokeWidth ?: 1.0, suffix = "pt") { value ->
-                    if (curve != null && value > 0 && value != curve.strokeWidth) {
-                        commit(restylePlotCurve(plot, selectedCurve, strokeWidth = value))
-                    }
-                }
-            }
-        },
-    ) {
-        if (plot.curves.size > 1) {
-            ChoiceField(
-                label = "Curve",
-                options = plot.curves.indices.toList(),
-                picked = selectedCurve,
-                optionLabel = { idx -> if (idx == 0) "f(x)" else "f${idx + 1}(x)" },
-                onPick = onSelectCurve,
-            )
-        }
-        PlotLineStyleField(curve?.lineStyle ?: LineStyle.PLAIN) { style ->
-            if (curve != null && style != curve.lineStyle) {
-                commit(restylePlotCurve(plot, selectedCurve, lineStyle = style))
-            }
-        }
-        ColourRow(current = curve?.color ?: plot.axisColor) { colour ->
-            commit(recolourPlotCurve(plot, selectedCurve, colour))
+private fun AddEquationButton(enabled: Boolean, onClick: () -> Unit) {
+    DesktopIconButton(description = "Add equation", onClick = onClick, size = 20.dp, enabled = enabled, tooltip = "Add equation") {
+        Canvas(Modifier.size(11.dp)) {
+            drawDesktopChromeGlyph(DesktopChromeGlyph.PLUS, if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted)
         }
     }
-}
-
-@Composable
-private fun AddEquationAction(enabled: Boolean, onClick: () -> Unit) {
-    DesktopTextAction(
-        label = "+ Add",
-        enabled = enabled,
-        tone = DesktopTheme.accent,
-        minHeight = 24.dp,
-        contentPadding = PaddingValues(horizontal = DesktopSpacing.space1, vertical = 2.dp),
-        showUnderline = false,
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun ReportSideChoice(picked: PlotInfoSide, onPick: (PlotInfoSide) -> Unit) {
-    ChoiceField(
-        label = "Report side",
-        options = PlotInfoSide.entries,
-        picked = picked,
-        optionLabel = { it.label },
-        onPick = onPick,
-    )
 }
 
 @Composable
@@ -353,6 +274,7 @@ private fun PlotEquations(
             source = formula,
             colour = edited.color,
             removable = plot.curves.size > 1,
+            lineStyle = edited.lineStyle,
             selected = plot.curves.size > 1 && index == selectedCurve,
             onSelect = { onSelectCurve(index) },
             onDraft = { text -> formula = text },
@@ -365,6 +287,10 @@ private fun PlotEquations(
             onColour = { picked ->
                 onSelectCurve(index)
                 commit(recolourPlotCurve(plot, index, picked))
+            },
+            onLineStyle = { style ->
+                onSelectCurve(index)
+                if (style != edited.lineStyle) commit(restylePlotCurve(plot, index, lineStyle = style))
             },
             onRemove = {
                 if (selectedCurve >= index && selectedCurve > 0) onSelectCurve(selectedCurve - 1)
@@ -397,4 +323,5 @@ private fun withFlags(
     includeDerivative = derivative,
     includeSummary = summary,
     shadeIntegral = shade,
+    infoSide = plot.infoSide,
 )

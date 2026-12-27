@@ -61,7 +61,7 @@ class DesktopHeaderTest {
             image.getRGB(width - 20, height / 2) and 0xFFFFFF,
         )
         assertEquals(
-            DesktopTheme.border.toArgb() and 0xFFFFFF,
+            DesktopTheme.sidebarBand.toArgb() and 0xFFFFFF,
             image.getRGB(width - 20, height - 1) and 0xFFFFFF,
         )
         assertEquals(

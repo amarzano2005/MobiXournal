@@ -15,17 +15,15 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ [i] File Edit View Page Tools Help    Notebook — MobiXournal   [Find… Ctrl+F] ⚙ │─ □ ×│  unified bar (32 dp)
-├───────────────────────────────────────────────────────────────────────────────────────┤
-│ [Notebook 1 ● ×] [Notebook 2 ×] [+]                                                   │  tab strip
+│ [i] File Edit View Page Tools Help    Notebook — MobiXournal   [Find… Ctrl+F]   │─ □ ×│  unified bar (32 dp)
 ├───────────────────────────────────────────────────────────────────────────────────────┤
 │ [▤] New Open Save PDF │ ↶ ↷ │ ✂ ⎘ ⎗ │ ‹ 1 › + ☰ 🗑 │ 🎙                               │  toolbar row 1 (32 dp)
-├───────────────────────────────────────────────────────────────────────────────────────┤
 │ Tools (with submenu chevrons) │ Swatches · Custom · S/M/L · Solid  (or Text controls) │  toolbar row 2 (32 dp)
 ├───────────┬───────────────────────────────────────────────────┬───────────────────────┤
-│ Pages|Lay │                                                   │                       │
-│ |Bookmarks│                      CANVAS                       │   STEM Inspector      │
-│           │                                                   │      (340 dp)         │
+│ Pages +⊞▫ │ [Notebook 1 ● ×] [Notebook 2 ×] [+]               │ Inspector           × │  aligned 28 dp headers
+│           ├───────────────────────────────────────────────────┤                       │
+│  [1] [2]  │                      CANVAS                       │   STEM Inspector      │
+│  (216 dp) │                                                   │      (276 dp)         │
 ├───────────┴───────────────────────────────────────────────────┴───────────────────────┤
 │ Page 1 / 6 │ ⧉ Layer 1 ▾ 👁                            Fit width │ − ━━▮━━ + 100%  │  status bar (26 dp)
 └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -70,9 +68,36 @@ corners, raised bevel controls, and dedicated desktop symbolic vectors in `deskt
   `CircuitToolbarPicker` uses a bounded `296 dp` 3-column grid across `Passive`, `Active`, and
   `Logic` tabs with compact non-truncated labels.
 - **Inline title-bar search** (`HeaderSearch.kt` — `TitleBarSearchField`): a real `BasicTextField` inside the `32 dp` unified title bar (`PointerIcon.Text`, no redundant tooltip). Clicking directly or pressing `Ctrl+F` focuses in-place without opening a second bar above the canvas, expanding from `168 dp` to `260 dp`: an empty focused field shows `×` to exit immediately, and a non-empty query adds match count (`1/3`, `0/0`, `…`) and `↑`/`↓` step buttons. Pressing anywhere outside `TitleBarChromeTracker.searchRect` calls `clearFocus()` and collapses an empty search field immediately.
-- **Resizable left sidebar (`Ctrl+B`)** (`PageSidebar.kt`, `PageSidebarSizing.kt`, `PageSidebarActions.kt`, `PdfContentsSidebar.kt`): drag-resizable pane with segmented **Pages | Layers | Bookmarks** tabs. **Pages** holds thumbnails and search hits, with mutually exclusive bottom action bar and multi-page selection bar (`PageSelectionBar`) so duplicate Delete bars never stack. **Layers** gives full interactive add/visibility/lock/reorder/merge/delete controls. **Bookmarks** holds PDF outlines.
-- **Right STEM Inspector, 340 dp default** (`InspectorPanel.kt`, `InspectorSizing.kt`, `PlotInspector.kt`, `ShapeInspector.kt`): resizable (`300..480 dp`) Classic GTK3 pane using `LocalInspectorPalette` (`InspectorColours.kt`), `DesktopGroupBox`, `DesktopSpinBox`, `DesktopSlider`, `DesktopComboBox`, `LazyTableBody`, and per-curve colour/style/formula/domain editing with summary preservation in `PlotInspector`. Inspector `SwitchRow` checkboxes highlight only the `16 dp` square border on hover/press (no row-wide mobile wash), matching `PropertyCheckboxRow` and `SettingsCheckRow`.
-- **Flat productivity status bar, 26 dp** (`DesktopStatus.kt`, `DesktopStatusControls.kt`): zero resting borders or bevel boxes. The left holds inline editable `Page 1 / N` (arrows live in the top toolbar) plus a flat layer selector (`Layer 1 ▾` opening an upward popup with layer switching and `+ New layer`) and flat visibility eye toggle. The center stays empty at rest, displaying only transient notices (export, PDF text, portability, read-only, refusals) and optional diagnostics when `display.frameTime` is switched on (`false` by default). The right holds a 1-click flat `Fit width`/`Fit page` toggle, subtle hairline divider, flat `−`, slim `DesktopSlider(slim = true)`, flat `+`, and the `100%` zoom reset link.
+- **Resizable left navigation sidebar, 216 dp default (`Ctrl+B`)** (`PageSidebar.kt`, `PageSidebarRows.kt`,
+  `PageSidebarSizing.kt`, `PdfContentsSidebar.kt`, `PdfContentsRow.kt`): drag-resizable (`180..320 dp`) pane holding
+  **Pages** and **Bookmarks** only (**Layers** lives in the bottom status-bar popover). Its borderless `28 dp`
+  **Option B** header aligns with `TabStrip` and `LaneHeader` (`Title` left, `+`, grid/list toggle on `Pages`, and
+  `Pages`/`Bookmarks` icon switch right). **Pages** defaults to a 2-column grid (toggleable to 1-column list) with
+  clean HiDPI aspect-capped white paper thumbnails (`maxAspect = 1.45f`, top-cropped with subtle bottom fade and
+  dashed continuation line on tall sheets), zero overlays on paper, `2 dp` accent ring + compact `16 dp` page number
+  pill, auto-scroll to active page, drag-to-reorder in both grid and list modes, A1 right-click
+  `PageContextMenuPopup`, and **no permanent bottom footer rail** (a `26 dp` `PageSelectionBar` appears only
+  when 2+ pages are selected). **Bookmarks** shows a quiet `InspectorTextWell` filter, expandable branch chevrons at
+  all depths with faint `treeGuide` indent lines, and inline editing.
+- **Calm STEM Inspector, 276 dp default** (`InspectorPanel.kt`, `InspectorSizing.kt`, `InspectorControls.kt`,
+  `InspectorWells.kt`, `PlotInspector.kt`, `ShapeInspector.kt`, `MathPreview.kt`, `PlotPreview.kt`): resizable
+  (`240..420 dp`) gridless pane aligned with `TabStrip` (`28 dp` `LaneHeader`), **no footer in live Edit mode**
+  (`38 dp` `Cancel`/`Place` only in Create mode), flat `SectionCard` headings (`GroupHeading`, zero
+  `DesktopGroupBox` cards), borderless `26 dp` tonal wells (`InspectorWell`, scrubbable `InspectorNumericWell`,
+  `InspectorTextWell`, `InspectorSelectWell`, `InspectorTonalSegment`, `InspectorTonalButton`), single compact
+  `InspectorColorWell` (`[ chip Name ]`) and circular `InspectorEquationDot` with A1 colour+line-style popover
+  (removing Plot's duplicate `Look` section), strict 2-column `50%/50%` symmetry, tight-bounds `SwitchRow` wired to
+  `WindowKeys.focusControl`, theme-adapted live `MathPreview` and `PlotPreview` wells, mini-grid cell editing on
+  `Table`, and `ASPECT_LOCK` between `Rx`/`Ry` on Conics.
+- **Flat productivity status bar, 26 dp** (`DesktopStatus.kt`, `DesktopStatusControls.kt`, `PageSidebarActions.kt`):
+  zero resting borders or bevel boxes. The left holds inline editable `Page 1 / N` (arrows live in the top toolbar)
+  plus a flat layer selector (`Layer 1` opening the `248 dp` `StatusLayerPopoverContent` manager with `+ New layer`,
+  per-layer visibility eye, tabular element count, double-click inline rename, hover reorder/`MERGE_DOWN`/`Delete`
+  mini-icons, `Move selection to active layer`, and `Background · <summary> Setup…` linking to
+  `PageSetupSection.PAPER`) and flat visibility eye toggle. The center stays empty at rest, displaying only transient
+  notices (export, PDF text, portability, read-only, refusals) and optional diagnostics when `display.frameTime` is
+  switched on (`false` by default). The right holds a 1-click flat `Fit width`/`Fit page` toggle, subtle hairline
+  divider, flat `−`, slim `DesktopSlider(slim = true)`, flat `+`, and the `100%` zoom reset link.
 - **The sheet alone on the desk**: one page at a time, opened at **100 % — the page's width filling the
   window**, the scale the tablet opens a page at (`FitOnOpen.DEFAULT` is fit width), with the fit mode named
   in the status bar.
@@ -108,7 +133,7 @@ keep theirs, and Save As still switches.
 - **Integrated text formatting (`DesktopToolbarText.kt`)**: when the Text tool or an inline `TextBoxHost` is active, the right half of toolbar Row 2 swaps smoothly to compact Font, Size, `B/I/U/S`, Ink/Highlight colour pickers (`TextFormattingFlyouts.kt`), alignment, lists, and spacing with zero vertical canvas jump; text-box handles and drag cursors lock cleanly across the whole gesture.
 - **Dedicated desktop glyph sets**: `desktop/src/main/java/com/mobixournal/desktop/glyphs/` owns `DesktopToolGlyph`, `DesktopChromeGlyph`, and `DesktopSettingsGlyph`, decoupled from `mobix-core` catalogues (`ChromeGlyphsTest`).
 
-**The shell as built.** `desktop/` has the non-modal menu bar (with inline search field), tab strip, 2-row/1-row horizontal toolbar, resizable `Pages | Layers | Bookmarks` sidebar, `340 dp` STEM inspector, `26 dp` flat status bar, and Classic GTK3 dialogs ([desktop-workstation.md](desktop-workstation.md), [desktop-controls.md](desktop-controls.md)). Native Windows captions use DWM matching the chrome tone. Every interactive surface answers pointer hover, press, focus, and picked state with `4 dp` corners. Native popups (`GlassPopup`) open immediately without spring/fade (`GlassPopupGuardTest`, [interface-contract.md](interface-contract.md)).
+**The shell as built.** `desktop/` has the non-modal menu bar (with inline search field), tab strip, unified 2-row/1-row horizontal toolbar deck (no seam between title bar and toolbar in dark mode or between Row 1 and Row 2), resizable `216 dp` `Pages | Bookmarks` sidebar (Option B header, zero resting bottom footer), `276 dp` calm gridless STEM inspector, `26 dp` flat status bar with `248 dp` Layers manager popover, and Classic GTK3 dialogs ([desktop-workstation.md](desktop-workstation.md), [desktop-controls.md](desktop-controls.md)). Native Windows captions use DWM matching the chrome tone. Every interactive surface answers pointer hover, press, focus, and picked state with `4 dp` corners. Native popups (`GlassPopup`) open immediately without spring/fade (`GlassPopupGuardTest`, [interface-contract.md](interface-contract.md)).
 
 Picking a colour writes it straight to the settings file (`ink.colour`, `ink.width`), and the palette is `palette.colours` through `PenPalette.sanitised`, so a hand-edited file cannot put a transparent colour, a duplicate or an empty palette in front of the picker. The row ends in the **editable custom slot** and the **add-colour** swatch, both opening the window's own colour panel (saturation/value square, hue slider, two-way `#RRGGBB` with a live preview, Set/Cancel) in the opaque popup surface rather than a Material dialog; an invalid hex keeps the last valid colour and leaves Set out of reach. The placement choice is persisted (`interface.toolPlacement`, Rail by default) and the strips appear once a document is open.
 

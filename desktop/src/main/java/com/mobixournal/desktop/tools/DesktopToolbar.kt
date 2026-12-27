@@ -106,7 +106,6 @@ private fun ToolbarActionRow(
             .fillMaxWidth()
             .height(TOOLBAR_ROW_HEIGHT)
             .bandSurface(DesktopTheme.glass)
-            .bandDivider(BandEdge.BOTTOM)
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -268,7 +267,7 @@ private fun ToolbarToolsRow(
             .fillMaxWidth()
             .height(TOOLBAR_ROW_HEIGHT)
             .bandSurface(DesktopTheme.glass)
-            .bandDivider(BandEdge.BOTTOM)
+            .bandDivider(BandEdge.BOTTOM, DesktopTheme.seam)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -383,7 +382,7 @@ private fun ToolbarCompactRow(
             .fillMaxWidth()
             .height(TOOLBAR_ROW_HEIGHT)
             .bandSurface(DesktopTheme.glass)
-            .bandDivider(BandEdge.BOTTOM)
+            .bandDivider(BandEdge.BOTTOM, DesktopTheme.seam)
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

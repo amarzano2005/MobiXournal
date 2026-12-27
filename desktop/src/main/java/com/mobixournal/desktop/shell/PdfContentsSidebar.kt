@@ -1,36 +1,10 @@
 package com.mobixournal.desktop.shell
-import com.mobixournal.desktop.tools.DesktopTextAction
-import com.mobixournal.desktop.tools.DesktopTextField
-import com.mobixournal.desktop.tools.DesktopTooltipBox
-import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.hoverFill
-import com.mobixournal.desktop.io.contentsResolved
-import com.mobixournal.desktop.io.visibleContentsRows
-import com.mobixournal.render.OutlineEdits
-import com.mobixournal.render.OutlineRow
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.glyphs.drawChromeGlyph
-import com.mobixournal.desktop.glyphs.drawToolGlyph
-import com.mobixournal.design.ToolGlyph
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.TooltipArea
-import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,166 +12,143 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.mobixournal.design.ChromeGlyph
-import com.mobixournal.design.ContentsRowLayout
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.io.contentsResolved
+import com.mobixournal.desktop.io.visibleContentsRows
+import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.DesktopTextAction
+import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
+import com.mobixournal.desktop.tools.InspectorTextWell
+import com.mobixournal.render.OutlineEdits
+import com.mobixournal.render.OutlineRow
 import com.mobixournal.render.PdfOutlineView
 
-/** Which view a tab's navigation sidebar shows: page thumbnails, layers, or the document's Outline. */
+/** Which navigation view the left sidebar displays (`Layers` lives in the bottom status bar popover). */
 enum class DesktopSidebarView {
     PAGES,
-    LAYERS,
     CONTENTS,
 }
 
 /**
- * The sidebar's **Pages / Layers / Outline** switch: one recessed tonal control above each list, so
- * navigation and layer management share one calm home instead of scattering doors across the header.
+ * Approved **Option B** borderless `28 dp` sidebar header (`Title` left, quiet icons right):
+ * aligned pixel-for-pixel with the center `TabStrip` and right Inspector header.
  */
 @Composable
 internal fun SidebarViewSwitch(
     view: DesktopSidebarView,
-    canManage: Boolean = false,
-    onManagePages: () -> Unit = {},
+    pageGridView: Boolean = true,
+    onTogglePageLayout: () -> Unit = {},
+    onAdd: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") canManage: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") onManagePages: () -> Unit = {},
     onView: (DesktopSidebarView) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(TAB_BAR_HEIGHT)
+            .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        Text(
+            text = if (view == DesktopSidebarView.PAGES) "Pages" else "Bookmarks",
+            color = DesktopTheme.ink,
+            style = DesktopTheme.tab,
+            maxLines = 1,
+        )
         Row(
-            Modifier
-                .weight(1f)
-                .height(28.dp)
-                .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.desk, DesktopTheme.controlShape)
-                .padding(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            DesktopSidebarView.entries.forEach { option ->
-                val picked = option == view
-                val label = when (option) {
-                    DesktopSidebarView.PAGES -> "Pages"
-                    DesktopSidebarView.LAYERS -> "Layers"
-                    DesktopSidebarView.CONTENTS -> "Bookmarks"
-                }
-                val tabWeight = if (option == DesktopSidebarView.CONTENTS) 1.35f else 1f
-                Box(
-                    Modifier
-                        .weight(tabWeight)
-                        .fillMaxSize()
-                        .clip(DesktopTheme.controlShape)
-                        .background(if (picked) DesktopTheme.tabActive else Color.Transparent, DesktopTheme.controlShape)
-                        .then(if (picked) Modifier else Modifier.hoverFill(DesktopTheme.controlShape))
-                        .clickable(role = Role.Tab) { onView(option) }
-                        .semantics {
-                            contentDescription = label
-                            selected = picked
-                        },
-                    contentAlignment = Alignment.Center,
+            DesktopIconButton(
+                description = if (view == DesktopSidebarView.PAGES) "Add page" else "Add bookmark",
+                onClick = onAdd,
+                size = 20.dp,
+                tooltip = if (view == DesktopSidebarView.PAGES) "Add page" else "Add bookmark",
+            ) {
+                Canvas(Modifier.size(11.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.PLUS, DesktopTheme.inkMuted) }
+            }
+            if (view == DesktopSidebarView.PAGES) {
+                DesktopIconButton(
+                    description = if (pageGridView) "Switch to list view" else "Switch to grid view",
+                    onClick = onTogglePageLayout,
+                    size = 20.dp,
+                    tooltip = if (pageGridView) "List view" else "Grid view",
                 ) {
-                    Text(
-                        text = label,
-                        color = if (picked) DesktopTheme.ink else DesktopTheme.inkSecondary,
-                        style = DesktopTheme.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Canvas(Modifier.size(11.dp)) {
+                        drawDesktopChromeGlyph(
+                            if (pageGridView) DesktopChromeGlyph.LIST_VIEW else DesktopChromeGlyph.GRID_VIEW,
+                            DesktopTheme.inkMuted,
+                        )
+                    }
                 }
             }
-        }
-        if (view == DesktopSidebarView.PAGES && canManage) {
-            DesktopIconAction(
-                glyph = ChromeGlyph.SWAP_VERT,
-                label = "Manage pages",
-                onClick = onManagePages,
+            SidebarViewIconButton(
+                glyph = DesktopChromeGlyph.GRID_VIEW,
+                label = "Pages",
+                picked = view == DesktopSidebarView.PAGES,
+                onClick = { onView(DesktopSidebarView.PAGES) },
+            )
+            SidebarViewIconButton(
+                glyph = DesktopChromeGlyph.BOOKMARK,
+                label = "Bookmarks",
+                picked = view == DesktopSidebarView.CONTENTS,
+                onClick = { onView(DesktopSidebarView.CONTENTS) },
             )
         }
     }
 }
 
 @Composable
-private fun DesktopIconAction(
-    glyph: ChromeGlyph,
+private fun SidebarViewIconButton(
+    glyph: DesktopChromeGlyph,
     label: String,
+    picked: Boolean,
     onClick: () -> Unit,
 ) {
-    Box(
-        Modifier
-            .size(28.dp)
-            .background(DesktopTheme.control, DesktopTheme.controlShape)
-            .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-            .hoverFill(DesktopTheme.controlShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    DesktopIconButton(
+        description = label,
+        onClick = onClick,
+        size = 20.dp,
+        picked = picked,
+        tooltip = label,
+        modifier = Modifier.semantics { selected = picked },
     ) {
-        Canvas(Modifier.size(14.dp)) { drawChromeGlyph(glyph, DesktopTheme.inkSecondary) }
+        Canvas(Modifier.size(11.dp)) {
+            drawDesktopChromeGlyph(glyph, if (picked) DesktopTheme.ink else DesktopTheme.inkMuted)
+        }
     }
 }
 
 /**
- * The document's **Contents** as the sidebar's own view: its header and **Add bookmark**, a compact filter, and
- * the outline using the height the sidebar has left — no 260 dp cap, and no second panel over the page the
- * reader is annotating.
- *
- * A document with no bookmarks still shows the view, because this is also where a bookmark is made: the empty
- * state says so and the header's command stays reachable. Each row prints the page it leads to; an entry that
- * names no page is dimmed and cannot be clicked, exactly as `docs/pdf.md` says for the tablet.
- *
- * A long book gets the same two controls the tablet's card has, from the same rules (`PdfOutlineView`): a
- * chapter's chevron closes its branch, and the filter finds a section by name while keeping the chapters
- * above it for context. Rows are addressed by **position**, so two chapters called "Introduction" fold
- * separately, and the filter never writes the collapse state — clearing the box restores the tree.
- *
- * Nothing here writes the file: the outline is navigation, so a click selects a page and leaves the
- * document byte-identical.
+ * Gridless Bookmarks / PDF Outline view: quiet borderless filter input, nested expandable rows at
+ * all depths, and zero bottom footer rail.
  */
 @Composable
 internal fun ContentsPanel(
@@ -205,24 +156,20 @@ internal fun ContentsPanel(
     onSelectPage: (Int) -> Unit,
     contentsEdits: ContentsEdits,
     modifier: Modifier = Modifier,
+    addSignal: Int = 0,
+    showInlineAddButton: Boolean = true,
 ) {
-    // The filter, the folds and the place in the list belong to the **tab**, not to the rows: an edit replaces
-    // the rows on every keystroke of a rename, and none of those may clear a filter or move the reader
-    // (docs/pdf.md).
     val navigation = tab.contentsNavigation
     val query = navigation.query
-    // Resolving an outline costs a walk over every page's background; marking "you are here" costs nothing.
-    // So the rows are resolved once per document edit and the view is decorated per page — scrolling a long
-    // index must not re-resolve it, and turning a page must not load a notebook page to move one accent.
     val resolved = remember(tab, tab.pdfIndex, tab.document.edits) { contentsResolved(tab) }
     LaunchedEffect(resolved) { tab.contentsNavigation = tab.contentsNavigation.against(resolved, closeNewBranches = true) }
     val rows = remember(resolved, navigation.collapsed, query, tab.page) {
         visibleContentsRows(resolved, navigation.collapsed, query, tab.page)
     }
-    // One Contents edit at a time: naming a row for the page in view, retitling one, or asking about a removal.
     val editing = remember(tab) { ContentsEditHost() }
-    // A new bookmark is a draft row in the list; retitling is in the row it names. Either way the filter and
-    // the neighbouring rows stay where they were.
+    LaunchedEffect(addSignal) {
+        if (addSignal > 0) editing.adding(tab.page)
+    }
     val naming = editing.draft as? ContentsEditState.Naming
     val adding = naming != null && naming.row == null
     LaunchedEffect(naming?.row?.id) {
@@ -234,26 +181,29 @@ internal fun ContentsPanel(
     }
     val hasBranches = remember(resolved) { PdfOutlineView.branchRows(resolved).isNotEmpty() }
     val anyExpanded = remember(resolved, navigation.collapsed) { navigation.hasAnyExpandedBranch(resolved) }
-    Column(modifier.padding(horizontal = 12.dp)) {
-        ContentsToolbarRow(
+
+    Column(modifier.padding(horizontal = 8.dp)) {
+        ContentsFilterBar(
             query = query,
-            adding = adding,
+            showInlineAddButton = showInlineAddButton,
             hasBranches = hasBranches,
             anyExpanded = anyExpanded,
             onQuery = { tab.contentsNavigation = tab.contentsNavigation.withQuery(it) },
-            onToggleAll = { editing.skipAnchorRestore = true; tab.contentsNavigation = tab.contentsNavigation.toggledAll(resolved) },
             onAdd = { editing.adding(tab.page) },
+            onToggleAll = {
+                editing.skipAnchorRestore = true
+                tab.contentsNavigation = tab.contentsNavigation.toggledAll(resolved)
+            },
         )
-        val deleting = editing.deleting
-        deleting?.let { target ->
+        editing.deleting?.let { target ->
             ContentsDeleteQuestion(
                 row = target.row,
                 error = editing.error,
                 onDelete = { editing.submit(contentsEdits.remove(target.row.id)) },
                 onCancel = editing::cancel,
             )
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.height(6.dp))
         ContentsAddSection(tab, editing, adding, contentsEdits)
         LaunchedEffect(rows, adding) {
             val at = rows.indexOfFirst { it.id == tab.contentsNavigation.anchorId }
@@ -277,25 +227,68 @@ internal fun ContentsPanel(
                 text = if (query.isBlank()) "No bookmarks yet" else "No bookmarks match \"${query.trim()}\"",
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.label,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             )
             return@Column
         }
-        ContentsListBlock(
-            tab = tab,
-            rows = rows,
-            allRows = resolved,
-            editing = editing,
-            adding = adding,
-            contentsEdits = contentsEdits,
-            onSelectPage = onSelectPage,
-        )
+        ContentsListBlock(tab, rows, editing, contentsEdits, onSelectPage)
     }
 }
 
-/**
- * The outline itself: the add draft when one is open, then every visible row — drawn by the **sidebar's** own
- * width, so the indent gives way to the title rather than the other way round, at every dp the sidebar has left.
- */
+@Composable
+private fun ContentsFilterBar(
+    query: String,
+    showInlineAddButton: Boolean,
+    hasBranches: Boolean,
+    anyExpanded: Boolean,
+    onQuery: (String) -> Unit,
+    onAdd: () -> Unit,
+    onToggleAll: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InspectorTextWell(
+            value = query,
+            placeholder = "Filter…",
+            leading = {
+                Canvas(Modifier.size(11.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.SEARCH, DesktopTheme.inkMuted) }
+            },
+            trailing = if (query.isNotEmpty()) {
+                {
+                    DesktopIconButton("Clear filter", onClick = { onQuery("") }, size = 18.dp, tooltip = null) {
+                        Canvas(Modifier.size(9.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkMuted) }
+                    }
+                }
+            } else null,
+            onDraft = onQuery,
+            modifier = Modifier.weight(1f),
+        )
+        if (showInlineAddButton) {
+            DesktopIconButton(description = "Add bookmark", size = 22.dp, tooltip = "Add bookmark", onClick = onAdd) {
+                Canvas(Modifier.size(10.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.PLUS, DesktopTheme.inkMuted) }
+            }
+        }
+        if (hasBranches) {
+            DesktopIconButton(
+                description = if (anyExpanded) "Collapse all" else "Expand all",
+                size = 22.dp,
+                tooltip = if (anyExpanded) "Collapse all" else "Expand all",
+                onClick = onToggleAll,
+            ) {
+                Canvas(Modifier.size(10.dp)) {
+                    drawDesktopChromeGlyph(
+                        if (anyExpanded) DesktopChromeGlyph.CHEVRON_UP else DesktopChromeGlyph.CHEVRON_DOWN,
+                        DesktopTheme.inkMuted,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ContentsAddSection(
     tab: DesktopTab,
@@ -326,18 +319,16 @@ private fun ContentsAddSection(
 private fun ColumnScope.ContentsListBlock(
     tab: DesktopTab,
     rows: List<OutlineRow>,
-    @Suppress("UNUSED_PARAMETER") allRows: List<OutlineRow>,
     editing: ContentsEditHost,
-    adding: Boolean,
     contentsEdits: ContentsEdits,
     onSelectPage: (Int) -> Unit,
 ) {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val widthDp = maxWidth.value
-        val widest = largestPageNumber(rows)
+        val widest = (rows.maxOfOrNull { it.page ?: 0 } ?: 0) + 1
         LazyColumn(
             state = tab.contentsList,
-            contentPadding = PaddingValues(end = 10.dp),
+            contentPadding = PaddingValues(end = 6.dp, bottom = 8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(rows, key = { _, row -> row.id }) { index, row ->
@@ -352,8 +343,6 @@ private fun ColumnScope.ContentsListBlock(
                         editing.skipAnchorRestore = true
                         tab.contentsNavigation = tab.contentsNavigation.toggled(row.id)
                     },
-                    // Only the notebook's own rows can be edited: the PDF's rows are the file's, and a first
-                    // bookmark seeds the tree from them so they stay in the list.
                     onRename = if (row.id.startsWith("bkm_")) ({ editing.renaming(row) }) else null,
                     onDelete = if (row.id.startsWith("bkm_")) ({ editing.deleting(row) }) else null,
                     renaming = renaming != null,
@@ -372,105 +361,11 @@ private fun ColumnScope.ContentsListBlock(
     }
 }
 
-/** The Contents header's own command: a word on a full-height slot, so the action is reachable by thumb and pen. */
 @Composable
 internal fun ContentsHeaderAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     DesktopTextAction(label = label, enabled = enabled, onClick = onClick)
 }
 
-/**
- * The window's bookmark filter: the one field (`DesktopTextField`) with the placeholder that says what it
- * filters, the `×` that clears it, and `typing = true` so a chapter search is not eaten by the page
- * commands' single-letter keys.
- */
-@Composable
-private fun ContentsToolbarRow(
-    query: String,
-    adding: Boolean,
-    hasBranches: Boolean,
-    anyExpanded: Boolean,
-    onQuery: (String) -> Unit,
-    onToggleAll: () -> Unit,
-    onAdd: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ContentsFilterField(query = query, onQuery = onQuery, modifier = Modifier.weight(1f))
-        ContentsToolbarIcon(
-            description = if (anyExpanded) "Collapse all" else "Expand all",
-            enabled = hasBranches,
-            onClick = onToggleAll,
-        ) { color ->
-            drawChromeGlyph(if (anyExpanded) ChromeGlyph.CHEVRON_UP else ChromeGlyph.CHEVRON_DOWN, color)
-        }
-        ContentsToolbarIcon(
-            description = "Add bookmark",
-            enabled = !adding,
-            onClick = onAdd,
-        ) { color -> drawChromeGlyph(ChromeGlyph.ADD, color) }
-    }
-}
-
-@Composable
-private fun ContentsFilterField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
-    DesktopTextField(
-        value = query,
-        onValueChange = onQuery,
-        placeholder = "Filter bookmarks",
-        modifier = modifier,
-        leadingIcon = {
-            Canvas(Modifier.size(13.dp)) { drawChromeGlyph(ChromeGlyph.SEARCH, DesktopTheme.inkMuted) }
-        },
-        onClear = { onQuery("") },
-        clearDescription = "Clear filter",
-        typing = true,
-    )
-}
-
-@Composable
-private fun ContentsToolbarIcon(
-    description: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    drawGlyph: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val tint = if (enabled) DesktopTheme.inkSecondary else DesktopTheme.inkMuted.copy(alpha = 0.45f)
-    DesktopTooltipBox(tooltip = description) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(DesktopTheme.controlShape)
-                .background(DesktopTheme.control, DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)
-                .then(if (enabled) Modifier.hoverFill(DesktopTheme.controlShape, focused = focused) else Modifier)
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(14.dp)) { drawGlyph(tint) }
-        }
-    }
-}
-
-/** The widest page number the list will print — the number its column is reserved from. */
-private fun largestPageNumber(rows: List<OutlineRow>): Int = (rows.maxOfOrNull { it.page ?: 0 } ?: 0) + 1
-
-/**
- * One Contents row: see [OutlineRowView] in `PdfContentsRow.kt`.
- */
-
-/** One word of a row's own actions, named together with its row so two chapters stay distinguishable. */
 @Composable
 internal fun ContentsRowAction(label: String, title: String, enabled: Boolean = true, onClick: () -> Unit) {
     DesktopTextAction(
@@ -481,7 +376,6 @@ internal fun ContentsRowAction(label: String, title: String, enabled: Boolean = 
     )
 }
 
-/** A narrow keyboard-focus edge replaces the default filled indication. */
 @Composable
 internal fun Modifier.quietSidebarClick(
     enabled: Boolean = true,
@@ -492,10 +386,13 @@ internal fun Modifier.quietSidebarClick(
     val focused by interactions.collectIsFocusedAsState()
     val keyboard = com.mobixournal.desktop.settings.LocalKeyboardFocusVisible.current
     return drawBehind {
-        if (enabled && focused && keyboard) drawLine(DesktopTheme.accent,
-            Offset(4.dp.toPx(), size.height - 1.dp.toPx()),
-            Offset(size.width - 4.dp.toPx(), size.height - 1.dp.toPx()), 1.dp.toPx())
-    }.clickable(interactionSource = interactions, indication = null, enabled = enabled,
-        role = role, onClick = onClick)
+        if (enabled && focused && keyboard) {
+            drawLine(
+                DesktopTheme.accent,
+                Offset(4.dp.toPx(), size.height - 1.dp.toPx()),
+                Offset(size.width - 4.dp.toPx(), size.height - 1.dp.toPx()),
+                1.dp.toPx(),
+            )
+        }
+    }.clickable(interactionSource = interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
 }
-

@@ -87,7 +87,8 @@ internal fun PlotQuestionPreview(
  */
 @Composable
 internal fun PlotInkPreview(plot: PlotElement?, placeholder: String) {
-    val background = DesktopTheme.settingsPanel.toArgb()
+    val wellColor = if (DesktopTheme.isLight) DesktopTheme.previewPaper else DesktopTheme.inspectorWell
+    val background = wellColor.toArgb()
     val axis = DesktopTheme.inkSecondary.toArgb()
     val accent = DesktopTheme.accent.toArgb()
     val ink = remember(plot, background, axis, accent) {
@@ -100,8 +101,7 @@ internal fun PlotInkPreview(plot: PlotElement?, placeholder: String) {
         Modifier
             .fillMaxWidth()
             .height(PREVIEW_HEIGHT)
-            .background(DesktopTheme.settingsPanel, DesktopTheme.surfaceShape)
-            .border(1.dp, DesktopTheme.hairline, DesktopTheme.surfaceShape)
+            .background(wellColor, DesktopTheme.controlShape)
             .padding(8.dp),
     ) {
         if (strokes.isEmpty()) {
@@ -143,14 +143,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPreviewInk(
     val scale = min(size.width / boxW, size.height / boxH)
     val offsetX = (size.width - boxW * scale) / 2f
     val offsetY = (size.height - boxH * scale) / 2f
+    val gridColor = DesktopTheme.toolbarSep
     for (step in 1 until 8) {
         val x = offsetX + boxW * scale * step / 8f
-        drawLine(DesktopTheme.hairline, androidx.compose.ui.geometry.Offset(x, offsetY),
+        drawLine(gridColor, androidx.compose.ui.geometry.Offset(x, offsetY),
             androidx.compose.ui.geometry.Offset(x, offsetY + boxH * scale), 1f)
     }
     for (step in 1 until 4) {
         val y = offsetY + boxH * scale * step / 4f
-        drawLine(DesktopTheme.hairline, androidx.compose.ui.geometry.Offset(offsetX, y),
+        drawLine(gridColor, androidx.compose.ui.geometry.Offset(offsetX, y),
             androidx.compose.ui.geometry.Offset(offsetX + boxW * scale, y), 1f)
     }
     for (stroke in strokes) {
@@ -219,7 +220,7 @@ private val PREVIEW_BOX = PlotBox(left = 0.0, top = 0.0, width = 320.0, height =
  * The preview's height in dp: a graph, not a thumbnail — tall enough for the frame, the x tick numbers
  * and the marker key under them, so the key the plot draws is not cut off by the card.
  */
-private val PREVIEW_HEIGHT = 168.dp
+private val PREVIEW_HEIGHT = 128.dp
 
 /** One point, so the preview reads a thin curve without turning it into a blob. */
 private const val PREVIEW_STROKE_PT = 1.0

@@ -54,16 +54,11 @@ internal fun Header(
     onSaveAsTab: (Int) -> Unit = {},
     onExportPdfTab: (Int) -> Unit = {},
 ) {
-    val bottomBorder = DesktopTheme.border
     Row(
         Modifier
             .fillMaxWidth()
             .height(TAB_BAR_HEIGHT)
-            .bandSurface(DesktopTheme.sidebarBand)
-            .drawBehind {
-                val stroke = 1.dp.toPx()
-                drawRect(bottomBorder, Offset(0f, size.height - stroke), Size(size.width, stroke))
-            },
+            .bandSurface(DesktopTheme.sidebarBand),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabStrip(

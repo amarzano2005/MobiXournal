@@ -223,6 +223,7 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         onRemovePages = { pages -> state.removePages(pages) },
         // The `+` row in the list: a blank sheet after the page it follows, one undo step.
         onInsertPage = { index -> state.insertPageAt(index, before = false) },
+        onInsertPageBefore = { index -> state.insertPageAt(index, before = true) },
         // The pick's clipboard, beside Delete: pages, in one undo step each way.
         onCopyPages = { state.copyPickedPages() },
         onCutPages = { state.cutPickedPages() },
@@ -231,6 +232,7 @@ private fun WorkspaceSidebar(state: DesktopShellState, tab: DesktopTab) {
         // A row of the search results: that match becomes the one in view, and its page the page on screen.
         onSearchHit = { index -> state.showSearchHit(index) },
         onManagePages = { state.pagesSection.openRange() },
+        onOpenPageSetup = { state.openPageSetup(PageSetupSection.PAPER) },
         sizing = state.sidebar.sizing,
         layers = state.layersSection.menuActions(),
         onDuplicatePage = { index -> state.duplicatePage(index) },

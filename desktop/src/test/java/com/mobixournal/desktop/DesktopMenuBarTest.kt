@@ -524,10 +524,10 @@ class DesktopMenuBarTest {
             // Left sidebar spans straight beneath the 2-row toolbar (32 + 64 = 96 dp); top padding is sidebarBand, not desk.
             assertEquals(0x2E2E2E, img.getRGB(16, 100) and 0xFFFFFF)
             assertEquals(0x2E2E2E, img.getRGB(16, 400) and 0xFFFFFF)
-            // Center-column active tab starts to the right of the 240 dp sidebar with top accent seam + desk body/bottom edge.
-            assertEquals(0x4A86D4, img.getRGB(280, 96) and 0xFFFFFF)
-            assertEquals(0x222222, img.getRGB(280, 100) and 0xFFFFFF)
-            assertEquals(0x222222, img.getRGB(280, 123) and 0xFFFFFF)
+            // Center-column active tab starts to the right of the 216 dp sidebar with top accent seam + desk body/bottom edge.
+            assertEquals(0x4A86D4, img.getRGB(260, 96) and 0xFFFFFF)
+            assertEquals(0x222222, img.getRGB(260, 100) and 0xFFFFFF)
+            assertEquals(0x222222, img.getRGB(260, 123) and 0xFFFFFF)
         } finally {
             scene.close()
         }

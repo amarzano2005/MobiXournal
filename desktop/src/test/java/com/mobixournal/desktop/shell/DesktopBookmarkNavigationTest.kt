@@ -46,7 +46,7 @@ class DesktopBookmarkNavigationTest {
     @Test fun addRenameUndoAndRedoRefreshTheOpenFilteredPanel() {
         val state = show()
         try {
-            compose.onNodeWithText("Filter bookmarks").performTextInput("Row 39")
+            compose.onNodeWithContentDescription("Filter…").performTextInput("Row 39")
             compose.onNodeWithContentDescription("Row 39, page 1").assertExists()
             compose.onNodeWithContentDescription("Add bookmark").performClick()
             compose.onNodeWithContentDescription("Bookmark title").performTextInput("New item")

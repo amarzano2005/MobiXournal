@@ -33,9 +33,9 @@ import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
 import com.mobixournal.desktop.tools.hoverFill
 
-internal val SIDEBAR_DEFAULT_WIDTH = 240.dp
+internal val SIDEBAR_DEFAULT_WIDTH = 216.dp
 internal val SIDEBAR_MIN_WIDTH = 180.dp
-internal val SIDEBAR_MAX_WIDTH = 340.dp
+internal val SIDEBAR_MAX_WIDTH = 320.dp
 
 /** Window-owned width state for the left navigation sidebar (never modifies document state). */
 class SidebarSizing {
@@ -69,14 +69,16 @@ internal fun SidebarResizeHandle(sizing: SidebarSizing) {
             .background(DesktopTheme.sidebarBand)
             .hoverFill(DesktopTheme.controlShape)
             .drawBehind {
-                val stroke = if (showFocus || dragging) 2.dp.toPx() else 1.dp.toPx()
-                val x = size.width - stroke / 2f
-                drawLine(
-                    color = if (showFocus || dragging) DesktopTheme.accent else DesktopTheme.hairline,
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = stroke,
-                )
+                if (showFocus || dragging) {
+                    val stroke = 2.dp.toPx()
+                    val x = size.width - stroke / 2f
+                    drawLine(
+                        color = DesktopTheme.accent,
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = stroke,
+                    )
+                }
             }
             .semantics { contentDescription = "Resize sidebar. Left and Right adjust width; Home resets." }
             .pointerHoverIcon(PointerIcon(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.E_RESIZE_CURSOR)))

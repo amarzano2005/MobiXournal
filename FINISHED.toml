@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-desktop-stem-inspector-left-sidebar-gridless-seams-and-status-bar-layers-popover"
+title = "Redesign desktop STEM inspector, left sidebar, gridless seams, and status-bar layers popover"
+description = "Redesigned desktop STEM inspector (276 dp, borderless 26 dp tonal wells split into InspectorWells.kt, InspectorControls.kt trimmed under 700 lines, InspectorColorWell and adaptive-rim InspectorEquationDot, no Edit footer, Plot infoSide fix), left sidebar (216 dp Pages/Bookmarks only with Option B 28 dp header, 2-col grid/1-col list aspect-capped thumbnails, grid and list drag-to-reorder in PageReorder.kt/PageSidebarRows.kt, A1 context menu, no resting bottom footer), gridless chrome seams via derived DesktopTheme tokens (seam, toolbarSep, inspectorWell, inspectorWellHoverBorder, treeGuide), and 248 dp status-bar Layers manager popover (StatusLayerPopoverContent). Extracted helpers in PageSidebar.kt, PageSidebarActions.kt, PageSidebarRows.kt, PdfContentsSidebar.kt, InspectorPanel.kt to satisfy SourceStructureTest. Updated desktop tests (DesktopInspectorSizingTest, DesktopSidebarSizingAndActionsTest, DesktopPhase6RegressionTest, DesktopBookmarkEditorTest, DesktopBookmarkNavigationTest, DesktopMenuBarTest, DesktopHeaderTest, DesktopPopupFocusTest, DesktopEdgePanTest, DesktopSettingsStyleTest, PageSelectionSceneTest, PageSidebarDragTest) and docs (docs/interface-contract.md, docs/desktop-controls.md, docs/desktop-ui-layout.md). Verified with full :desktop:test (0 failures), :app:testGithubDebugUnitTest --tests com.mobixournal.guards.* (0 failures), visual PNG inspection, and :desktop:createDistributable (mirrored to AppData/Local/MobiXournal/MobiXournal)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: opaque sidebarBand/desk with borderless 276 dp inspector and 216 dp Pages|Bookmarks Option B sidebar (no Edit footer, no resting sidebar footer) plus 248 dp status-bar Layers popover; tokens: DesktopTheme derived seam/toolbarSep/inspectorWell/inspectorWellHoverBorder/treeGuide (zero Color(0x) literals, zero DesignTokens.kt edits); glyph: added GRID_VIEW, LIST_VIEW, MERGE_DOWN to DesktopChromeGlyph (zero Unicode chevrons); states: five states on InspectorWell/InspectorColorWell/InspectorEquationDot/InspectorTonalButton/SwitchRow/StatusLayerPopoverContent with keyboard-only LocalKeyboardFocusVisible and WindowKeys.focusControl; docs: updated docs/interface-contract.md, docs/desktop-controls.md, docs/desktop-ui-layout.md; tests: full :desktop:test + :app:testGithubDebugUnitTest guards green + visual PNG verification"
+
+[[task]]
 id = "desktop-unify-perimeter-to-toolbar-tone"
 title = "Match desktop perimeter chrome to toolbar tone"
 description = "Updated DesignTokens.kt (DESKTOP_SIDEBAR_DARK_RGB=0x2E2E2E, DESKTOP_SIDEBAR_LIGHT_RGB=0xF0F0F0), SettingsSurface.kt (SettingsIndex uses groupSurface), DesktopMenuBarTest.kt, DesktopThemeTest.kt, docs/interface-contract.md, and docs/desktop-ui-layout.md. Rebuilt :desktop:createDistributable."

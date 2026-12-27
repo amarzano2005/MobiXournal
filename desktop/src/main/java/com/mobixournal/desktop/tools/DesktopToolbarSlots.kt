@@ -270,7 +270,7 @@ internal fun ToolbarCircuitSlot(
 
 @Composable
 internal fun ToolbarSep() {
-    Box(Modifier.padding(horizontal = 3.dp).width(1.dp).height(18.dp).background(DesktopTheme.hairline))
+    Box(Modifier.padding(horizontal = 6.dp).width(1.dp).height(14.dp).background(DesktopTheme.toolbarSep))
 }
 
 @Composable

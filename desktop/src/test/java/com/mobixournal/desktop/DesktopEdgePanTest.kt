@@ -118,9 +118,9 @@ class DesktopEdgePanTest {
         // A plot at the page's own right border, so the press that grabs its body is inside the canvas's
         // 44 dp edge-pan band while clearing the 10 dp right canvas scrollbar. With the 2-row Classic GTK3
         // header (~124 dp tall) and zoom = 2f, y in [140..260] maps to window y in [404..644]; 500f hits
-        // the middle of the body, and viewW - 20f lands inside [200..380] clear of the scrollbar and handles.
+        // the middle of the body, and viewW - 20f lands inside [212..392] clear of the scrollbar and handles.
         state.selectTool(DesktopTool.PLOT)
-        state.placeOrAsk(tab, LivingSlot.PLOT, Bounds(200.0, 140.0, 380.0, 260.0))
+        state.placeOrAsk(tab, LivingSlot.PLOT, Bounds(212.0, 140.0, 392.0, 260.0))
         state.confirmPlacement()
         val before = plots(tab).single().left
         val startX = tab.viewport.offsetX

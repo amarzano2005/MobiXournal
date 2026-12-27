@@ -1,7 +1,4 @@
 package com.mobixournal.desktop.tools
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.settings.DesktopTheme
-import com.mobixournal.desktop.shell.thumbnail
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,44 +11,39 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.format.model.MathFlavor
 import com.mobixournal.render.Bounds
 import com.mobixournal.render.LivingPlacement
 import com.mobixournal.render.MathBlockInk
 
 /**
- * The **live typeset preview** of the formula a placement is asking for.
- *
- * The tablet's LaTeX tool shows the formula as it is written, and a window that only revealed it after
- * **Place** would be asking the user to type blind. What is drawn here is the block's own ink —
- * `LivingPlacement.math` composed into a box, then compiled by `MathBlockInk.texImage`, the very bridge the
- * page, the `.xopp` export and the PDF run — so the preview cannot promise a formula the sheet will not
- * draw.
- *
- * It reads the pending source and flavour as snapshot state, so it follows every keystroke; the paper is
- * the same white the graph preview uses, because formula ink on the lane's dark glass would be invisible.
+ * Live typeset preview for a pending formula placement inside the calm inspector well.
  */
 @Composable
 internal fun MathQuestionPreview(pending: PendingPlacement) {
     MathPreview(source = pending.mathSource, flavour = pending.mathFlavor)
 }
 
-/** The same preview for a block that already exists — the lane's editor draws what it is editing. */
+/** Theme-adapted formula preview used by both Create and Edit modes of the Formula inspector. */
 @Composable
 internal fun MathPreview(source: String, flavour: MathFlavor) {
     val measurer = rememberTextMeasurer()
+    val wellBg = if (DesktopTheme.isLight) DesktopTheme.previewPaper else DesktopTheme.inspectorWell
+    val inkArgb = if (DesktopTheme.isLight) DesktopTheme.ink.toArgb() else DesktopTheme.ink.toArgb()
     Box(
         Modifier
             .fillMaxWidth()
             .height(MATH_PREVIEW_HEIGHT)
-            .background(DesktopTheme.previewPaper, DesktopTheme.surfaceShape)
+            .background(wellBg, DesktopTheme.controlShape)
             .padding(6.dp),
     ) {
         if (source.isBlank()) {
             Text(
-                "Type a source to typeset it here",
+                "Type a formula to preview",
                 color = DesktopTheme.inkMuted,
                 style = DesktopTheme.label,
                 modifier = Modifier.align(Alignment.Center),
@@ -62,7 +54,7 @@ internal fun MathPreview(source: String, flavour: MathFlavor) {
                     bounds = Bounds(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
                     source = source,
                     flavour = flavour,
-                    colour = PREVIEW_MATH_INK,
+                    colour = inkArgb,
                 )
                 drawTexImage(MathBlockInk.texImage(block), scale = 1f, measurer = measurer)
             }
@@ -70,8 +62,4 @@ internal fun MathPreview(source: String, flavour: MathFlavor) {
     }
 }
 
-/** The preview's height in dp: a formula card, not a thumbnail. */
-private val MATH_PREVIEW_HEIGHT = 96.dp
-
-/** The formula's ink in the preview: near-black on paper, as the tablet's dialog draws it. */
-private const val PREVIEW_MATH_INK = 0xFF2A2A2A.toInt()
+private val MATH_PREVIEW_HEIGHT = 74.dp

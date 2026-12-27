@@ -1,8 +1,11 @@
 package com.mobixournal.desktop.sheet
+import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
+import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.io.save
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.design.ChromeGlyph
 
@@ -138,19 +141,12 @@ internal fun rememberSelectionTap(pick: (ctrl: Boolean, shift: Boolean) -> Unit)
     return remember { Modifier.selectionTap { ctrl, shift -> latest.value(ctrl, shift) } }
 }
 
-/**
- * The strip under the page list while pages are picked: how many, and the four actions a selection is for.
- *
- * A single row of four icon buttons (`Copy`, `Cut`, `Paste`, `Delete`) with tooltips keeps the `240 dp`
- * sidebar uncluttered; `Paste` dims when the page clipboard is empty, and `Delete` stands on the right
- * in the destructive outline tone.
- */
+/** Sleek `26 dp` contextual selection strip shown ONLY when 2+ pages are selected. */
 @Composable
 internal fun PageSelectionBar(
     count: Int,
     onDelete: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onClear: () -> Unit = {},
-    /** The pick's clipboard: pages, not the caught elements the canvas's clipboard holds. */
+    onClear: () -> Unit = {},
     onCopy: () -> Unit = {},
     onCut: () -> Unit = {},
     onPaste: () -> Unit = {},
@@ -161,108 +157,75 @@ internal fun PageSelectionBar(
         modifier
             .fillMaxWidth()
             .height(PageSelectionMetrics.BAR_HEIGHT)
-            .background(DesktopTheme.panelField),
+            .background(DesktopTheme.sidebarBand),
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.hairline))
-        Column(
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.seam))
+        Row(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                PageSelectionRules.title(count),
+                text = "$count sel.",
                 color = DesktopTheme.accent,
-                style = DesktopTheme.label,
+                style = DesktopTheme.numeric,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 2.dp),
             )
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            DesktopIconButton(
+                description = "Clear page selection",
+                onClick = onClear,
+                size = 20.dp,
+                tooltip = "Clear selection",
             ) {
-                SelectionIconAction(
-                    glyph = ChromeGlyph.COPY,
-                    label = "Copy",
-                    onClick = onCopy,
-                )
-                SelectionIconAction(
-                    glyph = ChromeGlyph.CUT,
-                    label = "Cut",
-                    onClick = onCut,
-                )
-                SelectionIconAction(
-                    glyph = ChromeGlyph.PASTE,
-                    label = if (canPaste) "Paste" else "Paste (clipboard empty)",
-                    enabled = canPaste,
-                    onClick = onPaste,
-                )
-                Spacer(Modifier.weight(1f))
-                SelectionIconAction(
-                    glyph = ChromeGlyph.DELETE,
-                    label = "Delete",
-                    destructive = true,
-                    onClick = onDelete,
-                )
+                Canvas(Modifier.size(10.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.CLOSE, DesktopTheme.inkSecondary) }
             }
+            Spacer(Modifier.weight(1f))
+            SelectionStripIcon(DesktopChromeGlyph.COPY, "Copy", onClick = onCopy)
+            SelectionStripIcon(DesktopChromeGlyph.CUT, "Cut", onClick = onCut)
+            SelectionStripIcon(
+                glyph = DesktopChromeGlyph.PASTE,
+                label = if (canPaste) "Paste" else "Paste (clipboard empty)",
+                enabled = canPaste,
+                onClick = onPaste,
+            )
+            SelectionStripIcon(DesktopChromeGlyph.DELETE, "Delete", destructive = true, onClick = onDelete)
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SelectionIconAction(
-    glyph: ChromeGlyph,
+private fun SelectionStripIcon(
+    glyph: DesktopChromeGlyph,
     label: String,
     enabled: Boolean = true,
     destructive: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val fill = when {
-        !enabled -> Color.Transparent
-        destructive -> DesktopTheme.danger.copy(alpha = 0.10f)
-        else -> DesktopTheme.control
-    }
-    val rim = when {
-        !enabled -> DesktopTheme.hairline
-        destructive -> DesktopTheme.danger.copy(alpha = 0.38f)
-        else -> DesktopTheme.hairline
-    }
-    val ink = when {
-        destructive -> DesktopTheme.danger
-        else -> DesktopTheme.ink
-    }
-    TooltipArea(
-        tooltip = {
-            Box(
-                Modifier
-                    .background(DesktopTheme.panelField, DesktopTheme.controlShape)
-                    .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(label, color = DesktopTheme.ink, style = DesktopTheme.label)
-            }
-        },
-        delayMillis = 350,
-        tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(0.dp, (-28).dp)),
+    DesktopIconButton(
+        description = label,
+        onClick = onClick,
+        size = 20.dp,
+        enabled = enabled,
+        tooltip = label,
     ) {
-        Box(
-            Modifier
-                .size(width = 36.dp, height = 30.dp)
-                .graphicsLayer { alpha = if (enabled) 1f else 0.36f }
-                .clip(DesktopTheme.controlShape)
-                .background(fill, DesktopTheme.controlShape)
-                .border(1.dp, rim, DesktopTheme.controlShape)
-                .then(if (enabled) Modifier.hoverFill(DesktopTheme.controlShape).clickable(role = Role.Button, onClick = onClick) else Modifier)
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(15.dp)) { drawChromeGlyph(glyph, ink) }
+        Canvas(Modifier.size(11.dp)) {
+            drawDesktopChromeGlyph(
+                glyph,
+                when {
+                    !enabled -> DesktopTheme.inkMuted
+                    destructive -> DesktopTheme.danger
+                    else -> DesktopTheme.inkSecondary
+                },
+            )
         }
     }
 }
 
-/** The bar's one measurement: tall enough for its count and single-row icon actions. */
+/** Exact match to the window's bottom `26 dp` status bar. */
 internal object PageSelectionMetrics {
-    val BAR_HEIGHT = 76.dp
+    val BAR_HEIGHT = 26.dp
 }

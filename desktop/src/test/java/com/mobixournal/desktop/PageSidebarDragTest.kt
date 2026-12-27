@@ -69,12 +69,12 @@ class PageSidebarDragTest {
         try {
             // Anywhere in the top rows: whichever one is hit, the drag ends in a forward move of it.
             var at = 1_000L
-            mouse(scene, PointerEventType.Press, 120f, 120f, at)
+            mouse(scene, PointerEventType.Press, 60f, 90f, at)
             for (step in 1..6) {
                 at += 16L
-                mouse(scene, PointerEventType.Move, 120f, 120f + step * 30f, at)
+                mouse(scene, PointerEventType.Move, 60f, 90f + step * 30f, at)
             }
-            mouse(scene, PointerEventType.Release, 120f, 300f, at + 16L, pressed = false)
+            mouse(scene, PointerEventType.Release, 60f, 270f, at + 16L, pressed = false)
             Snapshot.sendApplyNotifications()
 
             assertEquals("one release, one move", 1, moves.size)
@@ -90,8 +90,8 @@ class PageSidebarDragTest {
         val tab = tab()
         val scene = scene(tab)
         try {
-            mouse(scene, PointerEventType.Press, 120f, 120f, 2_000L)
-            mouse(scene, PointerEventType.Release, 120f, 120f, 2_032L, pressed = false)
+            mouse(scene, PointerEventType.Press, 60f, 90f, 2_000L)
+            mouse(scene, PointerEventType.Release, 60f, 90f, 2_032L, pressed = false)
             Snapshot.sendApplyNotifications()
 
             assertEquals("the click reached the row", 1, picks.size)

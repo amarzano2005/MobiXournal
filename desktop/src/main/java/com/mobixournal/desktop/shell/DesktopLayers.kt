@@ -20,6 +20,8 @@ data class LayerRowInfo(
     val visible: Boolean,
     /** True for the layer new ink lands on. */
     val active: Boolean,
+    /** Number of elements stored on this layer (strokes, shapes, living elements). */
+    val elementCount: Int = 0,
 )
 
 /**
@@ -41,6 +43,8 @@ data class LayerMenuActions(
     /** [toggleHidden] takes the layer and whether it is visible *now*. */
     val toggleHidden: (Int, Boolean) -> Unit = { _, _ -> },
     val rename: (Int) -> Unit = {},
+    /** Commits an inline rename immediately in one undo step. */
+    val renameTo: (Int, String) -> Unit = { _, _ -> },
     val renameInProgress: Boolean = false,
     val mergeDown: () -> Unit = {},
     val moveLayer: (Int, Int) -> Unit = { _, _ -> },
@@ -120,6 +124,7 @@ internal class DesktopLayers(
                     label = labels[index],
                     visible = tab?.let { !it.isLayerHidden(it.page, index) } ?: true,
                     active = index == active,
+                    elementCount = layers[index].elements.size,
                 )
             },
             activeIndex = active,
@@ -127,6 +132,7 @@ internal class DesktopLayers(
             activate = { index -> tab?.pickActiveLayer(index) },
             toggleHidden = { index, _ -> tab?.let { it.toggleLayer(it.page, index) } },
             rename = { index -> beginRename(index) },
+            renameTo = { index, name -> renameLayer(index, name) },
             renameInProgress = renaming != null,
             mergeDown = { mergeLayerDown(active) },
             moveLayer = { from, to -> moveLayer(from, to) },

@@ -84,7 +84,9 @@ class DesktopSettingsStyleTest {
         }
         return try {
             Snapshot.sendApplyNotifications()
-            val png = scene.render().encodeToData()!!.bytes
+            scene.render(0L)
+            Snapshot.sendApplyNotifications()
+            val png = scene.render(200_000_000L).encodeToData()!!.bytes
             File("build/desktop-render/settings-style.png").apply { parentFile?.mkdirs() }.writeBytes(png)
             val image = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(png))
             IntArray(image.width * image.height).also {

@@ -167,8 +167,17 @@ fun livingSummary(target: LivingTarget): String = when (val element = target.ele
     } ?: "No formula"
     is TableElement ->
         "${element.colWidths.size} × ${element.rowHeights.size}" + if (element.headerRow) " · header" else ""
-    is ParametricShapeElement ->
-        "${element.vertices.size} sides · ${number(element.strokeWidth)} pt"
+    is ParametricShapeElement -> {
+        val frame = com.mobixournal.render.ParametricShapes.conicFrame(element)
+        if (com.mobixournal.render.ParametricShapes.isConic(element) && frame != null) {
+            if (kotlin.math.abs(frame.rx - frame.ry) < 0.5) "Circle · ${number(frame.rx)} pt"
+            else "${number(frame.rx)} × ${number(frame.ry)} pt"
+        } else {
+            "${element.vertices.size} sides · ${number(element.strokeWidth)} pt"
+        }
+    }
+    is SplineElement ->
+        "${element.nodes.size} knots · ${if (element.closed) "closed" else "open"}"
     is CircuitElement -> {
         val part = element.symbol.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
         element.value?.takeIf { it.isNotBlank() }?.let { "$part · $it" } ?: part

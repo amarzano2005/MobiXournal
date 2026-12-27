@@ -294,15 +294,16 @@ private fun StatusFlatPageField(
     }
 }
 
-/** Flat Proposal B layer selector with upward popup (`+ New layer`) and flat visibility eye toggle. */
+/** Flat status bar layer selector with upgraded upward full layer manager popover. */
 @Composable
 internal fun StatusLayerCluster(
     layers: LayerMenuActions,
     readOnly: Boolean,
+    backgroundSummary: String = "",
+    onOpenPageSetup: () -> Unit = {},
 ) {
     if (!layers.canManage || layers.layers.isEmpty()) return
     val active = layers.layers.firstOrNull { it.active } ?: layers.layers.last()
-    val ordered = remember(layers.layers) { layers.layers.reversed() }
     var menuOpen by remember { mutableStateOf(false) }
     val gapPx = with(LocalDensity.current) { 6.dp.roundToPx() }
     val positionProvider = remember(gapPx) { AboveAnchorPopupProvider(gapPx) }
@@ -317,7 +318,7 @@ internal fun StatusLayerCluster(
                 leadingGlyphSize = 11.dp,
                 label = active.label,
                 trailingGlyph = DesktopChromeGlyph.CHEVRON_DOWN,
-                tooltip = "Active layer",
+                tooltip = "Layers",
                 active = menuOpen,
                 onClick = { menuOpen = !menuOpen },
                 modifier = Modifier.widthIn(max = 156.dp),
@@ -328,17 +329,12 @@ internal fun StatusLayerCluster(
                 onDismissRequest = { menuOpen = false },
                 properties = FloatingSurface,
             ) {
-                StatusLayerPopupContent(
-                    ordered = ordered,
+                StatusLayerPopoverContent(
+                    layers = layers,
                     readOnly = readOnly,
-                    onActivate = { index ->
-                        menuOpen = false
-                        layers.activate(index)
-                    },
-                    onAddLayer = {
-                        menuOpen = false
-                        layers.addLayer()
-                    },
+                    backgroundSummary = backgroundSummary,
+                    onOpenPageSetup = onOpenPageSetup,
+                    onDismiss = { menuOpen = false },
                 )
             }
         }
@@ -350,89 +346,6 @@ internal fun StatusLayerCluster(
             onClick = { layers.toggleHidden(active.index, active.visible) },
             modifier = Modifier.alpha(if (active.visible) 1f else 0.5f),
         )
-    }
-}
-
-@Composable
-private fun StatusLayerPopupContent(
-    ordered: List<LayerRowInfo>,
-    readOnly: Boolean,
-    onActivate: (Int) -> Unit,
-    onAddLayer: () -> Unit,
-) {
-    Column(
-        Modifier
-            .glassSurface()
-            .widthIn(min = 148.dp, max = 220.dp)
-            .padding(4.dp),
-    ) {
-        ordered.forEach { layer ->
-            StatusLayerPopupRow(
-                label = layer.label,
-                picked = layer.active,
-                onClick = { onActivate(layer.index) },
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp, vertical = 4.dp)
-                .height(1.dp)
-                .background(DesktopTheme.borderSubtle),
-        )
-        StatusLayerPopupRow(
-            label = "+ New layer",
-            picked = false,
-            enabled = !readOnly,
-            onClick = onAddLayer,
-        )
-    }
-}
-
-@Composable
-private fun StatusLayerPopupRow(
-    label: String,
-    picked: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    val tint = when {
-        !enabled -> DesktopTheme.inkMuted
-        picked -> DesktopTheme.accent
-        else -> DesktopTheme.ink
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(24.dp)
-            .clip(STATUS_FLAT_SHAPE)
-            .background(if (hovered && enabled) DesktopTheme.hoverSlot else Color.Transparent, STATUS_FLAT_SHAPE)
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = label,
-            color = tint,
-            style = DesktopTheme.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (picked) {
-            Canvas(Modifier.size(10.dp)) { drawDesktopChromeGlyph(DesktopChromeGlyph.CHECK, DesktopTheme.accent) }
-        } else {
-            Spacer(Modifier.size(10.dp))
-        }
     }
 }
 

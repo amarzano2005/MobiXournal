@@ -179,6 +179,37 @@ private fun MutableMap<DesktopChromeGlyph, DesktopGlyphArt>.putEditGlyphs() {
         ),
     )
     put(
+        DesktopChromeGlyph.GRID_VIEW,
+        DesktopGlyphArt(
+            listOf(
+                RoundRect(4f, 4f, 6.5f, 6.5f, 1f),
+                RoundRect(13.5f, 4f, 6.5f, 6.5f, 1f),
+                RoundRect(4f, 13.5f, 6.5f, 6.5f, 1f),
+                RoundRect(13.5f, 13.5f, 6.5f, 6.5f, 1f),
+            ),
+        ),
+    )
+    put(
+        DesktopChromeGlyph.LIST_VIEW,
+        DesktopGlyphArt(
+            listOf(
+                RoundRect(5f, 4.5f, 14f, 6f, 1f),
+                RoundRect(5f, 13.5f, 14f, 6f, 1f),
+            ),
+        ),
+    )
+    put(
+        DesktopChromeGlyph.MERGE_DOWN,
+        DesktopGlyphArt(
+            listOf(
+                Line(5f, 6f, 19f, 6f),
+                Line(8f, 11f, 16f, 11f),
+                Line(12f, 11f, 12f, 19f),
+                poly(8.5f to 15.5f, 12f to 19f, 15.5f to 15.5f),
+            ),
+        ),
+    )
+    put(
         DesktopChromeGlyph.MINUS,
         DesktopGlyphArt(listOf(Line(5.5f, 12f, 18.5f, 12f))),
     )

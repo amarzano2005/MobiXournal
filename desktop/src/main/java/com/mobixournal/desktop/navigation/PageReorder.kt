@@ -64,6 +64,8 @@ internal class PageDragHandle(private val list: LazyListState) {
 
     /** Where the pointer is, in the list viewport's pixels. */
     private var pointerY by mutableStateOf(0f)
+    var pointerX by mutableStateOf(0f)
+        private set
 
     /** Distance from the carried row's top edge to the grab point, in pixels. */
     private var grabOffset by mutableStateOf(0f)
@@ -72,27 +74,51 @@ internal class PageDragHandle(private val list: LazyListState) {
     var carriedHeightPx by mutableStateOf(0f)
         private set
 
+    /** Active grid layout metadata (`columns == 1` in list view, `2` in 2-col thumbnail grid). */
+    private var columns by mutableStateOf(1)
+    private var totalPages by mutableStateOf(0)
+    private var rowWidthPx by mutableStateOf(0f)
+
     val active: Boolean get() = from >= 0
 
     /** Top coordinate of the floating ghost inside the list viewport. */
     val carriedTop: Float get() = pointerY - grabOffset
 
     /** Lift page [index]; [offsetInRow] is where the press landed inside its row. */
-    fun start(index: Int, offsetInRow: Float) {
-        val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    fun start(
+        index: Int,
+        offsetInRow: Float,
+        columns: Int = 1,
+        pageCount: Int = 0,
+        startX: Float = 0f,
+        rowWidth: Float = 0f,
+    ) {
+        val rowIndex = if (columns > 1) index / columns else index
+        val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == rowIndex } ?: return
         val pad = list.layoutInfo.beforeContentPadding
+        this.columns = columns.coerceAtLeast(1)
+        this.totalPages = pageCount
+        this.rowWidthPx = rowWidth
         from = index
         target = index
         pointerY = pad + row.offset + offsetInRow
+        pointerX = startX
         grabOffset = offsetInRow
         carriedHeightPx = row.size.toFloat()
     }
 
-    /** Follow the pointer by [dy] pixels, and answer which row that is now. */
-    fun moveBy(dy: Float) {
+    /** Follow the pointer by [dy] / [dx] pixels, and answer which page slot that is now. */
+    fun moveBy(dy: Float, dx: Float = 0f) {
         if (!active) return
         pointerY += dy
-        target = PageReorder.target(rows(), pointerY, from)
+        pointerX += dx
+        val rowTarget = PageReorder.target(rows(), pointerY, from / columns)
+        target = if (columns > 1 && totalPages > 0 && rowWidthPx > 0f) {
+            val col = (pointerX / (rowWidthPx / columns)).toInt().coerceIn(0, columns - 1)
+            (rowTarget * columns + col).coerceIn(0, totalPages - 1)
+        } else {
+            rowTarget
+        }
     }
 
     /** The move to commit, or null when the drag landed where it started; either way the drag ends. */
@@ -106,8 +132,12 @@ internal class PageDragHandle(private val list: LazyListState) {
         from = -1
         target = -1
         pointerY = 0f
+        pointerX = 0f
         grabOffset = 0f
         carriedHeightPx = 0f
+        columns = 1
+        totalPages = 0
+        rowWidthPx = 0f
     }
 
     /** How far the list should scroll this frame while the pointer rests in an edge band. */

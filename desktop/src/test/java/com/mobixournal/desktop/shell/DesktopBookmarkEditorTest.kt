@@ -20,12 +20,12 @@ class DesktopBookmarkEditorTest {
     @Test fun navigationUsesBookmarksAndAnnouncesTheSelectedTab() {
         compose.setContent {
             var view by remember { mutableStateOf(DesktopSidebarView.CONTENTS) }
-            MaterialTheme { Column(Modifier.width(240.dp)) { SidebarViewSwitch(view) { view = it } } }
+            MaterialTheme { Column(Modifier.width(216.dp)) { SidebarViewSwitch(view) { view = it } } }
         }
-        compose.onNodeWithText("Bookmarks").assertIsSelected()
+        compose.onNodeWithContentDescription("Bookmarks").assertIsSelected()
         compose.onNodeWithText("Contents").assertDoesNotExist()
-        compose.onNodeWithText("Pages").performClick().assertIsSelected()
-        compose.onNodeWithText("Bookmarks").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Pages").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Bookmarks").assertIsNotSelected()
     }
 
     @Test fun draftKeepsActionsInPlaceAndFitsAFourDigitPage() {
