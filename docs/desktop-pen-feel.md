@@ -19,9 +19,12 @@ does not convert them again (`systemSpace` in the reader). The one field that ha
 entirely — the area would be written and never read.
 
 Every failure is the fallback and not a dead pen: no loadable library, no declared axis, no client area yet
-or a refused `WTOpenA` all keep the system context, and the log says which step said so. The rectangle's own
-arithmetic is `TabletAreaMap`, pure and covered by `TabletAreaTest`; the percentages are of the **surface**,
-which is what makes the aspect lock one comparison (`docs/desktop-settings.md`).
+or a refused `WTOpenA` all keep the system context, and the log says which step said so. When the window
+resizes, changes DPI, or moves across monitors, `TabletWintab.updateGeometry` refreshes `ScreenYMapping`
+and updates window-space `lcOut` through `WTSetA` (skipping minimized windows so `[-25600, -25600]` is
+never sampled). The rectangle's own arithmetic is `TabletAreaMap`, pure and covered by `TabletAreaTest`;
+the percentages are of the **surface**, which is what makes the aspect lock one comparison
+(`docs/desktop-settings.md`).
 
 ## The hand on the pen
 

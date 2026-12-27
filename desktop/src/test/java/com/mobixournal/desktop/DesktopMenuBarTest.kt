@@ -161,11 +161,18 @@ class DesktopMenuBarTest {
             .associateBy { it.id }
         assertEquals("F12", viewItems.getValue("sidebar").shortcut)
 
-        val toolsItems = buildMenuItems(DesktopMenuId.TOOLS, DesktopMenuBarActions())
-            .filterIsInstance<MenuBarEntry.Item>()
+        var reconnected = false
+        val toolsItems = buildMenuItems(
+            DesktopMenuId.TOOLS,
+            DesktopMenuBarActions(onReconnectTablet = { reconnected = true }),
+        ).filterIsInstance<MenuBarEntry.Item>()
             .associateBy { it.id }
         assertTrue(toolsItems.containsKey("tool_pen"))
         assertTrue(toolsItems.containsKey("tool_plot"))
+        val reconnect = toolsItems.getValue("tool_reconnect_tablet")
+        assertEquals("Reconnect tablet", reconnect.label)
+        reconnect.onClick()
+        assertTrue(reconnected)
 
         val pageItems = buildMenuItems(
             DesktopMenuId.PAGE,

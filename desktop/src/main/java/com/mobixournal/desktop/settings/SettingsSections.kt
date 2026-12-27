@@ -4,6 +4,7 @@ import com.mobixournal.desktop.glyphs.drawSettingsGlyph
 import com.mobixournal.desktop.glyphs.xournalppIcon
 import com.mobixournal.design.BuildVersions
 import com.mobixournal.desktop.ink.DesktopPenPreset
+import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.FrameMeter
 import com.mobixournal.desktop.ink.TabletArea
 import com.mobixournal.desktop.ink.of
@@ -15,6 +16,7 @@ import com.mobixournal.desktop.shell.displayRefreshHz
 import com.mobixournal.desktop.shell.frameLabel
 import com.mobixournal.desktop.shell.refreshLabel
 import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.FiguresSettings
 import com.mobixournal.desktop.tools.formatNumber
 
@@ -38,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.render.PressureCurve
@@ -187,6 +190,7 @@ internal fun DesktopSettingPage(
     palette: PaletteActions,
     highlighterPalette: PaletteActions = PaletteActions(palette = { com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS }),
     section: DesktopSettingSection?,
+    tablet: DesktopTablet? = null,
 ) {
     if (section == null) {
         Text("No settings found. Try theme, pressure or scrolling.", color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
@@ -195,7 +199,7 @@ internal fun DesktopSettingPage(
     when (section) {
         // The pages keep the tablet's order inside a page, not just in the index: a merged page draws its
         // parts in the order the tablet draws them, so a reader who knows one shell reads the other.
-        DesktopSettingSection.INPUT -> StylusSettings(policy)
+        DesktopSettingSection.INPUT -> StylusSettings(policy, tablet)
         DesktopSettingSection.CANVAS -> {
             PageSettings(policy)
             FiguresSettings(policy)
@@ -236,8 +240,8 @@ internal fun DesktopSettingPage(
  * a row whose name is wrong, and ten pages of paragraphs is how this list came to feel like a manual.
  */
 @Composable
-private fun StylusSettings(policy: DesktopSettingsState) {
-    StylusPressureGroup(policy)
+private fun StylusSettings(policy: DesktopSettingsState, tablet: DesktopTablet? = null) {
+    StylusPressureGroup(policy, tablet)
     StylusAreaGroup(policy)
 }
 
@@ -253,7 +257,7 @@ private fun StylusSettings(policy: DesktopSettingsState) {
  * from a slider dragged far.
  */
 @Composable
-private fun StylusPressureGroup(policy: DesktopSettingsState) {
+private fun StylusPressureGroup(policy: DesktopSettingsState, tablet: DesktopTablet? = null) {
     SettingsGroup("Pressure") {
         SettingsCheckRow(
             label = "Pressure sensitivity",
@@ -309,6 +313,30 @@ private fun StylusPressureGroup(policy: DesktopSettingsState) {
             optionLabel = { it.label },
             onSelect = policy::chooseStrokePrecision,
         )
+        SettingsRow(
+            label = "Active device",
+            note = "Active pen stream and detected pressure range. Reconnect after plugging in a tablet if pressure does not appear.",
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = tablet?.status?.summary() ?: "Mouse (no tablet detected)",
+                    color = DesktopTheme.inkSecondary,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                DesktopButton(
+                    label = "Reconnect",
+                    onClick = { tablet?.reconnect() },
+                    variant = DesktopButtonVariant.Secondary,
+                    enabled = tablet != null,
+                    style = DesktopTheme.body,
+                )
+            }
+        }
     }
 }
 

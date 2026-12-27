@@ -163,6 +163,19 @@ class TabletWintabTest {
         assertNull(reopenDelayMs(4))
     }
 
+    @Test
+    fun `wintab lifecycle message and info constants match wintab h`() {
+        assertEquals(0x7FF0, WintabApi.WT_PACKET)
+        assertEquals(0x7FF1, WintabApi.WT_CTXOPEN)
+        assertEquals(0x7FF2, WintabApi.WT_CTXCLOSE)
+        assertEquals(0x7FF3, WintabApi.WT_CTXUPDATE)
+        assertEquals(0x7FF4, WintabApi.WT_CTXOVERLAP)
+        assertEquals(0x7FF5, WintabApi.WT_PROXIMITY)
+        assertEquals(0x7FF6, WintabApi.WT_INFOCHANGE)
+        assertEquals(1, WintabApi.DVC_NAME)
+        assertEquals(4, WintabApi.IFC_NDEVICES)
+    }
+
     private fun contact(
         pressure: Int,
         pressureMax: Int,

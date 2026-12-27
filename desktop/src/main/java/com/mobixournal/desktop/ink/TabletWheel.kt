@@ -1,4 +1,5 @@
 package com.mobixournal.desktop.ink
+
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -7,51 +8,42 @@ import com.sun.jna.ptr.IntByReference
 import com.sun.jna.win32.StdCallLibrary
 import java.awt.Window
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * **The tablet's wheel**, told apart from the mouse's by asking Windows *which device* sent it.
- *
- * The probe measured what the dial actually is on this machine (`docs/desktop-workstation.md`): turning
- * it produces `WM_MOUSEWHEEL` notches — the same message a mouse wheel produces, with the same ±120
- * delta — and nothing else. Windows' `RadialController` route therefore never sees it (there is no wheel
- * *device* class in that API for a driver that emulates a mouse), and `WM_MOUSEWHEEL` alone cannot say
- * which of two wheels turned: routing every wheel to zoom would take scrolling away from the mouse.
- *
- * Raw Input is the one place that difference survives: `WM_INPUT` carries the `RAWINPUTHEADER.hDevice`
- * the report came from, and `GetRawInputDeviceInfoW` turns that handle into the device's interface path
- * (`\\?\HID#TABLETHID&COL01#…` for this tablet's virtual mouse, `\\?\HID#VID_046D…` for the Logitech).
- * A wheel is the dial's when that path is the tablet's — [isTabletDevice] holds the rule, and it is the
- * only heuristic here: a machine with a second *tablet-branded* wheel would be treated as a dial, which
- * is the same thing the reader wants.
- *
- * The registration uses `RIDEV_INPUTSINK`, so the dial works whether or not the window has focus. Raw
- * input is **observational**: it changes no behaviour on its own. The canvas keeps scrolling on Compose's
- * wheel, and suppresses that one scroll when [recentDial] says the notch was the dial's — one notch, one
- * action, as with the pen and the pointer.
+ * **The tablet's wheel**, told apart from the mouse's by reading `WM_INPUT` through `GetRawInputData`
+ * and resolving the originating device path via `GetRawInputDeviceInfoW`.
  */
 internal interface RawInputUser32 : StdCallLibrary {
 
     fun RegisterRawInputDevices(devices: Pointer, count: Int, size: Int): Boolean
 
+    fun GetRawInputData(
+        hRawInput: Pointer?,
+        uiCommand: Int,
+        pData: Pointer?,
+        pcbSize: IntByReference,
+        cbSizeHeader: Int,
+    ): Int
+
     fun GetRawInputDeviceInfoW(device: Pointer?, command: Int, data: Pointer?, size: IntByReference): Int
 
     companion object {
         const val WM_INPUT = 0x00FF
+        const val RID_INPUT = 0x10000003
         const val RIDI_DEVICENAME = 0x20000007
         const val RIDEV_INPUTSINK = 0x00000100
         const val RIDEV_REMOVE = 0x00000001
         const val HID_USAGE_PAGE_GENERIC: Short = 0x01
         const val HID_USAGE_GENERIC_MOUSE: Short = 0x02
 
-        /** `RAWMOUSE.usButtonFlags` bits for the two wheels. */
         const val RI_MOUSE_WHEEL = 0x0400
         const val RI_MOUSE_HWHEEL = 0x0800
-
-        /** `RIM_TYPEMOUSE`: the only report this reader decodes. */
         const val RIM_TYPEMOUSE = 0
-
-        /** A wheel notch in the units `RAWMOUSE` and `WM_MOUSEWHEEL` both use. */
         const val WHEEL_DELTA = 120
+
+        /** `sizeof(RAWINPUTHEADER)`: two 32-bit ints plus two pointers (24 on x64, 16 on x86). */
+        val RAWINPUTHEADER_SIZE: Int get() = 8 + 2 * Native.POINTER_SIZE
     }
 }
 
@@ -65,12 +57,7 @@ internal class RawInputDevice : Structure() {
     override fun getFieldOrder(): List<String> = listOf("usUsagePage", "usUsage", "dwFlags", "hwndTarget")
 }
 
-/**
- * `RAWINPUT`, flattened over its union: the header, then the mouse report's fields.
- *
- * The layout is asserted by `TabletWheelTest` against the SDK's sizes (24-byte header, 16-byte device
- * block, 24-byte `RAWMOUSE`), because reading `ulButtons` four bytes off is how a wheel becomes a button.
- */
+/** `RAWINPUT`, flattened over its mouse report union (48 bytes on x64). */
 internal class RawInput(pointer: Pointer? = null) : Structure(pointer) {
     @JvmField var dwType: Int = 0
     @JvmField var dwSize: Int = 0
@@ -89,22 +76,30 @@ internal class RawInput(pointer: Pointer? = null) : Structure(pointer) {
     )
 
     companion object {
-        /** `sizeof(RAWINPUT)` for a mouse report on x64: a 24-byte header plus `RAWMOUSE`. */
         const val SIZE_BYTES = 48
     }
 }
 
-/** Device-path fragments that mean "this is the drawing tablet's own HID stack", not the mouse. */
-private val TABLET_DEVICE_HINTS = listOf("tablethid", "huion", "vmulti", "vid_256c")
+/** Device-path fragments identifying common drawing tablet virtual HID stacks. */
+private val TABLET_DEVICE_HINTS = listOf(
+    "tablethid",
+    "huion",
+    "gaomon",
+    "vmulti",
+    "wacom",
+    "xppen",
+    "xp-pen",
+    "ugee",
+    "veikk",
+    "xencelabs",
+    "vid_256c", // Huion / Gaomon
+    "vid_056a", // Wacom
+    "vid_28bd", // XP-Pen / Ugee / Hanvon
+    "vid_2feb", // Veikk
+    "vid_32b6", // Xencelabs
+)
 
-/**
- * True when a raw-input device interface path belongs to the drawing tablet.
- *
- * The paths come from `GetRawInputDeviceInfoW` and look like
- * `\\?\HID#TABLETHID&COL01#1&4784345&2&0000#{884b96c3-…}` — vendor-neutral, but the tablet's driver
- * names its own collections. A path with no matching fragment is the mouse, and its wheel keeps
- * scrolling.
- */
+/** True when a raw-input device interface path belongs to a known drawing tablet. */
 internal fun isTabletDevice(path: String?): Boolean {
     if (path.isNullOrBlank()) return false
     val lower = path.lowercase(Locale.ROOT)
@@ -114,11 +109,10 @@ internal fun isTabletDevice(path: String?): Boolean {
 /**
  * The tablet's wheel, registered on [TabletWheel.open]'s window.
  *
- * [onNotches] is called with the signed notch count of a dial detent group (+1 per notch clockwise) —
- * the caller decides what a notch means. [recentDial] is what keeps one notch from acting twice: the
- * canvas asks it before honouring the wheel Compose also received for the same turn.
+ * Uses `GetRawInputData(hRawInput, RID_INPUT, ...)` into a reusable buffer instead of dereferencing
+ * `lParam` directly (which is an opaque `HRAWINPUT` handle, not a pointer to `RAWINPUT`).
  */
-internal class TabletWheel private constructor(
+internal class TabletWheel internal constructor(
     private val library: RawInputUser32,
     private val hwnd: Pointer,
     private val onNotches: (Int) -> Unit,
@@ -128,33 +122,48 @@ internal class TabletWheel private constructor(
     @Volatile
     private var lastDialNanos = 0L
 
-    /** The last device path seen, so the probe can show what the wheel came from. */
     @Volatile
     var lastDevice: String? = null
         private set
 
-    /** True when the last notch belong to the dial and arrived at most [maxAgeMs] ago. */
+    private var rawBuffer: Memory = Memory(INITIAL_BUFFER_BYTES.toLong())
+    private val sizeRef = IntByReference()
+    private val deviceNames = ConcurrentHashMap<Long, String>()
+
+    /** True when the last dial notch arrived at most [maxAgeMs] ago. */
     fun recentDial(maxAgeMs: Long = 120): Boolean {
         val at = lastDialNanos
         if (at == 0L) return false
         return (System.nanoTime() - at) / 1_000_000L <= maxAgeMs
     }
 
-    /**
-     * Decode one `WM_INPUT`'s `lParam`.
-     *
-     * Everything that is not a mouse wheel report is ignored, and a wheel from any device that is not the
-     * tablet is only **reported** to the probe: the mouse's wheel belongs to Compose, which already
-     * scrolls and zooms with it.
-     */
+    /** Drop cached `hDevice -> path` entries after `WM_DEVICECHANGE` so reused handles re-query. */
+    fun clearDeviceCache() {
+        deviceNames.clear()
+    }
+
+    /** Decode one `WM_INPUT`'s `HRAWINPUT` (`lParam`) via `GetRawInputData`. */
     fun handle(lParam: Long) {
         if (lParam == 0L) return
-        val address = Pointer.createConstant(lParam)
-        // The report's `dwType` is read before the structure is: a keyboard report is shorter than a
-        // mouse one, and decoding it as a mouse would read past the buffer Windows lent us.
-        if (address.getInt(0) != RawInputUser32.RIM_TYPEMOUSE) return
-        if (address.getInt(4) < RawInput.SIZE_BYTES) return
-        val raw = RawInput(address)
+        val hRawInput = Pointer.createConstant(lParam)
+        val headerSize = RawInputUser32.RAWINPUTHEADER_SIZE
+        sizeRef.value = 0
+        val probe = runCatching {
+            library.GetRawInputData(hRawInput, RawInputUser32.RID_INPUT, null, sizeRef, headerSize)
+        }.getOrDefault(-1)
+        if (probe < 0 || sizeRef.value < RawInput.SIZE_BYTES || sizeRef.value > MAX_BUFFER_BYTES) return
+        val needed = sizeRef.value
+        if (rawBuffer.size() < needed.toLong()) {
+            rawBuffer = Memory(needed.toLong())
+        }
+        sizeRef.value = needed
+        val read = runCatching {
+            library.GetRawInputData(hRawInput, RawInputUser32.RID_INPUT, rawBuffer, sizeRef, headerSize)
+        }.getOrDefault(-1)
+        if (read < RawInput.SIZE_BYTES) return
+        if (rawBuffer.getInt(0) != RawInputUser32.RIM_TYPEMOUSE) return
+        if (rawBuffer.getInt(4) < RawInput.SIZE_BYTES) return
+        val raw = RawInput(rawBuffer)
         raw.read()
         val flags = raw.ulButtons and 0xFFFF
         val wheelBits = flags and (RawInputUser32.RI_MOUSE_WHEEL or RawInputUser32.RI_MOUSE_HWHEEL)
@@ -175,26 +184,28 @@ internal class TabletWheel private constructor(
 
     private fun deviceName(device: Pointer?): String? {
         if (device == null) return null
-        return runCatching {
+        val key = Pointer.nativeValue(device)
+        deviceNames[key]?.let { return it.ifEmpty { null } }
+        val resolved = runCatching {
             val size = IntByReference(0)
             library.GetRawInputDeviceInfoW(device, RawInputUser32.RIDI_DEVICENAME, null, size)
-            if (size.value <= 1) return null
+            if (size.value <= 1) return@runCatching null
             val buffer = Memory(size.value.toLong() * 2L)
-            library.GetRawInputDeviceInfoW(device, RawInputUser32.RIDI_DEVICENAME, buffer, size)
-            buffer.getWideString(0)
+            val copied = library.GetRawInputDeviceInfoW(device, RawInputUser32.RIDI_DEVICENAME, buffer, size)
+            if (copied <= 0) null else buffer.getWideString(0)
         }.getOrNull()
+        deviceNames[key] = resolved.orEmpty()
+        return resolved
     }
 
-    /** Stop listening: the registration is removed from the window, and the window keeps its wheel. */
     override fun close() {
         lastDialNanos = 0L
+        deviceNames.clear()
         runCatching {
             val device = RawInputDevice().apply {
                 usUsagePage = RawInputUser32.HID_USAGE_PAGE_GENERIC
                 usUsage = RawInputUser32.HID_USAGE_GENERIC_MOUSE
                 dwFlags = RawInputUser32.RIDEV_REMOVE
-                // JNA writes a Structure's fields to native memory only when asked: passing the
-                // pointer without this hands Windows sixteen zero bytes, which is `error 87`.
                 write()
             }
             library.RegisterRawInputDevices(device.pointer, 1, device.size())
@@ -202,13 +213,9 @@ internal class TabletWheel private constructor(
     }
 
     companion object {
+        private const val INITIAL_BUFFER_BYTES = 128
+        private const val MAX_BUFFER_BYTES = 4096
 
-        /**
-         * Register [window] for the mouse's raw reports, or answer null when this host cannot.
-         *
-         * `RIDEV_INPUTSINK` is deliberate: the dial must work while the page has the keyboard focus, and
-         * raw input is per-window — a sink registration delivers to this window regardless.
-         */
         fun open(
             window: Window,
             log: (String) -> Unit,
@@ -221,8 +228,7 @@ internal class TabletWheel private constructor(
                 log("wheel: user32 unavailable (${it.message})")
                 return null
             }
-            val hwnd = runCatching { Native.getWindowPointer(window) }.getOrNull()
-            if (hwnd == null) {
+            val hwnd = runCatching { Native.getWindowPointer(window) }.getOrNull() ?: run {
                 log("wheel: the window has no handle yet")
                 return null
             }

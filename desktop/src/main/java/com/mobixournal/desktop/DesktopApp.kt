@@ -138,7 +138,9 @@ fun FrameWindowScope.DesktopApp(
     DisposableEffect(Unit) { onDispose { FullScreenMode.leave(window) } }
     // The window's X asked the shell first (`Main`), and the shell says when every answer is in.
     LaunchedEffect(state.exitAllowed) { if (state.exitAllowed) onExit() }
-    installWindowKeys(state, dialogs, menuBarState, exitWindow)
+    // The pen and the dial, opened after the window exists and closed with it ([rememberTablet]).
+    val tablet = rememberTablet(window, state)
+    installWindowKeys(state, dialogs, menuBarState, tablet, exitWindow)
     // Dismiss any open non-modal menu bar dropdown when switching to another OS window.
     DisposableEffect(window, menuBarState) {
         val listener = object : WindowFocusListener {
@@ -151,8 +153,6 @@ fun FrameWindowScope.DesktopApp(
     // A tab holds a reader's file handle (a `.mobix` archive); closing the window closes them all.
     DisposableEffect(Unit) { onDispose { state.tabs.closeAll() } }
 
-    // The pen and the dial, opened after the window exists and closed with it ([rememberTablet]).
-    val tablet = rememberTablet(window, state)
     loanWindowDialogs(state, dialogs)
     DisposableEffect(window) {
         val dropTarget = DesktopDropTarget.install(window, state)
@@ -207,9 +207,10 @@ private fun installWindowKeys(
     state: DesktopShellState,
     dialogs: DocumentDialogs,
     menuBarState: DesktopMenuBarState,
+    tablet: DesktopTablet,
     onExit: () -> Unit,
 ) {
-    DisposableEffect(state, dialogs, menuBarState, onExit) {
+    DisposableEffect(state, dialogs, menuBarState, tablet, onExit) {
         fun menuItemsFor(id: com.mobixournal.desktop.shell.DesktopMenuId) = buildMenuItems(
             id = id,
             actions = buildShellMenuBarActions(
@@ -219,6 +220,7 @@ private fun installWindowKeys(
                 onImportPdfPicker = dialogs::importPdf,
                 onExportPdfPicker = state::askExportPdfPages,
                 onExit = onExit,
+                onReconnectTablet = { tablet.reconnect() },
             ),
             documentRed = DesktopTheme.documentRed,
         )

@@ -311,8 +311,8 @@ internal fun PenPacketPan(
     LaunchedEffect(pan) {
         while (true) {
             pan.awaitPacket()
-            withFrameNanos { }
             pan.flush()
+            withFrameNanos { }
         }
     }
 }

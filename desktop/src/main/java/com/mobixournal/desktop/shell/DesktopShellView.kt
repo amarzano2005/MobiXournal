@@ -138,6 +138,7 @@ internal fun DesktopShell(
     Column(Modifier.fillMaxSize()) {
         ShellUnifiedMenuBar(
             state = state,
+            tablet = tablet,
             menuBarState = menuBarState,
             customTitleBar = customTitleBar,
             chromeTracker = chromeTracker,
@@ -202,7 +203,7 @@ internal fun DesktopShell(
         )
     }
     GlassPresence(state.prefs.open) {
-        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor)
+        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
     }
     FigureDialogHost(state)
     }
@@ -342,6 +343,7 @@ private fun exportPages(title: String, request: (File?) -> ExportRequest) {
 @Composable
 private fun ShellUnifiedMenuBar(
     state: DesktopShellState,
+    tablet: DesktopTablet?,
     menuBarState: DesktopMenuBarState,
     customTitleBar: CustomTitleBarHandle?,
     chromeTracker: TitleBarChromeTracker,
@@ -358,6 +360,7 @@ private fun ShellUnifiedMenuBar(
         onImportPdfPicker = onImportPdfPicker,
         onExportPdfPicker = onExportPdfPicker,
         onExit = onExit,
+        onReconnectTablet = { tablet?.reconnect() },
     )
     DesktopMenuBar(
         menuState = menuBarState,
@@ -391,6 +394,7 @@ internal fun buildShellMenuBarActions(
     onImportPdfPicker: () -> Unit,
     onExportPdfPicker: () -> Unit,
     onExit: () -> Unit,
+    onReconnectTablet: () -> Unit = {},
 ): DesktopMenuBarActions {
     val tab = state.active
     val hasDocSelection = tab?.selection != null || tab?.pdfTextSelection != null
@@ -437,6 +441,7 @@ internal fun buildShellMenuBarActions(
         onToggleFullScreen = { state.apply(ShellCommand.TOGGLE_FULLSCREEN) },
         onShortcuts = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.SHORTCUTS) },
         onPenParameters = { state.penParametersOpen = true },
+        onReconnectTablet = onReconnectTablet,
         onSelectTool = state::selectTool,
         onCheckUpdates = { com.mobixournal.desktop.settings.DesktopUpdates.check() },
         onAbout = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.ABOUT) },

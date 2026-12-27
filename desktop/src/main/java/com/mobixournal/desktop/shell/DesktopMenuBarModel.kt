@@ -99,6 +99,7 @@ internal data class DesktopMenuBarActions(
     val onToggleFullScreen: () -> Unit = {},
     val onShortcuts: () -> Unit = {},
     val onPenParameters: () -> Unit = {},
+    val onReconnectTablet: () -> Unit = {},
     val onSelectTool: (DesktopTool) -> Unit = {},
     val onCheckUpdates: () -> Unit = {},
     val onAbout: () -> Unit = {},
@@ -195,6 +196,7 @@ internal fun buildMenuItems(
         MenuBarEntry.Item("tool_hand", "Hand", shortcut = "G", onClick = { actions.onSelectTool(DesktopTool.HAND) }),
         MenuBarEntry.Divider,
         MenuBarEntry.Item("tool_pen_params", "Pen parameters\u2026", settingsGlyph = SettingsGlyph.STYLUS, onClick = actions.onPenParameters),
+        MenuBarEntry.Item("tool_reconnect_tablet", "Reconnect tablet", ChromeGlyph.LOOP, onClick = actions.onReconnectTablet),
     )
     DesktopMenuId.HELP -> listOf(
         MenuBarEntry.Item("shortcuts", "Keyboard shortcuts\u2026", settingsGlyph = SettingsGlyph.SHORTCUTS, onClick = actions.onShortcuts),

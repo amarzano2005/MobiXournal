@@ -141,12 +141,12 @@ internal fun PenPacketStrokes(
                 stroke.finishIfStale(now)
             }
         }
-        // Frames are asked for by packets: coalesce packet bursts cleanly onto the next display frame.
+        // Flush immediately on wakeup for 1-frame ink latency, then pace to one frame per burst while idle paints stay 0.
         while (true) {
             stroke.awaitPacket()
-            withFrameNanos { }
             stroke.flush()
             stroke.publishHover()
+            withFrameNanos { }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.mobixournal.desktop.settings
 
 import com.mobixournal.design.DesignTokens
+import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.tools.BandEdge
@@ -65,6 +66,7 @@ internal fun SettingsSurface(
     policy: DesktopSettingsState,
     palette: PaletteActions = PaletteActions(),
     highlighterPalette: PaletteActions = PaletteActions(palette = { com.mobixournal.design.PenPalette.HIGHLIGHTER_COLORS }),
+    tablet: DesktopTablet? = null,
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(Unit) {
@@ -130,7 +132,7 @@ internal fun SettingsSurface(
                                     transitionSpec = { smoothSectionTransform(animateSize = false) },
                                 ) { section ->
                                     Column(Modifier.fillMaxWidth()) {
-                                        DesktopSettingPage(policy, palette, highlighterPalette, section)
+                                        DesktopSettingPage(policy, palette, highlighterPalette, section, tablet = tablet)
                                     }
                                 }
                             }

@@ -125,7 +125,7 @@ private fun androidx.compose.foundation.layout.RowScope.WorkspaceCanvas(
                 onDismissOutside = { state.textBox.dismissOutside(tab, state::edited) },
             ),
             pen = tablet?.pen,
-            packets = tablet?.wintab,
+            packets = tablet?.packets,
             dialWheel = { tablet?.dialWheelRecently() == true },
             onLiveDrag = { cancel -> state.liveDrag = cancel },
             selectionBar = selectionBarFor(state, tab),
