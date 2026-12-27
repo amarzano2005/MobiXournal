@@ -571,12 +571,9 @@ class DesktopShellState(
             return true
         }
         if (textBox.box != null) return false
-        // The Settings surface owns the keyboard while it is up: `Esc` clears its search or closes it, and
-        // nothing on the page underneath is a command while a page it cannot see is covered.
-        if (prefs.onKey(event)) return true
-        // `Esc` walks the surfaces the shell puts over the page, newest first (`WindowEscape.keys`).
+        if (prefs.open) return prefs.onKey(event)
         if (event.key == Key.Escape && WindowEscape.keys(this)) return true
-        // `Alt + Down` is the picker's key, checked before the table where bare `Down` means "next page".
+        if (com.mobixournal.desktop.settings.DesktopModalGuard.isActive) return false
         if (toolPickerKey(event.key, alt = event.isAltPressed)) {
             toggleToolPicker()
             return true

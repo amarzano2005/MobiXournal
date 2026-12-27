@@ -9,9 +9,7 @@ import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import com.mobixournal.desktop.tools.rememberClosingValue
-import com.mobixournal.desktop.tools.smoothSectionTransform
 import com.mobixournal.render.PageManageMode
 import com.mobixournal.render.PageManageOutcome
 import com.mobixournal.render.PageManagePlans
@@ -19,7 +17,6 @@ import com.mobixournal.render.PageManageRequest
 import com.mobixournal.render.PageMoveDestination
 import com.mobixournal.render.PagePreviewSlot
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,7 +100,7 @@ internal fun PageRangePanel(
                 currentPage = currentPage,
                 onEdit = onEdit,
             )
-            SmoothExpandVisibility(visible = isMove) {
+            if (isMove) {
                 Column(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
                     MoveDestinationSection(request = request, pageCount = pageCount, onEdit = onEdit)
@@ -129,33 +126,28 @@ private fun ManagePagesFooter(
     onDelete: () -> Unit,
 ) {
     DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onClose)
-    AnimatedContent(
-        targetState = isMove,
-        transitionSpec = { smoothSectionTransform(animateSize = false) },
-    ) { move ->
-        if (move) {
-            val ready = outcome as? PageManageOutcome.ReadyMove
-            val count = ready?.selected?.size ?: 0
-            val label = if (ready != null) "Move $count ${pageWord(count)}" else "Move pages"
-            DesktopButton(
-                label = label,
-                variant = DesktopButtonVariant.Primary,
-                enabled = ready != null,
-                leadingIcon = { GlyphMark(ChromeGlyph.SWAP_VERT, DesktopTheme.onAccent, 14.dp) },
-                onClick = onMove,
-            )
-        } else {
-            val ready = outcome as? PageManageOutcome.ReadyDelete
-            val count = ready?.selected?.size ?: 0
-            val label = if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages"
-            DesktopButton(
-                label = label,
-                variant = DesktopButtonVariant.Destructive,
-                enabled = ready != null,
-                leadingIcon = { GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 14.dp) },
-                onClick = onDelete,
-            )
-        }
+    if (isMove) {
+        val ready = outcome as? PageManageOutcome.ReadyMove
+        val count = ready?.selected?.size ?: 0
+        val label = if (ready != null) "Move $count ${pageWord(count)}" else "Move pages"
+        DesktopButton(
+            label = label,
+            variant = DesktopButtonVariant.Primary,
+            enabled = ready != null,
+            leadingIcon = { GlyphMark(ChromeGlyph.SWAP_VERT, DesktopTheme.onAccent, 14.dp) },
+            onClick = onMove,
+        )
+    } else {
+        val ready = outcome as? PageManageOutcome.ReadyDelete
+        val count = ready?.selected?.size ?: 0
+        val label = if (ready != null) "Delete $count ${pageWord(count)}" else "Delete pages"
+        DesktopButton(
+            label = label,
+            variant = DesktopButtonVariant.Destructive,
+            enabled = ready != null,
+            leadingIcon = { GlyphMark(ChromeGlyph.DELETE, DesktopTheme.danger, 14.dp) },
+            onClick = onDelete,
+        )
     }
 }
 
@@ -275,7 +267,7 @@ private fun MoveDestinationSection(
     }
     val needsAnchor = request.destination == PageMoveDestination.BEFORE_PAGE ||
         request.destination == PageMoveDestination.AFTER_PAGE
-    SmoothExpandVisibility(visible = needsAnchor) {
+    if (needsAnchor) {
         val prefix = if (request.destination == PageMoveDestination.BEFORE_PAGE) "Before page" else "After page"
         Column {
             Spacer(Modifier.height(8.dp))
@@ -283,12 +275,7 @@ private fun MoveDestinationSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedContent(
-                    targetState = prefix,
-                    transitionSpec = { smoothSectionTransform(animateSize = false) },
-                ) { label ->
-                    Text(label, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
-                }
+                Text(prefix, color = DesktopTheme.inkSecondary, style = DesktopTheme.body)
                 PageNumberField(
                     value = request.anchorPage,
                     label = "$prefix target",
@@ -355,18 +342,13 @@ private fun LivePreviewBox(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AnimatedContent(
-            targetState = Triple(summaryGlyph, summaryColor, summaryText),
-            transitionSpec = { smoothSectionTransform(animateSize = true) },
-        ) { (glyph, color, text) ->
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlyphMark(glyph, color, 14.dp)
-                Text(text, color = color, style = DesktopTheme.label, modifier = Modifier.weight(1f))
-            }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphMark(summaryGlyph, summaryColor, 14.dp)
+            Text(summaryText, color = summaryColor, style = DesktopTheme.label, modifier = Modifier.weight(1f))
         }
         val baseOrder = (outcome as? PageManageOutcome.ReadyMove)?.previewOrder ?: (0 until pageCount).toList()
         val selectedSet = outcome.selected.toSet()

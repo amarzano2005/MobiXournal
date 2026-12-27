@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.mobixournal.design.ShortcutKeys
@@ -344,15 +345,13 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     fun keyAction(key: Key): SettingsKeyAction = when {
         !open -> SettingsKeyAction.NONE
         key == Key.Escape && confirmingSettingsReset -> SettingsKeyAction.CANCEL_RESET
-        confirmingSettingsReset -> if (key == Key.Tab) SettingsKeyAction.NONE else SettingsKeyAction.CAPTURE
+        confirmingSettingsReset -> if (key in CONFIRM_PASSTHROUGH_KEYS) SettingsKeyAction.NONE else SettingsKeyAction.CAPTURE
         key == Key.Escape && presetDraft != null -> SettingsKeyAction.CANCEL_PRESET
         key == Key.Escape && query.isNotEmpty() -> SettingsKeyAction.CLEAR_SEARCH
         key == Key.Escape -> SettingsKeyAction.CLOSE
-        // A focused field's letters are the search or the preset's name; anything else is the surface's, so
-        // the page below never hears a shortcut for a page it cannot see.
         typing || presetDraft != null -> SettingsKeyAction.NONE
-        // A row waiting for a key owns the next press: the window binds it ([bindArmed]).
         armedShortcut != null -> SettingsKeyAction.NONE
+        key in SETTINGS_PASSTHROUGH_KEYS -> SettingsKeyAction.NONE
         else -> SettingsKeyAction.CAPTURE
     }
 
@@ -380,7 +379,32 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     }
 
     /** Root preview key handler, called before the shortcut table while Preferences is open. */
-    fun onKey(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown && press(event.key)
+    fun onKey(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        if (open && !confirmingSettingsReset && armedShortcut == null && event.isCtrlPressed && event.key == Key.F) {
+            return false
+        }
+        return press(event.key)
+    }
+
+    private companion object {
+        val CONFIRM_PASSTHROUGH_KEYS = setOf(Key.Tab, Key.Enter, Key.NumPadEnter, Key.Spacebar)
+        val SETTINGS_PASSTHROUGH_KEYS = setOf(
+            Key.Tab,
+            Key.Enter,
+            Key.NumPadEnter,
+            Key.Spacebar,
+            Key.DirectionUp,
+            Key.DirectionDown,
+            Key.DirectionLeft,
+            Key.DirectionRight,
+            Key.Home,
+            Key.MoveHome,
+            Key.MoveEnd,
+            Key.PageUp,
+            Key.PageDown,
+        )
+    }
 
     // --- the choices, each one a hook as well as a key -------------------------------------------
 

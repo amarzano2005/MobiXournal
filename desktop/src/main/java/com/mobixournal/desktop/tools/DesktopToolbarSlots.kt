@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -31,7 +34,9 @@ import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.glyphs.glyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.desktopFocusRing
 import com.mobixournal.desktop.shell.DesktopShellState
+import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.render.CircuitFamily
 
 @Composable
@@ -73,6 +78,9 @@ internal fun ToolbarToolButton(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
+    val focused by interactions.collectIsFocusedAsState()
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val fill = when {
         active || pressed -> DesktopTheme.recessed
         hovered -> DesktopTheme.hoverSlot
@@ -94,6 +102,8 @@ internal fun ToolbarToolButton(
                     if (borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
                     else Modifier,
                 )
+                .desktopFocusRing(focused, DesktopTheme.controlShape)
+                .onFocusChanged { WindowKeys.focusControl(owner, it.isFocused) }
                 .clickable(
                     interactionSource = interactions,
                     indication = null,
@@ -137,11 +147,23 @@ internal fun ToolbarGroupSlot(
                 .hoverFill(DesktopTheme.controlShape, active = active || menuOpen),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val mainInteractions = remember { MutableInteractionSource() }
+            val mainFocused by mainInteractions.collectIsFocusedAsState()
+            val menuInteractions = remember { MutableInteractionSource() }
+            val menuFocused by menuInteractions.collectIsFocusedAsState()
+            val mainOwner = remember { Any() }
+            val menuOwner = remember { Any() }
+            DisposableEffect(mainOwner) { onDispose { WindowKeys.focusControl(mainOwner, false) } }
+            DisposableEffect(menuOwner) { onDispose { WindowKeys.focusControl(menuOwner, false) } }
             DesktopTooltipBox(tool.label, tool.shortcut) {
                 Box(
                     Modifier
                         .size(width = 24.dp, height = TOOLBAR_BUTTON_SIZE)
-                        .clickable { if (active) onToggleMenu() else onSelect() }
+                        .desktopFocusRing(mainFocused, DesktopTheme.controlShape)
+                        .onFocusChanged { WindowKeys.focusControl(mainOwner, it.isFocused) }
+                        .clickable(interactionSource = mainInteractions, indication = null, role = Role.Button) {
+                            if (active) onToggleMenu() else onSelect()
+                        }
                         .semantics { contentDescription = tool.label },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -153,7 +175,9 @@ internal fun ToolbarGroupSlot(
             Box(
                 Modifier
                     .size(width = 11.dp, height = TOOLBAR_BUTTON_SIZE)
-                    .clickable(onClick = onToggleMenu)
+                    .desktopFocusRing(menuFocused, DesktopTheme.controlShape)
+                    .onFocusChanged { WindowKeys.focusControl(menuOwner, it.isFocused) }
+                    .clickable(interactionSource = menuInteractions, indication = null, role = Role.Button, onClick = onToggleMenu)
                     .semantics { contentDescription = "${tool.label} options" },
                 contentAlignment = Alignment.Center,
             ) {
@@ -188,11 +212,23 @@ internal fun ToolbarCircuitSlot(
                 .hoverFill(DesktopTheme.controlShape, active = active || menuOpen),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val mainInteractions = remember { MutableInteractionSource() }
+            val mainFocused by mainInteractions.collectIsFocusedAsState()
+            val menuInteractions = remember { MutableInteractionSource() }
+            val menuFocused by menuInteractions.collectIsFocusedAsState()
+            val mainOwner = remember { Any() }
+            val menuOwner = remember { Any() }
+            DisposableEffect(mainOwner) { onDispose { WindowKeys.focusControl(mainOwner, false) } }
+            DisposableEffect(menuOwner) { onDispose { WindowKeys.focusControl(menuOwner, false) } }
             DesktopTooltipBox("Circuits", "K") {
                 Box(
                     Modifier
                         .size(width = 24.dp, height = TOOLBAR_BUTTON_SIZE)
-                        .clickable { if (active) onToggleMenu() else onSelect() }
+                        .desktopFocusRing(mainFocused, DesktopTheme.controlShape)
+                        .onFocusChanged { WindowKeys.focusControl(mainOwner, it.isFocused) }
+                        .clickable(interactionSource = mainInteractions, indication = null, role = Role.Button) {
+                            if (active) onToggleMenu() else onSelect()
+                        }
                         .semantics { contentDescription = "Circuits" },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -204,7 +240,9 @@ internal fun ToolbarCircuitSlot(
             Box(
                 Modifier
                     .size(width = 11.dp, height = TOOLBAR_BUTTON_SIZE)
-                    .clickable(onClick = onToggleMenu)
+                    .desktopFocusRing(menuFocused, DesktopTheme.controlShape)
+                    .onFocusChanged { WindowKeys.focusControl(menuOwner, it.isFocused) }
+                    .clickable(interactionSource = menuInteractions, indication = null, role = Role.Button, onClick = onToggleMenu)
                     .semantics { contentDescription = "Circuit options" },
                 contentAlignment = Alignment.Center,
             ) {

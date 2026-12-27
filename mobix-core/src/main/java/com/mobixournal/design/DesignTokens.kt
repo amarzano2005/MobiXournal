@@ -373,6 +373,13 @@ object DesignTokens {
         const val EASING_Y2: Float = 1f
     }
 
+    /** Classic GTK3 desktop pure-alpha micro-fade tokens (zero scale, zero slide). */
+    object DesktopMotion {
+        const val FADE_IN_MS: Int = 80
+        const val FADE_OUT_MS: Int = 60
+        const val EXIT_HOLD_MS: Int = 70
+    }
+
     /**
      * The floating glass's **motion** — how a surface arrives and leaves. Plain Kotlin, because both
      * shells draw the same motion and the numbers are the app's motion language, not one platform's

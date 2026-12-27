@@ -1,6 +1,5 @@
 package com.mobixournal.desktop.settings
 
-import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -108,15 +107,13 @@ private fun AboutBuildWell() {
                 )
             }
         }
-        SmoothExpandVisibility(visible = statusText != null) {
-            statusText?.let {
-                Text(
-                    text = it,
-                    color = DesktopTheme.inkMuted,
-                    style = DesktopTheme.label,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+        statusText?.let {
+            Text(
+                text = it,
+                color = DesktopTheme.inkMuted,
+                style = DesktopTheme.label,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

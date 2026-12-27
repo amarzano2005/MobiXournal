@@ -3,7 +3,6 @@ import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.desktop.tools.DesktopTextField
 import com.mobixournal.desktop.tools.DesktopTooltipBox
 import com.mobixournal.desktop.tools.DesktopVerticalScrollbar
-import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -246,15 +245,13 @@ internal fun ContentsPanel(
             onAdd = { editing.adding(tab.page) },
         )
         val deleting = editing.deleting
-        SmoothExpandVisibility(visible = deleting != null) {
-            deleting?.let { target ->
-                ContentsDeleteQuestion(
-                    row = target.row,
-                    error = editing.error,
-                    onDelete = { editing.submit(contentsEdits.remove(target.row.id)) },
-                    onCancel = editing::cancel,
-                )
-            }
+        deleting?.let { target ->
+            ContentsDeleteQuestion(
+                row = target.row,
+                error = editing.error,
+                onDelete = { editing.submit(contentsEdits.remove(target.row.id)) },
+                onCancel = editing::cancel,
+            )
         }
         Spacer(Modifier.height(6.dp))
         ContentsAddSection(tab, editing, adding, contentsEdits)
@@ -306,7 +303,7 @@ private fun ContentsAddSection(
     adding: Boolean,
     contentsEdits: ContentsEdits,
 ) {
-    SmoothExpandVisibility(visible = adding) {
+    if (adding) {
         ContentsAddDraft(
             page = editing.addPage,
             title = editing.title,
@@ -493,8 +490,9 @@ internal fun Modifier.quietSidebarClick(
     onClick: () -> Unit,
 ): Modifier {
     val focused by interactions.collectIsFocusedAsState()
+    val keyboard = com.mobixournal.desktop.settings.LocalKeyboardFocusVisible.current
     return drawBehind {
-        if (enabled && focused) drawLine(DesktopTheme.accent,
+        if (enabled && focused && keyboard) drawLine(DesktopTheme.accent,
             Offset(4.dp.toPx(), size.height - 1.dp.toPx()),
             Offset(size.width - 4.dp.toPx(), size.height - 1.dp.toPx()), 1.dp.toPx())
     }.clickable(interactionSource = interactions, indication = null, enabled = enabled,

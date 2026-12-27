@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "redesign-desktop-motion-and-focus"
+title = "Redesign desktop motion (Option A), focus system, modals, and guards"
+description = "Decoupled desktop motion via DesignTokens.DesktopMotion (80ms in / 60ms out pure-alpha micro-fade, 70ms exit hold, zero scale/slide) for root-mounted modals and floating canvas overlays while making inline controls, popups, section switches, conditional disclosures, and ScreenEntrance instant (0ms). Added DesktopFocus.kt (desktopFocusRing, DesktopModalGuard, desktopFocusTrapLayer, desktopModalContainer), synchronized modal scrims starting at 0f, fixed FigureDialogHost closing value, DialHudOverlay corner shape, DragHoverOverlay 4dp corner, PdfTextCopyBar competing size animations and hasFocus, SettingsSelectCapsule hover/press/focusNavigation, DesktopSlider/DesktopComboBox focusNavigation, duplicate focusable+clickable stops, Preferences Tab/Ctrl+F/arrow passthrough, and WindowKeys popupMenuDepth deferral. Updated docs/interface-contract.md, docs/ui-modernization.md, DesktopMotionContractGuardTest, GlassMotionTest, DesktopPopupFocusTest, DesktopShapeFeedbackTest, DesktopThemeTest, and added DesktopFocusContractTest. Verified with full :desktop:test (re-ran 6 suites after 5 fixture/order fixes: BUILD SUCCESSFUL), com.mobixournal.guards.* (BUILD SUCCESSFUL), :desktop:createDistributable (BUILD SUCCESSFUL), and MobiXournal.exe smoke test."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: separated opaque Classic GTK3 desktop pure-alpha micro-fade and root-mounted modal scrims from Android GlassMotion; tokens: added DesignTokens.DesktopMotion with docs/ui-modernization.md JSON parity and DesktopThemeTest check; states: instant 0ms inline states with zero animateColorAsState, fixed SettingsSelectCapsule hover/press, unified keyboard-only desktopFocusRing; keyboard: fixed Preferences Tab/Ctrl+F/arrow passthrough, modal focus trap via DesktopModalGuard, focusNavigation on slider/combo/select, and WindowKeys popup menu deferral; docs: updated docs/interface-contract.md and docs/ui-modernization.md; tests: fixed DesktopShapeContractTest and DesktopShapeFeedbackTest, updated motion/popup/theme tests, added DesktopFocusContractTest"
+
+[[task]]
 id = "remove-preferences-customized-badge"
 title = "Remove customized count badge from Desktop Preferences"
 description = "Removed the N customized badge from Desktop Preferences title bar (SettingsSurface.kt), deleted customizedCount() and unused imports from SettingsSearchResults.kt, updated DesktopSettingsTest.kt to verify shortcut override/clear/reset persistence directly, and updated docs/desktop-settings.md. Verified with :desktop:test (DesktopSettingsTest, DesktopSettingsSurfaceTest, DesktopSettingsStyleTest, SettingsOrganizationTest), :app:testGithubDebugUnitTest (com.mobixournal.guards.*), and :desktop:createDistributable."

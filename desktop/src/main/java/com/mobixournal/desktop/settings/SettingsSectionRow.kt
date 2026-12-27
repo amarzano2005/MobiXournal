@@ -1,9 +1,7 @@
 package com.mobixournal.desktop.settings
 import com.mobixournal.desktop.glyphs.drawDesktopSettingsGlyph
-import com.mobixournal.desktop.tools.desktopStateTween
 import com.mobixournal.desktop.tools.hoverFill
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,23 +45,13 @@ internal fun SettingsSectionRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf(false) }
-    val keyboard = LocalKeyboardFocusVisible.current
-    val rowFill by animateColorAsState(
-        if (selected) DesktopTheme.activeSlot else Color.Transparent,
-        desktopStateTween(),
-    )
-    val glyphInk by animateColorAsState(
-        when {
-            selected -> DesktopTheme.accent
-            hovered -> DesktopTheme.ink
-            else -> DesktopTheme.inkSecondary
-        },
-        desktopStateTween(),
-    )
-    val labelInk by animateColorAsState(
-        if (selected || hovered) DesktopTheme.ink else DesktopTheme.inkSecondary,
-        desktopStateTween(),
-    )
+    val rowFill = if (selected) DesktopTheme.activeSlot else Color.Transparent
+    val glyphInk = when {
+        selected -> DesktopTheme.accent
+        hovered -> DesktopTheme.ink
+        else -> DesktopTheme.inkSecondary
+    }
+    val labelInk = if (selected || hovered) DesktopTheme.ink else DesktopTheme.inkSecondary
     val accentColor = DesktopTheme.accent
     Row(
         Modifier
@@ -81,11 +69,7 @@ internal fun SettingsSectionRow(
                     )
                 }
             }
-            .border(
-                width = 1.dp,
-                color = if (focused && keyboard && !selected) DesktopTheme.accent else Color.Transparent,
-                shape = DesktopTheme.controlShape,
-            )
+            .desktopFocusRing(focused, DesktopTheme.controlShape)
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }
             .onFocusChanged { focused = it.isFocused }

@@ -1,13 +1,13 @@
 package com.mobixournal.desktop.tools
 
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.design.ImportCardLayout
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.settings.DesktopModalGuard
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.desktopModalContainer
+import com.mobixournal.desktop.settings.rememberModalRegistration
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -89,16 +89,13 @@ internal fun DesktopDialogFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closing = LocalGlassClosing.current
+    val modalToken = rememberModalRegistration(active = !closing)
+    val isTop = DesktopModalGuard.isTop(modalToken)
     DisposableEffect(Unit) {
         PointerOwnership.take()
         onDispose { PointerOwnership.release() }
     }
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (closing) 0f else 1f,
-        animationSpec = tween(
-            if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
-        ),
-    )
+    val scrimAlpha = rememberDesktopScrimAlpha(closing)
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -115,13 +112,11 @@ internal fun DesktopDialogFrame(
         )
         val room = (maxWidth - ImportCardLayout.EDGE_DP.dp * 2).coerceAtLeast(0.dp)
         val card = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { (initialFocus ?: card).requestFocus() } }
+        LaunchedEffect(isTop) { if (isTop) runCatching { (initialFocus ?: card).requestFocus() } }
         Column(
             modifier
                 .width(minOf(width.dp, room))
                 .heightIn(max = (maxHeight - ImportCardLayout.EDGE_DP.dp * 2).coerceAtLeast(0.dp))
-                .focusRequester(card)
-                .focusable()
                 .onPreviewKeyEvent { event ->
                     if (dismissOnEscape && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
                         onDismiss()
@@ -130,7 +125,9 @@ internal fun DesktopDialogFrame(
                         false
                     }
                 }
-                .glassSpring(role = DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+                .desktopModalContainer(card, isTop)
+                .focusable()
+                .desktopSurfaceFade()
                 .glassSurface()
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {

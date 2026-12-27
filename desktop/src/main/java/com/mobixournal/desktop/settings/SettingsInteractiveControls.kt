@@ -1,10 +1,8 @@
 package com.mobixournal.desktop.settings
 
-import com.mobixournal.desktop.tools.desktopStateTween
 import com.mobixournal.desktop.tools.gtkBevelBorder
 import com.mobixournal.desktop.tools.hoverFill
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -289,10 +287,7 @@ internal fun SettingsSchematicTile(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val fill by animateColorAsState(
-        if (selected) DesktopTheme.controlHover else DesktopTheme.panelField,
-        desktopStateTween(),
-    )
+    val fill = if (selected) DesktopTheme.controlHover else DesktopTheme.panelField
     val rim = if (selected) DesktopTheme.accent else DesktopTheme.borderSubtle
     val base = modifier
         .fillMaxWidth()

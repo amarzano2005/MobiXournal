@@ -34,7 +34,8 @@ Every surface is one of three objects. Pick the class from what the element *doe
   - **Anchored floating inspector (`LivingInspectorAnchor`)** for contextual visual editing (`Plot`, `Circuit`, `ParametricShape` with docked in-app keyboards; `Table` in `TableEditorHost` with `Cells` / `Layout & Style` tabs and IME-adaptive formula bar). Aspect-lock toggles show only when `SelectionResizeMath.supportsAspectLockToggle` holds (dragging anywhere inside the selection box/polygon interior pans near chrome edges). `LivingInspectorAnchor` picks the minimum-overlap side clamped inside `safeInsets` above `WindowInsets.ime` / docked `SHEET`, animates via `DialogPresence` + `liquidGlassSpringAnimation`, supports manual header dragging, and shares `InspectorTabBar`, `AnimatedContent` + `smoothSectionTransform(animateSize = true)`, and `InspectorChip`.
   - **Fixed centred dialog (`DialogPresence` + `FloatingDialog` / `FloatingSurface`)** when editing is **text-heavy multiline source** with the system IME (`MathBlock`) so edge-to-edge IME resizing never covers or shifts fields under the stylus. Dialog bodies must scroll vertically (`verticalScroll`).
 - **The pen-tip ring is a floating surface that happens to be round** ([`ui-modernization.md`](ui-modernization.md)): the floating fill and the rim at its own radius instead of the 20 dp panel corner, the picked slot on the steel with the accent ring around it — a menu's tokens, arranged round because the choice is made with a flick.
-- **A list inside Settings is a floating surface on the settings panel's fill**: every other menu keeps the floating glass, but a select's list lands over a settings card, where that glass let the row behind it read through the answers it was showing. It takes the near-solid panel the cards themselves wear, and keeps the rim, the panel corner and the spring; the window's own select opens on that fill for the same reason ([`desktop-settings.md`](desktop-settings.md)).
+- **A list inside Settings is a floating surface on the settings panel's fill**: on Android, the select's list takes the near-solid panel fill and keeps the rim, corner and spring. On desktop, `SettingsSelect` opens instantaneously via opaque `GlassPopup` (`4 dp` corner, `1 dp` border, zero spring or fade; [`desktop-settings.md`](desktop-settings.md)).
+- **Root-mounted desktop modals**: every desktop modal dialog (`DesktopDialogFrame`), `SettingsSurface`, and `DragHoverOverlay` mounts at the root of `DesktopShell` so its scrim dims and blocks the entire window (menu bar, toolbars, tabs, workspace, and status bar).
 - **The window's toolbars are docked horizontal bands** (updated 2026-12-25). Desktop renders Classic GTK3 horizontal toolbars (`DesktopToolbar`: 2-row `32 dp` default or 1-row compact via `interface.toolbarLayout`) with no vertical left tool rail; `ToolStrips` remains only for legacy/test parity. Bands are opaque to the pointer (`DesktopTheme.glass`), separated by tone and `1 dp` `borderSubtle` dividers with no cast shadow; the canvas starts below the bands.
 - **Page content being authored is not a surface.** A stroke being drawn is a draft on the sheet, and the desktop's in-place text field is the same thing for words: it takes the document's own ink, face and place, and **no fill and no rim** — it wore the floating glass once and read as a charcoal slab across a third of a white page. Only the accent caret marks it. `DesktopTextPaintTest` reads the paper through a point inside the box, so glass cannot come back.
 - **A control inside glass wears its own hairline (`glassControlBorder` / `GlassFilterChip`).** An interactive pill, chip, key or tonal button sitting inside an Android glass surface (`FloatingSurface`, `ToolbarPopup`, `FloatingDialog` or inspector) must carry a `1 dp` hairline border (`ModernTheme.hairlineBorder(chromeIsDark())`, or `primary` when selected) around its clipped shape — never a bare `surfaceVariant` / `surfaceContainerLow` fill, a raw Material `FilterChip` / `FilledTonalButton`, or `outlineVariant` (which resolves to near-black `#262626` in dark mode instead of neutral grey), all of which sink into dark glass instead of separating from it. `GlassControlBorderGuardTest` enforces this across the Android `ui/` tree.
@@ -107,10 +108,12 @@ and a focused control wears an accent ring — 1 dp on a glyph control, 2 dp on 
 
 The state layer **follows the shape**: an indication is drawn by the node that owns it, and a rounded control clips to its own shape **before** the click (`FavoriteSwatch`'s `DotCellShape`, `ZoomBadge`, the menu's panes whose click `GlassPane` takes inside its clip), so a tap or hover lights the capsule, circle or squircle the reader sees and not the rectangle around it. `ShapeFeedbackTest` holds the shared controls to that order, because a clip one modifier too late still compiles and reads correctly.
 
-**Desktop commands (owner rule, 2026-12-25):** `DesktopButton` uses **six variants** (`Primary`, `Secondary`, `Ghost`, `Destructive`, `DestructiveOutline`, `DestructiveFilled`) at the 4 dp corner with Classic GTK3 bevel rest (`Destructive` and `DestructiveOutline` rest on `DesktopTheme.control` and tint red on hover/press; optional `trailing` slot; 45 % disabled ink; 2 dp focus ring). Status bar groups join adjacent controls with `GtkLinkedGroup`. `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `StripPill`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
+**Desktop commands (owner rule, 2026-12-25):** `DesktopButton` uses **six variants** (`Primary`, `Secondary`, `Ghost`, `Destructive`, `DestructiveOutline`, `DestructiveFilled`) at the 4 dp corner with Classic GTK3 bevel rest (`Destructive` and `DestructiveOutline` rest on `DesktopTheme.control` and tint red on hover/press; optional `trailing` slot; 45 % disabled ink; 2 dp focus ring). Status bar groups join adjacent controls with `GtkLinkedGroup`. `DesktopIconButton` uses 4 dp, `hoverSlot`/`activeSlot`, 1 dp focus hairline, and 350 ms `DesktopTooltip`; navigation labels use `DesktopTextAction`/`desktopTextFeedback`; presets use the `chip` recipe; fields use `DesktopTextField` (`panelField`, `borderStrong`, accent/error states, 12 sp tabular face).
 `DesktopTextFeedbackContractTest` pins the factories, forbids a Material button and forbids a capsule state layer on a command; `DesktopGlobalTextFeedbackTest` reads command, field and label states out of real pixels.
 
-The main hamburger menu, entry-screen commands and document tabs retain their original capsule/glass presentation (owner-requested exceptions, checked by `DesktopTextFeedbackContractTest`). Other distinct cases: icon tools and switches retain shaped slot feedback; popup menu choices retain the full-width rounded feedback checked by `SidebarTextFeedbackTest`; selection in document text, thumbnails, layers and search results remains content selection. Editable fields retain their caret, native text-selection highlight and bounded focus marker. These are not text-command state layers.
+Document tabs are sharp flush `RectangleShape` surfaces fused with the desk (`TabStrip.kt`), and entry-screen commands use `DesktopButton`. Distinct non-command cases: icon tools and switches retain shaped slot feedback; popup menu choices retain full-width row feedback checked by `SidebarTextFeedbackTest`; selection in document text, thumbnails, layers and search results remains content selection. Editable fields retain their caret, native text-selection highlight and bounded focus marker.
+
+**Desktop focus & keyboard routing (`DesktopFocus.kt`, `WindowKeys.kt`):** focus rings are strictly keyboard-only (`Modifier.desktopFocusRing` gated on `LocalKeyboardFocusVisible`, enabled on Tab/arrow navigation and cleared on any pointer press). Root-mounted modals register with `DesktopModalGuard` to trap `Tab`/`Shift+Tab` inside the topmost modal and silence background shortcuts. Focusable `MenuSurface` popups suspend `WindowKeys` dispatch automatically via `GlassPopup`; arrow-consuming controls (`DesktopSlider`, `DesktopComboBox`, `SettingsSelect`) register `WindowKeys.focusNavigation`; and Preferences passes navigation keys (`Tab`, `Enter`, `Space`, arrows, `Ctrl+F`) through to Compose while capturing stray shortcuts (`DesktopFocusContractTest`).
 
 On Android, the state layer is clipped to the visible control shape (`ShapeFeedbackTest`). A document tab there keeps its chip glass and accent edge. Desktop icon controls use shaped `hoverFill` / `hoverCapsule`; `DesktopShapeFeedbackTest` and `ToolStripsTest` keep those controls responsive without applying the icon rule to text commands.
 
@@ -138,42 +141,17 @@ actions **Cancel** and **Reset all settings**, with the reset in danger red.
 
 ## 7. Motion
 
-**Native desktop popup windows** appear and disappear immediately at full scale and opacity (`GlassPopupGuardTest`); never wrap `GlassPopup` in `GlassPresence` or scale/fade content inside the window. **Docked bands** (sidebar, rails, ribbons, inspector lane) snap without layout animation. In-shell surfaces (dialogs, Settings modal, selection bar, entry switch) use `DesignTokens.GlassMotion` / `SectionMotion` without overshoot (`DesktopMotionContractGuardTest`).
+Motion is separated per shell to match each platform's visual grammar:
 
-Only `DesignTokens.GlassMotion` (role-based scale, slide, stiffness, damping, fade across `POPOVER`,
-`SHEET` and `DIALOG`, all critically or near-critically damped with no splash overshoot). No bespoke
-`tween`, no `animateFloatAsState` with hand-picked durations, and no animation on a band.
-
-- **Both shells share one motion language adapted to their surface model**: Android floating surfaces arrive *and* leave on `DesignTokens.GlassMotion` via `DialogPresence(visible)` (including `PaneSelectionBars` and `PenDiagnosticsPanel`; Android Layers popup uses `smoothContainerSize`). Desktop in-shell surfaces (`SettingsSurface`, `DesktopDialogFrame`, `SelectionBar`) do the same via `GlassPresence(visible)`, while native desktop popups open immediately through `GlassPopup` without `GlassPresence` (`GlassPopupGuardTest` forbids raw `Popup(` and `GlassPresence` around `GlassPopup`).
-- **The spring goes outside the fill**: the animation modifier comes *before* the `background` /
-  `glassSurface()` / `glassPanel()` in a surface's chain. Written after it, the layer owns only the
-  panel's children — the glass lands opaque and full-size while the rows inside move.
-- **The bounce belongs to the panel, once.** Rows, chips and glyphs inside a surface never animate
-  separately.
-- **A gesture demonstration animates the illustrated fingertips.** The settings tile keeps its own
-  geometry and interaction states. The contact marks follow the gesture's timing inside the illustration.
-- **A hover tooltip is not a surface that arrives**: it is the pointer's readout, so it lands with the
-  pointer (`StripPill` in the window). That is the one recorded exception, and it is a deliberate one.
-- **Section switches, conditional blocks, and state tints anywhere in the UI animate smoothly by default**:
-  timing constants and curve live in `DesignTokens.SectionMotion` (`SIZE_MS = 260`, `COLLAPSE_MS = 220`,
-  `FADE_IN_MS = 220`, `FADE_OUT_MS = 180`, `CubicBezierEasing(0.2f, 0f, 0f, 1f)`), exposed on both shells
-  through `SmoothExpandVisibility` (top-anchored vertical expand/shrink with `Spacer` inside the block,
-  never `Arrangement.spacedBy` across an animated child or a competing parent `animateContentSize`) and
-  `smoothSectionTransform(animateSize)` (`using null` for constant-height labels/tabs and full-pane
-  Settings/Navigation switches, `SizeTransform(clip = false)` for inline tabs/content, or
-  `ExitTransition.None using null` with `FADE_IN_MS` for heavy outgoing lists), plus `smoothContainerSize()`
-  on Android leaf containers without animated children (`MotionContractGuardTest`). On Android,
-  dynamically resizing modals (`PageRangeDialog`, `ExportPdfDialog`, `PageSetupDialog`, `ImportPdfDialog`,
-  `PlotGraphDialog`) render in the root overlay (`EditorOverlays` / `MainActivity`) inside `InWindowFloatingDialog`
-  (`ModernTheme.glassSurface` at 0.90 alpha + `floatingRim` + `ModalScrim` via `DialogPresence` +
-  `liquidGlassSpringAnimation`) rather than an OS `AlertDialog` window, and strip previews stay strictly
-  single-line (`Row` + horizontal scroll, never `FlowRow`).
-- **Drag-to-reorder uses `ReorderTokens` spring physics across both shells**: neighbor gap-opening and
-  carried-item lift (`12 dp` shadow, `1.018x` vertical / `1.045x` horizontal scale, `1 dp` accent rim,
-  `2 dp` accent landing line) share `SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`, and
-  `ReorderMath` in `mobix-core`, with `ChromeGlyph.DRAG_HANDLE` as the sole grip glyph across Pages,
-  Contents, Layers, Colours, Toolbar, Focus bar preview, and `TabStrip` on both Android and Desktop
-  (`TabStrip` omits `showLiftShadow` on Android so translucent chips never cast a dark box shadow).
+- **Desktop (`DesignTokens.DesktopMotion` — Option A):**
+  - **Instant (`0 ms`)**: inline controls (no `animateColorAsState`), native popups (`GlassPopup`), tooltips (after 350 ms dwell), section/tab switches, conditional disclosures, docked bands, and `EntryScreen ↔ Document` (`ScreenEntrance`).
+  - **Pure-alpha micro-fade (`FADE_IN_MS = 80`, `FADE_OUT_MS = 60`, `EXIT_HOLD_MS = 70`, zero scale, zero slide)**: root-mounted modals (`DesktopDialogFrame`, `SettingsSurface`, with scrim alpha starting at `0f`) and floating canvas overlays (`SelectionBar`, `PdfTextCopyBar`, `DialHudOverlay`, `OpenFailureCard`, `DragHoverOverlay`) via `GlassPresence` + `desktopSurfaceFade()` / `rememberDesktopScrimAlpha()`.
+  - `DesktopMotionContractGuardTest` forbids raw `tween`/`spring`/`expand*`/`shrink*`/`animateContentSize`/`animateColorAsState` outside `GlassMotion.kt` and the physics allowlist (`ReorderRows`, `TabStrip`, `SavingArc`, `UpdateDialog`, `EdgeBump`), and forbids scale/slide in `GlassMotion.kt` and `ScreenEntrance.kt`.
+- **Android (`DesignTokens.GlassMotion` + `DesignTokens.SectionMotion`):**
+  - Floating surfaces arrive *and* leave on `DesignTokens.GlassMotion` via `DialogPresence(visible)` (`liquidGlassSpringAnimation`, near-critically damped with no overshoot; Android Layers popup uses `smoothContainerSize`).
+  - The spring goes outside the fill; only the panel surface animates, never child rows separately.
+  - Inline section switches and expanding blocks share `DesignTokens.SectionMotion` (`SIZE_MS = 260`, `COLLAPSE_MS = 220`, `FADE_IN_MS = 220`, `FADE_OUT_MS = 180`, `CubicBezierEasing(0.2f, 0f, 0f, 1f)`) via `SmoothExpandVisibility`, `smoothSectionTransform(animateSize)`, and leaf-only `smoothContainerSize()` (`MotionContractGuardTest`). Dynamically resizing Android modals use `InWindowFloatingDialog`.
+- **Shared exceptions:** hover tooltips (`DesktopTooltip`) appear instantly after 350 ms dwell; drag-to-reorder uses `ReorderTokens` spring physics (`SPRING_STIFFNESS = 380f`, `SPRING_DAMPING_RATIO = 1.0f`) and `ChromeGlyph.DRAG_HANDLE` on both shells (`TabStrip` omits `showLiftShadow` on desktop and Android).
 
 ## 8. Keyboard (desktop)
 
@@ -214,7 +192,7 @@ Before a UI change is called done, every line is true — and `todo.py done` wil
 - [ ] every desktop action has a documented shortcut
 - [ ] both shells agree, or the element is deliberately absent from one
 - [ ] the owning doc is updated and the guard suite is green
-- [ ] section/tab switches, conditional sections, and state tints use `AnimatedContent` / `AnimatedVisibility` / `animateColorAsState` on `DesignTokens.GlassMotion` / `FADE_TRANSITION_MS`
+- [ ] motion matches its shell: Android uses `GlassMotion` / `SectionMotion`; desktop uses `DesktopMotion` pure-alpha fade (`80 / 60 ms`) on modals/overlays and `0 ms` on controls, popups, section switches, and disclosures
 - [ ] the test that would catch its removal exists
 
 ## Air at a rounded edge

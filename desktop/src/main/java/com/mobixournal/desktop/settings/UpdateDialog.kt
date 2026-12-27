@@ -29,7 +29,6 @@ import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DialogWidth
 import com.mobixournal.desktop.tools.GlassPresence
-import com.mobixournal.desktop.tools.glassSpring
 import com.mobixournal.desktop.tools.rememberClosingValue
 import com.mobixournal.update.UpdateAction
 import com.mobixournal.update.UpdatePlatform

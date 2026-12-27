@@ -375,7 +375,10 @@ class DesktopMenuBarTest {
     fun `open menu bar switches on hover and dismisses on outside shell press`() {
         val file = File.createTempFile("menubar-hover-", ".mobix").apply { deleteOnExit() }
         SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
-        val shell = DesktopShellState().also { it.open(file) }
+        val shell = DesktopShellState().also {
+            it.prefs.chooseNewDocumentFormat(com.mobixournal.desktop.settings.DesktopNewDocumentFormat.MOBIX)
+            it.open(file)
+        }
         val menuState = DesktopMenuBarState()
         val scene = ImageComposeScene(1100, 620, Density(1f)) {
             DesktopTheme.Apply {
@@ -439,7 +442,10 @@ class DesktopMenuBarTest {
     fun `empty focused title bar search shows close button and blurs on outside press`() {
         val file = File.createTempFile("search-blur-", ".mobix").apply { deleteOnExit() }
         SyntheticNotebook.write(file, SyntheticNotebook.pages(1))
-        val shell = DesktopShellState().also { it.open(file) }
+        val shell = DesktopShellState().also {
+            it.prefs.chooseNewDocumentFormat(com.mobixournal.desktop.settings.DesktopNewDocumentFormat.MOBIX)
+            it.open(file)
+        }
         val tab = shell.active!!
         val scene = ImageComposeScene(1100, 620, Density(1f)) {
             DesktopTheme.Apply {

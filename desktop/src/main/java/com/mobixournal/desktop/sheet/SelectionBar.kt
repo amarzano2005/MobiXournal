@@ -13,7 +13,7 @@ import com.mobixournal.desktop.tools.StripPill
 import com.mobixournal.desktop.tools.GlassPopup
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.LocalGlassClosing
-import com.mobixournal.desktop.tools.glassSpring
+import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.rememberClosingValue
 
 import androidx.compose.foundation.Canvas
@@ -313,7 +313,7 @@ internal fun SelectionBar(
     Box(modifier.offset { offset }.then(barrier)) {
         Row(
             Modifier
-                .glassSpring(origin = origin)
+                .desktopSurfaceFade()
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,

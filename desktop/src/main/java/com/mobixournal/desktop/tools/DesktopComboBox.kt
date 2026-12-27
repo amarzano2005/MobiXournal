@@ -163,7 +163,7 @@ private fun DesktopComboTrigger(
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
 
     val fill = when {
         open || pressed -> DesktopTheme.controlPressed
@@ -202,10 +202,9 @@ private fun DesktopComboTrigger(
             .height(height)
             .onSizeChanged(onSize)
             .then(shapeMod)
-            .focusable(enabled)
             .onFocusChanged {
                 focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
+                WindowKeys.focusNavigation(owner, it.isFocused)
             }
             .onPreviewKeyEvent { event ->
                 if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

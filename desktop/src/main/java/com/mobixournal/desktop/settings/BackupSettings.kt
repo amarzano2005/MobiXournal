@@ -1,6 +1,5 @@
 package com.mobixournal.desktop.settings
 
-import com.mobixournal.desktop.tools.SmoothExpandVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -62,9 +61,7 @@ internal fun BackupActions(onExport: () -> Unit, onImport: () -> Unit, onReset: 
                 onClick = onReset,
             )
         }
-        SmoothExpandVisibility(visible = notice != null) {
-            notice?.let { SettingsAnswer(it) }
-        }
+        notice?.let { SettingsAnswer(it) }
     }
 }
 

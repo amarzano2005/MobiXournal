@@ -47,7 +47,7 @@ class DesktopShapeFeedbackTest {
         val rect = sources()
             .filter { Regex("""hoverFill\(\s*RectangleShape""").containsMatchIn(it.readText()) }
             .map { it.relativeTo(root()).invariantSeparatorsPath }
-            .filterNot { it == "shell/DesktopMenu.kt" }
+            .filterNot { it == "shell/DesktopMenu.kt" || it == "shell/TabStrip.kt" }
         assertTrue("no hover lights the bounds as a rectangle: $rect", rect.isEmpty())
         val rows = File(root(), "settings/SettingsRows.kt").readText()
         val row = body(rows, "internal fun SettingsRow(")

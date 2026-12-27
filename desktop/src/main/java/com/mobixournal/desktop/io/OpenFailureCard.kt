@@ -4,6 +4,7 @@ import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.tools.DesktopIconButton
+import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.pointerBarrier
 
 import androidx.compose.foundation.Canvas
@@ -37,6 +38,7 @@ internal fun OpenFailureCard(failure: OpenFailure, onDismiss: () -> Unit, modifi
         modifier
             .then(barrier)
             .widthIn(max = 520.dp)
+            .desktopSurfaceFade()
             .clip(DesktopTheme.surfaceShape)
             .background(DesktopTheme.popupSurface)
             .border(

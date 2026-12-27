@@ -1,4 +1,6 @@
 package com.mobixournal.desktop.io
+import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.glassSurface
 import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.settings.DesktopTheme
@@ -180,34 +182,36 @@ object DesktopDropTarget {
  */
 @Composable
 internal fun DragHoverOverlay(visible: Boolean) {
-    if (!visible) return
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(DesktopTheme.desk.copy(alpha = 0.65f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
+    GlassPresence(visible = visible) {
+        Box(
             Modifier
-                .glassSurface(cornerRadius = 20.dp)
-                .padding(horizontal = 32.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .fillMaxSize()
+                .desktopSurfaceFade()
+                .background(DesktopTheme.desk.copy(alpha = 0.65f)),
+            contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.foundation.Canvas(Modifier.size(40.dp)) {
-                drawChromeGlyph(ChromeGlyph.OPEN, DesktopTheme.accent)
+            Column(
+                Modifier
+                    .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                androidx.compose.foundation.Canvas(Modifier.size(40.dp)) {
+                    drawChromeGlyph(ChromeGlyph.OPEN, DesktopTheme.accent)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Drop files here",
+                    color = DesktopTheme.ink,
+                    style = DesktopTheme.title,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Images are placed on page • PDFs import backgrounds • Notebooks open in tab",
+                    color = DesktopTheme.inkSecondary,
+                    style = DesktopTheme.body,
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Drop files here",
-                color = DesktopTheme.ink,
-                style = DesktopTheme.title,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Images are placed on page • PDFs import backgrounds • Notebooks open in tab",
-                color = DesktopTheme.inkSecondary,
-                style = DesktopTheme.body,
-            )
         }
     }
 }

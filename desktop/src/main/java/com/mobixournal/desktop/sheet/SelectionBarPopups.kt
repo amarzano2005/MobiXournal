@@ -4,8 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +35,8 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.PenPalette
 import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.settings.desktopFocusRing
+import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.DesktopTooltip
 import com.mobixournal.desktop.tools.LineStylePicker
 import com.mobixournal.desktop.tools.glassSurface
@@ -58,6 +62,9 @@ internal fun BarButton(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val currentOnClick by rememberUpdatedState(onClick)
     val fill = when {
         active -> DesktopTheme.activeSlot
@@ -77,7 +84,8 @@ internal fun BarButton(
                 .clip(DesktopTheme.controlShape)
                 .background(fill, DesktopTheme.controlShape)
                 .border(1.dp, borderColor, DesktopTheme.controlShape)
-                .focusable(enabled)
+                .desktopFocusRing(focused, DesktopTheme.controlShape, enabled = enabled)
+                .onFocusChanged { WindowKeys.focusControl(owner, it.isFocused) }
                 .semantics {
                     contentDescription = tooltip
                     if (!enabled) disabled()

@@ -17,8 +17,6 @@ import com.mobixournal.desktop.sheet.rememberSelectionTap
 import com.mobixournal.design.DesignTokens
 import com.mobixournal.render.OutlineEdits
 
-import com.mobixournal.desktop.tools.heavyListSectionTransform
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -252,12 +250,8 @@ private fun SidebarBody(
             onManagePages = onManagePages,
             onView = { tab.contentsView = it },
         )
-        AnimatedContent(
-            targetState = tab.contentsView,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = { heavyListSectionTransform() },
-        ) { view ->
-            when (view) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab.contentsView) {
                 DesktopSidebarView.CONTENTS -> ContentsPanel(
                     tab = tab,
                     onSelectPage = onSelectPage,

@@ -59,7 +59,7 @@ internal fun DesktopSlider(
     var hovered by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
 
     fun normalize(raw: Float): Float {
         val clamped = raw.coerceIn(range.start, range.endInclusive)
@@ -85,7 +85,7 @@ internal fun DesktopSlider(
             .focusable(enabled)
             .onFocusChanged {
                 focused = it.isFocused
-                WindowKeys.focusControl(owner, it.isFocused)
+                WindowKeys.focusNavigation(owner, it.isFocused)
             }
             .onPointerEvent(PointerEventType.Enter) { hovered = true }
             .onPointerEvent(PointerEventType.Exit) { hovered = false }

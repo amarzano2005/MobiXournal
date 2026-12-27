@@ -7,10 +7,8 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.shell.WindowKeys
 
-import com.mobixournal.desktop.tools.SmoothHorizontalExpandVisibility
-import com.mobixournal.desktop.tools.desktopStateTween
-import com.mobixournal.desktop.tools.smoothContentSize
-import androidx.compose.animation.animateColorAsState
+import com.mobixournal.desktop.tools.desktopSurfaceFade
+import com.mobixournal.desktop.tools.glassSurface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -172,9 +170,9 @@ internal fun PdfAnnotationEditBar(
         Row(
             modifier
                 .then(barrier)
+                .desktopSurfaceFade()
                 .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
                 .blockPassThrough()
-                .smoothContentSize()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -285,9 +283,9 @@ private fun PdfTextCopyBarRow(
     Row(
         modifier
             .then(barrier)
+            .desktopSurfaceFade()
             .glassSurface(cornerRadius = DesktopTheme.surfaceRadius)
             .blockPassThrough()
-            .smoothContentSize()
             .horizontalScroll(rememberScrollState())
             .semantics {
                 customActions = listOf(
@@ -297,7 +295,7 @@ private fun PdfTextCopyBarRow(
                     },
                 )
             }
-            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .onFocusChanged { onFocusChanged(it.hasFocus) }
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),

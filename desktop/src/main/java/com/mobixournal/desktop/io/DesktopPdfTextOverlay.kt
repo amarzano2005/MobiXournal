@@ -206,6 +206,7 @@ private fun HandleDot(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val keyboard = com.mobixournal.desktop.settings.LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val barrier = pointerBarrier()
@@ -267,7 +268,7 @@ private fun HandleDot(
             drawCircle(color = Color.White, radius = radiusPx + 2f * density, center = Offset(cx, knobCy))
             drawPath(path = cusp, color = DesktopTheme.accent)
             drawCircle(color = DesktopTheme.accent, radius = radiusPx, center = Offset(cx, knobCy))
-            if (focused) {
+            if (focused && keyboard) {
                 drawCircle(
                     color = DesktopTheme.accent,
                     radius = radiusPx + 6f * density,

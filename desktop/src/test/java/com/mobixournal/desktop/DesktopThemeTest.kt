@@ -122,6 +122,9 @@ class DesktopThemeTest {
         assertEquals(DesignTokens.SectionMotion.COLLAPSE_MS, number("collapseMs").toInt())
         assertEquals(DesignTokens.SectionMotion.FADE_IN_MS, number("sectionFadeInMs").toInt())
         assertEquals(DesignTokens.SectionMotion.FADE_OUT_MS, number("sectionFadeOutMs").toInt())
+        assertEquals(DesignTokens.DesktopMotion.FADE_IN_MS, number("desktopFadeInMs").toInt())
+        assertEquals(DesignTokens.DesktopMotion.FADE_OUT_MS, number("desktopFadeOutMs").toInt())
+        assertEquals(DesignTokens.DesktopMotion.EXIT_HOLD_MS, number("desktopExitHoldMs").toInt())
 
         // The glass' arrival: the same numbers the tablet's panels move by.
         assertEquals(DesignTokens.GlassMotion.START_SCALE, number("startScale").toFloat(), 1e-4f)

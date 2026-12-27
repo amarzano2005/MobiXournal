@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.GlassPresence
+import com.mobixournal.desktop.tools.desktopSurfaceFade
+import com.mobixournal.desktop.tools.rememberClosingValue
 import kotlinx.coroutines.delay
 
 /** Transient UI state for [DialHudOverlay]; idle when [reading] is null (`0 paints/s`). */
@@ -44,50 +46,57 @@ internal class DialHudState {
  */
 @Composable
 internal fun BoxScope.DialHudOverlay(hud: DialHudState?) {
-    val current = hud?.reading ?: return
-    LaunchedEffect(current.revision) {
-        delay(HUD_TIMEOUT_MS)
-        hud.clear()
-    }
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = 14.dp)
-            .clip(shape)
-            .background(DesktopTheme.glass, shape)
-            .border(1.dp, DesktopTheme.hairline, shape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (current.widthDotPt != null) {
-            val dotDp = (current.widthDotPt * 1.4f + 3f).coerceIn(4f, 14f).dp
-            Box(
-                modifier = Modifier
-                    .size(dotDp)
-                    .clip(CircleShape)
-                    .background(DesktopTheme.ink, CircleShape),
-            )
+    val active = hud?.reading
+    LaunchedEffect(active?.revision) {
+        if (active != null) {
+            delay(HUD_TIMEOUT_MS)
+            hud.clear()
         }
-        Text(
-            text = current.title,
-            color = DesktopTheme.ink,
-            style = DesktopTheme.label,
-            maxLines = 1,
-        )
-        if (!current.detail.isNullOrBlank()) {
+    }
+    val shown = rememberClosingValue(active)
+    GlassPresence(visible = active != null) {
+        val current = shown ?: return@GlassPresence
+        val shape = DesktopTheme.controlShape
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp)
+                .desktopSurfaceFade()
+                .clip(shape)
+                .background(DesktopTheme.glass, shape)
+                .border(1.dp, DesktopTheme.hairline, shape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (current.widthDotPt != null) {
+                val dotDp = (current.widthDotPt * 1.4f + 3f).coerceIn(4f, 14f).dp
+                Box(
+                    modifier = Modifier
+                        .size(dotDp)
+                        .clip(CircleShape)
+                        .background(DesktopTheme.ink, CircleShape),
+                )
+            }
             Text(
-                text = "·",
-                color = DesktopTheme.inkMuted,
-                style = DesktopTheme.label,
-            )
-            Text(
-                text = current.detail,
-                color = DesktopTheme.inkSecondary,
+                text = current.title,
+                color = DesktopTheme.ink,
                 style = DesktopTheme.label,
                 maxLines = 1,
             )
+            if (!current.detail.isNullOrBlank()) {
+                Text(
+                    text = "·",
+                    color = DesktopTheme.inkMuted,
+                    style = DesktopTheme.label,
+                )
+                Text(
+                    text = current.detail,
+                    color = DesktopTheme.inkSecondary,
+                    style = DesktopTheme.label,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

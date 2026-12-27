@@ -1,11 +1,11 @@
 package com.mobixournal.desktop.io
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,9 +42,8 @@ import com.mobixournal.desktop.glyphs.drawChromeGlyph
 import com.mobixournal.desktop.glyphs.drawToolGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.LocalKeyboardFocusVisible
+import com.mobixournal.desktop.settings.desktopFocusRing
 import com.mobixournal.desktop.tools.DesktopTooltip
-import com.mobixournal.desktop.tools.SmoothHorizontalExpandVisibility
-import com.mobixournal.desktop.tools.desktopStateTween
 import com.mobixournal.desktop.tools.hoverFill
 import com.mobixournal.render.PdfAnnotationKind
 
@@ -70,18 +69,12 @@ internal fun StyleSlot(
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
-    val bg by animateColorAsState(
-        targetValue = if (selected) DesktopTheme.activeSlot else Color.Transparent,
-        animationSpec = desktopStateTween(),
-    )
-    val tint by animateColorAsState(
-        targetValue = when {
-            !enabled -> DesktopTheme.ink.copy(alpha = 0.40f)
-            selected -> DesktopTheme.accent
-            else -> DesktopTheme.ink
-        },
-        animationSpec = desktopStateTween(),
-    )
+    val bg = if (selected) DesktopTheme.activeSlot else Color.Transparent
+    val tint = when {
+        !enabled -> DesktopTheme.ink.copy(alpha = 0.40f)
+        selected -> DesktopTheme.accent
+        else -> DesktopTheme.ink
+    }
     Box {
         Box(
             modifier = Modifier
@@ -139,14 +132,8 @@ internal fun ActiveColourDotTrigger(
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
-    val ring by animateColorAsState(
-        targetValue = if (expanded || showFocus) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = desktopStateTween(),
-    )
-    val dotColor by animateColorAsState(
-        targetValue = Color(argb).copy(alpha = if (enabled) 1f else 0.40f),
-        animationSpec = desktopStateTween(),
-    )
+    val ring = if (expanded || showFocus) DesktopTheme.accent else DesktopTheme.hairline
+    val dotColor = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
     Box {
         Box(
             modifier = Modifier
@@ -192,7 +179,7 @@ internal fun ExpandableQuickColourDrawer(
     blockedReason: String?,
     onPickColour: (Int) -> Unit,
 ) {
-    SmoothHorizontalExpandVisibility(visible = visible) {
+    if (visible) {
         Row(
             modifier = Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -227,10 +214,7 @@ private fun QuickColourDot(
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
     val name = quickColourName(argb)
-    val ring by animateColorAsState(
-        targetValue = if (selected || showFocus) DesktopTheme.accent else DesktopTheme.hairline,
-        animationSpec = desktopStateTween(),
-    )
+    val ring = if (selected || showFocus) DesktopTheme.accent else DesktopTheme.hairline
     val ink = Color(argb).copy(alpha = if (enabled) 1f else 0.40f)
     Box {
         Box(
@@ -293,12 +277,14 @@ internal fun IconAction(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
     Box {
         Box(
             modifier = Modifier
                 .size(PDF_BAR_BUTTON_SIZE)
                 .clip(DesktopTheme.controlShape)
                 .hoverFill(DesktopTheme.controlShape)
+                .desktopFocusRing(focused, DesktopTheme.controlShape, enabled = enabled)
                 .semantics {
                     contentDescription = description
                     if (!enabled) disabled()

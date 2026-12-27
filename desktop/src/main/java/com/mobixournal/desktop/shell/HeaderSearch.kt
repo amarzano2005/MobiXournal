@@ -13,6 +13,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +56,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
@@ -252,11 +255,8 @@ internal fun TitleBarSearchField(
             .background(DesktopTheme.panelField, DesktopTheme.controlShape)
             .border(1.dp, borderColor, DesktopTheme.controlShape)
             .pointerHoverIcon(PointerIcon.Text)
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                onClick = { runCatching { focus.requestFocus() } },
-            )
+            .hoverable(interactions)
+            .pointerInput(focus) { detectTapGestures { runCatching { focus.requestFocus() } } }
             .padding(start = 7.dp, end = if (active) 3.dp else 7.dp)
             .semantics { contentDescription = "Find in document" },
         verticalAlignment = Alignment.CenterVertically,

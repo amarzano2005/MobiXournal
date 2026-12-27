@@ -2,6 +2,7 @@ package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.ClampedPopupPositionProvider
 import com.mobixournal.desktop.tools.DESKTOP_POPUP_MARGIN
 import com.mobixournal.desktop.tools.DesktopComboMenu
@@ -15,7 +16,7 @@ import com.mobixournal.desktop.tools.hoverFill
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +52,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -146,6 +149,8 @@ private fun SettingsSelectCapsule(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusNavigation(owner, false) } }
     val fill = when {
         open || pressed -> DesktopTheme.controlPressed
         hovered -> DesktopTheme.controlHover
@@ -165,8 +170,10 @@ private fun SettingsSelectCapsule(
                     Modifier.border(1.dp, borderColor, DesktopTheme.controlShape)
                 },
             )
-            .focusable()
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                WindowKeys.focusNavigation(owner, it.isFocused)
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
@@ -176,7 +183,12 @@ private fun SettingsSelectCapsule(
                     else -> false
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { onToggle() } }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.DropdownList,
+                onClick = onToggle,
+            )
             .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

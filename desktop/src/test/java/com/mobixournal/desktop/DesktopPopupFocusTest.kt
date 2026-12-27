@@ -25,10 +25,8 @@ import org.junit.Test
  * window rather than popups, so they keep their own focus. This test fails the build if a new `Popup` is
  * added without it, which is the only way that rule stays true as the strips grow.
  *
- * The **hamburger menu** is the one exception ([MenuSurface]): its Pen block names a preset in a field of
- * its own, and a popup that never takes the keyboard is a popup whose field is a picture of one. It is a
- * deliberate click that opens it, and the shortcuts going quiet while a menu is up is what a menu means —
- * so the exception is written down here rather than left to be re-discovered by a reader who cannot type.
+ * deliberate click that opens them, and shortcuts pause while a focusable popup menu is up (tracked
+ * automatically via `WindowKeys.enterPopupMenu()` / `exitPopupMenu()` inside `GlassPopup`).
  */
 class DesktopPopupFocusTest {
 
@@ -88,9 +86,25 @@ class DesktopPopupFocusTest {
         assertFalse("root shell handler and window focus listener dismiss it cleanly", NonModalMenuSurface.dismissOnClickOutside)
     }
 
-    /** And the menu's surface: the keyboard, because the Pen block names a preset in a field of its own. */
+    /** Focusable popup menus suspend `WindowKeys` dispatch while open and restore it on close. */
     @Test
-    fun `the hamburger menu takes the keyboard for its name field`() {
+    fun `focusable popup menus suspend and restore WindowKeys dispatch`() {
+        val prev = com.mobixournal.desktop.shell.WindowKeys.onKey
+        try {
+            com.mobixournal.desktop.shell.WindowKeys.onKey = { true }
+            assertFalse("starts inactive", com.mobixournal.desktop.shell.WindowKeys.isPopupMenuOpen)
+            com.mobixournal.desktop.shell.WindowKeys.enterPopupMenu()
+            assertTrue("active while menu popup is open", com.mobixournal.desktop.shell.WindowKeys.isPopupMenuOpen)
+            com.mobixournal.desktop.shell.WindowKeys.exitPopupMenu()
+            assertFalse("restored when menu popup closes", com.mobixournal.desktop.shell.WindowKeys.isPopupMenuOpen)
+        } finally {
+            com.mobixournal.desktop.shell.WindowKeys.onKey = prev
+        }
+    }
+
+    /** And [MenuSurface] stays focusable so combos, context menus, and flyout search fields accept input. */
+    @Test
+    fun `the menu surface takes the keyboard for interactive popups`() {
         assertTrue("a field in it must be typeable", MenuSurface.focusable)
         assertTrue("a click outside closes it", MenuSurface.dismissOnClickOutside)
     }

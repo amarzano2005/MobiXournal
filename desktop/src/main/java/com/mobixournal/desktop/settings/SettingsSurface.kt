@@ -1,6 +1,5 @@
 package com.mobixournal.desktop.settings
 
-import com.mobixournal.design.DesignTokens
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.DesktopSettingsGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
@@ -13,15 +12,13 @@ import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.LocalGlassClosing
 import com.mobixournal.desktop.tools.PointerOwnership
 import com.mobixournal.desktop.tools.bandDivider
-import com.mobixournal.desktop.tools.glassSpring
+import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.glassSurface
-import com.mobixournal.desktop.tools.smoothSectionTransform
+import com.mobixournal.desktop.tools.rememberDesktopScrimAlpha
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +86,11 @@ internal fun SettingsSurface(
     LaunchedEffect(Unit) { policy.resetPanelOffset() }
     val help = remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
+    val modalFocus = remember { FocusRequester() }
+    val closing = LocalGlassClosing.current
+    val modalToken = rememberModalRegistration(active = !closing)
+    val isTop = DesktopModalGuard.isTop(modalToken)
+    LaunchedEffect(isTop) { if (isTop) runCatching { modalFocus.requestFocus() } }
 
     BoxWithConstraints(
         modifier
@@ -116,13 +118,7 @@ internal fun SettingsSurface(
             val clampedY = (policy.panelDy + dragY).coerceIn(-roomY, roomY) - policy.panelDy
             policy.dragPanel(clampedX, clampedY)
         }
-        val closing = LocalGlassClosing.current
-        val scrimAlpha by animateFloatAsState(
-            targetValue = if (closing) 0f else 1f,
-            animationSpec = tween(
-                if (closing) DesignTokens.GlassMotion.DIALOG_FADE_OUT_MS else DesignTokens.GlassMotion.DIALOG_FADE_IN_MS,
-            ),
-        )
+        val scrimAlpha = rememberDesktopScrimAlpha(closing)
         Box(
             Modifier
                 .fillMaxSize()
@@ -134,7 +130,9 @@ internal fun SettingsSurface(
                 .offset { IntOffset(dx.roundToInt(), dy.roundToInt()) }
                 .width(panelWidth)
                 .height(panelHeight)
-                .glassSpring(role = DesignTokens.GlassMotion.SurfaceRole.DIALOG)
+                .desktopModalContainer(modalFocus, isTop)
+                .focusable()
+                .desktopSurfaceFade()
                 .glassSurface(fill = DesktopTheme.settingsPanel)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .pointerHoverIcon(PointerIcon.Default),
@@ -189,14 +187,7 @@ private fun SettingsModalBody(
                     if (searching) {
                         SettingsSearchResults(policy, palette, highlighterPalette, tablet)
                     } else {
-                        AnimatedContent(
-                            targetState = policy.shownSection,
-                            transitionSpec = { smoothSectionTransform(animateSize = false) },
-                        ) { section ->
-                            Column(Modifier.fillMaxWidth()) {
-                                DesktopSettingPage(policy, palette, highlighterPalette, section, tablet = tablet)
-                            }
-                        }
+                        DesktopSettingPage(policy, palette, highlighterPalette, policy.shownSection, tablet = tablet)
                     }
                 }
             }

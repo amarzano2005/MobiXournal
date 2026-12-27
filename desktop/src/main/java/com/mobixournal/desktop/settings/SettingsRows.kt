@@ -2,6 +2,7 @@ package com.mobixournal.desktop.settings
 
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
+import com.mobixournal.desktop.shell.WindowKeys
 import com.mobixournal.desktop.tools.DesktopButton
 import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopTextAction
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -630,6 +632,8 @@ private fun StepButton(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
     val fill = when {
         !enabled -> DesktopTheme.control.copy(alpha = 0.45f)
         pressed -> DesktopTheme.controlPressed
@@ -646,8 +650,10 @@ private fun StepButton(
                 color = if (focused && keyboard && enabled) DesktopTheme.accent else DesktopTheme.border,
                 shape = PropertyControlShape,
             )
-            .focusable(enabled)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                WindowKeys.focusControl(owner, it.isFocused)
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || !enabled) return@onPreviewKeyEvent false
                 if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) {

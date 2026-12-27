@@ -12,17 +12,20 @@ import com.mobixournal.desktop.io.ExportWorker
 import com.mobixournal.desktop.io.ImportPdfDialog
 import com.mobixournal.desktop.io.ImportPdfHost
 import com.mobixournal.desktop.io.OpenFailureCard
+import com.mobixournal.desktop.settings.DesktopModalGuard
 import com.mobixournal.desktop.settings.DesktopTheme
 import com.mobixournal.desktop.settings.DesktopUpdatesHost
 import com.mobixournal.desktop.settings.FirstRunFormatHost
 import com.mobixournal.desktop.settings.LocalDesktopFocusVisibility
 import com.mobixournal.desktop.settings.SettingsSurface
+import com.mobixournal.desktop.settings.desktopFocusTrapLayer
 import com.mobixournal.desktop.tools.CloseDialogHost
 import com.mobixournal.desktop.tools.ColourPanelHost
 import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.GlassPresence
 import com.mobixournal.desktop.tools.ScaleneTrapezoidDialog
 import com.mobixournal.desktop.tools.ScaleneTriangleDialog
+import com.mobixournal.desktop.tools.rememberClosingValue
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -135,7 +138,7 @@ internal fun DesktopShell(
                 }
             },
     ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().desktopFocusTrapLayer(blocked = DesktopModalGuard.isActive)) {
         ShellUnifiedMenuBar(
             state = state,
             tablet = tablet,
@@ -202,20 +205,38 @@ internal fun DesktopShell(
             onCommand = { state.apply(it) },
         )
     }
-    GlassPresence(state.prefs.open) {
-        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
-    }
-    FigureDialogHost(state)
+    ShellModalOverlays(state, tablet)
     }
     }
 }
 
+/** Root-mounted modals and drag overlay so every scrim covers the entire window chrome. */
+@Composable
+private fun BoxScope.ShellModalOverlays(state: DesktopShellState, tablet: DesktopTablet?) {
+    ColourPanelHost(state)
+    PageSetupHost(state)
+    PenParametersHost(state)
+    ImportPdfHost(state)
+    ExportPdfHost()
+    ExportAsHost(
+        state = state,
+        onPng = { exportPages("Export the pages as PNG into a folder") { folder -> ExportRequest.Png(folder) } },
+        onSvg = { exportPages("Export the pages as SVG into a folder") { folder -> ExportRequest.Svg(folder) } },
+    )
+    FirstRunFormatHost(state.prefs)
+    DesktopUpdatesHost()
+    PageRangeHost(state)
+    LayerRenameHost(state)
+    CloseDialogHost(state)
+    GlassPresence(state.prefs.open) {
+        SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
+    }
+    FigureDialogHost(state)
+    DragHoverOverlay(state.isDragHovering)
+}
+
 /**
- * The document's own half: the notice when nothing is open, the workspace when something is, and the
- * floating surfaces the window raises over the page.
- *
- * Apart from [DesktopShell] so the Settings branch is one `if` at the top rather than a condition threaded
- * through every card the page can raise (`SourceStructureTest` keeps both files inside the budget).
+ * The document's own half: the notice when nothing is open, and the workspace when something is.
  */
 @Composable
 private fun BoxScope.WorkspaceBody(
@@ -225,24 +246,16 @@ private fun BoxScope.WorkspaceBody(
     onImportPdf: () -> Unit,
 ) {
     val tab = state.active
-    // Whichever of the two owns the window **arrives** rather than replaces: opening a document springs
-    // the page in, and closing the last one springs the entry screen back, because a cut between the two
-    // read as the window having been reloaded.
     ScreenEntrance(key = tab == null) {
         when {
-            // With nothing open the notice owns the window; with a document open the card floats over it
-            // instead, so an unopenable file cannot hide the one you were reading.
             tab == null && state.failure != null -> Notice(state.failure!!.title, state.failure!!.detail)
-            // Nothing open is the window's **entry screen**: a sheet to start, the Open command, and the
-            // notebooks opened lately ([EntryScreen]).
             tab == null -> EntryScreen(state, onOpen, onImportPdf)
-            // The strips in their lanes, the sidebar and the page: `DesktopWorkspace.kt`.
             else -> PageWorkspace(state, tab, tablet)
         }
     }
-    // The header Save button already shows a spinning arc (`drawSavingArc`) while saving.
-    if (tab != null) {
-        state.failure?.let { reported ->
+    val failure = rememberClosingValue(state.failure)
+    GlassPresence(tab != null && state.failure != null) {
+        failure?.let { reported ->
             OpenFailureCard(
                 failure = reported,
                 onDismiss = { state.dismissFailure() },
@@ -250,27 +263,6 @@ private fun BoxScope.WorkspaceBody(
             )
         }
     }
-    ColourPanelHost(state)
-    PageSetupHost(state)
-    PenParametersHost(state)
-    ImportPdfHost(state)
-    // **Export PDF**'s question: which pages, asked before the system's destination picker opens.
-    ExportPdfHost()
-    // The menu's **Export As** card: the same three commands its answers name, run through the worker.
-    ExportAsHost(
-        state = state,
-        onPng = { exportPages("Export the pages as PNG into a folder") { folder -> ExportRequest.Png(folder) } },
-        onSvg = { exportPages("Export the pages as SVG into a folder") { folder -> ExportRequest.Svg(folder) } },
-    )
-    FirstRunFormatHost(state.prefs)
-    // The launch check's answer, and the door out for a newer MSI: hosted by the shell, not by the settings
-    // panel, because it arrives whether or not the reader is looking at Settings (`docs/updates.md`).
-    DesktopUpdatesHost()
-    PageRangeHost(state)
-    // The rename card: the layer menu's one question that needs the keyboard.
-    LayerRenameHost(state)
-    CloseDialogHost(state)
-    DragHoverOverlay(state.isDragHovering)
 }
 
 /** Hosts interactive angle customization dialogs for scalene figures. */
@@ -278,8 +270,9 @@ private fun BoxScope.WorkspaceBody(
 private fun BoxScope.FigureDialogHost(state: DesktopShellState) {
     val figures = state.prefs.figures
     val editing = figures.editingFigure
+    val shownEditing = rememberClosingValue(editing)
     GlassPresence(visible = editing != null) {
-        when (editing) {
+        when (shownEditing) {
             DesktopTool.TRIANGLE -> {
                 val shape = figures.shape
                 ScaleneTriangleDialog(

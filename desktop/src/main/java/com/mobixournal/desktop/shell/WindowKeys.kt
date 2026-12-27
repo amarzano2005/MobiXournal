@@ -26,8 +26,19 @@ internal object WindowKeys {
     /** The shell's answer, installed while the window is composed; null in a test with no window. */
     var onKey: ((KeyEvent) -> Boolean)? = null
 
-    /** True while the hamburger menu is open — the one popup whose field needs the keys for itself. */
+    /** True while the legacy hamburger menu is open — kept alongside [popupMenuDepth]. */
     var menuOpen: Boolean = false
+
+    private var popupMenuDepth: Int = 0
+
+    internal fun enterPopupMenu() = synchronized(this) { popupMenuDepth++ }
+
+    internal fun exitPopupMenu() = synchronized(this) {
+        popupMenuDepth = (popupMenuDepth - 1).coerceAtLeast(0)
+    }
+
+    internal val isPopupMenuOpen: Boolean
+        get() = synchronized(this) { menuOpen || popupMenuDepth > 0 }
 
     /** True while the classic menu bar is armed or has a dropdown open. */
     var menuBarActive: Boolean = false
@@ -74,7 +85,7 @@ internal object WindowKeys {
 
     /** True when the shell took the key, which is what makes the window consume it. */
     fun handle(event: KeyEvent): Boolean {
-        if (menuOpen) return false
+        if (isPopupMenuOpen) return false
         // A field being typed in takes the key as a character. Without this the window read a letter as a
         // tool's accelerator, and picking a tool drops the selection — which closed the lane mid-value, so a
         // cell could not be filled at all. A release is still forwarded, so a held modifier cannot stay down.
