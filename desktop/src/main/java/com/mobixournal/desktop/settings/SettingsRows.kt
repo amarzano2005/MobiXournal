@@ -235,11 +235,10 @@ internal fun SettingsCheckRow(
             searchQuery.trim().lowercase().split(Regex("\\s+")).all { it in haystack }
         }
     }
-    Row(
+    Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 34.dp)
-            .alpha(if (enabled) 1f else 0.5f)
             .background(
                 if (searchHit) DesktopTheme.activeSlot.copy(alpha = 0.35f) else Color.Transparent,
                 PropertyControlShape,
@@ -254,33 +253,40 @@ internal fun SettingsCheckRow(
                     )
                 }
             }
-            .border(1.dp, if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
-            .onFocusChanged { focused = it.isFocused }
-            .reportHelp(note)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = { currentChange.value(it) },
-            )
-            .padding(horizontal = ROW_INSET, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = ROW_INSET, vertical = 2.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        PropertyCheckmark(checked, hovered = (hovered || pressed) && enabled)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-            if (!note.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    note,
-                    color = DesktopTheme.inkMuted,
-                    style = DesktopTheme.label,
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        Row(
+            Modifier
+                .alpha(if (enabled) 1f else 0.5f)
+                .border(1.dp, if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent, PropertyControlShape)
+                .onFocusChanged { focused = it.isFocused }
+                .reportHelp(note)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = { currentChange.value(it) },
                 )
+                .padding(horizontal = 2.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PropertyCheckmark(checked, hovered = (hovered || pressed) && enabled)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+                if (!note.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        note,
+                        color = DesktopTheme.inkMuted,
+                        style = DesktopTheme.label,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-checkbox-bounds-and-close-dialog"
+title = "Tighten checkbox hit areas and reorder CloseConfirmDialog"
+description = "DesktopButtons.kt, SettingsRows.kt, PropertyControls.kt, InspectorControls.kt: wrapped checkbox/radio rows in full-width Alignment.CenterStart Box so toggleable/selectable hover and click bounds hug the indicator and label tightly instead of lighting up across empty trailing space (SettingsCheckRow keeps search-hit highlight on outer Box). DesktopTheme.kt: added dangerFill (DesignTokens.DANGER_LIGHT_RGB #B3261E). DesktopButtons.kt: updated DestructiveFilled to use dangerFill with onAccent ink and bevel. CloseDialog.kt: Cancel on the left, crimson Discard beside Save on the right. Updated PropertyControlsTest.kt (verifies clicking label toggles and clicking empty trailing space does not), docs/interface-contract.md, docs/desktop-settings.md. Verified: targeted :desktop:test green, 146/146 guards green, inspected p55-close-dialog-dark.png and p55-close-dialog-light.png."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: Classic GTK3 raised bevel buttons; tokens: DesktopTheme.dangerFill, onAccent, controlShape, accent; states: tight checkbox/radio hover strictly on indicator+label, rest/hover/pressed DestructiveFilled; copy: existing US English labels; docs: interface-contract.md, desktop-settings.md; tests: PropertyControlsTest, DesktopPhase55RenderTest, and 146/146 guards green."
+
+[[task]]
 id = "desktop-menu-a1-titlebar-and-page-setup"
 title = "Unify desktop menus (A1), clean title bar (T1), and compact Page setup"
 description = "DesktopMenu.kt, DesktopMenuBar.kt, TabContextMenu.kt, ToolGroupPicker.kt, DesktopToolbarPickers.kt, DesktopToolbarInk.kt, TextFormattingFlyouts.kt, LayersPanel.kt: universal A1 list-menu rule (4 dp inset, 4 dp row radius, neutral hoverSlot, clean accent active state without steel boxes, inkMuted shortcuts). DesktopMenuBar.kt: removed redundant centered title text (T1) while preserving Main.kt Window title for Windows taskbar/Alt+Tab. PageSetup.kt, PageSetupFormat.kt, DesktopPageSettingsStudio.kt, DesktopSpinBox.kt: compact Classic GTK3 Page setup modal and Preferences > Page & Paper with recessed live preview well, Portrait/Landscape segmented toggle, intrinsic-width Format/Unit comboboxes and W/H/Rule-spacing spin boxes (3 dp suffix gap), 18 dp square 4 dp paper tint swatches with tint name, single-line Cornell checkbox, and Quick-size step spin box; removed bottom empty scroll void. Extracted helpers to satisfy SourceStructureTest <=100-line function ceiling. Updated DesktopShapeFeedbackTest (added A1 list-menu guard, dropped DesktopMenu RectangleShape exemption), DesktopTextFeedbackContractTest, DesktopMenuTest, DesktopTabContextMenuTest, DesktopMenuBarTest, DesktopLayersTest, DesktopPageSetupTest, interface-contract.md, desktop-settings.md, pages-and-paper.md. Verified: full :desktop:test green, targeted re-run green after 2 dp spinbox suffix polish & test pixel update, :app:testGithubDebugUnitTest guards green (146/146). Note: MobiXournal.exe was running (PID 2636/17596), so :desktop:createDistributable refresh is deferred until the user closes the running app."

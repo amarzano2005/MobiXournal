@@ -194,53 +194,54 @@ private fun DialogOptionRow(
     val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 28.dp)
-            .clip(DesktopTheme.controlShape)
-            .border(
-                1.dp,
-                if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent,
-                DesktopTheme.controlShape,
-            )
-            .onFocusChanged {
-                focused = it.isFocused
-                WindowKeys.focusNavigation(owner, it.isFocused)
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier
+                .heightIn(min = 28.dp)
+                .clip(DesktopTheme.controlShape)
+                .border(
+                    1.dp,
+                    if (focused && keyboard && enabled) DesktopTheme.accent else Color.Transparent,
+                    DesktopTheme.controlShape,
+                )
+                .onFocusChanged {
+                    focused = it.isFocused
+                    WindowKeys.focusNavigation(owner, it.isFocused)
+                }
+                .then(
+                    if (radio) {
+                        Modifier.selectable(
+                            selected = picked,
+                            interactionSource = interactions,
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.RadioButton,
+                            onClick = onAnswer,
+                        )
+                    } else {
+                        Modifier.toggleable(
+                            value = picked,
+                            interactionSource = interactions,
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.Checkbox,
+                            onValueChange = { onAnswer() },
+                        )
+                    },
+                )
+                .semantics(mergeDescendants = true) {
+                    contentDescription = if (note == null) label else "$label. $note"
+                }
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OptionMark(picked = picked, radio = radio, hovered = enabled && (hovered || pressed))
+            Spacer(Modifier.width(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+                if (note != null) Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
             }
-            .then(
-                if (radio) {
-                    Modifier.selectable(
-                        selected = picked,
-                        interactionSource = interactions,
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.RadioButton,
-                        onClick = onAnswer,
-                    )
-                } else {
-                    Modifier.toggleable(
-                        value = picked,
-                        interactionSource = interactions,
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.Checkbox,
-                        onValueChange = { onAnswer() },
-                    )
-                },
-            )
-            .semantics(mergeDescendants = true) {
-                contentDescription = if (note == null) label else "$label. $note"
-            }
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OptionMark(picked = picked, radio = radio, hovered = enabled && (hovered || pressed))
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
-            if (note != null) Text(note, color = DesktopTheme.inkMuted, style = DesktopTheme.label)
         }
     }
 }
@@ -418,15 +419,15 @@ private fun buttonFace(
             borderWidth = if (border != Color.Transparent) 1.dp else 0.dp
         }
         DesktopButtonVariant.DestructiveFilled -> {
-            val onDanger = if (DesktopTheme.isLight) Color.White else Color.Black
             fill = when {
-                pressed -> lerp(DesktopTheme.danger, onDanger, PRESSED_LIFT)
-                hovered -> lerp(DesktopTheme.danger, onDanger, HOVER_LIFT)
-                else -> DesktopTheme.danger
+                pressed -> lerp(DesktopTheme.dangerFill, DesktopTheme.onAccent, PRESSED_LIFT)
+                hovered -> lerp(DesktopTheme.dangerFill, DesktopTheme.onAccent, HOVER_LIFT)
+                else -> DesktopTheme.dangerFill
             }
-            ink = onDanger
+            ink = DesktopTheme.onAccent
             border = DesktopTheme.border
             borderWidth = 1.dp
+            showBevel = enabled && !pressed
         }
         DesktopButtonVariant.Destructive, DesktopButtonVariant.DestructiveOutline -> {
             val active = hovered || pressed

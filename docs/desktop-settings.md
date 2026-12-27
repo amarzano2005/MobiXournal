@@ -25,7 +25,7 @@ The sidebar (`216 dp`) carries the **search field** (`Ctrl+F` focuses it while P
 
 Every page uses one consistent desktop grammar capped at `660 dp`:
 
-- **Toggles** use left-aligned flat square checkboxes (`SettingsCheckRow`); the whole row is the hit target.
+- **Toggles** use left-aligned flat square checkboxes (`SettingsCheckRow`); only the checkbox and its label/note are interactive (empty trailing space does not hover or toggle).
 - **Short mutually exclusive choices** (2–3 options) use a recessed segmented control (`SettingsSegmentedRow`).
 - **Longer or dynamic lists** use a Classic GTK3 combo box (`SettingsChoiceRow` / `SettingsSelect`).
 - **Numeric ranges** use a compact slider paired with a recessed `58 dp` tabular readout box (`SettingsFullSliderRow`).

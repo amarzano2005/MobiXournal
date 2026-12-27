@@ -372,35 +372,36 @@ internal fun SwitchRow(
     val pressed by interactions.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
     val showFocus = focused && LocalKeyboardFocusVisible.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 28.dp)
-            .border(
-                1.dp,
-                if (showFocus) DesktopTheme.accent else Color.Transparent,
-                DesktopTheme.controlShape,
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier
+                .heightIn(min = 28.dp)
+                .border(
+                    1.dp,
+                    if (showFocus) DesktopTheme.accent else Color.Transparent,
+                    DesktopTheme.controlShape,
+                )
+                .onFocusChanged { focused = it.isFocused }
+                .toggleable(
+                    value = on,
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = onToggle,
+                )
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PropertyCheckmark(on, hovered = hovered || pressed)
+            Spacer(Modifier.width(LANE_CHECK_GAP))
+            Text(
+                text = label,
+                color = DesktopTheme.ink,
+                style = DesktopTheme.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            .onFocusChanged { focused = it.isFocused }
-            .toggleable(
-                value = on,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = onToggle,
-            )
-            .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PropertyCheckmark(on, hovered = hovered || pressed)
-        Spacer(Modifier.width(LANE_CHECK_GAP))
-        Text(
-            text = label,
-            color = DesktopTheme.ink,
-            style = DesktopTheme.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        }
     }
 }
 

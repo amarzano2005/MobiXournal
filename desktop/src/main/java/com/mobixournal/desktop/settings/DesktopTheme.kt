@@ -239,6 +239,9 @@ object DesktopTheme {
     /** Refusal / destructive / recording red. */
     val danger: Color get() = tokenColour(if (light) DesignTokens.DANGER_LIGHT_RGB else DesignTokens.DANGER_DARK_RGB)
 
+    /** Deep crimson fill for solid destructive confirmation buttons (`DestructiveFilled`). */
+    val dangerFill: Color = tokenColour(DesignTokens.DANGER_LIGHT_RGB)
+
     /** Legacy tablet panel corner (kept for compatibility until later phases purge remaining refs). */
     val panelRadius = DesignTokens.PANEL_CORNER_RADIUS_DP.dp
     val panelShape: RoundedCornerShape = RoundedCornerShape(panelRadius)

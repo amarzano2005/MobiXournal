@@ -52,9 +52,9 @@ internal fun CloseConfirmDialog(
         onDismiss = onCancel,
         modifier = modifier,
         footer = {
-            DesktopButton(label = "Discard", variant = DesktopButtonVariant.Destructive, onClick = onDiscard)
-            Spacer(Modifier.weight(1f))
             DesktopButton(label = "Cancel", variant = DesktopButtonVariant.Secondary, onClick = onCancel)
+            Spacer(Modifier.weight(1f))
+            DesktopButton(label = "Discard", variant = DesktopButtonVariant.DestructiveFilled, onClick = onDiscard)
             DesktopButton(label = "Save", variant = DesktopButtonVariant.Primary, onClick = onSave)
         },
     ) {

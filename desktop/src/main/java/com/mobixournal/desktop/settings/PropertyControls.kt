@@ -63,31 +63,32 @@ internal fun PropertyCheckboxRow(label: String, checked: Boolean, onChange: (Boo
     val keyboard = LocalKeyboardFocusVisible.current
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 28.dp)
-            .border(
-                1.dp,
-                if (focused && keyboard) DesktopTheme.accent else Color.Transparent,
-                PropertyControlShape,
-            )
-            .onFocusChanged {
-                focused = it.isFocused
-                WindowKeys.focusControl(owner, focused)
-            }
-            .toggleable(
-                checked,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = onChange,
-            )
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PropertyCheckmark(checked, hovered = hovered || pressed)
-        Spacer(Modifier.width(10.dp))
-        Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier
+                .heightIn(min = 28.dp)
+                .border(
+                    1.dp,
+                    if (focused && keyboard) DesktopTheme.accent else Color.Transparent,
+                    PropertyControlShape,
+                )
+                .onFocusChanged {
+                    focused = it.isFocused
+                    WindowKeys.focusControl(owner, focused)
+                }
+                .toggleable(
+                    checked,
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = onChange,
+                )
+                .padding(horizontal = 2.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PropertyCheckmark(checked, hovered = hovered || pressed)
+            Spacer(Modifier.width(10.dp))
+            Text(label, color = DesktopTheme.ink, style = DesktopTheme.body)
+        }
     }
 }
