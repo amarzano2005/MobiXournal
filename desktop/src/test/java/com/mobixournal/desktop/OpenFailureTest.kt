@@ -1,8 +1,12 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.of
+import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.DocumentLoader
+import com.mobixournal.desktop.io.OpenFailure
 import com.mobixournal.desktop.io.describeOpenFailure
+import com.mobixournal.format.mobix.AtomicPublish
+import com.mobixournal.format.mobix.SyntheticNotebook
 
 import java.io.File
 import java.io.FileNotFoundException
@@ -100,5 +104,55 @@ class OpenFailureTest {
     fun `a missing path is handed back for the loader to report`() {
         val missing = File(temp.root, "assente.mobix")
         assertEquals(missing, initialDocument(arrayOf(missing.path)))
+    }
+
+    @Test
+    fun `open failure carries an optional action callback`() {
+        var clicked = 0
+        val failure = OpenFailure("Could not open", "detail", actionLabel = "Restore backup", onAction = { clicked++ })
+        assertEquals("Restore backup", failure.actionLabel)
+        failure.onAction?.invoke()
+        assertEquals(1, clicked)
+    }
+
+    @Test
+    fun `restoreFromBackup restores valid mobix and refuses missing corrupt or unsupported backups`() {
+        val target = File(temp.root, "notes.mobix")
+        SyntheticNotebook.write(target, SyntheticNotebook.pages(1))
+        val goodBytes = target.readBytes()
+        val backup = AtomicPublish.backupFileFor(target)
+
+        assertEquals(null, DesktopSaves.backupOf(target))
+        val missing = runCatching { DesktopSaves.restoreFromBackup(target) }.exceptionOrNull()
+        assertTrue(missing is DesktopSaves.SaveRefused)
+
+        backup.writeBytes(goodBytes)
+        target.writeText("corrupt")
+        assertEquals(backup, DesktopSaves.backupOf(target))
+        DesktopSaves.restoreFromBackup(target)
+        assertTrue(goodBytes.contentEquals(target.readBytes()))
+        assertTrue("backup stays intact", goodBytes.contentEquals(backup.readBytes()))
+
+        backup.writeText("not a notebook")
+        target.writeText("keep-me")
+        val unsupported = runCatching { DesktopSaves.restoreFromBackup(target) }.exceptionOrNull()
+        assertTrue(unsupported is DesktopSaves.SaveRefused)
+        assertEquals("keep-me", target.readText())
+
+        val readOnlyFixture = run {
+            javaClass.classLoader?.getResourceAsStream("fixtures/mobix-v1/13-required-capability-unknown.mobix")
+                ?.use { return@run it.readBytes() }
+            var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+            while (dir != null) {
+                val candidate = File(dir, "mobix-core/src/test/resources/fixtures/mobix-v1/13-required-capability-unknown.mobix")
+                if (candidate.isFile) return@run candidate.readBytes()
+                dir = dir.parentFile
+            }
+            error("missing fixture 13-required-capability-unknown.mobix")
+        }
+        backup.writeBytes(readOnlyFixture)
+        val unwritable = runCatching { DesktopSaves.restoreFromBackup(target) }.exceptionOrNull()
+        assertTrue(unwritable is DesktopSaves.SaveRefused)
+        assertEquals("keep-me", target.readText())
     }
 }

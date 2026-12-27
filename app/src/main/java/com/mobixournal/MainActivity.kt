@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
      * (see [PdfImportPrompt]). Null between imports, so the card is up exactly while a decision is owed.
      */
     internal var pendingPdfImport by mutableStateOf<PdfImportPrompt?>(null)
+    internal val pendingSafRestore = mutableStateOf<SafRestorePrompt?>(null)
 
     /** The file name last chosen in the Save As dialog; reused by plain Save. Per pane. */
     internal var pendingSaveName: String
@@ -464,7 +465,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsState
             XoppTheme(darkTheme = settings.themeMode.isDark(), dynamicColor = settings.dynamicColor) {
-                CompositionLocalProvider(com.mobixournal.ui.LocalShowToast provides ::toast) {
+                CompositionLocalProvider(com.mobixournal.ui.LocalShowToast provides ::toast, com.mobixournal.ui.LocalCompactAssetsAction provides ::compactActiveAssets) {
                     EditorScreen(
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     // The entry screen's own three doors: a blank sheet, the picker, and a card's notebook.
@@ -543,6 +544,7 @@ class MainActivity : ComponentActivity() {
                 )
                 }
                 PendingPdfImportCard()
+                PendingSafRestoreCard()
             }
         }
     }

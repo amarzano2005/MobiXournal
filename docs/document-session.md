@@ -22,8 +22,7 @@ move, and nothing at all for a save, which the Save control's turning arc alread
 
 - **Read** — the bytes come down once into a staging file; sniff/parse/rasterise then work against
   a local file that can be re-read at will. A failed fetch closes the half-built tab and reports it.
-- **Write** — the document is serialised locally *first* and only then pushed out in one pass, so a
-  link that drops mid-encode can't leave a truncated `.xopp` on the far end.
+- **Write** — the document is serialised locally *first*, the existing SAF target is captured by `SafBackupStore` (`filesDir/saf-backups`, max 32) when readable, and only then pushed out in one pass so a link drop cannot leave a truncated file without a validated **Restore backup** option.
 
 Every staging file is allocated by `io/ScratchDir.kt` under a name **no other transfer reuses**, and
 deleted by its caller once read. Since transfers run on worker threads, two of them overlap easily;

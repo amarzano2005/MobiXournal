@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
+import com.mobixournal.format.mobix.CompactionAvailability
 import com.mobixournal.ui.theme.rememberChromeInk
 import java.util.Locale
 
@@ -148,6 +149,8 @@ internal fun DocumentTabView(
                 enabled = !isReadOnly,
                 onClick = onOpenExport,
             )
+            val compact = LocalCompactAssetsBinding.current
+            SheetActionRow(SettingsGlyph.STORAGE.imageVector(), CompactionAvailability.ACTION_LABEL, null, ink, compact.enabled, compact.onClick)
         }
     }
 }

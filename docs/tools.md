@@ -229,11 +229,13 @@ and the monitor a blocked one waits for with its owner. Written in every run, no
 
 ## Mobix corpora
 
-Two generators and two readers, all dependency-free and deterministic (fixed ZIP timestamps, no clock
+Three generators and two readers, all dependency-free and deterministic (fixed ZIP timestamps, no clock
 or locale), so a re-run reproduces the same bytes and a fixture can be reviewed as a diff:
 
 - `scripts/make-mobix-fixtures.py` → the golden v1 corpus under
   `mobix-core/src/test/resources/fixtures/mobix-v1/`, driven by `MobixV1FixturesTest`.
+- `scripts/make-mobix-migration-corpus.py` (`--check`) → the 5-archive v1 migration baseline under
+  `mobix-core/src/test/resources/fixtures/mobix-v1-migration/`, driven by `MobixGoldenMigrationTest`.
 - `scripts/make-mobix-hostile-corpus.py` → the hostile corpus under `…/fixtures/mobix-hostile/`: one file
   per threat in the limits table of [mobix-format.md](mobix-format.md), plus the smallest legal document
   (`MobixHostileCorpusTest`); re-run it after changing a cap, or it stops testing that policy.

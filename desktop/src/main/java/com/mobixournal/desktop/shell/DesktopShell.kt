@@ -528,7 +528,7 @@ class DesktopShellState(
         recovery?.entryFor(file)?.let { pending -> if (adoptRecovered(pending)) return }
         runCatching { DocumentLoader.load(file) }
             .onSuccess { document -> opened(document, file) }
-            .onFailure { failure = describeOpenFailure(it) }
+            .onFailure { failure = openFailureFor(file, it) }
     }
     /** Close the active tab, activating its neighbour. A dirty tab must go through [requestCloseActive]. */
     fun closeActive() = closeActiveTab()

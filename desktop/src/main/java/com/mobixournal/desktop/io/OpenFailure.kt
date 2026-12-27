@@ -19,6 +19,10 @@ data class OpenFailure(
     val title: String,
     /** The sentence under it: why, and what to do. */
     val detail: String,
+    /** Optional recovery button label shown inside [OpenFailureCard]. */
+    val actionLabel: String? = null,
+    /** Optional handler invoked when [actionLabel] is clicked. */
+    val onAction: (() -> Unit)? = null,
 )
 
 /**

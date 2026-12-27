@@ -109,6 +109,9 @@ class DocumentIo(
      */
     private val imageStore = ImageStore(File(cacheDir, IMAGE_DIR))
 
+    /** App-private pre-write recovery backups for SAF `content://` targets (see [SafBackupStore]). */
+    private val safBackups = SafBackupStore(File(filesDir, SafBackupStore.DIR_NAME))
+
     /** Text → PDF, cached in [pdfStore] by content. Null when no font-backed generator was supplied. */
     private val textImport = textPdf?.let { TextImport(pdfStore, it) }
 
@@ -158,6 +161,24 @@ class DocumentIo(
 
     /** Push a finished local [file] out to [uri]. Slow; run it off the UI thread. */
     fun stageOut(file: File, uri: Uri): ReadBack = staging.stageOut(file, uri)
+
+    /** Capture existing bytes at [uri] into app-private storage before a truncating SAF write. */
+    fun captureSafBackup(uri: Uri): File? =
+        safBackups.capture(uri.toString()) { resolver.openInputStream(uri) }
+
+    /** True when a non-empty recovery backup exists for [uri]. */
+    fun hasSafBackup(uri: Uri): Boolean = safBackups.backupFor(uri.toString()) != null
+
+    /** Validate and push the recovery backup for [uri] back out through [stageOut]. */
+    fun restoreSafBackup(uri: Uri): ReadBack =
+        safBackups.restoreTo(uri.toString(), appVersion) { backup -> staging.stageOut(backup, uri) }
+
+    /** Copy a compacted archive into staging and record it as the session source for [documentId]. */
+    fun rememberCompactedCopy(documentId: String, source: File, uri: Uri) {
+        val copy = staging.newFile("compacted")
+        source.copyTo(copy, overwrite = true)
+        openSessions.remember(documentId, copy, uri.toString(), owned = true)
+    }
 
     /**
      * The archive [tab] can be snapshotted **as**: the one it was opened from, while nothing has been

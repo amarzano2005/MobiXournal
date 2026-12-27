@@ -110,7 +110,12 @@ internal fun MainActivity.openDocument(uri: Uri) {
                 }
             }
             .onFailure {
-                toast("Open failed: ${it.message}")
+                val message = "Open failed: ${it.message}"
+                if (io.hasSafBackup(uri)) {
+                    promptSafRestore(uri, "$message. You can restore the recovery backup for this document.")
+                } else {
+                    toast(message)
+                }
                 val idx = targetPane.tabs.tabs.indexOfFirst { t -> t.id == placeholder.id }
                 val wasActive = targetPane.tabs.active?.id == placeholder.id
                 if (idx >= 0) targetPane.tabs.close(idx)

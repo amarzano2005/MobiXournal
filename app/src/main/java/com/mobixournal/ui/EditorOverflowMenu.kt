@@ -263,16 +263,9 @@ internal fun OverflowMenu(
     val isCompact = layout.isCompact
     val sheetFill = rememberPopupPanelColor()
 
-    val closeSheet = {
-        open = false
-        subView = null
-    }
-
+    val closeSheet = { open = false; subView = null }
     Box {
-        OverflowTriggerButton(
-            expanded = open,
-            onClick = { subView = null; open = true },
-        )
+        OverflowTriggerButton(expanded = open, onClick = { subView = null; open = true })
         ToolbarMenu(
             expanded = open,
             onDismissRequest = closeSheet,
@@ -282,6 +275,7 @@ internal fun OverflowMenu(
             motionRole = layout.motionRole,
             modifier = if (isCompact) Modifier.navigationBarsPadding() else Modifier,
         ) {
+            ProvideCompactAssetsBinding(isReadOnly, hasUnsavedChanges, documentFormat, documentTitle, closeSheet) {
             OverflowSheetBody(
                 isCompact = isCompact,
                 isReadOnly = isReadOnly,
@@ -318,6 +312,7 @@ internal fun OverflowMenu(
                 onOpenPenParameters = onOpenPenParameters,
                 onSettings = onSettings,
             )
+            }
         }
     }
 }

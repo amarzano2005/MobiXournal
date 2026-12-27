@@ -3,6 +3,8 @@ package com.mobixournal.desktop.io
 import com.mobixournal.desktop.glyphs.DesktopChromeGlyph
 import com.mobixournal.desktop.glyphs.drawDesktopChromeGlyph
 import com.mobixournal.desktop.settings.DesktopTheme
+import com.mobixournal.desktop.tools.DesktopButton
+import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopIconButton
 import com.mobixournal.desktop.tools.desktopSurfaceFade
 import com.mobixournal.desktop.tools.pointerBarrier
@@ -77,6 +79,16 @@ internal fun OpenFailureCard(failure: OpenFailure, onDismiss: () -> Unit, modifi
                     style = DesktopTheme.body,
                 )
             }
+        }
+        val actionLabel = failure.actionLabel
+        val onAction = failure.onAction
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(10.dp))
+            DesktopButton(
+                label = actionLabel,
+                onClick = onAction,
+                variant = DesktopButtonVariant.Secondary,
+            )
         }
     }
 }

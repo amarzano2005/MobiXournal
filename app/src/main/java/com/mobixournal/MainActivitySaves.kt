@@ -18,6 +18,7 @@ private data class SaveWriteResult(
     val uncompiled: List<com.mobixournal.render.Uncompilable>,
     val readBack: ReadBack,
     val localAudio: Set<String>,
+    val hasBackup: Boolean = false,
 )
 
 /**
@@ -114,11 +115,13 @@ internal fun MainActivity.saveDocument(
         // The take being recorded right now is not bundleable — its file is still growing under the
         // content hash the entry would be named by ([AudioSession.bundleableRecording]).
         val encoded = io.encode(identified, effectivePdf, request.format, uri, images, audio::bundleableRecording)
-        // Prove the bytes before a SAF copy can replace the document; a refusal keeps the original.
+        // Prove the bytes before a SAF copy can replace the document; capture a recovery backup first.
+        var hasBackup = false
         val readBack = try {
             if (request.format == SaveFormat.MOBIX) {
                 com.mobixournal.format.mobix.MobixPublishValidation.validate(encoded.file, BuildConfig.VERSION_NAME)
             }
+            hasBackup = io.captureSafBackup(uri) != null || io.hasSafBackup(uri)
             io.stageOut(encoded.file, uri)
         } finally {
             encoded.file.delete()
@@ -129,20 +132,27 @@ internal fun MainActivity.saveDocument(
         } else {
             emptySet()
         }
-        SaveWriteResult(identified, encoded.uncompiled, readBack, localAudio)
+        SaveWriteResult(identified, encoded.uncompiled, readBack, localAudio, hasBackup)
     }) { result ->
         SaveActivity.end()
         result.onFailure {
             onFailure()
-            toast("Save failed: ${it.message}")
-        }.onSuccess { (identified, uncompiled, readBack, localAudio) ->
+            val message = "Save failed: ${it.message}"
+            if (io.hasSafBackup(uri)) {
+                promptSafRestore(uri, "$message. You can restore the backup saved before this write.")
+            } else {
+                toast(message)
+            }
+        }.onSuccess { (identified, uncompiled, readBack, localAudio, hasBackup) ->
             afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision, quiet, localAudio)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
             // Only a file that reads back **different** is a save that may be incomplete. A provider that
             // will not open the file back (a cloud provider answering from its sync state) says nothing
             // about the bytes — the copy itself threw nothing — so it is not reported, on any save.
             if (readBack == ReadBack.MISMATCH) {
-                toast("The file reads back different from what was saved: the save may be incomplete.")
+                val message = "The file reads back different from what was saved: the save may be incomplete."
+                if (hasBackup) promptSafRestore(uri, "$message You can restore the backup saved before this write.")
+                else toast(message)
             }
         }
     }

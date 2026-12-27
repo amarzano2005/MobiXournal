@@ -8,6 +8,7 @@ import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.DragHoverOverlay
 import com.mobixournal.desktop.io.ExportRequest
+import com.mobixournal.desktop.io.compactActiveTab
 import com.mobixournal.desktop.io.ExportWorker
 import com.mobixournal.desktop.io.ImportPdfDialog
 import com.mobixournal.desktop.io.ImportPdfHost
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -230,13 +232,14 @@ private fun BoxScope.WorkspaceBody(
     val tab = state.active
     ScreenEntrance(key = tab == null) {
         when {
-            tab == null && state.failure != null -> Notice(state.failure!!.title, state.failure!!.detail)
+            tab == null && state.failure != null && state.failure?.actionLabel == null ->
+                Notice(state.failure!!.title, state.failure!!.detail)
             tab == null -> EntryScreen(state, onOpen, onImportPdf)
             else -> PageWorkspace(state, tab, tablet, onSavePicker, onExportPdfPicker)
         }
     }
     val failure = rememberClosingValue(state.failure)
-    GlassPresence(tab != null && state.failure != null) {
+    GlassPresence(state.failure != null && (tab != null || state.failure?.actionLabel != null)) {
         failure?.let { reported ->
             OpenFailureCard(
                 failure = reported,
@@ -328,6 +331,7 @@ private fun ShellUnifiedMenuBar(
     onExportPdfPicker: () -> Unit,
     onExit: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     val menuActions = buildShellMenuBarActions(
         state = state,
         onOpenPicker = onOpenPicker,
@@ -336,6 +340,7 @@ private fun ShellUnifiedMenuBar(
         onExportPdfPicker = onExportPdfPicker,
         onExit = onExit,
         onReconnectTablet = { tablet?.reconnect() },
+        onCompactAssets = { state.compactActiveTab(scope) },
     )
     DesktopMenuBar(
         menuState = menuBarState,
@@ -368,6 +373,7 @@ internal fun buildShellMenuBarActions(
     onExportPdfPicker: () -> Unit,
     onExit: () -> Unit,
     onReconnectTablet: () -> Unit = {},
+    onCompactAssets: () -> Unit = {},
 ): DesktopMenuBarActions {
     val tab = state.active
     val hasDocSelection = tab?.selection != null || tab?.pdfTextSelection != null
@@ -379,6 +385,7 @@ internal fun buildShellMenuBarActions(
         hasTab = tab != null,
         canSave = tab?.canSave == true,
         canExport = canWrite,
+        canCompactAssets = com.mobixournal.desktop.io.DesktopCompaction.canCompact(tab),
         canUndo = tab?.canUndo == true,
         canRedo = tab?.canRedo == true,
         canCutCopy = canCutCopy,
@@ -395,6 +402,7 @@ internal fun buildShellMenuBarActions(
         onImportPdf = onImportPdfPicker,
         onExportPdf = onExportPdfPicker,
         onExportAs = { state.openExportAs() },
+        onCompactAssets = onCompactAssets,
         onCloseTab = { state.apply(ShellCommand.CLOSE_TAB) },
         onSettings = { state.apply(ShellCommand.OPEN_SETTINGS) },
         onExit = onExit,

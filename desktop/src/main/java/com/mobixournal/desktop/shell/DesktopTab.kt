@@ -479,7 +479,7 @@ class DesktopTab(
             format == DesktopSaves.formatOf(document.container)
         val failure = try {
             if (!keepsModel) document.close()
-            replace(staged.temp, target)
+            staged.commit(replace)
             null
         } catch (thrown: Throwable) {
             thrown

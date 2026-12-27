@@ -25,6 +25,78 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-v1-golden-migration-corpus"
+title = "Add deterministic v1 migration golden corpus and identity-migration tests"
+description = "Added dependency-free deterministic scripts/make-mobix-migration-corpus.py (--check mode, fixed ZIP timestamps, Unix create_system, mode 0644) and generated 5 v1 baseline archives, README.md, and checksums.sha256 under mobix-core/src/test/resources/fixtures/mobix-v1-migration/ without altering fixtures/mobix-v1/ or spec/corpus-verdicts.csv. Added MobixGoldenMigrationTest.kt covering checksums, identity 1->1 key-order and content preservation across all 24 fixtures (19 v1 + 5 migration), and a test-local synthetic v1->v2->v1 harness verifying precondition refusal, checkpoint abort, byte-level round-trip, and AtomicPublish.restore recovery while keeping CURRENT_FORMAT_VERSION == 1 and MobixMigrations.steps empty. Fixed capability string syntax and outline target key (page) caught by the test. Updated docs/mobix-schema-spec.md and docs/tools.md."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "migration", "fixtures", "testing"]
+design = "none: test fixture generator, golden archives, and JUnit migration harness with no UI surface"
+
+[[task]]
+id = "shells-explicit-compaction-action"
+title = "Wire explicit Compact unused assets action on Desktop and Android"
+description = "Added shared CompactionAvailability.kt in mobix-core gating saved editable .mobix documents and deterministic byte formatting. Desktop: added DesktopCompaction.kt running MobixCompaction.compact on SAVE_IO under withExclusive, reloading with preserved page/viewport/audioStore, clearing DesktopPdfIndexCache, and reporting via DesktopExportNotice; added File menu item Compact unused assets (SettingsGlyph.STORAGE) below Export As in DesktopMenuBarModel.kt and wired in DesktopShellView.kt. Android: added MainActivityCompaction.kt staging off-thread, planning, compacting scratch, capturing SAF backup before stageOut, remembering compacted session copy, and handling ReadBack.MISMATCH; added CompactionAction.kt (ProvideCompactAssetsBinding / LocalCompactAssetsBinding) keeping EditorScreen.kt untouched at 700 lines and OverflowMenu/DocumentTabView under 100 lines, and rendered the Compact unused assets SheetActionRow in EditorOverflowViews.kt. Added DesktopCompactionTest.kt and CompactionAvailabilityTest.kt; updated docs/desktop-documents.md, docs/chrome.md, and docs/guide-limitations.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["desktop", "android", "mobix", "compaction", "ui"]
+design = "material: Classic GTK3 menu bar item on desktop and overflow Command Sheet action row on Android with SettingsGlyph.STORAGE; states: enabled on saved editable .mobix, disabled on read-only/unsaved/.xopp/.pmobix, busy transfer overlay on Android, no-op notice, and compacted/error feedback; copy: English Compact unused assets, No unused assets to remove., and Save your changes before compacting unused assets."
+
+[[task]]
+id = "mobix-conservative-asset-compaction"
+title = "Add explicit conservative orphan-asset compaction engine in mobix-core"
+description = "Added MobixCompaction.kt in mobix-core with CompactionPlan, CompactionResult, Refused, plan(source, appVersion, caps), and compact(target, appVersion, backup, mover, caps). Validates writability and MobixAssetValidator cleanliness, takes candidates strictly from ORPHAN_ENTRY under assets/, scans opaque regions (manifest/part/outline/canvas extras, RawElement, element and background unknown maps, Background.Solid.preserved, and raw unknown archive entries) for full name, bare filename, or 64-hex digest references, copies non-removed entries verbatim via AtomicPublish.publish with MobixPublishValidation, leaves zero-orphan files untouched without backup, and refuses read-only, newer minAppVersion, .pmobix, and corrupt archives. Added MobixCompactionTest.kt and documented Conservative compaction in docs/mobix-assets.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "assets", "compaction"]
+design = "none: platform-free compaction engine in mobix-core with no UI surface"
+
+[[task]]
+id = "android-saf-recovery-backup-restore"
+title = "Add app-private SAF recovery backup and validated restore on Android"
+description = "Added app-private SafBackupStore.kt (filesDir/saf-backups, SHA-256 URI key, MAX_BACKUPS=32 oldest-first pruning, atomic capture via AtomicPublish.publish, validated restore before stageOut). Wired captureSafBackup, hasSafBackup, and restoreSafBackup into DocumentIo.kt. Added SafRestoreCard.kt (InWindowFloatingDialog with Cancel and Restore backup) wired into MainActivity.kt (697 lines, EditorScreen.kt untouched at 700), MainActivitySaves.kt (capture after validation before stageOut, offer restore on failure or ReadBack.MISMATCH), and MainActivityOpen.kt (offer restore on open failure when backup exists). Added SafBackupStoreTest.kt and updated docs/data-path.md and docs/document-session.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["android", "mobix", "backup", "saf"]
+design = "material: InWindowFloatingDialog frosted glass card with modal scrim; states: open, dismissing, confirm restore off-thread, cancel, and error toast; copy: English Restore backup? with Cancel and Restore backup buttons"
+
+[[task]]
+id = "desktop-atomic-publish-bak-restore"
+title = "Wire desktop saves to AtomicPublish .bak backup and validated restore"
+description = "Routed DesktopSaves.Staged.commit and DesktopTab.saveBack through AtomicPublish.commitStaged with sibling .bak backups (leaving DesktopRecovery untouched). Added DesktopSaves.backupOf and validated restoreFromBackup sniffing FileKind and running MobixPublishValidation for .mobix backups. Added optional actionLabel/onAction to OpenFailure and Secondary DesktopButton rendering in OpenFailureCard.kt (also surfaced when no tab is open in DesktopShellView.kt). Wired openFailureFor in DesktopOpen.kt and DesktopShell.kt without growing the 739-line legacy ceiling. Added tests in OpenFailureTest.kt and DesktopBackupRestoreTest.kt and updated docs/desktop-documents.md."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["desktop", "mobix", "backup"]
+design = "material: existing opaque popupSurface OpenFailureCard with danger rim and raised Classic GTK3 Secondary DesktopButton; states: default, hover, pressed, focused, disabled on action button plus Entry Screen and active-tab presentation; copy: English Restore backup with actionable failure details"
+
+[[task]]
+id = "mobix-atomic-publish-backup-restore"
+title = "Add backup-keeping publish and validated restore to AtomicPublish"
+description = "Extended AtomicPublish.kt with backupFileFor(target), commitStaged(staged, target, backup, mover), backup-aware publish(..., backup, mover), and validated restore(backup, target, validate, mover) keeping backups intact. Added unit tests in AtomicPublishTest.kt covering rotation, failure preservation, custom movers, and MobixPublishValidation restore/refusals on 03-bundled-assets.mobix and 13-required-capability-unknown.mobix. Documented sibling .bak semantics in docs/data-path.md. Verified via AtomicPublishTest, DocsGuardTest, and SourceStructureTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-27
+completed = 2026-12-27
+tags = ["mobix", "backup", "publish"]
+design = "none: platform-free file publish and restore utility in mobix-core with no UI surface"
+
+[[task]]
 id = "scope-mobix-backup-and-migrations"
 title = "Scope: atomic save backup/restore, conservative compaction, and v1 migration goldens"
 description = "Audited current save, publish, backup, asset validation, migration, and fixture entrypoints across mobix-core, desktop, and Android: `AtomicPublish` exists in `mobix-core` without backup/restore and is unused by desktop (`DesktopSaves.Staged.commit` calls `DesktopSaves::replace` directly); `MobixPublishValidation` is already wired in `DesktopSaves.stageSnapshot` and `MainActivitySaves.saveDocument`; Android SAF writes truncate `\"wt\"` via `UriStaging.stageOut` with `ReadBackRetry` and no pre-write backup; `MobixAssetValidator` already reports `ORPHAN_ENTRY` without compaction; `MobixMigrations`, `FormatMigration`, and `MigrationRegistry` sit at baseline v1 with an empty step list; `fixtures/mobix-v1/` holds 19 deterministic golden fixtures checked by `MobixV1FixturesTest` and `spec/corpus-verdicts.csv`; and `MobixDocument.kt` (698 lines) and `DesktopShell.kt` (739 lines) sit near/at ceiling limits. Broke into six atomic child tasks (`mobix-atomic-publish-backup-restore`, `desktop-atomic-publish-bak-restore`, `android-saf-recovery-backup-restore`, `mobix-conservative-asset-compaction`, `shells-explicit-compaction-action`, `mobix-v1-golden-migration-corpus`) and retargeted downstream scopes `scope-scroll-zoom-and-mobix-performance` and `scope-cloud-sync-webdav`."

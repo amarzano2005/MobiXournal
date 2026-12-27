@@ -167,6 +167,16 @@ window on `<name>.mobix`, and the tablet's Save opens its picker on the same wor
 pinned by `PortableCopyTest` (the suffix), `DesktopSaveTest` (a refused save leaves the copy
 byte-identical) and `SaveTargetTest` (the proposed name).
 
+## Conservative compaction
+
+An orphan `assets/` entry is never dropped automatically during normal saves. Explicit compaction
+(`MobixCompaction.plan` and `MobixCompaction.compact`) removes only `ORPHAN_ENTRY` candidates whose
+full name, bare filename, and 64-hex SHA-256 digest do **not** appear in any preserved opaque region
+(`manifest.extra`, part/outline/canvas extras, `RawElement`, element/background `unknown` maps,
+`Background.Solid.preserved`, or raw unknown archive entries). Entries outside `assets/` are always
+copied verbatim, zero-orphan archives are left untouched with no backup, and read-only, newer
+`minAppVersion`, `.pmobix`, or invalid archives are refused before writing.
+
 ## Where the rule is checked
 
 `MobixContainerTest` holds the missing-payload case at page level: a page whose `image` names an entry the

@@ -6,8 +6,11 @@ import androidx.compose.runtime.setValue
 import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopDocument
 import com.mobixournal.desktop.io.DesktopRecovery
+import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.DocumentLoader
+import com.mobixournal.desktop.io.OpenFailure
 import com.mobixournal.desktop.io.describeOpenFailure
+import com.mobixournal.desktop.io.describeSaveFailure
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +73,7 @@ internal fun DesktopShellState.openInBackground(
     scope.launch {
         val loaded = withContext(Dispatchers.IO) { runCatching { load(file) } }
         DesktopOpens.opening = null
-        loaded.onSuccess { document -> opened(document, file) }.onFailure { failure = describeOpenFailure(it) }
+        loaded.onSuccess { document -> opened(document, file) }.onFailure { failure = openFailureFor(file, it) }
     }
 }
 
@@ -88,6 +91,20 @@ internal fun DesktopShellState.restoreInBackground(entry: DesktopRecovery.Entry,
         loaded.onSuccess { document -> adoptRecovered(document, entry) }
             .onFailure { failure = describeOpenFailure(it) }
     }
+}
+
+/** Describe a failed open of [file], offering validated sibling `.bak` recovery when available. */
+internal fun DesktopShellState.openFailureFor(file: File, cause: Throwable): OpenFailure {
+    val base = describeOpenFailure(cause)
+    if (DesktopSaves.backupOf(file) == null) return base
+    return base.copy(
+        actionLabel = "Restore backup",
+        onAction = {
+            runCatching { DesktopSaves.restoreFromBackup(file) }
+                .onSuccess { open(file) }
+                .onFailure { failure = describeSaveFailure(it) }
+        },
+    )
 }
 
 /** The bookkeeping an open finishes with, wherever its read ran. */

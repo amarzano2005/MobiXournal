@@ -4,13 +4,18 @@ import com.mobixournal.desktop.ink.of
 import com.mobixournal.desktop.sheet.number
 import com.mobixournal.desktop.shell.DesktopTab
 
+import com.mobixournal.format.FileKind
 import com.mobixournal.format.SaveFormat
+import com.mobixournal.format.mobix.AtomicPublish
+import com.mobixournal.format.mobix.MobixContainer
 import com.mobixournal.format.mobix.MobixFormat
+import com.mobixournal.format.mobix.MobixPublishValidation
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.Document
 import com.mobixournal.io.DocumentEncoder
 import com.mobixournal.render.ATTACH_DOMAIN
 import com.mobixournal.render.Uncompilable
+import java.io.BufferedInputStream
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileSystemException
@@ -99,8 +104,9 @@ object DesktopSaves {
         val uncompiled: List<Uncompilable>,
     ) : AutoCloseable {
 
-        /** Move the staged file over [target] — the one step after which the document is the new one. */
-        fun commit() = replace(temp, target)
+        /** Move the staged file over [target] — keeping a sibling `.bak` of any previous file. */
+        fun commit(mover: (File, File) -> Unit = DesktopSaves::replace) =
+            AtomicPublish.commitStaged(temp, target, AtomicPublish.backupFileFor(target), mover)
 
         /** Drop the staged file. After a commit there is nothing left to drop. */
         override fun close() {
@@ -216,6 +222,45 @@ object DesktopSaves {
             temp.delete()
             throw failure
         }
+    }
+
+    /** The sibling `.bak` file for [target] when it exists and is non-empty, or null. */
+    fun backupOf(target: File): File? =
+        AtomicPublish.backupFileFor(target).takeIf { it.isFile && it.length() > 0L }
+
+    /**
+     * Validate and restore [target] from its sibling `.bak`, keeping the backup intact.
+     *
+     * Refuses missing, corrupt, read-only, or unsupported backups before touching [target].
+     */
+    fun restoreFromBackup(target: File, appVersion: String = APP_VERSION): File {
+        val backup = backupOf(target)
+            ?: throw SaveRefused("No backup file is available for ${target.name}.")
+        val validate: (File) -> Unit = { candidate ->
+            val kind = BufferedInputStream(candidate.inputStream()).use(FileKind::sniff)
+            when (kind) {
+                FileKind.ZIP -> {
+                    val isMobix = runCatching { candidate.inputStream().use(MobixContainer::isMobix) }
+                        .getOrDefault(false)
+                    if (isMobix) {
+                        try {
+                            MobixPublishValidation.validate(candidate, appVersion)
+                        } catch (invalid: MobixPublishValidation.Invalid) {
+                            throw SaveRefused(invalid.message ?: "The backup notebook failed validation.")
+                        }
+                    }
+                }
+                FileKind.GZIP, FileKind.XML -> Unit
+                else -> throw SaveRefused("The backup file is not a supported notebook format.")
+            }
+        }
+        try {
+            AtomicPublish.restore(backup, target, validate = validate, mover = DesktopSaves::replace)
+        } catch (refused: AtomicPublish.Refused) {
+            throw SaveRefused(refused.message ?: "The backup file could not be restored.")
+        }
+        DesktopPdfIndexCache.forgetAll()
+        return target
     }
 
     /** A save that would produce a file it could not open again, said in words the user can act on. */
