@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "scope-mobix-backup-and-migrations"
+title = "Scope: atomic save backup/restore, conservative compaction, and v1 migration goldens"
+description = "Audited current save, publish, backup, asset validation, migration, and fixture entrypoints across mobix-core, desktop, and Android: `AtomicPublish` exists in `mobix-core` without backup/restore and is unused by desktop (`DesktopSaves.Staged.commit` calls `DesktopSaves::replace` directly); `MobixPublishValidation` is already wired in `DesktopSaves.stageSnapshot` and `MainActivitySaves.saveDocument`; Android SAF writes truncate `\"wt\"` via `UriStaging.stageOut` with `ReadBackRetry` and no pre-write backup; `MobixAssetValidator` already reports `ORPHAN_ENTRY` without compaction; `MobixMigrations`, `FormatMigration`, and `MigrationRegistry` sit at baseline v1 with an empty step list; `fixtures/mobix-v1/` holds 19 deterministic golden fixtures checked by `MobixV1FixturesTest` and `spec/corpus-verdicts.csv`; and `MobixDocument.kt` (698 lines) and `DesktopShell.kt` (739 lines) sit near/at ceiling limits. Broke into six atomic child tasks (`mobix-atomic-publish-backup-restore`, `desktop-atomic-publish-bak-restore`, `android-saf-recovery-backup-restore`, `mobix-conservative-asset-compaction`, `shells-explicit-compaction-action`, `mobix-v1-golden-migration-corpus`) and retargeted downstream scopes `scope-scroll-zoom-and-mobix-performance` and `scope-cloud-sync-webdav`."
+status = "finished"
+level = "scope"
+category = "refactor"
+created = 2026-12-02
+completed = 2026-12-27
+tags = []
+design = "none: scope investigation and breakdown into six atomic child tasks, no code or UI surface changed"
+
+[[task]]
 id = "redesign-desktop-stem-inspector-left-sidebar-gridless-seams-and-status-bar-layers-popover"
 title = "Redesign desktop STEM inspector, left sidebar, gridless seams, and status-bar layers popover"
 description = "Redesigned desktop STEM inspector (276 dp, borderless 26 dp tonal wells split into InspectorWells.kt, InspectorControls.kt trimmed under 700 lines, InspectorColorWell and adaptive-rim InspectorEquationDot, no Edit footer, Plot infoSide fix), left sidebar (216 dp Pages/Bookmarks only with Option B 28 dp header, 2-col grid/1-col list aspect-capped thumbnails, grid and list drag-to-reorder in PageReorder.kt/PageSidebarRows.kt, A1 context menu, no resting bottom footer), gridless chrome seams via derived DesktopTheme tokens (seam, toolbarSep, inspectorWell, inspectorWellHoverBorder, treeGuide), and 248 dp status-bar Layers manager popover (StatusLayerPopoverContent). Extracted helpers in PageSidebar.kt, PageSidebarActions.kt, PageSidebarRows.kt, PdfContentsSidebar.kt, InspectorPanel.kt to satisfy SourceStructureTest. Updated desktop tests (DesktopInspectorSizingTest, DesktopSidebarSizingAndActionsTest, DesktopPhase6RegressionTest, DesktopBookmarkEditorTest, DesktopBookmarkNavigationTest, DesktopMenuBarTest, DesktopHeaderTest, DesktopPopupFocusTest, DesktopEdgePanTest, DesktopSettingsStyleTest, PageSelectionSceneTest, PageSidebarDragTest) and docs (docs/interface-contract.md, docs/desktop-controls.md, docs/desktop-ui-layout.md). Verified with full :desktop:test (0 failures), :app:testGithubDebugUnitTest --tests com.mobixournal.guards.* (0 failures), visual PNG inspection, and :desktop:createDistributable (mirrored to AppData/Local/MobiXournal/MobiXournal)."
