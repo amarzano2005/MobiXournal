@@ -320,16 +320,18 @@ class DesktopSettingsTest {
     }
 
     @Test
-    fun `per-row reset and clear shortcuts persist and update customized count`() {
+    fun `per-row reset and clear shortcuts persist cleanly`() {
         val policy = DesktopSettingsState(store())
-        val base = com.mobixournal.desktop.settings.customizedCount(policy)
-        assertEquals("a fresh default store has 0 customized settings", 0, base)
-        policy.rebind(ShortcutTable.entries.first().id, "Alt+Q")
-        assertEquals(base + 1, com.mobixournal.desktop.settings.customizedCount(policy))
-        policy.clearShortcut(ShortcutTable.entries.first().id)
-        assertEquals("", ShortcutTable.key(policy.shortcutTable, ShortcutTable.entries.first().id))
-        policy.resetShortcut(ShortcutTable.entries.first().id)
-        assertEquals(base, com.mobixournal.desktop.settings.customizedCount(policy))
+        val first = ShortcutTable.entries.first()
+        assertTrue("a fresh default store has no shortcut overrides", policy.shortcuts.isEmpty())
+        policy.rebind(first.id, "Alt+Q")
+        assertEquals("Alt+Q", policy.shortcuts[first.id])
+        assertEquals("Alt+Q", ShortcutTable.key(policy.shortcutTable, first.id))
+        policy.clearShortcut(first.id)
+        assertEquals("", ShortcutTable.key(policy.shortcutTable, first.id))
+        policy.resetShortcut(first.id)
+        assertTrue(first.id !in policy.shortcuts)
+        assertEquals(first.defaultKey, ShortcutTable.key(policy.shortcutTable, first.id))
     }
 
     @Test

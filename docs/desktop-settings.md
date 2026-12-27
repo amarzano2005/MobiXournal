@@ -15,7 +15,7 @@ The window uses a desktop-native taxonomy independent of Android's mobile settin
 - **Workspace** contains **Page & Paper**, **Shapes & Navigation**, **Appearance & Layout**, and **Shortcuts**.
 - **System** contains **Files & Backup**, **Audio**, and **About**.
 
-The title bar shows a subtle count badge whenever settings differ from factory defaults (`N customized`), and the footer shows calm live status (`Changes apply immediately` or brief action confirmations) beside a secondary **Close** button.
+The footer shows calm live status (`Changes apply immediately` or brief action confirmations) beside a secondary **Close** button.
 
 Groups use flat neutral headings (`GroupHeading`, `13 sp` Medium, never a fold) with a right-aligned **Reset** link (shown only when modified) over a crisp `1 dp` bottom divider. Recessed `SettingsStudioWell` containers (`groupSurface` with `borderSubtle` outline and `4 dp` corners) are reserved strictly for interactive visual studios (pressure curve, active area map, radial ring editor, default sheet preview, dial status banner, and about card).
 

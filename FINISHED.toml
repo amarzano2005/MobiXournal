@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "remove-preferences-customized-badge"
+title = "Remove customized count badge from Desktop Preferences"
+description = "Removed the N customized badge from Desktop Preferences title bar (SettingsSurface.kt), deleted customizedCount() and unused imports from SettingsSearchResults.kt, updated DesktopSettingsTest.kt to verify shortcut override/clear/reset persistence directly, and updated docs/desktop-settings.md. Verified with :desktop:test (DesktopSettingsTest, DesktopSettingsSurfaceTest, DesktopSettingsStyleTest, SettingsOrganizationTest), :app:testGithubDebugUnitTest (com.mobixournal.guards.*), and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "material: simplified Classic GTK3 Preferences title bar with no extra badge; tokens: removed unused border import and customizedCount helper; copy: removed customized count label from UI and docs; docs: updated docs/desktop-settings.md; tests: updated DesktopSettingsTest shortcut reset test and passed guard suite"
+
+[[task]]
 id = "redesign-desktop-preferences"
 title = "Redesign desktop Preferences with 10 native sections, visual studios, and cross-section search"
 description = "Rebuilt desktop Preferences modal (920x640, 216dp sidebar, 660dp max page width, flat GroupHeading dividers, SettingsStudioWell studios, N customized title badge, calm footer with Secondary Close). Replaced the 7-section mobile mirror with 10 desktop-native sections across Input (Stylus & Tablet, Wheel & Dial, Palette & Ring), Workspace (Page & Paper, Shapes & Navigation, Appearance & Layout, Shortcuts), and System (Files & Backup, Audio, About). Added StylusSettingsPage.kt (live PressureCurveStudio + tapered stroke preview, compact preset selector, ActiveAreaMapCanvas), SettingsSearchResults.kt (cross-section inline search + Ctrl+F focus + customizedCount synced with SharedSettings), DesktopMicMonitor.kt (live Test mic peak meter), docked RingSlotEditor (no detached popup), inline paper tint picker, Inspector panel exposure, always-visible Full-screen target rate, per-row shortcut Reset/Clear, and removed dead ToolbarOrderRows.kt. Added DIAL and PAGE desktop glyphs (folder silhouette for DOCUMENTS). Updated SettingsCopyParityTest, SettingsOrganizationTest, DesktopSettingsGlyphTest, SettingsGlyphRenderTest, DesktopSettingsStyleTest, DesktopSettingsSurfaceTest, DesktopSettingsTest, DesktopSettingsClickThroughTest, PenPresetTest, ToolToggleTest, SettingsResetTest, DesktopAudioSettingsTest, DesktopRingTest, docs/desktop-settings.md, and docs/interface-contract.md. Verified via targeted :desktop:test suites, 146/146 :app guard tests, visual inspection of all 10 rendered PNGs, and refreshed MobiXournal.exe smoke launch. Left 2 pre-existing unrelated desktop test failures (ink/DialHudOverlay.kt and shell/TabStrip.kt) untouched."

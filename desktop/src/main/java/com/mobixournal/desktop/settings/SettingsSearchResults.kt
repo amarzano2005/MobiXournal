@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.mobixournal.desktop.ink.DesktopPenPreset
 import com.mobixournal.desktop.ink.DesktopTablet
 import com.mobixournal.desktop.ink.DialClickAction
 import com.mobixournal.desktop.ink.DialMode
@@ -25,57 +24,7 @@ import com.mobixournal.desktop.tools.DesktopTextAction
 import com.mobixournal.render.PressureCurve
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.StrokePrecision
-import com.mobixournal.settings.SharedSettings
 import java.util.Locale
-import kotlin.math.roundToInt
-
-/** Count how many desktop settings currently differ from factory defaults. */
-internal fun customizedCount(policy: DesktopSettingsState): Int {
-    val factoryPreset = DesktopPenPreset.factoryDefault()
-    val nav = policy.navigation
-    val dial = policy.dial
-    val shape = policy.figures.shape
-    val defaultRecog = when {
-        !SharedSettings.bool("figure.recognizeShapes") -> ShapeRecognition.OFF
-        SharedSettings.bool("figure.recognizeOnHold") -> ShapeRecognition.ON_HOLD
-        else -> ShapeRecognition.ON_LIFT
-    }
-    var count = 0
-    if (!policy.pressureEnabled) count++
-    if (policy.minimumPressure != factoryPreset.minimumPressure) count++
-    if (policy.pressureMultiplier != factoryPreset.pressureMultiplier) count++
-    if (policy.penStream != PenStream.DEFAULT) count++
-    if (policy.strokePrecision != StrokePrecision.DEFAULT) count++
-    if (policy.activeArea != TabletArea.FULL) count++
-    if (dial.defaultMode != DialMode.ZOOM) count++
-    if (dial.clickAction != DialClickAction.FIT_PAGE) count++
-    if (dial.zoomAnchor != DialZoomAnchor.CURSOR) count++
-    if (dial.invertRotation) count++
-    if (dial.sensitivity != DesktopDialStore.DEFAULT_SENSITIVITY) count++
-    if (!dial.hapticDetents) count++
-    if (policy.figures.recognition != defaultRecog) count++
-    if (shape.snapToGrid) count++
-    if (!policy.figures.defaultAspectLock) count++
-    if (policy.fitOnOpen != FitOnOpen.DEFAULT) count++
-    if (nav.zoomStepWheel != DesktopNavigationStore.DEFAULT_ZOOM_STEP_WHEEL) count++
-    if (nav.zoomStepKeyboard != DesktopNavigationStore.DEFAULT_ZOOM_STEP_KEYBOARD) count++
-    if (nav.smoothScroll != DesktopNavigationStore.DEFAULT_SMOOTH_SCROLL) count++
-    if (nav.scrollStepDp != DesktopNavigationStore.DEFAULT_SCROLL_STEP_DP) count++
-    if (nav.scrollFluidity != DesktopNavigationStore.DEFAULT_SCROLL_FLUIDITY) count++
-    if (policy.appearance.theme != DesktopThemeMode.SYSTEM) count++
-    if (policy.toolbarLayout != ToolbarLayout.DEFAULT) count++
-    if (policy.sidebarPolicy != SidebarPolicy.DEFAULT) count++
-    if (policy.inspectorPolicy != InspectorPolicy.DEFAULT) count++
-    if (policy.frameTime) count++
-    if (policy.newDocumentFormat != DesktopNewDocumentFormat.DEFAULT) count++
-    if (!policy.embedPdfBackgrounds) count++
-    if (policy.autoSave) count++
-    if (policy.audio.input.isNotEmpty()) count++
-    if (policy.audio.output.isNotEmpty()) count++
-    if (policy.audio.saveExternally) count++
-    count += policy.shortcuts.size
-    return count
-}
 
 private data class SearchEntry(
     val section: DesktopSettingSection,

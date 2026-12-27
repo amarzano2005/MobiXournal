@@ -22,7 +22,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +89,6 @@ internal fun SettingsSurface(
     LaunchedEffect(Unit) { policy.resetPanelOffset() }
     val help = remember { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
-    val customCount = customizedCount(policy)
 
     BoxWithConstraints(
         modifier
@@ -145,7 +143,7 @@ internal fun SettingsSurface(
                 LocalSettingsHelp provides help,
                 LocalSettingsSearchQuery provides policy.query,
             ) {
-                PreferencesTitleBar(policy = policy, customizedCount = customCount, onDrag = onDragPanel)
+                PreferencesTitleBar(policy = policy, onDrag = onDragPanel)
                 SettingsModalBody(policy, searchFocus, palette, highlighterPalette, tablet, Modifier.weight(1f))
                 PreferencesFooterBar(
                     statusText = policy.lastActionNotice ?: help.value.ifEmpty { "Changes apply immediately" },
@@ -206,11 +204,10 @@ private fun SettingsModalBody(
     }
 }
 
-/** Classic GTK3 draggable titlebar with icon, title, customized count badge, and close button. */
+/** Classic GTK3 draggable titlebar with icon, title, and close button. */
 @Composable
 private fun PreferencesTitleBar(
     policy: DesktopSettingsState,
-    customizedCount: Int,
     onDrag: (Float, Float) -> Unit,
 ) {
     Row(
@@ -239,23 +236,6 @@ private fun PreferencesTitleBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (customizedCount > 0) {
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier
-                    .clip(DesktopTheme.controlShape)
-                    .background(DesktopTheme.activeSlot, DesktopTheme.controlShape)
-                    .border(1.dp, DesktopTheme.accent.copy(alpha = 0.35f), DesktopTheme.controlShape)
-                    .padding(horizontal = 7.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    text = "$customizedCount customized",
-                    color = DesktopTheme.accent,
-                    style = DesktopTheme.label,
-                    maxLines = 1,
-                )
-            }
-        }
         Spacer(Modifier.weight(1f))
         DesktopIconButton(
             description = "Close preferences",
