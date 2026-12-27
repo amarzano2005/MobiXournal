@@ -119,6 +119,8 @@ internal suspend fun PointerInputScope.pageGestures(
     pdfBands: MutableState<List<MagneticHighlighter.Band>>? = null,
     /** The instrument a pose drag is holding right now, for the readout pill and its snap tick. */
     guideAim: MutableState<GuideAim?>? = null,
+    /** Live angular detent guide during post-snap adjustment (`ShapeAdjuster.adjustWithGuide`). */
+    shapeSnapGuide: MutableState<com.mobixournal.render.ShapeSnapGuide?>? = null,
     onViewport: (Viewport) -> Unit,
     onEdited: (Int) -> Unit,
     /** The pen-tip ring: while it is up, every press on the page belongs to it. */
@@ -146,6 +148,7 @@ internal suspend fun PointerInputScope.pageGestures(
         bands = pdfBands, recognition = targets.recognition,
         recognitionSensitivity = targets.recognitionSensitivity,
         defaultFigureAspectLock = targets.figures.defaultAspectLock,
+        shapeSnapGuide = shapeSnapGuide,
     )
     // The edge scroll's clock, running for as long as this canvas has a pointer handler: a drag registers
     // with [DragView.beginDrag] and is called back while the sheet travels; no timer can live inside
@@ -155,6 +158,7 @@ internal suspend fun PointerInputScope.pageGestures(
             while (true) {
                 withFrameNanos { now ->
                     dragView.tick(now)
+                    gesture.dwellCheck()
                 }
             }
         }

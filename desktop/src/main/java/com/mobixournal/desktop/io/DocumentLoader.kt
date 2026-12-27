@@ -257,6 +257,12 @@ class DesktopDocument(
     /** A document at one instant: the model a save would write and the pages the window produced. */
     class Snapshot internal constructor(val model: Document, val overlay: Map<Int, Page>)
 
+    companion object {
+        /** Returns a copy of [base] with [page] replacing page [index] in both model and overlay. */
+        fun snapshotWithPage(base: Snapshot, index: Int, page: Page): Snapshot =
+            Snapshot(base.model.withPage(index, page), base.overlay + (index to page))
+    }
+
     /**
      * How many ink strokes the whole document holds, or **null when counting them would cost a full
      * read** — a `.mobix` page count is free, a `.mobix` *ink* count is not, and the preview's header

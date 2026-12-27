@@ -85,8 +85,14 @@ internal object ArcRecognizer {
         return arc(uniform, fit.cx, fit.cy, radius, sweep, widthPt)
     }
 
-    /** Least-squares circle through [points]: its centre and radius, or null when the fit is degenerate. */
+    /** Unbiased Taubin circle fit through [points], falling back to Kåsa if numerically degenerate. */
     private fun fitCircle(points: List<StrokePoint>): Fit? {
+        ConicFit.fitCircleTaubin(points)?.let { return Fit(it.cx, it.cy, it.radius) }
+        return fitCircleKasa(points)
+    }
+
+    /** Least-squares algebraic fallback (Kåsa's method) when Taubin cannot solve the system. */
+    private fun fitCircleKasa(points: List<StrokePoint>): Fit? {
         // Normal equations of x² + y² + Dx + Ey + F = 0, taken about the centroid so the numbers
         // stay small on a page-sized stroke.
         val n = points.size.toDouble()

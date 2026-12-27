@@ -198,6 +198,33 @@ class ShapePerfectionRulesTest {
         assertTrue("expected ~35 deg tilt, got $rawDeg", diffDeg < 3.0)
     }
 
+    @Test
+    fun `shape adjuster emits 15 and 45 and 90 degree detent guides`() {
+        val line = RecognisedFigure(
+            FigureKind.LINE,
+            listOf(StrokePoint(100.0, 100.0, 1.5), StrokePoint(200.0, 100.0, 1.5)),
+        )
+        val at45 = ShapeAdjuster.adjustWithGuide(line, 200.0, 100.0, 200.0, 195.0)
+        assertNotNull("45 deg detent guide expected", at45.guide)
+        assertEquals(45, at45.guide!!.angleDeg)
+        assertEquals("45\u00B0", at45.guide!!.label)
+
+        val at15 = ShapeAdjuster.adjustWithGuide(
+            line,
+            200.0,
+            100.0,
+            100.0 + 100.0 * cos(Math.toRadians(16.5)),
+            100.0 + 100.0 * sin(Math.toRadians(16.5)),
+        )
+        assertNotNull("15 deg detent guide expected", at15.guide)
+        assertEquals(15, at15.guide!!.angleDeg)
+
+        val at90 = ShapeAdjuster.adjustWithGuide(line, 200.0, 100.0, 104.0, 220.0)
+        assertNotNull("90 deg detent guide expected", at90.guide)
+        assertEquals(90, at90.guide!!.angleDeg)
+        assertEquals(100.0, at90.figure.points.last().x, 1e-6)
+    }
+
     private fun ovalPoints(cx: Double, cy: Double, a: Double, b: Double, count: Int): List<StrokePoint> =
         (0..count).map { i ->
             val t = 2 * PI * i / count

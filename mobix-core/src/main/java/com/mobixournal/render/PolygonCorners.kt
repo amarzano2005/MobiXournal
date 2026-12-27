@@ -77,12 +77,12 @@ internal object PolygonCorners {
         val diagonal = diagonal(points)
         if (diagonal <= 0.0) return emptyList()
         val closeBudget = maxOf(minEpsilonPt, diagonal * CLOSE_FRACTION * scale)
-        if (hypot(points.last().x - points.first().x, points.last().y - points.first().y) > closeBudget) {
-            return emptyList()
+        val closedInput = if (hypot(points.last().x - points.first().x, points.last().y - points.first().y) > closeBudget) {
+            LoopTrim.trimOverdraw(points, CLOSE_FRACTION * scale) ?: return emptyList()
+        } else {
+            points
         }
-
-        // One sample of the seam is enough: the closing repeat is the first point again.
-        val body = points.dropLast(1)
+        val body = closedInput.dropLast(1)
         val count = body.size
         if (count < MIN_SAMPLES - 1) return emptyList()
         val ring = body + body.first()

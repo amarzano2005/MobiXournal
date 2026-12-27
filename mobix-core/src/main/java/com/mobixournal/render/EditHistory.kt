@@ -47,6 +47,13 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
     /** The id the next recorded state gets — never reused, so no two states of one history collide. */
     private var nextState = 1L
 
+    /**
+     * True when the top of [undoStack] is a transient intermediate snapshot (such as the raw
+     * freehand stroke recorded before a shape snap). An immediate [undo] visits it so the user
+     * can keep their ink; any subsequent [record] compacts it away so older snaps undo in 1 step.
+     */
+    private var hasPendingTransient = false
+
     /** True when there is at least one undo step available. */
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     /** True when there is at least one redo step available. */
@@ -58,6 +65,7 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
      * @param before State before the edit (to restore on undo).
      */
     fun record(before: T) {
+        compactTransient()
         undoStack.addLast(before)
         undoIds.addLast(stateId)
         while (undoStack.size > maxDepth) {
@@ -70,6 +78,39 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
     }
 
     /**
+     * Record a 2-step edit (`before` → [intermediate] → current): the first [undo] restores
+     * [intermediate] (e.g. raw freehand ink before a shape snap) and the second restores [before].
+     * If another edit is recorded before undoing, [intermediate] is compacted out automatically.
+     */
+    fun recordWithIntermediate(before: T, intermediate: T) {
+        compactTransient()
+        if (maxDepth <= 1) {
+            record(before)
+            return
+        }
+        undoStack.addLast(before)
+        undoIds.addLast(stateId)
+        val midId = freshState()
+        undoStack.addLast(intermediate)
+        undoIds.addLast(midId)
+        while (undoStack.size > maxDepth) {
+            undoStack.removeFirst()
+            undoIds.removeFirst()
+        }
+        redoStack.clear()
+        redoIds.clear()
+        stateId = freshState()
+        hasPendingTransient = true
+    }
+
+    private fun compactTransient() {
+        if (!hasPendingTransient) return
+        undoStack.removeLastOrNull()
+        undoIds.removeLastOrNull()
+        hasPendingTransient = false
+    }
+
+    /**
      * The snapshot to restore for an undo, pushing [current] onto the redo branch; null if empty.
      * @param current Current state before undo.
      * @return Previous state to restore, or null if no undo available.
@@ -77,6 +118,7 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
     fun undo(current: T): T? {
         // The ids are the stacks' own length, so an empty history is still what decides emptiness here.
         val previousId = undoIds.removeLastOrNull() ?: return null
+        hasPendingTransient = false
         val prev = undoStack.removeLast()
         redoStack.addLast(current)
         redoIds.addLast(stateId)
@@ -91,6 +133,7 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
      */
     fun redo(current: T): T? {
         val nextId = redoIds.removeLastOrNull() ?: return null
+        hasPendingTransient = false
         val next = redoStack.removeLast()
         undoStack.addLast(current)
         undoIds.addLast(stateId)
@@ -100,6 +143,7 @@ class EditHistory<T>(private val maxDepth: Int = DEFAULT_MAX_DEPTH) {
 
     /** Clear both undo and redo stacks, and start a state that is nobody's earlier state. */
     fun clear() {
+        hasPendingTransient = false
         undoStack.clear()
         undoIds.clear()
         redoStack.clear()

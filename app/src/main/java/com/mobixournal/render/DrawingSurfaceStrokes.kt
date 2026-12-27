@@ -408,6 +408,7 @@ internal fun DrawingSurfaceView.commitCurrent() {
         recognised?.points
             ?: StrokeSimplifier.simplify(raw, StrokeSimplifier.toleranceFor(pxPerPt, strokePrecision))
     }
+    if (!wasShaping && snapped) recordRawSnapIntermediate(ink.currentPage, raw, pxPerPt)
     val kept = if (wasShaping) commitShapeToolFigure(shapeKind, raw) else figure != null && commitRecognisedFigure(figure, raw)
     if (kept) { render(); return }
     val finalPts = if (wasShaping) magnetised(pts, true) else InkGeometry.ensureDotPoints(magnetised(pts, false), tool)
@@ -596,6 +597,7 @@ private fun DrawingSurfaceView.tryCommitMultiStrokeArrow(pageIndex: Int, raw: Li
     val average = raw.map { it.width }.average()
     val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
     val arrow = MultiStrokeRecognizer.tryArrow(previous, raw, average, context) ?: return false
+    recordRawSnapIntermediate(pageIndex, raw, gestureBox()?.scale ?: zoom)
     val arrowStroke = withAudioStamp(
         Stroke(
             tool = Tool.PEN,

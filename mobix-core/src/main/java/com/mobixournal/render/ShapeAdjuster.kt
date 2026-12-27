@@ -6,21 +6,44 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/**
+ * Visual guide emitted when [ShapeAdjuster.adjustWithGuide] snaps a line/arrow endpoint or a
+ * closed-shape rotation onto an angular detent (0°, 15°, 30°, 45°, …).
+ */
+data class ShapeSnapGuide(
+    val x1: Double,
+    val y1: Double,
+    val x2: Double,
+    val y2: Double,
+    val label: String,
+    val angleDeg: Int,
+)
+
+/** Result of a live post-snap adjustment: the updated geometry plus any active detent guide. */
+data class AdjustResult(
+    val figure: RecognisedFigure,
+    val guide: ShapeSnapGuide?,
+)
 
 /**
  * Interactive post-snap geometry adjustment for **hold-to-snap** previews.
  *
  * Once [ShapeDwell] snaps a resting stroke into a [RecognisedFigure], keeping the pen down
  * and dragging the tip scales and rotates the figure (or moves the endpoint of a line/arrow)
- * in real time before lift-off.
+ * in real time before lift-off, with angular detents every 15° (wider pull on cardinal axes).
  */
 object ShapeAdjuster {
 
     private const val MIN_RADIUS = 1e-3
     private const val MIN_SCALE = 0.25
     private const val MAX_SCALE = 4.0
-    private val AXIS_SNAP_RAD = 5.0 * PI / 180.0
+    private const val DETENT_STEP_DEG = 15
+    private const val CARDINAL_TOL_DEG = 5.0
+    private const val DIAGONAL_TOL_DEG = 3.5
+    private const val INTERMEDIATE_TOL_DEG = 2.0
     private val BARB_ANGLE_RAD = 28.0 * PI / 180.0
     private const val BARB_FRACTION = 0.22
     private const val MIN_BARB_PT = 8.0
@@ -28,7 +51,7 @@ object ShapeAdjuster {
 
     /**
      * Adjusts [base] when the stylus moves from the dwell anchor ([anchorX], [anchorY])
-     * to ([tipX], [tipY]) while still pressed.
+     * to ([tipX], [tipY]) while still pressed, returning only the updated figure.
      */
     fun adjust(
         base: RecognisedFigure,
@@ -36,8 +59,20 @@ object ShapeAdjuster {
         anchorY: Double,
         tipX: Double,
         tipY: Double,
-    ): RecognisedFigure {
-        if (base.points.size < 2) return base
+    ): RecognisedFigure = adjustWithGuide(base, anchorX, anchorY, tipX, tipY).figure
+
+    /**
+     * Adjusts [base] and also returns a [ShapeSnapGuide] when the drag locks onto a 15°/45°/90°
+     * detent so both shells can render matching live feedback and trigger haptics.
+     */
+    fun adjustWithGuide(
+        base: RecognisedFigure,
+        anchorX: Double,
+        anchorY: Double,
+        tipX: Double,
+        tipY: Double,
+    ): AdjustResult {
+        if (base.points.size < 2) return AdjustResult(base, null)
         val widthPt = base.points.first().width
         return when (base.kind) {
             FigureKind.LINE -> adjustLine(base, tipX, tipY, widthPt)
@@ -51,19 +86,23 @@ object ShapeAdjuster {
         }
     }
 
-    private fun adjustLine(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): RecognisedFigure {
+    private fun adjustLine(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): AdjustResult {
         val start = base.points.first()
-        val (endX, endY) = snapEndpointToAxes(start.x, start.y, tipX, tipY)
-        return base.copy(points = listOf(start, StrokePoint(endX, endY, widthPt)))
+        val (endX, endY, snappedDeg) = snapEndpointToDetents(start.x, start.y, tipX, tipY)
+        val fig = base.copy(points = listOf(start, StrokePoint(endX, endY, widthPt)))
+        val guide = snappedDeg?.let {
+            ShapeSnapGuide(start.x, start.y, endX, endY, "${it}\u00B0", it)
+        }
+        return AdjustResult(fig, guide)
     }
 
-    private fun adjustArrow(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): RecognisedFigure {
+    private fun adjustArrow(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): AdjustResult {
         val tail = base.points.first()
-        val (endX, endY) = snapEndpointToAxes(tail.x, tail.y, tipX, tipY)
+        val (endX, endY, snappedDeg) = snapEndpointToDetents(tail.x, tail.y, tipX, tipY)
         val dx = endX - tail.x
         val dy = endY - tail.y
         val shaft = hypot(dx, dy)
-        if (shaft < MIN_RADIUS) return base
+        if (shaft < MIN_RADIUS) return AdjustResult(base, null)
         val angle = atan2(dy, dx)
         val barbLen = (shaft * BARB_FRACTION).coerceIn(MIN_BARB_PT, MAX_BARB_PT)
         val a1 = angle + PI - BARB_ANGLE_RAD
@@ -71,20 +110,32 @@ object ShapeAdjuster {
         val tip = StrokePoint(endX, endY, widthPt)
         val barbA = StrokePoint(endX + barbLen * cos(a1), endY + barbLen * sin(a1), widthPt)
         val barbB = StrokePoint(endX + barbLen * cos(a2), endY + barbLen * sin(a2), widthPt)
-        return base.copy(points = listOf(tail, tip, barbA, tip, barbB))
+        val fig = base.copy(points = listOf(tail, tip, barbA, tip, barbB))
+        val guide = snappedDeg?.let {
+            ShapeSnapGuide(tail.x, tail.y, endX, endY, "${it}\u00B0", it)
+        }
+        return AdjustResult(fig, guide)
     }
 
-    private fun snapEndpointToAxes(sx: Double, sy: Double, ex: Double, ey: Double): Pair<Double, Double> {
+    private fun snapEndpointToDetents(sx: Double, sy: Double, ex: Double, ey: Double): Triple<Double, Double, Int?> {
         val dx = ex - sx
         val dy = ey - sy
         val len = hypot(dx, dy)
-        if (len < MIN_RADIUS) return ex to ey
-        val angle = atan2(abs(dy), abs(dx))
-        return when {
-            angle < AXIS_SNAP_RAD -> ex to sy
-            abs(PI / 2 - angle) < AXIS_SNAP_RAD -> sx to ey
-            else -> ex to ey
+        if (len < MIN_RADIUS) return Triple(ex, ey, null)
+        val rawDeg = Math.toDegrees(atan2(dy, dx))
+        val snappedDeg = snapAngleDeg(rawDeg) ?: return Triple(ex, ey, null)
+        val rad = Math.toRadians(snappedDeg.toDouble())
+        val nx = when (snappedDeg) {
+            0, 180 -> ex
+            90, 270 -> sx
+            else -> sx + len * cos(rad)
         }
+        val ny = when (snappedDeg) {
+            0, 180 -> sy
+            90, 270 -> ey
+            else -> sy + len * sin(rad)
+        }
+        return Triple(nx, ny, snappedDeg)
     }
 
     private fun adjustAboutCentroid(
@@ -93,17 +144,20 @@ object ShapeAdjuster {
         anchorY: Double,
         tipX: Double,
         tipY: Double,
-    ): RecognisedFigure {
+    ): AdjustResult {
         val closed = isClosedRing(base.points)
         val unique = if (closed && base.points.size > 3) base.points.dropLast(1) else base.points
         val cx = unique.sumOf { it.x } / unique.size
         val cy = unique.sumOf { it.y } / unique.size
         val r0 = hypot(anchorX - cx, anchorY - cy)
         val r1 = hypot(tipX - cx, tipY - cy)
-        if (r0 < MIN_RADIUS || r1 < MIN_RADIUS) return base
+        if (r0 < MIN_RADIUS || r1 < MIN_RADIUS) return AdjustResult(base, null)
 
         val scale = (r1 / r0).coerceIn(MIN_SCALE, MAX_SCALE)
-        val dTheta = atan2(tipY - cy, tipX - cx) - atan2(anchorY - cy, anchorX - cx)
+        val rawDTheta = atan2(tipY - cy, tipX - cx) - atan2(anchorY - cy, anchorX - cx)
+        val rawDeg = Math.toDegrees(rawDTheta)
+        val snappedDeg = snapAngleDeg(rawDeg)
+        val dTheta = if (snappedDeg != null) Math.toRadians(snappedDeg.toDouble()) else rawDTheta
         val cosA = cos(dTheta)
         val sinA = sin(dTheta)
 
@@ -112,7 +166,22 @@ object ShapeAdjuster {
             val dy = (p.y - cy) * scale
             StrokePoint(cx + dx * cosA - dy * sinA, cy + dx * sinA + dy * cosA, p.width)
         }
-        return base.copy(points = transformed)
+        val guide = snappedDeg?.takeIf { hypot(tipX - anchorX, tipY - anchorY) > MIN_RADIUS }?.let {
+            ShapeSnapGuide(cx, cy, tipX, tipY, "${it}\u00B0", it)
+        }
+        return AdjustResult(base.copy(points = transformed), guide)
+    }
+
+    private fun snapAngleDeg(rawDeg: Double): Int? {
+        val norm = ((rawDeg % 360.0) + 360.0) % 360.0
+        val nearestStep = (norm / DETENT_STEP_DEG).roundToInt() * DETENT_STEP_DEG
+        val canonical = nearestStep % 360
+        val tol = when {
+            canonical % 90 == 0 -> CARDINAL_TOL_DEG
+            canonical % 45 == 0 -> DIAGONAL_TOL_DEG
+            else -> INTERMEDIATE_TOL_DEG
+        }
+        return if (abs(norm - nearestStep) <= tol) canonical else null
     }
 
     private fun isClosedRing(points: List<StrokePoint>): Boolean {

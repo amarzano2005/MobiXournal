@@ -112,4 +112,44 @@ class EditHistoryTest {
         assertNotEquals(before, h.stateId)
         assertFalse("nothing to undo after a clear", h.canUndo)
     }
+
+    @Test fun recordWithIntermediateSupportsTwoStepUndoAndRedo() {
+        val h = EditHistory<String>()
+        val initialId = h.stateId
+        h.recordWithIntermediate("empty", "raw")
+        val snappedId = h.stateId
+
+        assertEquals("raw", h.undo("snapped"))
+        val rawId = h.stateId
+        assertNotEquals(initialId, rawId)
+        assertNotEquals(snappedId, rawId)
+
+        assertEquals("empty", h.undo("raw"))
+        assertEquals(initialId, h.stateId)
+
+        assertEquals("raw", h.redo("empty"))
+        assertEquals(rawId, h.stateId)
+        assertEquals("snapped", h.redo("raw"))
+        assertEquals(snappedId, h.stateId)
+    }
+
+    @Test fun recordWithIntermediateAutoCompactsOnSubsequentEdit() {
+        val h = EditHistory<String>()
+        h.recordWithIntermediate("empty", "raw1")
+        val savedAfterSnap = h.stateId
+
+        // Next edit compacts out "raw1" so older snaps undo in 1 step.
+        h.record("snapped1")
+        assertEquals("snapped1", h.undo("after2"))
+        assertEquals("save point after snapped1 is preserved", savedAfterSnap, h.stateId)
+        assertEquals("empty", h.undo("snapped1"))
+        assertFalse(h.canUndo)
+    }
+
+    @Test fun recordWithIntermediateRespectsMaxDepthOne() {
+        val h = EditHistory<String>(maxDepth = 1)
+        h.recordWithIntermediate("empty", "raw")
+        assertEquals("empty", h.undo("snapped"))
+        assertFalse(h.canUndo)
+    }
 }

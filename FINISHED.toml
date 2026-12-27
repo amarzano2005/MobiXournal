@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shape-recognition-phase1-fit-parity-and-2step-undo"
+title = "Phase 1 shape recognition: overdraw trim, conic fits, regularity, detents, parity, and 2-step undo"
+description = "Added LoopTrim over-draw trimming (PolygonCorners, CircleRecognizer, EllipseRecognizer), ConicFit (Taubin circle/arc fit with Kasa fallback, Halir-Flusser direct ellipse fit with covariance fallback), ShapeRegularity (45-deg lines, squares, equilateral and Thales right triangles), ShapeAdjuster 15/45/90-deg detents with ShapeSnapGuide, and EditHistory.recordWithIntermediate 2-step undo with auto-compaction. Android: added CLOCK_TICK haptic ticks in HoldSnap/DrawingSurfaceView, AndroidShapeGuides dashed line and degree badge, CanvasGestureSession intermediate tracking, and raw-ink intermediate recording for single- and multi-stroke snaps. Desktop: wired gesture.dwellCheck() into PageCanvasInput withFrameNanos loop for mouse/trackpad hold-to-snap parity, added FigurePins.FIGURE_ATTRS to tryCommitMultiStrokeArrow, added DesktopShapeGuides overlay without modifying PageCanvas.kt, and wired DesktopSnapUndo 2-step undo through DesktopDocument.snapshotWithPage and DesktopTab.recordWithIntermediate. Updated docs/shape-perfection-engine.md (including fixing outdated circle/ellipse note). Added LoopTrimTest, ConicFitTest, ShapeRegularityTest and extended ShapePerfectionRulesTest, EditHistoryTest, HoldSnapTest, GestureSessionTest, and DesktopShapeRecognitionTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "material: dashed accent snap guide and degree badge on canvas chrome; states: idle, dwell-snapped, detent-snapped, cleared on lift or cancel; copy: English degree readout (e.g. 45°); parity: identical ShapeAdjuster detents, visual guides, mouse and pen hold-to-snap, multi-stroke arrow pins, and 2-step undo across Android and Desktop (plus CLOCK_TICK haptic on Android)"
+
+[[task]]
 id = "mobix-merge-conflict-notice-ui"
 title = "Surface MobixMergeEngine conflict resolution notices on Android and Desktop"
 description = "Added mobix-core/src/main/java/com/mobixournal/format/mobix/MobixMergeNotice.kt and MobixMergeNoticeTest.kt. Android: routed DocumentIo.kt through MobixMergeNotice.format and surfaced conflictNotification via floating glass toast in MainActivityOpen.kt (both direct open and post-consent). Desktop: added DesktopConflictMerge.kt (merging Syncthing/Nextcloud conflict siblings and archiving under .mobix-conflicts/), mergeNote state on DesktopDocument in DocumentLoader.kt, dirty-on-merge and clear-on-save in DesktopTab.kt, status-band BandReading in DesktopStatus.kt, and DesktopConflictMergeTest.kt. Updated docs/xopp-bridge.md."

@@ -144,4 +144,18 @@ class GestureSessionTest {
         assertFalse(session.penOwned)
         assertFalse(session.routed)
     }
+
+    @Test
+    fun `intermediate snapshot lifecycle records takes and clears on abort`() {
+        val before = doc("before")
+        val raw = doc("raw")
+        session.open(before)
+        session.recordIntermediate(raw)
+        assertSame(raw, session.takeIntermediate())
+        assertNull("take clears intermediate", session.takeIntermediate())
+
+        session.recordIntermediate(raw)
+        session.abort()
+        assertNull("abort clears intermediate", session.takeIntermediate())
+    }
 }

@@ -79,11 +79,12 @@ internal fun PenPacketStrokes(
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
     defaultFigureAspectLock: Boolean = false,
+    shapeSnapGuide: MutableState<com.mobixournal.render.ShapeSnapGuide?>? = null,
     packets: PenPacketSource?,
 ) {
     // Read live: a packet can arrive after a zoom, and it must map to the page the reader is looking at.
     val liveViewport by rememberUpdatedState(viewport)
-    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock) {
+    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock, shapeSnapGuide) {
         // `startOnDown = true`: a pen on the glass starts its stroke at the press, so a touch that never
         // travels is a dot and a very light stroke is not mistaken for a click.
         PageInkGesture(
@@ -101,6 +102,7 @@ internal fun PenPacketStrokes(
             recognition = recognition,
             recognitionSensitivity = recognitionSensitivity,
             defaultFigureAspectLock = defaultFigureAspectLock,
+            shapeSnapGuide = shapeSnapGuide,
         )
     }
     // One ring update per frame, not one per packet: the driver sends 400 readings a second and each

@@ -409,6 +409,7 @@ internal fun DrawingSurfaceView.drawCurrent(canvas: Canvas) {
         canvas, pts, tool, strokeColor(), box.scale, box.leftPx - scrollX, box.topPx - scrollY,
         currentLineStyle, appendOnly = preview == null,
     )
+    ink.current?.let { holdSnap.guide(it.size) }?.let { drawShapeSnapGuide(canvas, box, it) }
 }
 
 /**

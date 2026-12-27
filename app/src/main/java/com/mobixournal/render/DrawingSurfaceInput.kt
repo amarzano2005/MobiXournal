@@ -594,8 +594,13 @@ internal fun DrawingSurfaceView.endGesture(
  * not — and closed either way ([GestureSession.commit]). Returns true if an undoable change landed.
  */
 internal fun DrawingSurfaceView.finishGesture(): Boolean {
+    val intermediate = session.takeIntermediate()
     val start = session.commit(doc) ?: return false
-    history.record(start)
+    if (intermediate != null && intermediate !== start && intermediate !== doc) {
+        history.recordWithIntermediate(start, intermediate)
+    } else {
+        history.record(start)
+    }
     notifyHistory()
     return true
 }

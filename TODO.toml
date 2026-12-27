@@ -22,6 +22,22 @@ documentation_is_part_of_the_task = "Every task that writes code also writes its
 scope = "Only build features the .mobix or .xopp formats can represent on disk (per AGENTS.md and docs/mobix-format.md). If a capability cannot round-trip through either format, it is out of scope."
 
 [[task]]
+id = "mobix-shape-recognition-beyond-sota"
+title = "Epic: shape recognition beyond state of the art (STEM classes, context snap, beautify)"
+description = """
+Goal: take MobiXournal's shared shape recognition engine in mobix-core beyond current note-taking apps by adding high-value STEM primitives, page-context-aware geometric snapping, multi-hypothesis candidate selection with hold-time multi-stroke previews, retroactive lasso beautification, and optional local per-class calibration — all deterministic, offline, sub-millisecond, and lossless across .mobix and .xopp.
+Completion rule: all five child tasks ship across mobix-core, Android, and Windows Desktop with JVM tests, Doc/Source structure guards, desktop distributable refresh, signed release APK, and updated docs/shape-perfection-engine.md and docs/drawing-tools.md."""
+status = "active"
+level = "epic"
+category = "feature"
+urgency = "high"
+order = 5
+created = 2026-12-28
+tags = []
+rebuild = false
+emulator_debug = false
+
+[[task]]
 id = "mobix-stem-semantic-core"
 title = "Epic: one semantic core for STEM objects, shared by both shells"
 description = """
@@ -95,6 +111,113 @@ order = 40
 created = 2026-11-10
 tags = ["stem", "research", "p3"]
 rebuild = false
+emulator_debug = false
+
+[[task]]
+id = "shape-recognition-curved-double-arrows-and-l-polylines"
+title = "Recognise curved arrows, bidirectional arrows, two-semicircle circles, and L-polylines"
+description = """
+Add curved arrows, bidirectional arrows (straight and curved), two-stroke curved arrows, two-semicircle circle composition, and conservative open L-polyline / elbow connectors in mobix-core.
+Targets: create CurvedArrowRecognizer.kt and OpenPolylineRecognizer.kt under mobix-core/src/main/java/com/mobixournal/render/; extend RecognisedFigure.kt (add CURVED_ARROW, DOUBLE_ARROW, POLYLINE kinds or keep stroke-backed shapes marked with FigurePins.FIGURE_ATTRS), ShapeRecognizer.kt (call new recognisers after ArcRecognizer using existing zoom-aware RecognitionContext), MultiStrokeRecognizer.kt (add arc+chevron arrow and two-semicircle circle composition), and ShapeAdjuster.kt (endpoint/tangent handling for new kinds). Keep ShapeRecognizer.kt <= 700 lines by delegating fitting logic to the new files.
+Behaviour: curved arrows fit an arc via ConicFit.fitCircleTaubin with a chevron arrowhead aligned to the end tangent; bidirectional arrows require matching barbs on both ends; open L-polylines accept only two straight segments meeting near 90 deg (within 12 deg) with minimum segment length >= 40 pt / zoom so handwriting stays ink. Update docs/shape-perfection-engine.md with the new classes and thresholds.
+Verify: add CurvedArrowRecognizerTest.kt and OpenPolylineRecognizerTest.kt in mobix-core/src/test/java/com/mobixournal/render/ covering positive fits, tangent alignment, two-stroke semicircle circles, and handwritten C/L rejection; run :mobix-core:test and scripts/verify.cmd --ui-guards."""
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 100
+created = 2026-12-28
+tags = []
+epic = "mobix-shape-recognition-beyond-sota"
+targets = ["mobix-core/src/main/java/com/mobixournal/render/ShapeRecognizer.kt", "mobix-core/src/main/java/com/mobixournal/render/MultiStrokeRecognizer.kt", "mobix-core/src/main/java/com/mobixournal/render/RecognisedFigure.kt", "mobix-core/src/main/java/com/mobixournal/render/ShapeAdjuster.kt", "docs/shape-perfection-engine.md"]
+reviewed = 2026-12-28
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "shape-recognition-context-aware-page-snap"
+title = "Add context-aware page snapping (parallel, normal, tangent, concentric, pins, grid)"
+description = """
+Add page-context-aware geometric snapping so recognised lines, arrows, rectangles, and circles align intelligently with nearby page geometry, pins, and active grid ruling in both shells.
+Targets: create ContextShapeSnap.kt under mobix-core/src/main/java/com/mobixournal/render/; extend ShapeAdjuster.kt (optional PageContextSnap input returning updated ShapeSnapGuide with reason labels such as Parallel, Normal, Tangent, Concentric, Aligned); wire active-layer neighbour collection in app/src/main/java/com/mobixournal/render/DrawingSurfaceFigures.kt and CanvasHoldSnap.kt, and in desktop/src/main/java/com/mobixournal/desktop/sheet/PageInkGesture.kt (keeping PageInkGesture.kt <= 700 lines by placing collection in a small helper). Update docs/shape-perfection-engine.md.
+Behaviour: within a zoom-aware radius, line/arrow endpoints snap to FigurePins and existing polygon vertices; lines within 5 deg of a nearby segment snap parallel or perpendicular to it; circles snap concentric to nearby circles or tangent to nearby lines; rectangles align shared centers or widths/heights with nearby boxes. Snap stays purely deterministic O(K) over visible active-layer elements and respects snapToGrid when enabled.
+Verify: create ContextShapeSnapTest.kt in mobix-core/src/test/java/com/mobixournal/render/ asserting parallel/perpendicular inclined-plane snapping, concentric circles, tangency, pin endpoint joins, and grid-node snapping; run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 105
+created = 2026-12-28
+tags = []
+epic = "mobix-shape-recognition-beyond-sota"
+targets = ["mobix-core/src/main/java/com/mobixournal/render/ShapeAdjuster.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceFigures.kt", "app/src/main/java/com/mobixournal/render/CanvasHoldSnap.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/PageInkGesture.kt", "docs/shape-perfection-engine.md"]
+reviewed = 2026-12-28
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "shape-recognition-candidates-and-hold-multistroke"
+title = "Add ranked multi-hypothesis candidates pill and hold-time multi-stroke previews"
+description = """
+Expose ranked multi-hypothesis shape candidates and enable live multi-stroke recognition previews during hold-to-snap in both shells.
+Targets: create ShapeCandidates.kt under mobix-core/src/main/java/com/mobixournal/render/; add classifyAll(...) to ShapeRecognizer.kt (keeping classify(...) returning the top candidate for compatibility); extend ShapeDwell.kt with a multi-stroke-aware figureFor(previousElements, samples, ...) overload; wire live multi-stroke hold preview in app/src/main/java/com/mobixournal/render/CanvasHoldSnap.kt and desktop/src/main/java/com/mobixournal/desktop/sheet/PageInkGesture.kt; surface a compact English candidate pill during hold/post-snap on both shells (e.g. Circle / Ellipse / Rectangle / Keep ink) using catalogue glyphs and existing floating glass chrome, plus Surface Dial step cycling on Desktop when available. Update docs/shape-perfection-engine.md and docs/drawing-tools.md.
+Behaviour: classifyAll returns ordered candidates with normalised error scores (e.g. Square -> Rectangle -> Polygon -> Keep ink). Hold-to-snap previews two-stroke arrows and closing polygon edges before lift-off, and picking Keep ink commits the raw freehand stroke without erasing it.
+Verify: create ShapeCandidatesTest.kt in mobix-core/src/test/java/com/mobixournal/render/, extend HoldSnapTest.kt and DesktopShapeRecognitionTest.kt for multi-stroke hold preview and candidate switching, and run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 110
+created = 2026-12-28
+tags = []
+epic = "mobix-shape-recognition-beyond-sota"
+targets = ["mobix-core/src/main/java/com/mobixournal/render/ShapeDwell.kt", "mobix-core/src/main/java/com/mobixournal/render/ShapeRecognizer.kt", "app/src/main/java/com/mobixournal/render/CanvasHoldSnap.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/PageInkGesture.kt", "docs/shape-perfection-engine.md", "docs/drawing-tools.md"]
+reviewed = 2026-12-28
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "shape-recognition-selection-beautify-batch"
+title = "Add retroactive Beautify shapes action on lasso selection in both shells"
+description = """
+Add retroactive batch shape beautification ("Beautify shapes") on the lasso selection bar in both shells, reusing mobix-core recognition and context snapping in a single undo step.
+Targets: create SelectionBeautifier.kt under mobix-core/src/main/java/com/mobixournal/render/; wire the selection command and empty-result status notice in app/src/main/java/com/mobixournal/ui/SelectionBars.kt and app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt; wire the matching command in desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt and desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt. Update docs/shape-perfection-engine.md and docs/drawing-tools.md.
+Behaviour: filter out likely handwriting strokes (small bounding height clustered along horizontal text lines), compose multi-stroke arrows and closed polygons first, recognise single primitives next, then apply one reciprocal ContextShapeSnap pass so adjacent boxes, lines, and circles align cleanly. Commit all changes in one undoable edit (leaving non-geometric handwriting untouched) and display an English toast/status message when no selected stroke matches a primitive.
+Verify: create SelectionBeautifierTest.kt in mobix-core/src/test/java/com/mobixournal/render/ verifying mixed diagram + handwriting selection, multi-stroke composition, alignment pass, and single undo step; run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 115
+created = 2026-12-28
+tags = []
+epic = "mobix-shape-recognition-beyond-sota"
+depends_on = ["shape-recognition-context-aware-page-snap"]
+targets = ["app/src/main/java/com/mobixournal/ui/SelectionBars.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/SelectionBar.kt", "desktop/src/main/java/com/mobixournal/desktop/sheet/DesktopSelectionCommands.kt", "docs/shape-perfection-engine.md", "docs/drawing-tools.md"]
+reviewed = 2026-12-28
+rebuild = true
+emulator_debug = false
+
+[[task]]
+id = "shape-recognition-local-per-class-calibration"
+title = "Add optional local per-class shape recognition calibration and reset row"
+description = """
+Add optional local, deterministic per-class recognition calibration driven by accepted snaps vs "Keep ink" / immediate-undo rejections, with a Reset calibration control in Settings -> Figures on both shells.
+Targets: create ShapeCalibration.kt under mobix-core/src/main/java/com/mobixournal/render/ and extend RecognitionContext.kt to accept per-FigureKind tolerance multipliers clamped to 0.75..1.25; persist compact counts and add a Reset calibration row in app/src/main/java/com/mobixournal/ui/AppSettings.kt and app/src/main/java/com/mobixournal/ui/FiguresSection.kt; add matching persistence and row in desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettings.kt and desktop/src/main/java/com/mobixournal/desktop/tools/FiguresSettings.kt. Update docs/shape-perfection-engine.md.
+Behaviour: store only local integer counters (accepted vs rejected per FigureKind, zero cloud/network). Each immediate 2-step undo or Keep ink choice nudges that class's sensitivity multiplier smoothly downward (making false snaps like large letter C arcs rarer without dulling lines/rectangles); accepted snaps gently nudge back toward 1.0. Reset calibration restores every class multiplier to 1.0 immediately.
+Verify: create ShapeCalibrationTest.kt in mobix-core/src/test/java/com/mobixournal/render/ asserting monotonic damping, hard 0.75..1.25 clamping, per-class isolation, and reset behaviour; run :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, and scripts/verify.cmd --ui-guards."""
+status = "active"
+level = "task"
+category = "feature"
+urgency = "high"
+order = 120
+created = 2026-12-28
+tags = []
+epic = "mobix-shape-recognition-beyond-sota"
+depends_on = ["shape-recognition-candidates-and-hold-multistroke"]
+targets = ["mobix-core/src/main/java/com/mobixournal/render/RecognitionContext.kt", "app/src/main/java/com/mobixournal/ui/AppSettings.kt", "app/src/main/java/com/mobixournal/ui/FiguresSection.kt", "desktop/src/main/java/com/mobixournal/desktop/settings/DesktopSettings.kt", "desktop/src/main/java/com/mobixournal/desktop/tools/FiguresSettings.kt", "docs/shape-perfection-engine.md"]
+reviewed = 2026-12-28
+rebuild = true
 emulator_debug = false
 
 [[task]]

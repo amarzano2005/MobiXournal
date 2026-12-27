@@ -201,4 +201,43 @@ class HoldSnapTest {
         assertNotNull("take must commit the snapped figure after sub-slop jitter", taken)
         assertEquals(initial.kind, taken!!.kind)
     }
+
+    @Test
+    fun `haptic tick fires on snap and once per new detent angle with active guide`() {
+        var ticks = 0
+        val hapticHold = HoldSnap(
+            schedule = clock::schedule,
+            unschedule = clock::unschedule,
+            freehand = { freehand },
+            inking = { inking },
+            stroke = { points },
+            onHapticTick = { ticks++ },
+            onSnapped = { repaints++ },
+        ).also { it.enabled = true }
+
+        points = straight()
+        hapticHold.start(points)
+        clock.rest()
+        assertEquals("tick on initial dwell snap", 1, ticks)
+        assertNull("no guide before drag", hapticHold.guide(points.size))
+
+        // Drag into 45° detent twice: only one tick for entering 45°.
+        val d1 = points + StrokePoint(132.0, 128.0, 1.5)
+        hapticHold.advance(d1)
+        assertEquals("tick on entering 45° detent", 2, ticks)
+        assertEquals(45, hapticHold.guide(d1.size)?.angleDeg)
+
+        val d2 = d1 + StrokePoint(140.0, 138.0, 1.5)
+        hapticHold.advance(d2)
+        assertEquals("staying inside 45° must not spam haptics", 2, ticks)
+
+        // Move into 90° detent: one new tick.
+        val d3 = d2 + StrokePoint(2.0, 150.0, 1.5)
+        hapticHold.advance(d3)
+        assertEquals("tick on entering 90° detent", 3, ticks)
+        assertEquals(90, hapticHold.guide(d3.size)?.angleDeg)
+
+        hapticHold.reset()
+        assertNull("guide cleared on reset", hapticHold.guide(d3.size))
+    }
 }

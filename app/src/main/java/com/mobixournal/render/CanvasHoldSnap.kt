@@ -43,6 +43,8 @@ internal class HoldSnap(
     private val stroke: () -> List<StrokePoint>?,
     /** Current viewport zoom, used for zoom-consistent dwell slop and recognition thresholds. */
     private val zoom: () -> Float = { 1.0f },
+    /** Tactile tick fired when dwell snaps and when post-snap drag hits a new angular detent. */
+    private val onHapticTick: () -> Unit = {},
     /** Repaint: what is painted changed. */
     private val onSnapped: () -> Unit,
 ) {
@@ -77,6 +79,13 @@ internal class HoldSnap(
     /** The initial recognised figure at the moment dwell snapped, used as the baseline for [ShapeAdjuster]. */
     private var baseFigure: RecognisedFigure? = null
 
+    /** Active angular detent guide while adjusting post-snap, or null when free / before snap. */
+    var snapGuide: ShapeSnapGuide? = null
+        private set
+
+    /** Last detent angle for which [onHapticTick] fired, preventing repeated ticks inside the same detent. */
+    private var lastGuideAngle: Int? = null
+
     /** The stroke's sample count when [figure] fired. */
     private var samples = 0
 
@@ -107,7 +116,12 @@ internal class HoldSnap(
         val base = baseFigure
         if (figure != null && base != null) {
             if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
-                figure = ShapeAdjuster.adjust(base, anchorX, anchorY, last.x, last.y)
+                val adjusted = ShapeAdjuster.adjustWithGuide(base, anchorX, anchorY, last.x, last.y)
+                figure = adjusted.figure
+                snapGuide = adjusted.guide
+                val angle = adjusted.guide?.angleDeg
+                if (angle != null && angle != lastGuideAngle) onHapticTick()
+                lastGuideAngle = angle
                 samples = points.size
                 onSnapped()
             } else {
@@ -132,6 +146,8 @@ internal class HoldSnap(
         snapped = false
         figure = null
         baseFigure = null
+        snapGuide = null
+        lastGuideAngle = null
     }
 
     /**
@@ -144,6 +160,9 @@ internal class HoldSnap(
 
     /** The figure to paint over a stroke of [count] samples, or null when the stroke has grown past it. */
     fun preview(count: Int): RecognisedFigure? = figure?.takeIf { samples == count }
+
+    /** The active detent guide to draw over a stroke of [count] samples, or null when none applies. */
+    fun guide(count: Int): ShapeSnapGuide? = snapGuide?.takeIf { samples == count }
 
     /** Whether this gesture may snap by holding: the user's switch, and no shape gesture in flight. */
     private fun mayHold(): Boolean = enabled && freehand()
@@ -175,8 +194,11 @@ internal class HoldSnap(
         // The raw samples stay exactly as drawn; only what is *painted* changes.
         baseFigure = found
         figure = found
+        snapGuide = null
+        lastGuideAngle = null
         samples = points.size
         snapped = true
+        onHapticTick()
         onSnapped()
     }
 }

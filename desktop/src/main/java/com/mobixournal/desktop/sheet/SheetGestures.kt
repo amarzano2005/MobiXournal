@@ -96,6 +96,7 @@ internal fun Modifier.sheetGestures(
         pdfBands = pointer.pdfBands,
         // A pose drag's own reading: the aim pill and the snap tick while the instrument is held.
         guideAim = pointer.guideAim,
+        shapeSnapGuide = pointer.shapeSnapGuide,
         onViewport = onViewport,
         onEdited = onEdited,
         hud = hud,

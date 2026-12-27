@@ -41,6 +41,12 @@ internal object CircleRecognizer {
      * emitted vertex carries [widthPt], and the list is closed by repeating its first point.
      */
     fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): List<StrokePoint>? {
+        recognizeClosed(points, widthPt, scale)?.let { return it }
+        val trimmed = LoopTrim.trimOverdraw(points) ?: return null
+        return recognizeClosed(trimmed, widthPt, scale)
+    }
+
+    private fun recognizeClosed(points: List<StrokePoint>, widthPt: Double, scale: Double): List<StrokePoint>? {
         val inertia = Inertia().also { it.calc(points) }
         if (inertia.det <= MIN_DET) return null
         if (score(points, inertia) >= MAX_SCORE * scale) return null

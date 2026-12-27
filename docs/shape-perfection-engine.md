@@ -19,7 +19,8 @@ dwell, on the pen and the highlighter alike.
 | Hold before snapping | `SHAPE_DWELL_MS` = **300 ms** of stillness |
 | "Still" means | the tip travels **under `3 pt / zoom`** (`ShapeDwell.slopPt(zoom)`) between samples |
 | Minimum stroke size | **20 pt / zoom** for a straight line and **40 pt / zoom** for other figures (`RecognitionContext`) |
-| Post-snap adjustment | keeping the tip down and dragging past the dwell slop adjusts endpoints or scales/rotates closed shapes live (`ShapeAdjuster`) |
+| Post-snap adjustment | keeping the tip down and dragging past the dwell slop adjusts endpoints or scales/rotates closed shapes live with 15°/45°/90° angular detents, live dashed guide line + degree badge, and Android `CLOCK_TICK` haptic ticks (`ShapeAdjuster`) |
+| Undo safety | **2-step undo with auto-compaction** (`EditHistory.recordWithIntermediate`): immediately after any snap (single- or multi-stroke), the first Undo restores the simplified raw freehand ink and the second removes it; any subsequent edit compacts the transient raw snapshot away so older snaps undo in 1 step |
 | Row | Settings → Figures → **Shape recognition**: **Off**, **Automatic** (`recognizeShapes`, at the lift) or **On hold** (`recognizeOnHold`) |
 
 The timer is re-armed by every movement past the slop, so a hand that keeps writing never snaps
@@ -44,9 +45,21 @@ shape classes stay consistent across Android and Desktop:
    recognise triangles, rectangles, and general 4..6-gons (rhombuses, trapezoids, pentagons, hexagons)
    under the same `agreement` gate, emitting living `ParametricShapeElement`s.
 5. **Interactive post-snap adjustment (`ShapeAdjuster`)**: dragging after hold-to-snap scales/rotates
-   closed shapes around their centroid or moves line/arrow endpoints with 5° axis snapping.
+   closed shapes around their centroid or moves line/arrow endpoints with 15°/45°/90° detents, a live
+   `ShapeSnapGuide` overlay (`AndroidShapeGuides` / `DesktopShapeGuides`), and Android `CLOCK_TICK`
+   haptic ticks on snap and detent transitions.
 6. **Multi-stroke composition (`MultiStrokeRecognizer`)**: when single-stroke recognition declines, a
-   straight shaft followed by a chevron arrowhead composes atomically into a single `ARROW` stroke.
+   straight shaft followed by a chevron arrowhead composes atomically into a single `ARROW` stroke
+   carrying `FigurePins.FIGURE_ATTRS` on both Android and Desktop.
+7. **Over-drawing tail trim (`LoopTrim`)**: closed-shape candidates (`PolygonCorners`, `CircleRecognizer`,
+   `EllipseRecognizer`) trim naturally over-drawn tails (380°–440°) when a head-to-tail intersection
+   or close pass encloses at least 60% of total arc length.
+8. **Unbiased conic fitting (`ConicFit`)**: `ArcRecognizer` uses Taubin's circle fit (with Kåsa fallback)
+   to avoid inward radius bias on short arcs; `EllipseRecognizer` tries Halíř–Flusser direct least-squares
+   fitting first (with covariance-projection fallback).
+9. **Conservative regularity snapping (`ShapeRegularity`)**: post-fit refinement snaps diagonal lines
+   within 4° of ±45°, rectangles within 7% aspect of square, equilateral triangles within 6% side spread,
+   and single near-right angles (within 4° of 90°) onto the hypotenuse Thales circle.
 
 ## The tremor filter
 
@@ -154,18 +167,22 @@ app module: it was always pure, and both shells run the same dwell. The rule the
 clock. The tablet posts a `postDelayed` from `HoldSnap` (`CanvasHoldSnap.kt`); the window has no such thing, so
 `PageInkGesture.dwellCheck` times the rest itself — from the last **move**, with the slop deciding
 (`System.nanoTime`), because a Wintab driver keeps reporting the same position while the pen rests on
-the glass and a clock stamped on every sample never aged at all. It is called from the canvas's silent
-timer, from the packet path's flush, and once before a lift.
+the glass and a clock stamped on every sample never aged at all. It is called from the tablet packet
+path's silent timer and flush, from the Compose `withFrameNanos` loop in `PageCanvasInput.kt` (so
+mouse/trackpad and non-packet pens preview hold-to-snap live too), and once before a lift.
 
 - **Live**: dwell (300 ms) and lift-off recognition, all eight classes including general 4..6-gons,
-  uniform arc-length resampling, zoom-aware thresholds (`RecognitionContext`), interactive post-snap
-  drag adjustment (`ShapeAdjuster`), two-stroke arrow and multi-stroke closed polygon composition
-  (`MultiStrokeRecognizer` / `MultiStrokePolygon`, 2..8 strokes across 3..8-sided polygons), the
-  tremor filter, the switch, the pen/highlighter filter, and living `ParametricShapeElement` commits
-  for closed polygons (including `POLYGON`). In the window the dwell is live too: the figure
-  replaces the preview on the sheet while the pen rests, dragging adjusts the figure live, and the
-  lift writes it.
-- **Not built**: the kinds whose angles are authored rather than recognised — a scaled-angle triangle
-  or trapezoid re-fitting its vertices on every drag. Those arrive with the shape-library kinds that
-  carry an angle set; a circle or an ellipse has no corners to drag and stays ink, as does every other
-  recognised class.
+  over-drawing tail trimming (`LoopTrim`), Taubin circle/arc and Halíř–Flusser direct ellipse fits
+  (`ConicFit`), conservative regularity snapping (`ShapeRegularity`), uniform arc-length resampling,
+  zoom-aware thresholds (`RecognitionContext`), interactive post-snap drag adjustment with 15°/45°/90°
+  detents and live degree guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics), 2-step undo with
+  auto-compaction (`EditHistory.recordWithIntermediate`), two-stroke arrow (with `FigurePins.FIGURE_ATTRS`
+  on both shells) and multi-stroke closed polygon composition (`MultiStrokeRecognizer` /
+  `MultiStrokePolygon`, 2..8 strokes across 3..8-sided polygons), the tremor filter, the switch, the
+  pen/highlighter filter, and living `ParametricShapeElement` commits for closed polygons (including
+  `POLYGON`) as well as recognised circles and ellipses (`[N, E, S, W]` cardinal handles in both shells).
+  In the window the dwell is live on both tablet packet and mouse/Compose paths: the figure replaces
+  the preview on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.
+- **Not built**: context-aware page snapping, curved/bidirectional arrows, multi-hypothesis candidate
+  switching, retroactive selection beautification, local per-class calibration, and angle-set authoring
+  for shapes whose angles are authored rather than recognised.

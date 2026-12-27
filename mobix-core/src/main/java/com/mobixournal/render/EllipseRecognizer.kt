@@ -62,10 +62,30 @@ internal object EllipseRecognizer {
      */
     fun recognize(points: List<StrokePoint>, widthPt: Double, scale: Double = 1.0): RecognisedFigure? {
         if (points.size < 8) return null
-        if (!closed(points, scale)) return null
+        val closedPoints = if (closed(points, scale)) {
+            points
+        } else {
+            LoopTrim.trimOverdraw(points, CLOSE_FRACTION * scale) ?: return null
+        }
 
-        val resampled = StrokeResampler.resample(points)
+        val resampled = StrokeResampler.resample(closedPoints)
         val uniform = if (resampled.size > 2) resampled.dropLast(1) else resampled
+
+        ConicFit.fitEllipseDirect(uniform)?.let { fit ->
+            val aspect = fit.a / fit.b
+            if (aspect in MIN_ASPECT..MAX_ASPECT && onRim(uniform, fit.cx, fit.cy, fit.a, fit.b, fit.theta, scale)) {
+                return buildFigure(fit.cx, fit.cy, fit.a, fit.b, fit.theta, aspect, widthPt)
+            }
+        }
+
+        return recognizeByCovariance(uniform, widthPt, scale)
+    }
+
+    private fun recognizeByCovariance(
+        uniform: List<StrokePoint>,
+        widthPt: Double,
+        scale: Double,
+    ): RecognisedFigure? {
         val n = uniform.size.toDouble()
         val cx0 = uniform.sumOf { it.x } / n
         val cy0 = uniform.sumOf { it.y } / n
@@ -122,15 +142,22 @@ internal object EllipseRecognizer {
         if (aspect < MIN_ASPECT || aspect > MAX_ASPECT) return null
 
         if (!onRim(uniform, cx, cy, a, b, theta, scale)) return null
-        val kind = if (aspect < CIRCLE_SNAP_ASPECT) {
-            val r = (a + b) / 2.0
-            a = r
-            b = r
-            FigureKind.CIRCLE
-        } else {
-            FigureKind.ELLIPSE
-        }
-        return RecognisedFigure(kind, ellipse(cx, cy, a, b, theta, widthPt))
+        return buildFigure(cx, cy, a, b, theta, aspect, widthPt)
+    }
+
+    private fun buildFigure(
+        cx: Double,
+        cy: Double,
+        a: Double,
+        b: Double,
+        theta: Double,
+        aspect: Double,
+        widthPt: Double,
+    ): RecognisedFigure {
+        val kind = if (aspect < CIRCLE_SNAP_ASPECT) FigureKind.CIRCLE else FigureKind.ELLIPSE
+        val rx = if (kind == FigureKind.CIRCLE) (a + b) / 2.0 else a
+        val ry = if (kind == FigureKind.CIRCLE) rx else b
+        return RecognisedFigure(kind, ellipse(cx, cy, rx, ry, theta, widthPt))
     }
 
     /** True when the last sample comes back near the first, relative to the stroke's own size. */

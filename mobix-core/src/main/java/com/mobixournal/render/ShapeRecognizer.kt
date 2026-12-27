@@ -175,7 +175,7 @@ object ShapeRecognizer {
         val count = findPolygonal(filtered, 0, filtered.size - 1, MAX_POLYGON_SIDES, breaks, fits, 0, scale)
         if (count == 1 && fits[0].det < LINE_MAX_DET * scale) {
             val segment = segmentsOf(filtered, breaks, count).single()
-            return RecognisedFigure(FigureKind.LINE, line(segment, filtered, widthPt))
+            return ShapeRegularity.refine(RecognisedFigure(FigureKind.LINE, line(segment, filtered, widthPt)))
         }
         if (span < context.minSize(MIN_OTHER_FIGURE_SIZE_PT)) return null
 
@@ -183,14 +183,14 @@ object ShapeRecognizer {
             optimizePolygonal(filtered, count, breaks, fits)
 
             val segments = segmentsOf(filtered, breaks, count)
-            bestStrictPolygon(filtered, widthPt, segments, scale)?.let { return it }
+            bestStrictPolygon(filtered, widthPt, segments, scale)?.let { return ShapeRegularity.refine(it) }
         }
 
         // The fit was one side short (or its ring was rejected): ask the corner detector for a ring.
         val cornerRings = PolygonCorners.rings(filtered, minEpsilonPt = context.minSize(1.5), scale = scale)
         for (ring in cornerRings) {
             val segments = segmentsOf(ring.points, ring.breaks, ring.sides)
-            bestStrictPolygon(ring.points, widthPt, segments, scale)?.let { return it }
+            bestStrictPolygon(ring.points, widthPt, segments, scale)?.let { return ShapeRegularity.refine(it) }
         }
         var bestPoly: Pair<List<StrokePoint>, Double>? = null
         for (ring in cornerRings) {

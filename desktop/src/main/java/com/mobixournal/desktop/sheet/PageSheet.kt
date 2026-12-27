@@ -238,6 +238,7 @@ private fun PenPaths(
             recognition = recognition,
             recognitionSensitivity = recognitionSensitivity,
             defaultFigureAspectLock = defaultFigureAspectLock,
+            shapeSnapGuide = pointer.shapeSnapGuide,
             packets = packets,
         )
     }

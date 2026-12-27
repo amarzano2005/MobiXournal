@@ -14,14 +14,18 @@ import com.mobixournal.desktop.tools.DesktopTool
 import com.mobixournal.desktop.tools.FigureChoices
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import com.mobixournal.format.mobix.SyntheticNotebook
 import com.mobixournal.format.model.ParametricShapeElement
 import com.mobixournal.format.model.Stroke
+import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkPointer
 import com.mobixournal.render.InkPointerPhase
 import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.PointerKind
+import com.mobixournal.render.ShapeDwell
 import com.mobixournal.render.ShapeRecognition
+import com.mobixournal.render.ShapeSnapGuide
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -181,6 +185,110 @@ class DesktopShapeRecognitionTest {
                 "the two stored flags are never both on (after ${answer.label})",
                 choices.recognizeShapes && choices.recognizeOnHold,
             )
+        }
+    }
+
+    @Test
+    fun twoStepUndoRestoresRawInkThenRemovesAndAutoCompacts() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            val corners = listOf(100f to 100f, 300f to 100f, 300f to 250f, 100f to 250f, 100f to 100f)
+            drawCorners(gesture, corners)
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().size)
+
+            // 1st Undo restores raw freehand stroke.
+            assertTrue(tab.undo())
+            val afterFirstUndo = tab.document.page(0).layers.flatMap { it.elements }
+            assertTrue(afterFirstUndo.filterIsInstance<ParametricShapeElement>().isEmpty())
+            assertEquals(2, afterFirstUndo.filterIsInstance<Stroke>().size)
+
+            // 2nd Undo removes it back to original single initial stroke.
+            assertTrue(tab.undo())
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size)
+
+            // Redo restores raw then snapped shape.
+            assertTrue(tab.redo())
+            assertEquals(2, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size)
+            assertTrue(tab.redo())
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().size)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun twoStepUndoAutoCompactsWhenDrawingAnotherStrokeWithoutUndoing() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            val corners = listOf(100f to 100f, 300f to 100f, 300f to 250f, 100f to 250f, 100f to 100f)
+            drawCorners(gesture, corners)
+            // Squiggle that will not recognise as a primitive.
+            drawCorners(gesture, listOf(400f to 100f, 430f to 160f, 460f to 90f, 500f to 180f, 530f to 110f))
+            assertTrue(tab.undo()) // removes squiggle
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>().size)
+            assertTrue(tab.undo()) // jumps directly past compacted raw intermediate
+            assertEquals(1, tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun composeOnHoldDwellSnapsAndUpdatesDetentGuideWithoutPacketStream() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
+        try {
+            tab.fit = FitMode.NONE
+            tab.viewport = Viewport(zoom = 1f)
+            val page = tab.document.page(0)
+            val draft = mutableStateListOf<InkSample>()
+            val guideState = mutableStateOf<ShapeSnapGuide?>(null)
+            val gesture = PageInkGesture(
+                tab = tab,
+                tool = DesktopTool.PEN,
+                ink = DesktopInk(width = 4f),
+                view = { tab.viewport },
+                pageW = page.width.toFloat(),
+                pageH = page.height.toFloat(),
+                density = 1f,
+                draft = draft,
+                onEdited = {},
+                startOnDown = true,
+                recognition = ShapeRecognition.ON_HOLD,
+                shapeSnapGuide = guideState,
+            )
+
+            gesture.down(pointer(100f, 100f, InkPointerPhase.DOWN, 1_000L))
+            for (i in 1..12) {
+                gesture.move(pointer(100f + i * 10f, 100f, InkPointerPhase.MOVE, 1_000L + i * 10L))
+            }
+            gesture.dwellCheck(System.nanoTime() + ShapeDwell.MS_NANOS + 50_000_000L)
+            assertEquals("preview snapped to 2-point line", 2, draft.size)
+
+            // Drag tip near 45° relative to start (100,100) to activate detent guide.
+            gesture.move(pointer(200f, 195f, InkPointerPhase.MOVE, 1_500L))
+            assertEquals(45, guideState.value?.angleDeg)
+
+            gesture.up(pointer(200f, 195f, InkPointerPhase.UP, 1_600L))
+            assertEquals("guide cleared on lift", null, guideState.value)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun multiStrokeArrowSetsFigurePinsOnDesktop() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            // Shaft from (100, 200) -> (260, 200)
+            drawCorners(gesture, listOf(100f to 200f, 260f to 200f))
+            // Chevron arrowhead near tip (260, 200)
+            drawCorners(gesture, listOf(230f to 175f, 260f to 200f, 230f to 225f))
+
+            val strokes = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals("two-stroke arrow merges into one stroke", 2, strokes.size)
+            assertTrue("merged arrow carries FigurePins.FIGURE_ATTRS", strokes.last().extraAttrs.containsKey(FigurePins.FIGURE_ATTRS.keys.first()))
+        } finally {
+            tab.document.close()
         }
     }
 }

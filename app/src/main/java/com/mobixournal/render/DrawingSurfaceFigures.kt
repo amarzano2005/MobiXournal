@@ -127,6 +127,7 @@ internal fun DrawingSurfaceView.tryCommitMultiStrokePolygon(
         lineStyle = currentLineStyle,
         aspectLocked = gestures.defaultAspectLocked,
     ) ?: return false
+    recordRawSnapIntermediate(pageIndex, raw, gestureBox()?.scale ?: zoom)
     var replaced = false
     windowEditPage(pageIndex) { p ->
         val idx = resolvedActiveLayer(p)
@@ -171,4 +172,33 @@ private fun DrawingSurfaceView.commitLivingShape(shape: ParametricShapeElement, 
         if (select) selectInsertedElement(ink.currentPage)
         relayout()
     }
+}
+
+/**
+ * Stores a transient intermediate [Document] containing the simplified raw freehand stroke on top
+ * of [session]'s baseline so the first Undo after a shape snap restores the user's original ink.
+ */
+internal fun DrawingSurfaceView.recordRawSnapIntermediate(
+    pageIndex: Int,
+    raw: List<StrokePoint>,
+    pxPerPt: Float,
+) {
+    val base = session.baseline ?: return
+    val basePage = base.pages.getOrNull(pageIndex) ?: return
+    if (raw.isEmpty()) return
+    val simplified = StrokeSimplifier.simplify(raw, StrokeSimplifier.toleranceFor(pxPerPt, strokePrecision))
+    val rawPts = InkGeometry.ensureDotPoints(simplified, tool)
+    if (rawPts.size < 2) return
+    val rawStroke = withAudioStamp(
+        Stroke(
+            tool = tool,
+            color = strokeColor(),
+            capStyle = "round",
+            points = rawPts,
+            uniformWidth = tool == Tool.HIGHLIGHTER,
+            lineStyle = currentLineStyle,
+        ),
+    )
+    val updatedPages = base.pages.toMutableList().also { it[pageIndex] = withStroke(basePage, rawStroke) }
+    session.recordIntermediate(base.copy(pages = updatedPages))
 }

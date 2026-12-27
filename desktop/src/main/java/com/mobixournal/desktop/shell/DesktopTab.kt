@@ -385,6 +385,15 @@ class DesktopTab(
         syncHistory()
     }
 
+    /** Record a 2-step edit so the first undo restores [intermediate] (e.g. raw ink before snap). */
+    fun recordWithIntermediate(
+        before: DesktopDocument.Snapshot,
+        intermediate: DesktopDocument.Snapshot,
+    ) {
+        history.recordWithIntermediate(before, intermediate)
+        syncHistory()
+    }
+
     /** A later frame can change the history entry an in-place save already published. */
     internal fun noteSelectionFrame() {
         if (savePoint != history.stateId) return

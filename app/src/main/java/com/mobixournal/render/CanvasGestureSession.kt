@@ -26,6 +26,13 @@ internal class GestureSession {
     var baseline: Document? = null
         private set
 
+    /**
+     * Optional transient intermediate snapshot between [baseline] and the committed document (for
+     * 2-step undo of shape recognition: 1st undo restores raw freehand ink, 2nd removes it).
+     */
+    var intermediate: Document? = null
+        private set
+
     /** Pointer id owning the open gesture, so a resting palm can't perturb it. -1 when none is open. */
     var pointerId: Int = -1
 
@@ -52,6 +59,12 @@ internal class GestureSession {
         return true
     }
 
+    fun recordIntermediate(doc: Document) {
+        intermediate = doc
+    }
+
+    fun takeIntermediate(): Document? = intermediate.also { intermediate = null }
+
     /**
      * End the gesture and answer the snapshot the history should record: **null** when the document
      * never changed under it, so a tap that wrote nothing leaves no empty undo step. Either way the
@@ -69,6 +82,7 @@ internal class GestureSession {
 
     private fun reset() {
         baseline = null
+        intermediate = null
         pointerId = -1
         penOwned = false
         routed = false

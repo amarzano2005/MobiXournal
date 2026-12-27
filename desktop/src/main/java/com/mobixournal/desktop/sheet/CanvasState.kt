@@ -25,6 +25,7 @@ import com.mobixournal.format.model.Page
 import com.mobixournal.render.ElementRef
 import com.mobixournal.render.MagneticHighlighter
 import com.mobixournal.render.SelectionRegion
+import com.mobixournal.render.ShapeSnapGuide
 
 /**
  * The page state a canvas keeps across recompositions — and releases with the page it belongs to.
@@ -107,6 +108,9 @@ internal class PenPointer {
      * cleared when the hand lets go, so the pill disappears rather than captioning a settled page.
      */
     val guideAim = mutableStateOf<GuideAim?>(null)
+
+    /** Live angular detent guide while adjusting a hold-snapped figure (`ShapeAdjuster.adjustWithGuide`). */
+    val shapeSnapGuide = mutableStateOf<ShapeSnapGuide?>(null)
 }
 
 /**

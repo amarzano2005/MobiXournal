@@ -49,6 +49,7 @@ import com.mobixournal.render.rectRegion
 import com.mobixournal.render.RecognisedFigure
 import com.mobixournal.render.ShapeDwell
 import com.mobixournal.render.ShapeRecognizer
+import com.mobixournal.render.ShapeSnapGuide
 import com.mobixournal.render.StrokeSmoother
 import com.mobixournal.render.StrokeSimplifier
 import kotlin.math.hypot
@@ -99,6 +100,7 @@ internal class PageInkGesture(
     private val recognition: ShapeRecognition = ShapeRecognition.OFF,
     private val recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
     private val defaultFigureAspectLock: Boolean = true,
+    private val shapeSnapGuide: MutableState<ShapeSnapGuide?>? = null,
 ) {
     private val pageWidth = pageW.toDouble()
     private val pageHeight = pageH.toDouble()
@@ -219,6 +221,7 @@ internal class PageInkGesture(
         dwellAnchorX = anchorX
         dwellAnchorY = anchorY
         dwellFigure = figure
+        shapeSnapGuide?.value = null
         // `strokeOf` sizes a point from the tool's width times the sample's factor, so the factor is
         // the average the recogniser was given back over that width.
         val factor = if (width > 0.0) (average / width).toFloat() else 1f
@@ -235,17 +238,9 @@ internal class PageInkGesture(
      * sample away from the stroke the pen is still drawing.
      */
     fun cancel() {
-        drawing = false
-        dwellFigure = null
-        dwellBaseFigure = null
-        drawnSamples = emptyList()
+        drawing = false; dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
         draft.clear()
-        // A preview nobody is drawing any more must not outlive the gesture: the sheet would keep a band
-        // over ink the lift never wrote.
         if (bands?.value?.isNotEmpty() == true) bands.value = emptyList()
-        dwellFigure = null
-        drawnSamples = emptyList()
-        // A cancelled gesture writes nothing that had not already been swept.
         eraser.clear()
     }
 
@@ -333,9 +328,7 @@ internal class PageInkGesture(
         val start = event.start
         val (x, y) = pagePointOf(start.x, start.y, density, view())
         drawing = x in 0.0..pageWidth && y in 0.0..pageHeight
-        draft.clear()
-        dwellFigure = null
-        drawnSamples = emptyList()
+        draft.clear(); dwellFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
         anchorX = 0.0
         anchorY = 0.0
         lastTip = null
@@ -363,16 +356,16 @@ internal class PageInkGesture(
             if (!moved) return
             val base = dwellBaseFigure
             if (base != null) {
-                val adjusted = ShapeAdjuster.adjust(base, dwellAnchorX, dwellAnchorY, tipX, tipY)
-                dwellFigure = adjusted
+                val adjusted = ShapeAdjuster.adjustWithGuide(base, dwellAnchorX, dwellAnchorY, tipX, tipY)
+                dwellFigure = adjusted.figure; shapeSnapGuide?.value = adjusted.guide
                 val width = ink.width.toDouble()
-                val avg = adjusted.points.firstOrNull()?.width ?: width
+                val avg = adjusted.figure.points.firstOrNull()?.width ?: width
                 val factor = if (width > 0.0) (avg / width).toFloat() else 1f
                 draft.clear()
-                draft.addAll(adjusted.points.map { InkSample(it.x, it.y, factor, pointer) })
+                draft.addAll(adjusted.figure.points.map { InkSample(it.x, it.y, factor, pointer) })
                 return
             }
-            dwellFigure = null
+            dwellFigure = null; shapeSnapGuide?.value = null
             draft.clear()
             draft.addAll(drawnSamples)
             drawnSamples = emptyList()
@@ -432,11 +425,10 @@ internal class PageInkGesture(
         } else {
             null
         }
+        val rawSamples = drawnSamples.ifEmpty { samples }
         val activeFigure = dwellFigure ?: onLiftFigure
         val figure = activeFigure?.takeIf { drawnTool == Tool.PEN }
-        dwellFigure = null
-        dwellBaseFigure = null
-        drawnSamples = emptyList()
+        dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
         draft.clear()
         // A **magnetic** highlighter commits the bands the drag crossed — ordinary two-point,
         // constant-width strokes in the picked ink, so a snapped highlight round-trips through `.mobix`
@@ -461,11 +453,11 @@ internal class PageInkGesture(
         }
         if (drawnTool == Tool.PEN && recognition != ShapeRecognition.OFF) {
             if ((activeFigure == null || activeFigure.kind == FigureKind.LINE) &&
-                tryCommitMultiStrokePolygon(index, before, samples)
+                tryCommitMultiStrokePolygon(index, before, rawSamples)
             ) {
                 return
             }
-            if (activeFigure == null && tryCommitMultiStrokeArrow(index, before, samples)) {
+            if (activeFigure == null && tryCommitMultiStrokeArrow(index, before, rawSamples)) {
                 return
             }
         }
@@ -499,7 +491,7 @@ internal class PageInkGesture(
             tab.document.editPage(index) { page -> page.withElement(stamped, tab.inkLayer(page)) } != null
         }
         if (!wrote) return
-        tab.record(before)
+        recordMaybeSnapped(tab, before, index, activeFigure != null, rawSamples, drawnTool, ink, view().zoom, density, precision)
         onEdited(index)
         // The line just written is read while the hand moves on, not when a query asks for it (`InkReading`).
         tab.warmInk()
@@ -531,7 +523,7 @@ internal class PageInkGesture(
             page.copy(layers = updatedLayers)
         }
         if (!replaced || edited == null) return false
-        tab.record(before)
+        recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, view().zoom, density, precision)
         onEdited(index)
         tab.warmInk()
         return true
@@ -561,6 +553,7 @@ internal class PageInkGesture(
                 points = arrow.points,
                 uniformWidth = true,
                 lineStyle = ink.lineStyle,
+                extraAttrs = FigurePins.FIGURE_ATTRS,
             )
             val stamped = DesktopAudioSession.stamp(tab)?.let { arrowStroke.withAudio(it) } ?: arrowStroke
             val updatedLayers = page.layers.toMutableList().also {
@@ -570,7 +563,7 @@ internal class PageInkGesture(
             page.copy(layers = updatedLayers)
         }
         if (!replaced || edited == null) return false
-        tab.record(before)
+        recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, view().zoom, density, precision)
         onEdited(index)
         tab.warmInk()
         return true

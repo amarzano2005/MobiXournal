@@ -197,6 +197,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
         inking = { tool == Tool.PEN || tool == Tool.HIGHLIGHTER },
         stroke = { ink.current },
         zoom = { zoom },
+        onHapticTick = { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
         onSnapped = { render() },
     )
     internal var erasing = false
