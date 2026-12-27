@@ -51,6 +51,7 @@ private const val SLOT_MENU_SELECT_ITEM = 10 // IRadialControllerMenu
 private const val SLOT_VECTOR_APPEND = 13 // IVector<T>
 private const val SLOT_VECTOR_CLEAR = 15 // IVector<T>
 private const val SLOT_CREATE_FROM_KNOWN_ICON = 7 // IRadialControllerMenuItemStatics
+private const val SLOT_ITEM_GET_DISPLAY_TEXT = 6 // IRadialControllerMenuItem
 private const val SLOT_ITEM_ADD_INVOKED = 9 // IRadialControllerMenuItem
 private const val SLOT_ITEM_REMOVE_INVOKED = 10 // IRadialControllerMenuItem
 
@@ -295,6 +296,27 @@ internal class MultiDialMenu(
 
     fun matchesItem(candidate: Pointer): Boolean = entries.any { it.item == candidate }
 
+    /**
+     * Resolve which [DialMode] a `GetSelectedMenuItem()` pointer corresponds to.
+     * Checks pointer identity first, then falls back to `IRadialControllerMenuItem::get_DisplayText`
+     * in case WinRT wraps the returned reference in a different COM proxy pointer.
+     */
+    fun modeOf(combase: CombaseLibrary, selected: Pointer): DialMode? {
+        entries.firstOrNull { it.item == selected }?.let { return it.mode }
+        val hstrRef = PointerByReference()
+        val hr = runCatching { call(selected, SLOT_ITEM_GET_DISPLAY_TEXT, hstrRef) }.getOrDefault(-1)
+        val hstr = hstrRef.value ?: return null
+        if (hr < 0) return null
+        return try {
+            val lenRef = com.sun.jna.ptr.IntByReference(0)
+            val raw = combase.WindowsGetStringRawBuffer(hstr, lenRef) ?: return null
+            val text = raw.getWideString(0)
+            entries.firstOrNull { it.mode.label.equals(text, ignoreCase = true) }?.mode
+        } finally {
+            runCatching { combase.WindowsDeleteString(hstr) }
+        }
+    }
+
     fun releaseAll() {
         for (entry in entries) {
             if (entry.invokedToken != 0L) {
@@ -499,6 +521,13 @@ internal class DialStaLoop(
             return defaultValue
         }
         return runCatching { future.get(2, TimeUnit.SECONDS) }.getOrDefault(defaultValue)
+    }
+
+    /** Non-blocking enqueue onto the STA pump; safe to call from WinRT callback threads. */
+    fun post(block: () -> Unit) {
+        if (stopped) return
+        tasks.add(Runnable { runCatching(block) })
+        user32.PostThreadMessageW(threadId, WM_DIAL_TASK, 0L, 0L)
     }
 
     fun quit() {

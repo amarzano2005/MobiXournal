@@ -151,11 +151,21 @@ internal class DesktopTablet {
         else -> "Not detected"
     }
 
+    /** Apply a user-changed default mode (updates both engine and radial controller). */
+    fun applyDefaultMode(mode: DialMode, hapticDetents: Boolean) {
+        dialEngine.syncDefaultMode(mode)
+        dialActiveMode = dialEngine.activeMode
+        dialReader?.selectMode(dialEngine.activeMode, hapticDetents)
+    }
+
+    /** Apply a user-changed haptic-detents toggle without overwriting the active radial tool. */
+    fun applyHapticDetents(hapticDetents: Boolean) {
+        dialReader?.updateHapticDetents(hapticDetents)
+    }
+
     /** Sync active mode and adaptive haptic settings with the radial controller. */
     fun syncDialConfig(config: DialConfig) {
-        dialEngine.syncDefaultMode(config.defaultMode)
-        dialActiveMode = dialEngine.activeMode
-        dialReader?.selectMode(dialEngine.activeMode, config.hapticDetents)
+        applyDefaultMode(config.defaultMode, config.hapticDetents)
     }
 
     /** Update active dial mode after a radial menu invocation or click-to-cycle. */
@@ -445,7 +455,8 @@ internal class DesktopTablet {
             override fun windowGainedFocus(event: WindowEvent?) {
                 windowFocused = true
                 dialReader?.let { reader ->
-                    if (!reader.isToolActive()) reader.selectTool()
+                    val active = reader.syncSelectedTool(notify = true)
+                    if (active == null) reader.selectTool()
                 }
                 targetInk?.post(Win32WindowApi.WM_APP_FOCUS, 1L, 0L)
             }

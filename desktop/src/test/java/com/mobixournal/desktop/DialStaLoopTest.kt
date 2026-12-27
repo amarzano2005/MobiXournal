@@ -95,6 +95,25 @@ class DialStaLoopTest {
     }
 
     @Test
+    fun `post runs asynchronously on the pump thread without blocking caller`() {
+        val messages = FakeUser32()
+        val running = start(messages)
+        try {
+            val done = CountDownLatch(1)
+            val ranOn = AtomicReference<Thread>()
+            running.loop.post {
+                ranOn.set(Thread.currentThread())
+                done.countDown()
+            }
+            assertTrue("posted block executes on pump", done.await(2, TimeUnit.SECONDS))
+            assertSame("it ran on the pump thread", running.thread, ranOn.get())
+        } finally {
+            running.loop.quit()
+            assertTrue("quit ends the pump", running.stopped.await(2, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test
     fun `a task posted from the pump itself runs inline instead of waiting on its own queue`() {
         val messages = FakeUser32()
         val running = start(messages)

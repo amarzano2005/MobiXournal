@@ -1,6 +1,7 @@
 package com.mobixournal.desktop
 
 import com.mobixournal.desktop.ink.ComHandler
+import com.mobixournal.desktop.ink.DialMode
 import com.mobixournal.desktop.ink.EmptySystemMenuItems
 import com.mobixournal.desktop.ink.IID_AGILE_OBJECT
 import com.mobixournal.desktop.ink.IID_INSPECTABLE
@@ -36,6 +37,22 @@ class TabletDialAbiTest {
             assertEquals(0, nativeCall(handler.objectPointer, 3, sender, args))
             assertEquals(args, received)
             assertEquals("a delegate must never write into its event sender", 123456789L, sender.getLong(0))
+        } finally {
+            handler.releaseMarshaler()
+        }
+    }
+
+    @Test
+    fun `Windows delegate invokes cleanly when args pointer is null`() {
+        assumeTrue(Platform.isWindows())
+        var invoked = false
+        var received: Pointer? = Pointer.createConstant(0x1L)
+        val handler = ComHandler({ invoked = true; received = it }, {}, "5C90D6FB-E4F8-5BE2-8544-9DE33F82C41A")
+        try {
+            val sender = Memory(64).apply { clear() }
+            assertEquals(0, nativeCall(handler.objectPointer, 3, sender, Pointer.NULL))
+            assertTrue("MenuItem.Invoked and ControlLost pass NULL args", invoked)
+            assertNull(received)
         } finally {
             handler.releaseMarshaler()
         }
@@ -117,7 +134,7 @@ class TabletDialAbiTest {
             frame.setBounds(100, 100, 240, 240)
             frame.isVisible = true
             try {
-                val logs = mutableListOf<String>()
+                val logs = java.util.Collections.synchronizedList(mutableListOf<String>())
                 val first = TabletDial.open(frame, onRotation = {}, onClick = {}, log = { logs += it })
                 if (first != null) {
                     try {
@@ -140,6 +157,15 @@ class TabletDialAbiTest {
                             "ControlAcquired/ControlLost/haptic must succeed: $logs",
                             logs.any { it.contains("acquired hr=0x00000000, lost hr=0x00000000") },
                         )
+                        assertEquals(DialMode.ZOOM, first.syncSelectedTool(notify = false))
+                        assertTrue(first.selectMode(DialMode.PEN_SIZE, hapticDetents = true))
+                        if (frame.isFocused) {
+                            assertEquals("logs=$logs", DialMode.PEN_SIZE, first.syncSelectedTool(notify = false))
+                            assertTrue(
+                                "Invoked must fire on menu selection when focused: $logs",
+                                logs.any { it.contains("dial: menu item invoked mode=PEN_SIZE") },
+                            )
+                        }
                     } finally {
                         first.close()
                     }

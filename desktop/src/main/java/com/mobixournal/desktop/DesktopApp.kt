@@ -436,8 +436,21 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
     val tablet = remember { DesktopTablet() }
     val penStream = state.prefs.penStream
     val windowArea = state.prefs.windowArea
-    LaunchedEffect(state.prefs.dial.defaultMode, state.prefs.dial.hapticDetents) {
-        tablet.syncDialConfig(state.prefs.dial.asConfig())
+    var appliedDefaultMode by remember { mutableStateOf(state.prefs.dial.defaultMode) }
+    LaunchedEffect(state.prefs.dial.defaultMode) {
+        val mode = state.prefs.dial.defaultMode
+        if (mode != appliedDefaultMode) {
+            appliedDefaultMode = mode
+            tablet.applyDefaultMode(mode, state.prefs.dial.hapticDetents)
+        }
+    }
+    var appliedHaptics by remember { mutableStateOf(state.prefs.dial.hapticDetents) }
+    LaunchedEffect(state.prefs.dial.hapticDetents) {
+        val haptics = state.prefs.dial.hapticDetents
+        if (haptics != appliedHaptics) {
+            appliedHaptics = haptics
+            tablet.applyHapticDetents(haptics)
+        }
     }
     DisposableEffect(penStream, windowArea) {
         val pendingLock = Any()

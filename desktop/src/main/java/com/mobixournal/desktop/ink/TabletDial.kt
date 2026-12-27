@@ -6,6 +6,7 @@ import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.WString
+import com.sun.jna.ptr.IntByReference
 import com.sun.jna.ptr.PointerByReference
 import com.sun.jna.win32.StdCallLibrary
 import java.awt.Window
@@ -53,6 +54,8 @@ internal interface CombaseLibrary : StdCallLibrary {
     fun RoGetActivationFactory(classId: Pointer, iid: Pointer, factory: PointerByReference): Int
 
     fun WindowsCreateString(source: WString, length: Int, out: PointerByReference): Int
+
+    fun WindowsGetStringRawBuffer(string: Pointer, length: IntByReference?): Pointer?
 
     fun WindowsDeleteString(string: Pointer): Int
 }
@@ -143,7 +146,7 @@ internal fun interface ComRefCount : StdCallLibrary.StdCallCallback {
 
 /** `TypedEventHandler::Invoke(self, sender, args)` — the one method of a WinRT event handler. */
 private fun interface ComInvoke : StdCallLibrary.StdCallCallback {
-    fun callback(self: Pointer, sender: Pointer, args: Pointer): Int
+    fun callback(self: Pointer?, sender: Pointer?, args: Pointer?): Int
 }
 
 /** `ole32!CoCreateFreeThreadedMarshaler` and task-memory allocator for `IInspectable::GetIids`. */
@@ -172,7 +175,7 @@ internal interface Ole32Library : StdCallLibrary {
  * `ByReference` there is a shape not worth betting a window on.
  */
 internal class ComHandler(
-    private val invoke: (args: Pointer) -> Unit,
+    private val invoke: (args: Pointer?) -> Unit,
     private val log: (String) -> Unit,
     delegateIid: String,
 ) {
@@ -275,7 +278,8 @@ internal fun Pointer.isGuid(expected: Memory): Boolean {
  * `windows.ui.input.h`; a slot off by one here would answer a zero for every turn and look exactly like a
  * dial Windows never saw.
  */
-private fun rotationDelta(args: Pointer): Double {
+private fun rotationDelta(args: Pointer?): Double {
+    if (args == null) return 0.0
     val out = Memory(8)
     val hr = call(args, SLOT_ROTATION_DELTA, out)
     return if (hr >= 0) out.getDouble(0) else 0.0
@@ -312,11 +316,14 @@ private fun rotationHandler(onRotation: (Double) -> Unit, log: (String) -> Unit)
  * adaptive rotation resolution / automatic haptic feedback, and `ControlAcquired` / `ControlLost`.
  */
 internal class TabletDial private constructor(
+    private val combase: CombaseLibrary,
     private val staLoop: DialStaLoop,
     private val closedLatch: CountDownLatch,
     private val controller: Pointer,
     private val dialMenu: MultiDialMenu,
     initialMode: DialMode,
+    initialHapticDetents: Boolean,
+    private val onModeSelectedCallback: (DialMode) -> Unit,
     private val log: (String) -> Unit,
 ) : AutoCloseable {
 
@@ -331,6 +338,9 @@ internal class TabletDial private constructor(
     @Volatile
     private var currentMode: DialMode = initialMode
 
+    @Volatile
+    private var hapticDetents: Boolean = initialHapticDetents
+
     /** Re-select this window's active custom tool (after focus regain or reconnect). */
     fun selectTool(): Boolean = staLoop.invoke(false) {
         val entry = dialMenu.entryFor(currentMode) ?: return@invoke false
@@ -340,17 +350,58 @@ internal class TabletDial private constructor(
     }
 
     /** Switch the radial menu selection and update rotation resolution / haptic feedback on the STA. */
-    fun selectMode(mode: DialMode, hapticDetents: Boolean): Boolean {
+    fun selectMode(mode: DialMode, hapticDetents: Boolean): Boolean = staLoop.invoke(false) {
         currentMode = mode
-        return staLoop.invoke(false) {
-            val entry = dialMenu.entryFor(mode)
-            val selOk = if (entry != null) {
-                call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item) >= 0
-            } else {
-                false
-            }
+        this.hapticDetents = hapticDetents
+        val entry = dialMenu.entryFor(mode)
+        val selOk = if (entry != null) {
+            call(dialMenu.menu, SLOT_MENU_SELECT_ITEM, entry.item) >= 0
+        } else {
+            false
+        }
+        configureDialFeel(controller, mode, hapticDetents, log)
+        selOk
+    }
+
+    /** Update automatic haptic feedback on the STA without resetting the currently selected radial mode. */
+    fun updateHapticDetents(enabled: Boolean) {
+        staLoop.post {
+            hapticDetents = enabled
+            configureDialFeel(controller, currentMode, enabled, log)
+        }
+    }
+
+    /** Query Windows' active radial menu item and sync [currentMode] / feel / listener if it changed. */
+    fun syncSelectedTool(notify: Boolean = true): DialMode? = staLoop.invoke(null) {
+        syncSelectedOnSta(notify)
+    }
+
+    internal fun syncSelectedOnSta(notify: Boolean): DialMode? {
+        val out = PointerByReference()
+        if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return null
+        val selected = out.value
+        if (selected == null) {
+            log("dial: selected menu item is null (system tool)")
+            return null
+        }
+        val mode = dialMenu.modeOf(combase, selected)
+        release(selected)
+        log("dial: active radial item=${mode?.name ?: "unknown"}")
+        if (mode != null && mode != currentMode) {
+            currentMode = mode
+            hardwareSeen = true
             configureDialFeel(controller, mode, hapticDetents, log)
-            selOk
+            if (notify) onModeSelectedCallback(mode)
+        }
+        return mode
+    }
+
+    internal fun applyInvokedModeOnSta(mode: DialMode) {
+        hardwareSeen = true
+        if (mode != currentMode) {
+            currentMode = mode
+            configureDialFeel(controller, mode, hapticDetents, log)
+            onModeSelectedCallback(mode)
         }
     }
 
@@ -359,7 +410,7 @@ internal class TabletDial private constructor(
         val out = PointerByReference()
         if (call(dialMenu.menu, SLOT_MENU_GET_SELECTED_ITEM, out) < 0) return@invoke false
         val selected = out.value ?: return@invoke false
-        val ours = dialMenu.matchesItem(selected)
+        val ours = dialMenu.modeOf(combase, selected) != null
         release(selected)
         ours
     }
@@ -454,10 +505,14 @@ internal class TabletDial private constructor(
                 onRotation = { deg -> instanceRef.get()?.hardwareSeen = true; onRotation(deg) },
                 onClick = { instanceRef.get()?.hardwareSeen = true; onClick() },
                 onModeSelected = { mode ->
-                    instanceRef.get()?.let { it.hardwareSeen = true; it.currentMode = mode }
-                    onModeSelected(mode)
+                    staLoop.post { instanceRef.get()?.applyInvokedModeOnSta(mode) }
                 },
-                onControlChanged = onControlChanged,
+                onControlChanged = { acquired ->
+                    if (acquired) {
+                        staLoop.post { instanceRef.get()?.syncSelectedOnSta(notify = true) }
+                    }
+                    onControlChanged(acquired)
+                },
                 log = log,
             )
             if (resources == null) {
@@ -466,7 +521,10 @@ internal class TabletDial private constructor(
                 closedLatch.countDown()
                 return
             }
-            val dial = TabletDial(staLoop, closedLatch, resources.controller, resources.menu, initialMode, log)
+            val dial = TabletDial(
+                combase, staLoop, closedLatch, resources.controller, resources.menu,
+                initialMode, hapticDetents, onModeSelected, log,
+            )
             instanceRef.set(dial)
             result.set(dial)
             readyLatch.countDown()
@@ -521,10 +579,7 @@ internal class TabletDial private constructor(
             configureDialFeel(controller, initialMode, hapticDetents, log)
             val wired = buildRadialMenu(
                 combase, controller, hwnd, initialMode,
-                onModeInvoked = { mode ->
-                    configureDialFeel(controller, mode, hapticDetents, log)
-                    onModeSelected(mode)
-                },
+                onModeInvoked = onModeSelected,
                 log = log,
             ) ?: run {
                 release(controller)
