@@ -15,6 +15,8 @@ import androidx.compose.ui.input.key.type
 import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.SettingsGlyph
 import com.mobixournal.desktop.tools.DesktopTool
+import com.mobixournal.format.mobix.CompactionAvailability
+import com.mobixournal.format.mobix.CompactionOffer
 
 /**
  * Top-level entries of the classic desktop menu bar.
@@ -64,7 +66,7 @@ internal data class DesktopMenuBarActions(
     val hasTab: Boolean = false,
     val canSave: Boolean = false,
     val canExport: Boolean = false,
-    val canCompactAssets: Boolean = false,
+    val compactAssetsOffer: CompactionOffer? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val canCutCopy: Boolean = false,
@@ -113,22 +115,32 @@ internal fun buildMenuItems(
     actions: DesktopMenuBarActions,
     documentRed: Color? = null,
 ): List<MenuBarEntry> = when (id) {
-    DesktopMenuId.FILE -> listOf(
-        MenuBarEntry.Item("new", "New", ChromeGlyph.NEW, shortcut = "Ctrl+N", onClick = actions.onNew),
-        MenuBarEntry.Item("open", "Open\u2026", ChromeGlyph.OPEN, shortcut = "Ctrl+O", onClick = actions.onOpen),
-        MenuBarEntry.Item("save", "Save", ChromeGlyph.SAVE, shortcut = "Ctrl+S", enabled = actions.canSave, onClick = actions.onSave),
-        MenuBarEntry.Item("save_as", "Save As\u2026", ChromeGlyph.SAVE_AS, shortcut = "Ctrl+Shift+S", enabled = actions.canExport, onClick = actions.onSaveAs),
-        MenuBarEntry.Divider,
-        MenuBarEntry.Item("import_pdf", "Import PDF\u2026", ChromeGlyph.PDF, iconTone = documentRed, onClick = actions.onImportPdf),
-        MenuBarEntry.Item("export_pdf", "Export PDF\u2026", ChromeGlyph.PDF, iconTone = documentRed, shortcut = "Ctrl+E", enabled = actions.canExport, onClick = actions.onExportPdf),
-        MenuBarEntry.Item("export_as", "Export As\u2026", ChromeGlyph.EXPORT, enabled = actions.canExport, onClick = actions.onExportAs),
-        MenuBarEntry.Item("compact_assets", "Compact unused assets", settingsGlyph = SettingsGlyph.STORAGE, enabled = actions.canCompactAssets, onClick = actions.onCompactAssets),
-        MenuBarEntry.Divider,
-        MenuBarEntry.Item("close_tab", "Close tab", ChromeGlyph.CLOSE, shortcut = "Ctrl+W", enabled = actions.hasTab, onClick = actions.onCloseTab),
-        MenuBarEntry.Item("settings", "Settings", ChromeGlyph.SETTINGS, shortcut = "Ctrl+,", onClick = actions.onSettings),
-        MenuBarEntry.Divider,
-        MenuBarEntry.Item("exit", "Exit", onClick = actions.onExit),
-    )
+    DesktopMenuId.FILE -> buildList {
+        add(MenuBarEntry.Item("new", "New", ChromeGlyph.NEW, shortcut = "Ctrl+N", onClick = actions.onNew))
+        add(MenuBarEntry.Item("open", "Open\u2026", ChromeGlyph.OPEN, shortcut = "Ctrl+O", onClick = actions.onOpen))
+        add(MenuBarEntry.Item("save", "Save", ChromeGlyph.SAVE, shortcut = "Ctrl+S", enabled = actions.canSave, onClick = actions.onSave))
+        add(MenuBarEntry.Item("save_as", "Save As\u2026", ChromeGlyph.SAVE_AS, shortcut = "Ctrl+Shift+S", enabled = actions.canExport, onClick = actions.onSaveAs))
+        add(MenuBarEntry.Divider)
+        add(MenuBarEntry.Item("import_pdf", "Import PDF\u2026", ChromeGlyph.PDF, iconTone = documentRed, onClick = actions.onImportPdf))
+        add(MenuBarEntry.Item("export_pdf", "Export PDF\u2026", ChromeGlyph.PDF, iconTone = documentRed, shortcut = "Ctrl+E", enabled = actions.canExport, onClick = actions.onExportPdf))
+        add(MenuBarEntry.Item("export_as", "Export As\u2026", ChromeGlyph.EXPORT, enabled = actions.canExport, onClick = actions.onExportAs))
+        actions.compactAssetsOffer?.let { offer ->
+            add(
+                MenuBarEntry.Item(
+                    id = "compact_assets",
+                    label = CompactionAvailability.menuLabel(offer.bytesToReclaim),
+                    settingsGlyph = SettingsGlyph.STORAGE,
+                    enabled = true,
+                    onClick = actions.onCompactAssets,
+                ),
+            )
+        }
+        add(MenuBarEntry.Divider)
+        add(MenuBarEntry.Item("close_tab", "Close tab", ChromeGlyph.CLOSE, shortcut = "Ctrl+W", enabled = actions.hasTab, onClick = actions.onCloseTab))
+        add(MenuBarEntry.Item("settings", "Settings", ChromeGlyph.SETTINGS, shortcut = "Ctrl+,", onClick = actions.onSettings))
+        add(MenuBarEntry.Divider)
+        add(MenuBarEntry.Item("exit", "Exit", onClick = actions.onExit))
+    }
     DesktopMenuId.EDIT -> listOf(
         MenuBarEntry.Item("undo", "Undo", ChromeGlyph.UNDO, shortcut = "Ctrl+Z", enabled = actions.canUndo, onClick = actions.onUndo),
         MenuBarEntry.Item("redo", "Redo", ChromeGlyph.REDO, shortcut = "Ctrl+Shift+Z", enabled = actions.canRedo, onClick = actions.onRedo),

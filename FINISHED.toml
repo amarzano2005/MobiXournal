@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "compaction-proactive-free-up-space-ux"
+title = "Replace Compact unused assets with proactive Free up space UX"
+description = "Replaced always-visible technical Compact unused assets controls with proactive Free up space UX in mobix-core (CompactionAvailability.kt: CompactionOffer, isEligibleDocument, shouldShowAction, probeFile, menuLabel, confirmTitle/Body/ButtonLabel), Desktop (DesktopCompaction.kt with DesktopCompactionState and SAVE_IO probe without Dispatchers.Main.immediate so headless Compose tests run cleanly, DesktopCompactionDialog.kt with DesktopDialogFrame/SettingsGlyph.STORAGE, conditional File menu item in DesktopMenuBarModel.kt and DesktopShellView.kt), and Android (CompactionAction.kt, EditorOverflowViews.kt hiding row when clean and showing trailing reclaimable size or Save · size, MainActivityCompaction.kt with local staged-only probe and InWindowFloatingDialog confirmation card, MainActivitySaves.kt probing encoded.file before delete and adding optional onSuccess callback, DocumentIo.kt stagedArchiveFor, MainActivity.kt staying at 697 lines). Updated CompactionAvailabilityTest.kt and DesktopCompactionTest.kt; updated docs/chrome.md, docs/desktop-documents.md, and docs/guide-limitations.md."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = ["mobix", "compaction", "android", "desktop", "ui"]
+design = "material: Classic GTK3 File menu item and DesktopDialogFrame modal on Desktop, overflow Command Sheet row and InWindowFloatingDialog on Android using SettingsGlyph.STORAGE and DesktopTheme tokens; states: hidden on ineligible/clean documents, shown with reclaimable size when orphans exist, Save & free up space when dirty, confirmation preview before rewriting, completion and error feedback; copy: plain English Free up space, Save & free up space, Removed N unused item(s), freed X."
+
+[[task]]
 id = "shape-recognition-phase1-fit-parity-and-2step-undo"
 title = "Phase 1 shape recognition: overdraw trim, conic fits, regularity, detents, parity, and 2-step undo"
 description = "Added LoopTrim over-draw trimming (PolygonCorners, CircleRecognizer, EllipseRecognizer), ConicFit (Taubin circle/arc fit with Kasa fallback, Halir-Flusser direct ellipse fit with covariance fallback), ShapeRegularity (45-deg lines, squares, equilateral and Thales right triangles), ShapeAdjuster 15/45/90-deg detents with ShapeSnapGuide, and EditHistory.recordWithIntermediate 2-step undo with auto-compaction. Android: added CLOCK_TICK haptic ticks in HoldSnap/DrawingSurfaceView, AndroidShapeGuides dashed line and degree badge, CanvasGestureSession intermediate tracking, and raw-ink intermediate recording for single- and multi-stroke snaps. Desktop: wired gesture.dwellCheck() into PageCanvasInput withFrameNanos loop for mouse/trackpad hold-to-snap parity, added FigurePins.FIGURE_ATTRS to tryCommitMultiStrokeArrow, added DesktopShapeGuides overlay without modifying PageCanvas.kt, and wired DesktopSnapUndo 2-step undo through DesktopDocument.snapshotWithPage and DesktopTab.recordWithIntermediate. Updated docs/shape-perfection-engine.md (including fixing outdated circle/ellipse note). Added LoopTrimTest, ConicFitTest, ShapeRegularityTest and extended ShapePerfectionRulesTest, EditHistoryTest, HoldSnapTest, GestureSessionTest, and DesktopShapeRecognitionTest."

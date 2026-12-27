@@ -8,7 +8,10 @@ import com.mobixournal.desktop.audio.DesktopAudioSession
 import com.mobixournal.desktop.io.DesktopExportQueue
 import com.mobixournal.desktop.io.DragHoverOverlay
 import com.mobixournal.desktop.io.ExportRequest
-import com.mobixournal.desktop.io.compactActiveTab
+import com.mobixournal.desktop.io.DesktopCompaction
+import com.mobixournal.desktop.io.DesktopCompactionDialogHost
+import com.mobixournal.desktop.io.refreshCompactionOffer
+import com.mobixournal.desktop.io.requestCompactActiveTab
 import com.mobixournal.desktop.io.ExportWorker
 import com.mobixournal.desktop.io.ImportPdfDialog
 import com.mobixournal.desktop.io.ImportPdfHost
@@ -210,6 +213,7 @@ private fun BoxScope.ShellModalOverlays(state: DesktopShellState, tablet: Deskto
     PageRangeHost(state)
     LayerRenameHost(state)
     CloseDialogHost(state)
+    DesktopCompactionDialogHost(state)
     GlassPresence(state.prefs.open) {
         SettingsSurface(state.prefs, state.paletteEditor, state.highlighterPaletteEditor, tablet = tablet)
     }
@@ -332,6 +336,10 @@ private fun ShellUnifiedMenuBar(
     onExit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val activeTab = state.active
+    LaunchedEffect(activeTab?.key, activeTab?.isDirty, activeTab?.document) {
+        state.refreshCompactionOffer(activeTab, scope)
+    }
     val menuActions = buildShellMenuBarActions(
         state = state,
         onOpenPicker = onOpenPicker,
@@ -340,7 +348,7 @@ private fun ShellUnifiedMenuBar(
         onExportPdfPicker = onExportPdfPicker,
         onExit = onExit,
         onReconnectTablet = { tablet?.reconnect() },
-        onCompactAssets = { state.compactActiveTab(scope) },
+        onCompactAssets = { state.requestCompactActiveTab() },
     )
     DesktopMenuBar(
         menuState = menuBarState,
@@ -385,7 +393,7 @@ internal fun buildShellMenuBarActions(
         hasTab = tab != null,
         canSave = tab?.canSave == true,
         canExport = canWrite,
-        canCompactAssets = com.mobixournal.desktop.io.DesktopCompaction.canCompact(tab),
+        compactAssetsOffer = DesktopCompaction.visibleOfferFor(tab),
         canUndo = tab?.canUndo == true,
         canRedo = tab?.canRedo == true,
         canCutCopy = canCutCopy,

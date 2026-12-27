@@ -465,7 +465,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsState
             XoppTheme(darkTheme = settings.themeMode.isDark(), dynamicColor = settings.dynamicColor) {
-                CompositionLocalProvider(com.mobixournal.ui.LocalShowToast provides ::toast, com.mobixournal.ui.LocalCompactAssetsAction provides ::compactActiveAssets) {
+                CompositionLocalProvider(com.mobixournal.ui.LocalShowToast provides ::toast, com.mobixournal.ui.LocalCompactAssetsAction provides ::requestCompactActiveAssets, com.mobixournal.ui.LocalCompactAssetsOffer provides currentCompactionOffer()) {
                     EditorScreen(
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     // The entry screen's own three doors: a blank sheet, the picker, and a card's notebook.
@@ -544,7 +544,7 @@ class MainActivity : ComponentActivity() {
                 )
                 }
                 PendingPdfImportCard()
-                PendingSafRestoreCard()
+                PendingSafRestoreCard(); PendingCompactionCard()
             }
         }
     }

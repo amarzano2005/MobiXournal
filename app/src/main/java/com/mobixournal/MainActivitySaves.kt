@@ -19,6 +19,7 @@ private data class SaveWriteResult(
     val readBack: ReadBack,
     val localAudio: Set<String>,
     val hasBackup: Boolean = false,
+    val compactOffer: com.mobixournal.format.mobix.CompactionOffer? = null,
 )
 
 /**
@@ -78,6 +79,7 @@ internal fun MainActivity.saveDocument(
     request: PendingSave? = captureSave(),
     quiet: Boolean = false,
     onFailure: () -> Unit = {},
+    onSuccess: () -> Unit = {},
 ) {
     request ?: return
     // A portable copy is a hand-off file, never written in place: a Save As answered with a `.pmobix`
@@ -117,9 +119,11 @@ internal fun MainActivity.saveDocument(
         val encoded = io.encode(identified, effectivePdf, request.format, uri, images, audio::bundleableRecording)
         // Prove the bytes before a SAF copy can replace the document; capture a recovery backup first.
         var hasBackup = false
+        var compactOffer: com.mobixournal.format.mobix.CompactionOffer? = null
         val readBack = try {
             if (request.format == SaveFormat.MOBIX) {
                 com.mobixournal.format.mobix.MobixPublishValidation.validate(encoded.file, BuildConfig.VERSION_NAME)
+                compactOffer = com.mobixournal.format.mobix.CompactionAvailability.probeFile(encoded.file, BuildConfig.VERSION_NAME)
             }
             hasBackup = io.captureSafBackup(uri) != null || io.hasSafBackup(uri)
             io.stageOut(encoded.file, uri)
@@ -132,7 +136,7 @@ internal fun MainActivity.saveDocument(
         } else {
             emptySet()
         }
-        SaveWriteResult(identified, encoded.uncompiled, readBack, localAudio, hasBackup)
+        SaveWriteResult(identified, encoded.uncompiled, readBack, localAudio, hasBackup, compactOffer)
     }) { result ->
         SaveActivity.end()
         result.onFailure {
@@ -143,16 +147,19 @@ internal fun MainActivity.saveDocument(
             } else {
                 toast(message)
             }
-        }.onSuccess { (identified, uncompiled, readBack, localAudio, hasBackup) ->
+        }.onSuccess { (identified, uncompiled, readBack, localAudio, hasBackup, compactOffer) ->
             afterSaved(owner, request, uri, snapshot, identified, revision, audioRevision, quiet, localAudio)
             if (uncompiled.isNotEmpty()) exportGaps.value = uncompiled
-            // Only a file that reads back **different** is a save that may be incomplete. A provider that
-            // will not open the file back (a cloud provider answering from its sync state) says nothing
-            // about the bytes — the copy itself threw nothing — so it is not reported, on any save.
             if (readBack == ReadBack.MISMATCH) {
                 val message = "The file reads back different from what was saved: the save may be incomplete."
                 if (hasBackup) promptSafRestore(uri, "$message You can restore the backup saved before this write.")
                 else toast(message)
+            } else {
+                if (request.format == SaveFormat.MOBIX) {
+                    val key = owner.tabs.tabs.firstOrNull { it.id == request.tabId }?.docKey
+                    updateCompactionOffer(key, compactOffer)
+                }
+                onSuccess()
             }
         }
     }

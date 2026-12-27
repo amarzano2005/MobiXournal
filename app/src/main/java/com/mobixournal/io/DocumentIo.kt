@@ -191,6 +191,10 @@ class DocumentIo(
         return openSessions.stagedOf(tab.document)?.takeIf { it.isFile }
     }
 
+    /** Local staged `.mobix` archive for [document] when present, used for offline advisory probing. */
+    fun stagedArchiveFor(document: com.mobixournal.format.model.Document): File? =
+        openSessions.stagedOf(document)?.takeIf { it.isFile }
+
     /** Hold onto [uri] across restarts, so a later plain Save can write back to it. */
     fun persist(uri: Uri) = staging.persist(uri)
 

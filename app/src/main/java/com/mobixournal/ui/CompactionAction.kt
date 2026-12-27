@@ -5,12 +5,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import com.mobixournal.format.SaveFormat
 import com.mobixournal.format.mobix.CompactionAvailability
+import com.mobixournal.format.mobix.CompactionOffer
 
-/** Optional callback wired by the host activity to compact unused assets in the active `.mobix` tab. */
+/** Optional callback wired by the host activity to open the Free up space confirmation card. */
 val LocalCompactAssetsAction = compositionLocalOf<(() -> Unit)?> { null }
 
-/** Resolved gating state passed implicitly to the overflow menu's Document tab. */
-internal data class CompactAssetsBinding(val enabled: Boolean = false, val onClick: () -> Unit = {})
+/** Proactive orphan-asset offer for the active tab, or null when hidden. */
+val LocalCompactAssetsOffer = compositionLocalOf<CompactionOffer?> { null }
+
+/** Resolved visibility and display state passed implicitly to the overflow menu's Document tab. */
+internal data class CompactAssetsBinding(
+    val visible: Boolean = false,
+    val trailingLabel: String? = null,
+    val onClick: () -> Unit = {},
+)
 
 internal val LocalCompactAssetsBinding = compositionLocalOf { CompactAssetsBinding() }
 
@@ -24,11 +32,24 @@ internal fun ProvideCompactAssetsBinding(
     content: @Composable () -> Unit,
 ) {
     val action = LocalCompactAssetsAction.current
-    val enabled = action != null &&
-        CompactionAvailability.canCompact(isReadOnly, hasUnsavedChanges, format, title)
+    val offer = LocalCompactAssetsOffer.current
+    val visible = action != null && CompactionAvailability.shouldShowAction(
+        isReadOnly = isReadOnly,
+        format = format,
+        name = title,
+        hasBackedFile = offer != null,
+        offer = offer,
+    )
+    val trailing = if (visible && offer != null) {
+        if (hasUnsavedChanges) "Save · ${CompactionAvailability.formatBytes(offer.bytesToReclaim)}"
+        else CompactionAvailability.formatBytes(offer.bytesToReclaim)
+    } else {
+        null
+    }
     CompositionLocalProvider(
         LocalCompactAssetsBinding provides CompactAssetsBinding(
-            enabled = enabled,
+            visible = visible,
+            trailingLabel = trailing,
             onClick = { onDismiss(); action?.invoke() },
         ),
         content = content,

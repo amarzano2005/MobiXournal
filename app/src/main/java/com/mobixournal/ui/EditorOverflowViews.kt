@@ -150,7 +150,9 @@ internal fun DocumentTabView(
                 onClick = onOpenExport,
             )
             val compact = LocalCompactAssetsBinding.current
-            SheetActionRow(SettingsGlyph.STORAGE.imageVector(), CompactionAvailability.ACTION_LABEL, null, ink, compact.enabled, compact.onClick)
+            if (compact.visible) {
+                SheetActionRow(SettingsGlyph.STORAGE.imageVector(), CompactionAvailability.ACTION_LABEL, compact.trailingLabel, ink, enabled = true, onClick = compact.onClick)
+            }
         }
     }
 }
