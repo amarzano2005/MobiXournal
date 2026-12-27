@@ -63,6 +63,8 @@ deep folder — `…\28-10-2026\Materiale\Le caratteristiche statiche…, il CMO
 
 A notebook **opened from Explorer** arrives as the command line's tail, and an unquoted path is split at every run of spaces — with the run **squeezed into one**, so `…/09)  21-10-2026/…` reaches `main` as `09) 21-10-2026`. `initialDocument` therefore reads the line Windows actually wrote (`rawCommandLine`, `kernel32!GetCommandLineW`) before it rearranges the arguments, so a double-clicked notebook opens with no dialog at all; `--args` splits its value on spaces too, and only when the line answers nothing are those pieces put back — `launchDocument` searching by name as a last resort, never by guessing.
 
+When MobiXournal is already running, opening another `.mobix`, `.pmobix`, `.xopp`, or `.pdf` file (or launching the executable without arguments) forwards the request through `SingleInstanceBridge` (`instance.lock` plus an authenticated loopback `ServerSocket` recorded in `instance.port` under `DesktopHome.dir()`) so the file opens as a new tab (or focuses its existing tab) and raises the running window instead of spawning a second executable. Pass `--new-window` to start an independent window deliberately.
+
 A document opened from a `.pmobix` is a portable copy: Save opens Save As on the working name
 ([data-path.md](data-path.md)), and this window never replaces the copy itself.
 

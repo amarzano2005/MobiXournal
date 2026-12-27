@@ -13,6 +13,8 @@ import com.mobixournal.desktop.ink.runHandwritingProbe
 import com.mobixournal.desktop.ink.runInkProbe
 import com.mobixournal.desktop.io.DesktopRecovery
 import com.mobixournal.desktop.io.SaveAsPicker
+import com.mobixournal.desktop.io.SingleInstanceBridge
+import com.mobixournal.desktop.io.SingleInstanceResult
 import com.mobixournal.desktop.io.describeOpenFailure
 import com.mobixournal.desktop.io.documentFromCommandLine
 import com.mobixournal.desktop.io.launchDocument
@@ -175,6 +177,12 @@ fun main(args: Array<String>) {
         return
     }
     val initial = initialDocument(args, raw)
+    val primary = acquireSingleInstanceOrExit(args, initial) ?: return
+    val shutdownHook = primary.let { owner ->
+        Thread({ owner.close() }, "mobix-single-instance-shutdown").also { hook ->
+            runCatching { Runtime.getRuntime().addShutdownHook(hook) }
+        }
+    }
     // The save window is Swing's — the one dialog on the machine with a **type box** (`SaveAsPicker`) —
     // and a Swing dialog wears the cross-platform look unless the system's is asked for. On Windows that
     // is the file dialog the reader already knows, with the same folder bar and buttons.
@@ -184,32 +192,41 @@ fun main(args: Array<String>) {
     // without the optional handwriting feature keeps the pure engine, which is the same fallback the
     // tablet takes while its models download.
     if (WinInk.recognizerCount() > 0) com.mobixournal.render.InkEngines.platform = WinInkEngine
+    try {
+        runEditorWindow(initial = initial, primary = primary)
+    } finally {
+        primary.close()
+        runCatching { Runtime.getRuntime().removeShutdownHook(shutdownHook) }
+    }
+}
+
+private fun acquireSingleInstanceOrExit(args: Array<String>, initial: File?): SingleInstanceResult.Primary? {
+    if (args.contains(SingleInstanceBridge.NEW_WINDOW_FLAG)) {
+        return SingleInstanceResult.Primary(lock = null, channel = null, server = null, portFile = null)
+    }
+    return when (val instance = SingleInstanceBridge.acquire(file = initial)) {
+        SingleInstanceResult.Forwarded -> null
+        is SingleInstanceResult.Primary -> instance
+    }
+}
+
+private fun runEditorWindow(initial: File?, primary: SingleInstanceResult.Primary?) {
     application {
-        // The window's close request is a **question** first: the shell answers whether it may go, and a
-        // dirty tab turns the X into the same Save / Discard / Cancel dialog the tab's own close glyph
-        // raises. The X must not be able to bypass it, which is why the state is created here.
         val state = remember { DesktopShellState(recovery = DesktopRecovery()) }
+        val exitApp: () -> Unit = {
+            primary?.close()
+            exitApplication()
+        }
         Window(
-            onCloseRequest = { if (state.requestExit()) exitApplication() },
-            // The shortcuts are dispatched **here**, before the composition is asked, so no loss of
-            // composition focus can silence them (`WindowKeys` owns the rule).
+            onCloseRequest = { if (state.requestExit()) exitApp() },
             onPreviewKeyEvent = { event -> WindowKeys.handle(event) },
             state = rememberWindowState(width = 1280.dp, height = 820.dp),
-            // The caption names the document in front — `Notebook.mobix — MobiXournal` — and falls back to
-            // the product's own name on the entry screen. It is read from the tabs' state, so a switch, a
-            // rename or a Save As moves it without this composition asking. DesktopTitleBar paints that
-            // caption in the band's own ink and tone, so the native bar and the header are one surface.
             title = state.tabs.active?.let { "${it.title} \u2014 MobiXournal" } ?: "MobiXournal",
             icon = appIcon(),
         ) {
-            // The caption carries the tabs and nothing else, so its own corner wears no picture: the
-            // window is stamped with the app's icon by the package, and this splits that icon — nothing
-            // in the title bar, the art on the taskbar (`captionIcon`).
             LaunchedEffect(window) { captionIcon(window) }
-            // The hang detector's beat runs on this composition's thread — the one that draws and scrolls —
-            // so a stall is measured where a reader feels it (`DesktopUiWatchdog`).
             UiWatchdogBeats()
-            DesktopApp(initial = initial, state = state, onExit = ::exitApplication)
+            DesktopApp(initial = initial, state = state, singleInstance = primary, onExit = exitApp)
         }
     }
 }

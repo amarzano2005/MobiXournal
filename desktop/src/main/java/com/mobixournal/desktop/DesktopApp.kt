@@ -25,6 +25,7 @@ import com.mobixournal.desktop.io.DesktopSaves
 import com.mobixournal.desktop.io.ExportRequest
 import com.mobixournal.desktop.io.ImportPdfDialog
 import com.mobixournal.desktop.io.SaveAsPicker
+import com.mobixournal.desktop.io.SingleInstanceResult
 import com.mobixournal.desktop.io.exportPdf
 import com.mobixournal.desktop.io.importPdf
 import com.mobixournal.desktop.io.save
@@ -92,6 +93,7 @@ import java.io.File
 fun FrameWindowScope.DesktopApp(
     initial: File? = null,
     state: DesktopShellState = remember { DesktopShellState(recovery = DesktopRecovery()) },
+    singleInstance: SingleInstanceResult.Primary? = null,
     /** What the window does once every dirty tab has been answered — `exitApplication`, in `Main.kt`. */
     onExit: () -> Unit,
 ) {
@@ -116,6 +118,7 @@ fun FrameWindowScope.DesktopApp(
         // page**, because the window's default screen is a sheet to write on, not an empty notice.
         state.start(initial)
     }
+    attachSingleInstanceHandler(singleInstance, window, state, scope)
     LaunchedEffect(Unit) { focus.requestFocus() }
     // The launch check, guarded: an offline machine must never cost the window (`docs/updates.md`).
     LaunchedEffect(Unit) { runCatching { DesktopUpdates.checkOnLaunch(state.settings) } }
@@ -527,5 +530,39 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
         onDispose { tablet.dialEngine.reset(); tablet.dialHud.clear(); tablet.close() }
     }
     return tablet
+}
+
+@Composable
+private fun attachSingleInstanceHandler(
+    singleInstance: SingleInstanceResult.Primary?,
+    window: java.awt.Window,
+    state: DesktopShellState,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    DisposableEffect(singleInstance, window, state) {
+        singleInstance?.attachHandler { incoming ->
+            EventQueue.invokeLater {
+                bringWindowToFront(window)
+                if (incoming != null) {
+                    state.openInBackground(incoming, scope)
+                }
+            }
+        }
+        onDispose { singleInstance?.attachHandler(null) }
+    }
+}
+
+private fun bringWindowToFront(window: java.awt.Window) {
+    runCatching {
+        if (window is Frame && (window.extendedState and Frame.ICONIFIED) != 0) {
+            window.extendedState = window.extendedState and Frame.ICONIFIED.inv()
+        }
+        window.isVisible = true
+        val prev = window.isAlwaysOnTop
+        window.isAlwaysOnTop = true
+        window.toFront()
+        window.requestFocus()
+        window.isAlwaysOnTop = prev
+    }
 }
 

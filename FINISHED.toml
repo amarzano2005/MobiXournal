@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-single-instance-file-open"
+title = "Forward file opens to running desktop instance as new tab"
+description = "Created desktop/src/main/java/com/mobixournal/desktop/io/SingleInstanceBridge.kt (FileLock on instance.lock, authenticated loopback ServerSocket in instance.port, atomic port file write, FIFO queue before UI handler attaches, --new-window opt-out, OverlappingFileLockException handling, fail-open fallback). Wired Main.kt (acquireSingleInstanceOrExit, runEditorWindow, shutdown hook + finally cleanup) and DesktopApp.kt (attachSingleInstanceHandler, bringWindowToFront restoring minimized Frame and pulsing alwaysOnTop). Created SingleInstanceBridgeTest.kt (5 tests covering spaces/unicode forwarding, focus-only signal, pre-handler buffering, invalid token rejection, lock reacquisition). Updated docs/desktop-documents.md. Verified: SingleInstanceBridgeTest/DesktopLaunchPathTest/OpenFailureTest/DesktopHomeTest green, 146/146 guards green (after extracting helpers to satisfy <=100-line function ceiling), :desktop:createDistributable green, mirrored to %LOCALAPPDATA%\\MobiXournal\\MobiXournal, and real 2-process smoke test confirmed P2 forwarded and exited cleanly (P1_ALIVE=True, HAS_PORT=True, P2_EXITED=True, P1_STILL_ALIVE=True, REMAINING=0)."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-27
+completed = 2026-12-27
+tags = []
+design = "none: single-instance OS IPC and window focus handoff with no UI chrome changes"
+
+[[task]]
 id = "desktop-checkbox-bounds-and-close-dialog"
 title = "Tighten checkbox hit areas and reorder CloseConfirmDialog"
 description = "DesktopButtons.kt, SettingsRows.kt, PropertyControls.kt, InspectorControls.kt: wrapped checkbox/radio rows in full-width Alignment.CenterStart Box so toggleable/selectable hover and click bounds hug the indicator and label tightly instead of lighting up across empty trailing space (SettingsCheckRow keeps search-hit highlight on outer Box). DesktopTheme.kt: added dangerFill (DesignTokens.DANGER_LIGHT_RGB #B3261E). DesktopButtons.kt: updated DestructiveFilled to use dangerFill with onAccent ink and bevel. CloseDialog.kt: Cancel on the left, crimson Discard beside Save on the right. Updated PropertyControlsTest.kt (verifies clicking label toggles and clicking empty trailing space does not), docs/interface-contract.md, docs/desktop-settings.md. Verified: targeted :desktop:test green, 146/146 guards green, inspected p55-close-dialog-dark.png and p55-close-dialog-light.png."
