@@ -168,15 +168,49 @@ object PageSvgWriter {
             is Stroke -> emitStroke(sb, element)
             is TextElement -> emitText(sb, element)
             is ImageElement -> emitImage(sb, element.left, element.top, element.right - element.left, element.bottom - element.top, element.data)
-            is TexImageElement -> element.data?.let {
-                emitImage(sb, element.left, element.top, element.right - element.left, element.bottom - element.top, it)
+            is TexImageElement -> {
+                val bytes = element.data
+                if (bytes != null) {
+                    emitImage(sb, element.left, element.top, element.right - element.left, element.bottom - element.top, bytes)
+                } else {
+                    emitFormula(sb, element.latex, MathSourceParser.flavorOf(element.extraAttrs[MathBlockInk.FLAVOR_ATTR]), element.left, element.top, element.right - element.left, element.bottom - element.top, element.color)
+                }
             }
+            is MathBlockElement -> emitFormula(sb, element.source, element.flavor, element.left, element.top, element.right - element.left, element.bottom - element.top, element.color)
             // A living entity is a recipe: it is drawn as its compiled ink (LivingInk), the same ink the
             // canvas paints and the .xopp and PDF exports write, so an SVG of a page with a table in it
             // has the table in it.
             is TableElement, is PlotElement, is ParametricShapeElement, is CircuitElement,
-            is MathBlockElement, is SplineElement -> LivingInk.of(element).elements.forEach { emit(sb, it) }
+            is SplineElement -> LivingInk.of(element).elements.forEach { emit(sb, it) }
             else -> Unit
+        }
+    }
+
+    private fun emitFormula(
+        sb: StringBuilder,
+        source: String,
+        flavor: com.mobixournal.format.model.MathFlavor,
+        left: Double,
+        top: Double,
+        width: Double,
+        height: Double,
+        colour: Int,
+    ) {
+        if (source.isBlank() || width <= 0.0 || height <= 0.0) return
+        val layout = LatexLayout.layout(MathSourceParser.parse(source, flavor), height, width)
+        for (glyph in layout.glyphs) {
+            if (glyph.text.isBlank()) continue
+            sb.append("  <text x=\"").append(num(left + glyph.x))
+                .append("\" y=\"").append(num(top + glyph.y))
+                .append("\" font-family=\"serif\" font-size=\"").append(num(glyph.size))
+                .append("\" fill=\"").append(hex(colour)).append("\">")
+                .append(escapeText(glyph.text)).append("</text>\n")
+        }
+        for (rule in layout.rules) {
+            sb.append("  <line x1=\"").append(num(left + rule.x1)).append("\" y1=\"").append(num(top + rule.y1))
+                .append("\" x2=\"").append(num(left + rule.x2)).append("\" y2=\"").append(num(top + rule.y2))
+                .append("\" stroke=\"").append(hex(colour)).append("\" stroke-width=\"").append(num(rule.widthPt))
+                .append("\"/>\n")
         }
     }
 

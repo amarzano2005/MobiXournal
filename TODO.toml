@@ -22,21 +22,6 @@ documentation_is_part_of_the_task = "Every task that writes code also writes its
 scope = "Only build features the .mobix or .xopp formats can represent on disk (per AGENTS.md and docs/mobix-format.md). If a capability cannot round-trip through either format, it is out of scope."
 
 [[task]]
-id = "mobix-zero-debt-and-parity"
-title = "Epic: zero debt, cross-shell parity, structural headroom & Typst math"
-description = "Mission: close half-finished UI surfaces, live Android selection bugs, Windows/Android parity gaps in `docs/guide-limitations.md`, and 700-line file-ceiling friction before expanding major new tracks. Completion rule: `fix-android-pdf-selection-ownership`, `scope-structural-headroom-cleanup`, `scope-cross-shell-parity-and-focus-mode`, and `scope-typst-math-typesetting` (and their child tasks) ship across `mobix-core`, Android, and Windows with passing guards and updated docs. Do not implement this epic directly."
-status = "active"
-level = "epic"
-category = "feature"
-urgency = "high"
-order = 5
-created = 2026-12-28
-tags = ["parity", "quality"]
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "mobix-shape-recognition-beyond-sota"
 title = "Epic: Ink Engine, pen feel & shape recognition beyond state of the art"
 description = "Goal: elevate MobiXournal's shared ink and shape experience in `mobix-core`, Android, and Windows beyond current note-taking apps — advanced STEM shape recognition with context snapping, candidate pills, lasso beautification, and local calibration; natural offline ink gestures (scribble-to-erase and instant handwriting-to-text); tilt-driven graphite pencil & calligraphy rendering; living parametric shape editing; and zoom-box + laser presentation tools. Completion rule: all five shape-recognition tasks and child scopes ship across both shells with JVM tests, guard compliance, and updated `docs/shape-perfection-engine.md`, `docs/drawing-tools.md`, and `docs/stylus.md`."
@@ -97,23 +82,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "fix-android-pdf-selection-ownership"
-title = "Fix Android BackHandler PDF text dismissal and one-owner selection per pane"
-description = "Fix two live Android selection bugs: (1) in `app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt`, pressing Back when `pane.hasTextSelection` is true currently calls `surface?.cancelTextEdit()` instead of `surface?.clearTextSelection()`, leaving PDF text selections stuck open (handle active inline text box editing separately via `ui.editingText` / `textEdits` before PDF text selection); (2) in `app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt`, enforce one selection owner per pane by clearing element selection (`clearSelection()`) and background region (`clearBackgroundRegion()`) when `beginTextSelectAt(...)` activates a PDF text selection, and clearing PDF text selection when element lasso/marquee selection activates. Add unit tests covering BackHandler priority and mutual exclusion; verify with `:app:testGithubDebugUnitTest`, `DocsGuardTest`, and `SourceStructureTest`."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "high"
-order = 25
-created = 2026-12-28
-tags = []
-epic = "mobix-zero-debt-and-parity"
-targets = ["app/src/main/java/com/mobixournal/ui/EditorBackHandler.kt", "app/src/main/java/com/mobixournal/render/DrawingSurfaceSelection.kt"]
-reviewed = 2026-12-28
-rebuild = true
-emulator_debug = false
-
-[[task]]
 id = "mobix-stem-interactive-notebook"
 title = "Epic: the notebook that calculates, converts and reacts (F01-F05)"
 description = "Mission: turn the scientific page into an interactive laboratory — polar & parametric plots, uncertainty-aware formula tables (`F04`), live crosshair/tangent/integral tracing (`F05b`), advanced plots (implicit curves, 2D vector fields, live ODE solver, Bode & Nyquist diagrams), and 10k-row streaming CSV datasets with error-bar weighted fits and FFT (`F11`). Completion means: acceptance scenarios S1 (physics derivation with SI units, uncertainties, sliders, and live results) and S2 (lab CSV to weighted regression, chi-squared, FFT, and plots) pass end-to-end on Android and Windows with save/reopen and PDF/SVG/`.xopp` fallbacks. Do not implement this epic directly."
@@ -144,22 +112,6 @@ rebuild = false
 emulator_debug = false
 
 [[task]]
-id = "scope-structural-headroom-cleanup"
-title = "Scope: split source files near/over 700-line ceiling to unblock upcoming epics"
-description = "Audit the files currently at or near `SourceStructureTest`'s 700-line budget (`DrawingSurfaceSelection.kt` at 698L, `ShapeRecognizer.kt` at 692L, `PageInkGesture.kt` at 691L) and legacy ceiling files (`AppSettings.kt`, `DesktopSettings.kt`) that upcoming shape-recognition, selection, and settings tasks touch. Identify clean responsibility seams without changing runtime behaviour and break into small atomic refactor child tasks that shrink legacy caps and restore >= 100 lines of headroom per file."
-status = "active"
-level = "scope"
-category = "refactor"
-urgency = "high"
-order = 30
-created = 2026-12-28
-tags = []
-epic = "mobix-zero-debt-and-parity"
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "mobix-stem-rich-workflows"
 title = "Epic: research lanes - chemistry, handwriting, 3D, sandbox, simulation, CAS (F15-F20)"
 description = "Mission: hold high-uncertainty frontier lanes behind explicit feasibility, licence, offline-size, and safety go/no-go studies without turning them into unverified promises (Symbolic CAS, in-app Circuit Solver, and Infinite Board have graduated to active epics). Lanes: offline Handwriting-to-LaTeX / math OCR with mandatory confirmation (F16 — top research priority); structured chemistry atoms/bonds and SMILES subset (F15); interactive 3D surfaces with saved camera (F17); sandboxed code execution only behind a threat model (F18); offline lecture speech-to-text transcription for searchable audio (F21); full-document Typst Rust compiler bridge & Linux Desktop target evaluation (F22). Rule: no implementation task is created here until an independent scope produces a feasibility go/no-go study. Do not implement this epic directly."
@@ -170,38 +122,6 @@ urgency = "low"
 order = 40
 created = 2026-11-10
 tags = ["stem", "research", "p3"]
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "scope-cross-shell-parity-and-focus-mode"
-title = "Scope: close Windows/Android parity gaps (dimension arrows, flatten bg, Focus mode, signing)"
-description = "Audit the shell parity gaps recorded in `docs/guide-limitations.md` — Windows placement slot for shared-core Dimension arrows (`docs/desktop-editing.md`), Windows Select-background-flatten parity, distraction-free Focus/Zen fullscreen mode on Windows for 2-in-1s and graphics tablets, and Windows installer code-signing strategy to eliminate SmartScreen warnings. Decide scope boundaries for each gap and break into atomic child tasks updating both shells and `docs/guide-limitations.md`."
-status = "active"
-level = "scope"
-category = "feature"
-urgency = "high"
-order = 40
-created = 2026-12-28
-tags = []
-epic = "mobix-zero-debt-and-parity"
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "scope-typst-math-typesetting"
-title = "Scope: native Typst math typesetting in mobix-core across canvas, preview & exports"
-description = "Complete the already-exposed `LaTeX | Typst` formula toggle (`MathBlockElement.flavor = TYPST`, currently `Partially supported` in `docs/guide-limitations.md`) with a pure-Kotlin Typst-math parser in `mobix-core` compiling into the existing vector `LatexLayout`/`TexPainter` pipeline (fractions `(a+b)/c`, `sqrt`/`root`, sub/superscripts, Greek/math symbols without backslashes, `mat`, `vec`, `cases`, accents, adaptive `lr(...)` delimiters). Investigate parser grammar coverage, live preview on Android and Windows, PDF/SVG/`.xopp` export parity, and break into atomic child tasks that move Typst math to `Supported` in `docs/element-authoring.md` and `docs/guide-limitations.md`."
-status = "active"
-level = "scope"
-category = "feature"
-urgency = "high"
-order = 50
-created = 2026-12-28
-tags = []
-epic = "mobix-zero-debt-and-parity"
 reviewed = 2026-12-28
 rebuild = false
 emulator_debug = false

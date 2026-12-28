@@ -416,10 +416,24 @@ object PdfPagePlan {
      */
     private fun mathBlock(block: MathBlockElement, t: PdfPageTransform, ops: MutableList<PdfOp>) {
         if (block.source.isBlank()) return
+        emitFormula(block.source, block.flavor, block.left, block.top, block.right - block.left, block.bottom - block.top, block.color, t, ops)
+    }
+
+    private fun emitFormula(
+        source: String,
+        flavor: com.mobixournal.format.model.MathFlavor,
+        left: Double,
+        top: Double,
+        width: Double,
+        height: Double,
+        color: Int,
+        t: PdfPageTransform,
+        ops: MutableList<PdfOp>,
+    ) {
         val layout = LatexLayout.layout(
-            LatexParser.parse(block.source),
-            boxHeightPt = block.bottom - block.top,
-            maxWidthPt = block.right - block.left,
+            MathSourceParser.parse(source, flavor),
+            boxHeightPt = height,
+            maxWidthPt = width,
         )
         val face = PdfFontFace(PdfFamily.SERIF, bold = false, italic = false)
         for (glyph in layout.glyphs) {
@@ -428,19 +442,19 @@ object PdfPagePlan {
                 lines = listOf(glyph.text),
                 font = PdfFontRef.forRun(listOf(glyph.text), face),
                 size = glyph.size,
-                colour = block.color,
-                x = t.x(block.left + glyph.x),
-                y = t.y(block.top + glyph.y),
+                colour = color,
+                x = t.x(left + glyph.x),
+                y = t.y(top + glyph.y),
                 lineHeight = glyph.size * LINE_HEIGHT_RATIO,
             )
         }
         for (rule in layout.rules) {
             ops += PdfPath(
                 points = listOf(
-                    PdfPoint(t.x(block.left + rule.x1), t.y(block.top + rule.y1)),
-                    PdfPoint(t.x(block.left + rule.x2), t.y(block.top + rule.y2)),
+                    PdfPoint(t.x(left + rule.x1), t.y(top + rule.y1)),
+                    PdfPoint(t.x(left + rule.x2), t.y(top + rule.y2)),
                 ),
-                colour = block.color,
+                colour = color,
                 alpha = 1f,
                 multiply = false,
                 width = rule.widthPt,
@@ -448,7 +462,7 @@ object PdfPagePlan {
         }
     }
 
-    /** A `<teximage>` with no source has nothing to say; the exporter used to skip it silently. */
+    /** A `<teximage>` with no source has nothing to say; otherwise typeset via [MathSourceParser]. */
     private fun tex(tex: TexImageElement, t: PdfPageTransform): PdfText? {
         if (tex.latex.isBlank()) return null
         val size = ((tex.bottom - tex.top) * 0.5).coerceIn(TEX_MIN_SIZE, TEX_MAX_SIZE)

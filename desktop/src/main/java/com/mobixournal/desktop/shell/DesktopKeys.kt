@@ -96,6 +96,7 @@ enum class ShellCommand {
      * display's target rate is ever applied (`DesktopDisplay`).
      */
     TOGGLE_FULLSCREEN,
+    TOGGLE_FOCUS_MODE,
 
     /**
      * The **toggles** of the Shortcuts page: one press picks the tool, the next puts back the one that was

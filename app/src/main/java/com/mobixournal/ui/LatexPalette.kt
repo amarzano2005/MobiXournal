@@ -28,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
@@ -171,14 +173,17 @@ fun LatexPalette(
 @Composable
 fun LatexDialog(
     initial: String = "",
-    title: String = "LaTeX Formula",
+    initialFlavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX,
+    title: String = "Formula",
     confirmLabel: String = "Place",
     onConfirm: (String) -> Unit,
+    onConfirmWithFlavor: ((String, com.mobixournal.format.model.MathFlavor) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
     }
+    var flavor by remember { mutableStateOf(initialFlavor) }
     var activeCategory by remember { mutableStateOf(LatexCategory.CALCULUS) }
 
     FloatingDialog(
@@ -190,26 +195,56 @@ fun LatexDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
             ) {
-                LatexPalette(
-                    selectedCategory = activeCategory,
-                    onSelectCategory = { activeCategory = it },
-                    onInsertSnippet = { snippet ->
-                        textFieldValue = insertSnippetAtCursor(textFieldValue, snippet)
-                    },
-                )
-                Spacer(Modifier.height(12.dp))
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
+                    com.mobixournal.format.model.MathFlavor.entries.forEach { option ->
+                        val label = if (option == com.mobixournal.format.model.MathFlavor.TYPST) "Typst" else "LaTeX"
+                        GlassFilterChip(
+                            selected = flavor == option,
+                            onClick = { flavor = option },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                if (flavor == com.mobixournal.format.model.MathFlavor.LATEX) {
+                    LatexPalette(
+                        selectedCategory = activeCategory,
+                        onSelectCategory = { activeCategory = it },
+                        onInsertSnippet = { snippet ->
+                            textFieldValue = insertSnippetAtCursor(textFieldValue, snippet)
+                        },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 OutlinedTextField(
                     value = textFieldValue,
                     onValueChange = { textFieldValue = it },
-                    label = { Text("LaTeX code") },
-                    placeholder = { Text("\\int e^{-x^2} dx") },
+                    label = { Text(if (flavor == com.mobixournal.format.model.MathFlavor.TYPST) "Typst math code" else "LaTeX code") },
+                    placeholder = {
+                        Text(
+                            if (flavor == com.mobixournal.format.model.MathFlavor.TYPST) "(a + b) / sqrt(c)"
+                            else "\\int e^{-x^2} dx",
+                        )
+                    },
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (textFieldValue.text.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    FormulaPreviewBox(source = textFieldValue.text, flavor = flavor)
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(textFieldValue.text) }) {
+            TextButton(
+                onClick = {
+                    val handler = onConfirmWithFlavor
+                    if (handler != null) handler(textFieldValue.text, flavor)
+                    else onConfirm(textFieldValue.text)
+                },
+            ) {
                 Text(confirmLabel)
             }
         },
@@ -219,4 +254,27 @@ fun LatexDialog(
             }
         },
     )
+}
+
+@Composable
+private fun FormulaPreviewBox(
+    source: String,
+    flavor: com.mobixournal.format.model.MathFlavor,
+) {
+    val previewColor = MaterialTheme.colorScheme.onSurface
+    val colorArgb = remember(previewColor) { previewColor.toArgb() }
+    val renderer = remember { com.mobixournal.render.LatexRenderer() }
+    val node = remember(source, flavor) {
+        com.mobixournal.render.MathSourceParser.parse(source, flavor)
+    }
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .padding(vertical = 4.dp),
+    ) {
+        val native = drawContext.canvas.nativeCanvas
+        val rect = android.graphics.RectF(0f, 0f, size.width, size.height)
+        renderer.draw(native, node, rect, colorArgb, size.height)
+    }
 }

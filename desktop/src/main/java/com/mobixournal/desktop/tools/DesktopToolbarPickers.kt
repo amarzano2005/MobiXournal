@@ -48,6 +48,7 @@ internal val TOOLBAR_LINE_TOOLS = listOf(
     DesktopTool.SPLINE,
     DesktopTool.ARROW,
     DesktopTool.DOUBLE_ARROW,
+    DesktopTool.DIMENSION,
 )
 
 internal val TOOLBAR_SHAPE_TOOLS = listOf(

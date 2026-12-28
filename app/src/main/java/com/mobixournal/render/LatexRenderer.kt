@@ -60,6 +60,7 @@ class LatexRenderer {
             canvas.drawText(glyph.text, left + glyph.x.toFloat() * scale, bounds.top + glyph.y.toFloat() * scale, textPaint)
         }
         for (rule in layout.rules) {
+            rulePaint.strokeWidth = max(1f, rule.widthPt.toFloat() * scale)
             canvas.drawLine(
                 left + rule.x1.toFloat() * scale,
                 bounds.top + rule.y1.toFloat() * scale,

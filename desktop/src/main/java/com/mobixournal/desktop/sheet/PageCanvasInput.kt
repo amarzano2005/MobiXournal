@@ -421,6 +421,9 @@ internal suspend fun AwaitPointerEventScope.preInkPress(
     ink: DesktopInk = DesktopInk(),
     pressures: (PointerInputChange) -> Float = { 1f },
 ): Boolean {
+    if (backgroundSelectPress(down, tool, tab, view, density, previewRegion, targets.onLiveDrag)) {
+        return true
+    }
     if (selectionPress(
             down, tool, tab, view, density, previewRegion, targets.onLiveDrag, onEdited, targets.onEditLiving, taps, targets.figures.snapToGrid, liveSelection,
         )
@@ -494,39 +497,31 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
     var lastChange = start
     var visiblePoints = emptyList<StrokePoint>()
     var cancelled = false
-    val cancel = {
-        cancelled = true
-        view.endDrag()
-        clearShapeDraft(draft, tab)
-    }
+    val cancel = { cancelled = true; view.endDrag(); clearShapeDraft(draft, tab) }
     onLiveDrag(cancel)
-
     val placement = FigurePlacementDrag(
         kind, page, Vec2(anchorX, anchorY), view.current().zoom * density, tab.hiddenOn(tab.page), figures.snapToGrid,
     )
     tab.draftPinSpan = placement.initialSpan.guided(tab)
     tab.magnetTargets = placement.caught
-
+    var lastSpan = placement.initialSpan.guided(tab)
+    var lastConstrained = false
     fun preview(px: Float, py: Float) {
         if (cancelled || !px.isFinite() || !py.isFinite()) return
         val viewport = view.current()
         val (pointerX, pointerY) = pagePointOf(px, py, density, viewport)
-        // Measure travel on the page so edge scrolling counts even when the pointer stays still.
         val pixel = 1.0 / (viewport.zoom * density)
         if (visiblePoints.isEmpty() && kind != ShapeKind.LINE &&
             kotlin.math.abs(pointerX - anchorX) <= pixel && kotlin.math.abs(pointerY - anchorY) <= pixel) return
         val span = placement.spanAt(Vec2(pointerX, pointerY)).guided(tab)
         val constrained = currentEvent.keyboardModifiers.isShiftPressed && !placement.endCaught
+        lastSpan = span; lastConstrained = constrained
         widths.add(figureDragWidth(ink, pressures(lastChange)))
         val outline = shapeFromDrag(kind, span.startX, span.startY, span.endX, span.endY, widths.mean.toFloat(), constrained, figures)
         val threshold = CircuitSnapping.thresholdFor(view.current().zoom * density)
         val (points, caughtTargets) = when {
-            com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind) ->
-                FigurePins.snapEnds(outline, kind, placement.targets, threshold) to placement.caught
-            com.mobixournal.render.FigurePinSnap.usesOutlineSnap(kind) -> {
-                val snapped = com.mobixournal.render.FigurePinSnap.snapOutline(outline, kind, placement.targets, threshold)
-                snapped.points to listOfNotNull(snapped.caught)
-            }
+            com.mobixournal.render.CircuitElementFactory.isConnectorKind(kind) -> FigurePins.snapEnds(outline, kind, placement.targets, threshold) to placement.caught
+            com.mobixournal.render.FigurePinSnap.usesOutlineSnap(kind) -> com.mobixournal.render.FigurePinSnap.snapOutline(outline, kind, placement.targets, threshold).let { it.points to listOfNotNull(it.caught) }
             else -> outline to placement.caught
         }
         if (points.size < 2 || points.none { it.x != points.first().x || it.y != points.first().y }) return
@@ -553,7 +548,7 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
             view.moved(lastX, lastY)
             preview(lastX, lastY)
             if (lifting) {
-                commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock, widthPt = widths.mean)
+                finishShapeDrag(kind, visiblePoints, lastSpan, lastConstrained, tab, ink, figures, widths.mean, onEdited)
                 break
             }
             change.consume()
@@ -562,6 +557,17 @@ internal suspend fun AwaitPointerEventScope.shapeDrag(
         view.endDrag()
         clearShapeDraft(draft, tab)
         onLiveDrag(null)
+    }
+}
+
+private fun finishShapeDrag(
+    kind: ShapeKind, visiblePoints: List<StrokePoint>, span: CircuitSpan, constrained: Boolean,
+    tab: DesktopTab, ink: DesktopInk, figures: FigureShape, widthPt: Double, onEdited: (Int) -> Unit,
+) {
+    if (kind == ShapeKind.DIMENSION) {
+        commitDimensionShape(span.startX, span.startY, span.endX, span.endY, tab, ink, onEdited, widthPt = widthPt, constrained = constrained)
+    } else {
+        commitShape(visiblePoints, kind, tab, ink, onEdited, aspectLocked = figures.defaultAspectLock, widthPt = widthPt)
     }
 }
 

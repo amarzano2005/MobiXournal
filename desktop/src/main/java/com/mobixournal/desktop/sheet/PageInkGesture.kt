@@ -533,41 +533,9 @@ internal class PageInkGesture(
         index: Int,
         before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
         samples: List<InkSample>,
-    ): Boolean {
-        val width = ink.width.toDouble()
-        val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
-        val average = points.map { it.width }.average()
-        val context = RecognitionContext(recognitionSensitivity, view().zoom)
-        var replaced = false
-        val edited = tab.document.editPage(index) { page ->
-            val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
-            val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
-            val previous = layer.elements.lastOrNull() as? Stroke ?: return@editPage page
-            if (previous.tool != Tool.PEN || previous.color != ink.colour) return@editPage page
-            val arrow = MultiStrokeRecognizer.tryArrow(previous, points, average, context)
-                ?: return@editPage page
-            val arrowStroke = Stroke(
-                tool = Tool.PEN,
-                color = ink.colour,
-                capStyle = "round",
-                points = arrow.points,
-                uniformWidth = true,
-                lineStyle = ink.lineStyle,
-                extraAttrs = FigurePins.FIGURE_ATTRS,
-            )
-            val stamped = DesktopAudioSession.stamp(tab)?.let { arrowStroke.withAudio(it) } ?: arrowStroke
-            val updatedLayers = page.layers.toMutableList().also {
-                it[layerIdx] = layer.copy(elements = layer.elements.dropLast(1) + stamped)
-            }
-            replaced = true
-            page.copy(layers = updatedLayers)
-        }
-        if (!replaced || edited == null) return false
-        recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, view().zoom, density, precision)
-        onEdited(index)
-        tab.warmInk()
-        return true
-    }
+    ): Boolean = commitMultiStrokeArrowOnTab(
+        tab, ink, index, before, samples, view().zoom, density, precision, recognitionSensitivity, onEdited,
+    )
 
     /** Write [elements] on the page's top layer as one edit and one undo step; false when nothing landed. */
     private fun commitElements(elements: List<com.mobixournal.format.model.Element>): Boolean {
@@ -642,50 +610,4 @@ internal class PageInkGesture(
         } else tab.noteSelectionFrame()
         onEdited(index)
     }
-}
-
-/**
- * One shape's commit: an ordinary stroke on the page's active layer, one undo step — and the figure is left
- * **selected**.
- *
- * The slot that drew it is gone on the lift, and the marks that show where the figure can join go with it
- * (`FigurePins.selectionMarks`): the figure kept its pins, the sheet just stopped saying so, which reads as a
- * figure with no pins. The selection is what keeps them on screen — and it is also what lets the figure be
- * dragged onto the pin it marks, since a selection is what the magnet moves. Inserted living elements already
- * land selected (`LivingSlots`).
- *
- * Here rather than beside the drag that calls it: `PageCanvasInput` is at its line budget, and committing a
- * stroke belongs with the other writes of this file.
- */
-internal fun commitShape(
-    points: List<StrokePoint>,
-    kind: ShapeKind,
-    tab: DesktopTab,
-    ink: DesktopInk,
-    onEdited: (Int) -> Unit,
-    aspectLocked: Boolean = true,
-    /** The width the drag settled on (`FigureWidth`): the pen's filtered width for a figure. */
-    widthPt: Double = ink.width.toDouble(),
-) {
-    val element: com.mobixournal.format.model.Element =
-        ParametricShapes.elementForShapeTool(
-            kind,
-            points,
-            ink.colour,
-            widthPt,
-            ink.lineStyle,
-            aspectLocked = aspectLocked,
-        )
-            ?: shapeStroke(points, ink.colour, widthPt.toFloat(), ink.lineStyle, kind)
-            ?: return
-    val index = tab.page
-    val page = runCatching { tab.document.page(index) }.getOrNull() ?: return
-    val (grown, refs) = SelectionOps.addToLayerOn(page, listOf(element), tab.inkLayer(page))
-    if (refs.isEmpty()) return
-    val before = tab.document.snapshot()
-    if (tab.document.editPage(index) { grown } == null) return
-    tab.record(before)
-    val bounds = ElementBounds.of(element)
-    tab.selection = PageSelection(rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom), refs)
-    onEdited(index)
 }

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Builds the Windows desktop artifacts: the executable setup, its inner MSI and the portable zip.
 
@@ -97,50 +97,7 @@ $msi = Join-Path $out "MobiXournal-$version.msi"
 $setup = Join-Path $out "MobiXournal-$version-setup.exe"
 $portable = Join-Path $out "MobiXournal-$version-portable.zip"
 
-Write-Host "Harvesting the app image with heat (WiX: $wix)" -ForegroundColor Cyan
-& (Join-Path $wix "heat.exe") dir $image -cg AppFiles -gg -g1 -sreg -scom -srd -dr INSTALLDIR `
-    -var var.AppImage -out $harvest
-if ($LASTEXITCODE -ne 0) { throw "heat failed with exit code $LASTEXITCODE, so no file list was written." }
-
-Write-Host "Compiling the MSI source with candle" -ForegroundColor Cyan
-& (Join-Path $wix "candle.exe") -nologo -arch x64 -ext WixUIExtension -ext WixUtilExtension `
-    "-dAppImage=$image" "-dVersion=$version" "-dLicenseFile=$license" -out "$out\" $main $harvest
-if ($LASTEXITCODE -ne 0) { throw "candle failed with exit code $LASTEXITCODE, so no MSI source was compiled." }
-
-Write-Host "Linking the MSI with light" -ForegroundColor Cyan
-# ICE38/ICE64/ICE91 are the per-user install's own shape, not a defect: the app image lands in the
-# reader's %LOCALAPPDATA% and every harvested component is keyed on its file, which is exactly what a
-# per-user package does (those three ICEs assume a per-machine layout, and ICE64 cannot prove that the
-# directories it created are removed on uninstall). Everything else in the ICE suite stays on.
-& (Join-Path $wix "light.exe") -nologo -ext WixUIExtension -ext WixUtilExtension -cultures:en-us `
-    -sice:ICE38 -sice:ICE64 -sice:ICE91 -out $msi `
-    (Join-Path $out "main.wixobj") (Join-Path $out "appfiles.wixobj")
-if ($LASTEXITCODE -ne 0) { throw "light failed with exit code $LASTEXITCODE, so no MSI was written." }
-if (-not (Test-Path $msi)) { throw "light succeeded but the MSI is not at $msi." }
-
-# The setup is a small .NET Framework WinForms executable compiled by the csc.exe Windows ships: it
-# detects a standalone MSI as well as its own installations, then runs the embedded MSI.
-$csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-if (-not (Test-Path $csc)) { throw "The .NET Framework compiler csc.exe was not found under $env:WINDIR; the setup cannot be compiled." }
-$info = Join-Path $out "setup-info.cs"
-@"
-using System.Reflection;
-[assembly: AssemblyTitle("MobiXournal Setup")]
-[assembly: AssemblyProduct("MobiXournal")]
-[assembly: AssemblyCompany("MobiXournal")]
-[assembly: AssemblyFileVersion("$version.0")]
-[assembly: AssemblyVersion("$version.0")]
-internal static class BuildInfo { public const string Version = "$version"; }
-"@ | Set-Content -Path $info -Encoding ASCII
-
-Write-Host "Compiling the setup executable with csc" -ForegroundColor Cyan
-& $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:$icon /win32manifest:$setupManifest `
-    "/out:$setup" "/resource:$msi,MobiXournal.msi" $info $setupSource
-if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE, so no setup was written." }
-if (-not (Test-Path $setup)) { throw "csc succeeded but the setup is not at $setup." }
-
-# --- Signing: automatic when a certificate is configured, skipped (and said so) when it is not. ---------
+# --- Signing setup: runs before MSI harvest so installed and portable MobiXournal.exe are both signed. ---
 
 function Get-SignTool {
     $found = Get-Command signtool.exe -ErrorAction SilentlyContinue
@@ -160,6 +117,7 @@ $timestamp = if ($env:MOBIX_SIGN_TIMESTAMP) { $env:MOBIX_SIGN_TIMESTAMP } else {
 $pfxFromSecret = $null
 $signTool = $null
 $signArgs = $null
+$requireSigning = ($env:MOBIX_REQUIRE_DESKTOP_SIGNING -eq "1")
 if ($env:MOBIX_SIGN_PFX_BASE64 -or $env:MOBIX_SIGN_PFX -or $env:MOBIX_SIGN_THUMBPRINT) {
     $signTool = Get-SignTool
     if (-not $signTool) {
@@ -178,6 +136,8 @@ if ($env:MOBIX_SIGN_PFX_BASE64 -or $env:MOBIX_SIGN_PFX -or $env:MOBIX_SIGN_THUMB
         $signArgs += @("/f", $pfxPath)
         if ($env:MOBIX_SIGN_PFX_PASSWORD) { $signArgs += @("/p", $env:MOBIX_SIGN_PFX_PASSWORD) }
     }
+} elseif ($requireSigning) {
+    throw "MOBIX_REQUIRE_DESKTOP_SIGNING=1 is set, but no signing material is configured (MOBIX_SIGN_PFX_BASE64, MOBIX_SIGN_PFX or MOBIX_SIGN_THUMBPRINT)."
 } else {
     Write-Host "Unsigned: no signing material is configured (MOBIX_SIGN_PFX_BASE64, MOBIX_SIGN_PFX or MOBIX_SIGN_THUMBPRINT), so SmartScreen reads an unknown publisher." -ForegroundColor Yellow
 }
@@ -192,6 +152,52 @@ function Invoke-Sign([string]$target) {
 }
 
 try {
+    # Sign the app image launcher before heat harvests it so the installed copy matches the portable one.
+    Invoke-Sign (Join-Path $image "MobiXournal.exe")
+
+    Write-Host "Harvesting the app image with heat (WiX: $wix)" -ForegroundColor Cyan
+    & (Join-Path $wix "heat.exe") dir $image -cg AppFiles -gg -g1 -sreg -scom -srd -dr INSTALLDIR `
+        -var var.AppImage -out $harvest
+    if ($LASTEXITCODE -ne 0) { throw "heat failed with exit code $LASTEXITCODE, so no file list was written." }
+
+    Write-Host "Compiling the MSI source with candle" -ForegroundColor Cyan
+    & (Join-Path $wix "candle.exe") -nologo -arch x64 -ext WixUIExtension -ext WixUtilExtension `
+        "-dAppImage=$image" "-dVersion=$version" "-dLicenseFile=$license" -out "$out\" $main $harvest
+    if ($LASTEXITCODE -ne 0) { throw "candle failed with exit code $LASTEXITCODE, so no MSI source was compiled." }
+
+    Write-Host "Linking the MSI with light" -ForegroundColor Cyan
+    # ICE38/ICE64/ICE91 are the per-user install's own shape, not a defect: the app image lands in the
+    # reader's %LOCALAPPDATA% and every harvested component is keyed on its file, which is exactly what a
+    # per-user package does (those three ICEs assume a per-machine layout, and ICE64 cannot prove that the
+    # directories it created are removed on uninstall). Everything else in the ICE suite stays on.
+    & (Join-Path $wix "light.exe") -nologo -ext WixUIExtension -ext WixUtilExtension -cultures:en-us `
+        -sice:ICE38 -sice:ICE64 -sice:ICE91 -out $msi `
+        (Join-Path $out "main.wixobj") (Join-Path $out "appfiles.wixobj")
+    if ($LASTEXITCODE -ne 0) { throw "light failed with exit code $LASTEXITCODE, so no MSI was written." }
+    if (-not (Test-Path $msi)) { throw "light succeeded but the MSI is not at $msi." }
+
+    # The setup is a small .NET Framework WinForms executable compiled by the csc.exe Windows ships: it
+    # detects a standalone MSI as well as its own installations, then runs the embedded MSI.
+    $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+    if (-not (Test-Path $csc)) { throw "The .NET Framework compiler csc.exe was not found under $env:WINDIR; the setup cannot be compiled." }
+    $info = Join-Path $out "setup-info.cs"
+@"
+using System.Reflection;
+[assembly: AssemblyTitle("MobiXournal Setup")]
+[assembly: AssemblyProduct("MobiXournal")]
+[assembly: AssemblyCompany("MobiXournal")]
+[assembly: AssemblyFileVersion("$version.0")]
+[assembly: AssemblyVersion("$version.0")]
+internal static class BuildInfo { public const string Version = "$version"; }
+"@ | Set-Content -Path $info -Encoding ASCII
+
+    Write-Host "Compiling the setup executable with csc" -ForegroundColor Cyan
+    & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:$icon /win32manifest:$setupManifest `
+        "/out:$setup" "/resource:$msi,MobiXournal.msi" $info $setupSource
+    if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE, so no setup was written." }
+    if (-not (Test-Path $setup)) { throw "csc succeeded but the setup is not at $setup." }
+
     Invoke-Sign $msi
     Invoke-Sign $setup
 
@@ -203,7 +209,7 @@ try {
     Copy-Item -Path (Join-Path $image "*") -Destination $portableStage -Recurse -Force
     # The marker switches DesktopHome to MobiXournal-data beside the executable (DesktopHome.kt).
     New-Item -ItemType File -Force -Path (Join-Path $portableStage "portable.marker") | Out-Null
-    Invoke-Sign (Join-Path $portableStage "MobiXournal.exe")
+    if (-not (Test-Path $portable)) { }
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if (Test-Path $portable) { Remove-Item $portable -Force }

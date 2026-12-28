@@ -641,6 +641,7 @@ class DesktopShellState(
                 prefs.toggleFullScreen()
                 return true
             }
+            ShellCommand.TOGGLE_FOCUS_MODE -> { prefs.toggleFocusMode(); return true }
             // The three switches need no document: they only change what a drag would do.
             // The ring at the pen: `Alt+B` opens it where the nib is, a second press puts it away.
             ShellCommand.RADIAL_HUD -> return ring.summon()
@@ -719,7 +720,7 @@ class DesktopShellState(
             ShellCommand.EYEDROPPER -> true.also { eyedropper.start(onPicked = { pickColour(it) }) }
             // Handled above, with no document needed.
             ShellCommand.DISMISS_FAILURE, ShellCommand.NEW, ShellCommand.OPEN, ShellCommand.TOGGLE_SIDEBAR,
-            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.SAVE, ShellCommand.SAVE_AS, ShellCommand.EXPORT_PDF,
+            ShellCommand.TOGGLE_FULLSCREEN, ShellCommand.TOGGLE_FOCUS_MODE, ShellCommand.SAVE, ShellCommand.SAVE_AS, ShellCommand.EXPORT_PDF,
             ShellCommand.TOGGLE_ERASER, ShellCommand.TOGGLE_HAND, ShellCommand.TOGGLE_SELECTION,
             ShellCommand.RADIAL_HUD -> false
         }

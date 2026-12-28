@@ -40,6 +40,7 @@ internal object ShortcutFamilies {
         DesktopTool.VERTICAL_SPACE,
         DesktopTool.LASSO,
         DesktopTool.MARQUEE,
+        DesktopTool.BG_SELECT,
         DesktopTool.PDF_TEXT_SELECT,
         DesktopTool.TEXT,
         DesktopTool.MATH,
@@ -51,6 +52,7 @@ internal object ShortcutFamilies {
         DesktopTool.SPLINE,
         DesktopTool.ARROW,
         DesktopTool.DOUBLE_ARROW,
+        DesktopTool.DIMENSION,
         DesktopTool.RECTANGLE,
         DesktopTool.ELLIPSE,
         DesktopTool.TRIANGLE,
@@ -102,6 +104,7 @@ internal object ShortcutFamilies {
         ShellCommand.PREVIOUS_TAB,
         ShellCommand.START_PAN,
         ShellCommand.TOGGLE_FULLSCREEN,
+        ShellCommand.TOGGLE_FOCUS_MODE,
     )
 
     private val PEN = listOf(ShellCommand.RADIAL_HUD, ShellCommand.DISMISS_FAILURE)

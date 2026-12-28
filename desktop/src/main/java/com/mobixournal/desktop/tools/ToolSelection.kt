@@ -28,6 +28,7 @@ enum class DesktopTool(val label: String, val shortcut: String) {
     VERTICAL_SPACE("Vertical space", "Shift+V"),
     LASSO("Lasso", "V"),
     MARQUEE("Marquee", "S"),
+    BG_SELECT("Select background (flatten)", "Alt+S"),
     // The tablet's **drawing guides**, one slot with two members (`docs/drawing-tools.md`): a setsquare to
     // rule along and a compass to sweep. A guide is not ink — it is a stateless instrument the page's
     // strokes are pulled onto — so picking one **places** it and the pose then lives on the tab.
@@ -47,6 +48,7 @@ enum class DesktopTool(val label: String, val shortcut: String) {
     SPLINE("Spline", "Shift+L"),
     ARROW("Arrow", "A"),
     DOUBLE_ARROW("Double arrow", "Shift+A"),
+    DIMENSION("Dimension arrow", "Alt+A"),
     RECTANGLE("Rectangle", "R"),
     ELLIPSE("Ellipse", "C"),
     // The tablet's STEM figures, so the strip offers the same set on both shells — one group slot, whose

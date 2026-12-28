@@ -110,6 +110,11 @@ object LatexLayout {
             )
             is Fraction -> fraction(layoutAt(node.num, FRACTION_RATIO), layoutAt(node.den, FRACTION_RATIO))
             is Sqrt -> sqrt(layout(node.radicand))
+            is NthRoot -> nthRoot(layoutAt(node.degree, SCRIPT_RATIO * 0.85), layout(node.radicand))
+            is Accent -> accent(layout(node.base), node.mark, node.below)
+            is Delimited -> delimited(node.left, layout(node.body), node.right)
+            is Matrix -> matrix(node)
+            is BigOp -> bigOp(node)
         }
 
         private fun layoutAt(node: LatexNode, ratio: Double): Box = Engine(size * ratio).layout(node)
@@ -221,5 +226,205 @@ object LatexLayout {
         }
 
         private fun empty() = Box(0.0, 0.0, 0.0, emptyList(), emptyList())
+
+        private fun nthRoot(degree: Box, radicand: Box): Box {
+            val base = sqrt(radicand)
+            val offsetX = max(0.0, degree.width - size * 0.35)
+            val glyphs = ArrayList<MathGlyph>(degree.glyphs.size + base.glyphs.size)
+            val rules = ArrayList<MathRule>(degree.rules.size + base.rules.size)
+            val degY = (base.ascent - size * 0.45 - degree.descent).coerceAtLeast(0.0)
+            degree.glyphs.forEach { glyphs += it.copy(y = it.y + degY) }
+            degree.rules.forEach { rules += it.copy(y1 = it.y1 + degY, y2 = it.y2 + degY) }
+            val extraTop = if (base.ascent - size * 0.45 < degree.height) degree.height - (base.ascent - size * 0.45) else 0.0
+            base.glyphs.forEach { glyphs += it.copy(x = it.x + offsetX, y = it.y + extraTop) }
+            base.rules.forEach { rules += it.copy(x1 = it.x1 + offsetX, x2 = it.x2 + offsetX, y1 = it.y1 + extraTop, y2 = it.y2 + extraTop) }
+            return Box(offsetX + base.width, base.ascent + extraTop, base.descent, glyphs, rules)
+        }
+
+        private fun accent(base: Box, mark: String, below: Boolean): Box {
+            val ruleW = max(0.4, size * 0.05)
+            val gap = size * 0.08
+            if (mark == "__overline__" || mark == "__underline__") {
+                val rules = ArrayList<MathRule>(base.rules.size + 1)
+                if (below) {
+                    rules.addAll(base.rules)
+                    val y = base.height + gap
+                    rules += MathRule(0.0, y, base.width, y, ruleW)
+                    return Box(base.width, base.ascent, base.descent + gap + ruleW, base.glyphs, rules)
+                }
+                val shift = gap + ruleW
+                val glyphs = base.glyphs.map { it.copy(y = it.y + shift) }
+                base.rules.forEach { rules += it.copy(y1 = it.y1 + shift, y2 = it.y2 + shift) }
+                rules += MathRule(0.0, ruleW * 0.5, base.width, ruleW * 0.5, ruleW)
+                return Box(base.width, base.ascent + shift, base.descent, glyphs, rules)
+            }
+            val markSize = size * if (mark == "→") 0.65 else 0.72
+            val markW = mark.sumOf { TextAdvance.emOf(it) } * markSize
+            val markH = markSize * 0.42
+            val shift = markH + gap
+            val width = max(base.width, markW)
+            val baseX = (width - base.width) / 2.0
+            val glyphs = ArrayList<MathGlyph>(base.glyphs.size + mark.length)
+            var mx = (width - markW) / 2.0
+            for (ch in mark) {
+                glyphs += MathGlyph(ch.toString(), mx, markH, markSize)
+                mx += TextAdvance.emOf(ch) * markSize
+            }
+            base.glyphs.forEach { glyphs += it.copy(x = it.x + baseX, y = it.y + shift) }
+            val rules = base.rules.map { it.copy(x1 = it.x1 + baseX, x2 = it.x2 + baseX, y1 = it.y1 + shift, y2 = it.y2 + shift) }
+            return Box(width, base.ascent + shift, base.descent, glyphs, rules)
+        }
+
+        private fun delimited(left: String, body: Box, right: String): Box {
+            val rules = ArrayList<MathRule>(body.rules.size + 8)
+            val glyphs = ArrayList<MathGlyph>(body.glyphs.size + 2)
+            val ruleW = max(0.45, size * 0.055)
+            val pad = size * 0.1
+            val h = max(body.height, size)
+            val leftW = delimiterWidth(left, h)
+            val rightW = delimiterWidth(right, h)
+            emitDelimiter(left, 0.0, 0.0, h, leftW, ruleW, glyphs, rules)
+            val bodyX = leftW + if (leftW > 0.0) pad else 0.0
+            body.glyphs.forEach { glyphs += it.copy(x = it.x + bodyX) }
+            body.rules.forEach { rules += it.copy(x1 = it.x1 + bodyX, x2 = it.x2 + bodyX) }
+            val rightX = bodyX + body.width + if (rightW > 0.0) pad else 0.0
+            emitDelimiter(right, rightX, 0.0, h, rightW, ruleW, glyphs, rules)
+            return Box(rightX + rightW, body.ascent, body.descent, glyphs, rules)
+        }
+
+        private fun delimiterWidth(delim: String, height: Double): Double = when {
+            delim.isEmpty() -> 0.0
+            height <= size * 1.35 -> delim.sumOf { TextAdvance.emOf(it) } * size
+            delim == "|" -> size * 0.18
+            else -> size * 0.34
+        }
+
+        private fun emitDelimiter(
+            delim: String,
+            x: Double,
+            top: Double,
+            height: Double,
+            width: Double,
+            ruleW: Double,
+            glyphs: MutableList<MathGlyph>,
+            rules: MutableList<MathRule>,
+        ) {
+            if (delim.isEmpty()) return
+            if (height <= size * 1.35) {
+                var cx = x
+                val baseline = top + height * 0.78
+                for (ch in delim) {
+                    glyphs += MathGlyph(ch.toString(), cx, baseline, size)
+                    cx += TextAdvance.emOf(ch) * size
+                }
+                return
+            }
+            val bot = top + height
+            val mid = (top + bot) / 2.0
+            when (delim) {
+                "|" -> rules += MathRule(x + width * 0.5, top, x + width * 0.5, bot, ruleW)
+                "[" -> {
+                    rules += MathRule(x + width * 0.25, top, x + width * 0.25, bot, ruleW)
+                    rules += MathRule(x + width * 0.25, top, x + width, top, ruleW)
+                    rules += MathRule(x + width * 0.25, bot, x + width, bot, ruleW)
+                }
+                "]" -> {
+                    rules += MathRule(x + width * 0.75, top, x + width * 0.75, bot, ruleW)
+                    rules += MathRule(x, top, x + width * 0.75, top, ruleW)
+                    rules += MathRule(x, bot, x + width * 0.75, bot, ruleW)
+                }
+                "(" -> {
+                    rules += MathRule(x + width * 0.85, top, x + width * 0.25, top + height * 0.22, ruleW)
+                    rules += MathRule(x + width * 0.25, top + height * 0.22, x + width * 0.25, bot - height * 0.22, ruleW)
+                    rules += MathRule(x + width * 0.25, bot - height * 0.22, x + width * 0.85, bot, ruleW)
+                }
+                ")" -> {
+                    rules += MathRule(x + width * 0.15, top, x + width * 0.75, top + height * 0.22, ruleW)
+                    rules += MathRule(x + width * 0.75, top + height * 0.22, x + width * 0.75, bot - height * 0.22, ruleW)
+                    rules += MathRule(x + width * 0.75, bot - height * 0.22, x + width * 0.15, bot, ruleW)
+                }
+                "{" -> {
+                    val spine = x + width * 0.52
+                    rules += MathRule(x + width, top, spine, top + height * 0.14, ruleW)
+                    rules += MathRule(spine, top + height * 0.14, spine, mid - size * 0.12, ruleW)
+                    rules += MathRule(spine, mid - size * 0.12, x + width * 0.08, mid, ruleW)
+                    rules += MathRule(x + width * 0.08, mid, spine, mid + size * 0.12, ruleW)
+                    rules += MathRule(spine, mid + size * 0.12, spine, bot - height * 0.14, ruleW)
+                    rules += MathRule(spine, bot - height * 0.14, x + width, bot, ruleW)
+                }
+                "}" -> {
+                    val spine = x + width * 0.48
+                    rules += MathRule(x, top, spine, top + height * 0.14, ruleW)
+                    rules += MathRule(spine, top + height * 0.14, spine, mid - size * 0.12, ruleW)
+                    rules += MathRule(spine, mid - size * 0.12, x + width * 0.92, mid, ruleW)
+                    rules += MathRule(x + width * 0.92, mid, spine, mid + size * 0.12, ruleW)
+                    rules += MathRule(spine, mid + size * 0.12, spine, bot - height * 0.14, ruleW)
+                    rules += MathRule(spine, bot - height * 0.14, x, bot, ruleW)
+                }
+                else -> glyphs += MathGlyph(delim, x, top + height * 0.78, size)
+            }
+        }
+
+        private fun matrix(node: Matrix): Box {
+            if (node.rows.isEmpty()) return delimited(node.leftDelim, empty(), node.rightDelim)
+            val cols = node.rows.maxOf { it.size }.coerceAtLeast(1)
+            val cellRatio = if (node.rows.size > 1) 0.88 else 1.0
+            val grid = node.rows.map { r -> r.map { layoutAt(it, cellRatio) } }
+            val colW = DoubleArray(cols) { c -> grid.maxOf { r -> r.getOrNull(c)?.width ?: 0.0 } }
+            val rowH = DoubleArray(grid.size) { r -> grid[r].maxOfOrNull { it.height } ?: size * 0.7 }
+            val rowAsc = DoubleArray(grid.size) { r -> grid[r].maxOfOrNull { it.ascent } ?: size * 0.5 }
+            val colGap = size * 0.55
+            val rowGap = size * 0.25
+            val totalW = colW.sum() + colGap * (cols - 1)
+            val totalH = rowH.sum() + rowGap * (grid.size - 1)
+            val glyphs = ArrayList<MathGlyph>()
+            val rules = ArrayList<MathRule>()
+            var y = 0.0
+            for (r in grid.indices) {
+                var x = 0.0
+                for (c in 0 until cols) {
+                    val cell = grid[r].getOrNull(c)
+                    if (cell != null) {
+                        val cx = x + (colW[c] - cell.width) / 2.0
+                        val cy = y + (rowAsc[r] - cell.ascent)
+                        cell.glyphs.forEach { glyphs += it.copy(x = it.x + cx, y = it.y + cy) }
+                        cell.rules.forEach { rules += it.copy(x1 = it.x1 + cx, x2 = it.x2 + cx, y1 = it.y1 + cy, y2 = it.y2 + cy) }
+                    }
+                    x += colW[c] + colGap
+                }
+                y += rowH[r] + rowGap
+            }
+            val body = Box(totalW, totalH * 0.55, totalH * 0.45, glyphs, rules)
+            return delimited(node.leftDelim, body, node.rightDelim)
+        }
+
+        private fun bigOp(node: BigOp): Box {
+            val opScale = if (node.op in setOf("∑", "∏", "∫", "∮")) 1.35 else 1.0
+            val opBox = Engine(size * opScale).symbols(node.op)
+            val supBox = node.sup?.let { layoutAt(it, SCRIPT_RATIO * 0.9) }
+            val subBox = node.sub?.let { layoutAt(it, SCRIPT_RATIO * 0.9) }
+            val gap = size * 0.08
+            val width = max(opBox.width, max(supBox?.width ?: 0.0, subBox?.width ?: 0.0))
+            val glyphs = ArrayList<MathGlyph>()
+            val rules = ArrayList<MathRule>()
+            var y = 0.0
+            supBox?.let {
+                val sx = (width - it.width) / 2.0
+                it.glyphs.forEach { g -> glyphs += g.copy(x = g.x + sx, y = g.y + y) }
+                it.rules.forEach { r -> rules += r.copy(x1 = r.x1 + sx, x2 = r.x2 + sx, y1 = r.y1 + y, y2 = r.y2 + y) }
+                y += it.height + gap
+            }
+            val opX = (width - opBox.width) / 2.0
+            opBox.glyphs.forEach { g -> glyphs += g.copy(x = g.x + opX, y = g.y + y) }
+            val ascent = y + opBox.ascent
+            y += opBox.height + gap
+            subBox?.let {
+                val bx = (width - it.width) / 2.0
+                it.glyphs.forEach { g -> glyphs += g.copy(x = g.x + bx, y = g.y + y) }
+                it.rules.forEach { r -> rules += r.copy(x1 = r.x1 + bx, x2 = r.x2 + bx, y1 = r.y1 + y, y2 = r.y2 + y) }
+                y += it.height
+            }
+            return Box(width, ascent, (y - ascent).coerceAtLeast(opBox.descent), glyphs, rules)
+        }
     }
 }

@@ -252,6 +252,10 @@ class DesktopSettings(val file: File = defaultFile()) {
             save()
         }
 
+    var focusMode: Boolean
+        get() = properties.getProperty(KEY_FOCUS_MODE) == "true"
+        set(value) { properties.setProperty(KEY_FOCUS_MODE, value.toString()); save() }
+
     /**
      * The microphone the Audio section picked (`audio.inputDevice`), by the platform's own name.
      *
@@ -411,98 +415,52 @@ class DesktopSettings(val file: File = defaultFile()) {
         )
         set(value) { properties.setProperty(KEY_HIGHLIGHTER_PALETTE_COLORS, PaletteCodec.encode(PenPalette.sanitised(value, PenPalette.HIGHLIGHTER_COLORS))); save() }
 
+    private val palette = DesktopPaletteStore(properties, ::save, ::lineStyleOf)
+
+    /** The pen's colour, kept in [PenPalette]'s opaque ARGB format. */
     var inkColour: Int
-        get() = PaletteCodec.parseHex(properties.getProperty(KEY_INK_COLOUR))?.let(PenPalette::opaque) ?: DesktopInk().colour
-        set(value) { properties.setProperty(KEY_INK_COLOUR, PaletteCodec.hex(value)); save() }
+        get() = palette.inkColour
+        set(value) { palette.inkColour = value }
 
     /** Three favourite pen colours keys `1`–`3` pick, padded from the factory palette. */
     var colourFavourites: List<Int>
-        get() = PaletteCodec.decodeFavourites(properties.getProperty(KEY_COLOUR_FAVOURITES))
-        set(value) { properties.setProperty(KEY_COLOUR_FAVOURITES, PaletteCodec.encode(value.map(PenPalette::opaque).take(PaletteCodec.FAVOURITES))); save() }
+        get() = palette.colourFavourites
+        set(value) { palette.colourFavourites = value }
 
-    /**
-     * The palette's editable custom slot: null while it is empty, and an absent key on disk so that
-     * "empty" and "black" stay distinguishable ([PenPalette]'s rule, kept here too).
-     */
+    /** The palette's editable custom slot: null while empty (absent key on disk). */
     var paletteCustom: Int?
-        get() = PaletteCodec.parseHex(properties.getProperty(KEY_PALETTE_CUSTOM))?.let(PenPalette::opaque)
-        set(value) {
-            if (value == null) {
-                properties.remove(KEY_PALETTE_CUSTOM)
-            } else {
-                properties.setProperty(KEY_PALETTE_CUSTOM, PaletteCodec.hex(value))
-            }
-            save()
-        }
+        get() = palette.paletteCustom
+        set(value) { palette.paletteCustom = value }
 
-    /**
-     * The highlighter's own colour — the tablet keeps the two tools apart the same way, so switching to
-     * the highlighter does not repaint the pen.
-     */
+    /** The highlighter's own colour, kept apart from the pen's. */
     var highlighterColour: Int
-        get() = PaletteCodec.parseHex(properties.getProperty(KEY_HIGHLIGHTER_COLOUR))
-            ?.let(PenPalette::opaque)
-            ?: DesktopInks().highlighter.colour
-        set(value) {
-            properties.setProperty(KEY_HIGHLIGHTER_COLOUR, PaletteCodec.hex(value))
-            save()
-        }
+        get() = palette.highlighterColour
+        set(value) { palette.highlighterColour = value }
 
     /** The highlighter's stroke width, in points, clamped to [PenPalette]'s highlighter range. */
     var highlighterWidth: Float
-        get() = properties.getProperty(KEY_HIGHLIGHTER_WIDTH)?.toFloatOrNull()
-            ?.let { raw ->
-                if (raw < PenPalette.HIGHLIGHTER_WIDTH_MIN) {
-                    com.mobixournal.render.InkGeometry.highlighterWidthFor(raw).toFloat()
-                } else {
-                    PenPalette.clampHighlighterWidth(raw)
-                }
-            }
-            ?: DesktopInks().highlighter.width
-        set(value) {
-            properties.setProperty(KEY_HIGHLIGHTER_WIDTH, PenPalette.clampHighlighterWidth(value).toString())
-            save()
-        }
+        get() = palette.highlighterWidth
+        set(value) { palette.highlighterWidth = value }
 
-    /** The highlighter's three favourites: its own, exactly as the tablet keeps a terna per tool. */
+    /** The highlighter's three favourites. */
     var highlighterFavourites: List<Int>
-        get() = PaletteCodec.decodeFavourites(
-            properties.getProperty(KEY_HIGHLIGHTER_FAVOURITES),
-            PenPalette.HIGHLIGHTER_FAVOURITES,
-        )
-        set(value) {
-            properties.setProperty(
-                KEY_HIGHLIGHTER_FAVOURITES,
-                PaletteCodec.encode(value.map(PenPalette::opaque).take(PaletteCodec.FAVOURITES)),
-            )
-            save()
-        }
+        get() = palette.highlighterFavourites
+        set(value) { palette.highlighterFavourites = value }
 
     /** The stroke width the strips show, in points, clamped to [PenPalette]'s range. */
     var inkWidth: Float
-        get() = properties.getProperty(KEY_INK_WIDTH)?.toFloatOrNull()
-            ?.let(PenPalette::clampWidth)
-            ?: DesktopInk().width
-        set(value) {
-            properties.setProperty(KEY_INK_WIDTH, PenPalette.clampWidth(value).toString())
-            save()
-        }
+        get() = palette.inkWidth
+        set(value) { palette.inkWidth = value }
 
     /** The pen's stroke pattern — the tablet's solid/dashed/dash-dot/dotted choice. */
     var inkLineStyle: LineStyle
-        get() = lineStyleOf(properties.getProperty(KEY_INK_LINE_STYLE))
-        set(value) {
-            properties.setProperty(KEY_INK_LINE_STYLE, value.name)
-            save()
-        }
+        get() = palette.inkLineStyle
+        set(value) { palette.inkLineStyle = value }
 
-    /** The highlighter's own stroke pattern, kept apart exactly as its colour and width are. */
+    /** The highlighter's own stroke pattern, kept apart from the pen's. */
     var highlighterLineStyle: LineStyle
-        get() = lineStyleOf(properties.getProperty(KEY_HIGHLIGHTER_LINE_STYLE))
-        set(value) {
-            properties.setProperty(KEY_HIGHLIGHTER_LINE_STYLE, value.name)
-            save()
-        }
+        get() = palette.highlighterLineStyle
+        set(value) { palette.highlighterLineStyle = value }
 
     /**
      * The size a **new sheet** is born with, as the format section's **Set as default** stores it.
@@ -639,6 +597,7 @@ class DesktopSettings(val file: File = defaultFile()) {
         const val KEY_RECOGNIZE_ON_HOLD = "figure.recognizeOnHold"
         const val KEY_RECOGNIZE_SENSITIVITY = "figure.recognizeSensitivity"
         const val KEY_DEFAULT_FIGURE_ASPECT_LOCK = "figure.defaultAspectLock"
+        const val KEY_FOCUS_MODE = "window.focusMode"
 
         /** What a new tab is written as: `.mobix`, a gzip `.xopp` or a zipped `.xopp`. */
         const val KEY_NEW_DOCUMENT_FORMAT = "document.newFormat"

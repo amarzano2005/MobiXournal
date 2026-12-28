@@ -72,6 +72,10 @@ internal object WindowEscape {
             state.openGroup = null
             return true
         }
+        if (state.prefs.focusMode) {
+            state.prefs.chooseFocusMode(false)
+            return true
+        }
         return false
     }
 

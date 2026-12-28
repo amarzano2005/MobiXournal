@@ -112,6 +112,10 @@ fun BoxScope.EditorOverlays(
         LatexDialog(
             initial = "",
             onConfirm = { latex -> surface?.insertTex(placement, latex, ui.color); ui.texPlacement = null },
+            onConfirmWithFlavor = { source, flavor ->
+                surface?.insertTex(placement, source, ui.color, flavor)
+                ui.texPlacement = null
+            },
             onDismiss = { ui.texPlacement = null },
         )
     }

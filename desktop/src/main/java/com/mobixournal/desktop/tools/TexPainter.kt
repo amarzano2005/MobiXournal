@@ -10,7 +10,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.render.LatexLayout
-import com.mobixournal.render.LatexParser
+import com.mobixournal.render.MathBlockInk
+import com.mobixournal.render.MathSourceParser
 
 /**
  * A `<teximage>` — and a living math block, which compiles to exactly one — painted as **typeset math**
@@ -30,7 +31,11 @@ internal fun DrawScope.drawTexImage(tex: TexImageElement, scale: Float, measurer
     if (tex.latex.isBlank()) return
     val boxW = (tex.right - tex.left).coerceAtLeast(1.0)
     val boxH = (tex.bottom - tex.top).coerceAtLeast(1.0)
-    val layout = LatexLayout.layout(LatexParser.parse(tex.latex), boxH, boxW)
+    val layout = LatexLayout.layout(
+        MathSourceParser.parse(tex.latex, tex.extraAttrs[MathBlockInk.FLAVOR_ATTR]),
+        boxH,
+        boxW,
+    )
     val ink = Color(tex.color)
     for (glyph in layout.glyphs) {
         if (glyph.text.isBlank()) continue

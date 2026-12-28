@@ -1,0 +1,92 @@
+package com.mobixournal.render
+
+import com.mobixournal.format.model.Background
+import com.mobixournal.format.model.Layer
+import com.mobixournal.format.model.MathBlockElement
+import com.mobixournal.format.model.MathFlavor
+import com.mobixournal.format.model.Page
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TypstMathParserTest {
+
+    @Test
+    fun `parses fractions roots and parenthesised scripts without backslashes`() {
+        val node = TypstMathParser.parse("(a + b) / sqrt(c^2) + x_(i+1)")
+        val layout = LatexLayout.layout(node, boxHeightPt = 40.0, maxWidthPt = 200.0)
+        assertTrue(layout.glyphs.any { it.text == "√" })
+        assertTrue(layout.rules.isNotEmpty())
+        val text = layout.glyphs.joinToString("") { it.text }
+        assertTrue(text.contains("a"))
+        assertTrue(text.contains("b"))
+        assertTrue(text.contains("c"))
+        assertTrue(text.contains("i"))
+    }
+
+    @Test
+    fun `parses nth root matrix vector cases accents and big operators`() {
+        val root = TypstMathParser.parse("root(3, x)")
+        assertTrue(root is NthRoot)
+        val matrix = TypstMathParser.parse("mat(1, 2; 3, 4)")
+        assertTrue(matrix is Matrix)
+        assertEquals(2, (matrix as Matrix).rows.size)
+        assertTrue(TypstMathParser.parse("vec(x, y)") is Matrix)
+        assertTrue(TypstMathParser.parse("cases(x, y)") is Matrix)
+        assertTrue(TypstMathParser.parse("hat(x)") is Accent)
+        assertTrue(TypstMathParser.parse("sum_(i=1)^n x_i") is Row)
+        val sumNode = (TypstMathParser.parse("sum_(i=1)^n x_i") as Row).children.first()
+        assertTrue(sumNode is BigOp)
+        val layout = LatexLayout.layout(matrix, boxHeightPt = 60.0, maxWidthPt = 120.0)
+        assertTrue(layout.rules.size >= 4) // tall paren delimiters drawn as vector rules
+    }
+
+    @Test
+    fun `maps typst symbols and dispatches through MathSourceParser`() {
+        val node = MathSourceParser.parse("alpha + beta -> oo, x in RR", MathFlavor.TYPST)
+        val glyphs = LatexLayout.layout(node, boxHeightPt = 36.0, maxWidthPt = 240.0)
+            .glyphs.joinToString("") { it.text }
+        assertTrue(glyphs.contains("α"))
+        assertTrue(glyphs.contains("β"))
+        assertTrue(glyphs.contains("→"))
+        assertTrue(glyphs.contains("∞"))
+        assertTrue(glyphs.contains("∈"))
+        assertTrue(glyphs.contains("ℝ"))
+    }
+
+    @Test
+    fun `svg and pdf exporters emit vector output for typst math blocks`() {
+        val block = MathBlockElement(
+            left = 40.0,
+            top = 50.0,
+            right = 220.0,
+            bottom = 100.0,
+            source = "(alpha + 1) / sqrt(beta)",
+            color = 0xFF000000.toInt(),
+            flavor = MathFlavor.TYPST,
+        )
+        val page = Page(
+            width = 400.0,
+            height = 300.0,
+            background = Background.Solid(0xFFFFFFFF.toInt(), "plain"),
+            layers = listOf(Layer(elements = listOf(block))),
+        )
+        val svg = PageSvgWriter.write(page)
+        assertTrue("expected SVG <text> for Typst math block", svg.contains("<text "))
+        assertTrue("expected SVG <line> for fraction/radical rule", svg.contains("<line "))
+        assertTrue("expected Greek alpha in SVG", svg.contains("α"))
+
+        val ops = PdfPagePlan.of(page, PdfPageTransform(0f, 0f, page.height.toFloat()))
+        assertTrue(ops.any { it is PdfText && it.lines.any { l -> l.contains("α") } })
+        assertTrue(ops.any { it is PdfPath })
+    }
+
+    @Test
+    fun `malformed typst input never throws`() {
+        val samples = listOf("", "(((", "mat(1, 2; ", "frac(", "root(", "sum^", "\"unclosed")
+        for (s in samples) {
+            val node = TypstMathParser.parse(s)
+            LatexLayout.layout(node, boxHeightPt = 40.0, maxWidthPt = 100.0)
+        }
+    }
+}

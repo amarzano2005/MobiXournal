@@ -459,14 +459,15 @@ class ElementRenderer(
 
     private fun drawTex(canvas: Canvas, tex: TexImageElement, scale: Float, offsetX: Float, offsetY: Float) {
         if (tex.latex.isBlank()) return
-        drawFormula(canvas, tex.latex, tex.color, rect(tex.left, tex.top, tex.right, tex.bottom, scale, offsetX, offsetY), tex, scale)
+        val flavor = MathSourceParser.flavorOf(tex.extraAttrs[MathBlockInk.FLAVOR_ATTR])
+        drawFormula(canvas, tex.latex, flavor, tex.color, rect(tex.left, tex.top, tex.right, tex.bottom, scale, offsetX, offsetY), tex, scale)
     }
 
     /** A living math block is drawn exactly as its `<teximage>` sibling: same parser, same fit. */
     private fun drawMath(canvas: Canvas, block: MathBlockElement, scale: Float, offsetX: Float, offsetY: Float) {
         if (block.source.isBlank()) return
         drawFormula(
-            canvas, block.source, block.color,
+            canvas, block.source, block.flavor, block.color,
             rect(block.left, block.top, block.right, block.bottom, scale, offsetX, offsetY), block, scale,
         )
     }
@@ -476,9 +477,17 @@ class ElementRenderer(
      * kept for as long as the immutable element it belongs to — a text image and a math block each
      * cache their own parse without one evicting the other.
      */
-    private fun drawFormula(canvas: Canvas, source: String, color: Int, dst: RectF, cacheKey: Any, scale: Float) {
+    private fun drawFormula(
+        canvas: Canvas,
+        source: String,
+        flavor: com.mobixournal.format.model.MathFlavor,
+        color: Int,
+        dst: RectF,
+        cacheKey: Any,
+        scale: Float,
+    ) {
         val node = try {
-            texCache.getOrPut(cacheKey) { LatexParser.parse(source) }
+            texCache.getOrPut(cacheKey to flavor) { MathSourceParser.parse(source, flavor) }
         } catch (e: Throwable) {
             Log.w(TAG, "cannot parse formula \"$source\" — falling back to raw source", e)
             null

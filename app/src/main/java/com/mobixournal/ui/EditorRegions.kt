@@ -1377,12 +1377,19 @@ fun EditorPaneView(
                 val block = rememberClosingArgument(ui.editingMathBlock) ?: return@DialogPresence
                 LatexDialog(
                     initial = block.source,
+                    initialFlavor = block.flavor,
                     title = "Edit formula",
                     confirmLabel = "Save",
                     onConfirm = { source ->
                         ui.editingMathBlock = null
                         if (source.isNotBlank()) {
                             state.surface?.replaceMathBlock(block, block.copy(source = source))
+                        }
+                    },
+                    onConfirmWithFlavor = { source, flavor ->
+                        ui.editingMathBlock = null
+                        if (source.isNotBlank()) {
+                            state.surface?.replaceMathBlock(block, block.copy(source = source, flavor = flavor))
                         }
                     },
                     onDismiss = { ui.editingMathBlock = null },

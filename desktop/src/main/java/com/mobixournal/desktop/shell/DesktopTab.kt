@@ -264,6 +264,9 @@ class DesktopTab(
      */
     internal var pdfTextSelection: DesktopPdfTextSelection? by mutableStateOf(null)
 
+    /** View-only rectangle held by Select background (flatten) until copied, cut, or dismissed. */
+    internal var backgroundRegion: com.mobixournal.render.SelectionRegion.Rect? by mutableStateOf(null)
+
     /**
      * True while a pointer is still **making** that selection: the range and its wash update live, and the
      * Copy/Highlight capsule waits for the release (see `PdfTextActionPhase`). It is a drag flag, not view

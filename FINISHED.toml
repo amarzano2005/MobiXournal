@@ -25,6 +25,162 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-zero-debt-and-parity"
+title = "Epic: zero debt, cross-shell parity, structural headroom & Typst math"
+description = "Completed all child tasks across structural headroom splits, Android PDF selection Back/ownership fix, Windows Dimension arrow, Select background (flatten), Focus mode, installer signing gate and docs, and full pure-Kotlin Typst math typesetting across mobix-core, Android, Windows, PDF, and SVG exports. All 27 Android guards, 13 desktop UI guards, targeted unit suites, :desktop:createDistributable, and signed release APK passed."
+status = "finished"
+level = "epic"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = ["parity", "quality"]
+design = "none: epic closed by verified child tasks whose declarations record each UI surface"
+
+[[task]]
+id = "typst-math-shell-preview-exports-and-docs"
+title = "Wire Typst math rendering into Android, Desktop, PDF/SVG exports, and docs"
+description = "Wired MathSourceParser across Android ElementRenderer/LatexRenderer (per-rule stroke widths), Desktop TexPainter (reading FLAVOR_ATTR), PdfPagePlan, and vector PageSvgWriter (for MathBlockElement and source-only TexImageElement). Added LaTeX/Typst GlassFilterChip toggle and live FormulaPreviewBox to Android LatexDialog passing flavor through EditorOverlays/EditorRegions/TextEditController. Updated docs/element-authoring.md, docs/mobix-living-entities.md, and docs/guide-limitations.md. Verified with DocClaimsTest, DocsGuardTest, GlassControlBorderGuardTest, and signed release APK."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "material: GlassFilterChip on FloatingDialog matching GlassControlBorderGuardTest; copy: English Typst/LaTeX labels and placeholders verified by guards"
+
+[[task]]
+id = "mobix-core-typst-math-parser-and-layout"
+title = "Add pure-Kotlin Typst math parser and extended LatexLayout constructs"
+description = "Extended LatexParser.kt and LatexLayout.kt with NthRoot, Accent, Delimited, Matrix (mat/vec/cases), and BigOp limits rendered purely as MathGlyph/MathRule. Added pure-Kotlin TypstMathParser.kt and MathSourceParser.kt dispatching LATEX vs TYPST. Added TypstMathParserTest covering fractions, roots, scripts, symbols, matrices, accents, big ops, SVG/PDF export, and malformed input."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: pure mobix-core parser and layout engine"
+
+[[task]]
+id = "windows-installer-signing-gate-and-docs"
+title = "Sign harvested desktop exe before MSI and add fail-closed signing gate"
+description = "Moved signing setup ahead of WiX harvest in scripts/desktop-package.ps1 so installed and portable MobiXournal.exe are signed identically, and added MOBIX_REQUIRE_DESKTOP_SIGNING=1 fail-closed gate. Documented signing configuration and CI checklist in docs/tools.md while keeping guide-limitations.md unsigned until a certificate is configured. Verified script syntax and DocsGuardTest."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: packaging script and documentation update only"
+
+[[task]]
+id = "windows-focus-zen-mode"
+title = "Add Focus/Zen fullscreen mode on Windows desktop"
+description = "Added persisted focusMode in DesktopSettings/DesktopSettingsState, Settings check row in AppearanceDisplayGroup, View menu item, ShellCommand.TOGGLE_FOCUS_MODE (Ctrl+Shift+F), and Esc exit in DesktopShellEscape. Hid menu bar, toolbar, tabs, sidebar, inspector, and status bar in DesktopShellView/DesktopWorkspace behind DesktopFocusModePill using DesktopTextAction. Updated docs/chrome.md, docs/guide-limitations.md, and DesktopParityToolsTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "material: DesktopTheme.glass and hairline pill with DesktopTextAction; states: picked tool and disabled Undo verified by DesktopTextFeedbackContractTest and DesktopParityToolsTest"
+
+[[task]]
+id = "windows-background-flatten-select"
+title = "Add Select background (flatten) tool on Windows desktop"
+description = "Wired DesktopTool.BG_SELECT (Alt+S) across ToolSelection, ToolGlyphs, ToolGroups, DesktopToolbar, StripItems, and ShortcutFamilies. Added backgroundRegion on DesktopTab, Skia region rasteriser plus Copy/Cut/Cancel floating bar (DesktopBackgroundSelection.kt using DesktopTextAction), rect-only drag in PageCanvasInput, overlay paint in PageCanvasOverlay/PageSheetPaint, and dismissal in DesktopSelectionCommands. Updated docs/guide-limitations.md and DesktopParityToolsTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "material: DesktopTheme.glass and hairline capsule with DesktopTextAction; states: hover/pressed/focus/disabled verified by DesktopTextFeedbackContractTest and DesktopParityToolsTest"
+
+[[task]]
+id = "windows-dimension-arrow-tool"
+title = "Add Dimension arrow placement slot on Windows desktop"
+description = "Wired DesktopTool.DIMENSION (Alt+A) in ToolSelection, ToolGlyphs, ToolGroups, DesktopToolbarPickers, StripItems, ShortcutFamilies, and DesktopPen. Added shapeStrokesFromDrag and commitDimensionShape plus DesktopDimensionLabel (using shared MeasurementText and TextAdvance) committing two strokes and a centred TextElement in one undo step. Updated docs/desktop-editing.md, docs/guide-limitations.md, ToolStripsTest, and DesktopParityToolsTest."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "tokens: reuses ToolGlyph.DIMENSION and shared MeasurementText geometry; states: toolbar active slot and undoable multi-element selection verified by ToolStripsTest and DesktopParityToolsTest"
+
+[[task]]
+id = "fix-android-pdf-selection-ownership"
+title = "Fix Android BackHandler PDF text dismissal and one-owner selection per pane"
+description = "Extracted pure resolveEditorBackAction in EditorBackHandler.kt so inline text edits cancel first and pane.hasTextSelection clears PDF text selection instead of cancelling text edits. Fixed PaneState.hasTextSelection KDoc. Added PaneSelectionOwner mutual exclusion in DrawingSurfaceSelection.kt and PdfTextSelectionOps.kt. Added EditorBackHandlerTest. Verified with EditorBackHandlerTest, PlacementPickTest, guards, and signed release APK."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: Back gesture routing and pane selection mutual exclusion only"
+
+[[task]]
+id = "split-page-ink-gesture-and-settings-files"
+title = "Split PageInkGesture, DesktopSettings, and AppSettings under 700 lines"
+description = "Extracted shape commits and DesktopDimensionLabel into PageInkShapeCommit.kt, palette store into DesktopPaletteStore.kt, and Android codecs plus grouped prefs IO into AppSettingsCodecs.kt and AppSettingsPrefsIo.kt while preserving AppSettings, restore(), and KEY_* parity. Cleared AppSettings.kt/DesktopSettings.kt ceilings and AppSettings.kt#load from SourceStructureTest.kt. Verified with SettingsBackupGuardTest, SharedSettingsKeyParityTest, SourceStructureTest, and DesktopSettingsTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: pure code extraction with no UI changes"
+
+[[task]]
+id = "split-drawing-surface-selection-and-shape-recognizer"
+title = "Split DrawingSurfaceSelection and ShapeRecognizer under 500 lines"
+description = "Extracted PDF text selection from DrawingSurfaceSelection.kt into PdfTextSelectionOps.kt (keeping DrawingSurface*.kt at 19 files) and polygonal fitting/rebuilding from ShapeRecognizer.kt into ShapePolygonFit.kt. Updated CanvasFluidityGuardTest.kt. Verified with ShapeRecognizerTest, CanvasFluidityGuardTest, PackageStructureTest, and SourceStructureTest."
+status = "finished"
+level = "task"
+category = "refactor"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: pure code extraction with no UI changes"
+
+[[task]]
+id = "scope-typst-math-typesetting"
+title = "Scope: native Typst math typesetting in mobix-core across canvas, preview & exports"
+description = "Broke into mobix-core-typst-math-parser-and-layout and typst-math-shell-preview-exports-and-docs."
+status = "finished"
+level = "scope"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: scope decomposition into child tasks"
+
+[[task]]
+id = "scope-cross-shell-parity-and-focus-mode"
+title = "Scope: close Windows/Android parity gaps (dimension arrows, flatten bg, Focus mode, signing)"
+description = "Broke into windows-dimension-arrow-tool, windows-background-flatten-select, windows-focus-zen-mode, and windows-installer-signing-gate-and-docs."
+status = "finished"
+level = "scope"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: scope decomposition into child tasks"
+
+[[task]]
+id = "scope-structural-headroom-cleanup"
+title = "Scope: split source files near/over 700-line ceiling to unblock upcoming epics"
+description = "Broke into split-drawing-surface-selection-and-shape-recognizer and split-page-ink-gesture-and-settings-files covering all 5 ceiling/near-ceiling files."
+status = "finished"
+level = "scope"
+category = "refactor"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: scope decomposition into child refactor tasks"
+
+[[task]]
 id = "mobix-word-text-redesign"
 title = "Epic: Word-like rich text authoring, formatting & word-wrap across core, desktop, and Android"
 description = "Closed Word-like rich text epic (order=1) after all 4 child items shipped: shared mobix-core rich-text model/codec/RichTextLayout/RichTextInk/PdfRichTextOps, desktop contextual TextFormattingRibbon and inline box (desktop-word-text-ribbon-and-box), Android inline on-canvas rich-text editing and floating formatting bar (android-inline-text-and-floating-bar), and SVG export, wrapped search geometry, golden fixture 20-rich-text.mobix, .xopp round-trip coverage, and updated docs (text-search-pdf-svg-and-docs). Verified with scripts/check-mobix-cli.py, :mobix-core:test, app DocumentSearchTest, all 24 guard suites, and :desktop:createDistributable."

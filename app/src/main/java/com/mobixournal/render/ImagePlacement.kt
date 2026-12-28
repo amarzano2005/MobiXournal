@@ -54,9 +54,14 @@ internal fun DrawingSurfaceView.revealSelectionOnPage(pageIndex: Int) {
 }
 
 /** Place a LaTeX block at [p], switch to Select, and leave the new block selected. */
-internal fun DrawingSurfaceView.insertTexAndSelect(p: Placement, latex: String, colorArgb: Int) {
+internal fun DrawingSurfaceView.insertTexAndSelect(
+    p: Placement,
+    latex: String,
+    colorArgb: Int,
+    flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX,
+) {
     if (latex.isBlank()) return
-    textEdits.insertTex(p, latex, colorArgb)
+    textEdits.insertTex(p, latex, colorArgb, flavor)
     textEdits.onImageInserted?.invoke(p.pageIndex)
     selectInsertedElement(p.pageIndex)
     revealSelectionOnPage(p.pageIndex)

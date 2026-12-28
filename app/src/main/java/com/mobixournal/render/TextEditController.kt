@@ -119,7 +119,12 @@ internal class TextEditController(
      * @param latex LaTeX source string.
      * @param colorArgb ARGB color.
      */
-    fun insertTex(p: Placement, latex: String, colorArgb: Int) {
+    fun insertTex(
+        p: Placement,
+        latex: String,
+        colorArgb: Int,
+        flavor: com.mobixournal.format.model.MathFlavor = com.mobixournal.format.model.MathFlavor.LATEX,
+    ) {
         if (latex.isBlank()) return
         add(
             p.pageIndex,
@@ -127,6 +132,7 @@ internal class TextEditController(
                 p.xPt, p.yPt,
                 p.xPt + ElementEdits.TEX_W_PT, p.yPt + ElementEdits.TEX_H_PT,
                 latex, colorArgb,
+                flavor = flavor,
             ),
         )
     }

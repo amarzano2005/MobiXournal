@@ -25,10 +25,12 @@ zoomed in, which reads as a zoom bug and is not one. `PointerMappingTest` holds 
 
 Four more gestures beside the ink, all built on `mobix-core` so the window has no geometry of its own:
 
-- **Six geometry slots draw figures.** Line, Arrow (its double-headed twin in the slot's menu), Axes (the shared
-  `ShapeKind.COORDINATE_AXIS`), Rectangle, Ellipse and Polygon each turn one drag into an ordinary
-  constant-width stroke through `ShapeBuilder` — the tablet's own builder — so a figure made here
-  round-trips through `.xopp` as ink. The preview uses the same geometry the app writes on release.
+- **Geometry slots draw figures.** Line, Spline, Arrow (with Double arrow and **Dimension arrow** in the
+  slot's menu), Axes (the shared `ShapeKind.COORDINATE_AXIS`), Rectangle, Ellipse, Triangle, Trapezoid and
+  Polygon each turn one drag into an ordinary constant-width stroke through `ShapeBuilder` — the tablet's
+  own builder — so figures round-trip through `.xopp` as ink. **Dimension arrow** (`Alt+A`) commits the
+  two `ShapeBuilder.buildMulti` arrow halves plus a centred measurement `<text>` label
+  (`DesktopDimensionLabel`) in one undo step. The preview uses the same geometry the app writes on release.
   The shape tools use Android's endpoint magnet and proximity hints. During placement, the press
   fixes the first endpoint and the drag aims the second. Moving a selected object and stretching the
   end of a line or arrow use the same snap rules as on Android.

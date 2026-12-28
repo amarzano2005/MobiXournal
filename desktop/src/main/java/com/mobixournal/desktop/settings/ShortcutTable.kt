@@ -113,6 +113,7 @@ internal object ShortcutTable {
         entry(ShellCommand.TOGGLE_SIDEBAR, "Show the pages", "F12"),
         entry(ShellCommand.OPEN_SETTINGS, "Settings", "Ctrl+,"),
         entry(ShellCommand.TOGGLE_FULLSCREEN, "Full screen", "F11"),
+        entry(ShellCommand.TOGGLE_FOCUS_MODE, "Focus mode", "Ctrl+Shift+F"),
         entry(ShellCommand.START_PAN, "Pan with the pointer", "Space"),
         // The ring at the pen — the door a mouse has, since the tertiary button already pans.
         entry(ShellCommand.RADIAL_HUD, "Ring at the pen", "Alt+B"),

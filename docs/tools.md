@@ -191,9 +191,14 @@ image root is staged with an empty `portable.marker` beside `MobiXournal.exe`, w
 settings, recovery, PDF sources and audio copies in `MobiXournal-data` beside the executable instead of
 `%APPDATA%`. It installs nothing and writes no registry keys.
 
-The setup, the inner MSI and the portable `MobiXournal.exe` are signed whenever
-`MOBIX_SIGN_PFX_BASE64`+`MOBIX_SIGN_PFX_PASSWORD`, `MOBIX_SIGN_PFX` or `MOBIX_SIGN_THUMBPRINT` is set, unsigned
-otherwise; CI builds them and a `v*` tag releases the setup and the portable zip.
+The app image `MobiXournal.exe` is signed **before** WiX harvests it, followed by the inner MSI and the
+setup wrapper, whenever `MOBIX_SIGN_PFX_BASE64`+`MOBIX_SIGN_PFX_PASSWORD`, `MOBIX_SIGN_PFX`, or
+`MOBIX_SIGN_THUMBPRINT` is set; both installed and portable copies therefore share the same signature.
+Set `MOBIX_REQUIRE_DESKTOP_SIGNING=1` in release CI to fail closed when no signing material is configured
+(matching Android's `MOBIX_REQUIRE_RELEASE_SIGNING=1`). Without a certificate, CI leaves artifacts unsigned
+and prints a warning; a `v*` tag releases the setup and the portable zip. To eliminate SmartScreen warnings,
+configure an OV/EV Authenticode certificate or Azure Trusted Signing / SignPath secret in the release
+workflow environment.
 
 ### Measuring ink latency on screen (this window against Xournal++)
 

@@ -110,6 +110,9 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     var fullScreen by mutableStateOf(false)
         private set
 
+    var focusMode by mutableStateOf(store.focusMode)
+        private set
+
     /** The rate the window asks the display for while it is full screen; a wish the panel may refuse. */
     var targetHz by mutableStateOf(store.targetHz)
         private set
@@ -685,7 +688,7 @@ class DesktopSettingsState(private val store: DesktopSettings) {
     }
 
     /** Take the whole screen, or give it back — the `F11` answer and the Display row's switch. */
-    fun toggleFullScreen() {
-        fullScreen = !fullScreen
-    }
+    fun toggleFullScreen() { fullScreen = !fullScreen }
+    fun toggleFocusMode() = chooseFocusMode(!focusMode)
+    fun chooseFocusMode(value: Boolean) { focusMode = value; store.focusMode = value }
 }

@@ -75,6 +75,7 @@ internal data class DesktopMenuBarActions(
     val canDelete: Boolean = false,
     val sidebarVisible: Boolean = false,
     val fullScreen: Boolean = false,
+    val focusMode: Boolean = false,
     val pages: PageMenuActions = PageMenuActions(),
     val onNew: () -> Unit = {},
     val onOpen: () -> Unit = {},
@@ -101,6 +102,7 @@ internal data class DesktopMenuBarActions(
     val onFitPage: () -> Unit = {},
     val onFitWidth: () -> Unit = {},
     val onToggleFullScreen: () -> Unit = {},
+    val onToggleFocusMode: () -> Unit = {},
     val onShortcuts: () -> Unit = {},
     val onPenParameters: () -> Unit = {},
     val onReconnectTablet: () -> Unit = {},
@@ -172,6 +174,12 @@ internal fun buildMenuItems(
             if (actions.fullScreen) "Exit full screen" else "Full screen",
             shortcut = "F11",
             onClick = actions.onToggleFullScreen,
+        ),
+        MenuBarEntry.Item(
+            "focus_mode",
+            if (actions.focusMode) "Exit focus mode" else "Focus mode",
+            shortcut = "Ctrl+Shift+F",
+            onClick = actions.onToggleFocusMode,
         ),
     )
     DesktopMenuId.PAGE -> {

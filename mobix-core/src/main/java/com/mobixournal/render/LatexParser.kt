@@ -38,6 +38,25 @@ data class Fraction(val num: LatexNode, val den: LatexNode) : LatexNode
 /** `\sqrt{radicand}` — a radical sign with a vinculum over [radicand]. */
 data class Sqrt(val radicand: LatexNode) : LatexNode
 
+/** `\sqrt[degree]{radicand}` or Typst `root(degree, radicand)`. */
+data class NthRoot(val degree: LatexNode, val radicand: LatexNode) : LatexNode
+
+/** Accent/decoration placed above or below [base] (e.g. `hat`, `tilde`, `overline`, `underline`). */
+data class Accent(val base: LatexNode, val mark: String, val below: Boolean = false) : LatexNode
+
+/** Adaptive delimiters around [body] (e.g. Typst `lr(...)`, `\left...\right`). */
+data class Delimited(val left: String, val body: LatexNode, val right: String) : LatexNode
+
+/** Grid layout for matrices, column vectors, and piecewise `cases` blocks. */
+data class Matrix(
+    val rows: List<List<LatexNode>>,
+    val leftDelim: String = "(",
+    val rightDelim: String = ")",
+) : LatexNode
+
+/** Large operator (`sum`, `prod`, `int`, `lim`) with limits stacked above/below when present. */
+data class BigOp(val op: String, val sub: LatexNode? = null, val sup: LatexNode? = null) : LatexNode
+
 /** Pure entry point: parse a LaTeX math string into a [LatexNode] tree. Never throws. */
 object LatexParser {
     fun parse(src: String): LatexNode = ParserState(tokenize(src)).parseRow()
@@ -53,6 +72,7 @@ private val COMMANDS: Map<String, String> = buildMap {
     put("pi", "π"); put("rho", "ρ"); put("sigma", "σ"); put("tau", "τ")
     put("upsilon", "υ"); put("phi", "φ"); put("varphi", "φ"); put("chi", "χ")
     put("psi", "ψ"); put("omega", "ω")
+    put("hbar", "ℏ"); put("ell", "ℓ"); put("emptyset", "∅"); put("varnothing", "∅")
     // Uppercase Greek
     put("Gamma", "Γ"); put("Delta", "Δ"); put("Theta", "Θ"); put("Lambda", "Λ")
     put("Xi", "Ξ"); put("Pi", "Π"); put("Sigma", "Σ"); put("Phi", "Φ")
@@ -156,7 +176,27 @@ private class ParserState(private val tokens: List<Token>) {
 
     private fun parseCommand(name: String): LatexNode = when (name) {
         "frac", "dfrac", "tfrac" -> Fraction(parseAtom(), parseAtom())
-        "sqrt" -> Sqrt(parseAtom())
+        "sqrt" -> {
+            if (peek() == Token.CharTok('[')) {
+                i++
+                val idxNodes = ArrayList<LatexNode>()
+                while (peek() != null && peek() != Token.CharTok(']')) idxNodes += parseAtom()
+                if (peek() == Token.CharTok(']')) i++
+                NthRoot(Row(idxNodes), parseAtom())
+            } else {
+                Sqrt(parseAtom())
+            }
+        }
+        "hat" -> Accent(parseAtom(), "^")
+        "tilde" -> Accent(parseAtom(), "~")
+        "bar", "overline" -> Accent(parseAtom(), "__overline__")
+        "underline" -> Accent(parseAtom(), "__underline__", below = true)
+        "vec" -> Accent(parseAtom(), "→")
+        "dot" -> Accent(parseAtom(), "·")
+        "ddot" -> Accent(parseAtom(), "··")
+        "binom" -> Matrix(listOf(listOf(parseAtom()), listOf(parseAtom())), "(", ")")
+        "left", "right" -> Row(emptyList())
+        "text", "mathrm", "operatorname" -> parseAtom()
         else -> SymbolRun(COMMANDS[name] ?: name)
     }
 

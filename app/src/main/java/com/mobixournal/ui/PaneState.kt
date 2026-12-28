@@ -66,7 +66,7 @@ class PaneState {
     var selectionRect by mutableStateOf<android.graphics.RectF?>(null)
     /** Monotonic tick bumped whenever a selection box or live canvas transform updates. */
     var selectionLiveTick by mutableIntStateOf(0)
-    /** Whether there is an active text selection (caret inside a text box). */
+    /** Whether there is an active PDF text selection on this pane. */
     var hasTextSelection by mutableStateOf(false)
     /**
      * The PDF text selection's box in this canvas's own view px, or null when nothing is selected.

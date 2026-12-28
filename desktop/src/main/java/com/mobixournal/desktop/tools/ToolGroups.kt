@@ -169,8 +169,8 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     ToolGroup(listOf(DesktopTool.ERASER, DesktopTool.ERASER_WHOLE)),
     // Panning as a tool of its own, with the hand the tablet's rail shows (`docs/drawing-tools.md`).
     ToolGroup(listOf(DesktopTool.HAND)),
-    // The two ways to select a region on the page: a rectangle and a freehand loop.
-    ToolGroup(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO)),
+    // The ways to select a region on the page: marquee, lasso, and flattened background capture.
+    ToolGroup(listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT)),
     // Typing on the page: a slot of its own, because a text box is neither ink nor a figure. It carries the
     // tablet's two members — prose and a formula — with Text as its face.
     ToolGroup(listOf(DesktopTool.TEXT, DesktopTool.MATH)),
@@ -189,7 +189,7 @@ val DESKTOP_TOOL_GROUPS: List<ToolGroup> = listOf(
     // never a picker. The strip scrolls, so the seven slots cost no reachability.
     // Line/Spline and Arrow/Double-Arrow share the stroke-figure family before closed shapes.
     ToolGroup(listOf(DesktopTool.LINE, DesktopTool.SPLINE)),
-    ToolGroup(listOf(DesktopTool.ARROW, DesktopTool.DOUBLE_ARROW)),
+    ToolGroup(listOf(DesktopTool.ARROW, DesktopTool.DOUBLE_ARROW, DesktopTool.DIMENSION)),
     ToolGroup(listOf(DesktopTool.RECTANGLE)),
     ToolGroup(listOf(DesktopTool.ELLIPSE)),
     // The tablet's STEM figures, **one slot each** as the tablet's rail draws them: a triangle and a
@@ -239,6 +239,7 @@ val DESKTOP_TOOLS_THAT_ACT: Set<DesktopTool> = setOf(
     DesktopTool.VERTICAL_SPACE,
     DesktopTool.MARQUEE,
     DesktopTool.LASSO,
+    DesktopTool.BG_SELECT,
     // A guide acts on the page without inking it: the press poses the instrument and every stroke drawn
     // afterwards is ruled against it (`GuideGesture`, `projectGuide`).
     DesktopTool.SETSQUARE,
@@ -256,6 +257,7 @@ val DESKTOP_TOOLS_THAT_ACT: Set<DesktopTool> = setOf(
     DesktopTool.SPLINE,
     DesktopTool.ARROW,
     DesktopTool.DOUBLE_ARROW,
+    DesktopTool.DIMENSION,
     DesktopTool.RECTANGLE,
     DesktopTool.ELLIPSE,
     // The STEM figures the tablet has and the window did not: a drag each, written as one ordinary

@@ -72,20 +72,7 @@ class SourceStructureTest {
         // the palette they draw from, because a settings file that stores everything but the ring would
         // make the ring the one arrangement a reader loses on restart.
         // -3: three KDoc paragraphs that restated their own field names, shortened to one line each.
-        // +8 deliberate: **auto save** is one stored flag, and the paragraph above its field is the trade-off
-        // the setting makes (it never names a document, never writes a read-only one).
-        // +10 deliberate: the hold recogniser's own switch — one stored boolean, its key, the load that keeps
-        // it exclusive with `recognizeShapes`, and the save beside them.
-        // +2 deliberate: two data-class defaults (the PDF embedding and the auto save) name the shared
-        // registry on a line of their own, because one line carrying both read as one setting.
-        "ui/AppSettings.kt" to 1004,
-        // The two that carry the window's half of auto save, one deliberate line each over the budget: a stored
-        // boolean in the settings file, and the state that the Documents switch and the quiet job both read.
-        // The rule itself lives in `mobix-core` (`io/AutoSavePolicy.kt`), not here.
-        // +9 deliberate: the window's own `figure.recognizeOnHold`, its property and its stored key.
-        // +4 deliberate: four getters whose default was a literal now name the shared registry on a second
-        // line, so the fallback is visible under the parse instead of trailing it.
-        "desktop/settings/DesktopSettings.kt" to 727,
+        // Cleared ceilings: ui/AppSettings.kt and desktop/settings/DesktopSettings.kt split under 700 lines.
         // -62: the PDF import card moved beside the value it asks about (`PdfImportDialog.kt`).
         "ui/EditorDialogs.kt" to 858,
         // The window's code moved into topic packages (`docs/code-structure.md`), and these three files had
@@ -125,7 +112,6 @@ class SourceStructureTest {
         "ui/AppSettingsBackup.kt#fromNode",
         "ui/AppSettingsBackup.kt#toJson",
         "format/json/JsonParser.kt#parse",
-        "ui/AppSettings.kt#load",
         "ui/BackupSection.kt#BackupSection",
         // Two lines of parameters: **Export As** is one more command on the row that carries the menu's doors.
         "desktop/shell/DesktopShellView.kt#DesktopShell",

@@ -178,6 +178,10 @@ internal fun dismissSelection(tab: DesktopTab?): Boolean {
         tab.selection = null
         return true
     }
+    if (tab.backgroundRegion != null) {
+        tab.backgroundRegion = null
+        return true
+    }
     // A PDF text selection is cleared by the same key, in the same order: the ink selection first, then
     // the words, then the page pick.
     if (tab.pdfTextSelection != null) {

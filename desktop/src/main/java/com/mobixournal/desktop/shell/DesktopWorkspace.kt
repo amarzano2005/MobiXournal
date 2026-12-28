@@ -79,34 +79,36 @@ internal fun PageWorkspace(
         Row(Modifier.fillMaxSize()) {
             // Docked bands snap without layout animations (`docs/interface-contract.md` §7), avoiding
             // continuous canvas reflow and refit churn on every toggle.
-            if (state.sidebarVisible) {
+            if (!state.prefs.focusMode && state.sidebarVisible) {
                 WorkspaceSidebar(state, tab)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Header(
-                    tabs = state.tabs,
-                    saving = state.isSaving,
-                    onActivate = { index -> state.tabs.activate(index) },
-                    onClose = { index -> state.requestCloseTab(index) },
-                    onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
-                    onSaveTab = { index ->
-                        state.tabs.activate(index)
-                        state.saveOrPick(onSavePicker)
-                    },
-                    onSaveAsTab = { index ->
-                        state.tabs.activate(index)
-                        onSavePicker()
-                    },
-                    onExportPdfTab = { index ->
-                        state.tabs.activate(index)
-                        onExportPdfPicker()
-                    },
-                    onMove = { from, to -> state.tabs.move(from, to) },
-                    onNew = { state.newDocument() },
-                )
+                if (!state.prefs.focusMode) {
+                    Header(
+                        tabs = state.tabs,
+                        saving = state.isSaving,
+                        onActivate = { index -> state.tabs.activate(index) },
+                        onClose = { index -> state.requestCloseTab(index) },
+                        onCloseOthers = { index -> state.requestCloseOtherTabs(index) },
+                        onSaveTab = { index ->
+                            state.tabs.activate(index)
+                            state.saveOrPick(onSavePicker)
+                        },
+                        onSaveAsTab = { index ->
+                            state.tabs.activate(index)
+                            onSavePicker()
+                        },
+                        onExportPdfTab = { index ->
+                            state.tabs.activate(index)
+                            onExportPdfPicker()
+                        },
+                        onMove = { from, to -> state.tabs.move(from, to) },
+                        onNew = { state.newDocument() },
+                    )
+                }
                 WorkspaceCanvas(state, tab, tablet, Modifier.weight(1f).fillMaxWidth())
             }
-            if (state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
+            if (!state.prefs.focusMode && state.prefs.inspectorPolicy != InspectorPolicy.NEVER) {
                 InspectorLane(state = state, tab = tab)
             }
         }

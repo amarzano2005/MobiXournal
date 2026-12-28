@@ -85,6 +85,7 @@ internal fun DrawScope.paintSheetOf(
         selectionPinPointer = tab.selectionPinPointer,
         draftPinSpan = tab.draftPinSpan,
         previewRegion = pointer.previewRegion.value,
+        backgroundRegion = tab.backgroundRegion,
         previewLiving = pointer.previewLiving.value,
         pdfBands = pointer.pdfBands.value,
         paintProbe = paintProbe,

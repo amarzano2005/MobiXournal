@@ -144,51 +144,80 @@ internal fun DesktopShell(
             },
     ) {
     Column(Modifier.fillMaxSize().desktopFocusTrapLayer(blocked = DesktopModalGuard.isActive)) {
-        ShellUnifiedMenuBar(
-            state = state,
-            tablet = tablet,
-            menuBarState = menuBarState,
-            customTitleBar = customTitleBar,
-            chromeTracker = chromeTracker,
-            onOpenPicker = onOpenPicker,
-            onSavePicker = onSavePicker,
-            onImportPdfPicker = onImportPdfPicker,
-            onExportPdfPicker = onExportPdfPicker,
-            onExit = onExit,
-        )
-        state.active?.let { activeTab ->
-            DesktopToolbar(
+        if (!state.prefs.focusMode) {
+            ShellUnifiedMenuBar(
                 state = state,
-                activeTab = activeTab,
+                tablet = tablet,
+                menuBarState = menuBarState,
+                customTitleBar = customTitleBar,
+                chromeTracker = chromeTracker,
                 onOpenPicker = onOpenPicker,
                 onSavePicker = onSavePicker,
+                onImportPdfPicker = onImportPdfPicker,
                 onExportPdfPicker = onExportPdfPicker,
-                onInsertImagePicker = onInsertImagePicker,
-                audio = DesktopAudioSession,
+                onExit = onExit,
             )
+            state.active?.let { activeTab ->
+                DesktopToolbar(
+                    state = state,
+                    activeTab = activeTab,
+                    onOpenPicker = onOpenPicker,
+                    onSavePicker = onSavePicker,
+                    onExportPdfPicker = onExportPdfPicker,
+                    onInsertImagePicker = onInsertImagePicker,
+                    audio = DesktopAudioSession,
+                )
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             WorkspaceBody(state, tablet, onOpenPicker, onImportPdfPicker, onSavePicker, onExportPdfPicker)
+            if (state.prefs.focusMode) {
+                DesktopFocusModePill(
+                    state = state,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
+            state.active?.let { activeTab ->
+                com.mobixournal.desktop.sheet.DesktopBackgroundRegionBar(
+                    visible = activeTab.backgroundRegion != null,
+                    onCopy = {
+                        com.mobixournal.desktop.sheet.DesktopBackgroundSelection.capture(
+                            activeTab, state.clipboard, activeTab.document.backdrop,
+                        )
+                    },
+                    onCut = {
+                        com.mobixournal.desktop.sheet.DesktopBackgroundSelection.cut(
+                            activeTab, state.clipboard, activeTab.document.backdrop,
+                        ) { index ->
+                            state.edited(activeTab, index)
+                        }
+                    },
+                    onClear = { activeTab.backgroundRegion = null },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
-        StatusBar(
-            tab = state.active,
-            tablet = tablet,
-            frameTime = state.prefs.frameTime,
-            refusal = state.pageRefusal,
-            opening = DesktopOpens.opening,
-            layers = state.layersSection.menuActions(),
-            onOpenPageSetup = { state.openPageSetup(PageSetupSection.PAPER) },
-            onSelectPage = { index -> state.active?.let { selectPage(it, index) } },
-            onSetZoomPercent = { pct ->
-                state.active?.let { tab ->
-                    val base = if (tab.widthFitZoom > 0f) tab.widthFitZoom else 1f
-                    val target = Viewport.clampZoom(base * pct / 100f, tab.widthFitZoom)
-                    tab.fit = FitMode.NONE
-                    tab.viewport = tab.viewport.copy(zoom = target)
-                }
-            },
-            onCommand = { state.apply(it) },
-        )
+        if (!state.prefs.focusMode) {
+            StatusBar(
+                tab = state.active,
+                tablet = tablet,
+                frameTime = state.prefs.frameTime,
+                refusal = state.pageRefusal,
+                opening = DesktopOpens.opening,
+                layers = state.layersSection.menuActions(),
+                onOpenPageSetup = { state.openPageSetup(PageSetupSection.PAPER) },
+                onSelectPage = { index -> state.active?.let { selectPage(it, index) } },
+                onSetZoomPercent = { pct ->
+                    state.active?.let { tab ->
+                        val base = if (tab.widthFitZoom > 0f) tab.widthFitZoom else 1f
+                        val target = Viewport.clampZoom(base * pct / 100f, tab.widthFitZoom)
+                        tab.fit = FitMode.NONE
+                        tab.viewport = tab.viewport.copy(zoom = target)
+                    }
+                },
+                onCommand = { state.apply(it) },
+            )
+        }
     }
     ShellModalOverlays(state, tablet)
     }
@@ -402,6 +431,7 @@ internal fun buildShellMenuBarActions(
         canDelete = canCutCopy,
         sidebarVisible = state.sidebarVisible,
         fullScreen = state.prefs.fullScreen,
+        focusMode = state.prefs.focusMode,
         pages = state.stripState.pages,
         onNew = { state.newDocument() },
         onOpen = onOpenPicker,
@@ -428,6 +458,7 @@ internal fun buildShellMenuBarActions(
         onFitPage = { state.apply(ShellCommand.FIT_PAGE) },
         onFitWidth = { state.apply(ShellCommand.FIT_WIDTH) },
         onToggleFullScreen = { state.apply(ShellCommand.TOGGLE_FULLSCREEN) },
+        onToggleFocusMode = { state.apply(ShellCommand.TOGGLE_FOCUS_MODE) },
         onShortcuts = { state.prefs.openAt(com.mobixournal.desktop.settings.DesktopSettingSection.SHORTCUTS) },
         onPenParameters = { state.penParametersOpen = true },
         onReconnectTablet = onReconnectTablet,

@@ -70,9 +70,11 @@ has taken over (`PagePicture`'s `skip`), or the old words would show through the
 
 **Its face, size, colour and rich formatting are the contextual ribbon's** (`DesktopToolbarText.kt`): when the Text tool or an inline box is active, the 44 dp ribbon band opens above the canvas with **family**, **size** in pt, **Bold / Italic / Underline / Strikethrough**, ink and highlight colours, alignment, lists and line spacing — replacing the legacy text inspector lane. Its group's second member is the tablet's **LaTeX**
 tool, and it asks before it writes, as Plot and Table do: a press with Formula (`Shift+T`) reserves the box
-and the lane asks for the source (LaTeX, or Typst with the switch) with a live typeset preview, and **Place**
+and the lane asks for the source (**LaTeX** or **Typst**) with a live typeset preview, and **Place**
 appends one `MathBlockElement` as one undo step, left selected — a blank source disables Place rather than
-drawing nothing (`DesktopLivingSlotsTest`).
+drawing nothing (`DesktopLivingSlotsTest`). On Android, `LatexDialog` offers the same **LaTeX / Typst**
+toggle and live preview; both shells compile through `MathSourceParser` (`TypstMathParser` for Typst,
+`LatexParser` for LaTeX) into `LatexLayout`.
 
 ## Placing a living element (both shells)
 

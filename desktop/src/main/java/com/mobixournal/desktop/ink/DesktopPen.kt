@@ -119,6 +119,7 @@ fun DesktopTool.shapeKind(): ShapeKind? = when (this) {
     DesktopTool.LINE -> ShapeKind.LINE
     DesktopTool.ARROW -> ShapeKind.ARROW
     DesktopTool.DOUBLE_ARROW -> ShapeKind.DOUBLE_ARROW
+    DesktopTool.DIMENSION -> ShapeKind.DIMENSION
     DesktopTool.AXES -> ShapeKind.COORDINATE_AXIS
     DesktopTool.RECTANGLE -> ShapeKind.RECTANGLE
     DesktopTool.ELLIPSE -> ShapeKind.ELLIPSE
@@ -175,6 +176,44 @@ fun shapeFromDrag(
         trapezoidAngleB = figures.trapezoidAngleB,
         polygonSides = figures.polygonSides,
     )
+}
+
+/** Multi-stroke variant of [shapeFromDrag], keeping split shapes (such as dimension arrows) separate. */
+fun shapeStrokesFromDrag(
+    kind: ShapeKind,
+    x0: Double,
+    y0: Double,
+    x1: Double,
+    y1: Double,
+    widthPt: Float,
+    constrained: Boolean,
+    figures: FigureShape = FigureShape(),
+): List<List<StrokePoint>> {
+    val dx = x1 - x0
+    val dy = y1 - y0
+    val length = hypot(dx, dy)
+    if (length == 0.0) return emptyList()
+    val (ex, ey) = if (constrained) {
+        val step = PI / 4.0
+        val angle = round(atan2(dy, dx) / step) * step
+        x0 + kotlin.math.cos(angle) * length to y0 + kotlin.math.sin(angle) * length
+    } else {
+        x1 to y1
+    }
+    return ShapeBuilder.buildMulti(kind, x0, y0, ex, ey, widthPt.toDouble())
+        ?: listOf(
+            ShapeBuilder.build(
+                kind, x0, y0, ex, ey, widthPt.toDouble(),
+                triangleKind = figures.triangleKind,
+                angleA = figures.scaleneAngleA,
+                angleB = figures.scaleneAngleB,
+                angleC = figures.scaleneAngleC,
+                trapezoidKind = figures.trapezoidKind,
+                trapezoidAngleA = figures.trapezoidAngleA,
+                trapezoidAngleB = figures.trapezoidAngleB,
+                polygonSides = figures.polygonSides,
+            ),
+        )
 }
 
 /**

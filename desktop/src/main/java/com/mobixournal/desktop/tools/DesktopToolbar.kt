@@ -313,7 +313,11 @@ private fun ToolbarToolButtons(
     val stemFace = tool.takeIf { it in TOOLBAR_STEM_TOOLS } ?: DesktopTool.PLOT
     val activeCircuitFamily = circuitFamilyOf(tool) ?: CircuitFamily.PASSIVE
     val guidesFace = tool.takeIf { it in GUIDE_TOOLS } ?: DesktopTool.SETSQUARE
-    val selectFace = if (tool == DesktopTool.LASSO) DesktopTool.LASSO else DesktopTool.MARQUEE
+    val selectFace = when (tool) {
+        DesktopTool.LASSO -> DesktopTool.LASSO
+        DesktopTool.BG_SELECT -> DesktopTool.BG_SELECT
+        else -> DesktopTool.MARQUEE
+    }
     val eraserFace = if (tool == DesktopTool.ERASER_WHOLE) DesktopTool.ERASER_WHOLE else DesktopTool.ERASER
     val textFace = if (tool == DesktopTool.MATH) DesktopTool.MATH else DesktopTool.TEXT
 
@@ -337,7 +341,7 @@ private fun ToolbarToolButtons(
     ToolbarCircuitSlot(state, circuitFamilyOf(tool) != null, activeCircuitFamily, openMenu == ToolbarMenu.CIRCUITS, { state.selectTool(tool.takeIf { circuitFamilyOf(it) != null } ?: DesktopTool.CIRCUIT) }, { toggleMenu(ToolbarMenu.CIRCUITS) }, { dismissMenu(ToolbarMenu.CIRCUITS) })
     ToolbarSep()
     // Group 3 (Select, Pan & Page Tools): Select, Hand, Vertical space, Guides
-    ToolbarToolGroupButton(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO, listOf(DesktopTool.MARQUEE, DesktopTool.LASSO), state, openMenu == ToolbarMenu.SELECT, { toggleMenu(ToolbarMenu.SELECT) }, { dismissMenu(ToolbarMenu.SELECT) })
+    ToolbarToolGroupButton(selectFace, tool == DesktopTool.MARQUEE || tool == DesktopTool.LASSO || tool == DesktopTool.BG_SELECT, listOf(DesktopTool.MARQUEE, DesktopTool.LASSO, DesktopTool.BG_SELECT), state, openMenu == ToolbarMenu.SELECT, { toggleMenu(ToolbarMenu.SELECT) }, { dismissMenu(ToolbarMenu.SELECT) })
     ToolbarToolButton(DesktopTool.HAND, tool == DesktopTool.HAND, hasMenu = false) { state.selectTool(DesktopTool.HAND) }
     ToolbarToolButton(DesktopTool.VERTICAL_SPACE, tool == DesktopTool.VERTICAL_SPACE, hasMenu = false) { state.selectTool(DesktopTool.VERTICAL_SPACE) }
     ToolbarToolGroupButton(guidesFace, tool in GUIDE_TOOLS || guides.placed != null, listOf(DesktopTool.SETSQUARE, DesktopTool.COMPASS), state, openMenu == ToolbarMenu.GUIDES, { toggleMenu(ToolbarMenu.GUIDES) }, { dismissMenu(ToolbarMenu.GUIDES) }, guideSlotGlyph(guidesFace, guides.placed) ?: guidesFace.glyph, guides.onOff)

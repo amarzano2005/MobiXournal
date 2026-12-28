@@ -335,6 +335,15 @@ private fun AppearanceDisplayGroup(policy: DesktopSettingsState) {
         },
         resetEnabled = policy.frameTime,
     ) {
+        SettingsCheckRow(
+            label = "Focus mode",
+            note = "Hide menu bar, toolbar, tabs, sidebar, and status bar (Ctrl+Shift+F or Esc to exit).",
+            checked = policy.focusMode,
+            onChange = {
+                policy.chooseFocusMode(it)
+                policy.noteChange(if (it) "Focus mode enabled" else "Focus mode disabled")
+            },
+        )
         SettingsChoiceRow(
             label = "Full-screen target rate",
             note = "Requested refresh rate in full screen (F11). Current display: ${refreshLabel(displayRefreshHz())}.",

@@ -44,6 +44,7 @@ class CanvasFluidityGuardTest {
             "DrawingSurfaceInput.kt",
             "DrawingSurfaceRouter.kt",
             "DrawingSurfaceSelection.kt",
+            "PdfTextSelectionOps.kt",
             "DrawingSurfaceBarrel.kt",
             "DrawingSurfaceResize.kt",
         )
