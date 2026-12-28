@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "latex-typst-ui-redesign"
+title = "Redesign LaTeX and Typst editor UI on Android and Desktop"
+description = "Added mobix-core/render/MathSnippets.kt (MATH_SNIPPETS, insertMathSnippet with '|' wrap slot, mathDelimiterWarning, fitMathBox) + MathSnippetsTest.kt. Redesigned Android LatexDialog (LatexPalette.kt, EditorOverlays.kt, EditorRegions.kt, LatexPaletteTest.kt) with fixed 84dp paper preview using real color, monospace editor, per-flavor drafts, inline PenPalette color swatch dot, 1-line warning, and 5-tab non-scrolling LaTeX/Typst snippet bar. Redesigned Desktop formula editing (MathPreview.kt, PendingPlacement.kt, MathInspector.kt, InspectorPanel.kt, InspectorControls.kt, DesktopShellView.kt, DesktopChromeGlyphs.kt, DesktopChromeGlyphArtEdit.kt) fixing real block.color preview, flavor-switch draft loss, adding live debounced commit, Fit box, Ctrl+Enter, EXPAND glyph, and root-mounted DialogWidth.Studio expanded dialog. Updated docs/guide-stem-tools.md and docs/element-authoring.md. Refreshed :desktop:createDistributable and built signed release APK app/build/outputs/apk/release/MobiXournal-2.7.3.apk. Pre-existing unrelated DesktopShapeContractTest offenders left untouched."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "material: Android glass FloatingDialog + LightColors paper preview with rememberGlassControlBorder/GlassFilterChip and Desktop Classic GTK3 opaque chrome + controlShape + previewPaper + DesktopDialogFrame(DialogWidth.Studio); states: disabled Place/Save when blank, zero footer in Desktop live Edit mode, hover/active states on 5-tab snippet bar; glyph: added DesktopChromeGlyph.EXPAND on 24-unit grid; parity: shared mobix-core MATH_SNIPPETS, dual-syntax LaTeX/Typst palette, color picker and delimiter warning on both shells; keyboard: Ctrl+Enter submit with tooltip; copy: concise English UI labels with zero filler"
+
+[[task]]
 id = "math-latex-typst-phase-0-1"
 title = "Upgrade LaTeX & Typst math parsing, vector geometry, and rendering (Phases 0 & 1)"
 description = "Added MathSourceDelimiters.kt, MathUnicodeStyles.kt, LatexSymbols.kt, TypstMathSymbols.kt, and MathGeometry.kt in mobix-core; upgraded LatexParser.kt (outer delimiter stripping, \\left/\\right, BigOp, matrix/cases/aligned envs, space-preserving \\text, font styles, overset/underset, underbrace/overbrace, cancel, boxed, not), TypstMathParser.kt (outer delimiter stripping, cases/mat & and delim:, lr adaptive delimiters, dotted symbols, style functions, unary script signs, braces, cancel, boxed), and LatexLayout.kt (MathPath vector radical joined to vinculum, Bezier tall delimiters, horizontal braces, cancel, boxed, TeX-style spacing, Liberation Serif italic/upright style flags). Updated TexPainter.kt (desktop), LatexRenderer.kt (Android), PdfPagePlan.kt, and PageSvgWriter.kt for font styles, vector paths, and consistent horizontal centering. Updated LatexLayoutTest, TypstMathParserTest, LatexParserTest, stale DocClaimsTest guard, docs/element-authoring.md, and docs/guide-limitations.md. Verified targeted unit tests, DocClaimsTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.3.apk). Full native Typst (Rust) and optional external TeX integration remain Phase 2."

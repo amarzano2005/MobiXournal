@@ -96,6 +96,7 @@ internal enum class DesktopChromeGlyph {
     INSERT_AFTER,
     MOVE_TO_PANE,
     MIRROR_PANE,
+    EXPAND,
     GRID_VIEW,
     LIST_VIEW,
     MERGE_DOWN,

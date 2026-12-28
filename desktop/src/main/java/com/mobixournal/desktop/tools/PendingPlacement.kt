@@ -74,9 +74,10 @@ class PendingPlacement(
     val formulaColours = mutableStateListOf(defaultColour)
     private var firstColourCustom = false
 
-    /** Keep the initial equation's colour in step with the toolbar until the user picks one in the card. */
+    /** Keep the initial equation/formula colour in step with the toolbar until customised. */
     fun syncDefaultColour(colour: Int) {
         if (!firstColourCustom && formulaColours.isNotEmpty()) formulaColours[0] = colour
+        if (!mathColorCustom) mathColor = colour
     }
 
     /** The equations as the graph reads them: trimmed, blanks dropped, order kept — with their colours. */
@@ -137,6 +138,16 @@ class PendingPlacement(
 
     /** Whether the source is Typst rather than LaTeX — the two flavours a math block carries. */
     var typst by mutableStateOf(false)
+
+    /** Ink colour for the pending math block, initialised from the active tool colour. */
+    var mathColor by mutableStateOf(defaultColour)
+    private var mathColorCustom = false
+
+    /** Customise the pending formula ink colour, stopping toolbar sync. */
+    fun setMathColour(colour: Int) {
+        mathColorCustom = true
+        mathColor = colour
+    }
 
     /** The flavour the block will be written in. */
     val mathFlavor: MathFlavor get() = if (typst) MathFlavor.TYPST else MathFlavor.LATEX
@@ -241,7 +252,7 @@ class PendingPlacement(
         LivingSlot.CIRCUIT -> livingElementFor(slot, bounds, ink, circuitKind)
         LivingSlot.MATH -> mathSource.trim()
             .takeIf { it.isNotEmpty() }
-            ?.let { source -> LivingPlacement.math(bounds, source, mathFlavor, ink.colour) }
+            ?.let { source -> LivingPlacement.math(bounds, source, mathFlavor, mathColor) }
     }
 
     /** The line the lane's header prints under its title — the answers so far. */

@@ -1378,6 +1378,7 @@ fun EditorPaneView(
                 LatexDialog(
                     initial = block.source,
                     initialFlavor = block.flavor,
+                    initialColor = block.color,
                     title = "Edit formula",
                     confirmLabel = "Save",
                     onConfirm = { source ->
@@ -1390,6 +1391,12 @@ fun EditorPaneView(
                         ui.editingMathBlock = null
                         if (source.isNotBlank()) {
                             state.surface?.replaceMathBlock(block, block.copy(source = source, flavor = flavor))
+                        }
+                    },
+                    onConfirmFull = { source, flavor, color ->
+                        ui.editingMathBlock = null
+                        if (source.isNotBlank()) {
+                            state.surface?.replaceMathBlock(block, block.copy(source = source, flavor = flavor, color = color))
                         }
                     },
                     onDismiss = { ui.editingMathBlock = null },

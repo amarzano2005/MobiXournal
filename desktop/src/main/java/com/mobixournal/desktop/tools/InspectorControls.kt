@@ -69,6 +69,7 @@ internal val LANE_BODY_INSET = DesktopSpacing.space3
 internal fun LaneHeader(
     title: String,
     summary: String?,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     onClose: (() -> Unit)?,
 ) {
     Row(
@@ -101,6 +102,7 @@ internal fun LaneHeader(
                 )
             }
         }
+        trailing?.invoke(this)
         if (onClose != null) {
             LaneClose(onClose)
         }

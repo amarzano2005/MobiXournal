@@ -111,9 +111,14 @@ fun BoxScope.EditorOverlays(
         val placement = rememberClosingArgument(ui.texPlacement) ?: return@DialogPresence
         LatexDialog(
             initial = "",
+            initialColor = ui.color,
             onConfirm = { latex -> surface?.insertTex(placement, latex, ui.color); ui.texPlacement = null },
             onConfirmWithFlavor = { source, flavor ->
                 surface?.insertTex(placement, source, ui.color, flavor)
+                ui.texPlacement = null
+            },
+            onConfirmFull = { source, flavor, color ->
+                surface?.insertTex(placement, source, color, flavor)
                 ui.texPlacement = null
             },
             onDismiss = { ui.texPlacement = null },

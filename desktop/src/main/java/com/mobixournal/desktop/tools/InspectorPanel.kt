@@ -88,11 +88,16 @@ internal fun InspectorLane(
     val headerTitle = shownPending?.let { "New ${it.slot.label().lowercase()}" }
         ?: shownLive?.let { inspectorHeaderTitle(it) }.orEmpty()
     val headerMeta = shownLive?.takeIf { shownPending == null }?.let { inspectorHeaderMeta(it, tab) }
+    val isMathMode = shownPending?.slot == LivingSlot.MATH || (shownPending == null && shownLive?.family == LivingFamily.MATH)
+    val mathExpand = LocalMathDialogExpand.current
 
     InspectorFrame(state.prefs.inspectorSizing, modifier) {
         LaneHeader(
             title = headerTitle,
             summary = headerMeta,
+            trailing = if (isMathMode) {
+                { MathExpandButton { mathExpand.expanded = true } }
+            } else null,
             onClose = if (shownPending != null) ({ state.cancelPlacement() }) else ({ state.closeLivingEditor() }),
         )
         CompositionLocalProvider(LocalInspectorPalette provides state.penPalette) {
@@ -114,7 +119,7 @@ internal fun InspectorLane(
                         verticalArrangement = Arrangement.spacedBy(LANE_SECTION_GAP),
                     ) {
                         when {
-                            shownPending != null -> PlacementBody(shownPending, state.shapeInk)
+                            shownPending != null -> PlacementBody(shownPending, state.shapeInk) { state.confirmPlacement() }
                             shownLive != null -> EditorBody(shownLive, tab) { element -> state.commitLiving(element) }
                         }
                     }
@@ -152,39 +157,12 @@ private fun inspectorHeaderMeta(live: LivingTarget, tab: DesktopTab): String? = 
 }
 
 @Composable
-private fun PlacementBody(pending: PendingPlacement, shapeInk: DesktopInk) {
+private fun PlacementBody(pending: PendingPlacement, shapeInk: DesktopInk, onConfirmMath: () -> Unit) {
     when (pending.slot) {
         LivingSlot.PLOT -> PlotQuestion(pending, shapeInk)
         LivingSlot.TABLE -> TableQuestion(pending, shapeInk)
         LivingSlot.CIRCUIT -> SectionCard("Component", first = true) { Readout("Part", pending.slot.label()) }
-        LivingSlot.MATH -> MathQuestion(pending)
-    }
-}
-
-@Composable
-private fun MathQuestion(pending: PendingPlacement) {
-    SectionCard(first = true) { MathQuestionPreview(pending) }
-    SectionCard(
-        title = "Source",
-        trailing = {
-            Box(Modifier.width(108.dp)) {
-                InspectorTonalSegment(
-                    options = listOf(MathFlavor.LATEX, MathFlavor.TYPST),
-                    selected = pending.mathFlavor,
-                    optionLabel = { if (it == MathFlavor.TYPST) "Typst" else "LaTeX" },
-                    compact = true,
-                ) { pending.typst = (it == MathFlavor.TYPST) }
-            }
-        },
-    ) {
-        InspectorTextWell(
-            value = pending.mathSource,
-            multiline = true,
-            monospace = true,
-            placeholder = "Enter formula source…",
-            onDraft = { text -> pending.mathSource = text },
-            onCommit = { text -> pending.mathSource = text },
-        )
+        LivingSlot.MATH -> MathQuestion(pending, onConfirmMath)
     }
 }
 
@@ -426,41 +404,6 @@ private fun CircuitBody(circuit: CircuitElement, commit: (Element) -> Unit) {
 
 private fun labelSideName(side: CircuitLabelSide): String =
     side.name.lowercase().replaceFirstChar { it.uppercase() }
-
-@Composable
-private fun MathBody(block: MathBlockElement, commit: (Element) -> Unit) {
-    var source by remember(block) { mutableStateOf(block.source) }
-    SectionCard(first = true) { MathPreview(source = source, flavour = block.flavor) }
-    SectionCard(
-        title = "Source",
-        trailing = {
-            Box(Modifier.width(108.dp)) {
-                InspectorTonalSegment(
-                    options = listOf(MathFlavor.LATEX, MathFlavor.TYPST),
-                    selected = block.flavor,
-                    optionLabel = { if (it == MathFlavor.TYPST) "Typst" else "LaTeX" },
-                    compact = true,
-                ) { flavour ->
-                    if (flavour != block.flavor) commit(block.copy(flavor = flavour))
-                }
-            }
-        },
-    ) {
-        InspectorTextWell(
-            value = source,
-            multiline = true,
-            monospace = true,
-            onDraft = { source = it },
-            onCommit = { entered ->
-                source = entered
-                if (entered.isNotBlank() && entered != block.source) commit(block.copy(source = entered))
-            },
-        )
-    }
-    SectionCard("Appearance") {
-        InspectorColorWell(current = block.color) { colour -> commit(block.copy(color = colour)) }
-    }
-}
 
 @Composable
 private fun SplineBody(

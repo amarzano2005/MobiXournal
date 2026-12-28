@@ -35,7 +35,7 @@ Place a grid with an optional header row; tap cells to edit text, rows, columns,
 
 ## 5. Formulas and drafting guides
 
-- **LaTeX & Typst:** LaTeX shows a live typeset preview; Typst source is stored and round-tripped, but not yet typeset on screen ([guide-limitations.md](guide-limitations.md)).
+- **LaTeX & Typst:** Both syntaxes render live typeset previews and share a single-row five-tab snippet palette (`∫`, `[ ]`, `αβ`, `±`, `v⃗`) with selection wrapping, ink colour selection, and single-line delimiter warnings. On desktop, the Formula inspector also supports live updates, `Fit box`, `Ctrl+Enter`, and an expanded dialog for complex equations ([guide-limitations.md](guide-limitations.md)).
 - **Snapping guides:** 15° protractor steps, page ruling, and shape grid snapping.
 
 ## How it works

@@ -576,4 +576,15 @@ private fun MutableMap<DesktopChromeGlyph, DesktopGlyphArt>.putStateAndPaneGlyph
             ),
         ),
     )
+    put(
+        DesktopChromeGlyph.EXPAND,
+        DesktopGlyphArt(
+            listOf(
+                poly(14f to 4.5f, 19.5f to 4.5f, 19.5f to 10f),
+                Line(19.5f, 4.5f, 13.5f, 10.5f),
+                poly(10f to 19.5f, 4.5f to 19.5f, 4.5f to 14f),
+                Line(4.5f, 19.5f, 10.5f, 13.5f),
+            ),
+        ),
+    )
 }

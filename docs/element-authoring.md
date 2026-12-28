@@ -70,11 +70,17 @@ has taken over (`PagePicture`'s `skip`), or the old words would show through the
 
 **Its face, size, colour and rich formatting are the contextual ribbon's** (`DesktopToolbarText.kt`): when the Text tool or an inline box is active, the 44 dp ribbon band opens above the canvas with **family**, **size** in pt, **Bold / Italic / Underline / Strikethrough**, ink and highlight colours, alignment, lists and line spacing — replacing the legacy text inspector lane. Its group's second member is the tablet's **LaTeX**
 tool, and it asks before it writes, as Plot and Table do: a press with Formula (`Shift+T`) reserves the box
-and the lane asks for the source (**LaTeX** or **Typst**) with a live typeset preview, and **Place**
-appends one `MathBlockElement` as one undo step, left selected — a blank source disables Place rather than
-drawing nothing (`DesktopLivingSlotsTest`). On Android, `LatexDialog` offers the same **LaTeX / Typst**
-toggle and live preview; both shells compile through `MathSourceParser` (`TypstMathParser` for Typst,
-`LatexParser` for LaTeX) into `LatexLayout`. Outer math delimiters (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`)
+and the lane asks for the source (**LaTeX** or **Typst**) with a paper-backed live typeset preview,
+ink colour selector, per-flavor drafts, single-line delimiter warnings, and a shared five-tab
+snippet bar (`mobix-core`'s `MathSnippets.kt`) that wraps the active selection inside its `|` slot;
+**Place** (`Ctrl+Enter` or footer button) appends one `MathBlockElement` as one undo step, left
+selected — a blank source disables Place rather than drawing nothing (`DesktopLivingSlotsTest`). In
+live Edit mode, Desktop updates the block with a short debounce, offers **Fit box** (`fitMathBox`),
+and provides an **Expand** button opening a `DialogWidth.Studio` `DesktopDialogFrame` for multi-line
+equations. On Android, `LatexDialog` uses the same shared dual-syntax snippet bar, paper preview
+above a monospace input, per-flavor drafts, ink swatch picker, and delimiter warning. Both shells
+compile through `MathSourceParser` (`TypstMathParser` for Typst, `LatexParser` for LaTeX) into
+`LatexLayout`. Outer math delimiters (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`)
 are stripped for parsing only (stored source stays verbatim), radicals and tall delimiters draw as
 vector curves (`MathPath`) joined to their rules, variables render in bundled **Liberation Serif**
 italic with TeX-style operator/relation spacing, and all four targets (Android, Windows, PDF, SVG)
