@@ -212,6 +212,7 @@ internal fun InspectorPalettePopover(
     palette: List<Int>,
     lineStyle: LineStyle?,
     onPickLineStyle: ((LineStyle) -> Unit)?,
+    onCustom: (() -> Unit)? = null,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -234,6 +235,7 @@ internal fun InspectorPalettePopover(
                 showNone = showNone,
                 onClear = onClear,
                 palette = palette,
+                onCustom = onCustom,
                 onPick = onPick,
             )
             if (lineStyle != null && onPickLineStyle != null) {
@@ -254,6 +256,62 @@ internal fun InspectorPalettePopover(
                     onSelect = { onPickLineStyle(it); onDismiss() },
                 )
             }
+        }
+    }
+}
+
+/** Compact 26×26 dp swatch trigger (no stretched dark well) opening the user's palette popover. */
+@Composable
+internal fun InspectorCompactColorTrigger(
+    current: Int,
+    palette: List<Int> = LocalInspectorPalette.current,
+    onCustom: (() -> Unit)? = null,
+    onPick: (Int) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val guard = remember { DismissGuard() }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val showFocus = focused && LocalKeyboardFocusVisible.current
+    val owner = remember { Any() }
+    DisposableEffect(owner) { onDispose { WindowKeys.focusControl(owner, false) } }
+    val borderColor = when {
+        open || showFocus -> DesktopTheme.accent
+        hovered -> DesktopTheme.inspectorWellHoverBorder
+        else -> DesktopTheme.border
+    }
+    Box {
+        Box(
+            Modifier
+                .size(INSPECTOR_WELL_HEIGHT)
+                .clip(DesktopTheme.controlShape)
+                .background(if (hovered) DesktopTheme.hoverSlot else DesktopTheme.control, DesktopTheme.controlShape)
+                .border(1.dp, borderColor, DesktopTheme.controlShape)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    WindowKeys.focusControl(owner, it.isFocused)
+                }
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button) {
+                    if (open) open = false else if (guard.mayOpen(Unit)) open = true
+                }
+                .semantics { contentDescription = "Formula ink colour: ${inspectorColourLabel(current)}" },
+            contentAlignment = Alignment.Center,
+        ) {
+            ColourChipSquare(current)
+        }
+        if (open) {
+            InspectorPalettePopover(
+                current = current,
+                showNone = false,
+                onClear = null,
+                palette = palette,
+                lineStyle = null,
+                onPickLineStyle = null,
+                onCustom = onCustom?.let { openCustom -> { open = false; openCustom() } },
+                onPick = { picked -> onPick(picked); open = false },
+                onDismiss = { guard.closed(Unit); open = false },
+            )
         }
     }
 }
@@ -293,6 +351,7 @@ internal fun ColourRow(
     showNone: Boolean = false,
     onClear: (() -> Unit)? = null,
     palette: List<Int> = LocalInspectorPalette.current,
+    onCustom: (() -> Unit)? = null,
     onPick: (Int) -> Unit,
 ) {
     val answer = rememberUpdatedState(onPick)
@@ -309,6 +368,27 @@ internal fun ColourRow(
             val picked = current != null && (colour or 0xFF000000.toInt()) == current
             PaletteSwatch(colour = colour, picked = picked) { answer.value(colour) }
         }
+        if (onCustom != null) {
+            CustomAddSwatch(onClick = onCustom)
+        }
+    }
+}
+
+@Composable
+private fun CustomAddSwatch(onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .size(COLOUR_SWATCH_SIZE)
+            .clip(DesktopTheme.controlShape)
+            .background(if (hovered) DesktopTheme.hoverSlot else DesktopTheme.control, DesktopTheme.controlShape)
+            .border(1.dp, if (hovered) DesktopTheme.inkMuted else DesktopTheme.borderStrong.copy(alpha = 0.6f), DesktopTheme.controlShape)
+            .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Pick custom colour" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("+", color = DesktopTheme.ink, style = DesktopTheme.label)
     }
 }
 

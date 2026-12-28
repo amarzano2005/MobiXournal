@@ -1379,6 +1379,11 @@ fun EditorPaneView(
                     initial = block.source,
                     initialFlavor = block.flavor,
                     initialColor = block.color,
+                    palette = settings.penColors,
+                    onAddPaletteColor = { picked ->
+                        val opaque = com.mobixournal.design.PenPalette.opaque(picked)
+                        onSettingsChange(settings.copy(penColors = com.mobixournal.design.PenPalette.add(settings.penColors, opaque)))
+                    },
                     title = "Edit formula",
                     confirmLabel = "Save",
                     onConfirm = { source ->

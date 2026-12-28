@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +41,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -70,9 +73,20 @@ import com.mobixournal.render.insertMathSnippet
 import com.mobixournal.render.mathDelimiterWarning
 import kotlinx.coroutines.delay
 
-/** Per-shell flag toggling the root-mounted expanded formula dialog without growing `DesktopShell.kt`. */
+/** Per-shell state for the expanded formula dialog and its custom ink picker (keeps `DesktopShell.kt` untouched). */
 internal class MathDialogExpandState {
     var expanded by mutableStateOf(false)
+    var customColorInitial by mutableStateOf(0xFF000000.toInt())
+    var customColorCallback by mutableStateOf<((Int) -> Unit)?>(null)
+
+    fun openCustomColor(initial: Int, onPicked: (Int) -> Unit) {
+        customColorInitial = initial
+        customColorCallback = onPicked
+    }
+
+    fun dismissCustomColor() {
+        customColorCallback = null
+    }
 }
 
 internal val LocalMathDialogExpand = compositionLocalOf { MathDialogExpandState() }
@@ -153,8 +167,22 @@ internal fun MathQuestion(pending: PendingPlacement, onConfirm: () -> Unit) {
             onInsert = { snip -> applyDraft(applySnippetToField(current, snip, flavor)) },
         )
     }
+    val expandState = LocalMathDialogExpand.current
     SectionCard("Appearance") {
-        InspectorColorWell(current = pending.mathColor) { colour -> pending.setMathColour(colour) }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            InspectorCompactColorTrigger(
+                current = pending.mathColor,
+                onCustom = {
+                    expandState.openCustomColor(pending.mathColor) { picked -> pending.setMathColour(picked) }
+                },
+                onPick = { colour -> pending.setMathColour(colour) },
+            )
+        }
     }
 }
 
@@ -256,13 +284,20 @@ private fun MathAppearanceRow(
     onPickColor: (Int) -> Unit,
     onFitBox: () -> Unit,
 ) {
+    val expandState = LocalMathDialogExpand.current
     SectionCard("Appearance") {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(LANE_ROW_GAP),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            InspectorColorWell(current = color, modifier = Modifier.weight(1f), onPick = onPickColor)
+            Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+            InspectorCompactColorTrigger(
+                current = color,
+                onCustom = { expandState.openCustomColor(color, onPickColor) },
+                onPick = onPickColor,
+            )
+            Spacer(Modifier.weight(1f))
             InspectorTonalButton("Fit box", onClick = onFitBox)
         }
     }
@@ -425,29 +460,73 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
     } else null
     if (pending == null && liveBlock == null) {
         if (expandState.expanded) expandState.expanded = false
+        if (expandState.customColorCallback != null) expandState.dismissCustomColor()
         return
     }
-    if (!expandState.expanded) return
 
     CompositionLocalProvider(LocalInspectorPalette provides state.penPalette) {
-        when {
-            pending != null -> ExpandedPendingMathDialog(
-                pending = pending,
-                onDismiss = { expandState.expanded = false },
-                onPlace = {
-                    expandState.expanded = false
-                    state.confirmPlacement()
-                },
-            )
-            liveBlock != null -> ExpandedLiveMathDialog(
-                block = liveBlock,
-                onDismiss = { expandState.expanded = false },
-                onSave = { updated ->
-                    state.commitLiving(updated)
-                    expandState.expanded = false
+        if (expandState.expanded) {
+            when {
+                pending != null -> ExpandedPendingMathDialog(
+                    pending = pending,
+                    onDismiss = { expandState.expanded = false },
+                    onPlace = {
+                        expandState.expanded = false
+                        state.confirmPlacement()
+                    },
+                )
+                liveBlock != null -> ExpandedLiveMathDialog(
+                    block = liveBlock,
+                    onDismiss = { expandState.expanded = false },
+                    onSave = { updated ->
+                        state.commitLiving(updated)
+                        expandState.expanded = false
+                    },
+                )
+            }
+        }
+        val onPicked = expandState.customColorCallback
+        if (onPicked != null) {
+            MathCustomColorOverlay(
+                initial = expandState.customColorInitial,
+                palette = state.penPalette,
+                onDismiss = { expandState.dismissCustomColor() },
+                onConfirm = { picked, saveToPalette ->
+                    if (saveToPalette) state.inkState.addPaletteColour(picked, isHighlighter = false)
+                    onPicked(picked)
+                    expandState.dismissCustomColor()
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun MathCustomColorOverlay(
+    initial: Int,
+    palette: List<Int>,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Boolean) -> Unit,
+) {
+    var saveToPalette by remember { mutableStateOf(true) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(DesktopTheme.scrim)
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        ColourPickerPanel(
+            title = "Pick colour",
+            initial = initial,
+            palette = palette,
+            showSaveToPalette = true,
+            initialSaveToPalette = saveToPalette,
+            onSaveToPaletteChange = { saveToPalette = it },
+            onSet = { picked -> onConfirm(picked, saveToPalette) },
+            onSetWithSave = { picked, save -> onConfirm(picked, save) },
+            onCancel = onDismiss,
+        )
     }
 }
 
@@ -580,10 +659,21 @@ private fun ExpandedMathFrame(
                     onInsert = { snip -> onValueChange(applySnippetToField(value, snip, flavor)) },
                 )
             }
+            val expandState = LocalMathDialogExpand.current
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MathPreview(source = value.text, flavour = flavor, inkArgb = color, height = 180.dp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LANE_ROW_GAP)) {
-                    InspectorColorWell(current = color, modifier = Modifier.weight(1f), onPick = onColorChange)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                    InspectorCompactColorTrigger(
+                        current = color,
+                        onCustom = { expandState.openCustomColor(color, onColorChange) },
+                        onPick = onColorChange,
+                    )
+                    Spacer(Modifier.weight(1f))
                     if (onFitBox != null) InspectorTonalButton("Fit box", onClick = onFitBox)
                 }
             }

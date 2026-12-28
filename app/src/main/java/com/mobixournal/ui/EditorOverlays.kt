@@ -112,6 +112,11 @@ fun BoxScope.EditorOverlays(
         LatexDialog(
             initial = "",
             initialColor = ui.color,
+            palette = settings.penColors,
+            onAddPaletteColor = { picked ->
+                val opaque = com.mobixournal.design.PenPalette.opaque(picked)
+                onSettingsChange(settings.copy(penColors = com.mobixournal.design.PenPalette.add(settings.penColors, opaque)))
+            },
             onConfirm = { latex -> surface?.insertTex(placement, latex, ui.color); ui.texPlacement = null },
             onConfirmWithFlavor = { source, flavor ->
                 surface?.insertTex(placement, source, ui.color, flavor)
