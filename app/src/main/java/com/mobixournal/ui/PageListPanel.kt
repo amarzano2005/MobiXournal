@@ -320,7 +320,7 @@ private fun ColumnScope.PageListRows(
     val rowHeightPx = with(LocalDensity.current) { PAGE_ROW_HEIGHT.roundToPx().toFloat() }
     val drag = remember(rowHeightPx) { PageListDrag(rowHeightPx) }
     val listState = rememberLazyListState(); val scope = rememberCoroutineScope()
-    val thumbCache = remember(surface) { ConcurrentHashMap<Pair<Page, Int>, ImageBitmap>() }
+    val thumbCache = remember(surface) { ConcurrentHashMap<Pair<Page, Int>, ImageBitmap>() }; val rowKeys = remember(pages, pageCount) { pageRowKeys(pages, pageCount) }
     var viewportPx by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<PageDropSettle?>(null) }
     var settleToken by remember { mutableIntStateOf(0) }
@@ -373,7 +373,7 @@ private fun ColumnScope.PageListRows(
                     )
                 },
         ) {
-            items(count = pageCount, key = { pageRowKey(pages, it) }) { index ->
+            items(count = pageCount, key = { rowKeys.getOrNull(it) ?: it }) { index ->
                 val dragFrom = drag.from
                 val carryingMulti = dragFrom != null && dragFrom in acting && acting.size > 1
                 val isHidden = dragFrom == index || (carryingMulti && index in acting) || (dragFrom == null && settling?.settledIndex == index)

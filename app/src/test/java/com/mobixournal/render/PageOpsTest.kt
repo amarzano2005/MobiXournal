@@ -257,4 +257,21 @@ class PageOpsTest {
         assertEquals(2, PageOps.duplicateAt(pages, 99).size)
         assertTrue(PageOps.duplicateAt(emptyList(), 0).isEmpty())
     }
+
+    @Test fun addAfterAndAddBeforeNeverCloneExistingPageId() {
+        val identified = page(100.0, "plain").copy(id = "pg_origin")
+        val after = PageOps.addAfter(listOf(identified), 0, 200.0, 300.0)[1]
+        val before = PageOps.addBefore(listOf(identified), 0, 200.0, 300.0)[0]
+        org.junit.Assert.assertNotNull(after.id)
+        org.junit.Assert.assertNotNull(before.id)
+        org.junit.Assert.assertNotEquals("pg_origin", after.id)
+        org.junit.Assert.assertNotEquals("pg_origin", before.id)
+        org.junit.Assert.assertNotEquals(after.id, before.id)
+    }
+
+    @Test fun addAfterAndAddBeforeKeepNullIdForXoppPages() {
+        val unkeyed = page(100.0, "plain").copy(id = null)
+        assertEquals(null, PageOps.addAfter(listOf(unkeyed), 0, 200.0, 300.0)[1].id)
+        assertEquals(null, PageOps.addBefore(listOf(unkeyed), 0, 200.0, 300.0)[0].id)
+    }
 }

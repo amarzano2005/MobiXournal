@@ -44,12 +44,51 @@ import com.mobixournal.design.ChromeGlyph
 import com.mobixournal.design.DocumentNavigationLayout
 import com.mobixournal.design.ReorderMath
 import com.mobixournal.design.ReorderTokens
+import com.mobixournal.format.mobix.PageSource
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.PageListView
 import com.mobixournal.render.DrawingSurfaceView
 
-/** Stable identity key for a page row across reorders, avoiding full-row recomposition flashes. */
-internal fun pageRowKey(pages: List<Page>, index: Int): Any =
-    pages.getOrNull(index)?.let { it.id ?: System.identityHashCode(it) } ?: index
+/**
+ * Stable, guaranteed-unique identity keys for page rows across reorders.
+ * Reads ids via [PageSource.pageId] so lazy `.mobix` archives are never decoded just to key rows,
+ * and deduplicates colliding/duplicate ids (e.g. legacy files saved before `PageOps.freshPage`
+ * minted a fresh id) so Compose `LazyColumn` can never crash with duplicate keys.
+ */
+internal fun pageRowKeys(pages: List<Page>, pageCount: Int): List<Any> {
+    val source = PageSource.of(pages)
+    val seen = HashSet<Any>(pageCount * 2)
+    return List(pageCount) { index ->
+        val raw = rawPageRowKey(pages, source, index)
+        if (seen.add(raw)) raw else uniquePageRowKey(raw, index, seen)
+    }
+}
+
+private fun rawPageRowKey(pages: List<Page>, source: PageSource, index: Int): Any {
+    source.pageId(index)?.let { return it }
+    loadedPageOrNull(pages, index)?.let { return System.identityHashCode(it) }
+    return index
+}
+
+private fun loadedPageOrNull(pages: List<Page>, index: Int): Page? {
+    var current = pages
+    var i = index
+    while (current is PageListView) {
+        val inherited = current.sourcePage(i) ?: return current.getOrNull(i)
+        current = inherited.first
+        i = inherited.second
+    }
+    return PageSource.of(current).loadedPage(i)
+}
+
+private fun uniquePageRowKey(raw: Any, index: Int, seen: MutableSet<Any>): Any {
+    var attempt = 0
+    while (true) {
+        val candidate = if (attempt == 0) "$raw#$index" else "$raw#$index:$attempt"
+        if (seen.add(candidate)) return candidate
+        attempt++
+    }
+}
 
 /** How far the carried page reads as lifted off the list. */
 internal val DRAG_GHOST_SHADOW = 8.dp

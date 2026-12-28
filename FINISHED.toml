@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-pages-list-duplicate-key-crash"
+title = "Prevent Pages list crash from duplicate page IDs and row keys"
+description = "Minted a fresh ElementId.PAGE in PageOps.freshPage (mobix-core/src/main/java/com/mobixournal/render/PageOps.kt) whenever near.id is non-null while preserving null for .xopp pages. Replaced pageRowKey with pageRowKeys in app/src/main/java/com/mobixournal/ui/PageListDragLayer.kt and wired it into PageListPanel.kt:376 (remembered on pages/pageCount, reading PageSource.pageId without decoding lazy pages and deduplicating colliding or duplicate IDs/instances). Updated docs/ui-modernization.md:167. Added regression tests in PageOpsTest.kt and PageListMoveTest.kt. Verified PageOpsTest, PageListMoveTest, NavigationPageReadsTest, DocsGuardTest, SourceStructureTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "none: bug fix in page identity and LazyColumn row keying with no visual or interaction change"
+
+[[task]]
 id = "formula-label-and-user-palette"
 title = "Rename mobile TEXIMAGE tool to Formula, use saved pen palette with custom picker, and replace wide desktop color bar"
 description = "Renamed EditorTool.TEXIMAGE label from LaTeX to Formula (EditorTool.kt). Wired settings.penColors + '+' custom colour picker (CustomColorPickerDialog with save-to-palette) into Android LatexDialog (LatexPalette.kt, EditorOverlays.kt, EditorRegions.kt). Added compact 26x26dp InspectorCompactColorTrigger and '+' custom add swatch to InspectorColours.kt, replaced stretched dark InspectorColorWell under Appearance in MathQuestion/MathAppearanceRow/ExpandedMathFrame, and added root-mounted MathCustomColorOverlay reusing ColourPickerPanel (MathInspector.kt). Updated docs/element-authoring.md. All targeted unit tests and guards green; signed release APK rebuilt."

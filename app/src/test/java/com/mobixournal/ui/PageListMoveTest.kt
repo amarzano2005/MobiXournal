@@ -153,4 +153,30 @@ class PageListMoveTest {
     fun aPickPastTheEndOfAShrunkenDocumentIsIgnored() {
         assertNull(pickedMoveTarget(setOf(9), 1, 3))
     }
+
+    @Test
+    fun pageRowKeysDeduplicateDuplicateIdsAndInstances() {
+        val p1 = com.mobixournal.format.model.Page(100.0, 200.0, com.mobixournal.format.model.Background.Solid(-1, "plain"), emptyList(), id = "pg_dup")
+        val p2 = p1.copy()
+        val p3 = com.mobixournal.format.model.Page(100.0, 200.0, com.mobixournal.format.model.Background.Solid(-1, "plain"), emptyList(), id = null)
+        val keys = pageRowKeys(listOf(p1, p2, p3, p3), pageCount = 4)
+        assertEquals(4, keys.toSet().size)
+        assertEquals("pg_dup", keys[0])
+    }
+
+    @Test
+    fun pageRowKeysDoNotDecodeLazyPages() {
+        var reads = 0
+        val source = object : com.mobixournal.format.mobix.PageSource {
+            override val pageCount = 3
+            override fun pageId(index: Int) = if (index == 2) "pg_0" else "pg_$index"
+            override fun page(index: Int): com.mobixournal.format.model.Page {
+                reads++
+                error("Keying rows must not decode page $index")
+            }
+        }
+        val keys = pageRowKeys(source.asPageList(), pageCount = 3)
+        assertEquals(0, reads)
+        assertEquals(3, keys.toSet().size)
+    }
 }

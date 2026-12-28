@@ -69,6 +69,9 @@ object PageOps {
             height = heightPt,
             background = background,
             layers = listOf(Layer(emptyList())),
+            // Never clone the neighbour's page id: a fresh sheet needs its own identity in .mobix
+            // (duplicate ids also break keyed lists), while .xopp keeps id = null.
+            id = near.id?.let { ElementId.mint(ElementId.PAGE) },
         )
     }
 
