@@ -226,6 +226,6 @@ version an older build reads. `MobixMigrationsTest` fails when the highest regis
 `MobixManifest.CURRENT_FORMAT_VERSION` disagree, which is what makes "migrations are explicit, tested and
 reversible" a property of the build rather than a promise in this paragraph. Before any v2 exists,
 `scripts/make-mobix-migration-corpus.py` maintains a separate 5-archive deterministic v1 baseline under
-`mobix-core/src/test/resources/fixtures/mobix-v1-migration/`, exercised alongside the 19 conformance
+`mobix-core/src/test/resources/fixtures/mobix-v1-migration/`, exercised alongside the 20 conformance
 fixtures by `MobixGoldenMigrationTest` (checksum verification, identity `1 -> 1` key-order proofs, and a
 test-local synthetic `v1 -> v2 -> v1` round-trip with `AtomicPublish` backup and restore).

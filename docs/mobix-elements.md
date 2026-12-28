@@ -135,6 +135,14 @@ so a round trip never re-derives bold/italic from a family name. A text element 
 its extent depends on the font, which only the renderer knows, and a made-up box would be worse than
 none.
 
+Optional rich-text and wrapping fields — `widthPt`, `runs[]` (`text`, `bold`, `italic`, `underline`,
+`strikethrough`, `color`, `highlightColor`, `font`, `size`), `align` (`LEFT` / `CENTER` / `RIGHT` /
+`JUSTIFY`), `lineSpacing`, and `listKind` (`NONE` / `BULLET` / `NUMBERED`) — are omitted when a box
+is plain so v1 `.xopp` and `.mobix` boxes stay unchanged on disk. When present, `RichTextLayout`
+drives line wrap, alignment, list markers, and line metrics across both shells' canvases,
+`PdfRichTextOps`, `PageSvgWriter`, and `DocumentSearch`; `.xopp` export synthesizes positioned
+`<text>` runs and highlight/decoration `<stroke>`s through `RichTextInk` with `mobix:meta` revival.
+
 **A font name is a rendering hint, not a payload.** Nothing in a `.mobix` carries font bytes, so a
 document is complete without the face it names — which is why the portability report emits no entry for
 a font ([mobix-assets.md](mobix-assets.md)) instead of calling every page of text incomplete. A reader

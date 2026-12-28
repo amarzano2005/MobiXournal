@@ -2,6 +2,7 @@ package com.mobixournal.guards
 
 import com.mobixournal.format.Xopp
 import com.mobixournal.format.mobix.MobixCapability
+import com.mobixournal.format.mobix.MobixDocument
 import com.mobixournal.format.mobix.MobixFormat
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.CircuitElement
@@ -24,7 +25,10 @@ import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableCell
 import com.mobixournal.format.model.TableElement
 import com.mobixournal.format.model.TexImageElement
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.format.model.Tool
 import com.mobixournal.format.model.isLivingEntity
 import com.mobixournal.render.LivingInk
@@ -322,5 +326,36 @@ class XoppExportCoverageTest {
                 "thing the bridge must never do",
             newer.uncompiled.any { it.type == "futuristic" && "newer build" in it.reason },
         )
+    }
+
+    @Test
+    fun richWrappedTextSynthesizesAndRevivesLosslesslyThroughXopp() {
+        val rich = TextElement(
+            font = "Inter",
+            size = 14.0,
+            x = 40.0,
+            y = 60.0,
+            color = black,
+            content = "Key formula notes",
+            id = "txt_rich_xopp",
+            widthPt = 160.0,
+            runs = listOf(
+                TextRun(text = "Key", bold = true, color = red, highlightColor = 0xFFFEF08A.toInt()),
+                TextRun(text = " formula", italic = true, underline = true),
+                TextRun(text = " notes", strikethrough = true, font = "Georgia", size = 15.0),
+            ),
+            align = TextAlign.CENTER,
+            lineSpacing = 1.35,
+            listKind = TextListKind.BULLET,
+        )
+        val synth = XoppSynthesis.synthesize(documentWith(rich))
+        assertNotNull("rich wrapped text rides with mobix:meta for lossless revival", synth.document.bridge)
+        val reopenedDoc = reopened(synth.document)
+        val flat = reopenedDoc.pages[0].layers[0].elements
+        assertTrue("highlight stroke emitted in .xopp", flat.any { it is Stroke && it.tool == Tool.HIGHLIGHTER })
+        assertTrue("decoration pen strokes emitted in .xopp", flat.any { it is Stroke && it.tool == Tool.PEN })
+        assertTrue("positioned text runs emitted in .xopp", flat.any { it is TextElement && it.content.contains("Key") })
+        val revived = MobixDocument.of(reopenedDoc, appVersion = "2.7.3", nowMillis = 0L)
+        assertEquals(listOf(rich), revived.pages[0].layers[0].elements)
     }
 }

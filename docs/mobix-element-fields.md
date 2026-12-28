@@ -57,6 +57,11 @@ recomputed rather than believed. The example is
 | `x`, `y` | number | pt | `0.0`; the text's **anchor**, not a box's corner |
 | `color` | `#RRGGBBAA` | — | opaque black |
 | `content` | string | — | `""` |
+| `widthPt` | number | pt | absent (auto-width, no word wrap) |
+| `runs` | array | — | absent (plain `content`); items carry `text` and optional `bold`, `italic`, `underline`, `strikethrough`, `color`, `highlightColor`, `font`, `size` |
+| `align` | string | — | `LEFT` (`LEFT` / `CENTER` / `RIGHT` / `JUSTIFY`) |
+| `lineSpacing` | number | multiplier | `1.0` |
+| `listKind` | string | — | `NONE` (`NONE` / `BULLET` / `NUMBERED`) |
 
 A text element **has no `bounds`**: its extent depends on the font, and only the renderer knows it. Its
 example is [mobix-elements.md](mobix-elements.md) → *Text*.

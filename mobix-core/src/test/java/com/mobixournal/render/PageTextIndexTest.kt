@@ -71,4 +71,37 @@ class PageTextIndexTest {
         assertEquals(listOf(1, 3), index.find(doc, pdf, "target", null).map { it.pageIndex })
         assertEquals(listOf(2), index.find(doc, pdf, "other", null).map { it.pageIndex })
     }
+
+    @Test fun preservesRichWrappedTextGeometryAndInvalidatesWhenWidthChanges() {
+        val narrow = TextElement(
+            font = "Inter",
+            size = 12.0,
+            x = 10.0,
+            y = 20.0,
+            color = 0xFF000000.toInt(),
+            content = "One two three four five",
+            widthPt = 70.0,
+            align = TextAlign.RIGHT,
+            lineSpacing = 1.4,
+            listKind = TextListKind.NUMBERED,
+        )
+        val wide = narrow.copy(widthPt = 300.0)
+        val pages = mutableListOf(Page(400.0, 400.0, Background.Solid(-1, "plain"), listOf(Layer(listOf(narrow)))))
+        val versions = longArrayOf(0L)
+        val source = object : PageSource {
+            override val pageCount = 1
+            override fun pageId(index: Int): String? = null
+            override fun page(index: Int): Page = pages[index]
+        }
+        val index = PageTextIndex()
+        val firstHit = index.find(source, { versions[it] }, null, { emptyList() }, "five", null).single()
+        val expectedNarrow = DocumentSearch.find(source, null as PdfTextIndex?, "five").single()
+        assertEquals(expectedNarrow, firstHit)
+        assertTrue(firstHit.boxes.single().top > 20.0)
+
+        pages[0] = Page(400.0, 400.0, Background.Solid(-1, "plain"), listOf(Layer(listOf(wide))))
+        versions[0]++
+        val secondHit = index.find(source, { versions[it] }, null, { emptyList() }, "five", null).single()
+        assertEquals(20.0, secondHit.boxes.single().top, 0.01)
+    }
 }

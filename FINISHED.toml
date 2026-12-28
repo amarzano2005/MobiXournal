@@ -25,6 +25,30 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "mobix-word-text-redesign"
+title = "Epic: Word-like rich text authoring, formatting & word-wrap across core, desktop, and Android"
+description = "Closed Word-like rich text epic (order=1) after all 4 child items shipped: shared mobix-core rich-text model/codec/RichTextLayout/RichTextInk/PdfRichTextOps, desktop contextual TextFormattingRibbon and inline box (desktop-word-text-ribbon-and-box), Android inline on-canvas rich-text editing and floating formatting bar (android-inline-text-and-floating-bar), and SVG export, wrapped search geometry, golden fixture 20-rich-text.mobix, .xopp round-trip coverage, and updated docs (text-search-pdf-svg-and-docs). Verified with scripts/check-mobix-cli.py, :mobix-core:test, app DocumentSearchTest, all 24 guard suites, and :desktop:createDistributable."
+status = "finished"
+level = "epic"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-28
+tags = ["text", "ui"]
+design = "none: epic closure after all child tasks were verified and closed with no additional UI surface changed"
+
+[[task]]
+id = "text-search-pdf-svg-and-docs"
+title = "Finish SVG export, wrapped search boxes, fixtures & docs for rich text"
+description = "Updated PageSvgWriter.kt to render wrapped/rich TextElement via RichTextLayout in PdfRichTextOps painter's order (highlight rects with fill-opacity, list markers, styled text runs with family/size/weight/style/color, underline and strikethrough lines; legacy plain boxes unchanged). Updated DocumentSearch.kt to search wrapped/rich TextElement paragraphs across soft wraps using RichTextLayout segment geometry while preserving plain-text rough metrics; confirmed PageTextIndex.kt keeps rich TextElement fields intact and invalidates cached pages on edit. Added golden fixture 20-rich-text.mobix (scripts/make-mobix-fixtures.py, README.md, spec/corpus-verdicts.csv, MobixGoldenMigrationTest counts 20/25) and tests in PageSvgWriterTest, DocumentSearchTest, PageTextIndexTest, XoppExportCoverageTest (via MobixDocument.of), and MobixV1FixturesTest. Updated docs/element-authoring.md, docs/mobix-elements.md, docs/mobix-element-fields.md, docs/mobix-schema-spec.md, and docs/search.md (docs/guide-limitations.md needed no rich-text exception row). Verified with scripts/check-mobix-cli.py, :mobix-core:test, app DocumentSearchTest, all 24 guard tests (DocsGuardTest, SourceStructureTest, XoppExportCoverageTest), and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-13
+completed = 2026-12-28
+tags = ["text", "docs"]
+design = "none: pure mobix-core SVG export, search geometry, golden fixtures, tests, and documentation changes with no app or desktop UI surface modified"
+
+[[task]]
 id = "fix-ci-parity-backup-light-and-drop-beta-notice"
 title = "Fix CI parity/backup/light-theme test failures and remove Play closed beta notice"
 description = "Updated CrossShellParityGuardTest.kt (added DIAL to declaredPlatformOnlySections and mapped STYLUS, SHAPES_NAVIGATION, PALETTE_RING, APPEARANCE, SHORTCUTS, FILES, PAGE, ABOUT). Fixed DesktopBackupRestoreTest.kt to compare dest.canonicalFile == backup.canonicalFile (handles Windows 8.3 RUNNER~1 paths). Fixed ToolStripsTest.kt sheetAt() to check 0xFFFFFF instead of blue >= 0xD0 (fixes light-theme #F0F0F0 band false positive on CI). Removed PlayBetaDialog.kt, its EditorScreen.kt call site (698 lines), and unused playBetaNoticeSeen prefs from UpdatePreferences.kt."

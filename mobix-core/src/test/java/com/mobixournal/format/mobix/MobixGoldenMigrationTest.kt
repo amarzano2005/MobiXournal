@@ -60,7 +60,7 @@ class MobixGoldenMigrationTest {
         for (file in files) {
             assertEquals("checksum mismatch for ${file.name}", checksums[file.name], sha256(file.readBytes()))
         }
-        assertEquals(19, v1Fixtures().size)
+        assertEquals(20, v1Fixtures().size)
     }
 
     @Test
@@ -70,7 +70,7 @@ class MobixGoldenMigrationTest {
         assertNull(MigrationRegistry.CURRENT.plan(1, 1))
 
         val allFixtures = v1Fixtures() + migrationFixtures()
-        assertEquals(24, allFixtures.size)
+        assertEquals(25, allFixtures.size)
 
         for (fixture in allFixtures) {
             val copy = File(temp.root, fixture.name).apply { writeBytes(fixture.readBytes()) }

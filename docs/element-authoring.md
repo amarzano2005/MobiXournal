@@ -13,7 +13,10 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 
 **Authoring non-stroke elements.** With the **Text**, **Image**, or **LaTeX** tool active, the
 surface is in a *placement* mode (`placeKind`): a one-finger tap (not a drag) raises `onPlace` with
-the page-local point, which `EditorOverlays` turns into a keyboard dialog (text/LaTeX) or, for images,
+the page-local point, which `EditorOverlays` turns into inline on-canvas rich-text editing for Text
+(`InlineTextEditor` / `AndroidRichText` with the floating `TextFloatingBar` for font, size, colour,
+highlight, styles, alignment, lists, and line spacing, plus drag handles for width and box resizing),
+a keyboard dialog for LaTeX, or, for images,
 an `onPickImage` callback up to `MainActivity`'s image insert path. On Android the **Image** slot is a
 pop-up button like Layers and Pages: a tap opens its two-cell icon grid at once and selects no tool,
 choosing **Gallery** (first) or **Camera** (second); tapping a choice opens that source immediately.
@@ -39,12 +42,11 @@ under it shows the caret instead.
 The field wears **no surface**: what is being typed is page content, like the strokes a draft draws, so the
 words appear in the document's own ink and face at the document's own place — and, with its padding gone,
 exactly where the commit will write them. Only the accent caret marks it (`DesktopTextPaintTest` reads the
-paper through a point inside the box). It also breaks lines **where the page does**: a `.xopp` `<text>`
-carries no width, so the painter wraps on the box's own newlines and nothing else, and the field used to
-invent a third-of-the-page width — a long line wrapped while being typed and snapped back to one line on
-the commit, and a caret placed from that layout pointed at a letter the page does not draw there
-(`DesktopTextSceneTest` opens a box on a line wider than a third of the page and measures the band where a
-second line would be).
+paper through a point inside the box). It also breaks lines **where the page does**: a legacy plain `.xopp` `<text>`
+carries no `widthPt`, so it wraps on explicit newlines only and auto-sizes horizontally, while a
+wrapped or rich `TextElement` stores an optional `widthPt` and wraps via `RichTextLayout` across
+the canvas, PDF (`PdfRichTextOps`), SVG (`PageSvgWriter`), and `.xopp` synthesis (`RichTextInk`
+with `mobix:meta` revival) — keeping cursor placement and line breaks aligned on commit.
 
 Nothing is written while typing — the shell holds a `TextBoxDraft` (`DesktopTextBox`), so the page and its
 history are untouched — and the commit (`Esc`, `Done`, a click elsewhere, or leaving the tool) appends **one**

@@ -11,8 +11,9 @@ _One spoke of the architecture docs; the index is [architecture.md](architecture
 page instead of being inflated whole. A match comes back as a `SearchHit` — a page index and the page-local
 boxes to paint — and the three sources are consulted in one pass over a page:
 
-- **Typed text** (`TextElement`): each line of the box is matched case-insensitively, and the hit's box is
-  derived from the element's size with the same rough metrics element hit-testing uses.
+- **Typed text** (`TextElement`): plain boxes match line-by-line case-insensitively with rough
+  hit-testing metrics; wrapped or rich boxes use `RichTextLayout` so matches span soft wraps and hit
+  boxes track wrapped lines, alignment, list markers, and styled runs.
 - **Background PDF text** (`PdfTextIndex`): the page's words are joined into one string in reading order, so
   a query may span two words; the boxes returned are the words the match overlaps.
 - **A math block's source** (`MathBlockElement`): the formula as it was typed, so `\frac{1}{2}` is

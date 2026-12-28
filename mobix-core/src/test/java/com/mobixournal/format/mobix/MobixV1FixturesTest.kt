@@ -61,6 +61,7 @@ class MobixV1FixturesTest {
         "17-third-party-writer",
         "18-every-family",
         "19-notebook-outline",
+        "20-rich-text",
     )
 
     /**
@@ -140,7 +141,7 @@ class MobixV1FixturesTest {
                 onDisk,
             )
         }
-        assertEquals("the corpus the README documents", 19, corpus.size)
+        assertEquals("the corpus the README documents", 20, corpus.size)
         for (name in corpus) {
             assertTrue("$name is a readable archive", bytes(name).size > 200)
         }
@@ -642,5 +643,25 @@ class MobixV1FixturesTest {
             listOf("futureHint"),
             after.nodes[0].children[0].extra.keys.toList(),
         )
+    }
+
+    @Test
+    fun richWrappedTextSurvivesSaveWithAllFormattingFields() {
+        val original = archive("20-rich-text")
+        val elements = MobixDocument.open(original).pages.single().layers.single().elements
+        val rich = elements[0] as com.mobixournal.format.model.TextElement
+        val plain = elements[1] as com.mobixournal.format.model.TextElement
+        assertTrue(rich.isRichOrWrapped)
+        assertFalse(plain.isRichOrWrapped)
+        assertEquals(180.0, rich.widthPt!!, 0.001)
+        assertEquals(com.mobixournal.format.model.TextAlign.CENTER, rich.align)
+        assertEquals(1.35, rich.lineSpacing, 0.001)
+        assertEquals(com.mobixournal.format.model.TextListKind.BULLET, rich.listKind)
+        assertEquals(4, rich.runs!!.size)
+
+        val saved = MobixDocument.open(MobixContainer.open(ByteArrayInputStream(MobixDocument.open(original).toBytes(now))))
+        val after = saved.pages.single().layers.single().elements
+        assertEquals(rich, after[0])
+        assertEquals(plain, after[1])
     }
 }

@@ -41,8 +41,10 @@ data class SearchStatus(
 
 /**
  * Finds text in authored text boxes, in math blocks' sources, in the extracted background-PDF text
- * layer, and in handwritten ink strokes. Typed text uses the same rough box metrics as element
- * hit-testing; PDF text and handwriting highlight whole words that overlap the matched character span.
+ * layer, and in handwritten ink strokes. Plain typed text uses the rough box metrics of element
+ * hit-testing; wrapped or rich text boxes use [RichTextLayout] line and segment metrics so hit boxes
+ * follow wrapped lines, alignment, list markers, and styled runs. PDF text and handwriting highlight
+ * whole words that overlap the matched character span.
  */
 object DocumentSearch {
 
@@ -139,8 +141,9 @@ object DocumentSearch {
         }
     }
 
-    private fun textHits(pageIndex: Int, text: TextElement, needle: String): List<SearchHit> =
-        buildList {
+    private fun textHits(pageIndex: Int, text: TextElement, needle: String): List<SearchHit> {
+        if (text.isRichOrWrapped) return richTextHits(pageIndex, text, needle)
+        return buildList {
             val size = text.size
             val lineH = size * TEXT_LINE_H
             for ((lineIndex, line) in text.content.split("\n").withIndex()) {
@@ -169,6 +172,88 @@ object DocumentSearch {
                 }
             }
         }
+    }
+
+    private data class SegmentSpan(
+        val line: RichTextVisualLine,
+        val segment: RichTextVisualSegment,
+        val range: IntRange,
+    )
+
+    private fun richTextHits(pageIndex: Int, text: TextElement, needle: String): List<SearchHit> {
+        val measurer = RichTextLayout.DEFAULT_MEASURER
+        val layout = RichTextLayout.layout(text, measurer)
+        val rawParagraphs = text.plainText.split('\n')
+        val byParagraph = layout.lines.groupBy { it.paragraphIndex }
+        return buildList {
+            for ((pIdx, lines) in byParagraph) {
+                val rawParagraph = rawParagraphs.getOrNull(pIdx).orEmpty()
+                val buf = StringBuilder()
+                val spans = mutableListOf<SegmentSpan>()
+                var rawCursor = 0
+                for ((lIdx, line) in lines.withIndex()) {
+                    if (lIdx > 0 && rawCursor < rawParagraph.length && rawParagraph[rawCursor].isWhitespace()) {
+                        // wrapParagraph trims breaking spaces at EOL; restore one separator so wrapped
+                        // phrases still match while mid-word breaks stay contiguous.
+                        val wsStart = rawCursor
+                        while (rawCursor < rawParagraph.length && rawParagraph[rawCursor].isWhitespace()) rawCursor++
+                        buf.append(rawParagraph, wsStart, rawCursor)
+                    }
+                    for (seg in line.segments) {
+                        if (seg.text.isEmpty()) continue
+                        val sStart = buf.length
+                        buf.append(seg.text)
+                        spans += SegmentSpan(line, seg, sStart until buf.length)
+                        rawCursor += seg.text.length
+                    }
+                }
+                val paragraphText = buf.toString()
+                val haystack = paragraphText.lowercase(Locale.ROOT)
+                var start = haystack.indexOf(needle)
+                while (start >= 0) {
+                    val matchSpan = start until (start + needle.length)
+                    val boxes = richMatchBoxes(text, spans, matchSpan, measurer)
+                    if (boxes.isNotEmpty()) {
+                        add(SearchHit(pageIndex = pageIndex, boxes = boxes, snippet = trimSnippet(paragraphText)))
+                    }
+                    start = haystack.indexOf(needle, start + 1)
+                }
+            }
+        }
+    }
+
+    private fun richMatchBoxes(
+        text: TextElement,
+        spans: List<SegmentSpan>,
+        matchSpan: IntRange,
+        measurer: RichTextMeasurer,
+    ): List<Bounds> {
+        val byLine = LinkedHashMap<RichTextVisualLine, Pair<Double, Double>>()
+        for (entry in spans) {
+            if (!entry.range.overlaps(matchSpan)) continue
+            val seg = entry.segment
+            val localStart = maxOf(0, matchSpan.first - entry.range.first)
+            val localEnd = minOf(seg.text.length, matchSpan.last - entry.range.first + 1)
+            val prefixW = if (localStart > 0) {
+                measurer.widthPt(seg.text.substring(0, localStart), seg.font, seg.bold, seg.italic, seg.size)
+            } else {
+                0.0
+            }
+            val endW = if (localEnd >= seg.text.length) {
+                seg.widthPt
+            } else {
+                measurer.widthPt(seg.text.substring(0, localEnd), seg.font, seg.bold, seg.italic, seg.size)
+            }
+            val left = text.x + entry.line.lineXOffsetPt + seg.xOffsetPt + prefixW
+            val right = text.x + entry.line.lineXOffsetPt + seg.xOffsetPt + endW
+            val prev = byLine[entry.line]
+            byLine[entry.line] = if (prev == null) left to right else minOf(prev.first, left) to maxOf(prev.second, right)
+        }
+        return byLine.map { (line, xRange) ->
+            val top = text.y + line.topOffsetPt
+            Bounds(left = xRange.first, top = top, right = xRange.second, bottom = top + line.naturalLineHeightPt)
+        }
+    }
 
     /**
      * A **math block** matched on its source.

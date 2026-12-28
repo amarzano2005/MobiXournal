@@ -1,5 +1,6 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.FontDescription
 import com.mobixournal.format.model.Background
 import com.mobixournal.format.model.CircuitElement
 import com.mobixournal.format.model.Element
@@ -207,13 +208,129 @@ object PageSvgWriter {
     }
 
     private fun emitText(sb: StringBuilder, text: TextElement) {
-        // SVG's y is the text baseline; the model's is the box top, so add one ascent (~size).
-        val baseline = text.y + text.size
-        sb.append("  <text x=\"").append(num(text.x)).append("\" y=\"").append(num(baseline))
-            .append("\" font-family=\"").append(escapeAttr(text.font))
-            .append("\" font-size=\"").append(num(text.size))
-            .append("\" fill=\"").append(hex(text.color)).append("\">")
-            .append(escapeText(text.content)).append("</text>\n")
+        if (!text.isRichOrWrapped) {
+            // SVG's y is the text baseline; the model's is the box top, so add one ascent (~size).
+            val baseline = text.y + text.size
+            sb.append("  <text x=\"").append(num(text.x)).append("\" y=\"").append(num(baseline))
+                .append("\" font-family=\"").append(escapeAttr(text.font))
+                .append("\" font-size=\"").append(num(text.size))
+                .append("\" fill=\"").append(hex(text.color)).append("\">")
+                .append(escapeText(text.content)).append("</text>\n")
+            return
+        }
+        emitRichText(sb, text)
+    }
+
+    /**
+     * Renders a wrapped or rich [TextElement] through [RichTextLayout] in painter's order matching
+     * `PdfRichTextOps`: highlight `<rect>`s underneath, list marker and styled `<text>` runs on top,
+     * then underline/strikethrough `<line>`s.
+     */
+    private fun emitRichText(sb: StringBuilder, text: TextElement) {
+        val measurer = RichTextLayout.DEFAULT_MEASURER
+        val layout = RichTextLayout.layout(text, measurer)
+        val baseFd = FontDescription.parse(text.font)
+        for (line in layout.lines) {
+            val baselineY = text.y + line.baselineYOffsetPt
+            emitRichHighlights(sb, text, line, baselineY, measurer)
+            emitRichRuns(sb, text, line, baselineY, baseFd)
+            emitRichDecorations(sb, text, line, baselineY)
+        }
+    }
+
+    private fun emitRichHighlights(
+        sb: StringBuilder,
+        text: TextElement,
+        line: RichTextVisualLine,
+        baselineY: Double,
+        measurer: RichTextMeasurer,
+    ) {
+        for (seg in line.segments) {
+            val hlColor = seg.highlightColor ?: continue
+            if (seg.widthPt <= 0.0 || seg.text.isEmpty()) continue
+            val segX = text.x + line.lineXOffsetPt + seg.xOffsetPt
+            val hlTop = baselineY - measurer.ascentPt(seg.font, seg.bold, seg.italic, seg.size)
+            val hlH = measurer.naturalLineHeightPt(seg.font, seg.bold, seg.italic, seg.size)
+            sb.append("  <rect x=\"").append(num(segX)).append("\" y=\"").append(num(hlTop))
+                .append("\" width=\"").append(num(seg.widthPt)).append("\" height=\"").append(num(hlH))
+                .append("\" fill=\"").append(hex(hlColor)).append("\"")
+            val alpha = alphaOf(hlColor)
+            if (alpha < 255) sb.append(" fill-opacity=\"").append(num(alpha / 255.0)).append("\"")
+            sb.append("/>\n")
+        }
+    }
+
+    private fun emitRichRuns(
+        sb: StringBuilder,
+        text: TextElement,
+        line: RichTextVisualLine,
+        baselineY: Double,
+        baseFd: FontDescription,
+    ) {
+        line.prefix?.let { prefix ->
+            val prefixX = text.x + line.lineXOffsetPt - line.prefixWidthPt
+            svgTextRun(sb, prefixX, baselineY, baseFd.family, text.size, baseFd.bold, baseFd.italic, text.color, prefix)
+        }
+        for (seg in line.segments) {
+            if (seg.text.isBlank()) continue
+            val segX = text.x + line.lineXOffsetPt + seg.xOffsetPt
+            val segFd = FontDescription.parse(seg.font)
+            svgTextRun(sb, segX, baselineY, segFd.family, seg.size, seg.bold, seg.italic, seg.color, seg.text)
+        }
+    }
+
+    private fun svgTextRun(
+        sb: StringBuilder,
+        x: Double,
+        baselineY: Double,
+        family: String,
+        size: Double,
+        bold: Boolean,
+        italic: Boolean,
+        color: Int,
+        content: String,
+    ) {
+        sb.append("  <text x=\"").append(num(x)).append("\" y=\"").append(num(baselineY))
+            .append("\" font-family=\"").append(escapeAttr(family))
+            .append("\" font-size=\"").append(num(size)).append("\"")
+        if (bold) sb.append(" font-weight=\"bold\"")
+        if (italic) sb.append(" font-style=\"italic\"")
+        sb.append(" fill=\"").append(hex(color)).append("\"")
+        val alpha = alphaOf(color)
+        if (alpha < 255) sb.append(" fill-opacity=\"").append(num(alpha / 255.0)).append("\"")
+        if (content.isNotEmpty() && (content.first().isWhitespace() || content.last().isWhitespace())) {
+            sb.append(" xml:space=\"preserve\"")
+        }
+        sb.append(">").append(escapeText(content)).append("</text>\n")
+    }
+
+    private fun emitRichDecorations(
+        sb: StringBuilder,
+        text: TextElement,
+        line: RichTextVisualLine,
+        baselineY: Double,
+    ) {
+        for (seg in line.segments) {
+            if (seg.widthPt <= 0.0 || seg.text.isEmpty()) continue
+            val segX = text.x + line.lineXOffsetPt + seg.xOffsetPt
+            val ruleW = maxOf(0.5, seg.size * 0.06)
+            if (seg.underline) {
+                richRule(sb, segX, segX + seg.widthPt, baselineY + seg.size * 0.12, seg.color, ruleW)
+            }
+            if (seg.strikethrough) {
+                richRule(sb, segX, segX + seg.widthPt, baselineY - seg.size * 0.28, seg.color, ruleW)
+            }
+        }
+    }
+
+    private fun richRule(sb: StringBuilder, x1: Double, x2: Double, y: Double, colour: Int, width: Double) {
+        sb.append("  <line x1=\"").append(num(x1)).append("\" y1=\"").append(num(y))
+            .append("\" x2=\"").append(num(x2)).append("\" y2=\"").append(num(y))
+            .append("\" stroke=\"").append(hex(colour)).append("\" stroke-width=\"").append(num(width))
+            .append("\"")
+        val alpha = alphaOf(colour)
+        if (alpha < 255) sb.append(" stroke-opacity=\"").append(num(alpha / 255.0)).append("\"")
+        sb.append("/>\n")
     }
 
     private fun emitImage(sb: StringBuilder, x: Double, y: Double, w: Double, h: Double, data: ByteArray) {

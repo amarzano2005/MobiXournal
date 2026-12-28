@@ -722,6 +722,51 @@ def fixture_19():
     ])
 
 
+def fixture_20():
+    """A page carrying a wrapped rich-text box with runs, highlight, align, spacing, and listKind.
+
+    Exercises every optional rich-text field introduced alongside Word-like text authoring while
+    keeping legacy plain text boxes unchanged on disk (fixture 18 stays plain).
+    """
+    rich = {
+        "type": "text",
+        "id": "txt_rich_20",
+        "font": "Inter",
+        "size": 14.0,
+        "x": 48.0,
+        "y": 72.0,
+        "color": "#18181bff",
+        "content": "Bold highlight underline strike",
+        "widthPt": 180.0,
+        "runs": [
+            {"text": "Bold", "bold": True, "color": "#2563ebff", "highlightColor": "#fef08aff"},
+            {"text": " highlight ", "italic": True},
+            {"text": "underline", "underline": True, "font": "Georgia", "size": 15.0},
+            {"text": " strike", "strikethrough": True},
+        ],
+        "align": "CENTER",
+        "lineSpacing": 1.35,
+        "listKind": "BULLET",
+    }
+    plain = {
+        "type": "text",
+        "id": "txt_plain_20",
+        "font": "Sans",
+        "size": 12.0,
+        "x": 48.0,
+        "y": 220.0,
+        "color": "#000000ff",
+        "content": "Plain legacy box",
+    }
+    page_bytes = j(page(layers=[layer([rich, plain], name="Rich text")]))
+    write_mobix("20-rich-text.mobix", [
+        ("manifest.json", j(manifest([part("pg_1", "pages/page-0001.json", page_bytes)],
+                                     title="Rich text"))),
+        ("canvas.json", j(canvas())),
+        ("pages/page-0001.json", page_bytes),
+    ])
+
+
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     for stale in os.listdir(OUT):
@@ -731,7 +776,7 @@ def main() -> None:
         fixture_01, fixture_02, fixture_03, fixture_04, fixture_05, fixture_06,
         fixture_07, fixture_08, fixture_09, fixture_10, fixture_11, fixture_12,
         fixture_13, fixture_14, fixture_15, fixture_16, fixture_17, fixture_18,
-        fixture_19,
+        fixture_19, fixture_20,
     ):
         fixture()
 

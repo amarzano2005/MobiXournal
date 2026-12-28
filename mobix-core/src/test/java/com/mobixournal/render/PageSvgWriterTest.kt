@@ -9,7 +9,10 @@ import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.TableCell
 import com.mobixournal.format.model.TableElement
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import com.mobixournal.format.model.Tool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -119,5 +122,38 @@ class PageSvgWriterTest {
 
         assertTrue("the sheet fill is there", blank.contains("<rect"))
         assertEquals("and there is no ink to write", 0, count(blank, "<polyline"))
+    }
+
+    @Test
+    fun richWrappedTextEmitsHighlightsRunsMarkersAndDecorations() {
+        val rich = TextElement(
+            font = "Inter",
+            size = 14.0,
+            x = 40.0,
+            y = 60.0,
+            color = black,
+            content = "Bold italic under strike wrapped words here",
+            widthPt = 110.0,
+            runs = listOf(
+                TextRun(text = "Bold", bold = true, color = 0xFF2563EB.toInt(), highlightColor = 0x80FEF08A.toInt()),
+                TextRun(text = " italic ", italic = true),
+                TextRun(text = "under", underline = true, font = "Georgia", size = 16.0),
+                TextRun(text = " strike wrapped words here", strikethrough = true),
+            ),
+            align = TextAlign.CENTER,
+            lineSpacing = 1.4,
+            listKind = TextListKind.BULLET,
+        )
+        val svg = PageSvgWriter.write(page(rich))
+
+        assertTrue("highlight rect emitted with fill-opacity", svg.contains("fill=\"#FEF08A\"") && svg.contains("fill-opacity="))
+        assertTrue("bullet marker emitted", svg.contains(">• </text>"))
+        assertTrue("bold styled run emitted", svg.contains("font-weight=\"bold\""))
+        assertTrue("italic styled run emitted", svg.contains("font-style=\"italic\""))
+        assertTrue("per-run font family and size emitted", svg.contains("font-family=\"Georgia\" font-size=\"16\""))
+        assertTrue("underline and strikethrough emitted as <line>", count(svg, "<line ") >= 2)
+        val layout = RichTextLayout.layout(rich)
+        assertTrue("expected wrapped layout lines", layout.lines.size > 1)
+        assertTrue("highlight rect appears before text run", svg.indexOf("fill=\"#FEF08A\"") < svg.indexOf(">Bold<"))
     }
 }

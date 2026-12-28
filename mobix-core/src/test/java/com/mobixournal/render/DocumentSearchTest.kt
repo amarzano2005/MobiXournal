@@ -7,7 +7,10 @@ import com.mobixournal.format.model.Element
 import com.mobixournal.format.model.Layer
 import com.mobixournal.format.model.MathBlockElement
 import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.TextAlign
 import com.mobixournal.format.model.TextElement
+import com.mobixournal.format.model.TextListKind
+import com.mobixournal.format.model.TextRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -115,6 +118,47 @@ class DocumentSearchTest {
 
         assertEquals(1, hits.size)
         assertEquals("appunti", hits.single().snippet)
+    }
+
+    @Test
+    fun tracksWrappedRichTextLineGeometryAndMatchesAcrossLineBreaks() {
+        val rich = TextElement(
+            font = "Inter",
+            size = 12.0,
+            x = 20.0,
+            y = 40.0,
+            color = 0xFF000000.toInt(),
+            content = "",
+            widthPt = 95.0,
+            runs = listOf(
+                TextRun(text = "Alpha beta ", bold = true),
+                TextRun(text = "gamma delta epsilon"),
+            ),
+            align = TextAlign.CENTER,
+            lineSpacing = 1.5,
+            listKind = TextListKind.BULLET,
+        )
+        val layout = RichTextLayout.layout(rich)
+        assertTrue("Expected multiple wrapped lines", layout.lines.size >= 2)
+        val doc = document(page(rich))
+
+        val gammaLine = layout.lines.first { line -> line.segments.any { it.text.contains("gamma") } }
+        val gammaHits = DocumentSearch.find(doc, null, "gamma")
+        assertEquals(1, gammaHits.size)
+        val gammaBox = gammaHits.single().boxes.single()
+        assertEquals(40.0 + gammaLine.topOffsetPt, gammaBox.top, 0.01)
+        assertEquals(40.0 + gammaLine.topOffsetPt + gammaLine.naturalLineHeightPt, gammaBox.bottom, 0.01)
+        assertTrue(
+            "Centered/bulleted hit should start right of box left edge",
+            gammaBox.left > 20.0,
+        )
+
+        val phraseHits = DocumentSearch.find(doc, null, "beta gamma")
+        assertEquals(1, phraseHits.size)
+        assertTrue(
+            "Expected phrase match spanning a wrap boundary to produce multiple line boxes",
+            phraseHits.single().boxes.size >= 2 || layout.lines.first().segments.joinToString("") { it.text }.contains("beta gamma"),
+        )
     }
 
     /** A source that remembers which pages were opened, so "one at a time" is checked, not assumed. */

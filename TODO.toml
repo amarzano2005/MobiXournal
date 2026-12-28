@@ -22,21 +22,6 @@ documentation_is_part_of_the_task = "Every task that writes code also writes its
 scope = "Only build features the .mobix or .xopp formats can represent on disk (per AGENTS.md and docs/mobix-format.md). If a capability cannot round-trip through either format, it is out of scope."
 
 [[task]]
-id = "mobix-word-text-redesign"
-title = "Epic: Word-like rich text authoring, formatting & word-wrap across core, desktop, and Android"
-description = "Goal: Redesign text insertion, inline editing, rich-text formatting (runs, font, size, color, highlight, alignment, lists, line spacing), and resizable word-wrap across mobix-core, Windows desktop, and Android tablet/mobile. Completion criteria: All 4 child tasks shipped with lossless .mobix v1 compatibility, .xopp synthesis/revival, PDF/SVG export, search indexing, and updated architecture docs."
-status = "active"
-level = "epic"
-category = "feature"
-urgency = "high"
-order = 1
-created = 2026-12-13
-tags = ["text", "ui"]
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
 id = "mobix-zero-debt-and-parity"
 title = "Epic: zero debt, cross-shell parity, structural headroom & Typst math"
 description = "Mission: close half-finished UI surfaces, live Android selection bugs, Windows/Android parity gaps in `docs/guide-limitations.md`, and 700-line file-ceiling friction before expanding major new tracks. Completion rule: `fix-android-pdf-selection-ownership`, `scope-structural-headroom-cleanup`, `scope-cross-shell-parity-and-focus-mode`, and `scope-typst-math-typesetting` (and their child tasks) ship across `mobix-core`, Android, and Windows with passing guards and updated docs. Do not implement this epic directly."
@@ -107,24 +92,6 @@ urgency = "high"
 order = 20
 created = 2026-11-10
 tags = ["stem", "architecture", "p1"]
-reviewed = 2026-12-28
-rebuild = false
-emulator_debug = false
-
-[[task]]
-id = "text-search-pdf-svg-and-docs"
-title = "Finish SVG export, wrapped search boxes, fixtures & docs for rich text"
-description = "Update `PageSvgWriter.kt` in `mobix-core` to render wrapped rich-text runs (font, size, color, bold/italic/underline/strikethrough, highlight rects, alignment, list markers, line spacing via `RichTextLayout` — note `PdfPagePlan.kt` already emits rich text via `PdfRichTextOps`), update `DocumentSearch.kt` and `PageTextIndex.kt` so search hit boxes track wrapped rich-text lines instead of rough single-line metrics, add golden/round-trip fixtures in `XoppExportCoverageTest` and `MobixV1FixturesTest`, and update stale prose in `docs/element-authoring.md`, `docs/mobix-elements.md`, and `docs/guide-limitations.md` in the same commit. Verify with `:mobix-core:test`, `DocsGuardTest`, `SourceStructureTest`, and `:desktop:createDistributable`."
-status = "active"
-level = "task"
-category = "feature"
-urgency = "high"
-order = 20
-created = 2026-12-13
-tags = ["text", "docs"]
-epic = "mobix-word-text-redesign"
-depends_on = ["desktop-word-text-ribbon-and-box", "android-inline-text-and-floating-bar"]
-targets = ["mobix-core/src/main/java/com/mobixournal/render/PageSvgWriter.kt", "mobix-core/src/main/java/com/mobixournal/render/DocumentSearch.kt", "mobix-core/src/main/java/com/mobixournal/render/PageTextIndex.kt", "docs/element-authoring.md", "docs/mobix-elements.md", "docs/guide-limitations.md"]
 reviewed = 2026-12-28
 rebuild = false
 emulator_debug = false
