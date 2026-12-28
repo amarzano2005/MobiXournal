@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "math-latex-typst-phase-0-1"
+title = "Upgrade LaTeX & Typst math parsing, vector geometry, and rendering (Phases 0 & 1)"
+description = "Added MathSourceDelimiters.kt, MathUnicodeStyles.kt, LatexSymbols.kt, TypstMathSymbols.kt, and MathGeometry.kt in mobix-core; upgraded LatexParser.kt (outer delimiter stripping, \\left/\\right, BigOp, matrix/cases/aligned envs, space-preserving \\text, font styles, overset/underset, underbrace/overbrace, cancel, boxed, not), TypstMathParser.kt (outer delimiter stripping, cases/mat & and delim:, lr adaptive delimiters, dotted symbols, style functions, unary script signs, braces, cancel, boxed), and LatexLayout.kt (MathPath vector radical joined to vinculum, Bezier tall delimiters, horizontal braces, cancel, boxed, TeX-style spacing, Liberation Serif italic/upright style flags). Updated TexPainter.kt (desktop), LatexRenderer.kt (Android), PdfPagePlan.kt, and PageSvgWriter.kt for font styles, vector paths, and consistent horizontal centering. Updated LatexLayoutTest, TypstMathParserTest, LatexParserTest, stale DocClaimsTest guard, docs/element-authoring.md, and docs/guide-limitations.md. Verified targeted unit tests, DocClaimsTest, DocsGuardTest, SourceStructureTest, :desktop:createDistributable, and signed fast release APK (MobiXournal-2.7.3.apk). Full native Typst (Rust) and optional external TeX integration remain Phase 2."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-28
+tags = []
+design = "tokens: bundled Liberation Serif/Sans/Mono faces with italic variables and upright digits/operators, rounded vector radical/delimiter paths; parity: Android LatexRenderer, Windows TexPainter, PDF PdfPagePlan, and SVG PageSvgWriter share LatexLayout and horizontal centering; states: empty formula renders blank, malformed input never throws."
+
+[[task]]
 id = "mobix-zero-debt-and-parity"
 title = "Epic: zero debt, cross-shell parity, structural headroom & Typst math"
 description = "Completed all child tasks across structural headroom splits, Android PDF selection Back/ownership fix, Windows Dimension arrow, Select background (flatten), Focus mode, installer signing gate and docs, and full pure-Kotlin Typst math typesetting across mobix-core, Android, Windows, PDF, and SVG exports. All 27 Android guards, 13 desktop UI guards, targeted unit suites, :desktop:createDistributable, and signed release APK passed."

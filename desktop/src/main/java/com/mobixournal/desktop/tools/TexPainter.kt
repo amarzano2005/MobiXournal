@@ -1,13 +1,17 @@
 package com.mobixournal.desktop.tools
-import com.mobixournal.desktop.ink.of
-import com.mobixournal.desktop.glyphs.glyph
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import com.mobixournal.format.model.TexImageElement
 import com.mobixournal.render.LatexLayout
 import com.mobixournal.render.MathBlockInk
@@ -15,17 +19,12 @@ import com.mobixournal.render.MathSourceParser
 
 /**
  * A `<teximage>` — and a living math block, which compiles to exactly one — painted as **typeset math**
- * rather than skipped.
+ * through `mobix-core`'s [LatexLayout].
  *
- * The window drew every other living entity through `LivingInk` and then had no arm for the ink a formula
- * compiles to (`LivingInk` returns a `TexImageElement` carrying the source), so a formula on the page was
- * invisible: present in the file, selectable, and blank on screen. The layout is `mobix-core`'s
- * [LatexLayout] — the same arithmetic the PDF export typesets with — so a formula on the PC and the same
- * formula in a PDF are positioned by one implementation, not two.
- *
- * The element's box is fitted from its **own** source every time: a formula is re-laid-out as the block is
- * resized, and a long one shrinks rather than spilling out of the box it was given. Glyphs are drawn at the
- * baseline the layout asks for, measured by the same [TextMeasurer] the text boxes use.
+ * Uses the bundled Liberation Serif face (italic for variables, upright for digits/operators/functions,
+ * Liberation Sans/Mono when requested), centres the typeset formula horizontally in its box to match
+ * Android's `LatexRenderer`, and strokes [LatexLayout]'s vector paths (radical hooks, curved delimiters,
+ * curly braces) with rounded caps and joins.
  */
 internal fun DrawScope.drawTexImage(tex: TexImageElement, scale: Float, measurer: TextMeasurer) {
     if (tex.latex.isBlank()) return
@@ -37,19 +36,30 @@ internal fun DrawScope.drawTexImage(tex: TexImageElement, scale: Float, measurer
         boxW,
     )
     val ink = Color(tex.color)
+    val offsetX = ((boxW - layout.widthPt) / 2.0).coerceAtLeast(0.0)
+    val originX = tex.left + offsetX
     for (glyph in layout.glyphs) {
         if (glyph.text.isBlank()) continue
+        val family = when {
+            glyph.mono -> DesktopFontFiles.liberationMono
+            glyph.sans -> DesktopFontFiles.liberationSans
+            else -> DesktopFontFiles.liberationSerif
+        }
         val measured = measurer.measure(
             text = glyph.text,
-            // [scale] is pixels per point, so the glyph's size is already in px: `.sp` would multiply the
-            // display density in again and paint a formula [density] times too large beside its own box
-            // (the text boxes had the same defect — see `drawTextBox`).
-            style = TextStyle(color = ink, fontSize = (glyph.size * scale).toFloat().toSp()),
+            // [scale] is pixels per point, so `.toSp()` cancels display density and matches the box.
+            style = TextStyle(
+                color = ink,
+                fontSize = (glyph.size * scale).toFloat().toSp(),
+                fontFamily = family,
+                fontStyle = if (glyph.italic) FontStyle.Italic else FontStyle.Normal,
+                fontWeight = if (glyph.bold) FontWeight.Bold else FontWeight.Normal,
+            ),
         )
         drawText(
             textLayoutResult = measured,
             topLeft = Offset(
-                ((tex.left + glyph.x) * scale).toFloat(),
+                ((originX + glyph.x) * scale).toFloat(),
                 ((tex.top + glyph.y) * scale).toFloat() - measured.firstBaseline,
             ),
         )
@@ -57,9 +67,30 @@ internal fun DrawScope.drawTexImage(tex: TexImageElement, scale: Float, measurer
     for (rule in layout.rules) {
         drawLine(
             color = ink,
-            start = Offset(((tex.left + rule.x1) * scale).toFloat(), ((tex.top + rule.y1) * scale).toFloat()),
-            end = Offset(((tex.left + rule.x2) * scale).toFloat(), ((tex.top + rule.y2) * scale).toFloat()),
+            start = Offset(((originX + rule.x1) * scale).toFloat(), ((tex.top + rule.y1) * scale).toFloat()),
+            end = Offset(((originX + rule.x2) * scale).toFloat(), ((tex.top + rule.y2) * scale).toFloat()),
             strokeWidth = (rule.widthPt * scale).toFloat().coerceIn(0.8f, 6f),
+            cap = StrokeCap.Round,
+        )
+    }
+    for (pathSpec in layout.paths) {
+        if (pathSpec.points.size < 2) continue
+        val path = Path().apply {
+            val first = pathSpec.points.first()
+            moveTo(((originX + first.x) * scale).toFloat(), ((tex.top + first.y) * scale).toFloat())
+            for (k in 1 until pathSpec.points.size) {
+                val pt = pathSpec.points[k]
+                lineTo(((originX + pt.x) * scale).toFloat(), ((tex.top + pt.y) * scale).toFloat())
+            }
+        }
+        drawPath(
+            path = path,
+            color = ink,
+            style = Stroke(
+                width = (pathSpec.widthPt * scale).toFloat().coerceIn(0.8f, 6f),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
     }
 }

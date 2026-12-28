@@ -15,7 +15,7 @@ class TypstMathParserTest {
     fun `parses fractions roots and parenthesised scripts without backslashes`() {
         val node = TypstMathParser.parse("(a + b) / sqrt(c^2) + x_(i+1)")
         val layout = LatexLayout.layout(node, boxHeightPt = 40.0, maxWidthPt = 200.0)
-        assertTrue(layout.glyphs.any { it.text == "√" })
+        assertTrue("expected vector radical path", layout.paths.isNotEmpty())
         assertTrue(layout.rules.isNotEmpty())
         val text = layout.glyphs.joinToString("") { it.text }
         assertTrue(text.contains("a"))
@@ -38,7 +38,41 @@ class TypstMathParserTest {
         val sumNode = (TypstMathParser.parse("sum_(i=1)^n x_i") as Row).children.first()
         assertTrue(sumNode is BigOp)
         val layout = LatexLayout.layout(matrix, boxHeightPt = 60.0, maxWidthPt = 120.0)
-        assertTrue(layout.rules.size >= 4) // tall paren delimiters drawn as vector rules
+        assertTrue("expected tall paren vector paths", layout.paths.size >= 2)
+    }
+
+    @Test
+    fun `strips delimiters supports cases ampersand lr pipes matrix options and styles`() {
+        val delimited = TypstMathParser.parse("\$x = (a + b) / c\$")
+        val delimLayout = LatexLayout.layout(delimited, boxHeightPt = 40.0, maxWidthPt = 200.0)
+        assertTrue("no literal dollar", delimLayout.glyphs.none { it.text == "$" })
+
+        val cases = TypstMathParser.parse("cases(x & \"if \" x >= 0, -x & \"otherwise\")") as Matrix
+        assertEquals(2, cases.rows.size)
+        assertEquals(2, cases.rows[0].size)
+
+        val sqMat = TypstMathParser.parse("mat(delim: \"[\", 1, 2; 3, 4)") as Matrix
+        assertEquals("[", sqMat.leftDelim)
+        assertEquals("]", sqMat.rightDelim)
+        assertEquals(2, sqMat.rows.size)
+
+        val lrPipes = TypstMathParser.parse("lr(|a / b|)") as Delimited
+        assertEquals("|", lrPipes.left)
+        assertEquals("|", lrPipes.right)
+
+        val negPow = TypstMathParser.parse("x^-1") as Superscript
+        val negLayout = LatexLayout.layout(negPow, boxHeightPt = 40.0, maxWidthPt = 100.0)
+        assertTrue(negLayout.glyphs.any { it.text == "1" && it.size < negLayout.glyphs.first().size })
+
+        val dotted = LatexLayout.layout(TypstMathParser.parse("a arrow.r b, x eq.not y"), 40.0, 200.0)
+            .glyphs.joinToString("") { it.text }
+        assertTrue(dotted.contains("→"))
+        assertTrue(dotted.contains("≠"))
+
+        assertTrue(TypstMathParser.parse("underbrace(a + b, n)") is Brace)
+        assertTrue(TypstMathParser.parse("cancel(x)") is Cancel)
+        assertTrue(TypstMathParser.parse("bold(v)") is Styled)
+        assertTrue(TypstMathParser.parse("floor(x)") is Delimited)
     }
 
     @Test

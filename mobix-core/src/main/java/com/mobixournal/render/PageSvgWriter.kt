@@ -198,19 +198,36 @@ object PageSvgWriter {
     ) {
         if (source.isBlank() || width <= 0.0 || height <= 0.0) return
         val layout = LatexLayout.layout(MathSourceParser.parse(source, flavor), height, width)
+        val originX = left + ((width - layout.widthPt) / 2.0).coerceAtLeast(0.0)
         for (glyph in layout.glyphs) {
             if (glyph.text.isBlank()) continue
-            sb.append("  <text x=\"").append(num(left + glyph.x))
+            val family = when {
+                glyph.mono -> "monospace"
+                glyph.sans -> "sans-serif"
+                else -> "serif"
+            }
+            sb.append("  <text x=\"").append(num(originX + glyph.x))
                 .append("\" y=\"").append(num(top + glyph.y))
-                .append("\" font-family=\"serif\" font-size=\"").append(num(glyph.size))
-                .append("\" fill=\"").append(hex(colour)).append("\">")
+                .append("\" font-family=\"").append(family)
+                .append("\" font-size=\"").append(num(glyph.size)).append('"')
+            if (glyph.italic) sb.append(" font-style=\"italic\"")
+            if (glyph.bold) sb.append(" font-weight=\"bold\"")
+            sb.append(" fill=\"").append(hex(colour)).append("\">")
                 .append(escapeText(glyph.text)).append("</text>\n")
         }
         for (rule in layout.rules) {
-            sb.append("  <line x1=\"").append(num(left + rule.x1)).append("\" y1=\"").append(num(top + rule.y1))
-                .append("\" x2=\"").append(num(left + rule.x2)).append("\" y2=\"").append(num(top + rule.y2))
+            sb.append("  <line x1=\"").append(num(originX + rule.x1)).append("\" y1=\"").append(num(top + rule.y1))
+                .append("\" x2=\"").append(num(originX + rule.x2)).append("\" y2=\"").append(num(top + rule.y2))
                 .append("\" stroke=\"").append(hex(colour)).append("\" stroke-width=\"").append(num(rule.widthPt))
-                .append("\"/>\n")
+                .append("\" stroke-linecap=\"round\"/>\n")
+        }
+        for (pathSpec in layout.paths) {
+            if (pathSpec.points.size < 2) continue
+            val pts = pathSpec.points.joinToString(" ") { "${num(originX + it.x)},${num(top + it.y)}" }
+            sb.append("  <polyline fill=\"none\" stroke=\"").append(hex(colour))
+                .append("\" stroke-width=\"").append(num(pathSpec.widthPt))
+                .append("\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
+                .append(pts).append("\"/>\n")
         }
     }
 

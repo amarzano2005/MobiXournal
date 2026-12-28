@@ -435,15 +435,21 @@ object PdfPagePlan {
             boxHeightPt = height,
             maxWidthPt = width,
         )
-        val face = PdfFontFace(PdfFamily.SERIF, bold = false, italic = false)
+        val originX = left + ((width - layout.widthPt) / 2.0).coerceAtLeast(0.0)
         for (glyph in layout.glyphs) {
             if (glyph.text.isBlank()) continue
+            val family = when {
+                glyph.mono -> PdfFamily.MONO
+                glyph.sans -> PdfFamily.SANS
+                else -> PdfFamily.SERIF
+            }
+            val face = PdfFontFace(family, bold = glyph.bold, italic = glyph.italic)
             ops += PdfText(
                 lines = listOf(glyph.text),
                 font = PdfFontRef.forRun(listOf(glyph.text), face),
                 size = glyph.size,
                 colour = color,
-                x = t.x(left + glyph.x),
+                x = t.x(originX + glyph.x),
                 y = t.y(top + glyph.y),
                 lineHeight = glyph.size * LINE_HEIGHT_RATIO,
             )
@@ -451,13 +457,23 @@ object PdfPagePlan {
         for (rule in layout.rules) {
             ops += PdfPath(
                 points = listOf(
-                    PdfPoint(t.x(left + rule.x1), t.y(top + rule.y1)),
-                    PdfPoint(t.x(left + rule.x2), t.y(top + rule.y2)),
+                    PdfPoint(t.x(originX + rule.x1), t.y(top + rule.y1)),
+                    PdfPoint(t.x(originX + rule.x2), t.y(top + rule.y2)),
                 ),
                 colour = color,
                 alpha = 1f,
                 multiply = false,
                 width = rule.widthPt,
+            )
+        }
+        for (pathSpec in layout.paths) {
+            if (pathSpec.points.size < 2) continue
+            ops += PdfPath(
+                points = pathSpec.points.map { PdfPoint(t.x(originX + it.x), t.y(top + it.y)) },
+                colour = color,
+                alpha = 1f,
+                multiply = false,
+                width = pathSpec.widthPt,
             )
         }
     }

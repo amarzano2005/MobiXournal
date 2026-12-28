@@ -74,7 +74,17 @@ and the lane asks for the source (**LaTeX** or **Typst**) with a live typeset pr
 appends one `MathBlockElement` as one undo step, left selected — a blank source disables Place rather than
 drawing nothing (`DesktopLivingSlotsTest`). On Android, `LatexDialog` offers the same **LaTeX / Typst**
 toggle and live preview; both shells compile through `MathSourceParser` (`TypstMathParser` for Typst,
-`LatexParser` for LaTeX) into `LatexLayout`.
+`LatexParser` for LaTeX) into `LatexLayout`. Outer math delimiters (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`)
+are stripped for parsing only (stored source stays verbatim), radicals and tall delimiters draw as
+vector curves (`MathPath`) joined to their rules, variables render in bundled **Liberation Serif**
+italic with TeX-style operator/relation spacing, and all four targets (Android, Windows, PDF, SVG)
+centre formulas identically inside their box. LaTeX covers `\left…\right`, `BigOp` limits, matrix/
+`cases`/`aligned` environments, font styles (`\mathbb`, `\mathcal`, `\mathfrak`, `\mathbf`,
+`\text` preserving spaces), `\overset`/`\underset`, `\underbrace`/`\overbrace`, `\cancel`,
+`\boxed`, and `\not`. Typst covers `cases`/`mat` with `&` and named options (`delim:`), `lr(…)`
+with adaptive delimiters (`|`, `||`, `⌊⌋`, `⌈⌉`, `⟨⟩`), dotted symbols, style functions, unary
+script signs (`x^-1`), braces, `cancel`, and `boxed`. Full external TeX / native Typst compilers are
+not yet integrated.
 
 ## Placing a living element (both shells)
 

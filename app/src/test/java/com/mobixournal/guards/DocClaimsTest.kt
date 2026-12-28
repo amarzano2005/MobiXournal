@@ -418,11 +418,9 @@ class DocClaimsTest {
     }
 
     /**
-     * Typst is a preserved source, not a typesetter.
-     *
-     * `MathFlavor.TYPST` keeps and marks the source; every rendering path typesets through the LaTeX
-     * parser and layout engine. Advertising `rendered as crisp vectors` bought a feature the build
-     * does not have, and the failure surfaced after a user had typed their first formula.
+     * Typst math compiles through the shared pure-Kotlin `TypstMathParser` → `LatexLayout` pipeline,
+     * not an external Typst CLI compiler. Keep claims accurate and do not promise full Typst language
+     * scripting or packages.
      */
     @Test
     fun theTypstClaimStaysQualified() {
@@ -430,14 +428,14 @@ class DocClaimsTest {
         for (file in prose()) {
             file.readLines().forEachIndexed { i, line ->
                 val lower = line.lowercase()
-                if ("typst" in lower && ("crisp vector" in lower || "rendered as" in lower)) {
+                if ("typst" in lower && ("crisp vector" in lower || "full typst language" in lower)) {
                     found += "${file.name}:${i + 1}"
                 }
             }
         }
         assertTrue(
-            "a Typst source is preserved and marked, not typeset: state the limitation instead of " +
-                "promising rendered vectors:\n  " + found.joinToString("\n  "),
+            "Typst support is the pure-Kotlin math parser (not the full Typst compiler): keep claims " +
+                "scoped to math formulas:\n  " + found.joinToString("\n  "),
             found.isEmpty(),
         )
     }

@@ -46,11 +46,50 @@ class LatexLayoutTest {
     @Test
     fun aRootWearsARadicalAndAnOverline() {
         val out = layout("\\sqrt{x}")
-        out.glyphs.glyph("√")
         out.glyphs.glyph("x")
         assertEquals("the radical's overline", 1, out.rules.size)
+        assertEquals("the radical's vector sign", 1, out.paths.size)
         val rule = out.rules.single()
+        val tip = out.paths.single().points.last()
         assertTrue("the overline is above the radicand", rule.y1 < out.glyphs.glyph("x").y)
+        assertEquals("the radical tip meets the vinculum x", rule.x1, tip.x, 1e-6)
+        assertEquals("the radical tip meets the vinculum y", rule.y1, tip.y, 1e-6)
+    }
+
+    @Test
+    fun outerMathDelimitersDoNotRenderAsLiteralDollars() {
+        val out = layout("\$\$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\$\$", height = 60.0, width = 260.0)
+        assertTrue("no literal dollar glyphs", out.glyphs.none { it.text == "$" })
+        assertTrue("radical vector path rendered", out.paths.isNotEmpty())
+        assertTrue("fraction bar and vinculum rendered", out.rules.size == 2)
+    }
+
+    @Test
+    fun variablesAreItalicWhileDigitsAndOperatorsAreUpright() {
+        val out = layout("x + 2")
+        val x = out.glyphs.glyph("x")
+        val plus = out.glyphs.glyph("+")
+        val two = out.glyphs.glyph("2")
+        assertTrue("variable x is italic", x.italic)
+        assertTrue("operator + is upright", !plus.italic)
+        assertTrue("digit 2 is upright", !two.italic)
+        assertTrue("spacing opens around binary operator", plus.x > x.x + 1.0 && two.x > plus.x + 1.0)
+    }
+
+    @Test
+    fun tallParenthesesAndBracesEmitVectorPaths() {
+        val out = layout("\\left( \\frac{a}{b} \\right)", height = 50.0, width = 120.0)
+        assertTrue("curved parentheses emitted as paths", out.paths.size >= 2)
+        val braced = layout("\\underbrace{a + b}_{n}", height = 50.0, width = 120.0)
+        assertTrue("horizontal brace emitted as path", braced.paths.isNotEmpty())
+    }
+
+    @Test
+    fun cancelAndBoxedEmitVectorRules() {
+        val cancelled = layout("\\cancel{x}", height = 40.0, width = 100.0)
+        assertEquals("one diagonal slash", 1, cancelled.rules.size)
+        val boxed = layout("\\boxed{x}", height = 40.0, width = 100.0)
+        assertEquals("four frame sides", 4, boxed.rules.size)
     }
 
     @Test
