@@ -85,15 +85,7 @@ internal fun DrawScope.paintLiveOverlay(
     heldConsumedRefs: Set<com.mobixournal.render.ElementRef> = emptySet(),
 ) {
     // Dim preceding strokes replaced by an active multi-stroke hold preview so there is no double ink.
-    if (heldConsumedRefs.isNotEmpty()) {
-        val dimmed = heldConsumedRefs.mapNotNull { ref ->
-            val el = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
-            if (el is com.mobixournal.format.model.Stroke) {
-                el.copy(color = (el.color and 0x00FFFFFF) or (0x2E shl 24))
-            } else null
-        }
-        if (dimmed.isNotEmpty()) drawElements(dimmed, pxPerPt, measurer)
-    }
+    drawDimmedHeldConsumed(page, heldConsumedRefs, pxPerPt, measurer)
     // The instrument first, under the stroke being drawn: the amber wash is 13 % of the sheet, so ink laid
     // along it reads as ink on paper ruled by a tool rather than as ink hidden under chrome.
     paintPlacedGuide(guide, pxPerPt, guideAim)
@@ -112,16 +104,7 @@ internal fun DrawScope.paintLiveOverlay(
         val ref = picked.refs.first()
         page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
     }
-    val draftOutlinePins = if (draftPinSpan != null && connectorKind != null &&
-        com.mobixournal.render.FigurePinSnap.usesOutlineSnap(connectorKind)
-    ) {
-        runCatching { drafts.firstOrNull()?.toList() }.getOrNull()?.takeIf { it.size >= 2 }?.let { samples ->
-            FigurePins.pinsOf(
-                connectorKind,
-                samples.map { com.mobixournal.format.model.StrokePoint(it.x, it.y, 1.0) },
-            ).map { (x, y) -> Vec2(x, y) }
-        }.orEmpty()
-    } else emptyList()
+    val draftOutlinePins = draftOutlinePinsOf(draftPinSpan, connectorKind, drafts)
     val visiblePins = visibleConnectionPins(
         page, connectorKind, draftPinSpan, selection, livingElement, hoverPinPoint, selectionPinPointer, pxPerPt, hiddenLayers, draftOutlinePins,
     )
@@ -148,6 +131,38 @@ internal fun DrawScope.paintLiveOverlay(
             strokeWidth = 1f,
         )
     }
+}
+
+private fun DrawScope.drawDimmedHeldConsumed(
+    page: Page,
+    refs: Set<com.mobixournal.render.ElementRef>,
+    pxPerPt: Float,
+    measurer: TextMeasurer,
+) {
+    if (refs.isEmpty()) return
+    val dimmed = refs.mapNotNull { ref ->
+        val el = page.layers.getOrNull(ref.layerIndex)?.elements?.getOrNull(ref.elementIndex)
+        if (el is com.mobixournal.format.model.Stroke) {
+            el.copy(color = (el.color and 0x00FFFFFF) or (0x2E shl 24))
+        } else null
+    }
+    if (dimmed.isNotEmpty()) drawElements(dimmed, pxPerPt, measurer)
+}
+
+private fun draftOutlinePinsOf(
+    draftPinSpan: CircuitSpan?,
+    connectorKind: ShapeKind?,
+    drafts: List<List<InkSample>>,
+): List<Vec2> {
+    if (draftPinSpan == null || connectorKind == null ||
+        !com.mobixournal.render.FigurePinSnap.usesOutlineSnap(connectorKind)
+    ) return emptyList()
+    val samples = runCatching { drafts.firstOrNull()?.toList() }.getOrNull()?.takeIf { it.size >= 2 }
+        ?: return emptyList()
+    return FigurePins.pinsOf(
+        connectorKind,
+        samples.map { com.mobixournal.format.model.StrokePoint(it.x, it.y, 1.0) },
+    ).map { (x, y) -> Vec2(x, y) }
 }
 
 /**

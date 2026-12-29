@@ -133,7 +133,7 @@ private fun WorkspaceCanvas(
         // on the tab: the selection, the magnetic highlighter and the sidebar all read it there.
         PdfIndexLoader(tab)
         DesktopPagePrefetch(tab)
-        tab.shapeCalibration = state.prefs.figures.shapeCalibration; tab.onCalibrationFeedback = state.prefs.figures::recordCalibration
+        syncShapePrefs(tab, state)
         PageCanvas(
             tab = tab,
             panMode = state.panMode,
@@ -171,29 +171,7 @@ private fun WorkspaceCanvas(
             pen = tablet?.pen,
             packets = tablet?.packets,
             dialWheel = { tablet?.dialWheelRecently() == true },
-            onDialWheel = { dx, dy, anchorDp ->
-                val stamp = tablet?.consumeDialWheel(dx, dy)
-                if (stamp?.isDial != true) {
-                    false
-                } else if (tab.shapeCandidates.hasCandidates) {
-                    val steps = kotlin.math.round(stamp.notches.toDouble()).toInt().takeIf { it != 0 }
-                        ?: if (stamp.notches > 0f) 1 else -1
-                    val label = tab.shapeCandidates.step(if (steps > 0) 1 else -1)
-                    if (label != null) tablet.dialHud.show(DialHudReading("Shape", label))
-                    true
-                } else {
-                    val reading = tablet.dialEngine.onRawWheelNotches(
-                        rawNotches = stamp.notches,
-                        config = state.prefs.dial.asConfig(),
-                        anchorDp = anchorDp.x to anchorDp.y,
-                        zoomStepWheel = state.prefs.navigation.zoomStepWheel,
-                        scrollStepDp = state.prefs.navigation.scrollStepDp,
-                        host = state.dialHost(),
-                    )
-                    tablet.dialHud.show(reading)
-                    true
-                }
-            },
+            onDialWheel = { dx, dy, anchorDp -> handleDialWheel(state, tab, tablet, dx, dy, anchorDp) },
             onLiveDrag = { cancel -> state.liveDrag = cancel },
             selectionBar = selectionBarFor(state, tab),
             onViewport = { tab.viewport = it },
@@ -288,6 +266,44 @@ internal fun DesktopShellState.inkActions(
 )
 
 private val SELECTION_TOOLS = setOf(DesktopTool.MARQUEE, DesktopTool.LASSO)
+
+private fun syncShapePrefs(tab: DesktopTab, state: DesktopShellState) {
+    val figs = state.prefs.figures
+    tab.shapeCalibration = figs.shapeCalibration
+    tab.onCalibrationFeedback = figs::recordCalibration
+    tab.shapeSnapToGrid = figs.shape.snapToGrid
+    tab.shapeRecognitionSensitivity = figs.recognitionSensitivity
+    tab.shapeDefaultAspectLock = figs.defaultAspectLock
+}
+
+private fun handleDialWheel(
+    state: DesktopShellState,
+    tab: DesktopTab,
+    tablet: DesktopTablet?,
+    dx: Float,
+    dy: Float,
+    anchorDp: androidx.compose.ui.geometry.Offset,
+): Boolean {
+    val stamp = tablet?.consumeDialWheel(dx, dy)
+    if (stamp?.isDial != true) return false
+    if (tab.shapeCandidates.hasCandidates) {
+        val steps = kotlin.math.round(stamp.notches.toDouble()).toInt().takeIf { it != 0 }
+            ?: if (stamp.notches > 0f) 1 else -1
+        val label = tab.shapeCandidates.step(if (steps > 0) 1 else -1)
+        if (label != null) tablet.dialHud.show(DialHudReading("Shape", label))
+        return true
+    }
+    val reading = tablet.dialEngine.onRawWheelNotches(
+        rawNotches = stamp.notches,
+        config = state.prefs.dial.asConfig(),
+        anchorDp = anchorDp.x to anchorDp.y,
+        zoomStepWheel = state.prefs.navigation.zoomStepWheel,
+        scrollStepDp = state.prefs.navigation.scrollStepDp,
+        host = state.dialHost(),
+    )
+    tablet.dialHud.show(reading)
+    return true
+}
 
 internal fun selectionBarFor(state: DesktopShellState, tab: DesktopTab): SelectionBarUi {
     val onlyHighlighters = com.mobixournal.desktop.sheet.selectionIsHighlighterOnly(tab)

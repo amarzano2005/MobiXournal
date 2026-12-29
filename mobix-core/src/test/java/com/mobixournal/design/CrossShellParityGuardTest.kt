@@ -71,6 +71,7 @@ class CrossShellParityGuardTest {
         "HAND" to setOf("HAND"),
         "SELECT" to setOf("MARQUEE"),
         "LASSO_SELECT" to setOf("LASSO"),
+        "BG_SELECT" to setOf("BG_SELECT"),
         "TEXT_SELECT" to setOf("PDF_TEXT_SELECT"),
         "TEXT" to setOf("TEXT"),
         "TEXIMAGE" to setOf("MATH"),
@@ -79,6 +80,7 @@ class CrossShellParityGuardTest {
         "SPLINE" to setOf("SPLINE"),
         "ARROW" to setOf("ARROW"),
         "DOUBLE_ARROW" to setOf("DOUBLE_ARROW"),
+        "DIMENSION" to setOf("DIMENSION"),
         "COORDINATE_AXIS" to setOf("AXES"),
         "RECTANGLE" to setOf("RECTANGLE"),
         "ELLIPSE" to setOf("ELLIPSE"),
@@ -132,8 +134,6 @@ class CrossShellParityGuardTest {
      */
     private val declaredToolGaps: Map<String, String> = mapOf(
         "IMAGE" to "the window inserts an image with the **Insert image** strip command (`StripItems.kt`), not a tool mode",
-        "DIMENSION" to "no dimension arrow on the window: `ShapeKind.DIMENSION` is shared core geometry, but the window has no tool that places one",
-        "BG_SELECT" to "selecting a PDF or image background to flatten is a tablet mode; the window's marquee picks elements, not a background",
     )
 
     /**

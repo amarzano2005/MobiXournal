@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "desktop-beautify-parity-and-guard-cleanup"
+title = "Fix Desktop beautify settings parity, BG_SELECT/DIMENSION guard maps, and 100-line helper splits"
+description = "Synced DesktopTab.shapeSnapToGrid, shapeRecognitionSensitivity, and shapeDefaultAspectLock from DesktopWorkspace.kt via syncShapePrefs() and passed them into SelectionBeautifier.beautify() in DesktopSelectionCommands.kt. Moved BG_SELECT and DIMENSION from declaredToolGaps to sharedToolEquivalents in CrossShellParityGuardTest.kt and updated DesktopSelectionTest.kt to expect [MARQUEE, LASSO, BG_SELECT]. Ran the real com.mobixournal.guards.SourceStructureTest package and extracted openMathEditor/beautifySelectionWithToast (SelectionActionAnchor.kt), drawDimmedHeldConsumed/draftOutlinePinsOf (PageCanvasOverlay.kt), and handleDialWheel (DesktopWorkspace.kt) so every function is strictly <= 100 lines. Verified CrossShellParityGuardTest, SourceStructureTest, DocsGuardTest, DesktopSelectionTest, DesktopSelectionBarTest, DesktopShapeRecognitionTest, and :desktop:createDistributable."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "parity: Desktop beautifySelection now reads live snapToGrid, recognitionSensitivity, and defaultAspectLock matching Android; tests: CrossShellParityGuardTest, com.mobixournal.guards.SourceStructureTest, com.mobixournal.guards.DocsGuardTest, DesktopSelectionTest, DesktopSelectionBarTest, and DesktopShapeRecognitionTest all pass"
+
+[[task]]
 id = "shape-recognition-local-per-class-calibration"
 title = "Add optional local per-class shape recognition calibration and reset row"
 description = "Created mobix-core ShapeCalibration.kt with local integer accepted/rejected counters per FigureKind, smooth tanh monotonic damping clamped to 0.75..1.25, compact encode/decode, and immediate reset. Extended RecognitionContext.kt with calibration and scaleFor(kind), threaded through ShapeRecognizer, ShapeCandidates, ShapeDwell, and SelectionBeautifier. Persisted shape_calibration (AppSettings/AppSettingsPrefsIo/AppSettingsBackup) on Android and figure.shapeCalibration (DesktopSettings/FigureChoices) on Desktop, recording rejections on Keep ink or immediate 2-step undo and acceptances when proceeding to the next stroke. Added 'Local calibration' + 'Reset calibration' row inside Settings -> Figures on both shells (FiguresSection.kt / FiguresSettings.kt). Added ShapeCalibrationTest.kt; updated docs/shape-perfection-engine.md."

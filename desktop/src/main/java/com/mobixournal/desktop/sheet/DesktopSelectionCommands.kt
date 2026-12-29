@@ -470,9 +470,10 @@ internal fun beautifySelection(tab: DesktopTab, onEdited: (Int) -> Unit = {}): B
     val result = com.mobixournal.render.SelectionBeautifier.beautify(
         page = page,
         selectedRefs = sel.refs,
-        snapToGrid = false,
-        sensitivity = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
+        snapToGrid = tab.shapeSnapToGrid,
+        sensitivity = tab.shapeRecognitionSensitivity,
         zoom = tab.viewport.zoom,
+        aspectLocked = tab.shapeDefaultAspectLock,
         calibration = tab.shapeCalibration,
     )
     if (result.convertedCount == 0) {

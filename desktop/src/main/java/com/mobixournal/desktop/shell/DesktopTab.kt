@@ -107,6 +107,9 @@ class DesktopTab(
     /** Preceding layer strokes dimmed while a multi-stroke hold preview replaces them. */
     var heldConsumedRefs: Set<com.mobixournal.render.ElementRef> by mutableStateOf(emptySet())
     internal var shapeCalibration: com.mobixournal.render.ShapeCalibration = com.mobixournal.render.ShapeCalibration.EMPTY
+    internal var shapeSnapToGrid: Boolean = false
+    internal var shapeRecognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY
+    internal var shapeDefaultAspectLock: Boolean = true
     internal var onCalibrationFeedback: ((com.mobixournal.render.FigureKind, Boolean) -> Unit)? = null
     private var lastSnappedKind: com.mobixournal.render.FigureKind? = null
     private var lastSnappedStateId: Long = -1L

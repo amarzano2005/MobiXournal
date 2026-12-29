@@ -213,10 +213,7 @@ fun SelectionActionAnchor(
         canEditCircuit = caps.canEditCircuit,
         onEditCircuit = { surface?.singleSelectedCircuit()?.let { ui.openCircuitInspector(it, paneIndex) } },
         canEditMathBlock = caps.canEditMathBlock,
-        onEditMathBlock = {
-            surface?.singleSelectedMathBlock()?.let { ui.openMathBlockEditor(it, paneIndex) }
-                ?: surface?.singleSelectedTexImage()?.let { ui.openTexImageEditor(it, paneIndex) }
-        },
+        onEditMathBlock = { openMathEditor(surface, ui, paneIndex) },
         canEditText = caps.canEditText,
         onEditText = {
             if (selectedText != null && selectedTextPage != null) {
@@ -236,13 +233,7 @@ fun SelectionActionAnchor(
         aspectLocked = aspectLocked,
         onToggleAspectLock = { aspectLocked = !aspectLocked; surface?.setSelectionAspectLocked(aspectLocked) },
         canBeautify = caps.canBeautify,
-        onBeautify = {
-            if ((surface?.beautifySelection() ?: 0) == 0) {
-                android.widget.Toast.makeText(
-                    context, "No shapes recognised in selection", android.widget.Toast.LENGTH_SHORT,
-                ).show()
-            }
-        },
+        onBeautify = { beautifySelectionWithToast(surface, context) },
         modifier = modifier
             .offset { offset }
             .then(if (canvasSizePx.width > 0) Modifier.widthIn(max = frame.maxWidthDp) else Modifier)
@@ -250,6 +241,26 @@ fun SelectionActionAnchor(
             .liquidGlassSpringAnimation(origin = TransformOrigin(0.5f, 0f))
             .onSizeChanged { barSize = it },
     )
+}
+
+private fun openMathEditor(
+    surface: com.mobixournal.render.DrawingSurfaceView?,
+    ui: EditorUiState,
+    paneIndex: Int,
+) {
+    surface?.singleSelectedMathBlock()?.let { ui.openMathBlockEditor(it, paneIndex) }
+        ?: surface?.singleSelectedTexImage()?.let { ui.openTexImageEditor(it, paneIndex) }
+}
+
+private fun beautifySelectionWithToast(
+    surface: com.mobixournal.render.DrawingSurfaceView?,
+    context: android.content.Context,
+) {
+    if ((surface?.beautifySelection() ?: 0) == 0) {
+        android.widget.Toast.makeText(
+            context, "No shapes recognised in selection", android.widget.Toast.LENGTH_SHORT,
+        ).show()
+    }
 }
 
 /**
