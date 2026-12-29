@@ -4,8 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -109,24 +112,75 @@ fun MobixColorPopoverContent(
             onClear = onClear,
             onDismiss = onDismiss,
         )
-        if (spec.allowOpacity && current != null) {
-            PopoverOpacitySlider(current, activeAlpha, dark) { nextAlpha ->
-                onPick(ColorPickerRules.withAlphaByte(current, nextAlpha))
+        if (spec.allowOpacity) {
+            PopoverOpacitySlider(
+                argb = current ?: PenPalette.BLACK,
+                alphaByte = activeAlpha,
+                enabled = current != null,
+                dark = dark,
+            ) { nextAlpha ->
+                val base = current ?: return@PopoverOpacitySlider
+                onPick(ColorPickerRules.withAlphaByte(base, nextAlpha))
             }
         }
         if (spec.allowLineStyle && onPickLineStyle != null) {
             LineStyleGlyphRow(
                 lineStyle = lineStyle,
-                onLineStyle = { style -> onPickLineStyle(style); onDismiss() },
+                onLineStyle = { style ->
+                    onPickLineStyle(style)
+                    if (!spec.allowOpacity) onDismiss()
+                },
                 equalWidth = true,
             )
         }
-        if (host != null) {
+        val showDone = spec.allowOpacity || (spec.allowLineStyle && onPickLineStyle != null)
+        if (host != null || showDone) {
+            PopoverFooter(showHint = host != null, showDone = showDone, onDismiss = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun PopoverFooter(showHint: Boolean, showDone: Boolean, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showHint) {
             Text(
-                "Long-press swatch to edit or remove",
+                "Long-press swatch to edit",
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        if (showDone) {
+            Spacer(Modifier.width(8.dp))
+            val doneShape = RoundedCornerShape(8.dp)
+            Box(
+                modifier = Modifier
+                    .height(28.dp)
+                    .clip(doneShape)
+                    .background(scheme.primaryContainer)
+                    .glassControlBorder(doneShape, selected = true)
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Done",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.primary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -160,7 +214,7 @@ private fun PopoverSwatchGrid(
                 onClick = {
                     val out = if (spec.allowOpacity) ColorPickerRules.withAlphaByte(swatch, activeAlpha) else swatch
                     onPick(out)
-                    onDismiss()
+                    if (!spec.allowOpacity && !spec.allowLineStyle) onDismiss()
                 },
                 onLongClick = host?.let { h ->
                     {
@@ -370,27 +424,79 @@ private fun ClearSwatchCircle(selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PopoverOpacitySlider(argb: Int, alphaByte: Int, dark: Boolean, onChange: (Int) -> Unit) {
+private fun PopoverOpacitySlider(argb: Int, alphaByte: Int, enabled: Boolean, dark: Boolean, onChange: (Int) -> Unit) {
     val latest by rememberUpdatedState(onChange)
     val base = Color(argb or 0xFF000000.toInt())
-    val pct = ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100)
+    val pct = if (enabled) ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100) else 0
     val ring = ModernTheme.hairlineBorder(dark)
+    val trackAlpha = if (enabled) 1f else 0.35f
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Opacity", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Opacity",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.55f),
+        )
         Canvas(
             Modifier
                 .weight(1f)
-                .height(14.dp)
-                .clip(CircleShape)
-                .border(1.dp, ring, CircleShape)
-                .pointerInput(Unit) { detectTapGestures { p -> latest(((p.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } }
-                .pointerInput(Unit) { detectDragGestures { c, _ -> c.consume(); latest(((c.position.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } },
+                .height(24.dp)
+                .pointerInput(enabled) {
+                    if (!enabled) return@pointerInput
+                    fun emitAt(x: Float) {
+                        val w = size.width.coerceAtLeast(1)
+                        latest(((x / w).coerceIn(0.05f, 1f) * 255f).roundToInt())
+                    }
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        emitAt(down.position.x)
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change != null && change.pressed) {
+                                change.consume()
+                                emitAt(change.position.x)
+                            }
+                        } while (event.changes.any { it.id == down.id && it.pressed })
+                    }
+                },
         ) {
-            drawRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base)))
-            val x = (alphaByte / 255f) * size.width
-            drawCircle(Color.White, radius = size.height / 2f - 1.5.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(2.dp.toPx()))
-            drawCircle(Color.Black.copy(alpha = 0.5f), radius = size.height / 2f - 0.5.dp.toPx(), center = Offset(x, size.height / 2f), style = Stroke(1.dp.toPx()))
+            val barHeight = 10.dp.toPx()
+            val barTop = (size.height - barHeight) / 2f
+            val corner = CornerRadius(barHeight / 2f, barHeight / 2f)
+            drawRoundRect(
+                color = ring.copy(alpha = 0.25f * trackAlpha),
+                topLeft = Offset(0f, barTop),
+                size = Size(size.width, barHeight),
+                cornerRadius = corner,
+            )
+            drawRoundRect(
+                brush = Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base.copy(alpha = trackAlpha))),
+                topLeft = Offset(0f, barTop),
+                size = Size(size.width, barHeight),
+                cornerRadius = corner,
+            )
+            drawRoundRect(
+                color = ring.copy(alpha = trackAlpha),
+                topLeft = Offset(0f, barTop),
+                size = Size(size.width, barHeight),
+                cornerRadius = corner,
+                style = Stroke(1.dp.toPx()),
+            )
+            if (enabled) {
+                val r = 7.dp.toPx()
+                val usable = (size.width - r * 2f).coerceAtLeast(1f)
+                val x = r + (alphaByte / 255f).coerceIn(0.05f, 1f) * usable
+                val cy = size.height / 2f
+                drawCircle(Color.White, radius = r, center = Offset(x, cy))
+                drawCircle(Color.Black.copy(alpha = 0.5f), radius = r, center = Offset(x, cy), style = Stroke(1.2.dp.toPx()))
+            }
         }
-        Text("$pct%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            if (enabled) "$pct%" else "—",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.width(34.dp),
+        )
     }
 }

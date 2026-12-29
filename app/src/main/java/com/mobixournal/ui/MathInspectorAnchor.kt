@@ -13,12 +13,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.Functions
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +44,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -276,7 +287,11 @@ private fun MathInspectorPanelBox(
             if (tabIdx == 0) {
                 MathAnchorSourceTab(current, flavor, useSystemIme, onSwitchFlavor, onConvert, onValueChange, onTapField)
             } else {
-                MathAppearanceTab(color, bg, align, fontSize, current.text, flavor, bounds, onPickColor, onPickBackground, onPickAlign, onPickFontSize, onFitBox)
+                MathAppearanceTab(
+                    color, bg, align, fontSize, current.text, flavor, bounds, showFitBox = true,
+                    onPickColor = onPickColor, onPickBackground = onPickBackground,
+                    onPickAlign = onPickAlign, onPickFontSize = onPickFontSize, onFitBox = onFitBox,
+                )
             }
         }
     }
@@ -294,21 +309,83 @@ private fun MathAnchorSourceTab(
 ) {
     var cat by remember { mutableStateOf(MathSnippetCategory.CALC) }
     val diagnostics = remember(value.text, flavor) { MathDiagnostics.analyze(value.text, flavor) }
-    val clipboard = LocalClipboardManager.current
     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            InspectorChip("LaTeX", flavor == MathFlavor.LATEX, { onSwitchFlavor(MathFlavor.LATEX) })
-            InspectorChip("Typst", flavor == MathFlavor.TYPST, { onSwitchFlavor(MathFlavor.TYPST) })
-            Spacer(Modifier.weight(1f))
-            InspectorChip(if (flavor == MathFlavor.LATEX) "⇄ Typst" else "⇄ LaTeX", false, onConvert)
-            InspectorChip("Copy", false, { clipboard.setText(AnnotatedString(value.text)) })
-        }
+        MathSourceHeaderRow(flavor = flavor, source = value.text, onSwitchFlavor = onSwitchFlavor, onConvert = onConvert)
         MathHighlightedSourceField(value, flavor, diagnostics, useSystemIme, onValueChange, onTapField)
         diagnostics.firstOrNull()?.let { MathDiagnosticRow(it) { fix ->
             val (fixed, cursor) = applyMathQuickFix(value.text, fix)
             onValueChange(TextFieldValue(fixed, TextRange(cursor)))
         } }
         LatexPalette(cat, flavor, { cat = it }, { snip -> onValueChange(insertMathSnippetInto(value, snip, flavor)) })
+    }
+}
+
+@Composable
+internal fun MathSourceHeaderRow(
+    flavor: MathFlavor,
+    source: String,
+    onSwitchFlavor: (MathFlavor) -> Unit,
+    onConvert: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            InspectorChip("LaTeX", flavor == MathFlavor.LATEX, { onSwitchFlavor(MathFlavor.LATEX) })
+            InspectorChip("Typst", flavor == MathFlavor.TYPST, { onSwitchFlavor(MathFlavor.TYPST) })
+        }
+        MathSourceIconActions(flavor = flavor, source = source, onConvert = onConvert)
+    }
+}
+
+@Composable
+internal fun MathSourceIconActions(flavor: MathFlavor, source: String, onConvert: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    val scheme = MaterialTheme.colorScheme
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(1200); copied = false } }
+    val targetName = if (flavor == MathFlavor.LATEX) "Typst" else "LaTeX"
+    val shape = RoundedCornerShape(8.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(32.dp)
+                .clip(shape)
+                .background(scheme.surfaceVariant.copy(alpha = 0.28f))
+                .border(rememberGlassControlBorder(selected = false), shape)
+                .clickable(role = Role.Button, onClick = onConvert)
+                .semantics { contentDescription = "Convert to $targetName" },
+        ) {
+            Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        }
+        val canCopy = source.isNotBlank()
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(32.dp)
+                .clip(shape)
+                .background(if (copied) scheme.primaryContainer else scheme.surfaceVariant.copy(alpha = 0.28f))
+                .border(rememberGlassControlBorder(selected = copied), shape)
+                .clickable(enabled = canCopy, role = Role.Button) {
+                    clipboard.setText(AnnotatedString(source))
+                    copied = true
+                }
+                .semantics { contentDescription = if (copied) "Copied" else "Copy source" },
+        ) {
+            Icon(
+                imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                contentDescription = null,
+                tint = when {
+                    copied -> scheme.primary
+                    !canCopy -> scheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    else -> scheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(15.dp),
+            )
+        }
     }
 }
 
@@ -388,40 +465,114 @@ internal fun MathAppearanceTab(
     source: String,
     flavor: MathFlavor,
     bounds: Bounds,
+    showFitBox: Boolean = false,
     onPickColor: (Int) -> Unit,
     onPickBackground: (Int?) -> Unit,
     onPickAlign: (MathAlign) -> Unit,
     onPickFontSize: (Double?) -> Unit,
     onFitBox: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     var fitHint by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            InspectorColorSlot(current = color, label = "Ink", variant = ColorSlotVariant.CompactChip, spec = ColorSlotSpec.PEN_INK, onPick = onPickColor)
-            InspectorColorSlot(
-                current = backgroundColor, label = "Box fill", variant = ColorSlotVariant.CompactChip,
-                spec = ColorSlotSpec.SHAPE_FILL, onClear = { onPickBackground(null) }, onPick = { onPickBackground(it) },
-            )
-            Spacer(Modifier.weight(1f))
-            InspectorChip(fitHint ?: "Fit box", false, {
-                val fitted = fitMathBox(bounds, source, flavor)
-                fitHint = "${fitted.width.roundToInt()}×${fitted.height.roundToInt()}"
-                onFitBox()
-            })
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (opt in MathAlign.entries) {
-                InspectorChip(when (opt) { MathAlign.LEFT -> "L"; MathAlign.CENTER -> "C"; MathAlign.RIGHT -> "R" }, align == opt, { onPickAlign(opt) })
+    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Ink", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                InspectorColorSlot(
+                    current = color,
+                    variant = ColorSlotVariant.Well,
+                    spec = ColorSlotSpec.PEN_INK,
+                    onPick = onPickColor,
+                )
             }
-            Spacer(Modifier.weight(1f))
-            if (fontSizePt == null) {
-                InspectorChip("Size: Auto", false, { onPickFontSize(16.0) })
-            } else {
-                InspectorChip("−", false, { onPickFontSize((fontSizePt - 2.0).coerceAtLeast(6.0)) })
-                Text("${fontSizePt.roundToInt()} pt", style = MaterialTheme.typography.labelMedium)
-                InspectorChip("+", false, { onPickFontSize((fontSizePt + 2.0).coerceAtMost(96.0)) })
-                Spacer(Modifier.width(2.dp))
-                InspectorChip("Auto", false, { onPickFontSize(null) })
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Box fill", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                InspectorColorSlot(
+                    current = backgroundColor,
+                    variant = ColorSlotVariant.Well,
+                    spec = ColorSlotSpec.SHAPE_FILL,
+                    onClear = { onPickBackground(null) },
+                    onPick = { onPickBackground(it) },
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Align", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                MathAlignIconRow(align = align, onPickAlign = onPickAlign)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Size", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                if (fontSizePt == null) {
+                    InspectorChip("Auto", false, { onPickFontSize(16.0) })
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        InspectorChip("−", false, { onPickFontSize((fontSizePt - 2.0).coerceAtLeast(6.0)) })
+                        Text("${fontSizePt.roundToInt()} pt", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
+                        InspectorChip("+", false, { onPickFontSize((fontSizePt + 2.0).coerceAtMost(96.0)) })
+                        Spacer(Modifier.width(2.dp))
+                        InspectorChip("Auto", false, { onPickFontSize(null) })
+                    }
+                }
+            }
+        }
+        if (showFitBox) {
+            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Box", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    Text(
+                        fitHint ?: "${bounds.width.roundToInt()} × ${bounds.height.roundToInt()} pt",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurface,
+                    )
+                }
+                InspectorChip("Fit to formula", false, onClick = {
+                    val fitted = fitMathBox(bounds, source, flavor)
+                    fitHint = "${fitted.width.roundToInt()} × ${fitted.height.roundToInt()} pt"
+                    onFitBox()
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun MathAlignIconRow(align: MathAlign, onPickAlign: (MathAlign) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(scheme.surfaceVariant.copy(alpha = 0.28f))
+            .border(rememberGlassControlBorder(selected = false), shape)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (opt in MathAlign.entries) {
+            val active = align == opt
+            val (icon, tip) = when (opt) {
+                MathAlign.LEFT -> Icons.AutoMirrored.Outlined.FormatAlignLeft to "Align left"
+                MathAlign.CENTER -> Icons.Outlined.FormatAlignCenter to "Align center"
+                MathAlign.RIGHT -> Icons.AutoMirrored.Outlined.FormatAlignRight to "Align right"
+            }
+            val itemShape = RoundedCornerShape(6.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(itemShape)
+                    .background(if (active) scheme.primaryContainer else Color.Transparent)
+                    .clickable(role = Role.Tab) { onPickAlign(opt) }
+                    .semantics { contentDescription = tip },
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (active) scheme.primary else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

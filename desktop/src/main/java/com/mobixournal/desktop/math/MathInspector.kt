@@ -50,8 +50,9 @@ import com.mobixournal.desktop.tools.DesktopButtonVariant
 import com.mobixournal.desktop.tools.DesktopDialogFrame
 import com.mobixournal.desktop.tools.DesktopTooltipBox
 import com.mobixournal.desktop.tools.DialogWidth
-import com.mobixournal.desktop.tools.InspectorCompactColorTrigger
+import com.mobixournal.desktop.tools.InspectorColorWell
 import com.mobixournal.desktop.tools.InspectorNumericWell
+import com.mobixournal.desktop.tools.InspectorPair
 import com.mobixournal.desktop.tools.InspectorTonalButton
 import com.mobixournal.desktop.tools.InspectorTonalSegment
 import com.mobixournal.desktop.tools.LocalInspectorPalette
@@ -210,8 +211,10 @@ internal fun MathQuestion(pending: PendingPlacement, onConfirm: () -> Unit) {
             backgroundColorArgb = pending.mathBackgroundColor,
         )
     }
-    SectionCard(title = "Source", trailing = { MathFlavorSegment(flavor, ::switchFlavor) }) {
-        MathSourceActionsRow(flavor = flavor, source = current.text, onConvert = ::convertFlavor)
+    SectionCard(
+        title = "Source",
+        trailing = { MathSourceHeaderTrailing(flavor, current.text, ::switchFlavor, ::convertFlavor) },
+    ) {
         MathSourceEditor(
             value = current,
             flavor = flavor,
@@ -233,7 +236,9 @@ internal fun MathQuestion(pending: PendingPlacement, onConfirm: () -> Unit) {
         backgroundColor = pending.mathBackgroundColor,
         align = pending.mathAlign,
         fontSizePt = pending.mathFontSizePt,
+        bounds = pending.mathBounds,
         fitHint = fitHint,
+        showFitBox = false,
         onPickColor = { pending.setMathColour(it) },
         onPickBackground = { pending.mathBackgroundColor = it },
         onPickAlign = { pending.mathAlign = it },
@@ -358,8 +363,10 @@ private fun MathBodySections(
             align = data.align, fontSizePt = data.fontSizePt, backgroundColorArgb = data.backgroundColor,
         )
     }
-    SectionCard(title = "Source", trailing = { MathFlavorSegment(flavor, onSwitchFlavor) }) {
-        MathSourceActionsRow(flavor = flavor, source = current.text, onConvert = onConvert)
+    SectionCard(
+        title = "Source",
+        trailing = { MathSourceHeaderTrailing(flavor, current.text, onSwitchFlavor, onConvert) },
+    ) {
         MathSourceEditor(
             value = current, flavor = flavor, diagnostics = diagnostics, height = MATH_SOURCE_HEIGHT,
             onValueChange = onValueChange, onBlur = onCommitNow, onSubmit = onCommitNow,
@@ -371,7 +378,7 @@ private fun MathBodySections(
     }
     MathAppearanceSection(
         color = data.color, backgroundColor = data.backgroundColor, align = data.align,
-        fontSizePt = data.fontSizePt, fitHint = fitHint,
+        fontSizePt = data.fontSizePt, bounds = data.bounds, fitHint = fitHint, showFitBox = true,
         onPickColor = { commit(data.apply(current.text.ifBlank { data.source }, flavor, it, data.align, data.fontSizePt, data.backgroundColor, data.bounds)) },
         onPickBackground = { commit(data.apply(current.text.ifBlank { data.source }, flavor, data.color, data.align, data.fontSizePt, it, data.bounds)) },
         onPickAlign = { commit(data.apply(current.text.ifBlank { data.source }, flavor, data.color, it, data.fontSizePt, data.backgroundColor, data.bounds)) },
@@ -385,15 +392,67 @@ private fun MathBodySections(
 }
 
 @Composable
-internal fun MathSourceActionsRow(flavor: MathFlavor, source: String, onConvert: () -> Unit) {
+internal fun MathSourceHeaderTrailing(
+    flavor: MathFlavor,
+    source: String,
+    onSwitchFlavor: (MathFlavor) -> Unit,
+    onConvert: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        MathFlavorSegment(flavor, onSwitchFlavor)
+        MathSourceInlineIconActions(flavor = flavor, source = source, onConvert = onConvert)
+    }
+}
+
+@Composable
+internal fun MathSourceInlineIconActions(flavor: MathFlavor, source: String, onConvert: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(1200); copied = false } }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        val targetName = if (flavor == MathFlavor.LATEX) "Typst" else "LaTeX"
-        InspectorTonalButton("⇄ $targetName", onClick = onConvert)
-        InspectorTonalButton(if (copied) "Copied" else "Copy", enabled = source.isNotBlank()) {
-            copyToClipboard(source)
-            copied = true
+    val targetName = if (flavor == MathFlavor.LATEX) "Typst" else "LaTeX"
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        MathHeaderGlyphButton(
+            glyph = DesktopChromeGlyph.SWAP_HORIZ,
+            tooltip = "Convert to $targetName",
+            onClick = onConvert,
+        )
+        MathHeaderGlyphButton(
+            glyph = if (copied) DesktopChromeGlyph.CHECK else DesktopChromeGlyph.COPY,
+            tooltip = if (copied) "Copied" else "Copy source",
+            enabled = source.isNotBlank(),
+            tint = if (copied) DesktopTheme.accent else null,
+            onClick = { copyToClipboard(source); copied = true },
+        )
+    }
+}
+
+@Composable
+private fun MathHeaderGlyphButton(
+    glyph: DesktopChromeGlyph,
+    tooltip: String,
+    enabled: Boolean = true,
+    tint: Color? = null,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val iconColor = when {
+        tint != null -> tint
+        !enabled -> DesktopTheme.inkMuted.copy(alpha = 0.4f)
+        hovered -> DesktopTheme.ink
+        else -> DesktopTheme.inkMuted
+    }
+    DesktopTooltipBox(tooltip) {
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(DesktopTheme.controlShape)
+                .background(if (hovered && enabled) DesktopTheme.hoverSlot else DesktopTheme.inspectorWell)
+                .border(1.dp, if (hovered && enabled) DesktopTheme.inspectorWellHoverBorder else Color.Transparent, DesktopTheme.controlShape)
+                .clickable(interactionSource = interactions, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = tooltip },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(12.dp)) { drawDesktopChromeGlyph(glyph, iconColor) }
         }
     }
 }
@@ -404,7 +463,9 @@ internal fun MathAppearanceSection(
     backgroundColor: Int?,
     align: MathAlign,
     fontSizePt: Double?,
+    bounds: Bounds,
     fitHint: String?,
+    showFitBox: Boolean,
     onPickColor: (Int) -> Unit,
     onPickBackground: (Int?) -> Unit,
     onPickAlign: (MathAlign) -> Unit,
@@ -412,42 +473,104 @@ internal fun MathAppearanceSection(
     onFitBox: () -> Unit,
 ) {
     SectionCard("Appearance") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            InspectorCompactColorTrigger(current = color, onPick = onPickColor)
-            Spacer(Modifier.weight(1f))
-            InspectorTonalButton(fitHint ?: "Fit box", onClick = onFitBox)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Box fill", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
-            Box(Modifier.weight(1f)) {
-                com.mobixournal.desktop.tools.InspectorColorWell(
-                    current = backgroundColor ?: 0x00000000,
-                    spec = ColorSlotSpec.SHAPE_FILL,
-                    onClear = { onPickBackground(null) },
-                    onPick = { picked -> onPickBackground(picked) },
-                )
+        InspectorPair(
+            left = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Ink", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                    InspectorColorWell(current = color, spec = ColorSlotSpec.PEN_INK, onPick = onPickColor)
+                }
+            },
+            right = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Box fill", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                    InspectorColorWell(
+                        current = backgroundColor,
+                        showNone = true,
+                        spec = ColorSlotSpec.SHAPE_FILL,
+                        onClear = { onPickBackground(null) },
+                        onPick = { picked -> onPickBackground(picked) },
+                    )
+                }
+            },
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Align", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                MathAlignSegment(selected = align, onSelect = onPickAlign)
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(92.dp)) {
-                InspectorTonalSegment(
-                    options = MathAlign.entries,
-                    selected = align,
-                    optionLabel = { when (it) { MathAlign.LEFT -> "L"; MathAlign.CENTER -> "C"; MathAlign.RIGHT -> "R" } },
-                    compact = true,
-                    onSelect = onPickAlign,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            if (fontSizePt == null) {
-                InspectorTonalButton("Size: Auto") { onPickFontSize(16.0) }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(74.dp)) {
-                        InspectorNumericWell("pt", fontSizePt, step = 1.0, min = 6.0, max = 96.0) { onPickFontSize(it) }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Size", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                if (fontSizePt == null) {
+                    InspectorTonalButton("Auto") { onPickFontSize(16.0) }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(72.dp)) {
+                            InspectorNumericWell("pt", fontSizePt, step = 1.0, min = 6.0, max = 96.0) { onPickFontSize(it) }
+                        }
+                        InspectorTonalButton("Auto") { onPickFontSize(null) }
                     }
-                    InspectorTonalButton("Auto") { onPickFontSize(null) }
+                }
+            }
+        }
+        if (showFitBox) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopTheme.seam))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Box", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+                    Text(
+                        fitHint ?: "${bounds.width.roundToInt()} × ${bounds.height.roundToInt()} pt",
+                        color = DesktopTheme.inkSecondary,
+                        style = DesktopTheme.numeric,
+                    )
+                }
+                InspectorTonalButton("Fit to formula", onClick = onFitBox)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MathAlignSegment(selected: MathAlign, onSelect: (MathAlign) -> Unit) {
+    Row(
+        Modifier
+            .height(26.dp)
+            .clip(DesktopTheme.controlShape)
+            .background(DesktopTheme.inspectorWell, DesktopTheme.controlShape)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (option in MathAlign.entries) {
+            val active = option == selected
+            val interactions = remember(option) { MutableInteractionSource() }
+            val hovered by interactions.collectIsHoveredAsState()
+            val (glyph, tip) = when (option) {
+                MathAlign.LEFT -> DesktopChromeGlyph.ALIGN_LEFT to "Align left"
+                MathAlign.CENTER -> DesktopChromeGlyph.ALIGN_H_CENTRE to "Align center"
+                MathAlign.RIGHT -> DesktopChromeGlyph.ALIGN_RIGHT to "Align right"
+            }
+            DesktopTooltipBox(tip) {
+                Box(
+                    Modifier
+                        .width(28.dp)
+                        .height(22.dp)
+                        .clip(DesktopTheme.controlShape)
+                        .background(if (active) DesktopTheme.controlHover else Color.Transparent, DesktopTheme.controlShape)
+                        .clickable(interactionSource = interactions, indication = null, role = Role.Tab) { onSelect(option) }
+                        .semantics { contentDescription = tip },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(13.dp)) {
+                        drawDesktopChromeGlyph(glyph, if (active || hovered) DesktopTheme.ink else DesktopTheme.inkMuted)
+                    }
                 }
             }
         }
@@ -456,7 +579,7 @@ internal fun MathAppearanceSection(
 
 @Composable
 internal fun MathFlavorSegment(selected: MathFlavor, onSelect: (MathFlavor) -> Unit) {
-    Box(Modifier.width(108.dp)) {
+    Box(Modifier.width(96.dp)) {
         InspectorTonalSegment(
             options = listOf(MathFlavor.LATEX, MathFlavor.TYPST),
             selected = selected,
@@ -510,9 +633,10 @@ private fun SnippetKey(snip: MathSnippet, flavor: MathFlavor, modifier: Modifier
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val tip = if (snip.description.isNotBlank()) "${snip.description} — ${snip.template(flavor)}" else snip.template(flavor)
-    DesktopTooltipBox(tip) {
+    DesktopTooltipBox(tip, modifier = modifier) {
         Box(
-            modifier
+            Modifier
+                .fillMaxWidth()
                 .height(26.dp)
                 .clip(DesktopTheme.controlShape)
                 .background(if (hovered) DesktopTheme.hoverSlot else DesktopTheme.control)

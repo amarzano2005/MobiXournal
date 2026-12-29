@@ -4,8 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -37,10 +37,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -143,6 +145,7 @@ internal fun InspectorColorWell(
             )
         }
         if (open) {
+            val stayOpen = spec.allowOpacity || lineStyle != null
             InspectorPalettePopover(
                 current = current,
                 showNone = showNone,
@@ -151,7 +154,10 @@ internal fun InspectorColorWell(
                 spec = spec,
                 lineStyle = lineStyle,
                 onPickLineStyle = onPickLineStyle,
-                onPick = { picked -> onPick(picked); open = false },
+                onPick = { picked ->
+                    onPick(picked)
+                    if (!stayOpen) open = false
+                },
                 onDismiss = { guard.closed(Unit); open = false },
             )
         }
@@ -206,6 +212,7 @@ internal fun InspectorEquationDot(
             )
         }
         if (open) {
+            val stayOpen = lineStyle != null
             InspectorPalettePopover(
                 current = colour,
                 showNone = false,
@@ -214,7 +221,10 @@ internal fun InspectorEquationDot(
                 spec = ColorSlotSpec.STROKE_WITH_STYLE,
                 lineStyle = lineStyle,
                 onPickLineStyle = onPickLineStyle,
-                onPick = { picked -> onPickColour(picked); open = false },
+                onPick = { picked ->
+                    onPickColour(picked)
+                    if (!stayOpen) open = false
+                },
                 onDismiss = { guard.closed(Unit); open = false },
             )
         }
@@ -325,13 +335,7 @@ internal fun InspectorPalettePopoverContent(
     onDismiss: () -> Unit,
 ) {
     val activeAlpha = current?.let { (it ushr 24) and 0xFF }?.takeIf { it in 1..255 } ?: spec.defaultAlpha
-    Column(
-        Modifier
-            .glassSurface()
-            .width(236.dp)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Column(Modifier.glassSurface().width(236.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showHeader) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Your palette", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
@@ -351,9 +355,9 @@ internal fun InspectorPalettePopoverContent(
                 onPick(out)
             },
         )
-        if (spec.allowOpacity && current != null) {
-            InlineOpacitySlider(current, activeAlpha) { nextAlpha ->
-                onPick(ColorPickerRules.withAlphaByte(current, nextAlpha))
+        if (spec.allowOpacity) {
+            InlineOpacitySlider(current ?: PenPalette.BLACK, activeAlpha, current != null) { nextAlpha ->
+                current?.let { onPick(ColorPickerRules.withAlphaByte(it, nextAlpha)) }
             }
         }
         if (lineStyle != null && onPickLineStyle != null) {
@@ -371,36 +375,57 @@ internal fun InspectorPalettePopoverContent(
                     }
                 },
                 compact = true,
-                onSelect = { onPickLineStyle(it); onDismiss() },
+                onSelect = { onPickLineStyle(it); if (!spec.allowOpacity) onDismiss() },
             )
         }
-        if (onEditSwatch != null) {
-            Text("Right-click swatch to edit", color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow)
+        val showDone = spec.allowOpacity || (lineStyle != null && onPickLineStyle != null)
+        if (onEditSwatch != null || showDone) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                if (onEditSwatch != null) Text("Right-click swatch to edit", color = DesktopTheme.inkMuted, style = DesktopTheme.eyebrow, modifier = Modifier.weight(1f))
+                else Spacer(Modifier.weight(1f))
+                if (showDone) {
+                    Spacer(Modifier.width(8.dp))
+                    InspectorTonalButton("Done", onClick = onDismiss)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun InlineOpacitySlider(argb: Int, alphaByte: Int, onChange: (Int) -> Unit) {
-    val pct = ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100)
+private fun InlineOpacitySlider(argb: Int, alphaByte: Int, enabled: Boolean, onChange: (Int) -> Unit) {
+    val latestOnChange by rememberUpdatedState(onChange)
+    val pct = if (enabled) ((alphaByte / 255f) * 100f).roundToInt().coerceIn(5, 100) else 0
     val base = Color(argb or 0xFF000000.toInt())
+    val trackAlpha = if (enabled) 1f else 0.35f
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Opacity", color = DesktopTheme.inkMuted, style = DesktopTheme.label)
+        Text("Opacity", color = DesktopTheme.inkMuted.copy(alpha = if (enabled) 1f else 0.55f), style = DesktopTheme.label)
         Canvas(
-            Modifier
-                .weight(1f)
-                .height(10.dp)
-                .clip(DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.hairline, DesktopTheme.controlShape)
-                .pointerInput(Unit) { detectTapGestures { at -> onChange(((at.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } }
-                .pointerInput(Unit) { detectDragGestures { change, _ -> onChange(((change.position.x / size.width).coerceIn(0.05f, 1f) * 255f).roundToInt()) } },
+            Modifier.weight(1f).height(18.dp).pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                fun emitAt(x: Float) = latestOnChange(((x / size.width.coerceAtLeast(1)).coerceIn(0.05f, 1f) * 255f).roundToInt())
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume(); emitAt(down.position.x)
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change != null && change.pressed) { change.consume(); emitAt(change.position.x) }
+                    } while (event.changes.any { it.id == down.id && it.pressed })
+                }
+            },
         ) {
-            drawRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base)))
-            val xPos = (alphaByte / 255f) * size.width
-            drawLine(Color.White, Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 2.5f)
-            drawLine(Color.Black.copy(alpha = 0.6f), Offset(xPos, 0f), Offset(xPos, size.height), strokeWidth = 1f)
+            val barH = 8.dp.toPx(); val top = (size.height - barH) / 2f; val corner = CornerRadius(barH / 2f, barH / 2f)
+            drawRoundRect(Color(0xFF888888).copy(alpha = 0.22f * trackAlpha), Offset(0f, top), Size(size.width, barH), corner)
+            drawRoundRect(Brush.horizontalGradient(listOf(base.copy(alpha = 0f), base.copy(alpha = trackAlpha))), Offset(0f, top), Size(size.width, barH), corner)
+            drawRoundRect(DesktopTheme.hairline.copy(alpha = trackAlpha), Offset(0f, top), Size(size.width, barH), corner, Stroke(1.dp.toPx()))
+            if (enabled) {
+                val r = 6.dp.toPx(); val x = r + (alphaByte / 255f).coerceIn(0.05f, 1f) * (size.width - r * 2f).coerceAtLeast(1f)
+                drawCircle(Color.White, r, Offset(x, size.height / 2f))
+                drawCircle(Color.Black.copy(alpha = 0.55f), r, Offset(x, size.height / 2f), style = Stroke(1.dp.toPx()))
+            }
         }
-        Text("$pct%", color = DesktopTheme.ink, style = DesktopTheme.numeric, modifier = Modifier.width(32.dp))
+        Text(if (enabled) "$pct%" else "—", color = if (enabled) DesktopTheme.ink else DesktopTheme.inkMuted.copy(alpha = 0.55f), style = DesktopTheme.numeric, modifier = Modifier.width(34.dp))
     }
 }
 
@@ -464,23 +489,13 @@ internal fun InspectorCompactColorTrigger(
 private fun ColourChipSquare(colour: Int?) {
     val danger = DesktopTheme.danger
     if (colour == null) {
-        Box(
-            Modifier
-                .size(13.dp)
-                .clip(DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape),
-        ) {
+        Box(Modifier.size(13.dp).clip(DesktopTheme.controlShape).border(1.dp, DesktopTheme.borderStrong, DesktopTheme.controlShape)) {
             Canvas(Modifier.fillMaxSize().padding(2.dp)) {
                 drawLine(danger, Offset(0f, size.height), Offset(size.width, 0f), strokeWidth = 1.4.dp.toPx())
             }
         }
     } else {
-        Box(
-            Modifier
-                .size(13.dp)
-                .background(Color(colour), DesktopTheme.controlShape)
-                .border(1.dp, DesktopTheme.ink.copy(alpha = 0.28f), DesktopTheme.controlShape),
-        )
+        Box(Modifier.size(13.dp).background(Color(colour), DesktopTheme.controlShape).border(1.dp, DesktopTheme.ink.copy(alpha = 0.28f), DesktopTheme.controlShape))
     }
 }
 
@@ -596,16 +611,8 @@ private fun PaletteSwatch(
                         }
                     } else Modifier,
                 )
-                .onFocusChanged {
-                    focused = it.isFocused
-                    WindowKeys.focusControl(owner, it.isFocused)
-                }
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
+                .onFocusChanged { focused = it.isFocused; WindowKeys.focusControl(owner, it.isFocused) }
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = "Colour $hex" },
         )
         DesktopTooltip(label = hex, visible = hovered)
@@ -640,21 +647,11 @@ private fun NoneSwatch(selected: Boolean, onClick: () -> Unit) {
                     focused = it.isFocused
                     WindowKeys.focusControl(owner, it.isFocused)
                 }
-                .clickable(
-                    interactionSource = interactions,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
+                .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = "No fill" },
         ) {
             Canvas(Modifier.fillMaxSize().padding(3.dp)) {
-                drawLine(
-                    color = danger,
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = 1.5.dp.toPx(),
-                )
+                drawLine(danger, Offset(0f, size.height), Offset(size.width, 0f), strokeWidth = 1.5.dp.toPx())
             }
         }
         DesktopTooltip(label = "No fill", visible = hovered)

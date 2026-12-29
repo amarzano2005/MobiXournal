@@ -15,6 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -135,6 +139,7 @@ fun BoxScope.EditorOverlays(
     DialogPresence(ui.expandedMathStudio && (ui.editingMathBlock != null || ui.editingTexImage != null)) {
         val target = rememberClosingArgument(ui.editingMathBlock ?: ui.editingTexImage) ?: return@DialogPresence
         val data = target.toAndroidMathData() ?: return@DialogPresence
+        var fittedBounds by remember(target) { mutableStateOf(data.bounds) }
         LatexDialog(
             initial = data.source,
             initialFlavor = data.flavor,
@@ -142,13 +147,18 @@ fun BoxScope.EditorOverlays(
             initialAlign = data.align,
             initialFontSizePt = data.fontSizePt,
             initialBackgroundColor = data.backgroundColor,
+            initialBounds = fittedBounds,
             title = if (data.isLegacyTex) "Formula Studio (.xopp)" else "Formula Studio",
             confirmLabel = "Save",
+            onBoundsChanged = { fittedBounds = it },
             onConfirm = {},
             onConfirmStudio = { source, flavor, color, align, fontSizePt, bgColor ->
                 val updated = applyAndroidMathData(
                     target,
-                    data.copy(source = source, flavor = flavor, color = color, align = align, fontSizePt = fontSizePt, backgroundColor = bgColor),
+                    data.copy(
+                        source = source, flavor = flavor, color = color, align = align,
+                        fontSizePt = fontSizePt, backgroundColor = bgColor, bounds = fittedBounds,
+                    ),
                 )
                 val targetSurface = ui.pane(ui.livingEditorPaneIndex).surface
                 if (target is com.mobixournal.format.model.MathBlockElement && updated is com.mobixournal.format.model.MathBlockElement) {

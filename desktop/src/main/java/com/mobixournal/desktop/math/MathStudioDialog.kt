@@ -55,6 +55,7 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
             when {
                 pending != null -> ExpandedMathDialog(
                     confirmLabel = "Place",
+                    isEditMode = false,
                     initialFlavor = pending.mathFlavor,
                     initialSource = pending.mathSource,
                     initialColor = pending.mathColor,
@@ -79,6 +80,7 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
                 )
                 liveData != null -> ExpandedMathDialog(
                     confirmLabel = "Save",
+                    isEditMode = true,
                     initialFlavor = expandState.liveFlavor ?: liveData.flavor,
                     initialSource = liveData.source,
                     initialColor = liveData.color,
@@ -106,6 +108,7 @@ internal fun MathExpandedDialogHost(state: DesktopShellState) {
 @Composable
 private fun ExpandedMathDialog(
     confirmLabel: String,
+    isEditMode: Boolean,
     initialFlavor: MathFlavor,
     initialSource: String,
     initialColor: Int,
@@ -168,7 +171,7 @@ private fun ExpandedMathDialog(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     MathFlavorSegment(flavor, ::switchFlavor)
-                    MathSourceActionsRow(flavor = flavor, source = current.text, onConvert = ::convertFlavor)
+                    MathSourceInlineIconActions(flavor = flavor, source = current.text, onConvert = ::convertFlavor)
                 }
                 MathSourceEditor(
                     value = current, flavor = flavor, diagnostics = diagnostics, height = 132.dp,
@@ -184,7 +187,8 @@ private fun ExpandedMathDialog(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MathPreview(source = current.text, flavour = flavor, inkArgb = color, align = align, fontSizePt = fontSize, backgroundColorArgb = bg, height = 180.dp)
                 MathAppearanceSection(
-                    color = color, backgroundColor = bg, align = align, fontSizePt = fontSize, fitHint = fitHint,
+                    color = color, backgroundColor = bg, align = align, fontSizePt = fontSize,
+                    bounds = bounds, fitHint = fitHint, showFitBox = isEditMode,
                     onPickColor = { color = it }, onPickBackground = { bg = it }, onPickAlign = { align = it },
                     onPickFontSize = { fontSize = it },
                     onFitBox = {

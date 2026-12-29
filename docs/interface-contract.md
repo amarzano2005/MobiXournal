@@ -193,6 +193,7 @@ Before a UI change is called done, every line is true — and `todo.py done` wil
 - [ ] text is English and an error names the next step
 - [ ] every desktop action has a documented shortcut
 - [ ] both shells agree, or the element is deliberately absent from one
+- [ ] buttons are balanced (50/50 peer pairs, content-sized single actions, no stretched buttons or label-less squares; colour popovers with opacity stay open until `Done`) per [living-editors.md](living-editors.md#control-sizing-and-proportions-contract)
 - [ ] the owning doc is updated and the guard suite is green
 - [ ] motion matches its shell: Android uses `GlassMotion` / `SectionMotion`; desktop uses `DesktopMotion` pure-alpha fade (`80 / 60 ms`) on modals/overlays and `0 ms` on controls, popups, section switches, and disclosures
 - [ ] the test that would catch its removal exists

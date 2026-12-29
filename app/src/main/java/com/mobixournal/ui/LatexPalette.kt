@@ -32,8 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
@@ -52,10 +50,10 @@ import com.mobixournal.render.MathSnippetCategory
 import com.mobixournal.render.MathSourceParser
 import com.mobixournal.render.applyMathQuickFix
 import com.mobixournal.render.convertMathSource
+import com.mobixournal.render.fitMathBox
 import com.mobixournal.render.insertMathSnippet
 import com.mobixournal.render.insertMathTemplate
 import com.mobixournal.ui.theme.FloatingDialog
-import com.mobixournal.ui.theme.GlassFilterChip
 import com.mobixournal.ui.theme.LightColors
 import com.mobixournal.ui.theme.chromeIsDark
 import com.mobixournal.ui.theme.rememberGlassControlBorder
@@ -142,12 +140,14 @@ fun LatexDialog(
     initialAlign: MathAlign = MathAlign.CENTER,
     initialFontSizePt: Double? = null,
     initialBackgroundColor: Int? = null,
+    initialBounds: Bounds? = null,
     title: String = "Formula",
     confirmLabel: String = "Place",
     onConfirm: (String) -> Unit,
     onConfirmWithFlavor: ((String, MathFlavor) -> Unit)? = null,
     onConfirmFull: ((String, MathFlavor, Int) -> Unit)? = null,
     onConfirmStudio: ((String, MathFlavor, Int, MathAlign, Double?, Int?) -> Unit)? = null,
+    onBoundsChanged: ((Bounds) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val defaultInk = initialColor ?: MaterialTheme.colorScheme.onSurface.toArgb()
@@ -156,6 +156,8 @@ fun LatexDialog(
     var align by remember { mutableStateOf(initialAlign) }
     var fontSizePt by remember { mutableStateOf(initialFontSizePt) }
     var bgColor by remember { mutableStateOf(initialBackgroundColor) }
+    var bounds by remember { mutableStateOf(initialBounds ?: Bounds(0.0, 0.0, 140.0, 44.0)) }
+    val showFitBox = initialBounds != null
     var activeCategory by remember { mutableStateOf(MathSnippetCategory.CALC) }
     var latexDraft by remember { mutableStateOf(initialDraft(initial, initialFlavor, MathFlavor.LATEX)) }
     var typstDraft by remember { mutableStateOf(initialDraft(initial, initialFlavor, MathFlavor.TYPST)) }
@@ -179,16 +181,22 @@ fun LatexDialog(
     }
     FloatingDialog(
         onDismissRequest = onDismiss,
-        title = { FormulaDialogHeader(title, flavor, ::switchFlavor) },
+        title = { FormulaDialogHeader(title, flavor, currentValue.text, ::switchFlavor, ::convertFlavor) },
         text = {
             FormulaStudioBody(
                 currentValue = currentValue, flavor = flavor, colorArgb = colorArgb,
                 align = align, fontSizePt = fontSizePt, bgColor = bgColor,
+                bounds = bounds, showFitBox = showFitBox,
                 activeCategory = activeCategory,
-                onUpdateDraft = ::updateDraft, onConvert = ::convertFlavor,
+                onUpdateDraft = ::updateDraft,
                 onSelectCategory = { activeCategory = it },
                 onPickColor = { colorArgb = it }, onPickBg = { bgColor = it },
                 onPickAlign = { align = it }, onPickFontSize = { fontSizePt = it },
+                onFitBox = {
+                    val fitted = fitMathBox(bounds, currentValue.text, flavor)
+                    bounds = fitted
+                    onBoundsChanged?.invoke(fitted)
+                },
             )
         },
         confirmButton = {
@@ -217,17 +225,18 @@ private fun FormulaStudioBody(
     align: MathAlign,
     fontSizePt: Double?,
     bgColor: Int?,
+    bounds: Bounds,
+    showFitBox: Boolean,
     activeCategory: MathSnippetCategory,
     onUpdateDraft: (TextFieldValue) -> Unit,
-    onConvert: () -> Unit,
     onSelectCategory: (MathSnippetCategory) -> Unit,
     onPickColor: (Int) -> Unit,
     onPickBg: (Int?) -> Unit,
     onPickAlign: (MathAlign) -> Unit,
     onPickFontSize: (Double?) -> Unit,
+    onFitBox: () -> Unit,
 ) {
     val diagnostics = remember(currentValue.text, flavor) { MathDiagnostics.analyze(currentValue.text, flavor) }
-    val clipboard = LocalClipboardManager.current
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Pinned outside verticalScroll so preview stays visible while editing or scrolling snippets.
         FormulaPreviewBox(currentValue.text, flavor, colorArgb, align, fontSizePt, bgColor)
@@ -235,10 +244,6 @@ private fun FormulaStudioBody(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                InspectorChip(if (flavor == MathFlavor.LATEX) "⇄ Typst" else "⇄ LaTeX", false, onConvert)
-                InspectorChip("Copy", false, { clipboard.setText(AnnotatedString(currentValue.text)) })
-            }
             MathHighlightedSourceField(currentValue, flavor, diagnostics, useSystemIme = true, onValueChange = onUpdateDraft, onTapField = {})
             MathAutocompleteStrip(currentValue.text, currentValue.selection.end, flavor, { c ->
                 val res = MathAuthoring.applyCompletion(currentValue.text, currentValue.selection.end, c, flavor)
@@ -251,25 +256,25 @@ private fun FormulaStudioBody(
             LatexPalette(activeCategory, flavor, onSelectCategory, { onUpdateDraft(insertMathSnippetInto(currentValue, it, flavor)) })
             MathAppearanceTab(
                 color = colorArgb, backgroundColor = bgColor, align = align, fontSizePt = fontSizePt,
-                source = currentValue.text, flavor = flavor, bounds = Bounds(0.0, 0.0, 140.0, 44.0),
+                source = currentValue.text, flavor = flavor, bounds = bounds, showFitBox = showFitBox,
                 onPickColor = onPickColor, onPickBackground = onPickBg,
-                onPickAlign = onPickAlign, onPickFontSize = onPickFontSize, onFitBox = {},
+                onPickAlign = onPickAlign, onPickFontSize = onPickFontSize, onFitBox = onFitBox,
             )
         }
     }
 }
 
 @Composable
-private fun FormulaDialogHeader(title: String, flavor: MathFlavor, onSwitchFlavor: (MathFlavor) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        MathFlavor.entries.forEach { option ->
-            GlassFilterChip(
-                selected = flavor == option,
-                onClick = { onSwitchFlavor(option) },
-                label = { Text(if (option == MathFlavor.TYPST) "Typst" else "LaTeX", style = MaterialTheme.typography.labelSmall) },
-            )
-        }
+private fun FormulaDialogHeader(
+    title: String,
+    flavor: MathFlavor,
+    source: String,
+    onSwitchFlavor: (MathFlavor) -> Unit,
+    onConvert: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MathSourceHeaderRow(flavor = flavor, source = source, onSwitchFlavor = onSwitchFlavor, onConvert = onConvert)
     }
 }
 

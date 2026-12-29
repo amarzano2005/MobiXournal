@@ -94,8 +94,38 @@ All six `Element.isLivingEntity` subtypes are registered in `LivingElementRegist
   outside the allowlist (note `LatexPalette.kt` is guarded directly).
 - `LivingEditorParityGuardTest` — verifies `LivingElementRegistry` covers every `LivingElementFamily`
   and `isLivingEntity`, all six anchored Android inspectors use `LivingInspectorHeader` and
-  `rememberLivingEditSession`, and both shells wire all six families.
+  `rememberLivingEditSession`, both shells wire all six families, and the control sizing / stay-open
+  popover contract holds across the math editors and colour popovers.
 - `LivingUndoSessionTest` — pins `LivingEditSession` coalescing, `Revert`, and `syncExternal`.
 - `ColorPickerContractTest` — pins `ColorPickerRules` helpers and slot specs.
 - `DesktopSelectionBarTest` & `DesktopInspectorLaneTest` — verify Rule A, Option 1, and Desktop
   single-undo coalescing plus `Revert`.
+
+## Control sizing and proportions contract
+
+Every inspector, dialog, and popover across both shells follows these layout proportions so controls
+are neither stretched full-width nor squashed into tiny squares:
+
+- **Balanced pairs vs content-sized actions:** put two peer inputs side-by-side in equal halves
+  (`InspectorPair` on Desktop; `Modifier.weight(1f)` columns on Android). Keep single action buttons
+  (such as `Fit to formula`, `Auto`, or `Done`) **content-sized** — never `fillMaxWidth()`.
+- **Header icon actions:** secondary transforms and clipboard actions (`⇄` Convert, Copy with brief
+  checkmark feedback) sit inline on the mode-switcher header row as compact square icon buttons
+  (`22 dp` Desktop, `32 dp` Android) instead of claiming a separate full-width button row.
+- **Labeled matching colour wells:** whenever two or more colour slots share a section (such as
+  `Ink` and `Box fill`), pair matching `Well` triggers under explicit field labels. Never mix
+  `CompactChip` with `Well` or pass `0x00000000` for an unset nullable colour — always pass `null` so
+  `None` renders its red-slash indicator.
+- **Tooltip weight placement (Desktop):** any `Modifier.weight(...)` applied to a cell wrapped in
+  `DesktopTooltipBox` must be passed to `DesktopTooltipBox(..., modifier = modifier)` itself, never
+  only to the inner child inside its lambda.
+- **Typographic alignment icons:** alignment pickers use standard catalogue glyphs (`ALIGN_LEFT`,
+  `ALIGN_H_CENTRE`, `ALIGN_RIGHT` on Desktop; `FormatAlignLeft`, `FormatAlignCenter`,
+  `FormatAlignRight` on Android), never single-letter `"L"` / `"C"` / `"R"` text buttons.
+- **Mode-appropriate box actions:** omit box-refit actions in Create mode (Create auto-fits on
+  placement). In Edit mode, place `Fit to formula` opposite live dimensions on a dedicated `Box` row.
+- **Stay-open colour popovers:** when `spec.allowOpacity` or a `LineStyle` switcher is active,
+  picking a swatch keeps the popover open with an inline opacity slider (`18 dp` Desktop / `24 dp`
+  Android touch target, driven by a single `awaitEachGesture` tracker and always rendered dimmed when
+  `None` to avoid height jumps) and an explicit `Done` button; picking `None` or a single-purpose
+  swatch dismisses immediately.

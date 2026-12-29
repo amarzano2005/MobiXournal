@@ -85,6 +85,43 @@ class LivingEditorParityGuardTest {
         }
     }
 
+    @Test
+    fun `control sizing and stay-open color popover contract holds`() {
+        val root = repoRoot()
+        val tooltipDirs = listOf(
+            File(root, "desktop/src/main/java/com/mobixournal/desktop/math"),
+            File(root, "desktop/src/main/java/com/mobixournal/desktop/tools"),
+        )
+        val innerModifierTrap = Regex("""DesktopTooltipBox\((?![^\n]*modifier\s*=)[^\n]*\)\s*\{\s*Box\(\s*modifier\b""")
+        for (dir in tooltipDirs) {
+            dir.listFiles { f -> f.extension == "kt" }.orEmpty().forEach { file ->
+                val text = file.readText()
+                assertTrue(
+                    "${file.name} passes weight/modifier inside DesktopTooltipBox instead of on DesktopTooltipBox itself",
+                    !innerModifierTrap.containsMatchIn(text),
+                )
+            }
+        }
+
+        val desktopMath = File(root, "desktop/src/main/java/com/mobixournal/desktop/math/MathInspector.kt").readText()
+        assertTrue("MathInspector.kt must use DesktopChromeGlyph alignment icons", desktopMath.contains("ALIGN_LEFT") && desktopMath.contains("ALIGN_H_CENTRE") && desktopMath.contains("ALIGN_RIGHT"))
+        assertTrue("MathInspector.kt must not use L/C/R alignment letters", !Regex("""MathAlign\.LEFT\s*->\s*"L"""").containsMatchIn(desktopMath))
+        assertTrue("MathInspector.kt must pass nullable backgroundColor, never 0x00000000", !desktopMath.contains("0x00000000"))
+
+        val androidMath = File(root, "app/src/main/java/com/mobixournal/ui/MathInspectorAnchor.kt").readText()
+        assertTrue("MathInspectorAnchor.kt must use typographic alignment icons", androidMath.contains("FormatAlignLeft") && androidMath.contains("FormatAlignCenter") && androidMath.contains("FormatAlignRight"))
+        assertTrue("MathInspectorAnchor.kt must not use L/C/R alignment letters", !Regex("""MathAlign\.LEFT\s*->\s*"L"""").containsMatchIn(androidMath))
+        assertTrue("MathInspectorAnchor.kt must not use CompactChip for paired Ink/Box fill slots", !androidMath.contains("ColorSlotVariant.CompactChip"))
+
+        for (rel in listOf("desktop/src/main/java/com/mobixournal/desktop/tools/InspectorColours.kt", "app/src/main/java/com/mobixournal/ui/MobixColorSlot.kt")) {
+            val text = File(root, rel).readText()
+            assertTrue("$rel must guard dismiss with spec.allowOpacity", text.contains("spec.allowOpacity"))
+            assertTrue("$rel must render Done button for stay-open popovers", text.contains("\"Done\""))
+            assertTrue("$rel must track opacity slider via awaitEachGesture", text.contains("awaitEachGesture"))
+            assertTrue("$rel must not stack detectTapGestures and detectDragGestures", !text.contains("detectDragGestures"))
+        }
+    }
+
     private fun repoRoot(): File {
         var dir: File? = File(".").absoluteFile
         while (dir != null) {
