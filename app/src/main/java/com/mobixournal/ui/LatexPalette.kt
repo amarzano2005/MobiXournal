@@ -197,7 +197,7 @@ fun LatexDialog(
     }
     FloatingDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = STUDIO_DIALOG_MAX_WIDTH_DP),
+        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = STUDIO_DIALOG_MAX_WIDTH_DP).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { FormulaDialogHeader(title, flavor, currentValue.text, ::switchFlavor, ::convertFlavor) },
         text = {

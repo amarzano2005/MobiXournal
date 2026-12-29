@@ -119,6 +119,16 @@ class LivingEditorParityGuardTest {
         val androidLatexDialog = File(root, "app/src/main/java/com/mobixournal/ui/LatexPalette.kt").readText()
         assertTrue("LatexPalette.kt must cap dialog width on tablets (usePlatformDefaultWidth = false)", androidLatexDialog.contains("usePlatformDefaultWidth = false") && androidLatexDialog.contains("widthIn(max ="))
 
+        val invertedWidthOrder = Regex("""\.fillMaxWidth\([^)]*\)\s*\.widthIn\(""")
+        for (srcRoot in listOf(File(root, "app/src/main/java"), File(root, "desktop/src/main/java"))) {
+            srcRoot.walkTopDown().filter { it.extension == "kt" }.forEach { file ->
+                assertTrue(
+                    "${file.name} calls .fillMaxWidth(...).widthIn(...), which ignores widthIn max — put .widthIn(...) first",
+                    !invertedWidthOrder.containsMatchIn(file.readText()),
+                )
+            }
+        }
+
         for (rel in listOf("desktop/src/main/java/com/mobixournal/desktop/tools/InspectorColours.kt", "app/src/main/java/com/mobixournal/ui/MobixColorSlot.kt")) {
             val text = File(root, rel).readText()
             assertTrue("$rel must guard dismiss with spec.allowOpacity", text.contains("spec.allowOpacity"))

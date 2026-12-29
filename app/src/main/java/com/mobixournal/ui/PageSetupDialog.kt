@@ -108,7 +108,7 @@ internal fun PageSetupDialog(
             backgroundStyle, style, defaultStyle, rulingMm, defaultRulingMm, colorArgb, defaultColor,
         )
         val widthMod = if (!LocalChromeLayoutPolicy.current.isCompact) {
-            Modifier.fillMaxWidth(0.86f).widthIn(min = 680.dp, max = 820.dp)
+            Modifier.widthIn(min = 680.dp, max = 820.dp).fillMaxWidth(0.86f)
         } else {
             Modifier.widthIn(max = 420.dp).fillMaxWidth()
         }

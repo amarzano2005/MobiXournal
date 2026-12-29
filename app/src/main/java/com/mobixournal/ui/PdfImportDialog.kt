@@ -78,7 +78,7 @@ fun ImportPdfDialog(
         LocalDensity.current.fontScale,
     )
     val widthMod = if (twoColumn) {
-        Modifier.fillMaxWidth(0.92f).widthIn(max = 820.dp)
+        Modifier.widthIn(max = 820.dp).fillMaxWidth(0.92f)
     } else {
         Modifier.widthIn(max = 420.dp).fillMaxWidth()
     }

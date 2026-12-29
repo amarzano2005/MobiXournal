@@ -446,7 +446,7 @@ fun FloatingDialog(
         properties
     }
     val sizeModifier = if (policy.isCompact && properties.usePlatformDefaultWidth) {
-        Modifier.fillMaxWidth(policy.dialogWidthFraction).widthIn(max = policy.dialogMaxWidthDp.dp)
+        Modifier.widthIn(max = policy.dialogMaxWidthDp.dp).fillMaxWidth(policy.dialogWidthFraction)
     } else {
         Modifier
     }

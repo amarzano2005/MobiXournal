@@ -75,7 +75,7 @@ internal fun FocusBarCustomizeDialog(
     val glassSurface = ModernTheme.glassSurface(chromeIsDark()).copy(alpha = 0.90f)
     val policy = LocalChromeLayoutPolicy.current
     val widthModifier = if (policy.isCompact) {
-        Modifier.fillMaxWidth(policy.dialogWidthFraction).widthIn(max = policy.dialogMaxWidthDp.dp)
+        Modifier.widthIn(max = policy.dialogMaxWidthDp.dp).fillMaxWidth(policy.dialogWidthFraction)
     } else {
         Modifier.widthIn(min = 280.dp, max = 520.dp)
     }

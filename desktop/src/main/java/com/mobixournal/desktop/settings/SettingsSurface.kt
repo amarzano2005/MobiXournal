@@ -183,7 +183,7 @@ private fun SettingsModalBody(
                 resetKey = if (searching) "search:${policy.query}" else policy.shownSection,
                 contentPadding = Modifier.padding(horizontal = DesktopSpacing.space4, vertical = DesktopSpacing.space3),
             ) {
-                Column(Modifier.fillMaxWidth().widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH)) {
+                Column(Modifier.widthIn(max = SettingsMetrics.PAGE_MAX_WIDTH).fillMaxWidth()) {
                     if (searching) {
                         SettingsSearchResults(policy, palette, highlighterPalette, tablet)
                     } else {

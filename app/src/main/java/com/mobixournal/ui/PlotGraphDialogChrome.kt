@@ -98,7 +98,7 @@ internal fun PlotGraphDialog(
     val (widthFraction, bodyHeight) = plotDialogMetrics(LocalConfiguration.current.screenWidthDp)
     InWindowFloatingDialog(
         onDismissRequest = onDismiss,
-        widthModifier = Modifier.fillMaxWidth(widthFraction).widthIn(max = 1000.dp),
+        widthModifier = Modifier.widthIn(max = 1000.dp).fillMaxWidth(widthFraction),
         scrollable = false,
     ) {
         Text("Graph & Function Study", style = MaterialTheme.typography.titleMedium)

@@ -111,7 +111,8 @@ are neither stretched full-width nor squashed into tiny squares:
   (such as `Fit to formula`, `Auto`, or `Done`) **content-sized** — never `fillMaxWidth()`.
 - **Bounded modal width & left-aligned row labels:** dialogs that reuse compact inspector bodies
   (such as Android's `LatexDialog`) must cap their width on tablets (`usePlatformDefaultWidth = false`
-  plus `widthIn(max = ...)` — never fall back to Material's `560 dp` default). Side-by-side labelled
+  plus `Modifier.widthIn(max = ...).fillMaxWidth()` — always `widthIn` **before** `fillMaxWidth`,
+  never `fillMaxWidth(...).widthIn(...)`, which ignores the max cap in Compose). Side-by-side labelled
   controls (such as `Align` and `Size`) keep **both** labels left-aligned on the same top baseline
   with equal outer control heights (`34 dp` Android, `26 dp` Desktop) and a compact fixed gap.
 - **Shared segmented tracks:** mode switchers (`LaTeX` / `Typst`) and compact symbol/icon tab strips

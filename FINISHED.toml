@@ -25,6 +25,18 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "fix-inverted-widthin-modifier-order"
+title = "Fix inverted fillMaxWidth().widthIn() modifier order across dialogs"
+description = "Flipped .fillMaxWidth(...).widthIn(...) to .widthIn(...).fillMaxWidth(...) in LatexPalette.kt (with 16.dp horizontal padding before widthIn), FloatingGlass.kt, FocusBarCustomizeDialog.kt, PageSetupDialog.kt, PdfImportDialog.kt, PlotGraphDialogChrome.kt, and desktop SettingsSurface.kt; added a repo-wide regex guard in LivingEditorParityGuardTest.kt banning .fillMaxWidth(...).widthIn(...) across app/src/main/java and desktop/src/main/java; clarified modifier order in docs/living-editors.md. Verified guard tests, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-29
+completed = 2026-12-29
+tags = []
+design = "parity: fixed inverted widthIn/fillMaxWidth modifier order on both Android and Desktop; docs: documented widthIn-before-fillMaxWidth rule in docs/living-editors.md; tests: added repo-wide LivingEditorParityGuardTest scan"
+
+[[task]]
 id = "math-dialog-proportions-and-alignment"
 title = "Fix math dialog tablet width, Align/Size alignment, tab tracks, and source placeholder"
 description = "Capped LatexDialog width on tablets via usePlatformDefaultWidth=false + widthIn(max=396.dp), wrapped Android LaTeX/Typst and both shells' snippet category tabs in shared rounded tracks, left-aligned Align and Size labels with matching outer heights (34 dp Android, 26 dp Desktop) and fixed 12 dp gap in MathInspectorAnchor.kt and MathInspector.kt, added muted decorationBox placeholder to BasicTextField when useSystemIme=true, upgraded Place/Save confirm button to primary filled Button, extended LivingEditorParityGuardTest.kt and docs/living-editors.md. Verified :desktop:test, Android unit/guard tests, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."
