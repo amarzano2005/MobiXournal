@@ -93,6 +93,12 @@ stylus takeover (`abandonInProgress`/`cancelGesture`), which is why the gesture 
 about it at all. It is the **On hold** answer of the one Shape recognition row (`recognizeOnHold`,
 exclusive with the lift's `recognizeShapes` — recognising a held figure again at the lift would read
 clean geometry back as ink), and shares the pen and highlighter tool filter: one recogniser, two triggers.
+During hold-to-snap, `ShapeDwell.figureFor(previousElements, …)` previews multi-stroke compositions
+(two-stroke arrows, two-semicircle circles, closing polygons) before lift-off, `ContextShapeSnap`
+surfaces live neighbour alignment guides (`Pin`, `Parallel`, `Normal`, `Concentric`, `Tangent`,
+`Aligned`, `Grid`), and a compact floating candidate pill (`ShapeCandidatesBar` /
+`DesktopShapeCandidatesBar`, also cycled in 15° steps by the Desktop Surface Dial) lets you switch
+hypotheses or pick **Keep ink** to restore the raw freehand stroke without erasing it.
 
 ## Shapes, styles, partial eraser, layers
 

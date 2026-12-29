@@ -78,13 +78,13 @@ internal fun PenPacketStrokes(
     /** When freehand strokes snap to geometric primitives — on lift or on a held tip, never both. */
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
-    defaultFigureAspectLock: Boolean = false,
+    defaultFigureAspectLock: Boolean = false, snapToGrid: Boolean = false,
     shapeSnapGuide: MutableState<com.mobixournal.render.ShapeSnapGuide?>? = null,
     packets: PenPacketSource?,
 ) {
     // Read live: a packet can arrive after a zoom, and it must map to the page the reader is looking at.
     val liveViewport by rememberUpdatedState(viewport)
-    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock, shapeSnapGuide) {
+    val gesture = remember(tab, tool, ink, pageW, pageH, recognition, recognitionSensitivity, defaultFigureAspectLock, snapToGrid, shapeSnapGuide) {
         // `startOnDown = true`: a pen on the glass starts its stroke at the press, so a touch that never
         // travels is a dot and a very light stroke is not mistaken for a click.
         PageInkGesture(
@@ -102,6 +102,7 @@ internal fun PenPacketStrokes(
             recognition = recognition,
             recognitionSensitivity = recognitionSensitivity,
             defaultFigureAspectLock = defaultFigureAspectLock,
+            snapToGrid = snapToGrid,
             shapeSnapGuide = shapeSnapGuide,
         )
     }

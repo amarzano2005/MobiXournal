@@ -36,6 +36,9 @@ data class RecognisedFigure(
 enum class FigureKind {
     LINE,
     ARROW,
+    DOUBLE_ARROW,
+    CURVED_ARROW,
+    POLYLINE,
     TRIANGLE,
     RECTANGLE,
     POLYGON,

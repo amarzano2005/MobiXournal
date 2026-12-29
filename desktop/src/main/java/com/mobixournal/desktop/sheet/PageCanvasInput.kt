@@ -147,7 +147,7 @@ internal suspend fun PointerInputScope.pageGestures(
         draft = draft, onEdited = onEdited, pen = pen,
         bands = pdfBands, recognition = targets.recognition,
         recognitionSensitivity = targets.recognitionSensitivity,
-        defaultFigureAspectLock = targets.figures.defaultAspectLock,
+        defaultFigureAspectLock = targets.figures.defaultAspectLock, snapToGrid = targets.figures.snapToGrid,
         shapeSnapGuide = shapeSnapGuide,
     )
     // The edge scroll's clock, running for as long as this canvas has a pointer handler: a drag registers

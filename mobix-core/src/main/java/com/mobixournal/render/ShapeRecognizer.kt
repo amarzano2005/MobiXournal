@@ -216,9 +216,31 @@ object ShapeRecognizer {
             ?.let { return RecognisedFigure(FigureKind.ARROW, it) }
         CircleRecognizer.recognize(filtered, widthPt, scale)?.let { return RecognisedFigure(FigureKind.CIRCLE, it) }
         EllipseRecognizer.recognize(filtered, widthPt, scale)?.let { return it }
-        return ArcRecognizer.recognize(filtered, widthPt, scale, minChordPt = context.minSize(60.0))
-            ?.let { RecognisedFigure(FigureKind.ARC, it) }
+        ArcRecognizer.recognize(filtered, widthPt, scale, minChordPt = context.minSize(60.0))
+            ?.let { return RecognisedFigure(FigureKind.ARC, it) }
+        CurvedArrowRecognizer.recognizeDoubleStraight(points, widthPt, scale, minShaftPt = context.minSize(60.0))
+            ?.let { return it }
+        CurvedArrowRecognizer.recognizeCurvedDouble(points, widthPt, scale, minChordPt = context.minSize(60.0))
+            ?.let { return it }
+        CurvedArrowRecognizer.recognizeCurved(points, widthPt, scale, minChordPt = context.minSize(60.0))
+            ?.let { return it }
+        return OpenPolylineRecognizer.recognize(filtered, widthPt, scale, minLegPt = context.minSize(40.0))
     }
+
+    /**
+     * Ranked multi-hypothesis classification backing the candidate pill and Surface Dial cycling.
+     * Guarantees `classifyAll(...).firstOrNull()?.figure == classify(...)` when non-empty.
+     */
+    fun classifyAll(
+        points: List<StrokePoint>,
+        widthPt: Double,
+        sensitivity: Float = DEFAULT_SENSITIVITY,
+        zoom: Float = 1.0f,
+    ): List<ShapeCandidate> = ShapeCandidates.classifyAll(points, widthPt, sensitivity, zoom)
+
+    /** Internal access to piecewise segment construction for [ShapeCandidates]. */
+    internal fun segmentsOfInternal(points: List<StrokePoint>, breaks: IntArray, count: Int): List<RecoSegment> =
+        segmentsOf(points, breaks, count)
 
     /**
      * One straight piece per break range, fitted from the samples it spans — upstream's segment.

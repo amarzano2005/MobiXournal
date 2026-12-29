@@ -458,6 +458,7 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
     DisposableEffect(penStream, windowArea) {
         val pendingLock = Any()
         var pendingDegrees = 0.0
+        val candidateDialAcc = com.mobixournal.desktop.ink.DialNotchAccumulator(15.0)
         val flushScheduled = java.util.concurrent.atomic.AtomicBoolean(false)
         tablet.open(
             window = window,
@@ -472,6 +473,7 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
                             d
                         }
                         tablet.noteRadialHardware()
+                        if (stepCandidatesFromDial(state, tablet, candidateDialAcc, delta)) return@invokeLater
                         val reading = tablet.dialEngine.onRadialDegrees(
                             rawDegrees = delta,
                             config = state.prefs.dial.asConfig(),
@@ -530,6 +532,27 @@ private fun rememberTablet(window: Frame, state: DesktopShellState): DesktopTabl
         onDispose { tablet.dialEngine.reset(); tablet.dialHud.clear(); tablet.close() }
     }
     return tablet
+}
+
+private fun stepCandidatesFromDial(
+    state: DesktopShellState,
+    tablet: DesktopTablet,
+    accumulator: com.mobixournal.desktop.ink.DialNotchAccumulator,
+    deltaDegrees: Double,
+): Boolean {
+    val activeCandidates = state.tabs.active?.shapeCandidates
+    if (activeCandidates?.hasCandidates != true) {
+        accumulator.reset()
+        return false
+    }
+    val steps = accumulator.add(deltaDegrees)
+    if (steps != 0) {
+        val label = activeCandidates.step(if (steps > 0) 1 else -1)
+        if (label != null) {
+            tablet.dialHud.show(com.mobixournal.desktop.ink.DialHudReading("Shape", label))
+        }
+    }
+    return true
 }
 
 @Composable

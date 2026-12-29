@@ -93,6 +93,7 @@ internal fun PageSheet(
         recognition = recognition,
         recognitionSensitivity = recognitionSensitivity,
         defaultFigureAspectLock = figures.defaultAspectLock,
+        snapToGrid = figures.snapToGrid,
         packets = packets,
         hud = hud,
     )
@@ -205,6 +206,7 @@ private fun PenPaths(
     recognition: ShapeRecognition = ShapeRecognition.OFF,
     recognitionSensitivity: Float = com.mobixournal.render.ShapeRecognizer.DEFAULT_SENSITIVITY,
     defaultFigureAspectLock: Boolean = false,
+    snapToGrid: Boolean = false,
     packets: PenPacketSource?,
     /** The pen-tip ring: while it is up the packets answer it and never the page. */
     hud: HudUi = HudUi(),
@@ -238,6 +240,7 @@ private fun PenPaths(
             recognition = recognition,
             recognitionSensitivity = recognitionSensitivity,
             defaultFigureAspectLock = defaultFigureAspectLock,
+            snapToGrid = snapToGrid,
             shapeSnapGuide = pointer.shapeSnapGuide,
             packets = packets,
         )

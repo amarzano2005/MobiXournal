@@ -1,6 +1,10 @@
 package com.mobixournal.render
 
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.LineStyle
+import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
+import com.mobixournal.format.model.Tool
 import kotlin.math.hypot
 
 /**
@@ -76,6 +80,13 @@ object ShapeDwell {
     /** Dwell slop radius in page points adjusted for [zoom]. */
     fun slopPt(zoom: Float = 1.0f): Double = RecognitionContext(zoom = zoom).dwellSlopPt()
 
+    /** Multi-stroke-aware hold match including ranked candidates for the candidate pill. */
+    data class DwellMatch(
+        val figure: RecognisedFigure,
+        val candidates: List<ShapeCandidate>,
+        val consumedPreviousCount: Int = 0,
+    )
+
     /**
      * The figure the recogniser finds in [samples], or null when the stroke is not one.
      *
@@ -90,6 +101,61 @@ object ShapeDwell {
         sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
         zoom: Float = 1.0f,
     ): RecognisedFigure? = ShapeRecognizer.classify(samples, widthPt, sensitivity, zoom)
+
+    /**
+     * Multi-stroke-aware hold-to-snap evaluation: composes closing polygons, two-semicircle circles,
+     * and two-stroke straight/curved arrows against [previousElements] before lift-off while also
+     * returning ranked single-stroke alternatives and `"Keep ink"`.
+     */
+    fun figureFor(
+        previousElements: List<Element>,
+        samples: List<StrokePoint>,
+        widthPt: Double,
+        color: Int,
+        lineStyle: LineStyle = LineStyle.PLAIN,
+        sensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
+        zoom: Float = 1.0f,
+    ): DwellMatch? {
+        if (samples.size < 3) return null
+        val context = RecognitionContext(sensitivity, zoom)
+        val singles = ShapeRecognizer.classifyAll(samples, widthPt, sensitivity, zoom)
+        val topSingle = singles.firstOrNull()?.figure
+        val singleGeometric = singles.filter { !it.isKeepInk }
+
+        val prevPen = previousElements.lastOrNull() as? Stroke
+        val matchingPrev = prevPen?.takeIf { it.tool == Tool.PEN && it.color == color }
+
+        val multi: Pair<RecognisedFigure, Int>? = when {
+            topSingle == null || topSingle.kind == FigureKind.LINE -> {
+                MultiStrokeRecognizer.tryPolygon(previousElements, samples, widthPt, color, lineStyle, context)
+                    ?.let { it.figure to it.consumedPreviousCount }
+                    ?: if (topSingle == null && matchingPrev != null) {
+                        MultiStrokeRecognizer.tryTwoSemicircleCircle(matchingPrev, samples, widthPt, context)
+                            ?.let { it to 1 }
+                            ?: MultiStrokeRecognizer.tryArrow(matchingPrev, samples, widthPt, context)
+                                ?.let { it to 1 }
+                    } else null
+            }
+            topSingle.kind == FigureKind.ARC && matchingPrev != null -> {
+                MultiStrokeRecognizer.tryTwoSemicircleCircle(matchingPrev, samples, widthPt, context)
+                    ?.let { it to 1 }
+            }
+            else -> null
+        }
+
+        if (multi != null) {
+            val (mFig, consumed) = multi
+            val mCand = ShapeCandidates.candidateFor(mFig, samples, error = 0.0, consumedPreviousCount = consumed)
+            val rest = singleGeometric.filter { it.label != mCand.label }.take(3)
+            return DwellMatch(
+                figure = mFig,
+                candidates = listOf(mCand) + rest + ShapeCandidates.keepInkCandidate(),
+                consumedPreviousCount = consumed,
+            )
+        }
+        val fig = topSingle ?: return null
+        return DwellMatch(figure = fig, candidates = singles, consumedPreviousCount = 0)
+    }
 
     private fun distance(a: StrokePoint, b: StrokePoint): Double = hypot(a.x - b.x, a.y - b.y)
 }

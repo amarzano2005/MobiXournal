@@ -40,7 +40,68 @@ internal fun DrawingSurfaceView.recogniseStroke(raw: List<StrokePoint>): Recogni
     if (!recognizeShapes || !recognisable || raw.isEmpty()) return null
     // Keep the thickness the stroke was actually drawn at, not the un-scaled base width, so
     // snapping to a primitive doesn't fatten the line under the user's hand.
-    return ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom)
+    val fig = ShapeRecognizer.classify(raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom)
+        ?: return null
+    return pageContextSnap(ink.currentPage)?.let { ContextShapeSnap.snap(fig, it).figure } ?: fig
+}
+
+/** Collects visible active-layer geometry around the current stroke for context-aware snapping. */
+internal fun DrawingSurfaceView.pageContextSnap(pageIndex: Int): PageContextSnap? {
+    val page = pageAt(pageIndex) ?: return null
+    val box = layout.boxes.getOrNull(pageIndex)
+    val visible = if (box != null && width > 0 && height > 0) {
+        Bounds(
+            left = box.toPtX(0f, scrollX),
+            top = box.toPtY(0f, scrollY),
+            right = box.toPtX(width.toFloat(), scrollX),
+            bottom = box.toPtY(height.toFloat(), scrollY),
+        )
+    } else null
+    return PageContextSnap.collect(
+        page = page,
+        activeLayerIndex = resolvedActiveLayer(page),
+        visibleBounds = visible,
+        snapToGrid = snapToGrid,
+        zoom = zoom,
+    )
+}
+
+/** Composes two consecutive semicircular arcs into a living `CIRCLE` [ParametricShapeElement]. */
+internal fun DrawingSurfaceView.tryCommitTwoSemicircleCircle(
+    pageIndex: Int,
+    raw: List<StrokePoint>,
+): Boolean {
+    if (raw.size < 6) return false
+    val page = pageAt(pageIndex) ?: return false
+    val layer = page.layers.getOrNull(resolvedActiveLayer(page)) ?: return false
+    val previous = layer.elements.lastOrNull() as? Stroke ?: return false
+    val colour = strokeColor()
+    if (previous.tool != Tool.PEN || previous.color != colour) return false
+    val average = raw.map { it.width }.average()
+    val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
+    val circle = MultiStrokeRecognizer.tryTwoSemicircleCircle(previous, raw, average, context) ?: return false
+    val shape = ParametricShapes.elementFor(
+        figure = circle,
+        strokeColor = colour,
+        strokeWidth = average,
+        lineStyle = currentLineStyle,
+        aspectLocked = gestures.defaultAspectLocked,
+    ) ?: return false
+    recordRawSnapIntermediate(pageIndex, raw, gestureBox()?.scale ?: zoom)
+    var replaced = false
+    windowEditPage(pageIndex) { p ->
+        val idx = resolvedActiveLayer(p)
+        val l = p.layers.getOrNull(idx) ?: return@windowEditPage p
+        if (l.elements.isEmpty()) return@windowEditPage p
+        val updated = p.layers.toMutableList().also {
+            it[idx] = l.copy(elements = l.elements.dropLast(1) + shape)
+        }
+        replaced = true
+        p.copy(layers = updated)
+    } ?: return false
+    if (!replaced) return false
+    relayout()
+    return true
 }
 
 internal fun DrawingSurfaceView.drawShapePolygonOutline(canvas: Canvas, box: PageBox, shape: ParametricShapeElement): Boolean {

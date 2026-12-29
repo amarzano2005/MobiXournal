@@ -92,8 +92,10 @@ sample counts and basic proportions still determine which kind of figure a strok
 | 4 | **arrow** | `ArrowRecognizer` | a straight shaft ≥ 60 pt / zoom with ≤ 10% bow, two barbs 10–55% of its length (within 2.5× of each other) not past the point, and the stroke returning to the point between them |
 | 5 | **circle** | `CircleRecognizer` | roundness `det` > 0.95 and a length-weighted radial residual < 0.10 × the radius |
 | 6 | **ellipse / near-circle** | `EllipseRecognizer` | **closed** (ends within 30% of the bounding diagonal), resampled uniformly along arc length, axes 1.0–6× apart (snapping `< 1.12` to `CIRCLE`), mean rim residual ≤ 0.10 and no single sample above 0.45 |
-| 7 | **arc** | `ArcRecognizer` | **open**, chord ≥ 60 pt / zoom, resampled uniformly, sweep 100–300°, mean distance from the fitted circle ≤ 6% of its radius, radial spread ≤ 35% |
-| 8 | **two-stroke arrow** | `MultiStrokeRecognizer` | straight shaft (`det < 0.015`) ≥ 40 pt / zoom followed by a chevron arrowhead at either end |
+| 7 | **arc** | `ArcRecognizer` | **open**, chord ≥ 60 pt / zoom, resampled uniformly, sweep 100–300°, monotonic (backward reversal ≤ 15°), mean distance from fitted circle ≤ 6% of radius, radial spread ≤ 35% |
+| 8 | **double / curved arrows** | `CurvedArrowRecognizer` | raw samples: straight bidirectional (matching barb pairs on both ends, shaft ≥ 60 pt / zoom), curved single/bidirectional (Taubin arc, sweep 45–300°, bow > 10% of chord, barbs aligned to end tangent) |
+| 9 | **L-polyline / elbow** | `OpenPolylineRecognizer` | open two-segment stroke: each leg ≥ 40 pt / zoom, interior angle 90° ± 12°, straight legs (`det < 0.025`), at least one leg within 15° of page axes (rejects diagonal check marks and handwritten `L`) |
+| 10 | **multi-stroke composition** | `MultiStrokeRecognizer` | straight/curved shaft + chevron → `ARROW`/`CURVED_ARROW`, straight arrow + tail chevron → `DOUBLE_ARROW`, two semicircles (120–230° each) → living `CIRCLE`, or 2..8 strokes closing a 3..8-gon |
 
 The polygon fit is desktop Xournal++'s own (`findPolygonal` recursion on `Inertia.det`, then
 `optimizePolygonal` nudging each break to its local optimum), and the emitted geometry comes from the
@@ -171,18 +173,23 @@ the glass and a clock stamped on every sample never aged at all. It is called fr
 path's silent timer and flush, from the Compose `withFrameNanos` loop in `PageCanvasInput.kt` (so
 mouse/trackpad and non-packet pens preview hold-to-snap live too), and once before a lift.
 
-- **Live**: dwell (300 ms) and lift-off recognition, all eight classes including general 4..6-gons,
-  over-drawing tail trimming (`LoopTrim`), Taubin circle/arc and Halíř–Flusser direct ellipse fits
-  (`ConicFit`), conservative regularity snapping (`ShapeRegularity`), uniform arc-length resampling,
-  zoom-aware thresholds (`RecognitionContext`), interactive post-snap drag adjustment with 15°/45°/90°
-  detents and live degree guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics), 2-step undo with
-  auto-compaction (`EditHistory.recordWithIntermediate`), two-stroke arrow (with `FigurePins.FIGURE_ATTRS`
-  on both shells) and multi-stroke closed polygon composition (`MultiStrokeRecognizer` /
-  `MultiStrokePolygon`, 2..8 strokes across 3..8-sided polygons), the tremor filter, the switch, the
-  pen/highlighter filter, and living `ParametricShapeElement` commits for closed polygons (including
-  `POLYGON`) as well as recognised circles and ellipses (`[N, E, S, W]` cardinal handles in both shells).
+- **Live**: dwell (300 ms) and lift-off recognition across lines, triangles, rectangles/squares,
+  general 4..6-gons, arrows, straight/curved bidirectional arrows, curved single arrows
+  (`CurvedArrowRecognizer`), conservative 90°±12° L-polylines (`OpenPolylineRecognizer`), circles,
+  ellipses, and monotonic arcs (`ArcRecognizer` rejects reversals > 15°); over-drawing tail trimming
+  (`LoopTrim`), Taubin circle/arc and Halíř–Flusser direct ellipse fits (`ConicFit`), conservative
+  regularity snapping (`ShapeRegularity`), uniform arc-length resampling, zoom-aware thresholds
+  (`RecognitionContext`), **context-aware page snapping** (`ContextShapeSnap` / `PageContextSnap`:
+  bounded `O(K)` active-layer neighbour snaps for `Pin`, `Parallel`, `Normal` within 5°, `Concentric`,
+  `Tangent`, `Aligned`, and `Grid`), interactive post-snap drag adjustment with 15°/45°/90° detents
+  and live guides (`ShapeAdjuster`, Android `CLOCK_TICK` haptics), **ranked multi-hypothesis
+  candidates** (`ShapeRecognizer.classifyAll` / `ShapeCandidates`, max 4 geometric + `Keep ink`),
+  live **multi-stroke hold previews** (`ShapeDwell.figureFor(previousElements, …)` for closing
+  polygons, two-semicircle circles, and two-stroke straight/curved arrows), compact floating
+  candidate pill in both shells (`ShapeCandidatesBar` / `DesktopShapeCandidatesBar`, with Desktop
+  Surface Dial 15° step cycling), 2-step undo with auto-compaction (`EditHistory.recordWithIntermediate`),
+  and living `ParametricShapeElement` commits for closed polygons and conics (`[N, E, S, W]` handles).
   In the window the dwell is live on both tablet packet and mouse/Compose paths: the figure replaces
   the preview on the sheet while the pen rests, dragging adjusts the figure live, and the lift writes it.
-- **Not built**: context-aware page snapping, curved/bidirectional arrows, multi-hypothesis candidate
-  switching, retroactive selection beautification, local per-class calibration, and angle-set authoring
-  for shapes whose angles are authored rather than recognised.
+- **Not built**: retroactive selection beautification, local per-class calibration, and angle-set
+  authoring for shapes whose angles are authored rather than recognised.

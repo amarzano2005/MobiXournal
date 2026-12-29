@@ -14,7 +14,13 @@ import com.mobixournal.desktop.settings.InspectorPolicy
 import com.mobixournal.desktop.settings.LocalNavigationState
 import com.mobixournal.desktop.settings.RailSide
 import com.mobixournal.desktop.settings.SidebarPolicy
+import com.mobixournal.desktop.ink.DialHudReading
+import com.mobixournal.desktop.ink.DialNotchAccumulator
+import com.mobixournal.desktop.sheet.DesktopShapeCandidatesBar
 import com.mobixournal.desktop.sheet.HudUi
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.mobixournal.desktop.sheet.DesktopPagePrefetch
 import com.mobixournal.desktop.sheet.PageCanvas
 import com.mobixournal.desktop.sheet.SelectionAction
@@ -168,6 +174,12 @@ private fun WorkspaceCanvas(
                 val stamp = tablet?.consumeDialWheel(dx, dy)
                 if (stamp?.isDial != true) {
                     false
+                } else if (tab.shapeCandidates.hasCandidates) {
+                    val steps = kotlin.math.round(stamp.notches.toDouble()).toInt().takeIf { it != 0 }
+                        ?: if (stamp.notches > 0f) 1 else -1
+                    val label = tab.shapeCandidates.step(if (steps > 0) 1 else -1)
+                    if (label != null) tablet.dialHud.show(DialHudReading("Shape", label))
+                    true
                 } else {
                     val reading = tablet.dialEngine.onRawWheelNotches(
                         rawNotches = stamp.notches,
@@ -201,6 +213,10 @@ private fun WorkspaceCanvas(
             ),
         )
         com.mobixournal.desktop.math.MathGhostOverlay(state, tab)
+        DesktopShapeCandidatesBar(
+            state = tab.shapeCandidates,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+        )
         DialHudOverlay(tablet?.dialHud)
     }
 }

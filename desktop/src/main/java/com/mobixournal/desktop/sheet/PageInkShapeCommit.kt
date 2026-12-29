@@ -16,11 +16,15 @@ import com.mobixournal.format.model.Tool
 import com.mobixournal.render.ElementBounds
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.MultiStrokeRecognizer
+import com.mobixournal.render.PageContextSnap
 import com.mobixournal.render.PageSelection
 import com.mobixournal.render.ParametricShapes
 import com.mobixournal.render.RecognitionContext
+import com.mobixournal.render.RecognisedFigure
 import com.mobixournal.render.SelectionOps
+import com.mobixournal.render.ShapeCandidate
 import com.mobixournal.render.ShapeKind
+import com.mobixournal.render.StrokeSimplifier
 import com.mobixournal.render.TextAdvance
 import com.mobixournal.render.measurementText
 import com.mobixournal.render.rectRegion
@@ -187,4 +191,204 @@ internal fun commitDimensionShape(
         tab.selection = PageSelection(rectRegion(bounds.left, bounds.top, bounds.right, bounds.bottom), refs)
     }
     onEdited(index)
+}
+
+/** Collects visible active-layer neighbours on [tab] for context-aware shape snapping. */
+internal fun collectDesktopContextSnap(
+    tab: DesktopTab,
+    pageIndex: Int,
+    snapToGrid: Boolean,
+    zoom: Float,
+): PageContextSnap? {
+    val page = runCatching { tab.document.page(pageIndex) }.getOrNull() ?: return null
+    val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+    return PageContextSnap.collect(
+        page = page,
+        activeLayerIndex = layerIdx,
+        visibleBounds = null,
+        snapToGrid = snapToGrid,
+        zoom = zoom,
+    )
+}
+
+/** Composes two consecutive semicircular arcs into a living `CIRCLE` parametric shape on Desktop. */
+internal fun tryCommitTwoSemicircleCircleOnTab(
+    tab: DesktopTab,
+    ink: DesktopInk,
+    index: Int,
+    before: DesktopDocument.Snapshot,
+    samples: List<InkSample>,
+    zoom: Float,
+    density: Float,
+    precision: com.mobixournal.render.StrokePrecision,
+    recognitionSensitivity: Float,
+    defaultFigureAspectLock: Boolean,
+    onEdited: (Int) -> Unit,
+): Boolean {
+    if (samples.size < 6) return false
+    val width = ink.width.toDouble()
+    val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
+    val average = points.map { it.width }.average()
+    val context = RecognitionContext(recognitionSensitivity, zoom)
+    var replaced = false
+    val edited = tab.document.editPage(index) { page ->
+        val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+        val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+        val previous = layer.elements.lastOrNull() as? Stroke ?: return@editPage page
+        if (previous.tool != Tool.PEN || previous.color != ink.colour) return@editPage page
+        val circle = MultiStrokeRecognizer.tryTwoSemicircleCircle(previous, points, average, context)
+            ?: return@editPage page
+        val shape = ParametricShapes.elementFor(
+            circle, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
+        ) ?: return@editPage page
+        val updatedLayers = page.layers.toMutableList().also {
+            it[layerIdx] = layer.copy(elements = layer.elements.dropLast(1) + shape)
+        }
+        replaced = true
+        page.copy(layers = updatedLayers)
+    }
+    if (!replaced || edited == null) return false
+    recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, zoom, density, precision)
+    onEdited(index)
+    tab.warmInk()
+    return true
+}
+
+/** Composes 2..8 consecutive pen strokes into a closed living polygon on Desktop. */
+internal fun commitMultiStrokePolygonOnTab(
+    tab: DesktopTab,
+    ink: DesktopInk,
+    index: Int,
+    before: DesktopDocument.Snapshot,
+    samples: List<InkSample>,
+    zoom: Float,
+    density: Float,
+    precision: com.mobixournal.render.StrokePrecision,
+    recognitionSensitivity: Float,
+    defaultFigureAspectLock: Boolean,
+    onEdited: (Int) -> Unit,
+): Boolean {
+    if (samples.size < 2) return false
+    val width = ink.width.toDouble()
+    val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
+    val average = points.map { it.width }.average()
+    val context = RecognitionContext(recognitionSensitivity, zoom)
+    var replaced = false
+    val edited = tab.document.editPage(index) { page ->
+        val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+        val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+        val match = MultiStrokeRecognizer.tryPolygon(layer.elements, points, average, ink.colour, ink.lineStyle, context)
+            ?: return@editPage page
+        val shape = ParametricShapes.elementFor(
+            match.figure, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
+        ) ?: return@editPage page
+        val updatedLayers = page.layers.toMutableList().also {
+            it[layerIdx] = layer.copy(elements = layer.elements.dropLast(match.consumedPreviousCount) + shape)
+        }
+        replaced = true
+        page.copy(layers = updatedLayers)
+    }
+    if (!replaced || edited == null) return false
+    recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, zoom, density, precision)
+    onEdited(index)
+    tab.warmInk()
+    return true
+}
+
+/** Commits a held multi-stroke composition, dropping [consumedPreviousCount] preceding strokes. */
+internal fun commitHeldMultiStrokeOnTab(
+    tab: DesktopTab,
+    ink: DesktopInk,
+    index: Int,
+    before: DesktopDocument.Snapshot,
+    figure: RecognisedFigure,
+    consumedPreviousCount: Int,
+    samples: List<InkSample>,
+    zoom: Float,
+    density: Float,
+    precision: com.mobixournal.render.StrokePrecision,
+    defaultFigureAspectLock: Boolean,
+    onEdited: (Int) -> Unit,
+): Boolean {
+    if (consumedPreviousCount <= 0) return false
+    val width = ink.width.toDouble()
+    val average = if (samples.isEmpty()) width else samples.map { width * it.factor }.average()
+    val element: Element = ParametricShapes.elementFor(
+        figure, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
+    ) ?: Stroke(
+        tool = Tool.PEN,
+        color = ink.colour,
+        capStyle = "round",
+        points = figure.points,
+        uniformWidth = true,
+        lineStyle = ink.lineStyle,
+        extraAttrs = FigurePins.FIGURE_ATTRS,
+    ).let { s -> DesktopAudioSession.stamp(tab)?.let { s.withAudio(it) } ?: s }
+    var replaced = false
+    val edited = tab.document.editPage(index) { page ->
+        val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
+        val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
+        if (layer.elements.size < consumedPreviousCount) return@editPage page
+        val updatedLayers = page.layers.toMutableList().also {
+            it[layerIdx] = layer.copy(elements = layer.elements.dropLast(consumedPreviousCount) + element)
+        }
+        replaced = true
+        page.copy(layers = updatedLayers)
+    }
+    if (!replaced || edited == null) return false
+    recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, zoom, density, precision)
+    onEdited(index)
+    tab.warmInk()
+    return true
+}
+
+/** Replaces a just-snapped element with the selected [ShapeCandidate] (or raw ink for `"Keep ink"`). */
+internal fun replacePostSnapCandidateOnTab(
+    tab: DesktopTab,
+    index: Int,
+    before: DesktopDocument.Snapshot,
+    candidate: ShapeCandidate,
+    rawSamples: List<InkSample>,
+    drawnTool: Tool,
+    ink: DesktopInk,
+    zoom: Float,
+    density: Float,
+    precision: com.mobixournal.render.StrokePrecision,
+    defaultFigureAspectLock: Boolean,
+    onEdited: (Int) -> Unit,
+) {
+    val width = ink.width.toDouble()
+    val average = if (rawSamples.isEmpty()) width else rawSamples.map { width * it.factor }.average()
+    val element: Element = if (candidate.isKeepInk) {
+        val rawStroke = com.mobixournal.desktop.ink.strokeOf(drawnTool, ink.colour, ink.width, rawSamples, ink.lineStyle)
+            ?: return
+        val tol = StrokeSimplifier.toleranceFor(zoom * density, precision)
+        val simplified = rawStroke.copy(points = StrokeSimplifier.simplify(rawStroke.points, tol))
+        DesktopAudioSession.stamp(tab)?.let { simplified.withAudio(it) } ?: simplified
+    } else {
+        val fig = candidate.figure ?: return
+        val living = if (drawnTool == Tool.PEN) {
+            ParametricShapes.elementFor(fig, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock)
+        } else null
+        living ?: Stroke(
+            tool = drawnTool,
+            color = ink.colour,
+            capStyle = "round",
+            points = fig.points,
+            uniformWidth = true,
+            lineStyle = ink.lineStyle,
+            extraAttrs = if (drawnTool == Tool.PEN) FigurePins.FIGURE_ATTRS else emptyMap(),
+        ).let { s -> DesktopAudioSession.stamp(tab)?.let { s.withAudio(it) } ?: s }
+    }
+    val basePage = before.overlay[index] ?: before.model.pages.getOrNull(index) ?: return
+    val layerIdx = tab.inkLayer(basePage).coerceIn(0, (basePage.layers.size - 1).coerceAtLeast(0))
+    val layer = basePage.layers.getOrNull(layerIdx) ?: return
+    val dropped = candidate.consumedPreviousCount.coerceAtMost(layer.elements.size)
+    val nextLayers = basePage.layers.toMutableList().also {
+        it[layerIdx] = layer.copy(elements = layer.elements.dropLast(dropped) + element)
+    }
+    val nextPage = basePage.copy(layers = nextLayers)
+    tab.document.editPage(index) { nextPage }
+    onEdited(index)
+    tab.warmInk()
 }

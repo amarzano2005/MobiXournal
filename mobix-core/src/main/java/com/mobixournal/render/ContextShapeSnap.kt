@@ -1,0 +1,433 @@
+package com.mobixournal.render
+
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.Page
+import com.mobixournal.format.model.ParametricShapeElement
+import com.mobixournal.format.model.Stroke
+import com.mobixournal.format.model.StrokePoint
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/** A straight reference segment on the page used for parallel, normal, and tangency snapping. */
+data class ContextSegment(
+    val x1: Double,
+    val y1: Double,
+    val x2: Double,
+    val y2: Double,
+)
+
+/** A circular reference on the page used for concentric circle snapping. */
+data class ContextCircle(
+    val cx: Double,
+    val cy: Double,
+    val radius: Double,
+)
+
+/**
+ * Snapshot of nearby visible active-layer geometry plus active ruling lattice handed into
+ * [ContextShapeSnap.snap]. Kept bounded (`O(K)`) and pure so both shells share one rule.
+ */
+data class PageContextSnap(
+    val segments: List<ContextSegment> = emptyList(),
+    val circles: List<ContextCircle> = emptyList(),
+    val boxes: List<Bounds> = emptyList(),
+    val pins: List<Vec2> = emptyList(),
+    val gridLattice: Snapping.Lattice = Snapping.Lattice.NONE,
+    val snapToGrid: Boolean = false,
+    val zoom: Float = 1.0f,
+) {
+    companion object {
+        private const val MAX_NEIGHBOURS = 128
+
+        fun collect(
+            page: Page,
+            activeLayerIndex: Int,
+            visibleBounds: Bounds?,
+            snapToGrid: Boolean,
+            zoom: Float,
+            exclude: Set<ElementRef> = emptySet(),
+        ): PageContextSnap {
+            val layer = page.layers.getOrNull(activeLayerIndex)
+            val segments = ArrayList<ContextSegment>()
+            val circles = ArrayList<ContextCircle>()
+            val boxes = ArrayList<Bounds>()
+            val pins = ArrayList<Vec2>()
+
+            if (layer != null) {
+                var visited = 0
+                for (i in layer.elements.lastIndex downTo 0) {
+                    if (visited >= MAX_NEIGHBOURS) break
+                    val ref = ElementRef(activeLayerIndex, i)
+                    if (ref in exclude) continue
+                    val el = layer.elements[i]
+                    if (visibleBounds != null && !ElementBounds.of(el).intersects(visibleBounds)) continue
+                    collectElement(el, segments, circles, boxes, pins)
+                    visited++
+                }
+            }
+            val lattice = if (snapToGrid) Snapping.lattice(page.background, page.width) else Snapping.Lattice.NONE
+            return PageContextSnap(
+                segments = segments,
+                circles = circles,
+                boxes = boxes,
+                pins = pins,
+                gridLattice = lattice,
+                snapToGrid = snapToGrid,
+                zoom = zoom,
+            )
+        }
+
+        private fun collectElement(
+            el: Element,
+            segments: MutableList<ContextSegment>,
+            circles: MutableList<ContextCircle>,
+            boxes: MutableList<Bounds>,
+            pins: MutableList<Vec2>,
+        ) {
+            FigurePins.pinsOf(el).forEach { (x, y) -> pins += Vec2(x, y) }
+            when (el) {
+                is Stroke -> {
+                    if (!FigurePins.isFigureStroke(el) || el.points.size < 2) return
+                    val pts = el.points
+                    val kind = FigurePins.figureKindOf(el)
+                    when {
+                        kind == ShapeKind.DOUBLE_ARROW && pts.size == 8 ->
+                            segments += ContextSegment(pts[1].x, pts[1].y, pts[4].x, pts[4].y)
+                        kind == ShapeKind.ARROW && pts.size == 5 ->
+                            segments += ContextSegment(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+                        pts.size == 2 ->
+                            segments += ContextSegment(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+                        pts.size == 3 -> {
+                            segments += ContextSegment(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+                            segments += ContextSegment(pts[1].x, pts[1].y, pts[2].x, pts[2].y)
+                        }
+                        pts.size >= 4 && dist(pts.first(), pts.last()) <= 1e-3 -> {
+                            val unique = pts.dropLast(1)
+                            unique.forEach { pins += Vec2(it.x, it.y) }
+                            if (unique.size <= 8) {
+                                for (j in unique.indices) {
+                                    val a = unique[j]
+                                    val b = unique[(j + 1) % unique.size]
+                                    segments += ContextSegment(a.x, a.y, b.x, b.y)
+                                }
+                            }
+                            if (unique.size == 4) boxes += ElementBounds.of(el)
+                        }
+                    }
+                }
+                is ParametricShapeElement -> {
+                    val frame = ParametricShapes.conicFrame(el)
+                    if (frame != null) {
+                        if (abs(frame.rx - frame.ry) <= 1.0) {
+                            circles += ContextCircle(frame.cx, frame.cy, 0.5 * (frame.rx + frame.ry))
+                        }
+                        return
+                    }
+                    val v = el.vertices
+                    if (v.size < 3) return
+                    v.forEach { pins += Vec2(it.x, it.y) }
+                    for (j in v.indices) {
+                        val a = v[j]
+                        val b = v[(j + 1) % v.size]
+                        segments += ContextSegment(a.x, a.y, b.x, b.y)
+                    }
+                    if (el.shape == ParametricShapes.RECTANGLE || el.shape == ParametricShapes.SQUARE) {
+                        boxes += ElementBounds.of(el)
+                    }
+                }
+                else -> Unit
+            }
+        }
+
+        private fun dist(a: StrokePoint, b: StrokePoint): Double = hypot(a.x - b.x, a.y - b.y)
+    }
+}
+
+/**
+ * Deterministic `O(K)` context-aware snapping for recognised lines, arrows, straight double arrows,
+ * circles, and rectangles against nearby active-layer geometry, pins, and page ruling.
+ */
+object ContextShapeSnap {
+
+    private const val ENDPOINT_RADIUS_PT = 14.0
+    private const val ANGLE_TOL_DEG = 5.0
+    private const val CONCENTRIC_RADIUS_PT = 16.0
+    private const val TANGENT_RADIUS_PT = 10.0
+    private const val ALIGN_RADIUS_PT = 12.0
+    private const val EPS = 1e-6
+
+    fun snap(figure: RecognisedFigure, context: PageContextSnap): AdjustResult {
+        if (figure.points.size < 2) return AdjustResult(figure, null)
+        val invZoom = 1.0 / context.zoom.coerceIn(RecognitionContext.MIN_ZOOM, RecognitionContext.MAX_ZOOM)
+        val pinR = ENDPOINT_RADIUS_PT * invZoom
+        val concentricR = CONCENTRIC_RADIUS_PT * invZoom
+        val tangentR = TANGENT_RADIUS_PT * invZoom
+        val alignR = ALIGN_RADIUS_PT * invZoom
+        return when (figure.kind) {
+            FigureKind.LINE -> snapLinear(figure, context, pinR)
+            FigureKind.ARROW -> snapLinear(figure, context, pinR)
+            FigureKind.DOUBLE_ARROW -> if (figure.points.size == 8) snapLinear(figure, context, pinR) else AdjustResult(figure, null)
+            FigureKind.CIRCLE -> snapCircle(figure, context, pinR, concentricR, tangentR)
+            FigureKind.RECTANGLE -> snapRectangle(figure, context, pinR, alignR)
+            else -> AdjustResult(figure, null)
+        }
+    }
+
+    private fun snapLinear(figure: RecognisedFigure, ctx: PageContextSnap, pinR: Double): AdjustResult {
+        val widthPt = figure.points.first().width
+        val (origStart, origEnd) = when {
+            figure.kind == FigureKind.DOUBLE_ARROW && figure.points.size == 8 -> figure.points[1] to figure.points[4]
+            figure.kind == FigureKind.ARROW && figure.points.size == 5 -> figure.points[0] to figure.points[1]
+            else -> figure.points.first() to figure.points.last()
+        }
+        var sx = origStart.x
+        var sy = origStart.y
+        var ex = origEnd.x
+        var ey = origEnd.y
+        var startPinned = false
+        var endPinned = false
+        var guide: ShapeSnapGuide? = null
+
+        nearestPin(sx, sy, ctx.pins, pinR)?.let {
+            sx = it.x; sy = it.y; startPinned = true
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+        nearestPin(ex, ey, ctx.pins, pinR)?.let {
+            ex = it.x; ey = it.y; endPinned = true
+            guide = ShapeSnapGuide(sx, sy, ex, ey, "Pin", -1, "Pin:${it.x.toInt()},${it.y.toInt()}")
+        }
+
+        if (!(startPinned && endPinned)) {
+            val pivotX = if (endPinned) ex else sx
+            val pivotY = if (endPinned) ey else sy
+            val moveX = if (endPinned) sx else ex
+            val moveY = if (endPinned) sy else ey
+            val dx = moveX - pivotX
+            val dy = moveY - pivotY
+            val len = hypot(dx, dy)
+            if (len > EPS) {
+                val curDeg = Math.toDegrees(atan2(dy, dx))
+                findAngleSnap(curDeg, ctx.segments)?.let { (snappedDeg, reason, seg) ->
+                    val rad = Math.toRadians(snappedDeg)
+                    val nx = pivotX + len * cos(rad)
+                    val ny = pivotY + len * sin(rad)
+                    if (endPinned) { sx = nx; sy = ny } else { ex = nx; ey = ny }
+                    guide = ShapeSnapGuide(seg.x1, seg.y1, seg.x2, seg.y2, reason, snappedDeg.toInt(), reason)
+                }
+            }
+        }
+
+        if (ctx.snapToGrid && ctx.gridLattice.active && guide?.label != "Parallel" && guide?.label != "Normal") {
+            if (!startPinned) {
+                val (gx, gy) = ctx.gridLattice.snap(sx, sy)
+                if (hypot(gx - sx, gy - sy) <= pinR) {
+                    sx = gx; sy = gy
+                    guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+                }
+            }
+            if (!endPinned) {
+                val (gx, gy) = ctx.gridLattice.snap(ex, ey)
+                if (hypot(gx - ex, gy - ey) <= pinR) {
+                    ex = gx; ey = gy
+                    guide = ShapeSnapGuide(sx, sy, ex, ey, "Grid", -1, "Grid")
+                }
+            }
+        }
+
+        if (guide == null) return AdjustResult(figure, null)
+        val rebuilt = rebuildLinear(figure.kind, StrokePoint(sx, sy, widthPt), StrokePoint(ex, ey, widthPt), widthPt)
+        return AdjustResult(figure.copy(points = rebuilt), guide)
+    }
+
+    private fun rebuildLinear(kind: FigureKind, start: StrokePoint, end: StrokePoint, widthPt: Double): List<StrokePoint> {
+        val shaft = hypot(end.x - start.x, end.y - start.y)
+        val barbLen = (shaft * 0.22).coerceIn(8.0, 28.0)
+        return when (kind) {
+            FigureKind.DOUBLE_ARROW -> CurvedArrowRecognizer.buildStraightDoubleArrowPoints(start, end, barbLen, widthPt)
+            FigureKind.ARROW -> {
+                val angle = atan2(end.y - start.y, end.x - start.x)
+                val (bA, bB) = CurvedArrowRecognizer.barbPair(end, angle, barbLen, widthPt)
+                listOf(start, end, bA, end, bB)
+            }
+            else -> listOf(start, end)
+        }
+    }
+
+    private fun snapCircle(
+        figure: RecognisedFigure,
+        ctx: PageContextSnap,
+        pinR: Double,
+        concentricR: Double,
+        tangentR: Double,
+    ): AdjustResult {
+        val unique = if (figure.points.size > 3 && hypot(
+                figure.points.first().x - figure.points.last().x,
+                figure.points.first().y - figure.points.last().y,
+            ) < 1e-2
+        ) figure.points.dropLast(1) else figure.points
+        if (unique.size < 4) return AdjustResult(figure, null)
+        var cx = unique.sumOf { it.x } / unique.size
+        var cy = unique.sumOf { it.y } / unique.size
+        var r = unique.sumOf { hypot(it.x - cx, it.y - cy) } / unique.size
+        var guide: ShapeSnapGuide? = null
+        var shifted = false
+
+        val bestCircle = ctx.circles.minByOrNull { hypot(it.cx - cx, it.cy - cy) }
+        if (bestCircle != null && hypot(bestCircle.cx - cx, bestCircle.cy - cy) <= concentricR) {
+            val dx = bestCircle.cx - cx
+            val dy = bestCircle.cy - cy
+            cx = bestCircle.cx; cy = bestCircle.cy
+            shifted = true
+            guide = ShapeSnapGuide(cx, cy, cx + r, cy, "Concentric", -1, "Concentric")
+            if (ctx.segments.isEmpty()) {
+                return AdjustResult(figure.copy(points = figure.points.map { it.copy(x = it.x + dx, y = it.y + dy) }), guide)
+            }
+        }
+
+        if (!shifted && ctx.snapToGrid && ctx.gridLattice.active) {
+            val (gx, gy) = ctx.gridLattice.snap(cx, cy)
+            if (hypot(gx - cx, gy - cy) <= pinR) {
+                cx = gx; cy = gy
+                shifted = true
+                guide = ShapeSnapGuide(cx, cy, cx + r, cy, "Grid", -1, "Grid")
+            }
+        }
+
+        var bestSegDist = tangentR
+        var bestTangent: Pair<Double, Pair<Double, Double>>? = null
+        for (seg in ctx.segments) {
+            val sdx = seg.x2 - seg.x1
+            val sdy = seg.y2 - seg.y1
+            val lenSq = sdx * sdx + sdy * sdy
+            if (lenSq < EPS) continue
+            val t = ((cx - seg.x1) * sdx + (cy - seg.y1) * sdy) / lenSq
+            if (t !in -0.1..1.1) continue
+            val fx = seg.x1 + t * sdx
+            val fy = seg.y1 + t * sdy
+            val d = hypot(cx - fx, cy - fy)
+            val err = abs(d - r)
+            if (d > EPS && err <= bestSegDist) {
+                bestSegDist = err
+                bestTangent = d to (fx to fy)
+            }
+        }
+        bestTangent?.let { (newR, foot) ->
+            r = newR
+            guide = ShapeSnapGuide(cx, cy, foot.first, foot.second, "Tangent", -1, "Tangent")
+        }
+
+        if (guide == null) return AdjustResult(figure, null)
+        val widthPt = figure.points.first().width
+        val steps = max(24, unique.size)
+        val rebuilt = (0..steps).map { i ->
+            val a = 2.0 * PI * i / steps
+            StrokePoint(cx + r * cos(a), cy + r * sin(a), widthPt)
+        }
+        return AdjustResult(figure.copy(points = rebuilt), guide)
+    }
+
+    private fun snapRectangle(
+        figure: RecognisedFigure,
+        ctx: PageContextSnap,
+        pinR: Double,
+        alignR: Double,
+    ): AdjustResult {
+        if (figure.points.size != 5) return AdjustResult(figure, null)
+        var minX = figure.points.minOf { it.x }
+        var maxX = figure.points.maxOf { it.x }
+        var minY = figure.points.minOf { it.y }
+        var maxY = figure.points.maxOf { it.y }
+        var cx = 0.5 * (minX + maxX)
+        var cy = 0.5 * (minY + maxY)
+        var w = maxX - minX
+        var h = maxY - minY
+        var guide: ShapeSnapGuide? = null
+
+        var dx = 0.0
+        var dy = 0.0
+        var scaleX = 1.0
+        var scaleY = 1.0
+        for (box in ctx.boxes) {
+            val bcx = 0.5 * (box.left + box.right)
+            val bcy = 0.5 * (box.top + box.bottom)
+            val bw = box.right - box.left
+            val bh = box.bottom - box.top
+            if (guide == null && abs(cx - bcx) <= alignR) {
+                dx = bcx - cx; guide = ShapeSnapGuide(bcx, min(minY, box.top), bcx, max(maxY, box.bottom), "Aligned", -1, "AlignedX")
+            } else if (guide == null && abs(cy - bcy) <= alignR) {
+                dy = bcy - cy; guide = ShapeSnapGuide(min(minX, box.left), bcy, max(maxX, box.right), bcy, "Aligned", -1, "AlignedY")
+            }
+            if (bw > EPS && abs(w - bw) <= alignR && scaleX == 1.0) {
+                scaleX = bw / w.coerceAtLeast(EPS)
+                guide = guide ?: ShapeSnapGuide(minX, cy, maxX, cy, "Aligned", -1, "AlignedW")
+            }
+            if (bh > EPS && abs(h - bh) <= alignR && scaleY == 1.0) {
+                scaleY = bh / h.coerceAtLeast(EPS)
+                guide = guide ?: ShapeSnapGuide(cx, minY, cx, maxY, "Aligned", -1, "AlignedH")
+            }
+        }
+
+        if (guide == null && ctx.snapToGrid && ctx.gridLattice.active) {
+            val (gx0, gy0) = ctx.gridLattice.snap(minX, minY)
+            if (hypot(gx0 - minX, gy0 - minY) <= pinR) {
+                dx = gx0 - minX; dy = gy0 - minY
+                guide = ShapeSnapGuide(gx0, gy0, maxX + dx, maxY + dy, "Grid", -1, "Grid")
+            }
+        }
+        if (guide == null) return AdjustResult(figure, null)
+        val transformed = figure.points.map { p ->
+            StrokePoint(
+                cx + dx + (p.x - cx) * scaleX,
+                cy + dy + (p.y - cy) * scaleY,
+                p.width,
+            )
+        }
+        return AdjustResult(figure.copy(points = transformed), guide)
+    }
+
+    private fun nearestPin(x: Double, y: Double, pins: List<Vec2>, radius: Double): Vec2? {
+        var best: Vec2? = null
+        var bestD = radius
+        for (p in pins) {
+            val d = hypot(p.x - x, p.y - y)
+            if (d <= bestD) { bestD = d; best = p }
+        }
+        return best
+    }
+
+    private fun findAngleSnap(curDeg: Double, segments: List<ContextSegment>): Triple<Double, String, ContextSegment>? {
+        var bestDelta = ANGLE_TOL_DEG
+        var best: Triple<Double, String, ContextSegment>? = null
+        for (seg in segments) {
+            if (hypot(seg.x2 - seg.x1, seg.y2 - seg.y1) < EPS) continue
+            val segDeg = Math.toDegrees(atan2(seg.y2 - seg.y1, seg.x2 - seg.x1))
+            val candidates = listOf(
+                segDeg to "Parallel",
+                (segDeg + 180.0) to "Parallel",
+                (segDeg + 90.0) to "Normal",
+                (segDeg - 90.0) to "Normal",
+            )
+            for ((cand, label) in candidates) {
+                val delta = abs(angleDeltaDeg(curDeg, cand))
+                if (delta <= bestDelta) {
+                    bestDelta = delta
+                    best = Triple(cand, label, seg)
+                }
+            }
+        }
+        return best
+    }
+
+    private fun angleDeltaDeg(a: Double, b: Double): Double {
+        var d = (a - b) % 360.0
+        if (d > 180.0) d -= 360.0
+        if (d <= -180.0) d += 360.0
+        return d
+    }
+}

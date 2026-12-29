@@ -190,16 +190,9 @@ class DrawingSurfaceView @JvmOverloads constructor(
      * (`CanvasHoldSnap.kt`). The canvas hands it what it needs to read — the stroke in progress, whether
      * snapping applies, and how to repaint — and keeps none of its state.
      */
-    internal val holdSnap = HoldSnap(
-        schedule = { runnable, delayMs -> postDelayed(runnable, delayMs) },
-        unschedule = { runnable -> removeCallbacks(runnable) },
-        freehand = { !shapeDraft.active },
-        inking = { tool == Tool.PEN || tool == Tool.HIGHLIGHTER },
-        stroke = { ink.current },
-        zoom = { zoom },
-        onHapticTick = { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
-        onSnapped = { render() },
-    )
+    internal val shapeCandidates = PostSnapCandidateState()
+
+    internal val holdSnap = buildHoldSnap()
     internal var erasing = false
     internal var placing = false
     internal var placeDownX = 0f
@@ -940,6 +933,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Revert the most recent edit (stroke or erase gesture). No-op when there's nothing to undo. */
     fun undo() {
         if (isReadOnly) return
+        shapeCandidates.clear()
         doc = history.undo(doc) ?: return
         afterHistoryMove()
     }
@@ -947,6 +941,7 @@ class DrawingSurfaceView @JvmOverloads constructor(
     /** Re-apply the most recently undone edit. No-op when there's nothing to redo. */
     fun redo() {
         if (isReadOnly) return
+        shapeCandidates.clear()
         doc = history.redo(doc) ?: return
         afterHistoryMove()
     }

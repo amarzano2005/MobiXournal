@@ -25,6 +25,42 @@ growth = "This file only grows; nothing is removed from it."
 release = "A task's `release` stamp is the version it shipped in; a task without one is pending the next version. `todo.sh release --version X.Y.Z` stamps the pending set and drafts docs/releases/vX.Y.Z.md, which is what keeps the per-version changelog correct."
 
 [[task]]
+id = "shape-recognition-candidates-and-hold-multistroke"
+title = "Add ranked multi-hypothesis candidates pill and hold-time multi-stroke previews"
+description = "Created ShapeCandidates.kt (ShapeCandidate, ActiveShapeCandidates, classifyAll capped at 4 geometric + Keep ink with index 0 matching ShapeRecognizer.classify); added ShapeRecognizer.classifyAll and segmentsOfInternal; extended ShapeDwell.kt with DwellMatch and multi-stroke figureFor(previousElements, ...); wired live multi-stroke hold previews and post-snap replacement (including Keep ink restoring raw ink) on Android (CanvasHoldSnap.kt, CanvasShapeCandidates.kt, DrawingSurfaceStrokes.kt, ui/ShapeCandidatesBar.kt mounted in ui/EditorOverlays.kt) and Desktop (DesktopShapeCandidates.kt, DesktopTab.kt, PageInkShapeCommit.kt, PageInkGesture.kt, DesktopWorkspace.kt, DesktopApp.kt with Surface Dial 15 deg step cycling via DialNotchAccumulator); added ShapeCandidatesTest.kt and extended HoldSnapTest.kt and DesktopShapeRecognitionTest.kt; updated docs/shape-perfection-engine.md and docs/drawing-tools.md. Verified via targeted :mobix-core:test, :app:testGithubDebugUnitTest (HoldSnapTest, SourceStructureTest, DocsGuardTest, LivingEditorParityGuardTest, GlassControlBorderGuardTest), :desktop:test (DesktopShapeRecognitionTest, DesktopShapeFeedbackTest, DesktopMotionContractGuardTest), :desktop:createDistributable, and signed release APK MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-29
+tags = []
+design = "material: Android uses FloatingSurface with DialogPresence and liquidGlassSpringAnimation, Desktop uses glassSurface with GlassPresence and pure-alpha desktopSurfaceFade; tokens: all colours, radii, and borders read ModernTheme and DesktopTheme tokens with zero literals; glyph: catalogue ToolGlyph icons at 16 dp (Android) / 14 dp via drawToolGlyph (Desktop) and ChromeGlyph.CLOSE; states: default, selected, and dismiss states clipped to rounded chip shapes before clickable; copy: English labels (Line, Arrow, Double arrow, Curved arrow, Elbow, Triangle, Square, Rectangle, Polygon, Circle, Ellipse, Arc, Keep ink) and dismiss tooltip; keyboard: Surface Dial 15 deg step cycling on Desktop; parity: both shells share ShapeCandidates and DwellMatch; docs: updated docs/shape-perfection-engine.md and docs/drawing-tools.md; tests: ShapeCandidatesTest, HoldSnapTest, and DesktopShapeRecognitionTest"
+
+[[task]]
+id = "shape-recognition-context-aware-page-snap"
+title = "Add context-aware page snapping (parallel, normal, tangent, concentric, pins, grid)"
+description = "Created ContextShapeSnap.kt (PageContextSnap.collect bounded O(K) active-layer neighbour snapshot + ContextShapeSnap.snap for Pin, Parallel, Normal within 5 deg, Concentric, Tangent, Aligned, and Grid); added snapKey and optional PageContextSnap to ShapeAdjuster.adjustWithGuide; wired active-layer collection on Android (DrawingSurfaceFigures.kt, CanvasHoldSnap.kt, DrawingSurfaceView.kt, CanvasShapeCandidates.kt) and Desktop (PageInkShapeCommit.kt, PageInkGesture.kt, PageCanvasInput.kt, PageSheet.kt, PenPacketStrokes.kt); added ContextShapeSnapTest.kt and extended HoldSnapTest.kt and DesktopShapeRecognitionTest.kt; updated docs/shape-perfection-engine.md and docs/drawing-tools.md. Verified via targeted :mobix-core:test, :app:testGithubDebugUnitTest, :desktop:test, :desktop:createDistributable, and signed release APK MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-29
+tags = []
+design = "material: reuses existing live dashed guide and pill chrome in AndroidShapeGuides and DesktopShapeGuides; copy: English reason labels (Pin, Parallel, Normal, Concentric, Tangent, Aligned, Grid); parity: both Android and Desktop consume shared ContextShapeSnap rules from mobix-core; tests: ContextShapeSnapTest, HoldSnapTest, and DesktopShapeRecognitionTest; docs: updated docs/shape-perfection-engine.md and docs/drawing-tools.md"
+
+[[task]]
+id = "shape-recognition-curved-double-arrows-and-l-polylines"
+title = "Recognise curved arrows, bidirectional arrows, two-semicircle circles, and L-polylines"
+description = "Added CURVED_ARROW, DOUBLE_ARROW, and POLYLINE to RecognisedFigure.kt; added monotonic backtrack guard (MAX_BACKTRACK_DEG = 15 deg) to ArcRecognizer.kt; created CurvedArrowRecognizer.kt (straight/curved bidirectional arrows, curved single arrows, Taubin arc & barb helpers) and OpenPolylineRecognizer.kt (90 deg +/- 12 deg elbow, legs >= 40 pt / zoom, at least one leg within 15 deg of page axes so check marks stay ink); extended ShapeRecognizer.kt, MultiStrokeRecognizer.kt (two-stroke curved arrow, arrow-to-double-arrow upgrade, two-semicircle circle composition), ShapeAdjuster.kt, DrawingSurfaceFigures.kt, DrawingSurfaceStrokes.kt, PageInkShapeCommit.kt, and PageInkGesture.kt; added CurvedArrowRecognizerTest.kt and OpenPolylineRecognizerTest.kt; updated docs/shape-perfection-engine.md. Verified via targeted :mobix-core:test (all 9 shape suites), :app:testGithubDebugUnitTest (HoldSnapTest, SourceStructureTest, DocsGuardTest), :desktop:test (DesktopShapeRecognitionTest), :desktop:createDistributable, and signed release APK MobiXournal-2.7.3.apk."
+status = "finished"
+level = "task"
+category = "feature"
+created = 2026-12-28
+completed = 2026-12-29
+tags = []
+design = "none: pure mobix-core geometry recognisers, adjustments, and commit paths with no new UI surface"
+
+[[task]]
 id = "mobile-math-source-field-contrast"
 title = "Improve mobile math source text field contrast and focus ring"
 description = "Updated MathHighlightedSourceField in app/src/main/java/com/mobixournal/ui/MathInspectorAnchor.kt to use surfaceVariant.copy(alpha = 0.55f) in dark mode (surfaceContainerLowest in light mode), ModernTheme.hairlineBorder(dark) at rest, 1.5 dp scheme.primary border when focused via onFocusChanged, and 0.68f placeholder alpha. Verified Android guard tests, :desktop:createDistributable, and signed release APK (scripts/release-apk.sh --fast)."

@@ -291,4 +291,132 @@ class DesktopShapeRecognitionTest {
             tab.document.close()
         }
     }
+
+    @Test
+    fun multiStrokeHoldPreviewsArrowAndAllowsKeepInk() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
+        try {
+            tab.fit = FitMode.NONE
+            tab.viewport = Viewport(zoom = 1f)
+            val page = tab.document.page(0)
+            val draft = mutableStateListOf<InkSample>()
+            val gesture = PageInkGesture(
+                tab = tab,
+                tool = DesktopTool.PEN,
+                ink = DesktopInk(width = 4f),
+                view = { tab.viewport },
+                pageW = page.width.toFloat(),
+                pageH = page.height.toFloat(),
+                density = 1f,
+                draft = draft,
+                onEdited = {},
+                startOnDown = true,
+                recognition = ShapeRecognition.ON_HOLD,
+            )
+
+            // Draw straight shaft first.
+            drawCorners(gesture, listOf(100f to 200f, 260f to 200f))
+            assertTrue(tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>().size == 2)
+
+            // Start drawing chevron near tip (260, 200) and hold without lifting.
+            val chevron = listOf(230f to 175f, 245f to 187.5f, 260f to 200f, 245f to 212.5f, 230f to 225f)
+            gesture.down(pointer(chevron[0].first, chevron[0].second, InkPointerPhase.DOWN, 2_000L))
+            chevron.drop(1).forEachIndexed { idx, (x, y) ->
+                gesture.move(pointer(x, y, InkPointerPhase.MOVE, 2_010L + idx * 10L))
+            }
+            gesture.dwellCheck(System.nanoTime() + ShapeDwell.MS_NANOS + 50_000_000L)
+            assertTrue("candidate pill populated during hold", tab.shapeCandidates.hasCandidates)
+            assertEquals("Arrow", tab.shapeCandidates.active?.selected?.label)
+
+            // Switch via Surface Dial step backward to "Keep ink", preserving raw stroke.
+            val steppedLabel = tab.shapeCandidates.step(-1)
+            assertEquals("Keep ink", steppedLabel)
+            gesture.up(pointer(chevron.last().first, chevron.last().second, InkPointerPhase.UP, 2_500L))
+
+            val strokes = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<Stroke>()
+            assertEquals("Keep ink must commit chevron as separate raw stroke", 3, strokes.size)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun postSnapCandidatePillAndDialCyclingSwitchBetweenShapesAndKeepInk() {
+        val (tab, gesture) = fixture(recognizeShapes = true)
+        try {
+            val square = listOf(100f to 100f, 220f to 100f, 220f to 218f, 100f to 218f, 100f to 100f)
+            drawCorners(gesture, square)
+            assertTrue("post-snap candidate pill should appear", tab.shapeCandidates.hasCandidates)
+            assertEquals("Square", tab.shapeCandidates.active?.selected?.label)
+
+            // Step to Rectangle via Surface Dial cycling.
+            assertEquals("Rectangle", tab.shapeCandidates.step(1))
+            val shapes = tab.document.page(0).layers.flatMap { it.elements }.filterIsInstance<ParametricShapeElement>()
+            assertEquals(1, shapes.size)
+
+            // Select Keep ink directly from pill -> restores raw ink stroke without erasing it.
+            val keepIdx = tab.shapeCandidates.active!!.candidates.indexOfFirst { it.isKeepInk }
+            assertTrue(keepIdx >= 0)
+            assertTrue(tab.shapeCandidates.select(keepIdx))
+            val afterKeep = tab.document.page(0).layers.flatMap { it.elements }
+            assertTrue("Keep ink replaces parametric shape with raw stroke", afterKeep.filterIsInstance<ParametricShapeElement>().isEmpty())
+            assertTrue("raw stroke preserved", afterKeep.filterIsInstance<Stroke>().size == 2)
+        } finally {
+            tab.document.close()
+        }
+    }
+
+    @Test
+    fun contextAwareSnapAlignsParallelLineGuideDuringDesktopHoldDrag() {
+        val tab = DesktopTabs().open(DocumentLoader.load(notebook()))
+        try {
+            tab.fit = FitMode.NONE
+            tab.viewport = Viewport(zoom = 1f)
+            // Seed a 45° reference figure line on the active layer.
+            val refLine = Stroke(
+                tool = com.mobixournal.format.model.Tool.PEN,
+                color = 0xFF000000.toInt(),
+                capStyle = "round",
+                points = listOf(
+                    com.mobixournal.format.model.StrokePoint(50.0, 50.0, 2.0),
+                    com.mobixournal.format.model.StrokePoint(150.0, 150.0, 2.0),
+                ),
+                uniformWidth = true,
+                extraAttrs = FigurePins.FIGURE_ATTRS,
+            )
+            tab.document.editPage(0) { page ->
+                val l = page.layers.last()
+                page.copy(layers = page.layers.dropLast(1) + l.copy(elements = l.elements + refLine))
+            }
+
+            val page = tab.document.page(0)
+            val draft = mutableStateListOf<InkSample>()
+            val guideState = mutableStateOf<ShapeSnapGuide?>(null)
+            val gesture = PageInkGesture(
+                tab = tab,
+                tool = DesktopTool.PEN,
+                ink = DesktopInk(width = 4f),
+                view = { tab.viewport },
+                pageW = page.width.toFloat(),
+                pageH = page.height.toFloat(),
+                density = 1f,
+                draft = draft,
+                onEdited = {},
+                startOnDown = true,
+                recognition = ShapeRecognition.ON_HOLD,
+                shapeSnapGuide = guideState,
+            )
+            gesture.down(pointer(200f, 100f, InkPointerPhase.DOWN, 1_000L))
+            for (i in 1..10) {
+                gesture.move(pointer(200f + i * 10f, 100f, InkPointerPhase.MOVE, 1_000L + i * 10L))
+            }
+            gesture.dwellCheck(System.nanoTime() + ShapeDwell.MS_NANOS + 50_000_000L)
+            // Drag near 43° -> snaps Parallel to the 45° reference line.
+            gesture.move(pointer(273f, 168f, InkPointerPhase.MOVE, 1_500L))
+            assertEquals("Parallel", guideState.value?.label)
+            gesture.up(pointer(273f, 168f, InkPointerPhase.UP, 1_600L))
+        } finally {
+            tab.document.close()
+        }
+    }
 }

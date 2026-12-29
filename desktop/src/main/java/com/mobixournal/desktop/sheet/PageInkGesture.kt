@@ -27,6 +27,7 @@ import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.Stroke
 import com.mobixournal.format.model.StrokePoint
 import com.mobixournal.format.model.Tool
+import com.mobixournal.render.ContextShapeSnap
 import com.mobixournal.render.FigureKind
 import com.mobixournal.render.FigurePins
 import com.mobixournal.render.InkEvent
@@ -35,6 +36,7 @@ import com.mobixournal.render.MultiStrokeRecognizer
 import com.mobixournal.render.InkPointer
 import com.mobixournal.render.InkPointerPhase
 import com.mobixournal.render.RecognitionContext
+import com.mobixournal.render.ShapeCandidate
 import com.mobixournal.render.ShapeRecognition
 import com.mobixournal.render.InkPointerRouter
 import com.mobixournal.render.ElementBounds
@@ -100,6 +102,7 @@ internal class PageInkGesture(
     private val recognition: ShapeRecognition = ShapeRecognition.OFF,
     private val recognitionSensitivity: Float = ShapeRecognizer.DEFAULT_SENSITIVITY,
     private val defaultFigureAspectLock: Boolean = true,
+    private val snapToGrid: Boolean = false,
     private val shapeSnapGuide: MutableState<ShapeSnapGuide?>? = null,
 ) {
     private val pageWidth = pageW.toDouble()
@@ -135,6 +138,10 @@ internal class PageInkGesture(
     private var dwellAnchorX = 0.0
     private var dwellAnchorY = 0.0
     private var drawnSamples: List<InkSample> = emptyList()
+    private var dwellCandidates: List<ShapeCandidate> = emptyList()
+    private var dwellSelectedIndex: Int = 0
+    private var dwellConsumedPrevious: Int = 0
+    private var dwellKeepInk: Boolean = false
 
     /**
      * When the tip last **moved** ([ShapeDwell.SLOP_PT] away from the anchor), on the monotonic clock
@@ -207,7 +214,7 @@ internal class PageInkGesture(
      */
     fun dwellCheck(nowNanos: Long = System.nanoTime()) {
         if (recognition != ShapeRecognition.ON_HOLD) return
-        if (!drawing || dwellFigure != null) return
+        if (!drawing || dwellFigure != null || dwellKeepInk) return
         if (nowNanos - lastSampleNanos < ShapeDwell.MS_NANOS) return
         if (tool.inkTool() == null) return
         val samples = draft.toList()
@@ -215,17 +222,64 @@ internal class PageInkGesture(
         val width = ink.width.toDouble()
         val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
         val average = points.map { it.width }.average()
-        val figure = ShapeDwell.figureFor(points, average, recognitionSensitivity, view().zoom) ?: return
+        val page = runCatching { tab.document.page(tab.page) }.getOrNull()
+        val layerElements = page?.let { p ->
+            p.layers.getOrNull(tab.inkLayer(p).coerceIn(0, (p.layers.size - 1).coerceAtLeast(0)))?.elements
+        }.orEmpty()
+        val match = ShapeDwell.figureFor(
+            previousElements = layerElements,
+            samples = points,
+            widthPt = average,
+            color = ink.colour,
+            lineStyle = ink.lineStyle,
+            sensitivity = recognitionSensitivity,
+            zoom = view().zoom,
+        ) ?: return
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)
+        val snapped = if (ctx != null) ContextShapeSnap.snap(match.figure, ctx) else com.mobixournal.render.AdjustResult(match.figure, null)
         drawnSamples = samples
-        dwellBaseFigure = figure
+        dwellBaseFigure = snapped.figure
         dwellAnchorX = anchorX
         dwellAnchorY = anchorY
-        dwellFigure = figure
-        shapeSnapGuide?.value = null
-        // `strokeOf` sizes a point from the tool's width times the sample's factor, so the factor is
-        // the average the recogniser was given back over that width.
-        val factor = if (width > 0.0) (average / width).toFloat() else 1f
-        val pointer = samples.last().pointer
+        dwellFigure = snapped.figure
+        dwellCandidates = match.candidates
+        dwellSelectedIndex = 0
+        dwellConsumedPrevious = match.consumedPreviousCount
+        dwellKeepInk = false
+        shapeSnapGuide?.value = snapped.guide
+        replaceDraftWithFigure(snapped.figure, average, samples.last().pointer)
+        tab.shapeCandidates.beginHold(match.candidates, 0) { picked -> applyHoldCandidate(picked) }
+    }
+
+    private fun applyHoldCandidate(index: Int) {
+        val chosen = dwellCandidates.getOrNull(index) ?: return
+        dwellSelectedIndex = index
+        if (chosen.isKeepInk) {
+            dwellKeepInk = true
+            dwellFigure = null
+            dwellBaseFigure = null
+            dwellConsumedPrevious = 0
+            shapeSnapGuide?.value = null
+            draft.clear()
+            draft.addAll(drawnSamples)
+            return
+        }
+        val fig = chosen.figure ?: return
+        val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)
+        val snapped = if (ctx != null) ContextShapeSnap.snap(fig, ctx) else com.mobixournal.render.AdjustResult(fig, null)
+        dwellKeepInk = false
+        dwellBaseFigure = snapped.figure
+        dwellFigure = snapped.figure
+        dwellConsumedPrevious = chosen.consumedPreviousCount
+        shapeSnapGuide?.value = snapped.guide
+        val avg = if (drawnSamples.isEmpty()) ink.width.toDouble() else drawnSamples.map { ink.width.toDouble() * it.factor }.average()
+        val pointer = drawnSamples.lastOrNull()?.pointer ?: return
+        replaceDraftWithFigure(snapped.figure, avg, pointer)
+    }
+
+    private fun replaceDraftWithFigure(figure: RecognisedFigure, averageWidth: Double, pointer: InkPointer) {
+        val width = ink.width.toDouble()
+        val factor = if (width > 0.0) (averageWidth / width).toFloat() else 1f
         draft.clear()
         draft.addAll(figure.points.map { point -> InkSample(point.x, point.y, factor, pointer) })
     }
@@ -239,6 +293,7 @@ internal class PageInkGesture(
      */
     fun cancel() {
         drawing = false; dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
         draft.clear()
         if (bands?.value?.isNotEmpty() == true) bands.value = emptyList()
         eraser.clear()
@@ -328,7 +383,9 @@ internal class PageInkGesture(
         val start = event.start
         val (x, y) = pagePointOf(start.x, start.y, density, view())
         drawing = x in 0.0..pageWidth && y in 0.0..pageHeight
-        draft.clear(); dwellFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        draft.clear(); dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
+        tab.shapeCandidates.dismiss()
         anchorX = 0.0
         anchorY = 0.0
         lastTip = null
@@ -356,13 +413,12 @@ internal class PageInkGesture(
             if (!moved) return
             val base = dwellBaseFigure
             if (base != null) {
-                val adjusted = ShapeAdjuster.adjustWithGuide(base, dwellAnchorX, dwellAnchorY, tipX, tipY)
+                val ctx = collectDesktopContextSnap(tab, tab.page, snapToGrid, viewport.zoom)
+                val adjusted = ShapeAdjuster.adjustWithGuide(base, dwellAnchorX, dwellAnchorY, tipX, tipY, ctx)
                 dwellFigure = adjusted.figure; shapeSnapGuide?.value = adjusted.guide
                 val width = ink.width.toDouble()
                 val avg = adjusted.figure.points.firstOrNull()?.width ?: width
-                val factor = if (width > 0.0) (avg / width).toFloat() else 1f
-                draft.clear()
-                draft.addAll(adjusted.figure.points.map { InkSample(it.x, it.y, factor, pointer) })
+                replaceDraftWithFigure(adjusted.figure, avg, pointer)
                 return
             }
             dwellFigure = null; shapeSnapGuide?.value = null
@@ -415,26 +471,30 @@ internal class PageInkGesture(
             lastTip?.let { (x, y) -> draft[draft.lastIndex] = draft.last().copy(x = x, y = y) }
         }
         val samples = draft.toList()
-        val onLiftFigure = if (dwellFigure == null && recognition == ShapeRecognition.ON_LIFT && samples.size >= 3 &&
+        val keepInk = dwellKeepInk
+        val heldConsumed = dwellConsumedPrevious
+        val heldCandidates = dwellCandidates
+        val heldSelectedIdx = dwellSelectedIndex
+        val rawSamples = drawnSamples.ifEmpty { samples }
+        val liftCandidates = if (!keepInk && dwellFigure == null && recognition == ShapeRecognition.ON_LIFT && samples.size >= 3 &&
             (drawnTool == Tool.PEN || drawnTool == Tool.HIGHLIGHTER)
         ) {
             val width = ink.width.toDouble()
             val points = samples.map { StrokePoint(it.x, it.y, if (drawnTool == Tool.PEN) width * it.factor else width) }
             val average = points.map { it.width }.average()
-            ShapeRecognizer.classify(points, average, recognitionSensitivity, view().zoom)
+            ShapeRecognizer.classifyAll(points, average, recognitionSensitivity, view().zoom)
         } else {
-            null
+            emptyList()
         }
-        val rawSamples = drawnSamples.ifEmpty { samples }
-        val activeFigure = dwellFigure ?: onLiftFigure
+        val onLiftFigure = liftCandidates.firstOrNull()?.figure?.let { f ->
+            collectDesktopContextSnap(tab, tab.page, snapToGrid, view().zoom)?.let { ContextShapeSnap.snap(f, it).figure } ?: f
+        }
+        val activeFigure = if (keepInk) null else (dwellFigure ?: onLiftFigure)
+        val activeCandidates = if (heldCandidates.isNotEmpty()) heldCandidates else liftCandidates
         val figure = activeFigure?.takeIf { drawnTool == Tool.PEN }
         dwellFigure = null; dwellBaseFigure = null; shapeSnapGuide?.value = null; drawnSamples = emptyList()
+        dwellCandidates = emptyList(); dwellSelectedIndex = 0; dwellConsumedPrevious = 0; dwellKeepInk = false
         draft.clear()
-        // A **magnetic** highlighter commits the bands the drag crossed — ordinary two-point,
-        // constant-width strokes in the picked ink, so a snapped highlight round-trips through `.mobix`
-        // and `.xopp` exactly like a band drawn by hand. One page edit, one undo step, and the freehand
-        // path is untouched for a drag that is too short, too steep, over no text, or across too many
-        // lines (the rules are `MagneticHighlighter`'s own).
         if (drawnTool == Tool.HIGHLIGHTER && ink.lineStyle == LineStyle.PLAIN) {
             val points = samples.map { StrokePoint(it.x, it.y, ink.width.toDouble()) }
             val magnetic = MagneticHighlighter.strokes(points, DesktopPdfTextSelect.wordsOf(tab), ink.colour)
@@ -442,6 +502,15 @@ internal class PageInkGesture(
         }
         val index = tab.page
         val before = tab.document.snapshot()
+        val z = view().zoom
+        if (!keepInk && drawnTool == Tool.PEN && heldConsumed > 0 && activeFigure != null &&
+            commitHeldMultiStrokeOnTab(
+                tab, ink, index, before, activeFigure, heldConsumed, rawSamples, z, density, precision, defaultFigureAspectLock, onEdited,
+            )
+        ) {
+            publishPostSnapCandidates(index, before, activeCandidates, heldSelectedIdx, rawSamples, drawnTool, z)
+            return
+        }
         val shape = figure?.let {
             ParametricShapes.elementFor(
                 it,
@@ -451,83 +520,89 @@ internal class PageInkGesture(
                 aspectLocked = defaultFigureAspectLock,
             )
         }
-        if (drawnTool == Tool.PEN && recognition != ShapeRecognition.OFF) {
+        if (!keepInk && drawnTool == Tool.PEN && recognition != ShapeRecognition.OFF) {
             if ((activeFigure == null || activeFigure.kind == FigureKind.LINE) &&
                 tryCommitMultiStrokePolygon(index, before, rawSamples)
             ) {
                 return
             }
-            if (activeFigure == null && tryCommitMultiStrokeArrow(index, before, rawSamples)) {
+            if (activeFigure == null && (
+                    tryCommitTwoSemicircleCircleOnTab(
+                        tab, ink, index, before, rawSamples, z, density, precision, recognitionSensitivity, defaultFigureAspectLock, onEdited,
+                    ) || tryCommitMultiStrokeArrow(index, before, rawSamples)
+                )
+            ) {
                 return
             }
         }
-        val wrote = if (shape != null) {
-            // New ink lands on the tab's **active layer**, the tablet's rule: a layer picked in the Layers
-            // menu is the one being written on, not always the stack's last sheet.
-            tab.document.editPage(index) { page -> page.withElement(shape, tab.inkLayer(page)) } != null
-        } else {
-            val committedSamples = if (onLiftFigure != null && samples.isNotEmpty()) {
-                val width = ink.width.toDouble()
-                val average = samples.map { width * it.factor }.average()
-                val factor = if (width > 0.0) (average / width).toFloat() else 1f
-                val pointer = samples.last().pointer
-                onLiftFigure.points.map { point -> InkSample(point.x, point.y, factor, pointer) }
-            } else {
-                samples
-            }
-            val stroke = strokeOf(drawnTool, ink.colour, ink.width, committedSamples, ink.lineStyle)
-                ?: return
-            val finished = if (activeFigure == null) {
-                val tolerance = StrokeSimplifier.toleranceFor(view().zoom * density, precision)
-                stroke.copy(points = StrokeSimplifier.simplify(stroke.points, tolerance))
-            } else if (drawnTool == Tool.PEN) {
-                stroke.copy(extraAttrs = FigurePins.FIGURE_ATTRS)
-            } else stroke
-            // A stroke drawn while a take runs carries its `fn`/`ts` from the **one funnel** every
-            // committed stroke passes through — not per tool, so a highlighter and a pen cannot stamp
-            // differently. A paused take stamps nothing, and neither does a take running in **another
-            // tab** (`DesktopAudioSession.stamp`, which asks the shared `ownsRecording` rule).
-            val stamped = DesktopAudioSession.stamp(tab)?.let { finished.withAudio(it) } ?: finished
-            tab.document.editPage(index) { page -> page.withElement(stamped, tab.inkLayer(page)) } != null
-        }
+        val wrote = writeCommittedElement(index, drawnTool, samples, shape, onLiftFigure, activeFigure, z)
         if (!wrote) return
-        recordMaybeSnapped(tab, before, index, activeFigure != null, rawSamples, drawnTool, ink, view().zoom, density, precision)
+        recordMaybeSnapped(tab, before, index, activeFigure != null, rawSamples, drawnTool, ink, z, density, precision)
+        if (activeFigure != null && activeCandidates.size >= 2) {
+            publishPostSnapCandidates(index, before, activeCandidates, heldSelectedIdx, rawSamples, drawnTool, z)
+        } else {
+            tab.shapeCandidates.dismiss()
+        }
         onEdited(index)
-        // The line just written is read while the hand moves on, not when a query asks for it (`InkReading`).
         tab.warmInk()
+    }
+
+    private fun writeCommittedElement(
+        index: Int,
+        drawnTool: Tool,
+        samples: List<InkSample>,
+        shape: com.mobixournal.format.model.ParametricShapeElement?,
+        onLiftFigure: RecognisedFigure?,
+        activeFigure: RecognisedFigure?,
+        zoom: Float,
+    ): Boolean {
+        if (shape != null) {
+            return tab.document.editPage(index) { page -> page.withElement(shape, tab.inkLayer(page)) } != null
+        }
+        val committedSamples = if (onLiftFigure != null && samples.isNotEmpty()) {
+            val width = ink.width.toDouble()
+            val average = samples.map { width * it.factor }.average()
+            val factor = if (width > 0.0) (average / width).toFloat() else 1f
+            val pointer = samples.last().pointer
+            onLiftFigure.points.map { point -> InkSample(point.x, point.y, factor, pointer) }
+        } else {
+            samples
+        }
+        val stroke = strokeOf(drawnTool, ink.colour, ink.width, committedSamples, ink.lineStyle) ?: return false
+        val finished = if (activeFigure == null) {
+            val tolerance = StrokeSimplifier.toleranceFor(zoom * density, precision)
+            stroke.copy(points = StrokeSimplifier.simplify(stroke.points, tolerance))
+        } else if (drawnTool == Tool.PEN) {
+            stroke.copy(extraAttrs = FigurePins.FIGURE_ATTRS)
+        } else stroke
+        val stamped = DesktopAudioSession.stamp(tab)?.let { finished.withAudio(it) } ?: finished
+        return tab.document.editPage(index) { page -> page.withElement(stamped, tab.inkLayer(page)) } != null
+    }
+
+    private fun publishPostSnapCandidates(
+        index: Int,
+        before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
+        candidates: List<ShapeCandidate>,
+        selectedIndex: Int,
+        rawSamples: List<InkSample>,
+        drawnTool: Tool,
+        zoom: Float,
+    ) {
+        tab.shapeCandidates.recordPostSnap(candidates, selectedIndex) { picked ->
+            val cand = candidates.getOrNull(picked) ?: return@recordPostSnap
+            replacePostSnapCandidateOnTab(
+                tab, index, before, cand, rawSamples, drawnTool, ink, zoom, density, precision, defaultFigureAspectLock, onEdited,
+            )
+        }
     }
 
     private fun tryCommitMultiStrokePolygon(
         index: Int,
         before: com.mobixournal.desktop.io.DesktopDocument.Snapshot,
         samples: List<InkSample>,
-    ): Boolean {
-        if (samples.size < 2) return false
-        val width = ink.width.toDouble()
-        val points = samples.map { StrokePoint(it.x, it.y, width * it.factor) }
-        val average = points.map { it.width }.average()
-        val context = RecognitionContext(recognitionSensitivity, view().zoom)
-        var replaced = false
-        val edited = tab.document.editPage(index) { page ->
-            val layerIdx = tab.inkLayer(page).coerceIn(0, (page.layers.size - 1).coerceAtLeast(0))
-            val layer = page.layers.getOrNull(layerIdx) ?: return@editPage page
-            val match = MultiStrokeRecognizer.tryPolygon(layer.elements, points, average, ink.colour, ink.lineStyle, context)
-                ?: return@editPage page
-            val shape = ParametricShapes.elementFor(
-                match.figure, ink.colour, average, ink.lineStyle, aspectLocked = defaultFigureAspectLock,
-            ) ?: return@editPage page
-            val updatedLayers = page.layers.toMutableList().also {
-                it[layerIdx] = layer.copy(elements = layer.elements.dropLast(match.consumedPreviousCount) + shape)
-            }
-            replaced = true
-            page.copy(layers = updatedLayers)
-        }
-        if (!replaced || edited == null) return false
-        recordMaybeSnapped(tab, before, index, true, samples, Tool.PEN, ink, view().zoom, density, precision)
-        onEdited(index)
-        tab.warmInk()
-        return true
-    }
+    ): Boolean = commitMultiStrokePolygonOnTab(
+        tab, ink, index, before, samples, view().zoom, density, precision, recognitionSensitivity, defaultFigureAspectLock, onEdited,
+    )
 
     private fun tryCommitMultiStrokeArrow(
         index: Int,

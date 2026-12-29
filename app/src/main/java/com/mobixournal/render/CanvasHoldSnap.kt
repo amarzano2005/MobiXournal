@@ -27,6 +27,8 @@
  */
 package com.mobixournal.render
 
+import com.mobixournal.format.model.Element
+import com.mobixournal.format.model.LineStyle
 import com.mobixournal.format.model.StrokePoint
 import kotlin.math.hypot
 
@@ -43,8 +45,18 @@ internal class HoldSnap(
     private val stroke: () -> List<StrokePoint>?,
     /** Current viewport zoom, used for zoom-consistent dwell slop and recognition thresholds. */
     private val zoom: () -> Float = { 1.0f },
-    /** Tactile tick fired when dwell snaps and when post-snap drag hits a new angular detent. */
+    /** Active-layer neighbour snapshot for context-aware snapping (parallel, normal, tangent, pins). */
+    private val contextSnap: () -> PageContextSnap? = { null },
+    /** Preceding active-layer elements for live multi-stroke hold previews. */
+    private val previousElements: () -> List<Element> = { emptyList() },
+    /** Current stroke colour ARGB for matching multi-stroke composition candidates. */
+    private val strokeColor: () -> Int = { 0xFF000000.toInt() },
+    /** Current stroke line style for matching multi-stroke polygon composition candidates. */
+    private val lineStyle: () -> LineStyle = { LineStyle.PLAIN },
+    /** Tactile tick fired when dwell snaps and when post-snap drag hits a new snap guide/detent. */
     private val onHapticTick: () -> Unit = {},
+    /** Notify the UI candidate pill whenever the hold candidate list or selection changes. */
+    private val onCandidatesChanged: () -> Unit = {},
     /** Repaint: what is painted changed. */
     private val onSnapped: () -> Unit,
 ) {
@@ -79,12 +91,26 @@ internal class HoldSnap(
     /** The initial recognised figure at the moment dwell snapped, used as the baseline for [ShapeAdjuster]. */
     private var baseFigure: RecognisedFigure? = null
 
-    /** Active angular detent guide while adjusting post-snap, or null when free / before snap. */
+    /** Active angular detent / context snap guide while adjusting post-snap, or null. */
     var snapGuide: ShapeSnapGuide? = null
         private set
 
-    /** Last detent angle for which [onHapticTick] fired, preventing repeated ticks inside the same detent. */
-    private var lastGuideAngle: Int? = null
+    /** Last guide snap key for which [onHapticTick] fired, preventing repeated ticks inside the same detent. */
+    private var lastGuideKey: String? = null
+
+    /** Ranked candidate hypotheses exposed while holding, including multi-stroke compositions. */
+    var candidates: List<ShapeCandidate> = emptyList()
+        private set
+
+    var selectedCandidateIndex: Int = 0
+        private set
+
+    var consumedPreviousCount: Int = 0
+        private set
+
+    /** True when the user explicitly chose "Keep ink" during hold so lift-off will not re-recognise. */
+    var keepInkChosen: Boolean = false
+        private set
 
     /** The stroke's sample count when [figure] fired. */
     private var samples = 0
@@ -116,12 +142,12 @@ internal class HoldSnap(
         val base = baseFigure
         if (figure != null && base != null) {
             if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
-                val adjusted = ShapeAdjuster.adjustWithGuide(base, anchorX, anchorY, last.x, last.y)
+                val adjusted = ShapeAdjuster.adjustWithGuide(base, anchorX, anchorY, last.x, last.y, contextSnap())
                 figure = adjusted.figure
                 snapGuide = adjusted.guide
-                val angle = adjusted.guide?.angleDeg
-                if (angle != null && angle != lastGuideAngle) onHapticTick()
-                lastGuideAngle = angle
+                val key = adjusted.guide?.snapKey
+                if (key != null && key != lastGuideKey) onHapticTick()
+                lastGuideKey = key
                 samples = points.size
                 onSnapped()
             } else {
@@ -130,6 +156,7 @@ internal class HoldSnap(
             }
             return
         }
+        if (keepInkChosen) return
         if (hypot(last.x - anchorX, last.y - anchorY) >= ShapeDwell.slopPt(zoom())) {
             anchorX = last.x
             anchorY = last.y
@@ -137,32 +164,79 @@ internal class HoldSnap(
         }
     }
 
+    /** Switches the active held preview candidate (including `"Keep ink"`). */
+    fun selectCandidate(index: Int): Boolean {
+        if (index !in candidates.indices) return false
+        selectedCandidateIndex = index
+        val chosen = candidates[index]
+        if (chosen.isKeepInk) {
+            keepInkChosen = true
+            figure = null
+            baseFigure = null
+            snapGuide = null
+            lastGuideKey = null
+            consumedPreviousCount = 0
+            snapped = false
+        } else {
+            val raw = chosen.figure ?: return false
+            val ctx = contextSnap()
+            val snappedRes = if (ctx != null) ContextShapeSnap.snap(raw, ctx) else AdjustResult(raw, null)
+            keepInkChosen = false
+            baseFigure = snappedRes.figure
+            figure = snappedRes.figure
+            snapGuide = snappedRes.guide
+            lastGuideKey = snappedRes.guide?.snapKey
+            consumedPreviousCount = chosen.consumedPreviousCount
+            snapped = true
+        }
+        onHapticTick()
+        onCandidatesChanged()
+        onSnapped()
+        return true
+    }
+
     /**
      * Drop everything the hold was carrying: the timer, the figure and the snapped flag. A cancelled
      * gesture, an abandoned stroke and a commit all end the same way.
      */
     fun reset() {
+        val hadCandidates = candidates.isNotEmpty()
         cancel()
         snapped = false
         figure = null
         baseFigure = null
         snapGuide = null
-        lastGuideAngle = null
+        lastGuideKey = null
+        candidates = emptyList()
+        selectedCandidateIndex = 0
+        consumedPreviousCount = 0
+        keepInkChosen = false
+        if (hadCandidates) onCandidatesChanged()
     }
+
+    /** True when the user picked `"Keep ink"` during this hold gesture. */
+    fun wasKeepInkChosen(rawSize: Int): Boolean = keepInkChosen && samples == rawSize
 
     /**
      * End the hold at lift-off, returning the figure the commit keeps (including any drag adjustment).
      */
-    fun take(rawSize: Int): RecognisedFigure? {
+    fun take(rawSize: Int): RecognisedFigure? = takeMatch(rawSize)?.figure
+
+    /** Ends the hold at lift-off, returning the full candidate match and consumed stroke count. */
+    fun takeMatch(rawSize: Int): ShapeDwell.DwellMatch? {
         cancel()
-        return figure?.takeIf { samples == rawSize }.also { reset() }
+        val matched = figure?.takeIf { samples == rawSize && !keepInkChosen }?.let { fig ->
+            ShapeDwell.DwellMatch(fig, candidates, consumedPreviousCount)
+        }
+        reset()
+        return matched
     }
 
     /** The figure to paint over a stroke of [count] samples, or null when the stroke has grown past it. */
-    fun preview(count: Int): RecognisedFigure? = figure?.takeIf { samples == count }
+    fun preview(count: Int): RecognisedFigure? = figure?.takeIf { samples == count && !keepInkChosen }
 
     /** The active detent guide to draw over a stroke of [count] samples, or null when none applies. */
-    fun guide(count: Int): ShapeSnapGuide? = snapGuide?.takeIf { samples == count }
+    fun guide(count: Int): ShapeSnapGuide? = snapGuide?.takeIf { samples == count && !keepInkChosen }
 
     /** Whether this gesture may snap by holding: the user's switch, and no shape gesture in flight. */
     private fun mayHold(): Boolean = enabled && freehand()
@@ -187,18 +261,33 @@ internal class HoldSnap(
      */
     private fun fire() {
         pending = null
-        if (!mayHold() || !inking()) return
+        if (!mayHold() || !inking() || keepInkChosen) return
         val points = stroke() ?: return
         if (points.size < 3) return
-        val found = ShapeDwell.figureFor(points, points.map { it.width }.average(), sensitivity, zoom()) ?: return
+        val avg = points.map { it.width }.average()
+        val match = ShapeDwell.figureFor(
+            previousElements = previousElements(),
+            samples = points,
+            widthPt = avg,
+            color = strokeColor(),
+            lineStyle = lineStyle(),
+            sensitivity = sensitivity,
+            zoom = zoom(),
+        ) ?: return
+        val ctx = contextSnap()
+        val snappedRes = if (ctx != null) ContextShapeSnap.snap(match.figure, ctx) else AdjustResult(match.figure, null)
         // The raw samples stay exactly as drawn; only what is *painted* changes.
-        baseFigure = found
-        figure = found
-        snapGuide = null
-        lastGuideAngle = null
+        baseFigure = snappedRes.figure
+        figure = snappedRes.figure
+        snapGuide = snappedRes.guide
+        lastGuideKey = snappedRes.guide?.snapKey
+        candidates = match.candidates
+        selectedCandidateIndex = 0
+        consumedPreviousCount = match.consumedPreviousCount
         samples = points.size
         snapped = true
         onHapticTick()
+        onCandidatesChanged()
         onSnapped()
     }
 }

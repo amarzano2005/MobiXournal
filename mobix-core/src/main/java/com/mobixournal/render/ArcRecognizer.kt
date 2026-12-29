@@ -78,7 +78,7 @@ internal object ArcRecognizer {
         if (sum / uniform.size / radius > MAX_MEAN_RESIDUAL * scale) return null
         if ((largest - smallest) / radius > MAX_RADIUS_SPREAD * scale) return null
 
-        val sweep = sweep(uniform, fit.cx, fit.cy)
+        val sweep = sweep(uniform, fit.cx, fit.cy) ?: return null
         val degrees = abs(sweep) * 180 / PI
         if (degrees < MIN_SWEEP_DEG || degrees > MAX_SWEEP_DEG) return null
 
@@ -138,9 +138,14 @@ internal object ArcRecognizer {
     /**
      * Signed angle swept about ([cx], [cy]) from the first sample to the last, following the
      * stroke — so a top-to-bottom sweep and its reverse come out with opposite signs.
+     *
+     * Rejects non-monotonic strokes whose backward angular reversal exceeds [MAX_BACKTRACK_DEG]
+     * so a curved arrow ending in a sharp barb reversal is not swallowed as a plain arc.
      */
-    private fun sweep(points: List<StrokePoint>, cx: Double, cy: Double): Double {
+    private fun sweep(points: List<StrokePoint>, cx: Double, cy: Double): Double? {
         var total = 0.0
+        var positive = 0.0
+        var negative = 0.0
         var prev = atan2(points[0].y - cy, points[0].x - cx)
         for (i in 1 until points.size) {
             val angle = atan2(points[i].y - cy, points[i].x - cx)
@@ -149,10 +154,16 @@ internal object ArcRecognizer {
             while (delta > PI) delta -= 2 * PI
             while (delta < -PI) delta += 2 * PI
             total += delta
+            if (delta > 0.0) positive += delta else negative -= delta
             prev = angle
         }
+        val backtrackDeg = minOf(positive, negative) * 180.0 / PI
+        if (backtrackDeg > MAX_BACKTRACK_DEG) return null
         return total
     }
+
+    /** Maximum cumulative reversal (degrees) allowed before an open curve is rejected as non-arc. */
+    private const val MAX_BACKTRACK_DEG = 15.0
 
     /** The fitted arc between the stroke's own end angles, sampled in the direction it was drawn. */
     private fun arc(

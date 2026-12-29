@@ -102,6 +102,9 @@ class DesktopTab(
     var canvasOriginY: Float by mutableStateOf(0f)
     /** Display density of the canvas, for mapping window-pixel drops to canvas dp. */
     var canvasDensity: Float by mutableStateOf(1f)
+    /** Live multi-hypothesis shape candidate pill state (shared with Surface Dial cycling). */
+    internal val shapeCandidates = com.mobixournal.desktop.sheet.DesktopShapeCandidateState()
+
     var selectedSplineNodeIndex: Int by mutableStateOf(0)
 
     /**
@@ -407,6 +410,7 @@ class DesktopTab(
     /** Undo the last command of **this tab**, restoring the page window with it. False when empty. */
     fun undo(): Boolean {
         val previous = history.undo(document.snapshot()) ?: return false
+        shapeCandidates.dismiss()
         document.restore(previous)
         syncHistory()
         return true
@@ -415,6 +419,7 @@ class DesktopTab(
     /** Re-apply the step [undo] took back. False when there is nothing to redo. */
     fun redo(): Boolean {
         val next = history.redo(document.snapshot()) ?: return false
+        shapeCandidates.dismiss()
         document.restore(next)
         syncHistory()
         return true

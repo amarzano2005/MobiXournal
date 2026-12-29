@@ -19,7 +19,8 @@ data class ShapeSnapGuide(
     val x2: Double,
     val y2: Double,
     val label: String,
-    val angleDeg: Int,
+    val angleDeg: Int = -1,
+    val snapKey: String = label,
 )
 
 /** Result of a live post-snap adjustment: the updated geometry plus any active detent guide. */
@@ -63,7 +64,8 @@ object ShapeAdjuster {
 
     /**
      * Adjusts [base] and also returns a [ShapeSnapGuide] when the drag locks onto a 15°/45°/90°
-     * detent so both shells can render matching live feedback and trigger haptics.
+     * detent — or a nearby neighbour geometry relation when [context] is supplied — so both
+     * shells can render matching live feedback and trigger haptics.
      */
     fun adjustWithGuide(
         base: RecognisedFigure,
@@ -71,12 +73,16 @@ object ShapeAdjuster {
         anchorY: Double,
         tipX: Double,
         tipY: Double,
+        context: PageContextSnap? = null,
     ): AdjustResult {
         if (base.points.size < 2) return AdjustResult(base, null)
         val widthPt = base.points.first().width
-        return when (base.kind) {
+        val raw = when (base.kind) {
             FigureKind.LINE -> adjustLine(base, tipX, tipY, widthPt)
             FigureKind.ARROW -> adjustArrow(base, tipX, tipY, widthPt)
+            FigureKind.DOUBLE_ARROW -> adjustDoubleArrow(base, anchorX, anchorY, tipX, tipY, widthPt)
+            FigureKind.CURVED_ARROW -> adjustCurvedArrow(base, tipX, tipY)
+            FigureKind.POLYLINE -> adjustPolyline(base, tipX, tipY, widthPt)
             FigureKind.TRIANGLE,
             FigureKind.RECTANGLE,
             FigureKind.POLYGON,
@@ -84,6 +90,11 @@ object ShapeAdjuster {
             FigureKind.ELLIPSE,
             FigureKind.ARC -> adjustAboutCentroid(base, anchorX, anchorY, tipX, tipY)
         }
+        if (context != null) {
+            val contextual = ContextShapeSnap.snap(raw.figure, context)
+            if (contextual.guide != null) return contextual
+        }
+        return raw
     }
 
     private fun adjustLine(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): AdjustResult {
@@ -115,6 +126,69 @@ object ShapeAdjuster {
             ShapeSnapGuide(tail.x, tail.y, endX, endY, "${it}\u00B0", it)
         }
         return AdjustResult(fig, guide)
+    }
+
+    private fun adjustDoubleArrow(
+        base: RecognisedFigure,
+        anchorX: Double,
+        anchorY: Double,
+        tipX: Double,
+        tipY: Double,
+        widthPt: Double,
+    ): AdjustResult {
+        if (base.points.size != 8) return adjustAboutCentroid(base, anchorX, anchorY, tipX, tipY)
+        val tail = base.points[1]
+        val (endX, endY, snappedDeg) = snapEndpointToDetents(tail.x, tail.y, tipX, tipY)
+        val shaft = hypot(endX - tail.x, endY - tail.y)
+        if (shaft < MIN_RADIUS) return AdjustResult(base, null)
+        val barbLen = (shaft * BARB_FRACTION).coerceIn(MIN_BARB_PT, MAX_BARB_PT)
+        val pts = CurvedArrowRecognizer.buildStraightDoubleArrowPoints(
+            tail, StrokePoint(endX, endY, widthPt), barbLen, widthPt,
+        )
+        val guide = snappedDeg?.let { ShapeSnapGuide(tail.x, tail.y, endX, endY, "${it}\u00B0", it) }
+        return AdjustResult(base.copy(points = pts), guide)
+    }
+
+    private fun adjustCurvedArrow(base: RecognisedFigure, tipX: Double, tipY: Double): AdjustResult {
+        if (base.points.size < 6) return AdjustResult(base, null)
+        val start = base.points.first()
+        val oldTip = base.points[base.points.size - 2]
+        val oldDx = oldTip.x - start.x
+        val oldDy = oldTip.y - start.y
+        val oldLen = hypot(oldDx, oldDy)
+        if (oldLen < MIN_RADIUS) return AdjustResult(base, null)
+        val (endX, endY, snappedDeg) = snapEndpointToDetents(start.x, start.y, tipX, tipY)
+        val newDx = endX - start.x
+        val newDy = endY - start.y
+        val newLen = hypot(newDx, newDy)
+        if (newLen < MIN_RADIUS) return AdjustResult(base, null)
+        val scale = (newLen / oldLen).coerceIn(MIN_SCALE, MAX_SCALE)
+        val dTheta = atan2(newDy, newDx) - atan2(oldDy, oldDx)
+        val cosA = cos(dTheta)
+        val sinA = sin(dTheta)
+        val transformed = base.points.map { p ->
+            val dx = (p.x - start.x) * scale
+            val dy = (p.y - start.y) * scale
+            StrokePoint(start.x + dx * cosA - dy * sinA, start.y + dx * sinA + dy * cosA, p.width)
+        }
+        val guide = snappedDeg?.let { ShapeSnapGuide(start.x, start.y, endX, endY, "${it}\u00B0", it) }
+        return AdjustResult(base.copy(points = transformed), guide)
+    }
+
+    private fun adjustPolyline(base: RecognisedFigure, tipX: Double, tipY: Double, widthPt: Double): AdjustResult {
+        if (base.points.size != 3) return AdjustResult(base, null)
+        val p0 = base.points[0]
+        val c0 = base.points[1]
+        val legDx = c0.x - p0.x
+        val legDy = c0.y - p0.y
+        val legLen = hypot(legDx, legDy)
+        if (legLen < MIN_RADIUS) return AdjustResult(base, null)
+        val ux = legDx / legLen
+        val uy = legDy / legLen
+        val proj = (tipX - p0.x) * ux + (tipY - p0.y) * uy
+        val corner = StrokePoint(p0.x + ux * proj, p0.y + uy * proj, widthPt)
+        val end = StrokePoint(tipX, tipY, widthPt)
+        return AdjustResult(base.copy(points = listOf(p0, corner, end)), null)
     }
 
     private fun snapEndpointToDetents(sx: Double, sy: Double, ex: Double, ey: Double): Triple<Double, Double, Int?> {

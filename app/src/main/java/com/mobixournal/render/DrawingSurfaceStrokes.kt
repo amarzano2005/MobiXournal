@@ -30,6 +30,7 @@ internal fun DrawingSurfaceView.startStrokeFrom(start: InkPointer) {
     scroll.active = false
     shapeDraft.begin(shape = shapeKind != null)
     holdSnap.reset()
+    shapeCandidates.clear()
     session.open(doc)
     session.pointerId = start.id
     val box = gestureBoxAt(start.x, start.y)
@@ -384,24 +385,19 @@ internal fun DrawingSurfaceView.commitCurrent() {
     ink.current = null
     val wasShaping = shapeDraft.active
     shapeDraft.finish()
-    // What the hold found is the figure to keep, but only while the stroke has not grown since it
-    // fired: a stroke the user carried on drawing is theirs again and gets re-read below.
-    val heldFigure = holdSnap.take(raw.size)
+    val keepInk = holdSnap.wasKeepInkChosen(raw.size)
+    val heldMatch = holdSnap.takeMatch(raw.size)
+    val heldFigure = heldMatch?.figure
+    val beforeDoc = session.baseline
     var figure: RecognisedFigure? = null
 
-    // Shape tools emit exact geometry — only freehand samples get thinned.
-    // Thin against the page's real px/pt (fit-to-width × zoom), not the zoom alone — on a large
-    // screen those differ by 2–4×, and using the zoom leaves visible facets at 100% and below.
     val pxPerPt = gestureBox()?.scale ?: zoom
     var snapped = false
     val pts = if (wasShaping) {
         raw
+    } else if (keepInk) {
+        StrokeSimplifier.simplify(raw, StrokeSimplifier.toleranceFor(pxPerPt, strokePrecision))
     } else {
-        // With the recogniser on, a freehand stroke that clearly means a primitive is replaced by
-        // clean geometry; anything it doesn't recognise is thinned and kept as drawn.
-        //
-        // The recogniser gets the *raw* samples, not the thinned ones: thinning is done lazily, only
-        // on the strokes that weren't recognised (see [recogniseStroke]).
         val recognised = heldFigure ?: recogniseStroke(raw)
         figure = recognised
         snapped = recognised != null
@@ -409,37 +405,55 @@ internal fun DrawingSurfaceView.commitCurrent() {
             ?: StrokeSimplifier.simplify(raw, StrokeSimplifier.toleranceFor(pxPerPt, strokePrecision))
     }
     if (!wasShaping && snapped) recordRawSnapIntermediate(ink.currentPage, raw, pxPerPt)
+    if (!wasShaping && heldMatch != null && heldMatch.consumedPreviousCount > 0 &&
+        commitHeldMultiStroke(ink.currentPage, heldMatch.figure, heldMatch.consumedPreviousCount, raw, pxPerPt)
+    ) {
+        recordPostSnapCandidates(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch.candidates)
+        render()
+        return
+    }
     val kept = if (wasShaping) commitShapeToolFigure(shapeKind, raw) else figure != null && commitRecognisedFigure(figure, raw)
-    if (kept) { render(); return }
+    if (kept) {
+        if (!wasShaping && figure != null) {
+            recordPostSnapForStroke(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch?.candidates)
+        }
+        render(); return
+    }
     val finalPts = if (wasShaping) magnetised(pts, true) else InkGeometry.ensureDotPoints(magnetised(pts, false), tool)
     if (!wasShaping && tool == Tool.HIGHLIGHTER && commitMagneticHighlighter(finalPts)) return
     if (finalPts.size >= 2) {
-        if (!wasShaping && raw.size >= 2 && tool == Tool.PEN && (recognizeShapes || holdSnap.enabled)) {
-            if ((figure == null || figure.kind == FigureKind.LINE) &&
-                tryCommitMultiStrokePolygon(ink.currentPage, raw)
-            ) {
-                render()
-                return
+        if (!wasShaping && !keepInk && raw.size >= 2 && tool == Tool.PEN && (recognizeShapes || holdSnap.enabled)) {
+            if ((figure == null || figure.kind == FigureKind.LINE) && tryCommitMultiStrokePolygon(ink.currentPage, raw)) {
+                render(); return
             }
-            if (!snapped && tryCommitMultiStrokeArrow(ink.currentPage, raw)) {
-                render()
-                return
+            if (!snapped && (tryCommitTwoSemicircleCircle(ink.currentPage, raw) || tryCommitMultiStrokeArrow(ink.currentPage, raw))) {
+                render(); return
             }
         }
-        // Highlighter and geometric shapes are constant-width → store a single width; the freehand
-        // pen keeps its per-vertex pressure. The live line-style is baked in so it round-trips.
         val uniform = tool == Tool.HIGHLIGHTER || wasShaping || snapped
-        // A shape tool's figure, and a freehand stroke the recogniser or the hold replaced with exact
-        // geometry, are **figures**: marked as such so their pins are the terminals a connector may join.
-        // Ink written by the pen is never marked, however straight it came out (`FigurePins.pinFamilyOf`).
         val stroke = Stroke(
             tool, strokeColor(), "round", finalPts, uniform,
-            lineStyle = currentLineStyle,
-            extraAttrs = figureClaim(wasShaping, snapped),
+            lineStyle = currentLineStyle, extraAttrs = figureClaim(wasShaping, snapped),
         )
         if (wasShaping) appendFigures(ink.currentPage, listOf(stroke)) else appendStroke(ink.currentPage, stroke)
+        if (!wasShaping && snapped && figure != null) {
+            recordPostSnapForStroke(ink.currentPage, beforeDoc, raw, pxPerPt, heldMatch?.candidates)
+        }
     }
     render()
+}
+
+private fun DrawingSurfaceView.recordPostSnapForStroke(
+    pageIndex: Int,
+    beforeDoc: com.mobixournal.format.model.Document?,
+    raw: List<StrokePoint>,
+    pxPerPt: Float,
+    heldCandidates: List<ShapeCandidate>?,
+) {
+    val cands = heldCandidates ?: ShapeRecognizer.classifyAll(
+        raw, raw.map { it.width }.average(), shapeRecognitionSensitivity, zoom,
+    )
+    recordPostSnapCandidates(pageIndex, beforeDoc, raw, pxPerPt, cands)
 }
 
 private fun DrawingSurfaceView.commitMagneticHighlighter(finalPts: List<StrokePoint>): Boolean {
@@ -584,41 +598,6 @@ internal fun DrawingSurfaceView.withAudioStamp(stroke: Stroke): Stroke =
 internal fun DrawingSurfaceView.appendStroke(pageIndex: Int, stroke: Stroke) {
     val edited = windowEditPage(pageIndex) { page -> withStroke(page, stroke) } ?: return
     relayout() // rebuild boxes so they reference the updated pages, not stale ones
-}
-
-private fun DrawingSurfaceView.tryCommitMultiStrokeArrow(pageIndex: Int, raw: List<StrokePoint>): Boolean {
-    if (raw.size < 5) return false
-    val page = pageAt(pageIndex) ?: return false
-    val target = resolvedActiveLayer(page)
-    val layer = page.layers.getOrNull(target) ?: return false
-    val previous = layer.elements.lastOrNull() as? Stroke ?: return false
-    val colour = strokeColor()
-    if (previous.tool != Tool.PEN || previous.color != colour) return false
-    val average = raw.map { it.width }.average()
-    val context = RecognitionContext(shapeRecognitionSensitivity, zoom)
-    val arrow = MultiStrokeRecognizer.tryArrow(previous, raw, average, context) ?: return false
-    recordRawSnapIntermediate(pageIndex, raw, gestureBox()?.scale ?: zoom)
-    val arrowStroke = withAudioStamp(
-        Stroke(
-            tool = Tool.PEN,
-            color = colour,
-            capStyle = "round",
-            points = arrow.points,
-            uniformWidth = true,
-            lineStyle = currentLineStyle,
-            extraAttrs = FigurePins.FIGURE_ATTRS,
-        ),
-    )
-    windowEditPage(pageIndex) { p ->
-        val idx = resolvedActiveLayer(p)
-        val l = p.layers.getOrNull(idx) ?: return@windowEditPage p
-        val updated = p.layers.toMutableList().also {
-            it[idx] = l.copy(elements = l.elements.dropLast(1) + arrowStroke)
-        }
-        p.copy(layers = updated)
-    } ?: return false
-    relayout()
-    return true
 }
 
 /**

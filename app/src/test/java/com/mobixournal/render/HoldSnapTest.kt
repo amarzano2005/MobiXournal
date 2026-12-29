@@ -240,4 +240,73 @@ class HoldSnapTest {
         hapticHold.reset()
         assertNull("guide cleared on reset", hapticHold.guide(d3.size))
     }
+
+    @Test
+    fun `multi-stroke hold preview composes arrow and Keep ink preserves raw stroke`() {
+        val shaft = com.mobixournal.format.model.Stroke(
+            tool = com.mobixournal.format.model.Tool.PEN,
+            color = 0xFF000000.toInt(),
+            capStyle = "round",
+            points = (0..10).map { StrokePoint(100.0 + it * 16.0, 200.0, 1.5) },
+            uniformWidth = true,
+        )
+        var prev = listOf<com.mobixournal.format.model.Element>(shaft)
+        var candidateUpdates = 0
+        val multiHold = HoldSnap(
+            schedule = clock::schedule,
+            unschedule = clock::unschedule,
+            freehand = { freehand },
+            inking = { inking },
+            stroke = { points },
+            previousElements = { prev },
+            onCandidatesChanged = { candidateUpdates++ },
+            onSnapped = { repaints++ },
+        ).also { it.enabled = true }
+
+        // Chevron drawn near shaft end (260, 200).
+        val chevron = listOf(
+            StrokePoint(230.0, 175.0, 1.5),
+            StrokePoint(245.0, 187.5, 1.5),
+            StrokePoint(260.0, 200.0, 1.5),
+            StrokePoint(245.0, 212.5, 1.5),
+            StrokePoint(230.0, 225.0, 1.5),
+        )
+        points = chevron
+        multiHold.start(chevron)
+        clock.rest()
+
+        assertTrue("candidates populated on dwell", multiHold.candidates.size >= 2)
+        assertEquals(FigureKind.ARROW, multiHold.figure?.kind)
+        assertEquals(1, multiHold.consumedPreviousCount)
+        assertTrue(candidateUpdates >= 1)
+
+        // Pick "Keep ink" (last option): figure clears and keepInkChosen is flagged.
+        val keepIdx = multiHold.candidates.lastIndex
+        assertTrue(multiHold.candidates[keepIdx].isKeepInk)
+        assertTrue(multiHold.selectCandidate(keepIdx))
+        assertNull("preview cleared when Keep ink selected", multiHold.preview(chevron.size))
+        assertTrue(multiHold.wasKeepInkChosen(chevron.size))
+        assertNull("takeMatch returns null when Keep ink chosen", multiHold.takeMatch(chevron.size))
+    }
+
+    @Test
+    fun `context snap applies during hold adjustment`() {
+        val planeCtx = PageContextSnap(segments = listOf(ContextSegment(0.0, 0.0, 100.0, 100.0)))
+        val ctxHold = HoldSnap(
+            schedule = clock::schedule,
+            unschedule = clock::unschedule,
+            freehand = { freehand },
+            inking = { inking },
+            stroke = { points },
+            contextSnap = { planeCtx },
+            onSnapped = { repaints++ },
+        ).also { it.enabled = true }
+
+        points = straight()
+        ctxHold.start(points)
+        clock.rest()
+        val dragged = points + StrokePoint(100.0, 96.0, 1.5)
+        ctxHold.advance(dragged)
+        assertEquals("Parallel", ctxHold.guide(dragged.size)?.label)
+    }
 }
